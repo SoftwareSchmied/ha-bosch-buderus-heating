@@ -169,8 +169,9 @@ def operating_status(device: Device) -> str | None:
 
 
 def command_valid(device: Device, desired: dict[str, Any], expected_model: str) -> bool:
-    # The reviewed commands each change one field. No timer, pump, fan,
-    # schedule or generic state-writing escape is exposed by this family.
+    # The reviewed commands each change one field. No pump, fan, schedule or
+    # generic state-writing escape is exposed by this family; the switching
+    # times and the laundry end are checked by appliance_timers (L-38).
     if family(device) is None or device.model != expected_model or len(desired) != 1:
         return False
     field, value = next(iter(desired.items()))

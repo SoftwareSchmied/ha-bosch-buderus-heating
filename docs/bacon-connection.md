@@ -7,7 +7,7 @@ cloud: [Midea/RWH water heaters](bacon-water-heaters.md),
 [Midea Climate Series air conditioners](bacon-air-conditioners.md),
 [seven Air purifier families](bacon-air-purifiers.md),
 [three Dry dehumidifier families](bacon-dehumidifiers.md) and
-[water softeners](bacon-water-softeners.md), which are shown read only. Each
+[water softeners](bacon-water-softeners.md). Each
 page names what is not yet tested on a real device.
 
 ## Setup and separation
@@ -247,6 +247,30 @@ The check confirms convergence to the requested state, not exclusive ownership
 of the change. An external controller can still intervene. No generic Home
 Assistant write service is exposed.
 
+## Information fields
+
+The information message (`topics/info`) is read field by field: a field
+missing from a message keeps its known value, and a field that is not of the
+expected kind is ignored, never the whole message. The timestamp is used for
+ordering only when it is a whole number; the online status only when it is a
+boolean.
+
+| Entity or attribute | Field | Shown as |
+| --- | --- | --- |
+| Firmware version of the device in the device list | `appliance.firmwareVersion` | As sent; updated in the device registry when it changes, never cleared |
+| Hardware version in the device list | `gateway.hardwareVersion` | As sent |
+| Module firmware (diagnostic sensor, disabled) | `gateway.firmwareVersion` | As sent |
+| Signal strength, Signal quality (diagnostic sensors, disabled) | `network.signalStrength`, `network.signalQuality` | As sent, without a unit |
+| Fault (binary sensor, problem, enabled) | `errorInfo` (or `error`) | On for a reported fault, off for null or no field; attributes display code, cause code and severity |
+
+The fault sensor exists for water heaters, air purifiers, air conditioners
+and water softeners; the dehumidifiers show the same codes on their error
+sensor. The severity follows the fault class: 1 to 6 locking, 7 to 12
+blocking, 13 to 16 warning, 17 to 20 maintenance, any other class general. A
+retained message without a fault never clears a fault already known; only a
+live message does. A changed device type also clears the version and signal
+fields. No fault text is shown or stored.
+
 ## Diagnostics and validation
 
 The diagnostics contain aggregate connection, availability, received-state and
@@ -310,7 +334,7 @@ Diagnoseentität. Die Integration unterstützt diese Gerätefamilien dieser Clou
 [Klimageräte der Midea Climate Series](bacon-air-conditioners.md),
 [sieben Luftreiniger-Familien](bacon-air-purifiers.md),
 [drei Dry-Luftentfeuchter-Familien](bacon-dehumidifiers.md) und
-[Wasserenthärter](bacon-water-softeners.md), die nur lesend erscheinen. Jede
+[Wasserenthärter](bacon-water-softeners.md). Jede
 Seite nennt, was an einem echten Gerät noch nicht getestet ist.
 
 Ich verwende die vorhandene SingleKey-ID-Anmeldung mit passender Berechtigung
@@ -494,3 +518,28 @@ Abonnement und Trennung am echten Broker geprüft. Die Geräteliste war leer.
 Ich habe dabei keine MQTT-Nachricht veröffentlicht. Reale Gerätemeldungen und
 Schreibtests stehen aus. Die automatisierten Geräteprüfungen verwenden
 ausdrücklich synthetische Daten.
+
+### Informationsfelder
+
+Die Informationsmeldung (`topics/info`) wird Feld für Feld gelesen: Ein Feld,
+das in einer Meldung fehlt, behält seinen bekannten Wert, und ein Feld nicht
+der erwarteten Art wird übergangen, nie die ganze Meldung. Der Zeitstempel
+dient nur als ganze Zahl der Reihenfolge, der Online-Status nur als
+Wahrheitswert.
+
+| Entität oder Attribut | Feld | Anzeige |
+| --- | --- | --- |
+| Firmware-Version des Geräts in der Geräteliste | `appliance.firmwareVersion` | Wie gesendet; im Geräteregister aktualisiert, wenn sie sich ändert, nie gelöscht |
+| Hardware-Version in der Geräteliste | `gateway.hardwareVersion` | Wie gesendet |
+| Modul-Firmware (Diagnosesensor, deaktiviert) | `gateway.firmwareVersion` | Wie gesendet |
+| Signalstärke, Signalqualität (Diagnosesensoren, deaktiviert) | `network.signalStrength`, `network.signalQuality` | Wie gesendet, ohne Einheit |
+| Störung (Binärsensor, Problem, aktiviert) | `errorInfo` (oder `error`) | An bei gemeldeter Störung, aus bei null oder ohne Feld; Attribute Anzeigecode, Ursachencode und Schweregrad |
+
+Den Störungssensor gibt es für Warmwassergeräte, Luftreiniger, Klimageräte und
+Wasserenthärter; die Luftentfeuchter zeigen dieselben Codes an ihrem
+Fehlersensor. Der Schweregrad folgt der Störungsklasse: 1 bis 6 verriegelnd,
+7 bis 12 blockierend, 13 bis 16 Warnung, 17 bis 20 Wartung, jede andere Klasse
+allgemein. Eine gespeicherte (retained) Meldung ohne Störung löscht nie eine
+bereits bekannte Störung; das kann nur eine Live-Meldung. Ein geänderter
+Gerätetyp löscht auch die Versions- und Signalfelder. Ein Störungstext wird
+weder gezeigt noch gespeichert.

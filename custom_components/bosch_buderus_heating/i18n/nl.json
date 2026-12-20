@@ -1000,6 +1000,8 @@
     "Eco item 2": "Eco-item 2",
     "EMS interface enabled": "EMS-interface ingeschakeld",
     "Temperature gradient": "Temperatuurgradiënt",
-    "Radio protocol": "Radioprotocol"
+    "Radio protocol": "Radioprotocol",
+    "Capacity": "Capaciteit",
+    "Start recirculation": "Circulatie starten"
   }
 }

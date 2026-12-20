@@ -9,8 +9,9 @@ in use, a new mode other than manual heating and a tariff status other than
 off, they are read exactly once more about ten seconds after that first
 reading came in, when Home Assistant allows the next requested refresh. A
 planned regeneration of a water softener reads the time until the next one
-again. Only discovered paths are read; pure logic without Home Assistant
-imports.
+again. A hot water boost reads the thermal disinfection mode again and a new
+hot water mode the learning week (L-33, L-34). Only discovered paths are
+read; pure logic without Home Assistant imports.
 """
 
 from __future__ import annotations
@@ -49,6 +50,10 @@ TARIFF_ID_PATH: Final = "/system/variableTariff/tariffId"
 TARIFF_STATUS_PATH: Final = "/system/variableTariff/ch/status"
 TARIFF_OPTIMIZATION_PATH: Final = "/system/variableTariff/ch/optimization"
 _SOFTENER_PLAN = re.compile(r"^(/swCircuits/[^/]+/regeneration)/singleRegAppoint$")
+# L-33: a hot water boost (charge) reads the thermal disinfection mode again;
+# L-34: a new hot water mode reads the learning week (of the smart mode).
+_DHW_CHANGE = re.compile(r"^(/dhwCircuits/dhw[0-9]+)/(charge|operationMode)$")
+_DHW_READINGS: Final = {"charge": "tdMode", "operationMode": "learningWeek"}
 
 
 def after_write_paths(path: str) -> tuple[str, ...]:
@@ -63,6 +68,8 @@ def after_write_paths(path: str) -> tuple[str, ...]:
         )
     if (match := _SOFTENER_PLAN.fullmatch(path)) is not None:
         return (f"{match.group(1)}/timeUntilNext",)
+    if (match := _DHW_CHANGE.fullmatch(path)) is not None:
+        return (f"{match.group(1)}/{_DHW_READINGS[match.group(2)]}",)
     return ()
 
 

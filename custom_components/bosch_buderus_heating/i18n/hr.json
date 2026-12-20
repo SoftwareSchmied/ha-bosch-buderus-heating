@@ -1000,6 +1000,8 @@
     "Eco item 2": "Eco stavka 2",
     "EMS interface enabled": "EMS sučelje uključeno",
     "Temperature gradient": "Temperaturni gradijent",
-    "Radio protocol": "Radijski protokol"
+    "Radio protocol": "Radijski protokol",
+    "Capacity": "Kapacitet",
+    "Start recirculation": "Pokreni recirkulaciju"
   }
 }

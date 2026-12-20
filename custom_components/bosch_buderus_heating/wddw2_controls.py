@@ -6,6 +6,8 @@ only where the device reports its path as writable with matching values or
 limits, is read fresh, sent once and read back. The mode, the manual
 setpoint, boost and recirculation are enabled by default; the power of the
 device, the safety temperature and the system of units stay disabled (X67).
+Without exactly on and off listed, the recirculation is a start button
+(S-16, ``WDDW2_RECIRCULATION_START_POLICY``).
 Expected, untested on a real device.
 
 Pure data without Home Assistant imports, like ``write_policies``.
@@ -88,6 +90,22 @@ WDDW2_RECIRCULATION_POLICY: Final = _on_off(
     read_back_delays=WDDW2_RECIRCULATION_READ_BACK,
     enabled=True,
 )
+# S-16: a device that lists other values than exactly on and off, or none,
+# gets a button that only starts the recirculation ("on"), as the vendor's
+# app always sends; read back like the switch. Only where "on" is not left
+# out of a list the device reports.
+WDDW2_RECIRCULATION_START_POLICY: Final = EnumWritePolicy(
+    r"^/dhwCircuits/dhw[0-9]+/recirculation/enabled$",
+    frozenset({"stringValue"}),
+    frozenset({"on"}),
+    known_only=True,
+    fallback_options=("on",),
+    fallback_any_current=True,
+    read_back_delays=WDDW2_RECIRCULATION_READ_BACK,
+    always_send=True,
+    create_entity=False,
+)
+_ON_OFF: Final = frozenset({"on", "off"})
 # The safety temperature (protection against scalding); configuration.
 WDDW2_SAFETY_TEMPERATURE_POLICY: Final = _on_off(
     r"^/dhwCircuits/dhw[0-9]+/safetyTemperature$"
@@ -103,6 +121,25 @@ WDDW2_SYSTEM_OF_UNITS_POLICY: Final = EnumWritePolicy(
     min_options=2,
     current_required=True,
 )
+
+
+def _listed(resource: Resource) -> frozenset[str]:
+    return frozenset(
+        value for value in resource.metadata.allowed_values if isinstance(value, str)
+    )
+
+
+def recirculation_switch(resource: Resource) -> bool:
+    """The switch where the device lists exactly on and off."""
+    return _listed(resource) == _ON_OFF
+
+
+def recirculation_start(resource: Resource) -> bool:
+    """The start button otherwise, unless a reported list leaves "on" out."""
+    listed = _listed(resource)
+    return listed != _ON_OFF and (
+        not resource.metadata.allowed_values or "on" in listed
+    )
 
 
 def boost_offered(resource: Resource) -> bool:

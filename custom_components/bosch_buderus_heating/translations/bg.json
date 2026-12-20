@@ -2666,6 +2666,9 @@
     },
     "legacy_bus_holiday_not_activated": {
       "message": "Ваканционният период е зададен, но ваканцията не можа да бъде включена. Включете я отново или я проверете в приложението."
+    },
+    "bacon_softener_regeneration_running": {
+      "message": "Тече регенерация. Ваканционният режим и нова регенерация могат да се променят след нейния край."
     }
   },
   "selector": {
@@ -3165,6 +3168,27 @@
       },
       "legacy_bus_extra_dhw_hours": {
         "name": "Екстра гореща вода (часове)"
+      },
+      "bacon_purifier_switch_on_in": {
+        "name": "Включване след"
+      },
+      "bacon_purifier_switch_off_in": {
+        "name": "Изключване след"
+      },
+      "bacon_dry_switch_on_in": {
+        "name": "Включване след"
+      },
+      "bacon_dry_switch_off_in": {
+        "name": "Изключване след"
+      },
+      "bacon_dry_laundry_end_in": {
+        "name": "Режимът за пране приключва след"
+      },
+      "bacon_softener_salt_alarm_threshold": {
+        "name": "Праг за предупреждение за сол"
+      },
+      "bacon_softener_scheduled_regeneration": {
+        "name": "Планиране на регенерация"
       }
     },
     "select": {
@@ -3684,6 +3708,9 @@
       },
       "wddw2_safety_temperature": {
         "name": "Защитна температура"
+      },
+      "bacon_softener_holiday_mode": {
+        "name": "Ваканционен режим"
       }
     },
     "sensor": {
@@ -4380,7 +4407,7 @@
         "name": "Дни до планираната регенерация"
       },
       "bacon_softener_regeneration_enabled": {
-        "name": "Регенерация (необработена стойност)"
+        "name": "Регенерацията е активна (необработена стойност)"
       },
       "bacon_purifier_filter_life": {
         "name": "Оставащ живот на филтъра"
@@ -5138,6 +5165,42 @@
       },
       "legacy_bus_dhw_switch_program": {
         "name": "Времева програма за гореща вода (шина CAN)"
+      },
+      "bacon_gateway_firmware": {
+        "name": "Фърмуер на радиомодула"
+      },
+      "bacon_signal_strength": {
+        "name": "Сила на сигнала"
+      },
+      "bacon_signal_quality": {
+        "name": "Качество на сигнала"
+      },
+      "bacon_dhw_vacation_start": {
+        "name": "Начало на ваканцията"
+      },
+      "bacon_dhw_vacation_end": {
+        "name": "Край на ваканцията"
+      },
+      "bacon_dhw_disinfection_temperature": {
+        "name": "Температура на термичната дезинфекция"
+      },
+      "bacon_purifier_switch_on_time": {
+        "name": "Час на включване"
+      },
+      "bacon_purifier_switch_off_time": {
+        "name": "Час на изключване"
+      },
+      "bacon_dry_switch_on_time": {
+        "name": "Час на включване"
+      },
+      "bacon_dry_switch_off_time": {
+        "name": "Час на изключване"
+      },
+      "bacon_dry_laundry_end": {
+        "name": "Край на режима за пране"
+      },
+      "softener_capacity": {
+        "name": "Капацитет"
       }
     },
     "binary_sensor": {
@@ -5260,7 +5323,25 @@
         "name": "Неактивно състояние"
       },
       "bacon_dry_device_error": {
-        "name": "Съобщена грешка на устройството"
+        "name": "Съобщена грешка на устройството",
+        "state_attributes": {
+          "display_code": {
+            "name": "Код на дисплея"
+          },
+          "cause_code": {
+            "name": "Код на причината"
+          },
+          "severity": {
+            "name": "Сериозност",
+            "state": {
+              "locking": "Блокираща с нулиране",
+              "blocking": "Блокираща",
+              "warning": "Предупреждение",
+              "maintenance": "Поддръжка",
+              "general": "Обща неизправност"
+            }
+          }
+        }
       },
       "rrc_window_open": {
         "name": "Отворен прозорец"
@@ -5330,6 +5411,47 @@
       },
       "aircon_solar_operation": {
         "name": "Соларен режим"
+      },
+      "bacon_fault": {
+        "name": "Неизправност",
+        "state_attributes": {
+          "display_code": {
+            "name": "Код на дисплея"
+          },
+          "cause_code": {
+            "name": "Код на причината"
+          },
+          "severity": {
+            "name": "Сериозност",
+            "state": {
+              "locking": "Блокираща с нулиране",
+              "blocking": "Блокираща",
+              "warning": "Предупреждение",
+              "maintenance": "Поддръжка",
+              "general": "Обща неизправност"
+            }
+          }
+        }
+      },
+      "bacon_softener_regeneration_enabled": {
+        "name": "Регенерацията е активна"
+      },
+      "bacon_dhw_boost": {
+        "name": "Усилването е активно"
+      },
+      "bacon_dhw_manual_disinfection": {
+        "name": "Ръчна термична дезинфекция"
+      },
+      "bacon_purifier_schedule": {
+        "name": "Времева програма",
+        "state_attributes": {
+          "active_schedule": {
+            "name": "Активна времева програма"
+          },
+          "schedules": {
+            "name": "Времеви програми"
+          }
+        }
       }
     },
     "calendar": {
@@ -5422,6 +5544,12 @@
             "name": "Калибрирането е проверено в"
           }
         }
+      },
+      "bacon_softener_forced_regeneration": {
+        "name": "Стартиране на регенерацията"
+      },
+      "wddw2_recirculation_start": {
+        "name": "Стартиране на рециркулацията"
       }
     },
     "water_heater": {

@@ -28,6 +28,7 @@ from . import (
 )
 from .aircon_entities import track_aircon_numbers
 from .bacon import purifier
+from .bacon.platforms import track_more as track_bacon_more
 from .bacon.purifier_entities import (
     BaconPurifierNumber,
     BaconPurifierTimer,
@@ -127,6 +128,7 @@ def _setup_entities(
             entry, account, async_add_entities, BaconPurifierTimer, purifier.TIMERS
         )
         track_rac_entities(entry, account, async_add_entities, "number")
+        track_bacon_more(entry, account, async_add_entities, "number")
     for coordinator in entry.coordinators:
         track_control_entities(
             entry,

@@ -2666,6 +2666,9 @@
     },
     "legacy_bus_holiday_not_activated": {
       "message": "Ferieperioden er satt, men ferien kunne ikke slås på. Slå den på igjen, eller kontroller den i appen."
+    },
+    "bacon_softener_regeneration_running": {
+      "message": "En regenerering pågår. Feriemodus og en ny regenerering kan endres når den er ferdig."
     }
   },
   "selector": {
@@ -3165,6 +3168,27 @@
       },
       "legacy_bus_extra_dhw_hours": {
         "name": "Ekstra varmtvann (timer)"
+      },
+      "bacon_purifier_switch_on_in": {
+        "name": "Slå på om"
+      },
+      "bacon_purifier_switch_off_in": {
+        "name": "Slå av om"
+      },
+      "bacon_dry_switch_on_in": {
+        "name": "Slå på om"
+      },
+      "bacon_dry_switch_off_in": {
+        "name": "Slå av om"
+      },
+      "bacon_dry_laundry_end_in": {
+        "name": "Klesmodus slutter om"
+      },
+      "bacon_softener_salt_alarm_threshold": {
+        "name": "Terskel for saltvarsel"
+      },
+      "bacon_softener_scheduled_regeneration": {
+        "name": "Planlegg regenerering"
       }
     },
     "select": {
@@ -3684,6 +3708,9 @@
       },
       "wddw2_safety_temperature": {
         "name": "Sikkerhetstemperatur"
+      },
+      "bacon_softener_holiday_mode": {
+        "name": "Feriemodus"
       }
     },
     "sensor": {
@@ -4380,7 +4407,7 @@
         "name": "Dager til planlagt regenerering"
       },
       "bacon_softener_regeneration_enabled": {
-        "name": "Regenerering (råverdi)"
+        "name": "Regenerering aktiv (råverdi)"
       },
       "bacon_purifier_filter_life": {
         "name": "Gjenstående filterlevetid"
@@ -5138,6 +5165,42 @@
       },
       "legacy_bus_dhw_switch_program": {
         "name": "Tidsprogram for varmtvann (CAN-buss)"
+      },
+      "bacon_gateway_firmware": {
+        "name": "Fastvare for radiomodulen"
+      },
+      "bacon_signal_strength": {
+        "name": "Signalstyrke"
+      },
+      "bacon_signal_quality": {
+        "name": "Signalkvalitet"
+      },
+      "bacon_dhw_vacation_start": {
+        "name": "Feriestart"
+      },
+      "bacon_dhw_vacation_end": {
+        "name": "Ferieslutt"
+      },
+      "bacon_dhw_disinfection_temperature": {
+        "name": "Temperatur for termisk desinfeksjon"
+      },
+      "bacon_purifier_switch_on_time": {
+        "name": "Påslagstidspunkt"
+      },
+      "bacon_purifier_switch_off_time": {
+        "name": "Avslagstidspunkt"
+      },
+      "bacon_dry_switch_on_time": {
+        "name": "Påslagstidspunkt"
+      },
+      "bacon_dry_switch_off_time": {
+        "name": "Avslagstidspunkt"
+      },
+      "bacon_dry_laundry_end": {
+        "name": "Slutt på klesmodus"
+      },
+      "softener_capacity": {
+        "name": "Kapasitet"
       }
     },
     "binary_sensor": {
@@ -5260,7 +5323,25 @@
         "name": "Inaktiv tilstand"
       },
       "bacon_dry_device_error": {
-        "name": "Meldt enhetsfeil"
+        "name": "Meldt enhetsfeil",
+        "state_attributes": {
+          "display_code": {
+            "name": "Displaykode"
+          },
+          "cause_code": {
+            "name": "Årsakskode"
+          },
+          "severity": {
+            "name": "Alvorlighetsgrad",
+            "state": {
+              "locking": "Låsende",
+              "blocking": "Blokkerende",
+              "warning": "Advarsel",
+              "maintenance": "Vedlikehold",
+              "general": "Generell feil"
+            }
+          }
+        }
       },
       "rrc_window_open": {
         "name": "Vindu åpent"
@@ -5330,6 +5411,47 @@
       },
       "aircon_solar_operation": {
         "name": "Soldrift"
+      },
+      "bacon_fault": {
+        "name": "Feil",
+        "state_attributes": {
+          "display_code": {
+            "name": "Displaykode"
+          },
+          "cause_code": {
+            "name": "Årsakskode"
+          },
+          "severity": {
+            "name": "Alvorlighetsgrad",
+            "state": {
+              "locking": "Låsende",
+              "blocking": "Blokkerende",
+              "warning": "Advarsel",
+              "maintenance": "Vedlikehold",
+              "general": "Generell feil"
+            }
+          }
+        }
+      },
+      "bacon_softener_regeneration_enabled": {
+        "name": "Regenerering aktiv"
+      },
+      "bacon_dhw_boost": {
+        "name": "Boost aktiv"
+      },
+      "bacon_dhw_manual_disinfection": {
+        "name": "Manuell termisk desinfeksjon"
+      },
+      "bacon_purifier_schedule": {
+        "name": "Tidsprogram",
+        "state_attributes": {
+          "active_schedule": {
+            "name": "Aktivt tidsprogram"
+          },
+          "schedules": {
+            "name": "Tidsprogrammer"
+          }
+        }
       }
     },
     "calendar": {
@@ -5422,6 +5544,12 @@
             "name": "Kalibrering kontrollert"
           }
         }
+      },
+      "bacon_softener_forced_regeneration": {
+        "name": "Start regenerering"
+      },
+      "wddw2_recirculation_start": {
+        "name": "Start resirkulering"
       }
     },
     "water_heater": {

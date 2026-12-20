@@ -1000,6 +1000,8 @@
     "Eco item 2": "Eco položka 2",
     "EMS interface enabled": "Rozhranie EMS zapnuté",
     "Temperature gradient": "Teplotný gradient",
-    "Radio protocol": "Rádiový protokol"
+    "Radio protocol": "Rádiový protokol",
+    "Capacity": "Kapacita",
+    "Start recirculation": "Spustiť cirkuláciu"
   }
 }
