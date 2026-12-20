@@ -894,6 +894,8 @@
     "Night tariff price": "Yötariffin hinta",
     "Night tariff start": "Yötariffin alku",
     "Night tariff end": "Yötariffin loppu",
+    "EcoDesign export status": "EcoDesign-viennin tila",
+    "EcoDesign export coefficient": "EcoDesign-viennin kerroin",
     "Boiler auxiliary electricity": "Kattilan apusähkö",
     "Burner": "Poltin",
     "Room temperature (mean)": "Huonelämpötila (keskiarvo)",

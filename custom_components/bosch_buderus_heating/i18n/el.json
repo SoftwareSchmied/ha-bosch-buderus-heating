@@ -894,6 +894,8 @@
     "Night tariff price": "Τιμή νυχτερινού τιμολογίου",
     "Night tariff start": "Έναρξη νυχτερινού τιμολογίου",
     "Night tariff end": "Λήξη νυχτερινού τιμολογίου",
+    "EcoDesign export status": "Κατάσταση εξαγωγής EcoDesign",
+    "EcoDesign export coefficient": "Συντελεστής εξαγωγής EcoDesign",
     "Boiler auxiliary electricity": "Βοηθητικό ρεύμα λέβητα",
     "Burner": "Καυστήρας",
     "Room temperature (mean)": "Θερμοκρασία χώρου (μέση)",

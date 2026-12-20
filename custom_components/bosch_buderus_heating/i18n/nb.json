@@ -894,6 +894,8 @@
     "Night tariff price": "Pris for nattariff",
     "Night tariff start": "Start nattariff",
     "Night tariff end": "Slutt nattariff",
+    "EcoDesign export status": "EcoDesign-eksportstatus",
+    "EcoDesign export coefficient": "EcoDesign-eksportkoeffisient",
     "Boiler auxiliary electricity": "Hjelpestrøm kjele",
     "Burner": "Brenner",
     "Room temperature (mean)": "Romtemperatur (gjennomsnitt)",

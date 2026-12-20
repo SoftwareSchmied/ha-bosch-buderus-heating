@@ -5101,6 +5101,12 @@
       "rrc_energy_currency": {
         "name": "Moeda"
       },
+      "rrc_energy_export_status": {
+        "name": "Estado da exportação EcoDesign"
+      },
+      "rrc_energy_export_coefficient": {
+        "name": "Coeficiente da exportação EcoDesign"
+      },
       "name_part_energy_history_environmental_energy_heating": {
         "name": "Energia ambiente, aquecimento (calculada, kWh, não confirmado)"
       },

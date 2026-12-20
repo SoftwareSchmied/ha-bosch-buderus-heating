@@ -69,9 +69,10 @@ HISTORY_PATHS = (
     "/energy/historyEntries",
     "/energy/historyHourly",
     "/energy/export",
-    "/energy/exportStatus",
-    "/energy/exportCoefficient",
+    "/energy/exportStart",
 )
+# R-13: the two EcoDesign export values are read, nothing else of the export.
+EXPORT_PATHS = (energy.EXPORT_STATUS, energy.EXPORT_COEFFICIENT)
 MISSING_GOAL = "/energy/gas/annualGoal"
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
@@ -184,6 +185,8 @@ def energy_leaves() -> dict[str, Resource]:
             value="natural",
         ),
         currency(),
+        reading(energy.EXPORT_STATUS, "stringValue", value="ready"),
+        reading(energy.EXPORT_COEFFICIENT, value=1.25),
         wire(
             "/energy/electricity/annualGoal",
             unitOfMeasure="kWh",
@@ -206,7 +209,7 @@ def tree(*, tariff: bool = False, **changes: Resource | None) -> dict[str, Resou
         "electricity",
         "gas",
         "currency",
-        *(path.removeprefix("/energy/") for path in HISTORY_PATHS),
+        *(path.removeprefix("/energy/") for path in (*HISTORY_PATHS, *EXPORT_PATHS)),
     )
     result["/energy/electricity"] = container(
         "/energy/electricity", "dayAverage", "monthAverage", "price", "annualGoal"
@@ -261,6 +264,8 @@ SENSORS = (
     uid(energy.MONTH_AVERAGE, "sensor"),
     uid(energy.OFFSET, "sensor"),
     uid(energy.CURRENCY, "sensor"),
+    uid(energy.EXPORT_STATUS, "sensor"),
+    uid(energy.EXPORT_COEFFICIENT, "sensor"),
 )
 
 
@@ -354,6 +359,9 @@ def test_the_contract_declares_the_energy_view() -> None:
         ("/energy/history?entry=0", True),
         ("/energy/historyHourly?next=2", True),
         ("/energy/history/1", True),
+        ("/energy/exportStatus?entry=0", True),
+        ("/energy/exportStatus/1", True),
+        *((path, False) for path in EXPORT_PATHS),
         ("/energy", False),
         ("/energy/offset", False),
         ("/energy/gas/unit", False),
@@ -602,7 +610,12 @@ def test_the_offset_and_currency_sensors() -> None:
         item.resource_path: item
         for item in entities.build_sensors(resources, RRC_CONTEXT)
     }
-    assert set(built) == {energy.MONTH_AVERAGE, energy.OFFSET, energy.CURRENCY}
+    assert set(built) == {
+        energy.MONTH_AVERAGE,
+        energy.OFFSET,
+        energy.CURRENCY,
+        *EXPORT_PATHS,
+    }
     offset = built[energy.OFFSET]
     assert offset.translation_key == "rrc_energy_correction_factor"
     assert offset.native_unit_of_measurement == "%"
@@ -616,6 +629,45 @@ def test_the_offset_and_currency_sensors() -> None:
     assert rrc_energy.applied_offset(0) == (100.0, False)
     assert entities.sensor_value(built[energy.CURRENCY], currency()) == "EUR"
     assert entities.sensor_value(built[energy.CURRENCY], currency(value="x")) is None
+
+
+@pytest.mark.parametrize(
+    ("resource", "expected"),
+    [
+        (reading(energy.EXPORT_STATUS, "stringValue", value="ready"), "ready"),
+        (reading(energy.EXPORT_STATUS, "stringValue", value=" done "), "done"),
+        (reading(energy.EXPORT_STATUS, "stringValue", value="x" * 40), "x" * 32),
+        (reading(energy.EXPORT_STATUS, "stringValue", value=""), None),
+        (reading(energy.EXPORT_STATUS, "stringValue", value="a\x07b"), None),
+        (reading(energy.EXPORT_STATUS, value=3), None),
+        (
+            reading(energy.EXPORT_STATUS, "stringValue", value="ok", used="false"),
+            None,
+        ),
+        (reading(energy.EXPORT_COEFFICIENT, value=1.25), 1.25),
+        (reading(energy.EXPORT_COEFFICIENT, value=0), 0.0),
+        (reading(energy.EXPORT_COEFFICIENT, "stringValue", value="1.2"), None),
+        (reading(energy.EXPORT_COEFFICIENT, value=None), None),
+        (reading(energy.EXPORT_COEFFICIENT, value=2, available="false"), None),
+    ],
+)
+def test_the_export_values_as_reported(resource: Resource, expected: object) -> None:
+    """R-13: the export status as a short text, the coefficient as a plain
+    number without a guessed unit; anything else is no value."""
+    built = entities.build_sensors({resource.path: resource}, RRC_CONTEXT)
+    if expected is None:
+        assert built == ()
+        return
+    (description,) = built
+    assert entities.sensor_value(description, resource) == expected
+    assert description.native_unit_of_measurement is None
+    assert description.device_class is None
+    assert description.state_class is None
+    assert description.entity_category is EntityCategory.DIAGNOSTIC
+    assert description.entity_registry_enabled_default is False
+    # Read only: never a control of any kind.
+    assessment = assess_control(resource, RRC_CONTEXT)
+    assert not assessment.eligible or assessment.policy is None
 
 
 def test_the_diagnostics_name_no_value() -> None:
@@ -807,6 +859,63 @@ async def test_the_sensors_follow_the_controller(hass: HomeAssistant) -> None:
         await _teardown(hass, entry, stack)
 
 
+async def test_the_export_values_are_read_never_written(hass: HomeAssistant) -> None:
+    """R-13 in real cycles: both values shown when enabled, a malformed or
+    unavailable value turns its sensor unavailable in the next slow cycle,
+    and nothing of the export is ever written or started."""
+    cloud, clock = RrcCloud(tree()), Clock()
+    enable = tuple(
+        ("sensor", uid(path, "sensor")) for path in EXPORT_PATHS
+    )
+    entry, coordinator, _sleeps, stack = await _setup(hass, cloud, clock, enable=enable)
+    try:
+        status = _entity_id(hass, "sensor", uid(energy.EXPORT_STATUS, "sensor"))
+        factor = _entity_id(hass, "sensor", uid(energy.EXPORT_COEFFICIENT, "sensor"))
+        assert hass.states.get(status).state == "ready"
+        state = hass.states.get(factor)
+        assert float(state.state) == 1.25
+        assert "unit_of_measurement" not in state.attributes
+        for path in EXPORT_PATHS:
+            assert coordinator.discovery_diagnostics.paths[path].read_policy != (
+                "rrc_energy_history"
+            )
+        cloud.tree[energy.EXPORT_STATUS] = reading(
+            energy.EXPORT_STATUS, "stringValue", value="a\x07b"
+        )
+        cloud.tree[energy.EXPORT_COEFFICIENT] = reading(
+            energy.EXPORT_COEFFICIENT, value=1.5, available="false"
+        )
+        await _cycle(hass, coordinator, clock)
+        assert hass.states.get(status).state == "unavailable"
+        assert hass.states.get(factor).state == "unavailable"
+        assert cloud.written() == []
+        assert not {
+            path
+            for path in cloud.all_requested()
+            if path.startswith("/energy/export") and path not in EXPORT_PATHS
+        }
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+async def test_a_controller_without_the_export_values(hass: HomeAssistant) -> None:
+    """Both values missing (500): one probe each per discovery, no sensor."""
+    changes: dict[str, Resource | None] = dict.fromkeys(EXPORT_PATHS)
+    cloud, clock = RrcCloud(tree(**changes)), Clock()
+    entry, coordinator, _sleeps, stack = await _setup(hass, cloud, clock)
+    try:
+        for path in EXPORT_PATHS:
+            assert cloud.requested(path) == 1, path
+            assert _entity_id(hass, "sensor", uid(path, "sensor")) is None, path
+        for _ in range(3):
+            await _cycle(hass, coordinator, clock, 600)
+        for path in EXPORT_PATHS:
+            assert cloud.requested(path) == 1, path
+        assert energy.OFFSET in coordinator.resources
+    finally:
+        await _teardown(hass, entry, stack)
+
+
 async def test_no_controls_without_write_access(hass: HomeAssistant) -> None:
     changes = {
         path: replace(resource, metadata=replace(resource.metadata, writable=False))
@@ -952,7 +1061,7 @@ async def test_write_failures_are_never_repeated(hass: HomeAssistant) -> None:
 def test_a_stored_history_path_is_dropped_on_a_controller() -> None:
     stored = {
         path: reading(path, value=1.0)
-        for path in (*HISTORY_PATHS, energy.OFFSET, "/zones/list")
+        for path in (*HISTORY_PATHS, *EXPORT_PATHS, energy.OFFSET, "/zones/list")
     }
     dropped = _not_kept(RRC_GATEWAY, stored)
     assert dropped == set(HISTORY_PATHS)

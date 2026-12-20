@@ -5101,6 +5101,12 @@
       "rrc_energy_currency": {
         "name": "Валута"
       },
+      "rrc_energy_export_status": {
+        "name": "Статус на експорта EcoDesign"
+      },
+      "rrc_energy_export_coefficient": {
+        "name": "Коефициент на експорта EcoDesign"
+      },
       "name_part_energy_history_environmental_energy_heating": {
         "name": "Енергия от околната среда – отопление (изчислена, kWh, непотвърдено)"
       },
