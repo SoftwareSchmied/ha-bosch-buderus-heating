@@ -1000,6 +1000,8 @@
     "Eco item 2": "Élément Eco 2",
     "EMS interface enabled": "Interface EMS activée",
     "Temperature gradient": "Gradient de température",
-    "Radio protocol": "Protocole radio"
+    "Radio protocol": "Protocole radio",
+    "Capacity": "Capacité",
+    "Start recirculation": "Démarrer la recirculation"
   }
 }

@@ -6,6 +6,7 @@ physical equipment.
 
 from __future__ import annotations
 
+import logging
 import math
 import re
 import struct
@@ -14,7 +15,10 @@ from dataclasses import dataclass
 
 from .name_match import same_name
 from .pointt import Gateway, Resource
+from .pointt.redaction import resource_path_template
 from .unit_contracts import NUMBER_TYPES
+
+_LOGGER = logging.getLogger(__name__)
 
 SOFTENER_ROOT = "/swCircuits"
 SOFTENER_CIRCUIT = re.compile(r"^/swCircuits/((?!list$)[^/]+)$")
@@ -175,7 +179,12 @@ def softener_unit(resource: Resource) -> str | None:
 
 
 def softener_schema_issue(resource: Resource) -> str | None:
-    """Explain unsupported schemas without leaking current values."""
+    """Explain unsupported schemas without leaking current values.
+
+    S-43: an unknown unit is no schema issue; the value is shown without a
+    unit and without a device class (``softener_unit`` is None), and a
+    control still needs a known unit.
+    """
     capability = softener_capability(resource.path)
     if capability is None:
         return "unknown_capability"
@@ -184,9 +193,25 @@ def softener_schema_issue(resource: Resource) -> str | None:
         return "unsupported_resource_type"
     if resource.values or isinstance(resource.value, dict | list):
         return "unsupported_value_shape"
-    if capability.kind == "number" and softener_unit(resource) is None:
-        return "unconfirmed_unit"
     return None
+
+
+# S-43: paths whose value outside the usual range was logged once already.
+_LOGGED: set[tuple[str, str]] = set()
+_MAX_LOGGED = 256
+
+
+def _note_outside(path: str, kind: str) -> None:
+    """Log once per path and kind that a value lies outside its usual range;
+    the value itself is shown."""
+    if (path, kind) in _LOGGED or len(_LOGGED) >= _MAX_LOGGED:
+        return
+    _LOGGED.add((path, kind))
+    _LOGGER.info(
+        "A water softener reports a %s value for %s; it is shown as sent",
+        kind,
+        resource_path_template(path),
+    )
 
 
 def softener_value(resource: Resource) -> float | str | bool | None:
@@ -210,15 +235,19 @@ def softener_value(resource: Resource) -> float | str | bool | None:
         return normalized if normalized in PHASES else None
     if isinstance(value, bool) or not isinstance(value, int | float):
         return None
-    if not math.isfinite(value) or value < 0:
-        return None
-    if capability.maximum is not None and value > capability.maximum:
+    if not math.isfinite(value):
         return None
     if (
         not resource.metadata.numeric_error_states_valid
         or value in resource.metadata.numeric_error_values
     ):
         return None
+    # S-43: a negative value or one above the fixed maximum is shown and only
+    # logged, as the vendor's app shows it.
+    if value < 0:
+        _note_outside(resource.path, "negative")
+    elif capability.maximum is not None and value > capability.maximum:
+        _note_outside(resource.path, "too high")
     return float(value)
 
 

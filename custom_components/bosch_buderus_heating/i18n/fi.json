@@ -1000,6 +1000,8 @@
     "Eco item 2": "Eco-kohde 2",
     "EMS interface enabled": "EMS-liitäntä käytössä",
     "Temperature gradient": "Lämpötilagradientti",
-    "Radio protocol": "Radioprotokolla"
+    "Radio protocol": "Radioprotokolla",
+    "Capacity": "Kapasiteetti",
+    "Start recirculation": "Käynnistä käyttövesikierto"
   }
 }

@@ -23,6 +23,7 @@ from ..platform_scope import DiscoveryLifecycle
 from . import dry
 from .access import BaconAccess
 from .entity import BaconEntity
+from .info_entities import fault_attributes
 from .metadata import metadata
 from .models import BaconError, Device
 
@@ -189,6 +190,13 @@ class BaconDryStatus(DryEntity, BinarySensorEntity):
             if self.key == "device_error"
             else dry.flag(self.device, self.key)
         )
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object] | None:
+        # F-06: the codes and the severity of a reported fault.
+        if self.key != "device_error" or not self.available:
+            return None
+        return fault_attributes(self.device)
 
 
 class BaconDrySensor(DryEntity, SensorEntity):

@@ -221,5 +221,6 @@ def test_purifier_translation_keys_and_options_match_exactly():
         )
     assert sections[0] == sections[1]
     assert keys(sections[0]) == keys(sections[2])
-    # P21.5: two timers and the filter reset.
-    assert len([key for platform in sections[0].values() for key in platform]) == 19
+    # P21.5: two timers and the filter reset; L-38: the switching times as
+    # times and minutes; L-35: the schedule.
+    assert len([key for platform in sections[0].values() for key in platform]) == 24

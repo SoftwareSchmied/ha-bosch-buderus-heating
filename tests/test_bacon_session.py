@@ -90,14 +90,22 @@ def test_message_routing_order_and_freshness():
     "payload",
     [
         {},
-        {"online": 1, "timestamp": 1},
-        {"online": True, "timestamp": -1},
-        {"online": True, "timestamp": True},
+        {"online": 1, "timestamp": 5},
+        {"online": None, "timestamp": -1},
+        {"timestamp": True},
     ],
 )
-def test_information_contract(payload):
-    with pytest.raises(BaconError, match="invalid_information"):
-        emit(environment(), "topics/info", payload)
+def test_information_fields_are_read_one_by_one(payload):
+    """S-41: a missing or malformed online state keeps the known one, a
+    missing or malformed timestamp only skips the ordering; nothing raises
+    and the message is not counted as invalid."""
+    account = environment()
+    device = account.devices["serial-A"]
+    emit(account, "topics/info", payload)
+    assert device.online is True
+    assert account.available("serial-A")
+    assert account.invalid_messages == 0
+    assert device.info_timestamp == (5 if payload.get("timestamp") == 5 else 1)
 
 
 def test_stored_information_on_the_new_connection_makes_the_device_available():

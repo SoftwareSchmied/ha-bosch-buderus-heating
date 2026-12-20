@@ -13,6 +13,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from . import BoschBuderusConfigEntry, rrc_contracts, rrc_platforms
 from .aircon_entities import track_aircon_buttons
 from .bacon import purifier
+from .bacon.platforms import track_more as track_bacon_more
 from .bacon.purifier_entities import BaconPurifierFilterReset
 from .bacon.purifier_entities import track_entities as track_purifier_entities
 from .control import async_set_control, track_control_entities
@@ -24,6 +25,7 @@ from .platform_scope import PlatformScope, setup_platform
 from .pointt import Resource
 from .pointt_water_heater import track_setpoint_reset_buttons
 from .wallbox_entities import track_wallbox_entities
+from .wddw2_controls import WDDW2_RECIRCULATION_START_POLICY
 from .writes import (
     SOFTENER_REGENERATION_POLICY,
     ControlContext,
@@ -76,6 +78,7 @@ def _setup_entities(
             BaconPurifierFilterReset,
             {"filter_reset": purifier.FILTER_RESET},
         )
+        track_bacon_more(entry, account, async_add_entities, "button")
     for coordinator in entry.coordinators:
         track_control_entities(
             entry,
@@ -109,6 +112,16 @@ def build_button_descriptions(
                     key=resource.path,
                     translation_key="softener_start_regeneration",
                     entity_registry_enabled_default=False,
+                )
+            )
+        elif policy is WDDW2_RECIRCULATION_START_POLICY:
+            # S-16: starts the recirculation where no exact on/off is listed.
+            descriptions.append(
+                BoschBuderusButtonEntityDescription(
+                    key=resource.path,
+                    translation_key="wddw2_recirculation_start",
+                    entity_registry_enabled_default=True,
+                    write_policy=policy,
                 )
             )
         elif policy.action and rrc_contracts.owns(policy):
@@ -150,19 +163,18 @@ class BoschBuderusRegenerationButton(
         semantic = description.key.strip("/").replace("/", ":")
         self._attr_unique_id = f"{coordinator.gateway.gateway_id}:{semantic}:start"
         policy = _write_policy(description)
+        language = coordinator.hass.config.language
         self._attr_name = grouped_entity_name(
             coordinator,
             description.key,
             (
                 rrc_contracts.owns(policy)
-                and rrc_contracts.name(
-                    description.key, coordinator.hass.config.language
-                )
+                and rrc_contracts.name(description.key, language)
             )
-            or localize(
-                coordinator.hass.config.language,
-                "Regeneration starten",
-                "Start regeneration",
+            or (
+                localize(language, "Zirkulation starten", "Start recirculation")
+                if policy is WDDW2_RECIRCULATION_START_POLICY
+                else localize(language, "Regeneration starten", "Start regeneration")
             ),
         )
 
@@ -185,7 +197,11 @@ class BoschBuderusRegenerationButton(
                 )
             ).eligible
             and assessment.policy is _write_policy(self.entity_description)
-            and snapshot.resource.value in ("on", "off")
+            and (
+                # S-16: the recirculation starts whatever it reports now.
+                assessment.policy is WDDW2_RECIRCULATION_START_POLICY
+                or snapshot.resource.value in ("on", "off")
+            )
         )
 
     async def async_press(self) -> None:

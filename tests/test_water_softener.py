@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock
 import pytest
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 
+from custom_components.bosch_buderus_heating import water_softener
 from custom_components.bosch_buderus_heating.binary_sensor import (
     BoschBuderusBinarySensor,
     build_binary_sensor_descriptions,
@@ -224,13 +225,48 @@ async def test_profile_does_not_swallow_rate_limit():
 
 
 @pytest.mark.parametrize(
-    "value", [None, True, "20", -1, 101, float("nan"), float("inf"), {}, []]
+    "value", [None, True, "20", float("nan"), float("inf"), {}, []]
 )
 def test_bad_salt_is_never_zero_or_low(value):
     salt = reading("sensor/saltLevel", value)
     threshold = reading("sensor/saltLevelAlarm", 20)
     assert softener_value(salt) is None
     assert low_salt(salt, threshold) is None
+
+
+@pytest.mark.parametrize("value,low", [(-1, True), (101, False), (250.5, False)])
+def test_values_outside_the_usual_range_are_shown_and_logged_once(value, low, caplog):
+    """S-43: a negative salt level or one above 100 % is shown as sent and
+    only logged (once per path), as the vendor's app shows it."""
+    water_softener._LOGGED.clear()
+    salt = reading("sensor/saltLevel", value)
+    with caplog.at_level("INFO", logger="custom_components.bosch_buderus_heating"):
+        assert softener_value(salt) == float(value)
+        assert softener_value(salt) == float(value)
+    assert low_salt(salt, reading("sensor/saltLevelAlarm", 20)) is low
+    logged = [r for r in caplog.records if "shown as sent" in r.getMessage()]
+    assert len(logged) == 1
+    # No identifier of the circuit in the log.
+    assert "sw1" not in logged[0].getMessage()
+
+
+def test_a_declared_error_value_still_stays_unknown():
+    """S-43: the error values of the metadata are still filtered out."""
+    salt = replace(
+        reading("sensor/saltLevel", -3),
+        metadata=replace(
+            reading("sensor/saltLevel", -3).metadata, numeric_error_values=(-3,)
+        ),
+    )
+    assert softener_value(salt) is None
+
+
+def test_the_log_of_values_outside_the_range_is_bounded():
+    water_softener._LOGGED.clear()
+    for index in range(water_softener._MAX_LOGGED + 5):
+        softener_value(reading("sensor/saltLevel", 120, circuit=f"sw{index}"))
+    assert len(water_softener._LOGGED) == water_softener._MAX_LOGGED
+    water_softener._LOGGED.clear()
 
 
 @pytest.mark.parametrize(
@@ -271,7 +307,9 @@ def test_binary_requires_known_string_state(value, expected):
 @pytest.mark.parametrize(
     "suffix,unit,expected",
     [
-        ("sensor/saltLevel", "kWh", "unconfirmed_unit"),
+        # S-43: an unknown unit is no schema issue; the value is shown
+        # without a unit (see test_an_unknown_unit_is_shown_without_a_unit).
+        ("sensor/saltLevel", "kWh", None),
         ("regeneration/totalRemainingTime", None, None),
         ("regeneration/totalRemainingTime", "min", None),
         ("sensor/availableWater", "l", None),
@@ -593,7 +631,7 @@ def test_salt_float_and_integer_boundaries(level, limit, expected):
     )
 
 
-@pytest.mark.parametrize("value", [None, True, "20", -1, 101, float("nan")])
+@pytest.mark.parametrize("value", [None, True, "20", float("nan")])
 def test_present_invalid_threshold_does_not_use_default(value):
     assert (
         low_salt(

@@ -1000,6 +1000,8 @@
     "Eco item 2": "Eco-objekt 2",
     "EMS interface enabled": "EMS-gränssnitt aktiverat",
     "Temperature gradient": "Temperaturgradient",
-    "Radio protocol": "Radioprotokoll"
+    "Radio protocol": "Radioprotokoll",
+    "Capacity": "Kapacitet",
+    "Start recirculation": "Starta cirkulation"
   }
 }

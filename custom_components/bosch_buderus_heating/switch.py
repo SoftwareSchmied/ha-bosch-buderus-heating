@@ -25,6 +25,7 @@ from . import (
 from .aircon_entities import track_aircon_switches
 from .bacon import purifier
 from .bacon.dry_entities import track_entities as track_dry_entities
+from .bacon.platforms import track_more as track_bacon_more
 from .bacon.purifier_entities import (
     BaconPurifierSwitch,
 )
@@ -102,6 +103,7 @@ def _setup_entities(
             entry, account, async_add_entities, BaconPurifierSwitch, purifier.SWITCHES
         )
         track_rac_features(entry, account, async_add_entities)
+        track_bacon_more(entry, account, async_add_entities, "switch")
     for coordinator in entry.coordinators:
         track_control_entities(
             entry,

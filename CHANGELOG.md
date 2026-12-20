@@ -5,6 +5,26 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Added
+
+- **Water softeners of the additional cloud: controls:** I added holiday mode (switch), the salt alert threshold (number) and, disabled by default, the days until a scheduled regeneration (number) and a button that starts a regeneration. Each appears only where the softener declares the field writable and reports a valid value, sends that one field from a fresh state read and counts as done only once the softener reports the new value; holiday mode and a new start are refused while a regeneration runs. I tested this with simulated answers.
+- **Additional cloud: fault, firmware and signal:** water heaters, air purifiers, air conditioners and water softeners get an enabled **Fault** binary sensor with the display code, cause code and severity (locking, blocking, warning, maintenance, general) as attributes; the dehumidifiers show the same codes on their error sensor. Every device shows its firmware and hardware version in the device list, and gets the disabled diagnostic sensors module firmware, signal strength and signal quality. I tested this with simulated answers.
+- **Additional cloud water heaters: more readings:** holiday start and end, boost and, disabled by default, the manual thermal disinfection and its temperature are shown read only where the device declares them. I tested this with simulated answers.
+- **Dehumidifiers and air purifiers: switching times:** the switch-on time, switch-off time and the laundry end of a dehumidifier are shown as times and can be set as minutes from now where the unit declares them writable; the purifier's entities of this kind start disabled. I tested this with simulated answers.
+- **Air purifiers: schedule:** a disabled diagnostic binary sensor shows whether the purifier's schedule is switched on, with the active schedule and each schedule's mode and days (without names) as attributes. The schedule is read only. I tested this with simulated answers.
+- **WDDW2: temperatures per use and recirculation start:** the setpoints per use (`operationSetpoints`) are disabled temperature sensors, from an object or a list of entries; a device that does not list exactly on and off for its recirculation gets a **Start recirculation** button instead of the switch. I tested this with simulated answers.
+- **Water softener on a gateway: capacity:** a disabled diagnostic sensor shows the capacity in litres taken from the model name. I tested this with simulated answers.
+
+### Changed
+
+- **Water softeners of the additional cloud: Regeneration active:** `regenerationEnabled` now counts as a running regeneration: a new, enabled binary sensor **Regeneration active** (device class running) shows it. The sensor with the raw value keeps its unique ID and, on an existing installation, its entity ID, is renamed **Regeneration active (raw value)** and stays disabled. I tested this with simulated answers.
+- **Water softener on a gateway: values outside the range and other units:** a salt level, threshold or progress below 0 or above the usual maximum is now shown as sent and noted once in the log, and a value with an unexpected unit is shown without a unit instead of not at all. Planning a regeneration offers 1 to 15 days where the softener reports no limits. I tested this with simulated answers.
+- **Hot water: follow-up readings:** after a confirmed boost the thermal disinfection mode, and after a new hot water mode the learning week, are read again once about five seconds later, where the gateway reported them. I tested this with simulated answers.
+
+### Fixed
+
+- **Additional cloud: information messages:** a malformed field in a device's information message no longer discards the whole message; each field is read on its own and a missing field keeps its known value. I tested this with simulated answers.
+
 ## [0.9.5] - 2026-12-20
 
 0.9.5 makes your heating feel more live and easier to handle: values every 10 seconds on a K40/MX400 local access, a way back in every settings form, clear names for many readings and a set of new sensors. Air conditioners that refused single readings now show up in full, the local connection is steadier, and many fixes come from your reports.
