@@ -41,11 +41,11 @@ the observations on the real installation. -->
 I am preparing **0.9.5 as the stable release**; it becomes Stable/Latest
 instead of 0.9.4. It collects everything of 0.9.5-beta.1 to beta.4,
 described for users of 0.9.4 in one
-[CHANGELOG section](../CHANGELOG.md#095---2026-12-21). The notes open with a
-"Before you update" box for 0.9.4, 0.9.3 and 0.8.x users, followed by the
-summary and the highlights of 0.9.5; `scripts/release_notes.py` adds one line
-after the summary that asks for a star on GitHub, which the CHANGELOG itself
-does not carry. Storage format 4 and Home Assistant 2026.5.0 as the minimum
+[CHANGELOG section](../CHANGELOG.md#095---2026-12-21). The notes open with the
+summary and the highlights of 0.9.5 and end with a "Good to know when
+updating" section for 0.9.4, 0.9.3 and 0.8.x users; `scripts/release_notes.py`
+adds one line after the summary that asks for a star on GitHub, which the
+CHANGELOG itself does not carry. Storage format 4 and Home Assistant 2026.5.0 as the minimum
 stay; updating from 0.9.x needs no new setup. The diagnostics use schema 56.
 
 Automated checks on the release state (2026-12-20, run locally unless noted).
@@ -56,7 +56,7 @@ action merged from `main` changed.
 
 | Check | Environment | Result |
 |---|---|---|
-| Release tests | Home Assistant 2026.12.0, local, clean clone | release, repository, wording, workflow and CI selection tests: 185 passed, none skipped; the box test of stable release notes runs, the star line follows the summary, and the release notes from this version's CHANGELOG section have 67,844 characters |
+| Release tests | Home Assistant 2026.12.0, local, clean clone | release, repository, wording, workflow and CI selection tests: 185 passed, none skipped; the test of the update notes at the end of stable release notes runs, the star line follows the summary, and the release notes from this version's CHANGELOG section have 61,353 characters |
 | Release tests | Home Assistant 2026.5.4, local | 182 passed, 3 skipped (the archive tests, which need Git in the copy) |
 | Documentation tests (`--docs-tests`) | Home Assistant 2026.12.0 and 2026.5.4, local | 1059 passed, 5 skipped on each version |
 | Strict Mypy, Ruff lint and formatting | local | Mypy without findings in 427 files; Ruff clean, 1367 files formatted |
