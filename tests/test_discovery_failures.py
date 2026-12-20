@@ -440,6 +440,7 @@ async def test_rrc_service_leaves_answering_500_are_missing_not_an_outage() -> N
     leaves = (
         "/heatSources/refillNeeded",
         "/heatSources/enabled",
+        "/heatSources/modulation",
         "/gateway/ui/icons",
         "/system/interfaces/ems/connectionType",
         "/heatSources/hybrid/compressorStatus",

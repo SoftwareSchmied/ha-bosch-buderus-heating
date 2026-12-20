@@ -4738,6 +4738,12 @@
           "not_configured": "Все още не е настроено"
         }
       },
+      "rrc_heat_source_modulation": {
+        "name": "Модулация на топлинния източник"
+      },
+      "rrc_heat_source_eco_value": {
+        "name": "Еко стойност на топлинния източник"
+      },
       "rrc_hybrid_compressor_status": {
         "name": "Състояние на компресора (хибрид)",
         "state": {

@@ -2956,6 +2956,15 @@ NAMED_EXCEPTIONS += (
         (Allow("requests", r"/energy/export(?:Status|Coefficient)"),),
         "The EcoDesign export values of the energy view are read.",
     ),
+    # L-22: the modulation list below /heatSources, read once per discovery
+    # like the other optional leaves there (the fixture answers 500; it
+    # names its current modulation, which is read as before).
+    GoldenException(
+        "L-22",
+        frozenset({"rrc_ct200"}),
+        (Allow("requests", r"/heatSources/modulation"),),
+        "The modulation list of the heat generator is read.",
+    ),
 )
 
 

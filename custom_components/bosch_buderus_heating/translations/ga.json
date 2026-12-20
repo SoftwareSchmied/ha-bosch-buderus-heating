@@ -4738,6 +4738,12 @@
           "not_configured": "Gan socrú fós"
         }
       },
+      "rrc_heat_source_modulation": {
+        "name": "Modhnú na foinse teasa"
+      },
+      "rrc_heat_source_eco_value": {
+        "name": "Luach eco na foinse teasa"
+      },
       "rrc_hybrid_compressor_status": {
         "name": "Stádas an chomhbhrúiteora (hibrideach)",
         "state": {

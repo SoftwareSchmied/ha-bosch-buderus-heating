@@ -4738,6 +4738,12 @@
           "not_configured": "Zatím nenastaveno"
         }
       },
+      "rrc_heat_source_modulation": {
+        "name": "Modulace zdroje tepla"
+      },
+      "rrc_heat_source_eco_value": {
+        "name": "Eco hodnota zdroje tepla"
+      },
       "rrc_hybrid_compressor_status": {
         "name": "Stav kompresoru (hybrid)",
         "state": {
