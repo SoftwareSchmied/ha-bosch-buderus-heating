@@ -2,17 +2,23 @@
 
 ## Current release
 
-Since 2026-12-07, **0.9.4 is the current stable release**. The
+Since 2026-12-21, **0.9.5 is the current stable release**. The
 [CHANGELOG](../CHANGELOG.md) lists what each release contains and what was
 tested on real systems; [confirmed installations](confirmed-installations.md)
 lists the systems owners have reported.
 
 The 0.9 line so far:
 
-- **0.9.4** (2026-12-07) reads an iCom system in full through its local access
-  when the cloud access is switched off, nets the defrosts in the energy of
-  finished months, adds the heating curve, the room influence and the control
-  type of a heating circuit as settings and lowers the load of the local
+- **0.9.5** (2026-12-21) reads the K40/MX400 local access in two tracks,
+  can read up to ten chosen values every 10 seconds and recovers more calmly
+  after pauses on a weak link, lets every settings form of **Configure** go
+  one step back without saving, names many more readings of K30/K40 and iCom
+  gateways and reads air conditioners on a PointT gateway from their function
+  lists.
+- **0.9.4** (2026-12-07) read an iCom system in full through its local access
+  when the cloud access is switched off, netted the defrosts in the energy of
+  finished months, added the heating curve, the room influence and the control
+  type of a heating circuit as settings and lowered the load of the local
   access of a K40.
 - **0.9.3** (2026-11-30) added the local access for iCom gateways, also
   without a cloud account, gave entities the entity IDs of their current
@@ -43,12 +49,12 @@ to the HACS maintainers for reviewing it.
 
 The next steps come from the reports and diagnostics of real systems:
 
+- **Confirmation on real systems:** the named local signals of further
+  heating circuits, hot water circuits and heat pumps, air conditioners read
+  from their function lists and the recovery of the local access on a weak
+  Wi-Fi link.
 - **More values of K30/K40 systems:** names for values that still appear
-  unnamed or disabled, the heat pump's own counters per heat generator on
-  hybrid systems, and the local readings of the first heating circuit, hot
-  water circuit and heat pump extended to further circuits and heat pumps.
-- **More values of room controllers:** further readings of the controller and
-  its radio devices, and start times shown as a time of day.
+  unnamed or disabled.
 - **iCom gateways:** diagnostics that tell why a value stays empty when the
   system is read through the local access only.
 - **Every value a system sends:** each gets an entity; where its meaning is

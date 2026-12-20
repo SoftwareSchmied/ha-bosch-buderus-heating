@@ -2,7 +2,7 @@
 
 ## Aktuelle Version
 
-Seit 2026-12-07 ist **0.9.4 die aktuelle stabile Version**. Das
+Seit 2026-12-21 ist **0.9.5 die aktuelle stabile Version**. Das
 [CHANGELOG](../CHANGELOG.md) führt auf, was jede Version enthält und was an
 echten Anlagen getestet wurde; unter
 [bestätigte Installationen](confirmed-installations.de.md) stehen die
@@ -10,11 +10,17 @@ Anlagen, die Besitzer gemeldet haben.
 
 Die Linie 0.9 bisher:
 
-- **0.9.4** (2026-12-07) liest eine iCom-Anlage vollständig über ihren
-  lokalen Zugang, wenn der Cloud-Zugang ausgeschaltet ist, rechnet die
-  Abtauungen aus der Energie abgeschlossener Monate heraus, ergänzt die
+- **0.9.5** (2026-12-21) liest den lokalen Zugang einer K40/MX400 in zwei
+  Spuren, kann bis zu zehn gewählte Werte alle 10 Sekunden lesen und erholt
+  sich nach Pausen über eine schwache Verbindung ruhiger, lässt jedes
+  Einstellungsformular unter **Konfigurieren** ohne Speichern einen Schritt
+  zurückgehen, benennt viele weitere Werte von K30/K40- und iCom-Gateways und
+  liest Klimageräte an einem PointT-Gateway aus ihren Funktionslisten.
+- **0.9.4** (2026-12-07) las eine iCom-Anlage vollständig über ihren
+  lokalen Zugang, wenn der Cloud-Zugang ausgeschaltet ist, rechnete die
+  Abtauungen aus der Energie abgeschlossener Monate heraus, ergänzte die
   Heizkurve, den Raumeinfluss und die Regelungsart eines Heizkreises als
-  Einstellungen und senkt die Last des lokalen Zugangs einer K40.
+  Einstellungen und senkte die Last des lokalen Zugangs einer K40.
 - **0.9.3** (2026-11-30) brachte den lokalen Zugang für iCom-Gateways, auch
   ohne Cloud-Konto, gab Entitäten die Entitäts-IDs ihrer aktuellen Namen,
   aktivierte Bedienelemente für den Alltag standardmäßig und ergänzte weitere
@@ -45,13 +51,12 @@ danke an die Maintainer von HACS für die Prüfung.
 Die nächsten Schritte ergeben sich aus den Berichten und Diagnosedaten echter
 Anlagen:
 
+- **Bestätigung an echten Anlagen:** die benannten lokalen Signale weiterer
+  Heizkreise, Warmwasserkreise und Wärmepumpen, Klimageräte, die aus ihren
+  Funktionslisten gelesen werden, und die Erholung des lokalen Zugangs über
+  ein schwaches WLAN.
 - **Mehr Werte von K30/K40-Anlagen:** Namen für Werte, die noch unbenannt
-  oder deaktiviert erscheinen, die eigenen Zähler der Wärmepumpe je
-  Wärmeerzeuger in Hybridanlagen und die lokalen Werte des ersten Heizkreises,
-  Warmwasserkreises und der ersten Wärmepumpe auch für weitere Kreise und
-  Wärmepumpen.
-- **Mehr Werte von Raumreglern:** weitere Werte des Reglers und seiner
-  Funkgeräte und Startzeiten als Uhrzeit.
+  oder deaktiviert erscheinen.
 - **iCom-Gateways:** eine Diagnose, die zeigt, warum ein Wert leer bleibt,
   wenn die Anlage nur über den lokalen Zugang gelesen wird.
 - **Jeder Wert, den eine Anlage sendet:** Jeder bekommt eine Entität; ist
