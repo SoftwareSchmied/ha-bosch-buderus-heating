@@ -16,8 +16,8 @@ document.
 - GitHub topics: `bosch`, `buderus`, `ct200`, `easycontrol`, `elm-leblanc`, `hacs`, `hacs-integration`, `heat-pump`, `heating`, `home-assistant`, `home-assistant-integration`, `homeassistant`, `ivt`, `junkers`, `k40`, `km200`, `mx400`, `nefit`, `vulcano`, `worcester`.
 
 The description and the topics are updated directly in GitHub; this list
-shows their state on 2026-12-08. From 0.9.3 on the description no longer
-calls the project unofficial and names the cloud and the local access (see
+shows their state on 2026-12-08. From 0.9.3 on the description carries no
+status label for the project and names the cloud and the local access (see
 the
 [wording amendment](adr/0001-project-identity-and-license.md#wording-amendment-2026-11-30)).
 The display-name change

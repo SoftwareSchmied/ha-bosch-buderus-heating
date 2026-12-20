@@ -43,7 +43,7 @@ The display-name change ships with 0.8.2-beta.7. The older 0.8.1 and
 
 ## Wording amendment, 2026-11-30
 
-From 0.9.3 on, I no longer call the project unofficial in public texts: the
+From 0.9.3 on, public texts carry no status label for the project: the
 README, the documentation and the GitHub description describe it as a Home
 Assistant integration. It stays an independent community project. It is not
 affiliated with, endorsed by or supported by Bosch, Buderus, Bosch Home
