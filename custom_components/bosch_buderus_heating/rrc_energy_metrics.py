@@ -254,15 +254,21 @@ def cop(heat: float | None, electricity: float | None) -> Result:
 @dataclass(frozen=True, slots=True)
 class EfficiencyFamily:
     """How a family of controllers calculates the boiler efficiency: with
-    the solar heat added to the boiler's heat or not, and the highest
-    value shown (None: no cap)."""
+    the solar heat added to the boiler's heat or not, the highest value
+    shown (None: no cap), and with the boiler's auxiliary electricity added
+    to the fuel or not."""
 
     include_solar: bool
     cap_percent: float | None
+    include_auxiliary: bool = True
 
 
-# Room controllers (EasyControl, MyMode): no solar, no cap.
-ROOM_CONTROLLER: Final = EfficiencyFamily(include_solar=False, cap_percent=None)
+# Room controllers (EasyControl, MyMode): no solar, no cap; R-02: like the
+# controller app the fuel alone divides, the boiler's electricity is only
+# shown as an attribute.
+ROOM_CONTROLLER: Final = EfficiencyFamily(
+    include_solar=False, cap_percent=None, include_auxiliary=False
+)
 # K30/K40 heat source counters: solar heat added, at most 150 %.
 HEAT_SOURCE_COUNTERS: Final = EfficiencyFamily(include_solar=True, cap_percent=150.0)
 
@@ -285,12 +291,13 @@ def boiler_efficiency(
     *,
     family: EfficiencyFamily,
 ) -> Efficiency:
-    """(Heat [+ solar]) / (fuel + auxiliary electricity) x 100, 1 decimal.
+    """(Heat [+ solar]) / (fuel [+ auxiliary electricity]) x 100, 1 decimal.
 
-    Missing auxiliary electricity counts as zero (``auxiliary_included``
-    false); missing solar heat is never guessed (``solar_included`` false).
+    The auxiliary electricity only with a family that adds it; missing, it
+    counts as zero (``auxiliary_included`` false either way). Missing solar
+    heat is never guessed (``solar_included`` false).
     """
-    auxiliary_included = auxiliary is not None
+    auxiliary_included = family.include_auxiliary and auxiliary is not None
     solar_included = family.include_solar and solar is not None
     if heat is None and fuel is None:
         return Efficiency(None, NO_DATA, None, auxiliary_included, solar_included)
@@ -299,7 +306,8 @@ def boiler_efficiency(
             None, TOO_LITTLE_FUEL, None, auxiliary_included, solar_included
         )
     produced = (heat or 0.0) + ((solar or 0.0) if solar_included else 0.0)
-    calculated = produced / (fuel + max(auxiliary or 0.0, 0.0)) * 100.0
+    added = max(auxiliary or 0.0, 0.0) if family.include_auxiliary else 0.0
+    calculated = produced / (fuel + added) * 100.0
     value = calculated
     if family.cap_percent is not None:
         value = min(value, family.cap_percent)

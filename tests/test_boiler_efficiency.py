@@ -150,7 +150,9 @@ def test_room_controllers_calculate_the_same_inputs_differently() -> None:
     )
     rooms = boiler_efficiency(90.0, 95.0, 5.0, 80.0, family=ROOM_CONTROLLER)
     assert counters_family.value == 150.0
-    assert rooms.value == 90.0  # no solar heat
+    # No solar heat, and the fuel alone divides (R-02): 90 / 95.
+    assert rooms.value == 94.7
+    assert rooms.auxiliary_included is False
     assert boiler_efficiency(160.0, 100.0, 0.0, family=ROOM_CONTROLLER).value == 160.0
     assert (
         boiler_efficiency(160.0, 100.0, 0.0, family=HEAT_SOURCE_COUNTERS).value == 150.0
