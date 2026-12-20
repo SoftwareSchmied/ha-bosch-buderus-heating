@@ -407,10 +407,10 @@ async def test_a_failed_read_keeps_the_dismissal(hass: HomeAssistant, bell) -> N
         ({"fc": 4, "dlv": 0}, FaultSeverity.INFO, FaultSeverity.FAULT),
         ({"fc": "17", "dlv": "4"}, FaultSeverity.INFO, FaultSeverity.MAINTENANCE),
         ({"fc": "4", "dlv": "8"}, FaultSeverity.FAULT, FaultSeverity.FAULT),
-        # A missing or another level stays unknown, so a problem.
-        ({"fc": "4"}, FaultSeverity.UNKNOWN, FaultSeverity.FAULT),
-        ({"fc": "4", "dlv": "16"}, FaultSeverity.UNKNOWN, FaultSeverity.FAULT),
-        ({"fc": "4", "dlv": "x"}, FaultSeverity.UNKNOWN, FaultSeverity.FAULT),
+        # S-23: a missing or another level is information, like the app.
+        ({"fc": "4"}, FaultSeverity.INFO, FaultSeverity.FAULT),
+        ({"fc": "4", "dlv": "16"}, FaultSeverity.INFO, FaultSeverity.FAULT),
+        ({"fc": "4", "dlv": "x"}, FaultSeverity.INFO, FaultSeverity.FAULT),
         # P01.1: every class but 18 and 20 below the user's level.
         ({"fc": "19", "dlv": "2"}, FaultSeverity.INFO, FaultSeverity.MAINTENANCE),
         ({"fc": "21", "dlv": "4"}, FaultSeverity.INFO, FaultSeverity.FAULT),
@@ -591,6 +591,69 @@ async def test_installer_levels_on_a_real_room_controller(
         listed_faults = message.split("[Open heating system]")[0]
         assert "207" in listed_faults and "300" not in listed_faults
         await manager.async_close()
+    finally:
+        await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+        stack.close()
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_entries_without_a_level_or_class_on_a_real_room_controller(
+    hass: HomeAssistant,
+) -> None:
+    """S-23 through real cycles: an entry without a display level is listed
+    but no problem; one at level 8 without a class is a fault."""
+    no_level = {"ccd": 301, "dcd": "Z2", "fc": 4, "act": "A"}
+    no_class = {"ccd": 302, "dcd": "Z3", "dlv": 8, "act": "A"}
+
+    def errors(*items: dict[str, object]):
+        return parse_resource(
+            {
+                "id": NOTIFICATIONS,
+                "type": "errorList",
+                "writeable": 0,
+                "recordable": 0,
+                "value": list(items),
+            }
+        )
+
+    tree = load_tree("rrc/ct200-shapes.json")
+    tree[NOTIFICATIONS] = errors(no_level)
+    cloud, clock = RrcCloud(tree), Clock()
+    entry = _entry(hass)
+    stack = cloud_patches(cloud, clock, Gateway(GW))
+    try:
+        with patch(f"{PACKAGE}.async_migrate_entry", AsyncMock(return_value=True)):
+            assert await hass.config_entries.async_setup(entry.entry_id)
+            await hass.async_block_till_done()
+        coordinator = entry.runtime_data.coordinators[0]
+        assert coordinator.faults.room_controller
+
+        def state(unique_id: tuple[str, str]):
+            from homeassistant.helpers import entity_registry as er
+
+            entity_id = er.async_get(hass).async_get_entity_id(
+                unique_id[0], "bosch_buderus_heating", unique_id[1]
+            )
+            assert entity_id is not None, unique_id
+            return hass.states.get(entity_id)
+
+        fault_sensor = ("binary_sensor", f"{GW}:system_fault")
+        assert state(fault_sensor).state == "off"
+        assert state(("sensor", f"{GW}:active_faults")).state == "0"
+        listed = state(("sensor", f"{GW}:active_notifications"))
+        assert listed.state == "1"
+        assert listed.attributes["severity_counts"] == {"info": 1}
+
+        cloud.tree[NOTIFICATIONS] = errors(no_level, no_class)
+        clock.now += 15 * 60
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert state(fault_sensor).state == "on"
+        assert state(("sensor", f"{GW}:active_faults")).state == "1"
+        listed = state(("sensor", f"{GW}:active_notifications"))
+        assert listed.state == "2"
+        assert listed.attributes["severity_counts"] == {"fault": 1, "info": 1}
     finally:
         await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
