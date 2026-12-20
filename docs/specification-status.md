@@ -4,7 +4,7 @@ This page shows what is implemented, what was tested on real systems and what
 remains open. It describes code that exists and was tested, not plans; the
 plans are in the [roadmap](roadmap.md).
 
-Status of **0.9.5**, the current stable release since 2026-12-21. What each
+Status of **0.9.5**, the current stable release since 2026-12-20. What each
 release contains, and what was tested on real devices, is in the
 [CHANGELOG](../CHANGELOG.md); the installations reported so far are in
 [confirmed installations](confirmed-installations.md). Unless the CHANGELOG

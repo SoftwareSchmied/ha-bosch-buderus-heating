@@ -4,7 +4,7 @@ Diese Seite zeigt, was umgesetzt ist, was an echten Anlagen getestet wurde und
 was offen ist. Sie beschreibt vorhandenen und geprüften Code, keine Pläne; die
 Pläne stehen in der [Roadmap](roadmap.de.md).
 
-Stand von **0.9.5**, der aktuellen stabilen Version seit 2026-12-21. Was jede
+Stand von **0.9.5**, der aktuellen stabilen Version seit 2026-12-20. Was jede
 Version enthält und was an echten Geräten getestet wurde, steht im
 [CHANGELOG](../CHANGELOG.md); die bisher gemeldeten Installationen stehen
 unter [bestätigte Installationen](confirmed-installations.de.md). Sofern das

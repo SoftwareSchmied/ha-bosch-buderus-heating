@@ -2,7 +2,7 @@
 
 ## Aktuelle Version
 
-Seit 2026-12-21 ist **0.9.5 die aktuelle stabile Version**. Das
+Seit 2026-12-20 ist **0.9.5 die aktuelle stabile Version**. Das
 [CHANGELOG](../CHANGELOG.md) führt auf, was jede Version enthält und was an
 echten Anlagen getestet wurde; unter
 [bestätigte Installationen](confirmed-installations.de.md) stehen die
@@ -10,7 +10,7 @@ Anlagen, die Besitzer gemeldet haben.
 
 Die Linie 0.9 bisher:
 
-- **0.9.5** (2026-12-21) liest den lokalen Zugang einer K40/MX400 in zwei
+- **0.9.5** (2026-12-20) liest den lokalen Zugang einer K40/MX400 in zwei
   Spuren, kann bis zu zehn gewählte Werte alle 10 Sekunden lesen und erholt
   sich nach Pausen über eine schwache Verbindung ruhiger, lässt jedes
   Einstellungsformular unter **Konfigurieren** ohne Speichern einen Schritt
