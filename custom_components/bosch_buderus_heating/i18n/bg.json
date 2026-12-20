@@ -846,6 +846,7 @@
     "Single-room control: thermostat battery very low": "Управление по помещения: много слаба батерия на термостата",
     "Connection between controller and heat generator interrupted": "Прекъсната връзка между регулатора и топлинния източник",
     "Refrigerant leak reported by the air conditioner: contact a qualified installer": "Изтичане на хладилен агент, съобщено от климатика: свържете се с квалифициран сервизен техник",
+    "Fault of the Wi-Fi module of the air conditioner: press the AUX button on the indoor unit for more than 10 seconds; if the fault remains, contact a qualified installer": "Повреда в Wi-Fi модула на климатика: натиснете бутона AUX на вътрешното тяло за повече от 10 секунди; ако повредата остане, свържете се с квалифициран сервизен техник",
     "Solar tank temperature": "Температура на соларния бойлер",
     "Power limitation: auxiliary heater heating": "Ограничение на мощността: допълнителен нагревател – отопление",
     "Power limitation: auxiliary heater hot water tank": "Ограничение на мощността: допълнителен нагревател – бойлер за гореща вода",

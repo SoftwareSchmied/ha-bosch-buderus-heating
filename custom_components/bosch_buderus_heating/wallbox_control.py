@@ -133,6 +133,15 @@ class WallboxModeIncomplete(WriteError):
     """
 
 
+class WallboxStrategyIncomplete(WallboxModeIncomplete):
+    """S-39: back to normal charging stopped after ending boost.
+
+    Boost was ended and confirmed, then setting the charging strategy back to
+    normal failed or was not confirmed: the wallbox still charges by solar,
+    now without boost. Nothing is undone automatically.
+    """
+
+
 class WallboxLimitSkipped(WriteError):
     """P19.2: the charging mode changed, but the charging current was not set
     again: the wallbox reported no whole current of 6 to 63 A."""
@@ -243,6 +252,13 @@ SETTINGS: Final[dict[str, SettingRule]] = {
         brand_check=True,
     ),
     "locked": SettingRule("conf/locked", "on_off", energy_manager_blocks=False),
+    # R-23: access protection. Off lets anyone charge without
+    # authentication or RFID card; the switches are disabled by default,
+    # sent once and read back, never repeated.
+    "require_authentication": SettingRule(
+        "conf/auth", "on_off", energy_manager_blocks=False
+    ),
+    "rfid_lock": SettingRule("conf/rfid/secure", "on_off", energy_manager_blocks=False),
     "label": SettingRule(
         "conf/label", "text", energy_manager_blocks=False, max_length=32
     ),
@@ -339,8 +355,10 @@ def start_issue(view: WallboxView) -> str | None:
     if state not in START_STATES:
         return "wallbox_state_not_allowed"
     if state == "SuspendedEVSE":
+        # S-38: a missing or empty limiter counts like an unknown one.
         allowed = (
-            limiter in START_LIMITERS
+            limiter is None
+            or limiter in START_LIMITERS
             or (isinstance(limiter, str) and limiter not in KNOWN_LIMITERS)
         ) and not _load_management(view)
         if not allowed:
@@ -418,8 +436,6 @@ def strategy_issue(view: WallboxView, option: str | None = None) -> str | None:
         return issue
     if option == "solar" and (issue := meter_issue(view, "connected")) is not None:
         return issue
-    if option == "manual" and view.leaf_value(FORCE_PATH) == "on":
-        return "wallbox_boost_active"
     return None
 
 
@@ -448,6 +464,12 @@ def number_bounds(
     if rule.minimum is None or rule.step is None:
         return None
     maximum = rule.maximum
+    if rule.path == PHASES_PATH and maximum is not None:
+        # F-04: a phase current up to the maximum current of the external
+        # meter (the house connection) where it is reported, else 63 A.
+        meter = view.leaf_value(METER_MAXIMUM_PATH)
+        if isinstance(meter, float) and meter > 0:
+            maximum = min(maximum, meter)
     if rule.path == "conf/overloadProtection/powerLimit":
         meter = view.leaf_value(METER_MAXIMUM_PATH)
         maximum = (
@@ -880,7 +902,13 @@ async def async_set_strategy(
     *,
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
 ) -> None:
-    """Switch between normal (``manual``) and solar charging (``solar``)."""
+    """Switch between normal (``manual``) and solar charging (``solar``).
+
+    S-39: from solar back to normal while boost is active, boost is ended
+    first (``force/limitReset``, confirmed by reading), then the strategy is
+    set five seconds later, in one action. A strategy that is already
+    normal changes nothing, also not a running boost.
+    """
     wire = STRATEGY_WIRE.get(option)
     if wire is None:
         raise WriteValidationError("Unknown charging mode")
@@ -893,12 +921,48 @@ async def async_set_strategy(
             raise WallboxRejected(issue)
         if view.leaf_value(STRATEGY_PATH) == wire:
             return False
+        if option == "manual" and view.leaf_value(FORCE_PATH) == "on":
+            await _end_boost_first(session)
+            try:
+                await _put(session, STRATEGY_PATH, wire)
+            except PointTError as err:
+                raise WallboxStrategyIncomplete(
+                    "Boost ended, but the charging strategy was not set"
+                ) from err
+            return True
         await _put(session, STRATEGY_PATH, wire)
         return True
 
     await _transaction(
         coordinator, "strategy", run, sleep=sleep, path=_cp0(STRATEGY_PATH)
     )
+
+
+async def _end_boost_first(session: _Session) -> None:
+    """S-39: end boost (one command, confirmed by reading) and wait until the
+    next request may leave, five seconds after it. A command sent moments
+    before refuses the change unsent."""
+    coordinator = session.coordinator
+    if (
+        coordinator.last_command is not None
+        and monotonic() - coordinator.last_command < COMMAND_SPACING
+    ):
+        raise WriteBusy("A command was sent moments ago; nothing was sent")
+    try:
+        await session.send(
+            lambda: coordinator.client.post_wallbox_command(
+                session.gateway_id, "force/limitReset", {}
+            )
+        )
+    finally:
+        coordinator.last_command = monotonic()
+    sent_at = coordinator.last_command
+    await session.confirm(
+        lambda: session.leaf(FORCE_PATH),
+        lambda leaf: isinstance(leaf, Leaf) and leaf.value == "off",
+    )
+    if (wait := sent_at + COMMAND_SPACING - monotonic()) > 0:
+        await session.sleep(wait)
 
 
 # P19.2: software below 4.0.0 --------------------------------------------------
@@ -1218,6 +1282,7 @@ def _wire_value(
 # The single values that the configuration object shows as well (its field).
 _CONF_FIELDS: Final = {
     "conf/locked": "locked",
+    "conf/auth": "authentication",
     STRATEGY_PATH: "charging_strategy",
     "conf/label": "label",
 }

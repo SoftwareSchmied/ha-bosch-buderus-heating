@@ -2565,6 +2565,9 @@
     "wallbox_charging_mode_incomplete": {
       "message": "De wijziging van de laadmodus is halverwege gestopt: de eerste stap is bevestigd, dus de laadpaal laadt nu in de handmatige modus, maar de volgende stap is mislukt. Er is niets ongedaan gemaakt; controleer de laadmodus en de laadstroom."
     },
+    "wallbox_strategy_incomplete": {
+      "message": "Boost is beëindigd, maar terugschakelen naar normaal laden is mislukt: de laadpaal laadt nog steeds op zonne-energie, nu zonder boost. Er is niets ongedaan gemaakt; kies opnieuw normaal laden."
+    },
     "wallbox_charging_mode_limit_skipped": {
       "message": "De laadmodus is nu handmatig, maar de laadstroom is niet opnieuw ingesteld: de laadpaal meldde geen hele stroomwaarde van 6 tot 63 A. Controleer de laadstroom."
     },
@@ -3630,6 +3633,12 @@
       },
       "wallbox_locked": {
         "name": "Laadpaal vergrendeld"
+      },
+      "wallbox_require_authentication": {
+        "name": "Authenticatie vereisen"
+      },
+      "wallbox_rfid_lock": {
+        "name": "RFID-vergrendeling"
       },
       "aircon_full_power": {
         "name": "Vol vermogen"
@@ -4979,6 +4988,67 @@
           "active_energy_manager": "Stuurt de laadpaal"
         }
       },
+      "wallbox_solar_surplus": {
+        "name": "Zonne-overschot",
+        "state": {
+          "available": "Beschikbaar",
+          "not_available": "Niet beschikbaar"
+        }
+      },
+      "wallbox_brand": {
+        "name": "Merk"
+      },
+      "wallbox_gateway_brand": {
+        "name": "Merk van de gateway"
+      },
+      "wallbox_temperature": {
+        "name": "Gemelde temperatuur"
+      },
+      "wallbox_charge_permission": {
+        "name": "Laadtoestemming"
+      },
+      "wallbox_phases": {
+        "name": "Fasen"
+      },
+      "wallbox_meter_source": {
+        "name": "Meterbron"
+      },
+      "wallbox_connected_phases": {
+        "name": "Aangesloten fasen"
+      },
+      "wallbox_mid_expiry_date": {
+        "name": "Vervaldatum MID-meter"
+      },
+      "wallbox_serial_number": {
+        "name": "Serienummer"
+      },
+      "wallbox_hcb_part_number": {
+        "name": "HCB-onderdeelnummer"
+      },
+      "wallbox_hcb_serial_number": {
+        "name": "HCB-serienummer"
+      },
+      "wallbox_hcb_date": {
+        "name": "HCB-productiedatum"
+      },
+      "wallbox_hmi_part_number": {
+        "name": "HMI-onderdeelnummer"
+      },
+      "wallbox_hmi_serial_number": {
+        "name": "HMI-serienummer"
+      },
+      "wallbox_hmi_date": {
+        "name": "HMI-productiedatum"
+      },
+      "wallbox_external_meter_product": {
+        "name": "Externe meter – product"
+      },
+      "wallbox_external_meter_vendor": {
+        "name": "Externe meter – fabrikant"
+      },
+      "wallbox_external_meter_software": {
+        "name": "Externe meter – softwareversie"
+      },
       "aircon_switch_program": {
         "name": "Tijdprogramma {number}",
         "state": {
@@ -4989,6 +5059,12 @@
           "dry": "Drogen",
           "fan_only": "Alleen ventilator"
         }
+      },
+      "aircon_pv_commissioning_state": {
+        "name": "Status inbedrijfstelling zonnepanelen"
+      },
+      "aircon_pv_commissioning_enable": {
+        "name": "Inbedrijfstelling zonnepanelen ingeschakeld"
       },
       "name_part_program_aircon": {
         "name": "Tijdprogramma {number}"
@@ -5327,6 +5403,21 @@
       },
       "wallbox_authentication_required": {
         "name": "Authenticatie vereist"
+      },
+      "wallbox_rfid_lock_active": {
+        "name": "RFID-vergrendeling"
+      },
+      "wallbox_light": {
+        "name": "Licht"
+      },
+      "wallbox_mid_available": {
+        "name": "MID-meter aanwezig"
+      },
+      "wallbox_rfid_available": {
+        "name": "RFID-lezer aanwezig"
+      },
+      "wallbox_plc_available": {
+        "name": "Powerline (PLC) aanwezig"
       },
       "aircon_solar_operation": {
         "name": "Zonnebedrijf"
@@ -5747,7 +5838,7 @@
     },
     "get_wallbox_charge_log": {
       "name": "Laadlogboek van de laadpaal ophalen",
-      "description": "Antwoordt met de laadsessies van een laadpaal in een gekozen periode (hoogstens zes maanden; zonder datums de laatste 30 dagen): begin, einde, laadtijd, energie en het berekende gemiddelde vermogen van elke sessie. Kaart-, gebruikers- en authenticatiegegevens worden nooit meegestuurd. Werkt alleen als de laadpaaloptie Laadgeschiedenis lezen is ingeschakeld; één verzoek per aanroep.",
+      "description": "Antwoordt met de laadsessies van een laadpaal in een gekozen periode (hoogstens zes maanden; zonder datums de laatste 30 dagen): begin, einde, laadtijd, energie en het berekende gemiddelde vermogen van elke sessie. Als de laadpaal ze meldt, bevat elke sessie ook de kosten met de valuta. Kaart-, gebruikers- en authenticatiegegevens worden nooit meegestuurd. Werkt alleen als de laadpaaloptie Laadgeschiedenis lezen is ingeschakeld; één verzoek per aanroep.",
       "fields": {
         "device_id": {
           "name": "Apparaat",

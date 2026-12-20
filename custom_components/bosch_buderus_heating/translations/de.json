@@ -2565,6 +2565,9 @@
     "wallbox_charging_mode_incomplete": {
       "message": "Der Wechsel der Ladebetriebsart wurde unterwegs abgebrochen: Der erste Schritt ist bestätigt, die Wallbox lädt jetzt manuell, der nächste Schritt ist aber fehlgeschlagen. Nichts wurde rückgängig gemacht; bitte Ladebetriebsart und Ladestrom prüfen."
     },
+    "wallbox_strategy_incomplete": {
+      "message": "Boost wurde beendet, aber der Wechsel zurück zum normalen Laden ist fehlgeschlagen: Die Wallbox lädt weiter mit Solar, jetzt ohne Boost. Nichts wurde rückgängig gemacht; bitte das normale Laden erneut wählen."
+    },
     "wallbox_charging_mode_limit_skipped": {
       "message": "Die Ladebetriebsart ist jetzt manuell, der Ladestrom wurde aber nicht neu gesetzt: Die Wallbox meldete keinen ganzen Strom von 6 bis 63 A. Bitte den Ladestrom prüfen."
     },
@@ -3630,6 +3633,12 @@
       },
       "wallbox_locked": {
         "name": "Wallbox gesperrt"
+      },
+      "wallbox_require_authentication": {
+        "name": "Authentifizierung verlangen"
+      },
+      "wallbox_rfid_lock": {
+        "name": "RFID-Sperre"
       },
       "aircon_full_power": {
         "name": "Volllast"
@@ -4979,6 +4988,67 @@
           "active_energy_manager": "Steuert die Wallbox"
         }
       },
+      "wallbox_solar_surplus": {
+        "name": "Solarüberschuss",
+        "state": {
+          "available": "Verfügbar",
+          "not_available": "Nicht verfügbar"
+        }
+      },
+      "wallbox_brand": {
+        "name": "Marke"
+      },
+      "wallbox_gateway_brand": {
+        "name": "Marke des Gateways"
+      },
+      "wallbox_temperature": {
+        "name": "Gemeldete Temperatur"
+      },
+      "wallbox_charge_permission": {
+        "name": "Ladefreigabe"
+      },
+      "wallbox_phases": {
+        "name": "Phasen"
+      },
+      "wallbox_meter_source": {
+        "name": "Zählerquelle"
+      },
+      "wallbox_connected_phases": {
+        "name": "Angeschlossene Phasen"
+      },
+      "wallbox_mid_expiry_date": {
+        "name": "Ablaufdatum MID-Zähler"
+      },
+      "wallbox_serial_number": {
+        "name": "Seriennummer"
+      },
+      "wallbox_hcb_part_number": {
+        "name": "HCB-Teilenummer"
+      },
+      "wallbox_hcb_serial_number": {
+        "name": "HCB-Seriennummer"
+      },
+      "wallbox_hcb_date": {
+        "name": "HCB-Herstelldatum"
+      },
+      "wallbox_hmi_part_number": {
+        "name": "HMI-Teilenummer"
+      },
+      "wallbox_hmi_serial_number": {
+        "name": "HMI-Seriennummer"
+      },
+      "wallbox_hmi_date": {
+        "name": "HMI-Herstelldatum"
+      },
+      "wallbox_external_meter_product": {
+        "name": "Externer Zähler – Produkt"
+      },
+      "wallbox_external_meter_vendor": {
+        "name": "Externer Zähler – Hersteller"
+      },
+      "wallbox_external_meter_software": {
+        "name": "Externer Zähler – Softwareversion"
+      },
       "aircon_switch_program": {
         "name": "Zeitprogramm {number}",
         "state": {
@@ -4989,6 +5059,12 @@
           "dry": "Entfeuchten",
           "fan_only": "Nur Lüfter"
         }
+      },
+      "aircon_pv_commissioning_state": {
+        "name": "Status PV-Inbetriebnahme"
+      },
+      "aircon_pv_commissioning_enable": {
+        "name": "PV-Inbetriebnahme aktiviert"
       },
       "name_part_program_aircon": {
         "name": "Zeitprogramm {number}"
@@ -5327,6 +5403,21 @@
       },
       "wallbox_authentication_required": {
         "name": "Authentifizierung erforderlich"
+      },
+      "wallbox_rfid_lock_active": {
+        "name": "RFID-Sperre"
+      },
+      "wallbox_light": {
+        "name": "Licht"
+      },
+      "wallbox_mid_available": {
+        "name": "MID-Zähler vorhanden"
+      },
+      "wallbox_rfid_available": {
+        "name": "RFID-Leser vorhanden"
+      },
+      "wallbox_plc_available": {
+        "name": "Powerline (PLC) vorhanden"
       },
       "aircon_solar_operation": {
         "name": "Solarbetrieb"
@@ -5747,7 +5838,7 @@
     },
     "get_wallbox_charge_log": {
       "name": "Ladeliste der Wallbox abrufen",
-      "description": "Antwortet mit den Ladungen einer Wallbox in einem gewählten Zeitraum (höchstens sechs Monate; ohne Datum die letzten 30 Tage): Beginn, Ende, Ladezeit, Energie und die daraus berechnete mittlere Leistung jeder Ladung. Karten-, Nutzer- und Authentifizierungsdaten sind nie enthalten. Nur mit eingeschalteter Wallbox-Option Ladeverlauf lesen; eine Anfrage je Aufruf.",
+      "description": "Antwortet mit den Ladungen einer Wallbox in einem gewählten Zeitraum (höchstens sechs Monate; ohne Datum die letzten 30 Tage): Beginn, Ende, Ladezeit, Energie und die daraus berechnete mittlere Leistung jeder Ladung. Meldet die Wallbox sie, enthält jede Ladung auch die Kosten mit ihrer Währung. Karten-, Nutzer- und Authentifizierungsdaten sind nie enthalten. Nur mit eingeschalteter Wallbox-Option Ladeverlauf lesen; eine Anfrage je Aufruf.",
       "fields": {
         "device_id": {
           "name": "Gerät",

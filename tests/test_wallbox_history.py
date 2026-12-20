@@ -146,15 +146,18 @@ def test_the_newest_finished_session_keeps_four_values_and_nothing_else():
     assert session.end == datetime(2026, 11, 12, 21, 30, tzinfo=UTC)
     assert session.duration_seconds == 12000
     assert session.energy_kwh == 11.25
-    # P19.3: the cost only with a known cost field (none yet).
+    # R-22: the cost (cost.total) with its currency; the newest session
+    # reports none.
     assert set(session.__slots__) == {
         "start",
         "end",
         "duration_seconds",
         "energy_kwh",
         "cost",
+        "currency",
     }
     assert session.cost is None
+    assert session.currency is None
     assert not any(secret in repr(session) for secret in PRIVATE)
 
 
@@ -531,7 +534,8 @@ def test_unknown_field_names_are_listed_without_values():
     payload["values"]["powerLimit"] = "123456;secret-value"
     parsed = parse_section("telemetry", payload)
     assert "powerLimit" in parsed.unknown_names
-    assert "chargePermission" in parsed.unknown_names
+    # L-29: the charge permission is read now.
+    assert "chargePermission" not in parsed.unknown_names
     # Fields a parser reads are not unknown.
     assert not {"meter", "wbState", "limit", "emStatus"} & set(parsed.unknown_names)
     assert list(parsed.unknown_names) == sorted(parsed.unknown_names)
@@ -573,7 +577,7 @@ def test_identifier_like_keys_are_counted_not_named():
             }
         },
     )
-    assert parsed.unknown_names == ("chargePermission", "limit2")
+    assert parsed.unknown_names == ("limit2",)
     assert parsed.unnamed_count == 3
 
 
@@ -683,6 +687,13 @@ async def test_with_the_option_six_sensors_show_the_reported_values(
         "history_month_grid_energy",
         "history_month_solar_energy",
     }
+    # R-22: the cost of the last session, disabled by default.
+    (cost,) = [
+        item
+        for item in er.async_get(hass).entities.values()
+        if item.unique_id == f"{GW}:wallbox:cp0:last_session_cost"
+    ]
+    assert cost.disabled_by is not None
     for item in entities.values():
         assert item.disabled_by is None
         assert item.translation_key == "wallbox_" + item.unique_id.rsplit(":", 1)[-1]
@@ -730,7 +741,6 @@ async def test_with_the_option_six_sensors_show_the_reported_values(
     }
     assert history["chargelog_field_names"] == [
         "authentication",
-        "cost",
         "guid",
         "meter",
         "plugged",
@@ -777,9 +787,12 @@ async def test_the_diagnostics_list_unknown_field_names_not_values(hass, wallbox
     await _setup(hass, config)
     report = (await async_get_config_entry_diagnostics(hass, config))["wallboxes"][0]
     sections = report["sections"]
-    assert "chargePermission" in sections["telemetry"]["unknown_field_names"]
-    assert "boxSerial" in sections["info"]["unknown_field_names"]
-    assert "light" in sections["conf"]["unknown_field_names"]
+    # L-29/R-24: the further fields are read now; the serial number of an
+    # external meter is not read and stays named only.
+    assert "chargePermission" not in sections["telemetry"]["unknown_field_names"]
+    assert "boxSerial" not in sections["info"]["unknown_field_names"]
+    assert "light" not in sections["conf"]["unknown_field_names"]
+    assert "extmeterSerial" in sections["info"]["unknown_field_names"]
     text = json.dumps(report)
     for value in (
         "private-serial",
@@ -845,7 +858,6 @@ def test_the_charge_log_field_names_are_names_only():
     names, unnamed = wallbox_history.chargelog_field_names(CHARGELOG)
     assert names == (
         "authentication",
-        "cost",
         "guid",
         "meter",
         "plugged",
@@ -888,15 +900,18 @@ async def test_the_field_names_add_up_and_are_forgotten_with_the_option(hass):
 
 
 def test_the_cost_is_read_only_with_a_known_cost_field(monkeypatch):
-    assert wallbox_history.CHARGELOG_COST_FIELD is None
-    session = parse_chargelog(CHARGELOG)
-    assert session is not None
-    assert session.cost is None
-    monkeypatch.setattr(wallbox_history, "CHARGELOG_COST_FIELD", "cost.total")
+    # R-22: the cost field is cost.total, with the currency next to it.
+    assert wallbox_history.CHARGELOG_COST_FIELD == "cost.total"
     newest = {**CHARGELOG["values"][0], "end": "2026-11-13T17:55:00+0100"}
     session = parse_chargelog({"values": [newest]})
     assert session is not None
     assert session.cost == 11.4
-    # The cost field is then read, no longer only named.
+    assert session.currency == "EUR"
+    # The cost field is read, no longer only named.
     names, _ = wallbox_history.chargelog_field_names(CHARGELOG)
     assert "cost" not in names
+    monkeypatch.setattr(wallbox_history, "CHARGELOG_COST_FIELD", None)
+    session = parse_chargelog({"values": [newest]})
+    assert session is not None
+    assert session.cost is None
+    assert session.currency is None

@@ -22,6 +22,7 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     ServiceUnavailable,
 )
 from custom_components.bosch_buderus_heating.pointt.wallbox_paths import (
+    GATEWAY_READ_PATHS,
     GATEWAY_STATE_PATHS,
 )
 from custom_components.bosch_buderus_heating.wallbox import WallboxCoordinator
@@ -37,6 +38,8 @@ from tests.test_wallbox_controls import GW, FakeWallbox, config, fixture
 
 ROOT = "custom_components.bosch_buderus_heating"
 WIFI, LAN = GATEWAY_STATE_PATHS
+# L-30: the brand of the gateway, read like a state; not answered here.
+BRAND = GATEWAY_READ_PATHS[-1]
 
 
 def _spec(key):
@@ -55,7 +58,7 @@ class GatewayWallbox(FakeWallbox):
         self.gateway = gateway or {}
 
     async def get_wallbox_gateway_state(self, gateway, path):
-        assert path in GATEWAY_STATE_PATHS
+        assert path in GATEWAY_READ_PATHS
         self.calls.append(("GET", path))
         self._fail(path)
         if path not in self.gateway:
@@ -147,7 +150,7 @@ async def test_a_missing_path_creates_nothing_and_warns_nothing(hass, caplog):
     view = cached_view(coordinator)
     assert not _spec("wifi_state").creatable(view)
     assert _spec("lan_state").creatable(view)
-    assert coordinator.connection.errors == {WIFI: "http_404"}
+    assert coordinator.connection.errors == {WIFI: "http_404", BRAND: "http_404"}
     assert not [record for record in caplog.records if "wifi" in record.getMessage()]
     # Not asked again, also while an entity would show it ...
     release = coordinator.demand_leaf(WIFI)
@@ -176,7 +179,7 @@ async def test_an_unusable_value_creates_no_entity(hass, value):
 async def test_an_answer_for_another_path_is_refused(hass):
     coordinator, _ = await started(hass, {WIFI: state("/gateway/wifi/ssid", "x")})
     # X83: an unusable answer is asked again later; 404 stays refused.
-    assert coordinator.connection.errors == {LAN: "http_404"}
+    assert coordinator.connection.errors == {LAN: "http_404", BRAND: "http_404"}
     assert coordinator.connection.retry == {WIFI: "invalid_payload"}
     assert not _spec("wifi_state").creatable(cached_view(coordinator))
 
@@ -235,7 +238,11 @@ async def test_a_refused_path_is_kept_as_refused(hass):
     )
     coordinator.want_leaves()
     await coordinator.async_refresh()
-    assert coordinator.connection.errors == {WIFI: "http_403", LAN: "http_404"}
+    assert coordinator.connection.errors == {
+        WIFI: "http_403",
+        LAN: "http_404",
+        BRAND: "http_404",
+    }
 
 
 @pytest.mark.parametrize(
@@ -257,7 +264,7 @@ async def test_a_gateway_wide_refusal_is_asked_again(hass, error):
         )
         coordinator.want_leaves()
         await coordinator.async_refresh()
-        assert coordinator.connection.errors == {LAN: "http_404"}
+        assert coordinator.connection.errors == {LAN: "http_404", BRAND: "http_404"}
         assert coordinator.connection.retry == {WIFI: f"http_{error.status}"}
         assert not _spec("wifi_state").creatable(cached_view(coordinator))
         # Not before the information interval.
@@ -279,7 +286,7 @@ async def test_the_diagnostics_name_paths_never_states(hass):
     report = coordinator.diagnostics()
     assert report["connection"] == {
         "known": [LAN, WIFI],
-        "refused": {},
+        "refused": {BRAND: "http_404"},
         "retrying": {},
         "polled": [],
     }

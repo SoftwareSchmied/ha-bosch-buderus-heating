@@ -846,6 +846,7 @@
     "Single-room control: thermostat battery very low": "Huonekohtainen säätö: termostaatin paristo hyvin vähissä",
     "Connection between controller and heat generator interrupted": "Säätimen ja lämmönlähteen välinen yhteys katkennut",
     "Refrigerant leak reported by the air conditioner: contact a qualified installer": "Ilmalämpöpumppu ilmoitti kylmäainevuodosta: ota yhteys pätevään asentajaan",
+    "Fault of the Wi-Fi module of the air conditioner: press the AUX button on the indoor unit for more than 10 seconds; if the fault remains, contact a qualified installer": "Ilmalämpöpumpun Wi-Fi-moduulin vika: paina sisäyksikön AUX-painiketta yli 10 sekuntia; jos vika jatkuu, ota yhteys pätevään asentajaan",
     "Solar tank temperature": "Aurinkovaraajan lämpötila",
     "Power limitation: auxiliary heater heating": "Tehonrajoitus: lisälämmitin, lämmitys",
     "Power limitation: auxiliary heater hot water tank": "Tehonrajoitus: lisälämmitin, käyttövesivaraaja",

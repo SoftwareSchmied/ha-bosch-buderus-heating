@@ -456,6 +456,16 @@ REFRIGERANT_LEAK: Final = _texts(
     "Refrigerant leak reported by the air conditioner: contact a qualified installer",
     "Kältemittelaustritt am Klimagerät gemeldet: Fachbetrieb verständigen",
 )
+# L-37: notification classes 19 and 20 of an air conditioner name a fault of
+# its Wi-Fi module (a refrigerant leak takes precedence).
+WIFI_MODULE_CLASSES: Final = frozenset({19, 20})
+WIFI_MODULE: Final = _texts(
+    "Fault of the Wi-Fi module of the air conditioner: press the AUX button on "
+    "the indoor unit for more than 10 seconds; if the fault remains, contact a "
+    "qualified installer",
+    "Störung am WLAN-Modul des Klimageräts: die AUX-Taste am Innengerät länger "
+    "als 10 Sekunden drücken; bleibt die Störung, den Fachbetrieb verständigen",
+)
 
 # P17b (P17.2 c, key legacy_bus_summary_alarm): the summary alarm of an iCom
 # system on a CAN bus. It carries no code, so no code search is linked.
@@ -485,7 +495,13 @@ def display_code(subcode: str | None) -> str:
 
 def texts() -> Iterator[tuple[str, str]]:
     """Every German and English text of this module."""
-    tables: list[Texts] = [SAFETY, INSTALLER_HINT, REFRIGERANT_LEAK, SUMMARY_ALARM]
+    tables: list[Texts] = [
+        SAFETY,
+        INSTALLER_HINT,
+        REFRIGERANT_LEAK,
+        WIFI_MODULE,
+        SUMMARY_ALARM,
+    ]
     for table in (ORIGIN_8, ROOM_CONTROLLER, WATER_SOFTENER, WATER_HEATER):
         tables.extend(table.values())
     tables.extend(item for _, _, item in SINGLE_ROOM)

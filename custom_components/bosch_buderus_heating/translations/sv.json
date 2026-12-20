@@ -2565,6 +2565,9 @@
     "wallbox_charging_mode_incomplete": {
       "message": "Bytet av laddläge avbröts halvvägs: det första steget bekräftades, så laddboxen laddar nu i manuellt läge, men nästa steg misslyckades. Inget har ångrats; kontrollera laddläget och laddströmmen."
     },
+    "wallbox_strategy_incomplete": {
+      "message": "Boost avslutades, men bytet tillbaka till normal laddning misslyckades: laddboxen laddar fortfarande med sol, nu utan boost. Inget har ångrats; välj normal laddning igen."
+    },
     "wallbox_charging_mode_limit_skipped": {
       "message": "Laddläget är nu manuellt, men laddströmmen ställdes inte in igen: laddboxen rapporterade ingen hel ström mellan 6 och 63 A. Kontrollera laddströmmen."
     },
@@ -3630,6 +3633,12 @@
       },
       "wallbox_locked": {
         "name": "Laddbox låst"
+      },
+      "wallbox_require_authentication": {
+        "name": "Kräv autentisering"
+      },
+      "wallbox_rfid_lock": {
+        "name": "RFID-lås"
       },
       "aircon_full_power": {
         "name": "Full effekt"
@@ -4979,6 +4988,67 @@
           "active_energy_manager": "Styr laddboxen"
         }
       },
+      "wallbox_solar_surplus": {
+        "name": "Solöverskott",
+        "state": {
+          "available": "Tillgängligt",
+          "not_available": "Inte tillgängligt"
+        }
+      },
+      "wallbox_brand": {
+        "name": "Märke"
+      },
+      "wallbox_gateway_brand": {
+        "name": "Gatewayens märke"
+      },
+      "wallbox_temperature": {
+        "name": "Rapporterad temperatur"
+      },
+      "wallbox_charge_permission": {
+        "name": "Laddtillstånd"
+      },
+      "wallbox_phases": {
+        "name": "Faser"
+      },
+      "wallbox_meter_source": {
+        "name": "Mätarkälla"
+      },
+      "wallbox_connected_phases": {
+        "name": "Anslutna faser"
+      },
+      "wallbox_mid_expiry_date": {
+        "name": "MID-mätarens utgångsdatum"
+      },
+      "wallbox_serial_number": {
+        "name": "Serienummer"
+      },
+      "wallbox_hcb_part_number": {
+        "name": "HCB-artikelnummer"
+      },
+      "wallbox_hcb_serial_number": {
+        "name": "HCB-serienummer"
+      },
+      "wallbox_hcb_date": {
+        "name": "HCB-tillverkningsdatum"
+      },
+      "wallbox_hmi_part_number": {
+        "name": "HMI-artikelnummer"
+      },
+      "wallbox_hmi_serial_number": {
+        "name": "HMI-serienummer"
+      },
+      "wallbox_hmi_date": {
+        "name": "HMI-tillverkningsdatum"
+      },
+      "wallbox_external_meter_product": {
+        "name": "Extern mätare – produkt"
+      },
+      "wallbox_external_meter_vendor": {
+        "name": "Extern mätare – tillverkare"
+      },
+      "wallbox_external_meter_software": {
+        "name": "Extern mätare – programvaruversion"
+      },
       "aircon_switch_program": {
         "name": "Tidsprogram {number}",
         "state": {
@@ -4989,6 +5059,12 @@
           "dry": "Avfuktning",
           "fan_only": "Endast fläkt"
         }
+      },
+      "aircon_pv_commissioning_state": {
+        "name": "Status för solcellsdriftsättning"
+      },
+      "aircon_pv_commissioning_enable": {
+        "name": "Solcellsdriftsättning aktiverad"
       },
       "name_part_program_aircon": {
         "name": "Tidsprogram {number}"
@@ -5327,6 +5403,21 @@
       },
       "wallbox_authentication_required": {
         "name": "Autentisering krävs"
+      },
+      "wallbox_rfid_lock_active": {
+        "name": "RFID-lås"
+      },
+      "wallbox_light": {
+        "name": "Lampa"
+      },
+      "wallbox_mid_available": {
+        "name": "MID-mätare finns"
+      },
+      "wallbox_rfid_available": {
+        "name": "RFID-läsare finns"
+      },
+      "wallbox_plc_available": {
+        "name": "Powerline (PLC) finns"
       },
       "aircon_solar_operation": {
         "name": "Soldrift"
@@ -5747,7 +5838,7 @@
     },
     "get_wallbox_charge_log": {
       "name": "Hämta laddboxens laddlogg",
-      "description": "Svarar med laddningarna för en laddbox under en vald period (högst sex månader; utan datum de senaste 30 dagarna): start, slut, laddtid, energi och den beräknade medeleffekten för varje laddning. Kort-, användar- och autentiseringsdata ingår aldrig. Fungerar bara när laddboxalternativet Läs laddhistorik är påslaget; en förfrågan per anrop.",
+      "description": "Svarar med laddningarna för en laddbox under en vald period (högst sex månader; utan datum de senaste 30 dagarna): start, slut, laddtid, energi och den beräknade medeleffekten för varje laddning. Där laddboxen rapporterar dem innehåller varje laddning även kostnaden med valuta. Kort-, användar- och autentiseringsdata ingår aldrig. Fungerar bara när laddboxalternativet Läs laddhistorik är påslaget; en förfrågan per anrop.",
       "fields": {
         "device_id": {
           "name": "Enhet",
