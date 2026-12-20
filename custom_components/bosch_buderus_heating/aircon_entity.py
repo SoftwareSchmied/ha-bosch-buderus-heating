@@ -198,10 +198,18 @@ def track_aircon_entities(
         discover()
 
 
+_PV_COMMISSIONING_KEYS = frozenset(
+    {"pv:commissioning:state", "pv:commissioning:enable"}
+)
+
+
 def _aircon_entry(domain: str, key: str) -> bool:
     """An entry this backend gives its entities (``<gateway>:<key>``)."""
-    return key.startswith("airConditioning:") or (
-        key == "pv:enable" and domain == "binary_sensor"
+    return (
+        key.startswith("airConditioning:")
+        or (key == "pv:enable" and domain == "binary_sensor")
+        # R-25: the solar commissioning readings.
+        or (key in _PV_COMMISSIONING_KEYS and domain == "sensor")
     )
 
 

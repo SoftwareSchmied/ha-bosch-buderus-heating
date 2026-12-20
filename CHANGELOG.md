@@ -5,6 +5,26 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Added
+
+- **Wallbox: access protection as switches:** where the wallbox reports them as writable, **Require authentication** (`conf/auth`) and **RFID lock** (`conf/rfid/secure`) are switches, disabled by default. Each change sends one request and is confirmed by reading; a refusal is not read back. Switched off, anyone can charge at the wallbox, so enable them only if you need them. Cards, their names and teaching a card in stay in the app. The RFID lock is also a disabled diagnostic reading. I tested this with simulated answers.
+- **Wallbox: further readings:** the reported temperature, charge permission, phases and meter source, the light, the connected phases, which parts the wallbox has (MID meter, RFID reader, powerline), the MID meter expiry date, the serial number of the wallbox, part number, serial number and date of its two boards and the product, manufacturer and software of an external meter become disabled diagnostic entities once the wallbox sends them, shown as reported. The serial numbers never reach the diagnostics; those of the MID meter and of an external meter are not read at all. **Brand** and **Gateway brand** are disabled diagnostic sensors as well. I tested this with simulated answers.
+- **Wallbox: solar surplus:** the disabled sensor **Solar surplus** shows *available* or *not available*, derived from the charging state without a request of its own; locked or without a state it is unknown. I tested this with simulated answers.
+- **Wallbox: cost of a session:** the charge log is read with the cost of each session (`cost.total`) and its currency. The disabled sensor **Last session cost** shows it in that currency (the configured currency symbol as fallback), and the action **Get wallbox charge log** returns `cost` and `currency` for each session and the currency of the answer. It needs **Read charging history** switched on, as before. I tested this with simulated answers.
+- **Air conditioners: solar commissioning state:** **Solar commissioning state** and, where the unit answers it, **Solar commissioning enabled** are disabled diagnostic sensors, read along in the bulk request of each cycle. Nothing is written; the address and port of the inverter are never read. I tested this with simulated answers.
+- **Air conditioners: Wi-Fi module fault:** a fault of class 19 or 20 now says that the Wi-Fi module has a fault and that pressing the AUX button on the indoor unit for more than 10 seconds may help, otherwise call a qualified installer. A refrigerant leak keeps its own text and stays critical. I tested this with simulated answers.
+
+### Changed
+
+- **Wallbox: back to normal charging during a boost:** switching from solar back to normal charging while boost is on no longer refuses; it ends the boost first (confirmed by reading) and sets normal charging five seconds later. If that second step fails, a message says that boost has ended but the wallbox still charges by solar. I tested this with simulated answers.
+- **Wallbox: phase current limit up to the meter maximum:** the current limit per phase goes up to the maximum current the external meter reports (63 A without it); below 16 A nothing can be set. I tested this with simulated answers.
+- **Air conditioners: reported temperature limits:** the target temperature and the temperatures of a schedule use the limits the unit reports; the fixed range of 10 to 40 °C applies only to a limit the unit does not report. Whole degrees stay. I tested this with simulated answers.
+
+### Fixed
+
+- **Wallbox: start without a reported limiting source:** a wallbox paused by the station whose telemetry carries no limiting source, or an empty one, can be started again; **Limited by** shows *None* when the field is missing. I tested this with simulated answers.
+- **Wallbox: energy manager on more wallboxes:** where the telemetry object has no energy manager status, **Energy manager** reads it from its own value (software 4.0.0 or newer); a wallbox that does not answer it is not asked again. I tested this with simulated answers.
+
 ## [0.9.5] - 2026-12-20
 
 0.9.5 makes your heating feel more live and easier to handle: values every 10 seconds on a K40/MX400 local access, a way back in every settings form, clear names for many readings and a set of new sensors. Air conditioners that refused single readings now show up in full, the local connection is steadier, and many fixes come from your reports.

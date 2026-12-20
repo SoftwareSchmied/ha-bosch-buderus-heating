@@ -48,7 +48,11 @@ answers the list with 403 or 404 gets neither, and no repair notice. The
 classes are read as for these units: 1–12 a fault, 13–16 a warning, 17 and 18
 a maintenance message, 19 and above a fault. A refrigerant leak (display code
 EHC1 or EHC2) is always a **critical** fault with the summary "Refrigerant
-leak reported by the air conditioner: contact a qualified installer". Faults
+leak reported by the air conditioner: contact a qualified installer". A fault
+of class 19 or 20 that is no refrigerant leak has the summary "Fault of the
+Wi-Fi module of the air conditioner: press the AUX button on the indoor unit
+for more than 10 seconds; if the fault remains, contact a qualified
+installer". Faults
 end after two complete reads without them, as on a heating system (see
 [faults](faults.md)). Faults and critical faults also show in the bell
 notification of Home Assistant, which follows the unit's list like that of a
@@ -62,8 +66,9 @@ real installation.
 One bulk request every 60 seconds (120 seconds with the cloud-friendly
 profile) reads the unit the way the Bosch and IVT apps read it: the two
 function lists (`standardFunctions`, `advancedFunctions`), the schedule list
-(`switchPrograms/list`), the solar list (`/pv/list`) and the notification
-list, and from the second cycle on program 1 and program 2 when the unit
+(`switchPrograms/list`), the solar list (`/pv/list`), the notification
+list and the state and switch of the solar commissioning
+(`/pv/commissioning/state`, `/pv/commissioning/enable`), and from the second cycle on program 1 and program 2 when the unit
 offers them as active program (in the same request). Each list carries its
 members as complete readings: power, mode, target and room temperature, fan,
 louvres and spot air direction in `standardFunctions`, the extra functions
@@ -103,6 +108,7 @@ untested on a real installation.
 | Sensors Schedule 1 and 2 (the mode a program sets now, switch points as attributes) | `switchPrograms/program1`, `program2` | enabled when the program is writable, else disabled |
 | Binary sensor Solar operation (diagnostic, read only) | `/pv/enable` | disabled |
 | Switch Solar operation (only where the unit reports `/pv/enable` as writable with `on` and `off`; expected, untested) | `/pv/enable` | disabled (it locks the modes auto and heat) |
+| Sensors Solar commissioning state and Solar commissioning enabled (diagnostic, read only, shown as reported, each once the unit answers it) | `/pv/commissioning/state`, `/pv/commissioning/enable` | disabled |
 
 - **Climate:** modes `heat_cool` (auto), `cool`, `heat`, `dry` and `fan_only`
   come only from the unit's `allowedValues`; `internalCleaning` is never
@@ -113,8 +119,9 @@ untested on a real installation.
   none and never offered), and the preset `eco`. The room and target
   temperature are in Celsius, also when the unit reports no unit (as in the
   apps); a temperature reported in another unit is not shown. The target
-  temperature uses the reported limits and moves in whole degrees like in the
-  apps (a coarser reported step stays), and is
+  temperature uses the reported limits (10 to 40 °C only for a limit the unit
+  does not report) and moves in whole degrees (a coarser reported step
+  stays), and is
   offered while the unit reports it as writable and the value lies within the
   limits; a value set in °F goes to the nearest step. Choosing a mode on a
   switched-off unit sets the mode and then switches the unit on (two
@@ -173,8 +180,7 @@ When the previous day ends with the unit on, the written week holds an explicit
   configuration. Without them the program is shown, never changed.
 - A temperature is needed exactly where a mode reports a range, within it
   and on its step (the configured step, else whole degrees),
-  and only in Celsius between 10 and
-  40 °C. A fan speed only from the mode's list. `off` carries neither.
+  and only in Celsius. A fan speed only from the mode's list. `off` carries neither.
   `internalCleaning` is never offered. A week without any switch point is
   not sent; switch the schedule off instead.
 - The change reads the program and its configuration fresh, compares the
@@ -212,8 +218,10 @@ removes the control.
   `on` and `off`, the disabled switch **Solar operation** turns it on and
   off (one PUT, read back like every other change; expected, untested on a
   real unit). After switching it off, auto and heat can be chosen again: a
-  mode change always reads the solar state fresh. The solar commissioning
-  details are never written. On a heating gateway with a PV module the same
+  mode change always reads the solar state fresh. The solar commissioning is
+  never written: its state (and its switch where the unit answers it) is
+  only shown; its settings with the address and port of the inverter and the
+  inverter details are never read. On a heating gateway with a PV module the same
   path stays a reading.
 - A change that was sent but not confirmed in time shows its own message; it
   may still take effect and is not sent again.
@@ -294,7 +302,10 @@ Geräte so gelesen: 1–12 Störung, 13–16 Warnung, 17 und 18 Wartungsmeldung,
 19 Störung. Ein Kältemittelleck (Anzeigecode EHC1 oder EHC2) ist immer eine
 **kritische** Störung mit der Zusammenfassung, dass das Klimagerät ein
 Kältemittelleck meldet und eine qualifizierte Fachkraft verständigt werden
-soll. Störungen enden nach zwei vollständigen Lesungen ohne sie, wie bei einer
+soll. Eine Störung der Klasse 19 oder 20, die kein Kältemittelleck ist, hat
+die Zusammenfassung „Störung am WLAN-Modul des Klimageräts: die AUX-Taste am
+Innengerät länger als 10 Sekunden drücken; bleibt die Störung, den
+Fachbetrieb verständigen“. Störungen enden nach zwei vollständigen Lesungen ohne sie, wie bei einer
 Heizungsanlage (siehe [Störungen](faults.md)). Störungen und kritische
 Störungen erscheinen auch in der Glocken-Benachrichtigung von Home Assistant;
 sie folgt der Liste des Geräts wie bei einer Heizungsanlage, auch nach einem
@@ -308,8 +319,9 @@ ungetestet.
 Ein Bündelabruf alle 60 Sekunden (120 Sekunden mit dem cloudschonenden Profil)
 liest das Gerät so, wie die Bosch- und IVT-Apps es lesen: die beiden
 Funktionslisten (`standardFunctions`, `advancedFunctions`), die Liste der
-Zeitprogramme (`switchPrograms/list`), die Solarliste (`/pv/list`) und die
-Meldungsliste, und ab dem zweiten Zyklus Programm 1 und Programm 2, wenn das
+Zeitprogramme (`switchPrograms/list`), die Solarliste (`/pv/list`), die
+Meldungsliste sowie Status und Schalter der PV-Inbetriebnahme
+(`/pv/commissioning/state`, `/pv/commissioning/enable`), und ab dem zweiten Zyklus Programm 1 und Programm 2, wenn das
 Gerät sie als aktives Programm anbietet (im selben Abruf). Jede Liste enthält
 ihre Einträge als vollständige Messwerte: Ein/Aus, Betriebsart, Soll- und
 Raumtemperatur, Lüfter, Lamellen und Spot-Luftführung in
@@ -353,6 +365,7 @@ echten Anlage ungetestet.
 | Sensoren Zeitprogramm 1 und 2 (die Betriebsart, die ein Programm gerade setzt, Schaltpunkte als Attribute) | `switchPrograms/program1`, `program2` | aktiviert, wenn das Programm beschreibbar ist, sonst deaktiviert |
 | Binärsensor Solarbetrieb (Diagnose, nur lesend) | `/pv/enable` | deaktiviert |
 | Schalter Solarbetrieb (nur wo das Gerät `/pv/enable` als beschreibbar mit `on` und `off` meldet; erwartet, ungetestet) | `/pv/enable` | deaktiviert (er sperrt die Betriebsarten Automatik und Heizen) |
+| Sensoren Status PV-Inbetriebnahme und PV-Inbetriebnahme aktiviert (Diagnose, nur lesend, wie gemeldet, jeweils sobald das Gerät antwortet) | `/pv/commissioning/state`, `/pv/commissioning/enable` | deaktiviert |
 
 - **Klima:** Die Betriebsarten `heat_cool` (Automatik), `cool`, `heat`, `dry`
   und `fan_only` kommen nur aus den `allowedValues` des Geräts;
@@ -364,8 +377,9 @@ echten Anlage ungetestet.
   keine gezeigt und nie angeboten) und die Voreinstellung `eco`. Raum- und
   Solltemperatur sind in Celsius, auch wenn das Gerät keine Einheit meldet (so
   halten es auch die Apps); eine in einer anderen Einheit gemeldete Temperatur wird nicht
-  gezeigt. Die Solltemperatur verwendet die gemeldeten Grenzen und geht, wie bei
-  den Apps, in ganzen Grad (eine gröbere gemeldete Schrittweite bleibt) und wird
+  gezeigt. Die Solltemperatur verwendet die gemeldeten Grenzen (10 bis 40 °C
+  nur für eine Grenze, die das Gerät nicht meldet) und geht in ganzen Grad
+  (eine gröbere gemeldete Schrittweite bleibt) und wird
   angeboten, solange das Gerät
   sie als beschreibbar meldet und der Wert innerhalb der Grenzen liegt; ein in
   °F gesetzter Wert wird auf den nächsten Schritt gelegt. Eine Betriebsart, die
@@ -430,8 +444,8 @@ geschriebene Woche für diesen Tag ein ausdrückliches `off` um 00:00.
   geändert.
 - Eine Temperatur ist genau dort nötig, wo eine Betriebsart einen Bereich
   meldet, innerhalb dieses Bereichs und auf seiner Schrittweite (der
-  konfigurierten Schrittweite, sonst ganze Grad), und nur in Celsius zwischen
-  10 und 40 °C. Eine Lüfterstufe nur aus der Liste der Betriebsart. `off` hat
+  konfigurierten Schrittweite, sonst ganze Grad), und nur in Celsius. Eine
+  Lüfterstufe nur aus der Liste der Betriebsart. `off` hat
   keins von beiden. `internalCleaning` wird nie angeboten. Eine Woche ganz ohne
   Schaltpunkt wird nicht gesendet; schalte stattdessen das Zeitprogramm aus.
 - Die Änderung liest Programm und Konfiguration frisch, vergleicht das Programm
@@ -475,7 +489,10 @@ entfernt das Bedienelement.
   aus (ein PUT, zurückgelesen wie jede andere Änderung; erwartet, an einem
   echten Gerät ungetestet). Nach dem Ausschalten lassen sich Automatik und
   Heizen wieder wählen: Ein Wechsel der Betriebsart liest den Solarzustand
-  immer frisch. Die Details der Solar-Inbetriebnahme werden nie geschrieben. An
+  immer frisch. Die PV-Inbetriebnahme wird nie geschrieben: Ihr Status (und
+  ihr Schalter, wo das Gerät ihn beantwortet) wird nur gezeigt; ihre
+  Einstellungen mit Adresse und Port des Wechselrichters und die Angaben zum
+  Wechselrichter werden nie gelesen. An
   einem Heizungs-Gateway mit PV-Modul bleibt derselbe Pfad ein Messwert.
 - Eine Änderung, die gesendet, aber nicht rechtzeitig bestätigt wurde, zeigt
   eine eigene Meldung; sie kann noch wirksam werden und wird nicht erneut

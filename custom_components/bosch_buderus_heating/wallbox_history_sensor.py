@@ -106,8 +106,8 @@ HISTORY_DESCRIPTIONS = (
         read=lambda coordinator: _totals(coordinator, "solar_kwh"),
     ),
 )
-# R-12/P19.3: the cost of the last session, disabled by default, in the
-# currency the wallbox reports; only once the cost field is known.
+# R-12/P19.3/R-22: the cost of the last session (``cost.total``), disabled
+# by default, in the currency of the session (else the configured one).
 LAST_SESSION_COST = WallboxHistoryDescription(
     key="last_session_cost",
     translation_key="wallbox_last_session_cost",
@@ -158,6 +158,10 @@ class WallboxHistorySensor(CoordinatorEntity[WallboxCoordinator], SensorEntity):
     @property
     def native_unit_of_measurement(self) -> str | None:
         if self.entity_description.key == LAST_SESSION_COST.key:
+            # R-22: the currency of the session, else the configured one.
+            session = self.coordinator.history.session
+            if session is not None and session.currency is not None:
+                return session.currency
             leaf = self.coordinator.leaf("conf/currency")
             value = leaf.value if leaf is not None else None
             return value if isinstance(value, str) else None

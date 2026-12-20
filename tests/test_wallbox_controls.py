@@ -219,9 +219,7 @@ def sleeper():
 @pytest.mark.parametrize(
     "leaf",
     [
-        "conf/auth",
         "conf/rfid",
-        "conf/rfid/secure",
         "chargelog",
         "energyhistory",
         "conf/../conf/auth",
@@ -241,9 +239,10 @@ async def test_client_never_reads_access_control_logs_or_free_paths(leaf):
 @pytest.mark.parametrize(
     ("leaf", "value"),
     [
-        ("conf/auth", "off"),
-        ("conf/rfid/secure", "off"),
+        ("conf/auth", True),
+        ("conf/rfid/secure", ["off"]),
         ("conf/rfid", []),
+        ("conf/rfid", "off"),
         ("conf/currency", "EUR"),
         ("conf/locked", True),
         ("conf/overloadProtection/currentLimit", [32.0, 32.0]),
@@ -324,8 +323,11 @@ async def test_client_sends_each_request_once_with_its_body_and_path():
 
 
 def test_lists_hold_no_access_control_and_every_value_is_cataloged():
-    forbidden = {"conf/auth", "conf/rfid", "conf/rfid/secure", "chargelog"}
+    # R-23: the authentication requirement and the RFID lock are read and
+    # set; the cards and teaching a card in never.
+    forbidden = {"conf/rfid", "chargelog"}
     assert not forbidden & (READ_LEAVES | SETTING_LEAVES)
+    assert {"conf/auth", "conf/rfid/secure"} <= READ_LEAVES & SETTING_LEAVES
     assert "rfid/teachIn" not in COMMANDS
     assert set(LEAVES) == READ_LEAVES
     assert SETTING_LEAVES <= READ_LEAVES
@@ -511,7 +513,8 @@ async def test_start_is_refused_in_states_the_app_does_not_offer(hass, state):
         ("derating", False),
         ("extlimit", False),
         ("ocpp", False),
-        ("", False),
+        # S-38: an empty limiter counts like an unknown one.
+        ("", True),
         ("app", True),
         ("pv", True),
         ("future-token", True),
@@ -843,14 +846,17 @@ async def test_solar_mode_needs_a_connected_meter(hass):
     assert fake.writes() == []
 
 
-async def test_back_to_normal_mode_waits_for_boost_to_end(hass):
+async def test_back_to_normal_mode_ends_boost_first(hass):
+    # S-39: boost is ended first (confirmed), then the strategy is set.
     coordinator, fake = await wallbox(hass)
     fake.leaf("conf/chargingStrategy", "solar-eco")
     fake.leaf("telemetry/forceActive", "on")
-    with pytest.raises(WallboxRejected) as caught:
-        await async_set_strategy(coordinator, "manual", sleep=sleeper())
-    assert caught.value.translation_key == "wallbox_boost_active"
-    assert fake.writes() == []
+    settle(fake)
+    await async_set_strategy(coordinator, "manual", sleep=sleeper())
+    assert fake.writes() == [
+        ("POST", "force/limitReset", {}),
+        ("PUT", "conf/chargingStrategy", "default"),
+    ]
 
 
 async def test_setting_reported_not_writeable_is_never_written(hass):
@@ -1308,7 +1314,10 @@ async def test_one_cycle_reads_at_most_three_objects_and_four_values(hass):
         # The first cycle learns the firmware; values follow.
         assert len(fake.calls) <= 3 + 4
         cycles = 1
-        while len(coordinator.leaves) + len(coordinator.leaf_errors) < len(LEAVES):
+        # L-28: the energy manager status is not read while the telemetry
+        # object carries it.
+        expected = len(LEAVES) - 1
+        while len(coordinator.leaves) + len(coordinator.leaf_errors) < expected:
             before = len(fake.calls)
             now.return_value += 60
             await coordinator.async_refresh()
@@ -1523,7 +1532,8 @@ def test_controls_poll_every_value_their_rules_need():
             assert METER_PATH in spec.shows, spec.key
         if rule.solar_only:
             assert STRATEGY_PATH in spec.shows, spec.key
-        if spec.key not in ("locked", "label"):
+        # These show the configuration object, which is polled anyway.
+        if spec.key not in ("locked", "label", "require_authentication"):
             assert rule.path in spec.shows, spec.key
 
 

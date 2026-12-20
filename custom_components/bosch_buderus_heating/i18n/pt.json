@@ -846,6 +846,7 @@
     "Single-room control: thermostat battery very low": "Regulação individual por divisão: bateria do termóstato muito fraca",
     "Connection between controller and heat generator interrupted": "Ligação entre o regulador e o gerador de calor interrompida",
     "Refrigerant leak reported by the air conditioner: contact a qualified installer": "Fuga de fluido refrigerante comunicada pelo ar condicionado: contacte um instalador qualificado",
+    "Fault of the Wi-Fi module of the air conditioner: press the AUX button on the indoor unit for more than 10 seconds; if the fault remains, contact a qualified installer": "Avaria do módulo Wi-Fi do ar condicionado: mantenha premido o botão AUX da unidade interior durante mais de 10 segundos; se a avaria persistir, contacte um instalador qualificado",
     "Solar tank temperature": "Temperatura do acumulador solar",
     "Power limitation: auxiliary heater heating": "Limitação de potência: aquecedor auxiliar, aquecimento",
     "Power limitation: auxiliary heater hot water tank": "Limitação de potência: aquecedor auxiliar, acumulador de água quente",

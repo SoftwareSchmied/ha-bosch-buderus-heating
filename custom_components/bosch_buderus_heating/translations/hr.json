@@ -2565,6 +2565,9 @@
     "wallbox_charging_mode_incomplete": {
       "message": "Promjena načina punjenja zaustavila se na pola puta: prvi korak je potvrđen, pa zidni punjač sada puni u ručnom načinu, ali sljedeći korak nije uspio. Ništa nije poništeno; provjerite način punjenja i struju punjenja."
     },
+    "wallbox_strategy_incomplete": {
+      "message": "Boost je završen, ali povratak na normalno punjenje nije uspio: zidni punjač i dalje puni solarnom energijom, sada bez Boosta. Ništa nije poništeno; ponovno odaberite normalno punjenje."
+    },
     "wallbox_charging_mode_limit_skipped": {
       "message": "Način punjenja sada je ručni, ali struja punjenja nije ponovno postavljena: zidni punjač nije javio cijelu vrijednost struje od 6 do 63 A. Provjerite struju punjenja."
     },
@@ -3630,6 +3633,12 @@
       },
       "wallbox_locked": {
         "name": "Zidni punjač zaključan"
+      },
+      "wallbox_require_authentication": {
+        "name": "Zahtijevaj autentifikaciju"
+      },
+      "wallbox_rfid_lock": {
+        "name": "RFID zaključavanje"
       },
       "aircon_full_power": {
         "name": "Puna snaga"
@@ -4979,6 +4988,67 @@
           "active_energy_manager": "Upravlja zidnim punjačem"
         }
       },
+      "wallbox_solar_surplus": {
+        "name": "Solarni višak",
+        "state": {
+          "available": "Dostupno",
+          "not_available": "Nije dostupno"
+        }
+      },
+      "wallbox_brand": {
+        "name": "Marka"
+      },
+      "wallbox_gateway_brand": {
+        "name": "Marka pristupnika"
+      },
+      "wallbox_temperature": {
+        "name": "Prijavljena temperatura"
+      },
+      "wallbox_charge_permission": {
+        "name": "Dozvola punjenja"
+      },
+      "wallbox_phases": {
+        "name": "Faze"
+      },
+      "wallbox_meter_source": {
+        "name": "Izvor brojila"
+      },
+      "wallbox_connected_phases": {
+        "name": "Spojene faze"
+      },
+      "wallbox_mid_expiry_date": {
+        "name": "Datum isteka MID brojila"
+      },
+      "wallbox_serial_number": {
+        "name": "Serijski broj"
+      },
+      "wallbox_hcb_part_number": {
+        "name": "Broj dijela HCB"
+      },
+      "wallbox_hcb_serial_number": {
+        "name": "Serijski broj HCB"
+      },
+      "wallbox_hcb_date": {
+        "name": "Datum proizvodnje HCB"
+      },
+      "wallbox_hmi_part_number": {
+        "name": "Broj dijela HMI"
+      },
+      "wallbox_hmi_serial_number": {
+        "name": "Serijski broj HMI"
+      },
+      "wallbox_hmi_date": {
+        "name": "Datum proizvodnje HMI"
+      },
+      "wallbox_external_meter_product": {
+        "name": "Vanjsko brojilo – proizvod"
+      },
+      "wallbox_external_meter_vendor": {
+        "name": "Vanjsko brojilo – proizvođač"
+      },
+      "wallbox_external_meter_software": {
+        "name": "Vanjsko brojilo – verzija softvera"
+      },
       "aircon_switch_program": {
         "name": "Vremenski program {number}",
         "state": {
@@ -4989,6 +5059,12 @@
           "dry": "Sušenje",
           "fan_only": "Samo ventilator"
         }
+      },
+      "aircon_pv_commissioning_state": {
+        "name": "Stanje puštanja FN sustava u rad"
+      },
+      "aircon_pv_commissioning_enable": {
+        "name": "Puštanje FN sustava u rad uključeno"
       },
       "name_part_program_aircon": {
         "name": "Vremenski program {number}"
@@ -5327,6 +5403,21 @@
       },
       "wallbox_authentication_required": {
         "name": "Potrebna autentifikacija"
+      },
+      "wallbox_rfid_lock_active": {
+        "name": "RFID zaključavanje"
+      },
+      "wallbox_light": {
+        "name": "Svjetlo"
+      },
+      "wallbox_mid_available": {
+        "name": "MID brojilo dostupno"
+      },
+      "wallbox_rfid_available": {
+        "name": "RFID čitač dostupan"
+      },
+      "wallbox_plc_available": {
+        "name": "Powerline (PLC) dostupan"
       },
       "aircon_solar_operation": {
         "name": "Solarni rad"
@@ -5747,7 +5838,7 @@
     },
     "get_wallbox_charge_log": {
       "name": "Dohvati dnevnik punjenja zidnog punjača",
-      "description": "Odgovara popisom punjenja zidnog punjača u odabranom razdoblju (najviše šest mjeseci; bez datuma zadnjih 30 dana): početak, kraj, vrijeme punjenja, energija i izračunata prosječna snaga svakog punjenja. Podaci o kartici, korisniku i autentifikaciji nikada nisu uključeni. Radi samo kada je uključena opcija zidnog punjača Čitaj povijest punjenja; jedan zahtjev po pozivu.",
+      "description": "Odgovara popisom punjenja zidnog punjača u odabranom razdoblju (najviše šest mjeseci; bez datuma zadnjih 30 dana): početak, kraj, vrijeme punjenja, energija i izračunata prosječna snaga svakog punjenja. Ako ih zidni punjač javlja, svako punjenje sadrži i trošak s valutom. Podaci o kartici, korisniku i autentifikaciji nikada nisu uključeni. Radi samo kada je uključena opcija zidnog punjača Čitaj povijest punjenja; jedan zahtjev po pozivu.",
       "fields": {
         "device_id": {
           "name": "Uređaj",

@@ -2565,6 +2565,9 @@
     "wallbox_charging_mode_incomplete": {
       "message": "Zmiana trybu ładowania zatrzymała się w połowie: pierwszy krok został potwierdzony, więc stacja ładowania ładuje teraz w trybie ręcznym, ale następny krok się nie powiódł. Niczego nie cofnięto; sprawdź tryb ładowania i prąd ładowania."
     },
+    "wallbox_strategy_incomplete": {
+      "message": "Boost został zakończony, ale powrót do normalnego ładowania się nie powiódł: stacja ładowania nadal ładuje energią słoneczną, teraz bez Boost. Niczego nie cofnięto; wybierz ponownie normalne ładowanie."
+    },
     "wallbox_charging_mode_limit_skipped": {
       "message": "Tryb ładowania jest teraz ręczny, ale prąd ładowania nie został ustawiony ponownie: stacja ładowania nie zgłosiła całkowitej wartości prądu od 6 do 63 A. Sprawdź prąd ładowania."
     },
@@ -3630,6 +3633,12 @@
       },
       "wallbox_locked": {
         "name": "Stacja ładowania zablokowana"
+      },
+      "wallbox_require_authentication": {
+        "name": "Wymagaj uwierzytelnienia"
+      },
+      "wallbox_rfid_lock": {
+        "name": "Blokada RFID"
       },
       "aircon_full_power": {
         "name": "Pełna moc"
@@ -4979,6 +4988,67 @@
           "active_energy_manager": "Steruje stacją ładowania"
         }
       },
+      "wallbox_solar_surplus": {
+        "name": "Nadwyżka solarna",
+        "state": {
+          "available": "Dostępna",
+          "not_available": "Niedostępna"
+        }
+      },
+      "wallbox_brand": {
+        "name": "Marka"
+      },
+      "wallbox_gateway_brand": {
+        "name": "Marka bramki"
+      },
+      "wallbox_temperature": {
+        "name": "Zgłaszana temperatura"
+      },
+      "wallbox_charge_permission": {
+        "name": "Zezwolenie na ładowanie"
+      },
+      "wallbox_phases": {
+        "name": "Fazy"
+      },
+      "wallbox_meter_source": {
+        "name": "Źródło licznika"
+      },
+      "wallbox_connected_phases": {
+        "name": "Podłączone fazy"
+      },
+      "wallbox_mid_expiry_date": {
+        "name": "Data ważności licznika MID"
+      },
+      "wallbox_serial_number": {
+        "name": "Numer seryjny"
+      },
+      "wallbox_hcb_part_number": {
+        "name": "Numer części HCB"
+      },
+      "wallbox_hcb_serial_number": {
+        "name": "Numer seryjny HCB"
+      },
+      "wallbox_hcb_date": {
+        "name": "Data produkcji HCB"
+      },
+      "wallbox_hmi_part_number": {
+        "name": "Numer części HMI"
+      },
+      "wallbox_hmi_serial_number": {
+        "name": "Numer seryjny HMI"
+      },
+      "wallbox_hmi_date": {
+        "name": "Data produkcji HMI"
+      },
+      "wallbox_external_meter_product": {
+        "name": "Licznik zewnętrzny – produkt"
+      },
+      "wallbox_external_meter_vendor": {
+        "name": "Licznik zewnętrzny – producent"
+      },
+      "wallbox_external_meter_software": {
+        "name": "Licznik zewnętrzny – wersja oprogramowania"
+      },
       "aircon_switch_program": {
         "name": "Program czasowy {number}",
         "state": {
@@ -4989,6 +5059,12 @@
           "dry": "Osuszanie",
           "fan_only": "Tylko wentylator"
         }
+      },
+      "aircon_pv_commissioning_state": {
+        "name": "Stan uruchomienia PV"
+      },
+      "aircon_pv_commissioning_enable": {
+        "name": "Uruchomienie PV włączone"
       },
       "name_part_program_aircon": {
         "name": "Program czasowy {number}"
@@ -5327,6 +5403,21 @@
       },
       "wallbox_authentication_required": {
         "name": "Wymagane uwierzytelnienie"
+      },
+      "wallbox_rfid_lock_active": {
+        "name": "Blokada RFID"
+      },
+      "wallbox_light": {
+        "name": "Światło"
+      },
+      "wallbox_mid_available": {
+        "name": "Licznik MID obecny"
+      },
+      "wallbox_rfid_available": {
+        "name": "Czytnik RFID obecny"
+      },
+      "wallbox_plc_available": {
+        "name": "Powerline (PLC) obecny"
       },
       "aircon_solar_operation": {
         "name": "Praca solarna"
@@ -5747,7 +5838,7 @@
     },
     "get_wallbox_charge_log": {
       "name": "Pobierz dziennik ładowania stacji ładowania",
-      "description": "Odpowiada sesjami ładowania stacji ładowania z wybranego okresu (najwyżej sześć miesięcy; bez dat ostatnie 30 dni): początek, koniec, czas ładowania, energia i obliczona średnia moc każdej sesji. Dane kart, użytkowników i uwierzytelniania nigdy nie są dołączane. Działa tylko przy włączonej opcji stacji ładowania Odczytuj historię ładowania; jedno żądanie na wywołanie.",
+      "description": "Odpowiada sesjami ładowania stacji ładowania z wybranego okresu (najwyżej sześć miesięcy; bez dat ostatnie 30 dni): początek, koniec, czas ładowania, energia i obliczona średnia moc każdej sesji. Jeśli stacja ładowania je podaje, każda sesja zawiera też koszt z walutą. Dane kart, użytkowników i uwierzytelniania nigdy nie są dołączane. Działa tylko przy włączonej opcji stacji ładowania Odczytuj historię ładowania; jedno żądanie na wywołanie.",
       "fields": {
         "device_id": {
           "name": "Urządzenie",

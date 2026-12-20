@@ -270,10 +270,15 @@ gehören:
   Art von Warmwasserbereiter es ist; ein Code mit verschiedenen Bedeutungen bei
   verschiedenen Arten (zum Beispiel E1 oder A1) bekommt deshalb keine
   Zusammenfassung.
+- Klimageräte mit eigenem PointT-Gateway: ein Kältemittelleck (Anzeigecode
+  EHC1 oder EHC2, immer **kritisch**) und die Klassen 19 und 20, eine Störung
+  des WLAN-Moduls (die AUX-Taste am Innengerät länger als 10 Sekunden
+  drücken; bleibt die Störung, den Fachbetrieb verständigen); ein
+  Kältemittelleck hat Vorrang (erwartet, nicht getestet).
 
 Die Stufe folgt weiterhin der Klasse (siehe
-[Meldungsklassen](#meldungsklassen)), außer bei 5061 und den Gruppen der
-Einzelraumregelung. Schlage sie in der offiziellen
+[Meldungsklassen](#meldungsklassen)), außer bei 5061, den Gruppen der
+Einzelraumregelung und einem Kältemittelleck eines Klimageräts. Schlage sie in der offiziellen
 [Bosch-Fehlercode-Suche](https://www.bosch-homecomfort.com/de/de/wohngebaeude/service-und-support/bosch-fehlercode-suche/)
 nach, die mögliche Ursachen und Abhilfen nennt, oder im Kapitel zur
 Störungsbehebung der Installations- und Serviceanleitung deines Geräts, das die

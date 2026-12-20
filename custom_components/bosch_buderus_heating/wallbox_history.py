@@ -11,9 +11,9 @@ solar energy of the month. Authentication names, card and user data, meter
 serial numbers and session identifiers are never read, kept, logged or put
 into the diagnostics. Of the other fields of a charge log entry only their
 names are collected for the diagnostics (``chargelog_field_names``), never
-their values. The cost of a session is read only once the name of its field
-is known from such diagnostics (``CHARGELOG_COST_FIELD``; until then None,
-and no cost is read).
+their values. R-22: the cost of a session is ``cost.total`` with its currency
+``cost.currency`` (``CHARGELOG_COST_FIELD``, ``CHARGELOG_CURRENCY_FIELD``);
+the names of further fields stay collected as a check.
 
 P19.3: the action ``get_wallbox_charge_log`` (``wallbox_charge_log_action``)
 reads the sessions of a chosen period with the same allowlist
@@ -52,10 +52,12 @@ _ENERGY_UNITS: Final = {"kwh": 1.0, "wh": 0.001}
 SESSION_FIELDS: Final = frozenset(
     {"begin", "end", "chargingDuration", "energy", "unitOfMeasure"}
 )
-# R-12: the cost field of a charge log entry, once a diagnostics shows its
-# name (``chargelog_field_names``); a nested number as a dotted path
-# (``cost.total``). None: no cost is read or shown.
-CHARGELOG_COST_FIELD: str | None = None
+# R-12/R-22: the cost field of a charge log entry, a nested number as a dotted
+# path, and the currency next to it. None: no cost is read or shown.
+CHARGELOG_COST_FIELD: str | None = "cost.total"
+CHARGELOG_CURRENCY_FIELD: Final = "cost.currency"
+# A currency is a short text ("EUR", "€", "CHF").
+_MAX_CURRENCY_LENGTH: Final = 16
 # A field name is kept for the diagnostics only as a short plain token.
 _SAFE_NAME: Final = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,47}")
 MAX_UNKNOWN_NAMES: Final = 64
@@ -105,6 +107,8 @@ class SessionSummary:
     energy_kwh: float | None
     # Only with a known cost field (``CHARGELOG_COST_FIELD``).
     cost: float | None = None
+    # R-22: the currency the entry reports with its cost.
+    currency: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -180,7 +184,12 @@ def parse_chargelog(
         if best is not None and end <= best.end:
             continue
         best = SessionSummary(
-            start, end, _seconds(item), _session_energy(item), _cost(item)
+            start,
+            end,
+            _seconds(item),
+            _session_energy(item),
+            _cost(item),
+            _currency(item),
         )
     return best
 
@@ -190,13 +199,31 @@ def _seconds(item: dict[object, object]) -> int | None:
     return duration if type(duration) is int and 0 <= duration <= _MAX_SECONDS else None
 
 
+def _dotted(item: dict[object, object], path: str) -> object:
+    value: object = item
+    for name in path.split("."):
+        value = value.get(name) if isinstance(value, dict) else None
+    return value
+
+
 def _cost(item: dict[object, object]) -> float | None:
     if CHARGELOG_COST_FIELD is None:
         return None
-    value: object = item
-    for name in CHARGELOG_COST_FIELD.split("."):
-        value = value.get(name) if isinstance(value, dict) else None
-    return _number(value)
+    return _number(_dotted(item, CHARGELOG_COST_FIELD))
+
+
+def _currency(item: dict[object, object]) -> str | None:
+    """R-22: the currency of the cost, a short printable text."""
+    if CHARGELOG_COST_FIELD is None:
+        return None
+    value = _dotted(item, CHARGELOG_CURRENCY_FIELD)
+    if (
+        isinstance(value, str)
+        and 0 < len(value.strip()) <= _MAX_CURRENCY_LENGTH
+        and value.isprintable()
+    ):
+        return value.strip()
+    return None
 
 
 def chargelog_field_names(payload: object) -> tuple[tuple[str, ...], int]:
@@ -243,6 +270,7 @@ def charge_log_sessions(payload: object, local: tzinfo) -> list[dict[str, object
         }
         if CHARGELOG_COST_FIELD is not None:
             session["cost"] = _cost(item)
+            session["currency"] = _currency(item)
         sessions.append((start, session))
     sessions.sort(key=lambda pair: pair[0])
     return [session for _, session in sessions]

@@ -2565,6 +2565,9 @@
     "wallbox_charging_mode_incomplete": {
       "message": "Lataustilan muutos keskeytyi kesken: ensimmäinen vaihe vahvistettiin, joten latausasema lataa nyt manuaalitilassa, mutta seuraava vaihe epäonnistui. Mitään ei peruttu; tarkista lataustila ja latausvirta."
     },
+    "wallbox_strategy_incomplete": {
+      "message": "Boost lopetettiin, mutta paluu normaaliin lataukseen epäonnistui: latausasema lataa edelleen aurinkoenergialla, nyt ilman Boostia. Mitään ei peruttu; valitse normaali lataus uudelleen."
+    },
     "wallbox_charging_mode_limit_skipped": {
       "message": "Lataustila on nyt manuaalinen, mutta latausvirtaa ei asetettu uudelleen: latausasema ei ilmoittanut kokonaislukuista virtaa väliltä 6–63 A. Tarkista latausvirta."
     },
@@ -3630,6 +3633,12 @@
       },
       "wallbox_locked": {
         "name": "Latausasema lukittu"
+      },
+      "wallbox_require_authentication": {
+        "name": "Vaadi tunnistautuminen"
+      },
+      "wallbox_rfid_lock": {
+        "name": "RFID-lukitus"
       },
       "aircon_full_power": {
         "name": "Täysi teho"
@@ -4979,6 +4988,67 @@
           "active_energy_manager": "Ohjaa latausasemaa"
         }
       },
+      "wallbox_solar_surplus": {
+        "name": "Aurinkoenergian ylijäämä",
+        "state": {
+          "available": "Saatavilla",
+          "not_available": "Ei saatavilla"
+        }
+      },
+      "wallbox_brand": {
+        "name": "Merkki"
+      },
+      "wallbox_gateway_brand": {
+        "name": "Yhdyskäytävän merkki"
+      },
+      "wallbox_temperature": {
+        "name": "Ilmoitettu lämpötila"
+      },
+      "wallbox_charge_permission": {
+        "name": "Latauslupa"
+      },
+      "wallbox_phases": {
+        "name": "Vaiheet"
+      },
+      "wallbox_meter_source": {
+        "name": "Mittarin lähde"
+      },
+      "wallbox_connected_phases": {
+        "name": "Kytketyt vaiheet"
+      },
+      "wallbox_mid_expiry_date": {
+        "name": "MID-mittarin vanhenemispäivä"
+      },
+      "wallbox_serial_number": {
+        "name": "Sarjanumero"
+      },
+      "wallbox_hcb_part_number": {
+        "name": "HCB-osanumero"
+      },
+      "wallbox_hcb_serial_number": {
+        "name": "HCB-sarjanumero"
+      },
+      "wallbox_hcb_date": {
+        "name": "HCB-valmistuspäivä"
+      },
+      "wallbox_hmi_part_number": {
+        "name": "HMI-osanumero"
+      },
+      "wallbox_hmi_serial_number": {
+        "name": "HMI-sarjanumero"
+      },
+      "wallbox_hmi_date": {
+        "name": "HMI-valmistuspäivä"
+      },
+      "wallbox_external_meter_product": {
+        "name": "Ulkoinen mittari – tuote"
+      },
+      "wallbox_external_meter_vendor": {
+        "name": "Ulkoinen mittari – valmistaja"
+      },
+      "wallbox_external_meter_software": {
+        "name": "Ulkoinen mittari – ohjelmistoversio"
+      },
       "aircon_switch_program": {
         "name": "Aikaohjelma {number}",
         "state": {
@@ -4989,6 +5059,12 @@
           "dry": "Kuivaus",
           "fan_only": "Vain puhallin"
         }
+      },
+      "aircon_pv_commissioning_state": {
+        "name": "Aurinkosähkön käyttöönoton tila"
+      },
+      "aircon_pv_commissioning_enable": {
+        "name": "Aurinkosähkön käyttöönotto käytössä"
       },
       "name_part_program_aircon": {
         "name": "Aikaohjelma {number}"
@@ -5327,6 +5403,21 @@
       },
       "wallbox_authentication_required": {
         "name": "Tunnistautuminen vaaditaan"
+      },
+      "wallbox_rfid_lock_active": {
+        "name": "RFID-lukitus"
+      },
+      "wallbox_light": {
+        "name": "Valo"
+      },
+      "wallbox_mid_available": {
+        "name": "MID-mittari käytettävissä"
+      },
+      "wallbox_rfid_available": {
+        "name": "RFID-lukija käytettävissä"
+      },
+      "wallbox_plc_available": {
+        "name": "Powerline (PLC) käytettävissä"
       },
       "aircon_solar_operation": {
         "name": "Aurinkokäyttö"
@@ -5747,7 +5838,7 @@
     },
     "get_wallbox_charge_log": {
       "name": "Hae latausaseman latausloki",
-      "description": "Vastaa latausaseman lataustapahtumilla valitulta jaksolta (enintään kuusi kuukautta; ilman päivämääriä viimeiset 30 päivää): kunkin latauksen alku, loppu, latausaika, energia ja laskettu keskiteho. Kortti-, käyttäjä- ja tunnistautumistietoja ei koskaan sisällytetä. Toimii vain, kun latausaseman asetus Lue lataushistoria on käytössä; yksi pyyntö kutsua kohden.",
+      "description": "Vastaa latausaseman lataustapahtumilla valitulta jaksolta (enintään kuusi kuukautta; ilman päivämääriä viimeiset 30 päivää): kunkin latauksen alku, loppu, latausaika, energia ja laskettu keskiteho. Jos latausasema ilmoittaa ne, jokainen lataus sisältää myös kustannukset ja valuutan. Kortti-, käyttäjä- ja tunnistautumistietoja ei koskaan sisällytetä. Toimii vain, kun latausaseman asetus Lue lataushistoria on käytössä; yksi pyyntö kutsua kohden.",
       "fields": {
         "device_id": {
           "name": "Laite",
