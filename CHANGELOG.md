@@ -129,7 +129,7 @@ Unless an item says otherwise, I tested it with simulated gateways and answers o
 ### Tested
 
 - **Automated:** every item is covered by automated tests with simulated gateways, clouds and devices, including real polling cycles against a simulated local gateway on the loopback interface (a handshake that never comes or comes late, dropped connections, another certificate and the pause timeline of #186), the dialogs and the back switch in the frontend of Home Assistant 2026.12, and the examples of the official Open Local API specification v16.00.01.
-- **On real installations:** the 0.9.5 betas run on my K40 heat pump with the local access next to the cloud. CHLINDE tested the fix of #182 on a Logano G125 with a KM200 (pull request #184), and markoox compared the heat pump's own counters of a hybrid system with a separate electricity meter: they agreed within about 1 % (#138).
+- **On real installations:** CHLINDE tested the fix of #182 on a Logano G125 with a KM200 (pull request #184), and markoox compared the heat pump's own counters of a hybrid system with a separate electricity meter: they agreed within about 1 % (#138).
 - **Untested on real hardware:** air conditioners read from their function lists and the removal of their entities of programs 3 to 9 (#187), the recovery of the local access on a weak Wi-Fi link (#186), the direct read of controller signals over the cloud (#155), the removal of the performance factors of a boiler alone, the back switch on a real Home Assistant installation, the named signals of further heating circuits, hot water circuits and heat pumps, the adding of the cloud to a busy iCom gateway (#179), the hot water mode "follow the heating program" on a KM200 and the room controller texts.
 
 ## [0.9.4] - 2026-12-07
