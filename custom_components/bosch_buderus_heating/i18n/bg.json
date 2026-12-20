@@ -894,6 +894,8 @@
     "Night tariff price": "Цена при нощна тарифа",
     "Night tariff start": "Начало на нощната тарифа",
     "Night tariff end": "Край на нощната тарифа",
+    "EcoDesign export status": "Статус на експорта EcoDesign",
+    "EcoDesign export coefficient": "Коефициент на експорта EcoDesign",
     "Boiler auxiliary electricity": "Спомагателна електроенергия на котела",
     "Burner": "Горелка",
     "Room temperature (mean)": "Стайна температура (средна)",

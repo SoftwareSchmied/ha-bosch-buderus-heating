@@ -445,7 +445,7 @@ ALLOW_KINDS: dict[str, frozenset[str]] = {
 WORK_ITEM = (
     r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z\d-[A-Z]\d+|RV\d-R\d+"
     r"|X\d+(?:\.[A-Za-z0-9]+)?|GA\d+(?:\.[A-Za-z0-9]+)?"
-    r"|FX\d+(?:\.[A-Za-z0-9]+)?|I\d+"
+    r"|FX\d+(?:\.[A-Za-z0-9]+)?|I\d+|[A-Z]-\d\d"
 )
 # P08.9 (U-18 a): the one plant that may lose entities, and only these
 # controls of its heating circuit (HMI800 HP Light).
@@ -2935,6 +2935,26 @@ NAMED_EXCEPTIONS += (
             ),
         ),
         "The auxiliary heater selection says that it sets the operation mode.",
+    ),
+)
+
+# R-13: the two EcoDesign export values of a room controller are read once per
+# discovery after every other path, like the other leaves of its energy view
+# (these fixtures do not have them: one probe each, no entity).
+NAMED_EXCEPTIONS += (
+    GoldenException(
+        "R-13",
+        frozenset(
+            {
+                "rrc_ct200",
+                "rrc_device_settings",
+                "rrc_tc100",
+                "rrc_zone_climate",
+                "rrc_zones_programs",
+            }
+        ),
+        (Allow("requests", r"/energy/export(?:Status|Coefficient)"),),
+        "The EcoDesign export values of the energy view are read.",
     ),
 )
 

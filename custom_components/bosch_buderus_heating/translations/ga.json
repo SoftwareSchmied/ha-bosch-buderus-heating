@@ -5101,6 +5101,12 @@
       "rrc_energy_currency": {
         "name": "Airgeadra"
       },
+      "rrc_energy_export_status": {
+        "name": "Stádas easpórtála EcoDesign"
+      },
+      "rrc_energy_export_coefficient": {
+        "name": "Comhéifeacht easpórtála EcoDesign"
+      },
       "name_part_energy_history_environmental_energy_heating": {
         "name": "Fuinneamh comhshaoil – téamh (ríofa, kWh, gan deimhniú)"
       },
