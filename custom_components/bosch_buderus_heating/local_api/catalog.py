@@ -288,13 +288,15 @@ def response_schema(request: ReadRequest) -> dict[str, Any]:
     kept and is checked again each time.
     """
     try:
-        return _cached_schema(request, tuple(type(value) for _, value in request.query))
+        return _cached_schema(
+            request, tuple(type(value).__name__ for _, value in request.query)
+        )
     except TypeError:
         return _checked_schema(request)  # unhashable, so never valid: not kept
 
 
 @lru_cache(maxsize=4096)
-def _cached_schema(request: ReadRequest, _types: tuple[type, ...]) -> dict[str, Any]:
+def _cached_schema(request: ReadRequest, _types: tuple[str, ...]) -> dict[str, Any]:
     return _checked_schema(request)
 
 
