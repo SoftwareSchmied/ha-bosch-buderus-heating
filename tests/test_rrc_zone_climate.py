@@ -417,6 +417,78 @@ async def test_window_switch_writes_the_wire_value_once(hass: HomeAssistant) -> 
         await teardown(hass, entry, stack)
 
 
+class TrueFalseCloud(ZoneCloud):
+    """A controller that stores the window detection as "true"/"false"."""
+
+    async def put_resource_value(self, gateway_id, path, value, **kwargs):
+        if path.endswith("/openWindowDetection/enabled") and value in ("on", "off"):
+            self._write("PUT", path, value)
+            self._apply(path, "true" if value == "on" else "false")
+            return None
+        return await super().put_resource_value(gateway_id, path, value, **kwargs)
+
+
+async def test_window_switches_read_true_and_false(hass: HomeAssistant) -> None:
+    """S-20: "true"/"false" read as on/off for the zone and the system;
+    "on"/"off" is written, "true"/"false" confirms it; another reading is
+    unknown."""
+    tree = zone_tree()
+    zone = path(2, "openWindowDetection/enabled")
+    system = rrc_contract_zone.SYSTEM_WINDOW_ENABLED
+    tree[zone] = replace(tree[zone], value="true")
+    tree[system] = replace(tree[system], value="false")
+    cloud = TrueFalseCloud(tree, forbidden=set())
+    entry, coordinator, _sleeps, stack, clock = await setup(hass, cloud)
+    try:
+        zone_switch = entity_id(
+            hass, "switch", "gateway-one:zones:zn2:openWindowDetection:enabled:control"
+        )
+        system_switch = entity_id(
+            hass, "switch", "gateway-one:system:openWindowDetection:enabled:control"
+        )
+        assert hass.states.get(zone_switch).state == "on"
+        assert hass.states.get(system_switch).state == "off"
+        # Already on: nothing is sent.
+        await hass.services.async_call(
+            "switch", "turn_on", {"entity_id": zone_switch}, blocking=True
+        )
+        assert cloud.written("PUT") == []
+        await hass.services.async_call(
+            "switch", "turn_off", {"entity_id": zone_switch}, blocking=True
+        )
+        await hass.services.async_call(
+            "switch", "turn_on", {"entity_id": system_switch}, blocking=True
+        )
+        assert cloud.written("PUT") == [
+            ("PUT", zone, "off"),
+            ("PUT", system, "on"),
+        ]
+        assert cloud.tree[zone].value == "false"
+        assert hass.states.get(zone_switch).state == "off"
+        assert hass.states.get(system_switch).state == "on"
+        assert coordinator.rrc_write_stats.snapshot("zone")["writes_confirmed"] >= 1
+        # Any other reading is no state, never taken as off (the control
+        # goes unavailable as before).
+        cloud.tree[zone] = replace(cloud.tree[zone], value="yes")
+        clock.now += 3600
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert hass.states.get(zone_switch).state == "unavailable"
+    finally:
+        await teardown(hass, entry, stack)
+
+
+def test_the_window_policies_take_true_and_false_as_readings() -> None:
+    for policy in (
+        rrc_contract_zone.ZONE_WINDOW_POLICY,
+        rrc_contract_zone.SYSTEM_WINDOW_POLICY,
+    ):
+        assert policy.switch_values == ("on", "off")
+        assert policy.confirms("true", "on") and policy.confirms("false", "off")
+        assert not policy.confirms("true", "off")
+        assert not policy.confirms("TRUE", "on") and not policy.confirms("1", "on")
+
+
 # ------------------------------------------------------------------ writes
 
 

@@ -112,6 +112,9 @@ class SystemSensorDescription(SensorEntityDescription):
     role: str = "value"
     # A ``"true"``/``"false"`` reading belongs to a problem flag instead.
     flags_elsewhere: bool = False
+    # S-22: a missing or empty unit counts as the first accepted unit (°C);
+    # another unit stays refused.
+    unit_optional: bool = False
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -233,6 +236,7 @@ SERVICE_SENSORS: Final[tuple[SystemSensorDescription, ...]] = (
         "rrc_hybrid_max_supply_temperature",
         "measurement",
         units=_CELSIUS,
+        unit_optional=True,
         enabled=False,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         device_class=SensorDeviceClass.TEMPERATURE,
@@ -337,8 +341,8 @@ def _unit_fits(description: SystemSensorDescription, resource: Resource) -> bool
     if not description.units:
         return True
     unit = resource.metadata.unit
-    if not isinstance(unit, str):
-        return False
+    if not isinstance(unit, str) or not unit.strip():
+        return description.unit_optional
     # The listed spellings in any letter case; a temperature in every
     # spelling of the shared unit table ("Celsius", "ºC").
     text = unit.strip()

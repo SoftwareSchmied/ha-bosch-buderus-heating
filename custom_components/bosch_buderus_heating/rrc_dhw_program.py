@@ -12,6 +12,8 @@ read is never re-coded.
 
 Limits: six points per day (a fixed limit, not reported by the
 controller), times on the five-minute grid, one point per time and day. A
+week read out of order is sorted first, like the app (S-14); a week with two
+points of a day at the same time stays read-only. A
 day may be left without points (P07.2, like the heating schedules); the week
 view shows such a day with the level of the day before, like the app. What
 the controller does on such a day is not confirmed. The week is read fresh
@@ -77,8 +79,10 @@ def edit_issue(resource: Resource | None) -> str | None:
         return "not_writable"
     if program.unknown_fields:
         return "unknown_fields"
-    if not program.ordered:
-        return "unsorted"
+    if program.duplicates:
+        # S-14: a week read out of order is sorted and stays editable; two
+        # points of a day at the same time keep it read-only.
+        return "duplicate_time"
     if any(point.level not in _READS for point in program.points):
         return "unknown_levels"
     if any(point.minute % RASTER for point in program.points):

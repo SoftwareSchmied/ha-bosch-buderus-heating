@@ -29,8 +29,8 @@ whether the heat generator is connected (below ``/heatSources``), the
 status icons (below ``/gateway``) and the bus connection (below
 ``/system``). A controller without them answers HTTP 500, which marks
 the path as missing until the next discovery. The hybrid values follow
-only once the heat source type reads exactly ``Hybrid``
-(``rrc_service_values.hybrid_paths``).
+once the heat source type reads any hybrid type (``Hybrid``, ``Hybrid_Gas``
+or ``Hybrid_Oil``, in any case; ``rrc_service_values.hybrid_paths``).
 """
 
 from __future__ import annotations
@@ -122,14 +122,15 @@ CONTRACT = RrcContract(
     number_policies=(SYSTEM_OFFSET_POLICY,),
     poll_groups=MappingProxyType(
         {
-            # The pressure like every other measurement (at least 60 s), the
-            # status, maintenance and sensor leaves with the slow group.
+            # The pressure and the indoor humidity (L-16) like every other
+            # measurement (at least 60 s), the status, maintenance and sensor
+            # leaves with the slow group.
             r"/system/appliance/systemPressure": PollGroup.FAST,
             r"/system/appliance/(?:displayCode|causeCode|lockingError"
             r"|blockingError|maintenanceRequest|firstMaintenanceRequest)": (
                 PollGroup.SLOW
             ),
-            r"/system/sensors/humidity/indoor_h1": PollGroup.SLOW,
+            r"/system/sensors/humidity/indoor_h1": PollGroup.FAST,
             r"/system/sensors/temperatures/(?:indoorAirDigital|indoorChip"
             r"|indoorPCB|offset)": PollGroup.SLOW,
             r"/gateway/update/state": PollGroup.SLOW,

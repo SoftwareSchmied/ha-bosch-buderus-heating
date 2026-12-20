@@ -289,13 +289,12 @@ async def test_diagnostics_report_no_values(hass: HomeAssistant) -> None:
 # ------------------------------------------------------------ pure parts
 def test_poll_groups_of_the_system_leaves() -> None:
     tree = system_tree()
-    assert resource_poll_group(tree[f"{APPLIANCE}/systemPressure"], rrc_plant=True) is (
-        PollGroup.FAST
-    )
+    # L-16: the indoor humidity like the pressure, with the live values.
+    for path in (f"{APPLIANCE}/systemPressure", "/system/sensors/humidity/indoor_h1"):
+        assert resource_poll_group(tree[path], rrc_plant=True) is PollGroup.FAST, path
     for path in (
         f"{APPLIANCE}/displayCode",
         f"{APPLIANCE}/lockingError",
-        "/system/sensors/humidity/indoor_h1",
         "/gateway/update/state",
     ):
         assert resource_poll_group(tree[path], rrc_plant=True) is PollGroup.SLOW, path
