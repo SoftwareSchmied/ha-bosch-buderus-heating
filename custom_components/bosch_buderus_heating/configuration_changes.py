@@ -46,6 +46,20 @@ def _connection_parameters(connection: JsonObject) -> JsonObject:
 _TARGET_VIEW_OPTIONS = frozenset({"read_order", "local_values", "local_plant"})
 
 
+# LAT01 C: the pace of single readings of a running access ("local_fast"); the
+# access takes a change while it runs, without a restart. Every other option of
+# an access (its interval included) restarts it.
+_CONNECTION_PACE_OPTIONS = frozenset({"local_fast"})
+
+
+def _connection_source_options(options: JsonObject) -> JsonObject:
+    return {
+        key: value
+        for key, value in options.items()
+        if key not in _CONNECTION_PACE_OPTIONS
+    }
+
+
 def _target_source_options(options: JsonObject) -> JsonObject:
     """Only known view preferences are independent of source lifetime.
 
@@ -72,11 +86,11 @@ def configuration_changes(
             connections.add(key)
             continue
         a, b = old.to_data(), new.to_data()
-        if (
-            _connection_parameters(a) != _connection_parameters(b)
-            or _section(old_options, "connections")[key]
-            != _section(new_options, "connections")[key]
-        ):
+        if _connection_parameters(a) != _connection_parameters(
+            b
+        ) or _connection_source_options(
+            _section(old_options, "connections")[key]
+        ) != _connection_source_options(_section(new_options, "connections")[key]):
             connections.add(key)
         if a.get("credentials") != b.get("credentials"):
             tokens.add(key)

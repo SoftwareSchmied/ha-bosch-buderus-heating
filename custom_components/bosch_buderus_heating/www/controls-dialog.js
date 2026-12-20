@@ -357,7 +357,9 @@ class BoschBuderusControls extends HTMLElement {
                 : "any";
             input.inputMode = "decimal";
             input.required = true;
-            input.value = value;
+            input.value = value ?? "";
+            // A room influence of 0: "off", not a number below the minimum.
+            if (row.off && value === null) input.placeholder = this._text("off");
             const unit = document.createElement("span");
             unit.className = "unit";
             unit.textContent = row.unit;
@@ -400,7 +402,16 @@ class BoschBuderusControls extends HTMLElement {
                     ? null
                     : Number(input.value)
                   : input.value;
-            if (selected === row.value) delete this._changes[row.key];
+            // A room influence shown as "off" is 0: typing 0 changes nothing
+            // where 0 can be chosen; where the gateway's minimum is above 0,
+            // 0 stays a change that applying refuses as invalid.
+            const same =
+              selected === row.value ||
+              (row.off &&
+                row.value === null &&
+                selected === 0 &&
+                !(row.minimum > 0));
+            if (same) delete this._changes[row.key];
             else this._changes[row.key] = selected;
             this._emit();
           });

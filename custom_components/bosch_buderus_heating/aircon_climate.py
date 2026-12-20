@@ -1,7 +1,8 @@
 """Climate entity of an air conditioner on a PointT gateway.
 
-On/off writes ``acControl``, the mode ``operationMode`` (only while the
-unit is on: one path per command), the target ``temperatureSetpoint``, the
+On/off writes ``acControl``, the mode ``operationMode`` (RAC-D06: like
+the apps also to a switched-off unit, which a mode chosen here then switches
+on with a second command), the target ``temperatureSetpoint``, the
 fan ``fanSpeed``, the louvres ``airFlowVertical``/``airFlowHorizontal`` and
 the eco preset ``ecoMode``. Options come from the reported
 ``allowedValues`` alone. No ``hvac_action``: a mode does not show whether
@@ -18,7 +19,7 @@ from homeassistant.components.climate import ClimateEntity
 from homeassistant.components.climate.const import ClimateEntityFeature as Feature
 from homeassistant.components.climate.const import HVACMode
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util.unit_conversion import TemperatureDeltaConverter
 
@@ -50,6 +51,7 @@ from .aircon_policies import (
 from .const import DOMAIN
 from .ha_compat import temperature_members, temperature_unit
 from .platform_scope import PlatformScope
+from .pointt import WriteNotConfirmed
 from .unit_contracts import TEMPERATURE_UNITS
 from .writes import assess_control
 
@@ -96,6 +98,10 @@ def track_aircon_climates(
 
 
 def _celsius(unit: object) -> bool:
+    """RAC-D08/D09: like the apps, a temperature without a unit is in degrees
+    Celsius; a reported other unit is not shown (no wrong value)."""
+    if unit is None or unit == "":
+        return True
     return isinstance(unit, str) and TEMPERATURE_UNITS.get(unit) == "°C"
 
 
@@ -171,7 +177,12 @@ class AirconClimate(AirconEntity, ClimateEntity):
             or not minimum <= value <= maximum
         ):
             return None
-        step = assess_control(resource).ui_step or SETPOINT_POLICY.step
+        # RAC-D14: whole degrees like the apps (they do not read the step); a
+        # coarser step the unit reports stays.
+        step = max(
+            assess_control(resource).ui_step or SETPOINT_POLICY.step,
+            SETPOINT_POLICY.step,
+        )
         return float(value), minimum, maximum, step
 
     @property
@@ -275,7 +286,8 @@ class AirconClimate(AirconEntity, ClimateEntity):
             features |= Feature.PRESET_MODE
         return features
 
-    # Commands: each writes exactly one path.
+    # Commands: each change writes one path; a mode chosen on a switched-off
+    # unit is followed by switching it on (two changes).
 
     async def async_turn_on(self) -> None:
         await self._power("on")
@@ -299,9 +311,33 @@ class AirconClimate(AirconEntity, ClimateEntity):
         token = offered.get(HVACMode(hvac_mode))
         if token is None:
             raise invalid_command()
-        # A switched-off unit is refused on the fresh reading (switch it on
-        # first); the mode is never sent together with a power change.
-        await self._write(OPERATION_MODE, token, OPERATION_MODE_POLICY)
+        # RAC-D06: like the apps, the mode is sent also while the unit is off
+        # (the unit keeps it); a mode chosen here means a running unit, so a
+        # unit still off afterwards is switched on with its own command. The
+        # mode goes first, so the unit starts in it. K1: a unit may report a
+        # mode set while off only once it runs, so an unconfirmed mode does not
+        # keep it off: it is switched on and the mode is read once more.
+        unconfirmed: HomeAssistantError | None = None
+        try:
+            await self._write(OPERATION_MODE, token, OPERATION_MODE_POLICY)
+        except HomeAssistantError as err:
+            if not (
+                isinstance(err.__cause__, WriteNotConfirmed) and self._switch_on_due()
+            ):
+                raise
+            unconfirmed = err
+        if self._switch_on_due():
+            await self._power("on")
+        if unconfirmed is not None and not await self.coordinator.async_reading_shows(
+            OPERATION_MODE, token
+        ):
+            raise unconfirmed
+
+    def _switch_on_due(self) -> bool:
+        """The unit reads off and can be switched on here."""
+        return self.coordinator.value(AC_CONTROL) == "off" and (
+            self.coordinator.control_ready(AC_CONTROL)
+        )
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         if "hvac_mode" in kwargs:

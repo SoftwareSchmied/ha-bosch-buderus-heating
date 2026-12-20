@@ -36,6 +36,10 @@ from custom_components.bosch_buderus_heating.aircon_policies import (
     TEMPORARY_SETTING,
     TIMER_OFF,
     TIMER_ON,
+    TIMER_POLICY,
+)
+from custom_components.bosch_buderus_heating.pointt.exceptions import (
+    ResourceForbidden,
 )
 from tests.aircon_helpers import (  # noqa: F401
     GATEWAY,
@@ -147,7 +151,7 @@ async def test_without_power_path_no_off(hass):
     assert unit.puts == []
 
 
-@pytest.mark.parametrize("unit_name", ["F", "K", None])
+@pytest.mark.parametrize("unit_name", ["F", "K", "degF"])
 async def test_room_temperature_only_in_celsius(hass, unit_name):
     unit = FakeUnit()
     unit.set(ROOM_TEMPERATURE, unitOfMeasure=unit_name)
@@ -156,6 +160,24 @@ async def test_room_temperature_only_in_celsius(hass, unit_name):
     entity = climate_of(hass, coordinator)
     assert entity.native_current_temperature is None
     assert not entity.supported_features & Feature.TARGET_TEMPERATURE
+
+
+@pytest.mark.parametrize("unit_name", [None, ""])
+async def test_temperatures_without_a_unit_are_celsius_like_the_app(hass, unit_name):
+    """RAC-D08/D09: the apps ignore the unit and show degrees Celsius."""
+    unit = FakeUnit()
+    for path in (ROOM_TEMPERATURE, TEMPERATURE_SETPOINT):
+        if unit_name is None:
+            unit.resources[path].pop("unitOfMeasure")
+        else:
+            unit.set(path, unitOfMeasure=unit_name)
+    coordinator, _, _ = await make_coordinator(hass, unit)
+    entity = climate_of(hass, coordinator)
+    assert entity.native_current_temperature == 21.5
+    assert entity.supported_features & Feature.TARGET_TEMPERATURE
+    assert entity.native_target_temperature == 22.0
+    await entity.async_set_temperature(temperature=24)
+    assert unit.puts == [(TEMPERATURE_SETPOINT, 24.0)]
 
 
 async def test_missing_room_temperature_keeps_the_entity(hass):
@@ -188,11 +210,12 @@ async def test_setpoint_feature_needs_a_valid_writable_range(hass, fields):
     assert unit.puts == []
 
 
-async def test_reported_step_is_the_target_step(hass):
+async def test_the_target_step_is_whole_degrees_like_the_apps(hass):
+    # RAC-D14: a reported half-degree step still moves in whole degrees.
     unit = FakeUnit()
     unit.set(TEMPERATURE_SETPOINT, stepSize=0.5)
     coordinator, _, _ = await make_coordinator(hass, unit)
-    assert climate_of(hass, coordinator).target_temperature_step == 0.5
+    assert climate_of(hass, coordinator).target_temperature_step == 1.0
 
 
 async def test_on_off_louvres_use_the_standard_values(hass):
@@ -245,15 +268,42 @@ async def test_climate_commands_write_one_path_each(hass):
     ]
 
 
-async def test_mode_on_a_switched_off_unit_is_refused_with_a_hint(hass):
+async def test_mode_on_a_switched_off_unit_sets_the_mode_then_switches_on(hass):
+    """RAC-D06: like the apps the mode goes to a switched-off unit; a mode
+    chosen in Home Assistant means a running unit, so it is switched on
+    afterwards with its own command (the unit starts in the new mode)."""
     unit = FakeUnit()
     unit.set(AC_CONTROL, value="off")
     coordinator, _, _ = await make_coordinator(hass, unit)
     entity = climate_of(hass, coordinator)
-    with pytest.raises(ServiceValidationError) as err:
-        await entity.async_set_hvac_mode(HVACMode.HEAT)
-    assert err.value.translation_key == "aircon_switched_off"
-    assert unit.puts == []
+    assert entity.hvac_mode is HVACMode.OFF
+    await entity.async_set_hvac_mode(HVACMode.HEAT)
+    assert unit.puts == [(OPERATION_MODE, "heat"), (AC_CONTROL, "on")]
+    assert entity.hvac_mode is HVACMode.HEAT
+
+
+async def test_mode_on_a_switched_off_unit_stays_off_when_the_mode_is_refused(hass):
+    unit = FakeUnit()
+    unit.set(AC_CONTROL, value="off")
+    coordinator, _, _ = await make_coordinator(hass, unit)
+    unit.put_error = ResourceForbidden(OPERATION_MODE, 403)
+    with pytest.raises(HomeAssistantError) as caught:
+        await climate_of(hass, coordinator).async_set_hvac_mode(HVACMode.HEAT)
+    assert caught.value.translation_key == "write_failed"
+    assert unit.puts == [(OPERATION_MODE, "heat")]
+
+
+async def test_unconfirmed_mode_on_a_switched_off_unit_still_switches_it_on(hass):
+    """K1: a sent mode the unit does not confirm while off does not keep it
+    off; nothing is sent twice."""
+    unit = FakeUnit()
+    unit.set(AC_CONTROL, value="off")
+    coordinator, _, _ = await make_coordinator(hass, unit)
+    unit.apply_puts = False
+    with pytest.raises(HomeAssistantError) as caught:
+        await climate_of(hass, coordinator).async_set_hvac_mode(HVACMode.HEAT)
+    assert caught.value.translation_key == "aircon_write_not_confirmed"
+    assert unit.puts == [(OPERATION_MODE, "heat"), (AC_CONTROL, "on")]
 
 
 async def test_temperature_with_mode_is_refused(hass):
@@ -289,7 +339,8 @@ async def test_cloud_pause_refuses_with_its_reason(hass):
     with pytest.raises(HomeAssistantError) as err:
         await climate_of(hass, coordinator).async_set_fan_mode("high")
     assert err.value.translation_key == "command_cloud_rate_limited"
-    assert unit.puts == [] and len(unit.bulk_calls) == 2
+    # Detection, the lists, the members of this unit read on their own.
+    assert unit.puts == [] and len(unit.bulk_calls) == 3
 
 
 async def test_unconfirmed_write_has_its_own_message(hass):
@@ -445,6 +496,186 @@ async def test_active_schedule_select(hass):
     assert unit.puts == [(ACTIVE_PROGRAM, "program2")]
 
 
+# RAC-CHECK K5: the active program offers program 1 and program 2 -------------
+
+
+@pytest.mark.parametrize(
+    ("active", "offered", "current"),
+    [
+        ("program1", ["program1", "program2"], "program1"),
+        # Active outside the two, but offered by the unit: shown.
+        ("program4", ["program1", "program2", "program4"], "program4"),
+        # Outside the unit's offered values: no option, as before.
+        ("program7", ["program1", "program2"], None),
+        ("weekend", ["program1", "program2"], None),
+    ],
+)
+async def test_active_schedule_offers_the_programs_the_apps_show(
+    hass, active, offered, current
+):
+    unit = FakeUnit()
+    unit.set(
+        ACTIVE_PROGRAM,
+        value=active,
+        allowedValues=[f"program{index}" for index in range(1, 6)],
+    )
+    coordinator, unit, _ = await make_coordinator(hass, unit)
+    assert coordinator.value(ACTIVE_PROGRAM) == active
+    select = dict(_selects(coordinator))[
+        "airConditioning:switchPrograms:activeProgram"
+    ]()
+    select.hass = hass
+    assert select.options == offered
+    assert select.current_option == current
+    assert select.state == current
+    with pytest.raises(ServiceValidationError):
+        await select.async_select_option("program3")
+    assert unit.puts == []
+    await select.async_select_option("program2")
+    assert unit.puts == [(ACTIVE_PROGRAM, "program2")]
+
+
+async def test_no_active_schedule_select_with_one_program_of_the_apps(hass):
+    unit = FakeUnit()
+    unit.set(ACTIVE_PROGRAM, value="program1", allowedValues=["program1", "program3"])
+    coordinator, _, _ = await make_coordinator(hass, unit)
+    assert "airConditioning:switchPrograms:activeProgram" not in dict(
+        _selects(coordinator)
+    )
+
+
+@pytest.mark.parametrize(
+    ("allowed", "active", "created"),
+    [
+        # A program 3 to 9 active now does not count: once the unit switches
+        # to program 1 the select would keep a single option.
+        (["program1", "program3"], "program3", False),
+        (["program2", "program3", "program4"], "program4", False),
+        (["program1", "program2", "program3"], "program3", True),
+        (["program1", "program2"], "program2", True),
+    ],
+)
+async def test_active_schedule_select_needs_program_1_and_program_2(
+    hass, allowed, active, created
+):
+    unit = FakeUnit()
+    unit.set(ACTIVE_PROGRAM, value=active, allowedValues=allowed)
+    coordinator, _, _ = await make_coordinator(hass, unit)
+    assert (
+        "airConditioning:switchPrograms:activeProgram" in dict(_selects(coordinator))
+    ) is created
+
+
+async def test_a_single_program_select_of_an_earlier_version_is_removed_once(
+    hass, caplog
+):
+    """A unit with fewer than two of program 1 and program 2 gets no select,
+    so the entry an earlier version created goes, unless customised, with an
+    entity ID set in Home Assistant, of another config entry, or while the
+    unit's active program is not read."""
+    import logging
+
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.bosch_buderus_heating import aircon_entities
+    from custom_components.bosch_buderus_heating.const import DOMAIN
+    from custom_components.bosch_buderus_heating.platform_scope import (
+        PlatformScope,
+    )
+    from tests.ha_test_helpers import MockConfigEntry
+
+    caplog.set_level(logging.INFO)
+    registry = er.async_get(hass)
+    unique_id = f"{GATEWAY}:airConditioning:switchPrograms:activeProgram"
+
+    def add(config_entry):
+        return registry.async_get_or_create(
+            "select",
+            DOMAIN,
+            unique_id,
+            config_entry=config_entry,
+            original_name="Active schedule",
+            suggested_object_id="active_schedule",
+        ).entity_id
+
+    async def scope_of(allowed, active="program3", **changes):
+        unit = FakeUnit()
+        unit.set(ACTIVE_PROGRAM, value=active, allowedValues=allowed, **changes)
+        coordinator, _, _ = await make_coordinator(hass, unit)
+        return coordinator, PlatformScope("", lambda _: None, aircons=(coordinator,))
+
+    def removals():
+        return [
+            record.getMessage()
+            for record in caplog.records
+            if record.name.endswith("aircon_entities")
+            and record.levelno == logging.INFO
+        ]
+
+    # Program 1 and program 2 offered: the select stays.
+    coordinator, scope = await scope_of(["program1", "program2", "program3"])
+    entity_id = add(coordinator.config_entry)
+    assert aircon_entities.remove_single_program_select(scope) == 0
+    # The active program not writable: not read as a control, the entry stays.
+    coordinator, scope = await scope_of(["program1", "program3"], writeable=0)
+    registry.async_update_entity(
+        entity_id, config_entry_id=coordinator.config_entry.entry_id
+    )
+    assert aircon_entities.remove_single_program_select(scope) == 0
+    # Customised, an own entity ID, another config entry: it stays.
+    coordinator, scope = await scope_of(["program1", "program3"])
+    other = MockConfigEntry(domain=DOMAIN)
+    other.add_to_hass(hass)
+    registry.async_update_entity(entity_id, config_entry_id=other.entry_id)
+    assert aircon_entities.remove_single_program_select(scope) == 0
+    registry.async_update_entity(
+        entity_id, config_entry_id=coordinator.config_entry.entry_id, name="Mine"
+    )
+    assert aircon_entities.remove_single_program_select(scope) == 0
+    registry.async_update_entity(
+        entity_id, name=None, new_entity_id="select.my_schedule"
+    )
+    assert aircon_entities.remove_single_program_select(scope) == 0
+    registry.async_update_entity("select.my_schedule", new_entity_id=entity_id)
+    assert registry.async_get(entity_id) is not None
+    assert removals() == []
+    # Only one of the two offered: the entry goes, once.
+    assert aircon_entities.remove_single_program_select(scope) == 1
+    assert registry.async_get(entity_id) is None
+    assert aircon_entities.remove_single_program_select(scope) == 0
+    assert removals() == [
+        "Removed 1 air conditioner active schedule selects; the unit offers "
+        "fewer than two of program 1 and program 2"
+    ]
+    # The select platform runs the cleanup before it adds its selects.
+    entity_id = add(coordinator.config_entry)
+    added = []
+    aircon_entities.track_aircon_selects(scope, added.extend)
+    assert registry.async_get(entity_id) is None
+    assert not any(entity.unique_id == unique_id for entity in added)
+
+
+async def test_a_failing_select_cleanup_never_stops_the_selects(hass, monkeypatch):
+    from custom_components.bosch_buderus_heating import aircon_entities
+    from custom_components.bosch_buderus_heating.platform_scope import (
+        PlatformScope,
+    )
+
+    coordinator, _, _ = await make_coordinator(hass)
+    calls = []
+
+    def fail(_scope):
+        calls.append(1)
+        raise RuntimeError("registry")
+
+    monkeypatch.setattr(aircon_entities, "remove_single_program_select", fail)
+    scope = PlatformScope("", lambda _: None, aircons=(coordinator,))
+    added = []
+    aircon_entities.track_aircon_selects(scope, added.extend)
+    assert calls == [1]
+    assert added
+
+
 async def test_timer_number(hass):
     coordinator, unit, _ = await make_coordinator(hass)
     timer = dict(_timers(coordinator))["airConditioning:timers:off"]()
@@ -466,9 +697,10 @@ async def test_timer_number(hass):
 @pytest.mark.parametrize(
     "fields",
     [
-        {"minValue": 0.0},
+        {"minValue": -30.0},
         {"minValue": 30.0, "maxValue": 50.0},
         {"unitOfMeasure": "C"},
+        {"unitOfMeasure": "h"},
         {"writeable": 0},
     ],
 )
@@ -477,6 +709,19 @@ async def test_invalid_timer_leaf_gives_no_timer(hass, fields):
     unit.set(TIMER_ON, **fields)
     coordinator, _, _ = await make_coordinator(hass, unit)
     assert "airConditioning:timers:on" not in keys(_timers(coordinator))
+
+
+@pytest.mark.parametrize(
+    "fields", [{"minValue": 0.0}, {"unitOfMeasure": None}, {"unitOfMeasure": ""}]
+)
+async def test_timer_like_the_app_without_unit_or_from_zero(hass, fields):
+    """RAC-D10: the apps take minutes without checking the unit, from 0."""
+    unit = FakeUnit()
+    unit.set(TIMER_ON, **fields)
+    coordinator, _, _ = await make_coordinator(hass, unit)
+    assert "airConditioning:timers:on" in keys(_timers(coordinator))
+    await coordinator.async_write(TIMER_ON, 60, TIMER_POLICY)
+    assert unit.puts == [(TIMER_ON, 60.0)]
 
 
 async def test_end_temporary_button_sends_off(hass):

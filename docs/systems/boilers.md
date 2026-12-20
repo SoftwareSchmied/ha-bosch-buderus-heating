@@ -85,3 +85,4 @@ remains authoritative.
   [Energy dashboard](../entities.md#energy-dashboard)
 - [Start counters](../start-counters.md)
 - [Heating controls](../heating-controls.md)
+- [Bosch Smart Home thermostats](../bosch-smart-home.md) on a boiler with an iCom gateway

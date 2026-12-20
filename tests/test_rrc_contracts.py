@@ -182,6 +182,8 @@ def test_w0_contracts_are_empty_and_the_zone_block_is_lifted() -> None:
         "hybrid_low_noise",
         # P14: the energy view.
         "energy",
+        # G3: the names and cadence of the plain readings.
+        "readings",
     ]
     # W0 itself declared nothing else; the packages fill their contracts.
     with installed() as w0:

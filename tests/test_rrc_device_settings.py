@@ -79,9 +79,17 @@ LOCK = "/devices/device2/etrv/childLock/enabled"
 OFFSET = "/devices/device2/etrv/offset"
 SENSITIVITY = "/devices/device2/etrv/openWindowDetection/sensitivity"
 # Never read: radio keys and leaves no entity shows.
-NEVER = re.compile(
-    r"^/devices/dev[0-9]+(?:/|$)|/homematicip(?:/|$)|/temperatureGradient$"
-)
+# G3 (GA095 question 7): the temperature gradient is read again.
+NEVER = re.compile(r"^/devices/dev[0-9]+(?:/|$)|/homematicip(?:/|$)")
+# G3: the leaves of the readings contract, read after all others.
+LATE = ("/etrv/temperatureGradient", "/protocol")
+
+
+def _leaf(path: str) -> bool:
+    """A device leaf of a contract, the readings contract's included."""
+    return split(path) is not None or path.endswith(LATE)
+
+
 MARKERS = ("MARKER",)
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
@@ -131,6 +139,9 @@ def test_each_type_reads_its_own_subfolder() -> None:
         "etrv/maxValvePosition",
         "etrv/whisperMode/enabled",
         "etrv/valveCalibration",
+        # G3: the readings contract adds two leaves after all others.
+        "etrv/temperatureGradient",
+        "protocol",
     )
     for kind, subfolder in (
         ("room_thermostat", "wth"),
@@ -140,9 +151,10 @@ def test_each_type_reads_its_own_subfolder() -> None:
         assert rrc_contracts.device_leaves(kind) == (
             f"{subfolder}/childLock/enabled",
             f"{subfolder}/offset",
+            "protocol",
         )
-    # P12.2: a repeater reads its repeater function only.
-    assert rrc_contracts.device_leaves("repeater") == ("repeater/toggle",)
+    # P12.2: a repeater reads its repeater function (and G3 its protocol).
+    assert rrc_contracts.device_leaves("repeater") == ("repeater/toggle", "protocol")
     for kind in ("appliance_link", "easy_receiver", "bwth", "unknown"):
         assert rrc_contracts.device_leaves(kind) == ()
     assert set(DEVICE_LEAVES) == {
@@ -162,6 +174,10 @@ def test_each_type_reads_its_own_subfolder() -> None:
         "/devices/device3/wth/childLock/enabled",
         "/devices/device1/thermostat/offset",
         "/devices/device3/wth/offset",
+        # G3: the protocol of every device after all other leaves.
+        "/devices/device1/protocol",
+        "/devices/device2/protocol",
+        "/devices/device3/protocol",
     )
     # No two contract entries for one fixture path.
     rrc_contracts.registry().check_paths(load_tree(FIXTURE))
@@ -481,7 +497,8 @@ async def test_24_valves_stay_within_the_device_cap_and_come_last() -> None:
     assert len(settings) == MAX_RRC_DEVICE_SETTING_PROBES == 192
     # Ten leaves per valve, leaf by leaf: the status of every valve first,
     # then the next leaf of every valve; the cap drops the last two leaves
-    # of all 24 valves instead of every leaf of the last ones.
+    # of all 24 valves instead of every leaf of the last ones, and before
+    # them the two leaves of the readings contract (G3).
     leaves = DEVICE_LEAVES["thermostat_valve"]
     assert settings[:24] == [f"/devices/device{n}/{leaves[0]}" for n in range(1, 25)]
     assert settings[-1] == f"/devices/device24/{leaves[7]}"
@@ -490,11 +507,13 @@ async def test_24_valves_stay_within_the_device_cap_and_come_last() -> None:
         for path, item in report.paths.items()
         if item.read_policy == "rrc_device_setting_limit"
     ]
-    assert len(limited) == 24 * 10 - 192
+    assert len(limited) == 24 * 12 - 192
     assert sorted(limited) == sorted(
-        f"/devices/device{n}/{leaves[index]}" for n in range(1, 25) for index in (8, 9)
+        f"/devices/device{n}/{leaf}"
+        for n in range(1, 25)
+        for leaf in (leaves[8], leaves[9], "etrv/temperatureGradient", "protocol")
     )
-    assert report.snapshot()["paths_not_read"]["rrc_device_setting_limit"] == 48
+    assert report.snapshot()["paths_not_read"]["rrc_device_setting_limit"] == 96
     # Missing leaves answer 500: probably missing, the discovery goes on.
     assert report.paths["/devices/device1/etrv/offset"].read_policy == (
         "rrc_5xx_assumed_missing"
@@ -517,7 +536,7 @@ async def test_the_device_leaves_have_their_own_cap_beyond_the_budget() -> None:
     cloud = RrcCloud(_budget_tree(8))
     _found, unbounded = await _discover(cloud)
     assert unbounded.stop_reason == "complete"
-    leaves = [path for path in cloud.all_requested() if split(path) is not None]
+    leaves = [path for path in cloud.all_requested() if _leaf(path)]
     other = len(cloud.all_requested()) - len(leaves)
     # P14 (U1): the energy settings are probed last, after the device leaves.
     energy = [
@@ -542,7 +561,7 @@ async def test_the_device_leaves_have_their_own_cap_beyond_the_budget() -> None:
     cloud = RrcCloud(_budget_tree(8))
     _found, short = await _discover(cloud, maximum_resources=other - len(energy) - 1)
     assert short.stop_reason == "resource_limit"
-    assert not [path for path in cloud.all_requested() if split(path) is not None]
+    assert not [path for path in cloud.all_requested() if _leaf(path)]
 
 
 async def test_no_devices_no_leaves() -> None:
@@ -1472,6 +1491,7 @@ def test_only_a_repeater_reads_its_repeater_function() -> None:
     for kind in ("repeater", "Repeater", " REPEATER "):
         assert rrc.device_setting_paths(listed(kind)) == (
             "/devices/device1/repeater/toggle",
+            "/devices/device1/protocol",  # G3
         )
     for kind in ("thermostat_valve", "room_thermostat", "thermostat", "appliance_link"):
         assert not [

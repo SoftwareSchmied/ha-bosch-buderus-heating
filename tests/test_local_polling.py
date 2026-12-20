@@ -20,6 +20,7 @@ from custom_components.bosch_buderus_heating.local_api.models import (
     ResourceReference,
     ScalarValue,
 )
+from custom_components.bosch_buderus_heating.local_budget import ReadTrack
 from custom_components.bosch_buderus_heating.local_polling import (
     inventory as inventory_module,
 )
@@ -34,6 +35,8 @@ from custom_components.bosch_buderus_heating.local_polling.planner import (
     PollPlanner,
 )
 from custom_components.bosch_buderus_heating.local_polling.policy import (
+    SLICE_PAUSE,
+    SLICE_SECONDS,
     PollClass,
     candidates,
     category,
@@ -118,13 +121,13 @@ def no_discovery(planner):
 def test_complete_classification_and_bounded_domains_have_no_admin_or_history():
     assert set(CLASSES) == {d.template for d in CATALOG}
     assert Counter(CLASSES.values()) == {
-        "live": 143,
+        "live": 144,
         "settings": 9,
         "energy": 9,
         "diagnostics": 4,
         "counters": 6,
         "metadata": 13,
-        "system_metadata": 8,
+        "system_metadata": 10,
         "firmware": 1,
         "static": 3,
         "history": 49,
@@ -132,7 +135,7 @@ def test_complete_classification_and_bounded_domains_have_no_admin_or_history():
         "discovery": 1,
     }
     requests = list(candidates())
-    assert len(requests) == len({r.target for r in requests}) == 1140
+    assert len(requests) == len({r.target for r in requests}) == 1142
     assert all(
         not r.query and category(r) not in {PollClass.HISTORY, PollClass.ADMINISTRATION}
         for r in requests
@@ -359,15 +362,35 @@ def test_invalid_observations_never_replace_current_values(kind):
 
 def test_planner_caps_parallelism_preserves_spacing_and_minute_reserve():
     planner = PollPlanner(ResourceInventory(CONTEXT.identity), 0)
-    # T1/T2: 200 ms between starts, the final 3 s of each section reserved.
-    a = planner.pick(0)
-    assert a is not None and planner.pick(0.199) is None
-    b = planner.pick(0.2)
-    assert b is not None and planner.pick(0.5) is None
-    planner.finish(a, missing(a.request), 0.5)
+    data, signals = ReadTrack.DATA_POINTS, ReadTrack.SIGNALS
+    # T1/T2: 100 ms between starts, the final 3 s of each section reserved.
+    # LAT01: one read per track, two at most.
+    a = planner.pick(0, data)
+    assert a is not None and a.track is data
+    assert planner.pick(0.05, data) is None  # the spacing of the track
+    assert planner.pick(0.099, data) is None  # the spacing of the track
+    # The signal track has no work: a second data point read borrows its
+    # slot, still at the spacing of the data point track.
+    borrowed = planner.pick(0.1, data)
+    assert borrowed is not None and borrowed.borrow
+    assert planner.pick(0.3, data) is None  # two reads run
+    planner.finish(a, missing(a.request), 0.3)
+    planner.finish(borrowed, missing(borrowed.request), 0.3)
+    b = planner.pick(0.3, data)
+    assert b is not None
+    # Up to now no signal is known: the signal track has nothing to read.
+    assert planner.pick(0.3, signals) is None
+    # The search adds the signal list on its way; it runs in the signal
+    # track alongside, and no further data point borrows its slot.
+    planner.inventory.add(request_for_path("/signals"), 0.3)
+    assert planner.pick(0.4, data) is None
+    s = planner.pick(0.4, signals)
+    assert s is not None and s.request.path == "/signals" and s.track is signals
+    assert planner.pick(0.5) is None  # two reads run
+    planner.finish(b, missing(b.request), 0.5)
     c = planner.pick(0.5)
-    assert c is not None
-    planner.finish(b, missing(b.request), 1)
+    assert c is not None and c.track is data
+    planner.finish(s, missing(s.request), 1)
     planner.finish(c, missing(c.request), 1)
     assert planner.pick(57) is None and planner.next_wake(57) == 60
     assert planner.pick(60) is not None
@@ -389,7 +412,7 @@ def test_discovery_reaches_late_hc2_solar_and_every_fixed_candidate_despite_erro
             now = max(now + 0.25, planner.next_wake(now))
     assert planner.exhausted
     assert {path for _, path in starts} == {r.path for r in candidates()}
-    assert len(planner.inventory.records) == 1140
+    assert len(planner.inventory.records) == 1142
     assert all(not r.confirmed for r in planner.inventory.records.values())
     assert any(path == "/heatingCircuits/hc2/maxFlowTemp" for _, path in starts)
     batches = []
@@ -571,13 +594,16 @@ def test_saturated_lanes_receive_eighty_ten_ten_without_starvation():
     counts = Counter()
     for index in range(100):
         now = index * 0.25
-        planner.explicit((history(),), now)
-        work = planner.pick(now)
+        if index % 10 == 0:
+            planner.explicit((history(),), now)
+        work = planner.pick(now, ReadTrack.DATA_POINTS)
         assert work is not None
         counts[work.lane] += 1
+        # LAT01: pending explicit work comes first in its track.
+        assert (work.lane is Lane.EXPLICIT) == (index % 10 == 0)
         planner.finish(work, success(work.request, now), now)
-    assert counts == {Lane.REGULAR: 80, Lane.DISCOVERY: 10, Lane.EXPLICIT: 10}
-    assert len(planner.operations) <= 1 and not planner.inflight
+    assert counts == {Lane.REGULAR: 70, Lane.DISCOVERY: 20, Lane.EXPLICIT: 10}
+    assert not planner.operations and not planner.inflight
 
 
 def test_growing_discovery_population_is_promoted_without_resetting_search():
@@ -784,7 +810,7 @@ def test_slice_time_limit_and_explicit_deadline_reserve_are_independent():
     planner = PollPlanner(ResourceInventory(CONTEXT.identity), 0)
     no_discovery(planner)
     operation = planner.explicit((history(),), 0)
-    assert planner._explicit(115) is None
+    assert planner._explicit(115, ReadTrack.DATA_POINTS) is None
     planner.expire_operations(120)
     assert operation.done and operation.problem == "deadline"
 
@@ -838,8 +864,12 @@ def test_fixed_values_are_read_rarely_and_serial_numbers_never():
         request = signal_request(f"SC.InstallationDate.{part}")
         assert category(request) is PollClass.STATIC
         assert period(request, 60) == 86400
-    other = signal_request("SC.RTC.RelativeTimer")
+    other = signal_request("SRC.CUHP.HP1.DripPanTemp")
     assert category(other) is PollClass.LIVE and period(other, 60) == 60
+    # LAT01: a clock signal without a meaning of its own is read hourly.
+    clock = signal_request("SC.RTC.RelativeTimer")
+    assert category(clock) is PollClass.SYSTEM_METADATA
+    assert period(clock, 60) == 3600
     # A paired cloud reading still keeps the local reading at its pace.
     assert period(hourly, 60, 300) == 300
     # O47: device serial numbers are neither searched nor read.
@@ -997,9 +1027,11 @@ def test_schema_keys_stay_byte_identical_and_are_worked_out_once(monkeypatch):
         storage.schema_key(REQUEST)
         == "d38338bb0ed24522235538dd0e9bad6d8cfb2a6d9df8a2cb34b5fc1908147991"
     )
+    # v16 describes a signal answer with SignalValue: a new key once, so a
+    # stored signal is asked again soon after the update.
     assert (
         storage.schema_key(signal_request("SC.InstallationDate.Day"))
-        == "269cdf738e77f7e9a0a6f8dda0bf0114e58c2de2908648385708b557f23fb9ea"
+        == "53f75cd138eaa91efbe905d92974e7502efcccca8a6230f92e1d7af192c6d132"
     )
     assert (
         storage.schema_key(request_for_path("/heatSources/hs1/workingTime"))
@@ -1035,3 +1067,79 @@ def test_schema_keys_stay_byte_identical_and_are_worked_out_once(monkeypatch):
     restore(PollPlanner(ResourceInventory(CONTEXT.identity), 0), saved, 0)
     # Once per stored path; the schema keys of known templates are kept.
     assert len(parsed) == len(saved["records"]) == 50
+
+
+def test_the_probe_after_a_pause_brings_only_the_first_reading_forward():
+    """#186: without due work the confirmed reading due first is due now; a
+    due reading or explicit work moves nothing, and a reading not confirmed
+    yet is never brought forward."""
+    inventory = ResourceInventory(CONTEXT.identity, 600)
+    planner = PollPlanner(inventory, 0)
+    no_discovery(planner)
+    first, second, searched = (
+        request_for_path(f"/heatingCircuits/hc{number}/currentRoomSetpoint")
+        for number in (1, 2, 3)
+    )
+    for request in (first, second):
+        inventory.add(request, 0)
+        inventory.accept(success(request, 0), 0)
+    inventory.add(searched, 0)
+    records = inventory.records
+    records[first.target].due, records[second.target].due = 600, 605
+    records[searched.target].due = 300
+    planner.probe(200)
+    assert records[first.target].due == 200
+    assert (records[second.target].due, records[searched.target].due) == (605, 300)
+    # Something is due that a pick can start (here a search read, the
+    # search does not pause): nothing moves.
+    records[first.target].due = 600
+    planner.probe(300)
+    assert [r.due for r in records.values()] == [600, 605, 300]
+    assert planner.pick(300).request == searched
+    planner.abandon(planner.inflight[searched.target])
+    # Explicit work comes first.
+    records[searched.target].due = 900
+    planner.explicit((second,), 400)
+    planner.probe(400)
+    assert [r.due for r in records.values()] == [600, 605, 900]
+
+
+@pytest.mark.parametrize("slice_ran_out", [False, True])
+def test_the_probe_ignores_a_search_read_while_the_search_pauses(slice_ran_out):
+    """Review B4: a reading not confirmed yet that falls due while the search
+    pauses between two slices (for example the retry of a search read that
+    ran into a timeout and paused the access) cannot start; the probe still
+    brings the confirmed reading forward, so the access does not stay paused
+    until the search pause ends. A slice whose time ran out counts as
+    paused, as the next pick finds."""
+    inventory = ResourceInventory(CONTEXT.identity, 900)
+    planner = PollPlanner(inventory, 0)
+    no_discovery(planner)
+    confirmed, searched = (
+        request_for_path(f"/heatingCircuits/hc{number}/currentRoomSetpoint")
+        for number in (1, 2)
+    )
+    inventory.add(confirmed, 0)
+    inventory.accept(success(confirmed, 0), 0)
+    inventory.add(searched, 0)
+    records = inventory.records
+    records[confirmed.target].due, records[searched.target].due = 900, 100
+    now = 200.0
+    if slice_ran_out:
+        planner.slice_started = now - SLICE_SECONDS - 1
+    else:
+        planner.discovery_pause_until = 400
+    planner.probe(now)
+    assert records[confirmed.target].due == now
+    assert records[searched.target].due == 100
+    assert now < planner.discovery_pause_until <= now + SLICE_PAUSE
+    work = planner.pick(now)
+    assert work is not None and work.request == confirmed
+    assert work.lane is Lane.REGULAR
+    # When the search pause ends, the search read can start again: the probe
+    # brings nothing forward.
+    planner.abandon(work)
+    records[confirmed.target].due = 900
+    end = planner.discovery_pause_until
+    planner.probe(end)
+    assert records[confirmed.target].due == 900

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import math
 from collections.abc import Callable, Collection, Mapping
 from decimal import Decimal
@@ -21,7 +22,11 @@ from .gateway_identity import (
 from .local_api.models import SystemInfo
 from .local_completion import ScopedIdentityContract
 from .local_setup import VerifiedLocalSetup
-from .local_setup_history import IDENTITY_CONFLICTS, IDENTITY_REASONS
+from .local_setup_history import (
+    IDENTITY_CONFLICTS,
+    IDENTITY_REASONS,
+    LOCAL_ACCESS_REASONS,
+)
 from .local_state import LocalCondition
 from .local_support import SUPPORT_KEY, LocalSetupSupport
 from .pointt import AuthenticationError, PointTError, RateLimited
@@ -29,7 +34,13 @@ from .pointt import AuthenticationError, PointTError, RateLimited
 if TYPE_CHECKING:
     from .cloud_configuration import LocalFirstProof
 
+_LOGGER = logging.getLogger(__name__)
+
 CONTRACT = "pointt-local-system-v1"
+# #179: how long an iCom gateway is read for the comparison with a cloud added
+# later. A slow gateway shares its queue with the system's view; what it
+# answered by then is compared.
+ICOM_COMPARE_SECONDS = 30.0
 
 
 class ComparisonRefused(ConfigurationError):
@@ -63,6 +74,55 @@ class ComparisonRefused(ConfigurationError):
             if self.conflict
             else "cloud_local_first_incomparable",
         )
+
+
+class LocalAccessRefused(ConfigurationError):
+    """#179: the running local access of an iCom system could not be used to
+    compare it with a cloud added later, with its fixed reason.
+
+    ``reason`` is one of ``LOCAL_ACCESS_REASONS`` (noted with the attempt,
+    never a value); the code is the cloud dialog's message: the local access
+    unavailable, or busy when the gateway answered only busy for now.
+    """
+
+    def __init__(
+        self, reason: str, code: str = "cloud_local_first_local_unavailable"
+    ) -> None:
+        if reason not in LOCAL_ACCESS_REASONS:
+            raise ValueError("unknown local access reason")
+        self.reason = reason
+        super().__init__(code)
+
+
+def _access_block(source: object) -> str:
+    """#179: why the iCom access gives no client for the comparison."""
+    block = getattr(source, "write_block", None)
+    reason = f"local_access_{block()}" if callable(block) else ""
+    return reason if reason in LOCAL_ACCESS_REASONS else "local_access_stopped"
+
+
+# States of a running access that pass by themselves (shortly after a start
+# of Home Assistant, before the gateway is recognised again, or a pause asked
+# for but not begun): the message asks to wait, not to set the access up again.
+_PASSING_BLOCKS = frozenset(
+    {"local_access_not_ready", "local_access_unconfirmed", "local_access_pausing"}
+)
+
+
+def _access_refused(source: object) -> LocalAccessRefused:
+    """#179: the refusal while the iCom access gives no client.
+
+    RV095B: a pause the gateway asked for (busy, also after a comparison that
+    met it busy) ends by itself as well: the next try within it asks to wait
+    again. A pause because the gateway stopped answering does not.
+    """
+    reason = _access_block(source)
+    if reason in _PASSING_BLOCKS or (
+        reason == "local_access_paused"
+        and getattr(source, "pause_reason", None) == "rate_limited"
+    ):
+        return LocalAccessRefused(reason, "cloud_local_first_local_busy")
+    return LocalAccessRefused(reason)
 
 
 def gateway_refusal(
@@ -419,19 +479,18 @@ def _running_icom_source(
     connection = snapshot.connections.get(binding.connection_id)
     if connection is None or not is_icom_connection(connection.to_data()):
         return None
-    unavailable = ConfigurationError("cloud_local_first_local_unavailable")
     if not isinstance(owner, ManagedEntry):
-        raise unavailable
+        raise LocalAccessRefused("local_access_stopped")
     options = cast(dict[str, dict[str, dict[str, Any]]], snapshot.to_options())
     source = owner.connections.source_driver(key)
     ready = getattr(source, "write_ready", None)
     if (
         not options["connections"][binding.connection_id]["enabled"]
         or not options["bindings"][key]["enabled"]
-        or not callable(ready)
-        or ready() is None
     ):
-        raise unavailable
+        raise LocalAccessRefused("local_access_off")
+    if not callable(ready) or ready() is None:
+        raise _access_refused(source)
     return key, source
 
 
@@ -445,27 +504,100 @@ async def _compare_icom_systems(
     values, starts), locally through the running access and from the cloud.
     As at the setup of an iCom access with the cloud, only a clear
     contradiction refuses; a path one side lacks is left out.
+
+    #179: so is a value the gateway answers not in time, and the values not
+    read within ICOM_COMPARE_SECONDS: the running access already recognised
+    its gateway, the values only look for a contradiction. A gateway that
+    answers busy (503/429) asks for a pause: no further value is read then
+    (the running access pauses as it would for its own read), and what was
+    read decides. Only when the gateway gave none of them for that reason,
+    the comparison is refused: busy (wait and try again) if it answered at
+    all, else unreachable. An answer that is none of this gateway refuses at
+    once.
+
+    RV095: an access whose gateway reports no usable ID of its own (the ID
+    as entered by the owner, or no check at all) is recognised by nothing
+    but these values. Versions, brand and type never differ between two
+    gateways of the same model, so such an access needs a live value as
+    well when the gateway was too slow to give one. RV095B: its live values
+    are read first, so a slow gateway gives them within the time.
     """
-    from .icom_client import PATH_FAILURES, PATH_PROBLEMS, IcomError
-    from .icom_identity import FALLBACK_PATHS, CloudReading, Verdict, compare
+    from .icom_access import IDENTITY_ENTERED, IDENTITY_UNVERIFIED
+    from .icom_client import PATH_FAILURES, PATH_PROBLEMS, IcomError, IcomProblem
+    from .icom_identity import (
+        FALLBACK_PATHS,
+        LIVE_LIMITS,
+        STARTS_PATH,
+        CloudReading,
+        Verdict,
+        compare,
+    )
     from .pointt.exceptions import ResourceError
 
     client = source.write_ready()
     if client is None:
-        raise ConfigurationError("cloud_local_first_local_unavailable")
+        raise _access_refused(source)
+    live = (*LIVE_LIMITS, STARTS_PATH)
+    identity = getattr(getattr(source, "access", None), "identity_method", None)
+    without_id = identity in (IDENTITY_ENTERED, IDENTITY_UNVERIFIED)
+    paths = (
+        (*live, *(path for path in FALLBACK_PATHS if path not in live))
+        if without_id
+        else FALLBACK_PATHS
+    )
     local: dict[str, object] = {}
+    # Paths the gateway answered for, only without a value.
+    refused: set[str] = set()
+    answered = waited = False
     try:
-        async with asyncio.timeout(30):
-            for path in FALLBACK_PATHS:
+        async with asyncio.timeout(ICOM_COMPARE_SECONDS):
+            for path in paths:
+                if path != paths[0] and source.write_ready() is None:
+                    # The access was asked to pause meanwhile (its own reads
+                    # or the system's view): the gateway is not asked again.
+                    waited = True
+                    break
                 try:
-                    reply = await client.get(path)
+                    # Before the reads that wait, like the reads of a change:
+                    # the system's view reads through the same queue all the
+                    # time, and the user waits for this comparison.
+                    reply = await client.get(path, first=True)
                 except IcomError as error:
-                    if error.problem in PATH_PROBLEMS or error.problem in PATH_FAILURES:
+                    problem = error.problem
+                    if problem in PATH_PROBLEMS or problem in PATH_FAILURES:
+                        answered = True
+                        refused.add(path)
                         continue  # only this value is missing
+                    if problem is IcomProblem.BUSY:
+                        answered = waited = True
+                        _note_busy(source, error)
+                        break  # the gateway asks for a pause
+                    if problem in (IcomProblem.TIMEOUT, IcomProblem.CONNECT):
+                        waited = True
+                        continue  # no answer to this one
                     raise
+                answered = True
                 local[path] = reply.document.get("value")
-    except IcomError, TimeoutError:
-        raise ConfigurationError("cloud_local_first_local_unavailable") from None
+    except IcomError as error:
+        raise LocalAccessRefused(
+            "local_passwords_refused"
+            if error.problem is IcomProblem.UNDECRYPTABLE
+            else "local_invalid_answer"
+        ) from None
+    except TimeoutError:
+        waited = True  # compared with what was read in time
+    if (
+        waited
+        and without_id
+        and not any(path in local for path in live)
+        and not all(path in refused for path in live)
+    ):
+        # Only values that never differ within one model: wait for the rest.
+        local = {}
+    if not local and waited:
+        if answered:
+            raise LocalAccessRefused("local_busy", "cloud_local_first_local_busy")
+        raise LocalAccessRefused("local_unreachable")
     readings: dict[str, CloudReading] = {}
     try:
         async with asyncio.timeout(30):
@@ -479,6 +611,17 @@ async def _compare_icom_systems(
         raise ConfigurationError("cannot_connect") from None
     if compare(local, readings).verdict is Verdict.CONTRADICTION:
         raise ConfigurationError("cloud_local_first_conflict")
+
+
+def _note_busy(source: object, error: Exception) -> None:
+    """A busy answer to the comparison counts like one to the access's own
+    reads, so the access keeps the pause the gateway asked for."""
+    count = getattr(source, "count_write_request", None)
+    if callable(count):
+        try:
+            count(error, reading=True)
+        except Exception:  # the count only paces; it never stops the dialog
+            _LOGGER.debug("Busy answer of the comparison not counted")
 
 
 def _running_local_source(

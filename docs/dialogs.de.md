@@ -7,10 +7,55 @@ Dialog verhält.
 ## Durch den Dialog bewegen
 
 - Jedes Menü unterhalb des Hauptmenüs endet mit **← Zurück**. Jedes
-  Auswahlformular unter dem Hauptmenü (Urlaubszeiten, Zeitprogramme,
-  Zeitprogramme der Raumregler, die Bedienung der Anlage, die Token-Liste eines
+  Auswahlformular unter dem Hauptmenü (Urlaubszeiten und die Anlage für einen
+  neuen Urlaub, Zeitprogramme, Zeitprogramme der Raumregler und die
+  Schaltpunkte ihrer Tage, die Bedienung der Anlage, die Token-Liste eines
   Gateways) bietet **← Zurück** als erste Auswahl an, sodass nicht der
   ganze Dialog mit X geschlossen werden muss.
+- Jedes Einstellungsformular, das aus einem Menü geöffnet wird (zum Beispiel
+  **Verbindungen →** ein Zugang **→ Schnell lesen (10 s)**,
+  **Benachrichtigungen**, **Anlage neu durchsuchen** oder **Wallbox**),
+  endet mit dem Schalter **← Zurück, ohne zu speichern**. Eingeschaltet führt
+  die Schaltfläche des Formulars einen Schritt zurück, zu diesem Menü (bei
+  mehreren Wallboxen zu ihrer Liste), und nichts wird gespeichert. Eine nicht
+  gesetzte Bestätigung, etwa beim Entfernen eines Zugangs, führt ebenfalls
+  zurück. Die Seiten einer Einrichtung oder Anmeldung behalten ihren eigenen
+  Weg und enden mit X.
+- Ein Formular, das aus einer Auswahl geöffnet wird, endet mit demselben
+  Schalter: ein Urlaub oder der Urlaubsmodus unter **Urlaubszeiten
+  verwalten**; die Woche, ein Schaltpunkt, das Kopieren eines Tages, die Art
+  des Zeitprogramms und das Zurücksetzen der Warmwasserwoche eines
+  Raumreglers unter **Zeitprogramme Heizung und Warmwasser**; die Woche
+  eines Programms, ein Schaltpunkt, das Kopieren eines Tages, ein neues,
+  umbenanntes, kopiertes oder gelöschtes Programm und ein Sondertag unter
+  **Zeitprogramme Raumregler**;
+  und **Anlage bedienen**. Eingeschaltet führt die Schaltfläche zurück zu der
+  Auswahl, aus der das Formular kam (von einem Schaltpunkt zu seinem Tag,
+  vom Kopieren eines Tages oder einer Programmaktion zur Woche), und nichts
+  wird gespeichert oder gesendet. Eine Auswahl mit nur einem Eintrag öffnet
+  diesen sofort (eine einzige Anlage zum Bedienen, ein einziger
+  Urlaubsmodus); der Weg zurück führt dann zum Hauptmenü. Ein Formular mit
+  einem Feld, das leer beginnt und ausgefüllt werden muss (ein neuer Urlaub,
+  ein neuer Schaltpunkt, ein neuer Sondertag), hat beim Öffnen keinen
+  Schalter, weil Home Assistant ein Formular nur mit ausgefüllten
+  Pflichtfeldern absendet; X schließt es. Sobald das Formular ausgefüllt
+  zurückkommt, erscheint der Schalter: nach einem Eingabefehler, bei einem
+  neuen Schaltpunkt nach der Wahl einer Temperatur statt einer Stufe und bei
+  einem neuen Sondertag zurück von seiner Bestätigung.
+- Eine Seite, die eine Änderung vor dem Senden zeigt (ein Zeitprogramm, ein
+  Schaltpunkt eines Raumreglers, kopierte Tage oder ein Sondertag vorher und
+  nachher, die Art des Zeitprogramms, das Löschen der importierten
+  Statistiken), endet mit demselben Schalter. Eingeschaltet führt die
+  Schaltfläche zurück zu dem Formular, in dem die Änderung eingegeben wurde,
+  weiterhin mit dieser Änderung ausgefüllt, sodass sie sich korrigieren
+  lässt; nichts wird gesendet. Das Löschen eines Urlaubs und Schnell lesen
+  nahe der Lastgrenze führen schon mit nicht gesetzter Bestätigung zurück zu
+  ihrem ausgefüllten Formular.
+- Der Dialog von Home Assistant hat keine eigene Zurück-Schaltfläche, und
+  Esc gehört zu Home Assistant, nicht zur Integration: Es geht nie einen
+  Schritt zurück. Je nach Home-Assistant-Version bewirkt es nichts oder
+  schließt im Hauptmenü den Dialog. X schließt immer den ganzen Dialog;
+  was vorher gespeichert wurde, bleibt gespeichert.
 - Formulare, auf die ein weiteres Formular folgt, zeigen „Weiter“; das Formular,
   das speichert, zeigt die Schaltfläche, die den Schritt beendet.
 - Eine abgeschlossene Aktion (eine gespeicherte Einstellung, ein geschriebener
@@ -131,6 +176,31 @@ Lesens (#166). Die Seite hat dann kein Intervall: Die Anlage wird in
 festen Intervallen gelesen (siehe [ohne
 Cloud-Konto](icom-local-access.de.md#ohne-cloud-konto)). Das gespeicherte
 Intervall bleibt erhalten und gilt, sobald ein Cloud-Zugang die Anlage liest.
+
+## Schnell lesen (10 s)
+
+Ein lokaler K40/MX400-Zugang kann bis zu zehn gewählte Werte alle 10 Sekunden
+statt im normalen Intervall lesen. Die Seite schlägt Werte der Wärmepumpe, der
+Hybridanlage oder des Kessels unter den aktivierten Entitäten vor (einen Wert,
+dessen Entität standardmäßig deaktiviert ist, etwa die Kompressordrehzahl, erst
+nach dem Aktivieren), bietet nur aktivierte Entitäten an, die den lokalen Wert
+eines Livewerts zeigen (keine Signale des Reglers), je Wert eine und die lokale
+zuerst, und nennt gewählte Werte, die nicht schnell gelesen werden können, mit
+dem Grund. Ein gespeicherter Wert bleibt gewählt, bis du ihn entfernst, auch
+solange das Gateway ihn seit dem Start noch nicht geliefert hat oder gerade
+nicht liefert; die Seite nennt ihn als gerade nicht gelesen. Sie nennt außerdem
+Werte, die seit dem Start noch nicht gelesen wurden, und wie viele Werte
+**Lokale Werte für vorhandene Entitäten** zusätzlich anbieten würde. Sie zeigt
+die Auslastung der Datenpunkt-Spur mit den gewählten Werten: Ab 80 % ist eine
+Bestätigung nötig, über 100 % wird die Auswahl abgelehnt; solange der Zugang
+nicht läuft, lässt sich die Auslastung nicht berechnen, und die Auswahl wird
+ohne diese Prüfung gespeichert. Eine geänderte Auswahl braucht keinen Neustart.
+Solange das Gateway langsam antwortet oder pausiert oder die Datenpunkt-Spur
+voll ausgelastet ist, werden die Werte im normalen Intervall gelesen; der
+Menüeintrag zeigt, was gerade gilt, oder dass bei eingeschalteter Auswahl
+gerade kein Wert schnell gelesen wird. Schnellere Werte
+erzeugen mehr Zeilen in der Datenbank von Home Assistant. Siehe
+[lokale Abfrage](local-polling.md#fast-reads-10-s).
 
 ## Abfrageprofil der Cloud
 

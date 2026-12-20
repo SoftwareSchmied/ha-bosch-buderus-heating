@@ -350,7 +350,7 @@ async def test_dialog_adds_a_point_after_before_and_after(hass, gateway):
     add = await flow.async_step_rrc_day({"point": "add"})
     assert add["step_id"] == "rrc_add"
     defaults = {str(key): key.default() for key in add["data_schema"].schema}
-    assert defaults == {"time": "12:00", "temperature": 15.0}
+    assert defaults == {"time": "12:00", "temperature": 15.0, "back": False}
     confirm = await flow.async_step_rrc_add({"time": "12:00", "temperature": 15.0})
     assert confirm["step_id"] == "rrc_confirm"
     assert "12:00" in confirm["description_placeholders"]["after"]
@@ -465,7 +465,7 @@ async def test_an_empty_day_and_an_empty_week_stay_editable(hass, gateway):
     options = [
         item["value"] for item in day["data_schema"].schema["point"].config["options"]
     ]
-    assert options == ["add"]
+    assert options == ["back", "add"]
     await flow.async_step_rrc_day({"point": "add"})
     await flow.async_step_rrc_add({"time": "06:00", "temperature": 21})
     result = await flow.async_step_rrc_confirm({})

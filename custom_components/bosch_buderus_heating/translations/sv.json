@@ -169,7 +169,7 @@
           "host": "Lämna tomt för att söka i hemnätverket: endast en gateway vars svar kan dekrypteras med båda lösenorden används. En fast adress (en reservation i routern) rekommenderas ändå.",
           "gateway_id": "Gateway-ID från etiketten på gatewayen (till exempel som det visas under Login eller ID). Mellanslag och bindestreck räknas inte.",
           "gateway_password": "Gatewaylösenordet från etiketten på enheten; bindestreck och mellanslag ignoreras.",
-          "private_password": "Gatewayens personliga lösenord, som anges vid parkoppling i den aktuella appen (HomeCom Easy, MyBuderus) eller i den gamla enhetsappen (till exempel MyDevice). Det är inte kontolösenordet i den nya appen."
+          "private_password": "Gatewayens personliga lösenord, som anges vid parkoppling i den aktuella appen (HomeCom Easy, MyBuderus) eller i den gamla enhetsappen (till exempel MyDevice). Det är inte lösenordet till appkontot (SingleKey ID eller MyBuderus-konto)."
         }
       }
     },
@@ -307,7 +307,11 @@
         "description": "Fel i värmesystemet visas under klockan i Home Assistant. Om du har flera installationer väljer du de du vill ha aviseringar för. Aviseringar och borttagningar delas av alla användare. Texten följer systemspråket. Att stänga en avisering kvitterar inte ett fel på apparaten. Nya eller allvarligare fel visas igen. Ändringar träder i kraft direkt.",
         "data": {
           "fault_notifications": "Visa fel i värmesystemet",
-          "notify_warnings_and_maintenance": "Visa även varningar och underhållsmeddelanden i aviseringen under klockan"
+          "notify_warnings_and_maintenance": "Visa även varningar och underhållsmeddelanden i aviseringen under klockan",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "holidays": {
@@ -340,11 +344,13 @@
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Termisk desinfektion",
           "holiday_fix_temperature": "Konstant temperatur",
-          "holiday_delete": "Ta bort semesterperioden helt"
+          "holiday_delete": "Ta bort semesterperioden helt",
+          "back": "← Tillbaka utan att spara"
         },
         "data_description": {
           "holiday_name": "Lämna tomt för att använda standardnamnet.",
-          "holiday_end": "Med hela dagar den sista semesterdagen; med klockslag tidpunkten då normal drift återupptas."
+          "holiday_end": "Med hela dagar den sista semesterdagen; med klockslag tidpunkten då normal drift återupptas.",
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "holiday_gateway": {
@@ -386,7 +392,11 @@
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Termisk desinfektion",
           "holiday_fix_temperature": "Konstant temperatur",
-          "holiday_delete": "Ta bort semesterperioden helt"
+          "holiday_delete": "Ta bort semesterperioden helt",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "new_legacy_holiday": {
@@ -408,7 +418,11 @@
         "title": "Konfigurera semester",
         "description": "Den här enheten har ett semesterläge som kan slås på och av. Den lagrar inga semesterperioder.",
         "data": {
-          "holiday_mode": "Semesterläge"
+          "holiday_mode": "Semesterläge",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "rrc_programs": {
@@ -424,7 +438,11 @@
         "data": {
           "day": "Veckodag",
           "week_view": "Veckovy",
-          "action": "Åtgärd"
+          "action": "Åtgärd",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "rrc_readonly": {
@@ -440,12 +458,22 @@
         "data": {
           "time": "Tid",
           "temperature": "Temperatur",
-          "delete": "Ta bort den här växlingspunkten"
+          "delete": "Ta bort den här växlingspunkten",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "rrc_confirm": {
         "title": "Spara växlingspunkt",
-        "description": "**{program}**\n\n**Före:** {before}\n\n**Efter:** {after}\n\nÄndringen skickas en gång och läses sedan tillbaka. Den gäller för alla tilldelade zoner.\n\n{note}"
+        "description": "**{program}**\n\n**Före:** {before}\n\n**Efter:** {after}\n\nÄndringen skickas en gång och läses sedan tillbaka. Den gäller för alla tilldelade zoner.\n\n{note}",
+        "data": {
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
       },
       "rrc_day": {
         "title": "Välj växlingspunkt",
@@ -458,19 +486,33 @@
         "title": "Ta bort växlingspunkter",
         "description": "**{program}**\n\n{points}\n\nVälj de växlingspunkter som ska tas bort; alla får tas bort. Dagen före och efter visas sedan; inget skickas innan dess.",
         "data": {
-          "points": "Växlingspunkter"
+          "points": "Växlingspunkter",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "rrc_copy": {
         "title": "Kopiera en dag",
         "description": "**{program}**\n\n**{day}:** {points}\n\nVälj de dagar som ska få växlingspunkterna från {day}; deras egna växlingspunkter ersätts. De ändrade dagarna visas sedan före och efter; inget skickas innan dess.",
         "data": {
-          "days": "Dagar"
+          "days": "Dagar",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "rrc_copy_confirm": {
         "title": "Spara de kopierade dagarna",
-        "description": "**{program}**\n\n**Före:**\n\n{before}\n\n**Efter:**\n\n{after}\n\nHela veckan skickas en gång och läses sedan tillbaka. Den gäller för alla tilldelade zoner.\n\n{note}"
+        "description": "**{program}**\n\n**Före:**\n\n{before}\n\n**Efter:**\n\n{after}\n\nHela veckan skickas en gång och läses sedan tillbaka. Den gäller för alla tilldelade zoner.\n\n{note}",
+        "data": {
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
       },
       "switch_programs": {
         "title": "Välj tidsprogram",
@@ -485,7 +527,11 @@
         "data": {
           "action": "Nästa steg",
           "day": "Veckodag",
-          "week_view": "Veckovy"
+          "week_view": "Veckovy",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "switch_program_week_inactive": {
@@ -494,7 +540,11 @@
         "data": {
           "action": "Nästa steg",
           "day": "Veckodag",
-          "week_view": "Veckovy"
+          "week_view": "Veckovy",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "switch_program_week_dhw": {
@@ -503,7 +553,11 @@
         "data": {
           "action": "Nästa steg",
           "day": "Veckodag",
-          "week_view": "Veckovy"
+          "week_view": "Veckovy",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -512,7 +566,11 @@
         "data": {
           "action": "Nästa steg",
           "day": "Veckodag",
-          "week_view": "Veckovy"
+          "week_view": "Veckovy",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "switch_program_week_read_only": {
@@ -535,36 +593,64 @@
         "data": {
           "time": "Tid",
           "level": "Nivå",
-          "delete": "Ta bort den här växlingspunkten"
+          "delete": "Ta bort den här växlingspunkten",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "switch_program_copy": {
         "title": "Kopiera dag",
         "description": "**{program}**\n\n**{day}:** {points}\n\nVälj de dagar som ska få samma växlingspunkter. Deras nuvarande växlingspunkter ersätts.",
         "data": {
-          "days": "Dagar"
+          "days": "Dagar",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "switch_program_confirm": {
         "title": "Spara tidsprogram",
-        "description": "**{program}**\n\n**Före:**\n\n{before}\n\n**Efter:**\n\n{after}\n\nHela veckan skickas en gång och läses sedan tillbaka. Anteckna de tidigare växlingspunkterna ifall du vill återställa dem."
+        "description": "**{program}**\n\n**Före:**\n\n{before}\n\n**Efter:**\n\n{after}\n\nHela veckan skickas en gång och läses sedan tillbaka. Anteckna de tidigare växlingspunkterna ifall du vill återställa dem.",
+        "data": {
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Spara tidsprogram",
-        "description": "**{program}**\n\n**Före:**\n\n{before}\n\n**Efter:**\n\n{after}\n\n**Vid sparande:**\n\n{notes}\n\nHela veckan skickas en gång och läses sedan tillbaka. Anteckna de tidigare växlingspunkterna ifall du vill återställa dem."
+        "description": "**{program}**\n\n**Före:**\n\n{before}\n\n**Efter:**\n\n{after}\n\n**Vid sparande:**\n\n{notes}\n\nHela veckan skickas en gång och läses sedan tillbaka. Anteckna de tidigare växlingspunkterna ifall du vill återställa dem.",
+        "data": {
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
       },
       "switch_program_mode": {
         "title": "Ändra programtyp",
         "description": "**{circuit}**\n\nAktuell programtyp: {current}. Välj den nya programtypen för den här värmekretsen. Nästa steg förklarar vad ändringen innebär innan något skickas.",
         "data": {
-          "target": "Ny programtyp"
+          "target": "Ny programtyp",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "switch_program_mode_confirm": {
         "title": "Bekräfta programtyp",
         "description": "**{circuit}**\n\n{current} → {target}\n\nVärmesystemet läser därefter alla växlingspunkter i program A och B med den nya typen; växlingspunkterna konverteras inte. Tills du ställer in programmen på nytt kan kretsen värma enligt växlingspunkter som tolkas på det nya sättet. Endast programtypen skickas, en gång, och läses sedan tillbaka; därefter visas program A så som värmesystemet rapporterar det. Den här ändringen förväntas fungera men har inte testats på en riktig anläggning.",
         "data": {
-          "confirm": "Jag förstår att växlingspunkterna läses med den nya typen"
+          "confirm": "Jag förstår att växlingspunkterna läses med den nya typen",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "controls": {
@@ -577,9 +663,13 @@
         "title": "Styr apparaten",
         "description": "Välj ett avsnitt och justera inställningarna. **Tillämpa** skickar bara dina ändringar, en efter en, och kontrollerar varje ändring genom att läsa tillbaka den.",
         "data": {
-          "controls": "Styrning"
+          "controls": "Styrning",
+          "back": "← Tillbaka utan att spara"
         },
-        "submit": "Tillämpa"
+        "submit": "Tillämpa",
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
       },
       "connections": {
         "title": "Anslutningar",
@@ -681,6 +771,13 @@
           "local_setup": "Ändra lokal åtkomst",
           "local_tokens": "Tokens på gatewayen",
           "local_polling": "Lokal förfrågningsfrekvens och status",
+          "local_fast": "Snabbläsning (10 s)",
+          "local_fast_on": "Snabbläsning (10 s): på ({fast_count}/10)",
+          "local_fast_none": "Snabbläsning (10 s): på, inget värde läses snabbt just nu",
+          "local_fast_brake": "Snabbläsning (10 s): tills vidare med det vanliga intervallet (latensbroms aktiv)",
+          "local_fast_pause": "Snabbläsning (10 s): tills vidare med det vanliga intervallet (åtkomst pausad)",
+          "local_fast_hold": "Snabbläsning (10 s): tills vidare med det vanliga intervallet (kort väntetid efter en paus eller en avvisad läsning)",
+          "local_fast_load": "Snabbläsning (10 s): tills vidare med det vanliga intervallet (datapunkter fullt belastade)",
           "local_values": "Använd lokala värden för befintliga entiteter",
           "icom_setup": "Ändra iCom-åtkomstuppgifter",
           "back": "← Tillbaka"
@@ -690,21 +787,33 @@
         "title": "Slå på eller av åtkomst",
         "description": "Inaktivering påverkar bara den här åtkomsten. Andra anslutningar fortsätter att köra. Anläggningar och entiteter behålls. När molnåtkomsten är avstängd läses och styrs en iCom-anläggning med aktiverad lokal åtkomst fullt ut via den.",
         "data": {
-          "enabled": "Åtkomst påslagen"
+          "enabled": "Åtkomst påslagen",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "connection_forget": {
         "title": "Glöm bortvalda anläggningar",
         "description": "De här anläggningarna är avstängda för den här åtkomsten. Bortglömda anläggningar visas inte längre här och en ny inloggning behöver inte längre hitta dem. Deras enheter och entiteter finns kvar i Home Assistant tills du tar bort dem. Om gatewayen har bytts ut, låt anläggningen i stället vara aktiverad: en reparationsnotis erbjuder då att fortsätta den med dess historik.",
         "data": {
-          "bindings": "Anläggningar"
+          "bindings": "Anläggningar",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "connection_targets": {
         "title": "Anläggningar och enheter",
         "description": "Välj de mål som ska använda den här åtkomsten. Andra mål fortsätter att använda sina anslutningar oberoende av den.",
         "data": {
-          "targets": "Använd för"
+          "targets": "Använd för",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "connection_remove_cloud": {
@@ -726,7 +835,11 @@
         "title": "Förfrågningsfrekvens",
         "description": "**Standard** läser aktuella driftvärden varje minut och inställningar och energivärden var 5:e minut. **Molnskonsam** fördubblar dessa intervall. Aktiva fel kontrolleras varje minut med **Standard** och varannan minut med **Molnskonsam**; underhålls- och informationsmeddelanden ensamma behåller de 5 minuterna.",
         "data": {
-          "polling_profile": "Förfrågningsprofil"
+          "polling_profile": "Förfrågningsprofil",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "connection_add_cloud": {
@@ -760,7 +873,11 @@
         "description": "Välj de anläggningar och enheter som ska användas via den här molnanslutningen. Tidigare konfigurerade enheter förblir listade även när de tillfälligt är otillgängliga. Om du avmarkerar dem upphör förfrågningarna till dem och deras entiteter behålls.",
         "data": {
           "gateway_ids": "Gateways",
-          "bacon_device_ids": "Ytterligare molnenheter"
+          "bacon_device_ids": "Ytterligare molnenheter",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "connection_discover_retry": {
@@ -852,51 +969,138 @@
         "title": "Lokala förfrågningar",
         "description": "Bekräftade resurser: {known}, tillgängliga nu: {available}. Intervallet är målet för livevärden; långsammare värden läses mer sällan. Dokumentationen beskriver de exakta intervallen.",
         "data": {
-          "interval": "Målintervall för livevärden"
+          "interval": "Målintervall för livevärden",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "local_polling_tree": {
         "title": "Lokala förfrågningar",
         "description": "Den här åtkomsten läser hela anläggningen. Bekräftade resurser: {known}, tillgängliga nu: {available}. Här är intervallen fasta: livevärden varannan minut, långsammare värden mer sällan; dokumentationen beskriver de exakta intervallen. Intervallet för den här åtkomsten har därför ingen effekt och visas inte; det förblir sparat och gäller så snart en molnåtkomst läser anläggningen."
       },
+      "local_fast": {
+        "title": "Snabbläsning (10 s)",
+        "description": "Upp till 10 värden från den här åtkomsten läses var 10:e sekund i stället för med det vanliga intervallet; intervallet för den lokala förfrågan gäller inte för dem. Bara aktiverade entiteter som visar det lokala värdet av ett livevärde kan väljas, inga signaler från regulatorn. Från 80 % belastning krävs en bekräftelse; över 100 % avvisas valet. Så länge gatewayen svarar långsamt eller pausar, eller datapunkterna är fullt belastade, läses värdena med det vanliga intervallet. Home Assistant sparar varje ändring av ett värde: snabbare värden ger fler rader i databasen (recorder); långtidsstatistiken påverkas inte.",
+        "data": {
+          "enabled": "Läs de valda värdena var 10:e sekund",
+          "entities": "Värden (högst 10)",
+          "back": "← Tillbaka utan att spara"
+        },
+        "sections": {
+          "load": {
+            "name": "Belastning av datapunkterna",
+            "description": "Belastning av datapunkterna nu: {now} %; med de valda värdena: {fast} % ({extra} fler läsningar per minut)."
+          },
+          "load_unknown": {
+            "name": "Belastning av datapunkterna",
+            "description": "Belastningen kan beräknas när åtkomsten körs; tills dess sparas valet utan den här kontrollen."
+          },
+          "no_choice": {
+            "name": "Inga värden att välja",
+            "description": "Ingen entitet kan väljas just nu: bara aktiverade entiteter som visar det lokala värdet av ett livevärde kan väljas."
+          },
+          "ignored_not_eligible": {
+            "name": "Inte snabbläst: inget livevärde",
+            "description": "{ignored_not_eligible}"
+          },
+          "ignored_no_entity": {
+            "name": "Inte snabbläst: ingen entitet",
+            "description": "{ignored_no_entity}"
+          },
+          "ignored_disabled": {
+            "name": "Inte snabbläst: entiteten inaktiverad",
+            "description": "{ignored_disabled}"
+          },
+          "ignored_not_shown": {
+            "name": "Inte snabbläst: entiteten visar molnvärdet",
+            "description": "{ignored_not_shown}"
+          },
+          "ignored_unconfirmed": {
+            "name": "Inte snabbläst: inget värde från gatewayen",
+            "description": "{ignored_unconfirmed}"
+          },
+          "unread": {
+            "name": "Valda värden som inte läses just nu",
+            "description": "{unread}: inte lästa sedan start ännu, eller gatewayen ger dem inte just nu. De förblir valda och läses var 10:e sekund så snart gatewayen ger dem; ta bort dem från valet för att stoppa det."
+          },
+          "pending": {
+            "name": "Värden som inte lästs ännu",
+            "description": "Inte lästa sedan start ännu: {pending}. Dessa värden kan väljas så snart gatewayen har besvarat dem; öppna den här sidan igen senare. Så länge inget val är sparat beräknas förslaget på nytt; ett sparat val förblir oförändrat."
+          },
+          "more_local": {
+            "name": "Använd lokala värden för befintliga entiteter",
+            "description": "Fler värden som kunde väljas med det här alternativet påslaget: {more_local}. Alternativet finns i menyn för den här åtkomsten."
+          }
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
+      },
+      "local_fast_confirm": {
+        "title": "Bekräfta snabbläsning",
+        "description": "Med de valda värdena skulle gatewayens datapunkter vara belastade till {percent} % ({extra} fler läsningar per minut). Från 80 % finns lite reserv kvar; svarar gatewayen långsamt eller pausar den, går värdena tillbaka till det vanliga intervallet. Med brytaren av öppnas valet igen utan att spara.",
+        "data": {
+          "confirm": "Spara valet"
+        }
+      },
       "local_values": {
         "title": "Lokala värden för befintliga entiteter",
         "description": "Så länge molnet körs avgör det här valet om befintliga sensorer använder det lokala värdet för en mätning som båda åtkomsterna levererar. Utan molnet används alltid de lokala värdena. Inställningar och styrning går fortfarande via molnet, utom för en iCom-gateway: med det här valet går en ändring först via den lokala åtkomsten, annars först via molnet, och den andra vägen tar över när den första inte kan ta emot den. Entitets-ID:n, namn och historik förblir oförändrade.",
         "data": {
-          "enabled": "Använd lokala värden"
+          "enabled": "Använd lokala värden",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "rescan": {
         "title": "Sök igen i anläggningen",
-        "description": "Söker i anläggningen en gång till efter delar och mätvärden, via molnåtkomsten och den lokala åtkomsten. Använd den efter att du har lagt till eller ändrat komponenter. Sökningen körs vid nästa regelbundna uppdatering och inom de vanliga gränserna för förfrågningar. Den tar aldrig bort en entitet, och mätvärden som den inte hittar igen förblir som de är."
+        "description": "Söker i anläggningen en gång till efter delar och mätvärden, via molnåtkomsten och den lokala åtkomsten. Använd den efter att du har lagt till eller ändrat komponenter. Sökningen körs vid nästa regelbundna uppdatering och inom de vanliga gränserna för förfrågningar. Den tar aldrig bort en entitet, och mätvärden som den inte hittar igen förblir som de är.",
+        "data": {
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
       },
       "recordings": {
         "title": "Anläggningens registrering",
         "description": "Värmepumpen registrerar energi, starter och drifttid per timme. Integrationen visar dem som entiteter och kan överföra timvärdena till långtidsstatistiken (energipanel, statistikkort). Hittade serier: {series}, överförda: {imported}.",
         "data": {
           "recordings_import": "Överför timvärdena till långtidsstatistiken",
-          "delete_statistics": "Radera den överförda statistiken"
+          "delete_statistics": "Radera den överförda statistiken",
+          "back": "← Tillbaka utan att spara"
         },
         "data_description": {
           "recordings_import": "Använd antingen denna statistik eller räknarentiteterna i energipanelen, inte båda. När den stängs av finns det överförda kvar.",
-          "delete_statistics": "Nästa sida ber om en bekräftelse."
+          "delete_statistics": "Nästa sida ber om en bekräftelse.",
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "recordings_delete": {
         "title": "Radera den överförda statistiken",
         "description": "Raderar all statistik som överförts från anläggningens registrering för denna post och stänger av överföringen. Entiteterna och anläggningens egen registrering finns kvar. Det går inte att ångra.",
         "data": {
-          "confirm": "Ja, radera den överförda statistiken"
+          "confirm": "Ja, radera den överförda statistiken",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "components": {
         "title": "Anläggningens komponenter",
         "description": "Anläggningarna i den här posten rapporterar dessa komponenter:\n\n{components}\n\nMed **Visa komponenter som enheter** påslaget får varje komponent en egen enhet, ansluten via gatewayens enhet. Dessa enheter har inga entiteter; varje entitet stannar på gatewayens enhet. När det stängs av tas enheterna bort igen; slås det på igen inom 30 dagar behåller de sina namn och områden. Listan och enhetsnamnen följer språket på Home Assistant-servern.",
         "data": {
-          "component_devices": "Visa komponenter som enheter"
+          "component_devices": "Visa komponenter som enheter",
+          "back": "← Tillbaka utan att spara"
         },
         "data_description": {
-          "component_devices": "Avstängt som standard. En komponent som rapporteras senare får sin enhet när den dyker upp. En enhet som du tar bort kommer tillbaka vid nästa start så länge detta är påslaget."
+          "component_devices": "Avstängt som standard. En komponent som rapporteras senare får sin enhet när den dyker upp. En enhet som du tar bort kommer tillbaka vid nästa start så länge detta är påslaget.",
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "local_tokens": {
@@ -1078,14 +1282,22 @@
         "data": {
           "action": "Nästa steg",
           "day": "Veckodag",
-          "week_view": "Veckovy"
+          "week_view": "Veckovy",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Återställ varmvattenprogram",
         "description": "**{program}**\n\nVarmvattenprogrammet ersätts med rumsregulatorns standardprogram; regulatorn bestämmer vad det innehåller. Ändringar som ännu inte sparats förkastas. Begäran skickas en gång, sedan läses programmet tillbaka.",
         "data": {
-          "confirm": "Ersätt programmet med standardprogrammet"
+          "confirm": "Ersätt programmet med standardprogrammet",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "switch_program_point_value": {
@@ -1095,7 +1307,11 @@
           "time": "Tid",
           "value": "Temperatur",
           "off": "Av i stället för en temperatur",
-          "delete": "Ta bort den här växlingspunkten"
+          "delete": "Ta bort den här växlingspunkten",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "rrc_add": {
@@ -1103,7 +1319,11 @@
         "description": "**{program}**\n\n{points}\n\nVälj en tid i femminutersteg och en temperatur från 5 till 30 °C i steg om 0,5 °C. Tiden upprepas varje vecka i värmesystemets lokala tid. Ändringar påverkar alla tilldelade zoner.",
         "data": {
           "time": "Tid",
-          "temperature": "Temperatur"
+          "temperature": "Temperatur",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "wallbox": {
@@ -1112,12 +1332,14 @@
         "data": {
           "wallbox_authentication": "Tillåt autentisering före en start",
           "wallbox_authentication_name": "Autentiseringsnamn (valfritt)",
-          "wallbox_history": "Läs laddhistorik"
+          "wallbox_history": "Läs laddhistorik",
+          "back": "← Tillbaka utan att spara"
         },
         "data_description": {
           "wallbox_authentication": "Avstängt som standard. Från programvara 5.1.0 autentiserar en start först; med äldre programvara skickas starten ensam.",
           "wallbox_authentication_name": "Namnet som tillverkarens app använder för autentisering; får vara tomt.",
-          "wallbox_history": "Av som standard. Ungefär var 30:e minut (var 60:e minut i molnvänlig profil) läses den senaste laddningen (start, slut, laddtid, energi) samt denna månads energi från nätet och från solenergi. Namn på kort, användare eller autentisering läses aldrig."
+          "wallbox_history": "Av som standard. Ungefär var 30:e minut (var 60:e minut i molnvänlig profil) läses den senaste laddningen (start, slut, laddtid, energi) samt denna månads energi från nätet och från solenergi. Namn på kort, användare eller autentisering läses aldrig.",
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "wallbox_choice": {
@@ -1137,7 +1359,11 @@
         "data": {
           "action": "Nästa steg",
           "day": "Veckodag",
-          "week_view": "Veckovy"
+          "week_view": "Veckovy",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1146,7 +1372,11 @@
         "data": {
           "action": "Nästa steg",
           "day": "Veckodag",
-          "week_view": "Veckovy"
+          "week_view": "Veckovy",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "switch_program_point_aircon": {
@@ -1157,7 +1387,11 @@
           "mode": "Läge",
           "value": "Temperatur",
           "fan": "Fläkthastighet",
-          "delete": "Ta bort den här växlingspunkten"
+          "delete": "Ta bort den här växlingspunkten",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "icom_setup": {
@@ -1177,7 +1411,7 @@
         },
         "data_description": {
           "gateway_password": "Lösenordet på enhetens etikett; bindestreck och mellanslag ignoreras.",
-          "private_password": "Gatewayens personliga lösenord, som anges vid parkoppling i den aktuella appen (HomeCom Easy, MyBuderus) eller i den gamla enhetsappen (till exempel MyDevice). Det är inte kontolösenordet i den nya appen.",
+          "private_password": "Gatewayens personliga lösenord, som anges vid parkoppling i den aktuella appen (HomeCom Easy, MyBuderus) eller i den gamla enhetsappen (till exempel MyDevice). Det är inte lösenordet till appkontot (SingleKey ID eller MyBuderus-konto).",
           "host": "Lämna tomt för att söka i hemnätverket: endast en gateway vars svar kan dekrypteras med båda lösenorden används. En fast adress (en reservation i routern) rekommenderas ändå."
         }
       },
@@ -1191,7 +1425,7 @@
         },
         "data_description": {
           "gateway_password": "Lösenordet på enhetens etikett; bindestreck och mellanslag ignoreras.",
-          "private_password": "Gatewayens personliga lösenord, som anges vid parkoppling i den aktuella appen (HomeCom Easy, MyBuderus) eller i den gamla enhetsappen (till exempel MyDevice). Det är inte kontolösenordet i den nya appen.",
+          "private_password": "Gatewayens personliga lösenord, som anges vid parkoppling i den aktuella appen (HomeCom Easy, MyBuderus) eller i den gamla enhetsappen (till exempel MyDevice). Det är inte lösenordet till appkontot (SingleKey ID eller MyBuderus-konto).",
           "host": "Lämna tomt för att söka i hemnätverket: endast en gateway vars svar kan dekrypteras med båda lösenorden används. En fast adress (en reservation i routern) rekommenderas ändå."
         }
       },
@@ -1217,12 +1451,22 @@
           "type": "Körs som",
           "name": "Namn",
           "start": "Första dagen",
-          "end": "Sista dagen"
+          "end": "Sista dagen",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "rrc_special_day_confirm": {
         "title": "Spara specialdag",
-        "description": "**Före:** {before}\n\n**Efter:** {after}\n\nSpecialdagen skickas en gång och läses sedan tillbaka från rumsregulatorns händelselistor."
+        "description": "**Före:** {before}\n\n**Efter:** {after}\n\nSpecialdagen skickas en gång och läses sedan tillbaka från rumsregulatorns händelselistor.",
+        "data": {
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Resultat",
@@ -1232,28 +1476,44 @@
         "title": "Nytt värmeprogram",
         "description": "Ange ett namn för det nya värmeprogrammet. Ett namn längre än 32 byte (färre tecken med å, ä, ö eller emoji) kortas som i appen, aldrig mitt i ett tecken; det sparade namnet visas efteråt. Programmet skapas en gång och bekräftas genom att listan över program läses.",
         "data": {
-          "name": "Namn"
+          "name": "Namn",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "rrc_program_rename": {
         "title": "Byt namn på värmeprogram",
         "description": "**{program}**\n\nAnge det nya namnet. Ett namn längre än 32 byte kortas som i appen, aldrig mitt i ett tecken. Namnet skickas en gång och läses tillbaka.",
         "data": {
-          "name": "Namn"
+          "name": "Namn",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "rrc_program_copy": {
         "title": "Kopiera värmeprogram",
         "description": "**{program}**\n\nEtt nytt värmeprogram med växlingspunkterna från det här skapas. Ange dess namn; ett namn längre än 32 byte kortas som i appen. Om växlingspunkterna inte kan kopieras förblir det nya programmet tomt; inget tas bort eller skickas igen.",
         "data": {
-          "name": "Namn"
+          "name": "Namn",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "rrc_program_delete": {
         "title": "Ta bort värmeprogram",
         "description": "**{program}**\n\nZoner som använder det här programmet: {zones}\n\nProgrammet tas bort i rumsregulatorn. Tilldelningen av dessa zoner ändras inte; vad regulatorn gör med dem efteråt är inte bekräftat. Begäran skickas en gång och listan över program läses tillbaka.",
         "data": {
-          "confirm": "Ta bort det här programmet"
+          "confirm": "Ta bort det här programmet",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "result_rrc_program_created": {
@@ -1396,6 +1656,9 @@
       "local_confirmation_required": "Bekräfta den här åtgärden uttryckligen innan du fortsätter.",
       "local_busy": "Lokal åtkomst är upptagen eller pausad just nu. Vänta innan du försöker igen.",
       "local_invalid_interval": "Välj 60 till 900 sekunder i steg om 60 sekunder.",
+      "local_fast_too_many": "Högst 10 värden kan väljas.",
+      "local_fast_unsuitable": "Bara de erbjudna entiteterna kan väljas.",
+      "local_fast_overload": "Med dessa värden skulle datapunkterna vara belastade till {percent} %, mer än gatewayen klarar; valet sparades inte.",
       "local_cloud_auth_required": "Logga in på molnåtkomsten igen så att den första kopplingen kan verifieras. En redan verifierad lokal åtkomst startar oberoende av molnet.",
       "local_cloud_rate_limited": "Molnet begränsar förfrågningar just nu. Vänta tills pausen är över och försök sedan med identitetsjämförelsen igen.",
       "local_cloud_unavailable": "Molnets anläggningsinformation kunde inte läsas. Kontrollera molnåtkomsten och försök med identitetsjämförelsen igen.",
@@ -1841,11 +2104,11 @@
     },
     "missing_controls": {
       "title": "Styrningar saknas",
-      "description": "{count} styrningar har saknats i mer än en timme eftersom gatewayen inte längre rapporterar deras inställningar (namn (entitets-ID): saknas sedan): {entities}. Under tiden är de inte tillgängliga. Integrationen fortsätter att söka efter dem, en gång i timmen och igen när gatewayen svarar efter ett avbrott, och lägger själv till dem igen utan omladdning; då försvinner det här meddelandet. Det kan hända efter ett strömavbrott i värmesystemet. Om en styrning inte kommer tillbaka, kontrollera inställningen på regulatorn eller i appen."
+      "description": "{count} styrningar har varit otillgängliga i mer än en timme eftersom gatewayen inte längre erbjuder deras inställningar (namn (entitets-ID): saknas sedan): {entities}. Entiteterna finns kvar. Så snart gatewayen erbjuder en inställning igen kommer styrningen tillbaka med samma entitets-ID, efter integrationens nästa sökning, en omstart eller Konfigurera → Sök igen i anläggningen, och det här meddelandet försvinner. Det kan hända efter ett strömavbrott eller en firmwareuppdatering av värmesystemet. Om en inställning uteblir, kontrollera den på regulatorn eller i appen; om du inte längre behöver en styrning kan du ta bort dess entitet."
     },
     "missing_controls_pages": {
       "title": "Styrningar saknas ({page}/{pages})",
-      "description": "{count} styrningar har saknats i mer än en timme eftersom gatewayen inte längre rapporterar deras inställningar (namn (entitets-ID): saknas sedan): {entities}. Under tiden är de inte tillgängliga. Integrationen fortsätter att söka efter dem, en gång i timmen och igen när gatewayen svarar efter ett avbrott, och lägger själv till dem igen utan omladdning; då försvinner det här meddelandet. Det kan hända efter ett strömavbrott i värmesystemet. Om en styrning inte kommer tillbaka, kontrollera inställningen på regulatorn eller i appen."
+      "description": "{count} styrningar har varit otillgängliga i mer än en timme eftersom gatewayen inte längre erbjuder deras inställningar (namn (entitets-ID): saknas sedan): {entities}. Entiteterna finns kvar. Så snart gatewayen erbjuder en inställning igen kommer styrningen tillbaka med samma entitets-ID, efter integrationens nästa sökning, en omstart eller Konfigurera → Sök igen i anläggningen, och det här meddelandet försvinner. Det kan hända efter ett strömavbrott eller en firmwareuppdatering av värmesystemet. Om en inställning uteblir, kontrollera den på regulatorn eller i appen; om du inte längre behöver en styrning kan du ta bort dess entitet."
     }
   },
   "exceptions": {
@@ -2028,6 +2291,9 @@
     },
     "hc_climate_off_needs_target": {
       "message": "Den här värmekretsen stängdes av med börvärdet 0. Ställ in en måltemperatur för att slå på den igen."
+    },
+    "hc_climate_status_off": {
+      "message": "Anläggningen rapporterar den här värmekretsen som vilande (till exempel i sommardrift), därför visas den som av. Så länge den vilar kan den inte slås på eller av här och tar inte emot någon måltemperatur; dess driftläge kan fortfarande ändras. Den här ändringen skickades inte."
     },
     "heating_temporary_setpoint_not_active": {
       "message": "Den här värmekretsen har just nu inget tillfälligt börvärde som kan tas bort."
@@ -2317,9 +2583,6 @@
     "wallbox_not_solar": {
       "message": "Den här inställningen gäller bara solladdning. Byt först laddläget till sol. Den här ändringen skickades inte."
     },
-    "aircon_switched_off": {
-      "message": "Luftkonditioneringen är avstängd. Slå på den först och byt sedan läge. Inget skickades."
-    },
     "aircon_pv_mode_blocked": {
       "message": "Luftkonditioneringen går i soldrift, därför är lägena auto och värme inte tillgängliga. Stäng först av soldriften (omkopplaren \"Soldrift\", där den finns). Inget skickades."
     },
@@ -2589,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Tillbaka",
         "add": "Lägg till en växlingspunkt",
         "delete": "Ta bort flera växlingspunkter"
       }
@@ -2935,7 +3199,8 @@
           "low": "Eco",
           "high": "Komfort",
           "ownprogram": "Auto",
-          "eco": "Eco+"
+          "eco": "Eco+",
+          "follow_heating_program": "Följ värmeprogrammet"
         }
       },
       "season_switching": {
@@ -3696,6 +3961,13 @@
           "inactive": "Inaktiv"
         }
       },
+      "on_off_text": {
+        "name": "Status",
+        "state": {
+          "off": "Av",
+          "on": "På"
+        }
+      },
       "four_way_valve_position": {
         "name": "4-vägsventil",
         "state": {
@@ -3774,6 +4046,19 @@
           "pool_heat": "Poolvärme"
         }
       },
+      "thermal_disinfection_weekday": {
+        "name": "Dag för termisk desinfektion",
+        "state": {
+          "monday": "Måndag",
+          "tuesday": "Tisdag",
+          "wednesday": "Onsdag",
+          "thursday": "Torsdag",
+          "friday": "Fredag",
+          "saturday": "Lördag",
+          "sunday": "Söndag",
+          "daily": "Varje dag"
+        }
+      },
       "ventilation_fan_level": {
         "name": "Frånluftsfläktens steg",
         "state": {
@@ -3797,6 +4082,13 @@
         "state": {
           "in_progress": "Pågår",
           "completed": "Slutförd"
+        }
+      },
+      "internet_time_status": {
+        "name": "Status för internettid",
+        "state": {
+          "not_available": "Inte tillgänglig",
+          "available": "Tillgänglig"
         }
       },
       "season_optimizer_mode": {
@@ -4592,7 +4884,7 @@
         "name": "Producerad kylenergi"
       },
       "tariff_id": {
-        "name": "Tariff-ID"
+        "name": "Tariffnummer (tariffoptimering)"
       },
       "cooling_switch_program": {
         "name": "Tidsprogram kyla",
@@ -4729,6 +5021,24 @@
       },
       "gateway_clock_deviation": {
         "name": "Avvikelse för gatewayens klocka (beräknad)"
+      },
+      "local_signals_load": {
+        "name": "Lokal åtkomst – Belastning signaler"
+      },
+      "local_signals_response_time": {
+        "name": "Lokal åtkomst – Svarstid signaler"
+      },
+      "local_signals_read_spacing": {
+        "name": "Lokal åtkomst – Läsintervall signaler"
+      },
+      "local_data_points_load": {
+        "name": "Lokal åtkomst – Belastning datapunkter"
+      },
+      "local_data_points_response_time": {
+        "name": "Lokal åtkomst – Svarstid datapunkter"
+      },
+      "local_data_points_read_spacing": {
+        "name": "Lokal åtkomst – Läsintervall datapunkter"
       },
       "hybrid_active_heat_source": {
         "name": "Aktiv värmekälla",
@@ -4892,6 +5202,15 @@
               "authentication_error": "Autentiseringen misslyckades",
               "unknown": "Okänd"
             }
+          },
+          "local_pause_reason": {
+            "name": "Orsak till lokal paus",
+            "state": {
+              "rate_limited": "Begränsningen för förfrågningar är nådd",
+              "service_unavailable": "Tjänsten är inte tillgänglig",
+              "connection": "Ingen anslutning eller inget svar",
+              "failure": "Annat fel"
+            }
           }
         }
       },
@@ -4986,7 +5305,7 @@
         "name": "Flöde värmekrets 1 under mätområdet (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Rörlig tariff aktiv"
+        "name": "Tariffoptimering aktiv"
       },
       "tbso_optimised_hour": {
         "name": "SmartGrid-optimerad timme"

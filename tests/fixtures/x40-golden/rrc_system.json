@@ -30,6 +30,11 @@
    "entity_id": "binary_sensor.heating_cloud_control_available",
    "original_name": "Cloud control available",
    "platform": "binary_sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "cloud_control",
    "unique_id": "gateway-one:cloud_control"
   },
@@ -85,6 +90,11 @@
    "entity_id": "sensor.cloud_requests_last_hour",
    "original_name": "Cloud requests – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_last_hour"
   },
@@ -95,6 +105,11 @@
    "entity_id": "sensor.cloud_requests_total",
    "original_name": "Cloud requests total",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "total",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_total",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_total"
   },
@@ -105,6 +120,11 @@
    "entity_id": "sensor.cloud_response_time_last_hour",
    "original_name": "Cloud response time – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "measurement",
+    "unit": "ms"
+   },
    "translation_key": "pointt_api_response_time_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_response_time_last_hour"
   },
@@ -150,6 +170,11 @@
    "entity_id": "sensor.heating_heat_generator_refill_needed",
    "original_name": "Heat generator – Refill Needed",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "gateway-one:heatSources:refillNeeded"
   },
@@ -165,6 +190,11 @@
    "entity_id": "sensor.heating_system_blocking_error",
    "original_name": "System – Blocking Error",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "gateway-one:system:appliance:blockingError"
   },
@@ -180,6 +210,11 @@
    "entity_id": "sensor.heating_system_cause_code",
    "original_name": "System – Cause Code",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:appliance:causeCode"
   },
@@ -240,6 +275,11 @@
    "entity_id": "sensor.heating_system_system_pressure",
    "original_name": "System – System pressure",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "pressure",
+    "state_class": null,
+    "unit": "bar"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:appliance:systemPressure"
   },
@@ -255,6 +295,11 @@
    "entity_id": "sensor.heating_system_indoor_h1",
    "original_name": "System – Indoor h1",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": "%"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:sensors:humidity:indoor_h1"
   },
@@ -270,6 +315,11 @@
    "entity_id": "sensor.heating_system_indoor_air_digital",
    "original_name": "System – Indoor Air Digital",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:sensors:temperatures:indoorAirDigital"
   },
@@ -285,6 +335,11 @@
    "entity_id": "sensor.heating_system_indoor_chip",
    "original_name": "System – Indoor Chip",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:sensors:temperatures:indoorChip"
   },
@@ -300,6 +355,11 @@
    "entity_id": "sensor.heating_system_indoor_pcb",
    "original_name": "System – Indoor PCB",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:sensors:temperatures:indoorPCB"
   },
@@ -315,6 +375,11 @@
    "entity_id": "sensor.heating_system_offset",
    "original_name": "System – Offset",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:sensors:temperatures:offset"
   }

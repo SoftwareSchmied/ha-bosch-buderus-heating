@@ -22,7 +22,10 @@ from custom_components.bosch_buderus_heating.local_api.catalog import (
 )
 from custom_components.bosch_buderus_heating.local_api.errors import LocalResourceError
 from custom_components.bosch_buderus_heating.local_api.json import JsonLimits
-from custom_components.bosch_buderus_heating.local_budget import MINIMUM_START_GAP
+from custom_components.bosch_buderus_heating.local_budget import (
+    MINIMUM_START_GAP,
+    ReadTrack,
+)
 from custom_components.bosch_buderus_heating.local_probe import (
     LocalEndpoint,
     TransportFailure,
@@ -149,43 +152,59 @@ async def test_pacing_has_no_waiting_queue_and_counts_actual_header_time(
     async def slow_connection(*args, **kwargs):
         # Time spent before the request starts (address lookup, handshake).
         result = await resolve(*args, **kwargs)
-        clock.advance(0.125)
+        clock.advance(0.0625)
         return result
 
     monkeypatch.setattr(transport, "_resolve", slow_connection)
     transport_client, budget = client(binding, clock)
     async with transport_client:
         assert (await transport_client.read(REQUEST)).state is ReadState.SUCCESS
-        clock.advance(0.0625)
+        clock.advance(0.03125)
         result = await transport_client.read(REQUEST)
         assert result.state is ReadState.DEFERRED and result.http_requests == 0
         assert result.stop_access and result.problem == ReadProblem.PAUSED
         assert len(seen) == 1 and transport_client.metrics.tls_inspections == 1
-        clock.advance(0.0625)
+        clock.advance(0.03125)
         assert (await transport_client.read(REQUEST)).state is ReadState.SUCCESS
         assert len(seen) == 2 and budget.remaining_seconds == SPACING
 
 
-async def test_real_clock_enforces_quarter_second_between_http_starts(gateways):
-    times = []
+async def test_real_clock_keeps_the_start_gap_between_http_starts(gateways):
+    _, seen, _, binding = await gateways(success)
+    loop = asyncio.get_running_loop()
+    budget = LocalReadBudget(CONTEXT)
+    granted = []
+    start_http = budget.start_http
 
-    async def reply(raw, writer):
-        times.append(asyncio.get_running_loop().time())
-        await success(raw, writer)
+    async def recorded(*args, **kwargs):
+        await start_http(*args, **kwargs)
+        granted.append(loop.time())
 
-    _, seen, _, binding = await gateways(reply)
+    budget.start_http = recorded
     async with LocalReadClient(
         CONTEXT,
         TOKEN,
         binding,
-        budget=LocalReadBudget(CONTEXT),
+        budget=budget,
         is_current=lambda: True,
     ) as transport_client:
-        await transport_client.read(REQUEST)
-        assert (await transport_client.read(REQUEST)).state is ReadState.DEFERRED
-        await asyncio.sleep(0.26)
-        await transport_client.read(REQUEST)
-    assert len(seen) == 2 and times[1] - times[0] >= 0.25
+        started = loop.time()
+        assert (await transport_client.read(REQUEST)).state is ReadState.SUCCESS
+        result = await transport_client.read(REQUEST)
+        # I183: the gap counts from the start of the first read. Only when the
+        # second read ended within it is a deferral certain; a slow machine
+        # (two TLS handshakes on loopback) may already be past it.
+        if loop.time() - started < MINIMUM_START_GAP:
+            assert result.state is ReadState.DEFERRED
+        while result.state is ReadState.DEFERRED:
+            assert result.http_requests == 0 and len(seen) == 1
+            await asyncio.sleep(0.01)
+            result = await transport_client.read(REQUEST)
+        assert result.state is ReadState.SUCCESS
+    # The headers of the two reads, as the budget let them go: never closer
+    # than the documented floor of 100 ms (a fixed number, not the constant).
+    assert len(seen) == len(granted) == 2
+    assert granted[1] - granted[0] >= 0.1 - 0.001
 
 
 async def test_three_clients_share_two_inflight_requests_without_queuing(
@@ -210,16 +229,22 @@ async def test_three_clients_share_two_inflight_requests_without_queuing(
     async with first, second, third:
         one = asyncio.create_task(first.read(REQUEST))
         await asyncio.wait_for(received.wait(), 2)
+        # LAT01: one read per track; another data point waits for it.
         clock.advance(0.25)
-        two = asyncio.create_task(second.read(REQUEST))
-        await asyncio.wait_for(received_two.wait(), 2)
+        result = await second.read(REQUEST)
+        assert result.problem == ReadProblem.BUSY and result.http_requests == 0
+        # A read of the other track would start; a second claim of it
+        # beside a running one would not, whichever client asks.
+        signal = budget.claim(track=ReadTrack.SIGNALS)
+        assert signal is not None and budget.busy
         clock.advance(0.25)
         result = await third.read(REQUEST)
         assert result.problem == ReadProblem.BUSY and result.http_requests == 0
-        assert len(seen) == 2 and third.metrics.tls_inspections == 0
+        assert len(seen) == 1 and third.metrics.tls_inspections == 0
+        assert not received_two.is_set()
+        budget.release(signal)
         release.set()
         assert (await one).state is ReadState.SUCCESS
-        assert (await two).state is ReadState.SUCCESS
         assert not budget.busy
 
 
@@ -1033,7 +1058,11 @@ async def test_changed_certificate_without_inspection_sends_no_token(
     assert len(seen) == 1
 
 
-async def test_connection_failure_inspects_the_certificate_again(gateways, clock):
+async def test_connection_failure_at_the_only_address_needs_no_new_inspection(
+    gateways, clock
+):
+    """#186: the request pins the certificate anyway; another inspection after
+    a refused connection would only add a handshake."""
     server, _, _, binding = await gateways(success)
     port = server.sockets[0].getsockname()[1]
     transport_client, budget = client(binding, clock)
@@ -1045,6 +1074,34 @@ async def test_connection_failure_inspects_the_certificate_again(gateways, clock
         result = await transport_client.read(REQUEST)
         assert result.problem == TransportFailure.CONNECT
         await gateways(success, port=port)
+        clock.advance(budget.remaining_seconds)
+        assert (await transport_client.read(REQUEST)).state is ReadState.SUCCESS
+        assert transport_client.metrics.tls_inspections == 1
+
+
+async def test_connection_failure_with_several_addresses_inspects_again(
+    gateways, clock, monkeypatch
+):
+    """Another address may answer: the inspection chooses it as before."""
+    server, _, _, binding = await gateways(success)
+    port = server.sockets[0].getsockname()[1]
+    monkeypatch.setattr(
+        transport, "_resolve", AsyncMock(return_value=("127.0.0.1", "127.0.0.2"))
+    )
+    transport_client, budget = client(binding, clock)
+    async with transport_client:
+        assert (await transport_client.read(REQUEST)).state is ReadState.SUCCESS
+        clock.advance()
+        assert (await transport_client.read(REQUEST)).state is ReadState.SUCCESS
+        server.close()
+        await server.wait_closed()
+        clock.advance()
+        result = await transport_client.read(REQUEST)
+        assert result.problem == TransportFailure.CONNECT
+        await gateways(success, port=port)
+        monkeypatch.setattr(
+            transport, "_resolve", AsyncMock(return_value=("127.0.0.1", "127.0.0.2"))
+        )
         clock.advance(budget.remaining_seconds)
         assert (await transport_client.read(REQUEST)).state is ReadState.SUCCESS
         assert transport_client.metrics.tls_inspections == 2
@@ -1114,7 +1171,9 @@ async def test_a_connection_failure_resolves_the_address_again(gateways, clock):
         assert (await transport_client.read(REQUEST)).problem == (
             TransportFailure.CONNECT
         )
-        assert transport_client._resolved is None and transport_client._peer is None
+        # #186: the only address stays the peer; it is resolved again.
+        assert transport_client._resolved is None
+        assert transport_client._peer == "127.0.0.1"
         await gateways(success, port=port)
         clock.advance(budget.remaining_seconds)
         assert (await transport_client.read(REQUEST)).state is ReadState.SUCCESS
@@ -1140,7 +1199,16 @@ async def test_health_counts_failure_classes_times_and_deferrals(gateways, clock
                 "gateway_wait": {"samples": 0},
                 "body_and_decode": {"samples": 0},
             },
+            # LAT01: the gateway time per track and of the signal list.
+            "gateway_wait_by_track": {
+                "signals": {"samples": 0},
+                "data_points": {"samples": 0},
+            },
+            "signal_list_gateway_wait": {"samples": 0},
             "deferred_reasons": {},
+            # #186: failed connections by stage, none so far.
+            "failure_stages": {},
+            "recent_failures": [],
         }
         for _ in range(4):
             await transport_client.read(REQUEST)

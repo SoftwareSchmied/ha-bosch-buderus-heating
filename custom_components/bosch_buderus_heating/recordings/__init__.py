@@ -89,6 +89,8 @@ class RecordingsView:
                 if ledger is not None
                 else None
             )
+            # SUM16: a part that no longer answers, as in the values.
+            value = self._manager.usable(part, value)
             if value is None:
                 return None
             values.append(value)

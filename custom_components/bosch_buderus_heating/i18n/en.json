@@ -17,7 +17,8 @@
       "pending": "Changes are written only when you select Apply.",
       "reopen": "Please close and reopen the dialog.",
       "reloadFailed": "The values could not be reloaded.",
-      "hybrid": "Hybrid"
+      "hybrid": "Hybrid",
+      "off": "Off"
     },
     "holiday": {
       "date": "Date",

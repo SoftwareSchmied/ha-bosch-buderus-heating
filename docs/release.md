@@ -20,7 +20,7 @@ shows here before users see it.
 ## Tests on a new Home Assistant release
 
 The test pins in `pyproject.toml` follow the newest Home Assistant release,
-now 2026.12.0: `homeassistant` and `pytest-homeassistant` 2026.12.0 with the
+now 2026.12.1: `homeassistant` and `pytest-homeassistant` 2026.12.1 with the
 pytest 9.2 and pytest-asyncio 1.5 it pins. CI also runs the suite on 2026.9.2
 and on the minimum version 2026.5.4. Tests read a device info through
 `device_info_dict` in `tests/ha_test_helpers.py`: from 2026.12 a device info
@@ -32,6 +32,66 @@ browser tests also need the requirements of the `hassio` component
 (`aiohasupervisor`), because `assist_pipeline` loads it. When a new Home
 Assistant release comes out, I raise these pins together and run the full
 suite and the browser tests on it.
+
+## 0.9.5 verification
+
+<!-- Fill in at the release: the date, the numbers of the final checks and
+the observations on the real installation. -->
+
+I am preparing **0.9.5 as the stable release**; it becomes Stable/Latest
+instead of 0.9.4. It collects everything of 0.9.5-beta.1 to beta.4,
+described for users of 0.9.4 in one
+[CHANGELOG section](../CHANGELOG.md#095---2026-12-20). The notes open with the
+summary and the highlights of 0.9.5 and end with a "Good to know when
+updating" section for 0.9.4, 0.9.3 and 0.8.x users; `scripts/release_notes.py`
+adds one line after the summary that asks for a star on GitHub, which the
+CHANGELOG itself does not carry. Storage format 4 and Home Assistant 2026.5.0 as the minimum
+stay; updating from 0.9.x needs no new setup. The diagnostics use schema 56.
+
+Automated checks on the release state (2026-12-20, run locally unless noted).
+Since the last full suite (0.9.5-beta.4: 29905 passed, 10 skipped, coverage
+97.24 % on Home Assistant 2026.12.0) the integration code is unchanged; only
+the version, the CHANGELOG, the documentation and the test pins and CodeQL
+action merged from `main` changed.
+
+| Check | Environment | Result |
+|---|---|---|
+| Release tests | Home Assistant 2026.12.0, local, clean clone | release, repository, wording, workflow and CI selection tests: 185 passed, none skipped; the test of the update notes at the end of stable release notes runs, the star line follows the summary, and the release notes from this version's CHANGELOG section have 61,353 characters |
+| Release tests | Home Assistant 2026.5.4, local | 182 passed, 3 skipped (the archive tests, which need Git in the copy) |
+| Documentation tests (`--docs-tests`) | Home Assistant 2026.12.0 and 2026.5.4, local | 1059 passed, 5 skipped on each version |
+| Strict Mypy, Ruff lint and formatting | local | Mypy without findings in 427 files; Ruff clean, 1367 files formatted |
+| Local API catalog against the pinned specification | local, `scripts/update_local_api_catalog.py --check` with `openapi/k40-local.yaml` at commit `9b27821` | SHA-256 matches; 264 operations and 264 examples verified |
+| Release archive and SHA-256 | local build | built twice for version 0.9.5 without tests or bytecode, with the same result: 486 files, SHA-256 `b0657527084130936e77dd3f83f500afd79a1f821dfa0daea5a9c87c37b58496`; against 0.9.5-beta.4 only `manifest.json` differs |
+| Full suites, compatibility suite and browser tests | CI of the pull request and the release workflow, Home Assistant 2026.12.1, 2026.9.2 and 2026.5.4 | pending: all required checks of the PR must pass before the merge |
+
+Not yet confirmed on real hardware: air conditioners on a PointT gateway read
+from their function lists and the removal of their entities of programs 3 to 9
+(#187), the recovery of the local access on a weak Wi-Fi link (#186), the
+direct read of controller signals over the cloud (#155), the removal of the
+performance factors of a boiler alone, the back switch of **Configure** on a
+real installation, the named signals of further heating circuits, hot water
+circuits and heat pumps, the adding of the cloud to a busy iCom gateway
+(#179), the hot water mode "follow the heating program" on a KM200 and the
+room controller texts.
+
+### 0.9.5 release checklist
+
+1. The open dependency updates are merged into `main` first, and `main` into
+   the release branch; the final checks run on that state, so the pull request
+   is current with `main`.
+2. All required checks of the PR are green (quality, dependency audit,
+   hassfest, HACS, analyze, compatibility, frontend, minimum version).
+   The release date 2026-12-20 stands in the CHANGELOG heading,
+   `docs/roadmap.md`, `docs/roadmap.de.md`, `docs/specification-status.md`,
+   `docs/specification-status.de.md` and the CHANGELOG link above; if the
+   release is published on another day, change it in all six places first.
+3. Squash-merge the PR into `main`.
+4. Create the annotated tag `v0.9.5` on the squash commit in `main`, not on
+   the feature branch; the release workflow refuses a tag that is not on
+   `main` or not annotated.
+5. Check the published release: it is Latest and not a pre-release, its
+   notes are the CHANGELOG section with the star line after the summary, and
+   the archive and its SHA-256 match the local build.
 
 ## 0.9.4 verification
 

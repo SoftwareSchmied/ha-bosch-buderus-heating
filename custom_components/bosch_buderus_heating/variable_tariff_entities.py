@@ -1,8 +1,10 @@
 """The entities of the variable tariff of an iCom gateway (``variable_tariff``).
 
-Diagnostic, disabled by default; they show what the regular cycle read (every
-hour) and never send a request. The optimised hour (P11.5) shows what the
-coordinator read from the tariff service once a day (``tbso_hours``).
+Diagnostic; they show what the regular cycle read (every hour) and never send
+a request. Whether the tariff optimisation is on and the number of the chosen
+tariff are enabled by default; the optimised hour (P11.5), disabled by
+default, shows what the coordinator read from the tariff service once a day
+(``tbso_hours``).
 """
 
 from __future__ import annotations
@@ -82,6 +84,7 @@ class _TariffEntity(CoordinatorEntity["BoschBuderusDataUpdateCoordinator"]):
 class VariableTariffActiveBinarySensor(_TariffEntity, BinarySensorEntity):
     """On while the gateway's tariff optimisation is switched on."""
 
+    _attr_entity_registry_enabled_default = True
     _attr_translation_key = "variable_tariff_active"
     _path = TARIFF_ENABLE_PATH
 
@@ -97,6 +100,7 @@ class VariableTariffActiveBinarySensor(_TariffEntity, BinarySensorEntity):
 class TariffIdSensor(_TariffEntity, SensorEntity):
     """The number of the chosen tariff (no name, no prices)."""
 
+    _attr_entity_registry_enabled_default = True
     _attr_translation_key = "tariff_id"
     _path = TARIFF_ID_PATH
 

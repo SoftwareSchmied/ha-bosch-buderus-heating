@@ -295,7 +295,21 @@ Die Verhältniszahlen haben keine Einheit und die State-Class
 berechnet und zeigt ihren Wert, sobald sie aktiviert wird. Die Entitäten
 gibt es nur, wo ihre Messwerte vorhanden sind: Die aktuelle Leistungszahl
 braucht die Wärmeleistung und die Verdichterleistung, die Arbeitszahlen
-einen Zähler mit Wärme und Strom.
+einen Zähler mit Wärme und Strom. Ein Kessel ohne Wärmepumpe bekommt keine
+Arbeitszahlen: Seine Zähler enthalten den Brennstoff des Brenners und den
+Hilfsstrom des Kessels, eine Arbeitszahl hätte dort nie einen Wert (seine
+Kennzahl ist der Kesselwirkungsgrad). Erkannt wird eine solche Anlage an
+ihrem Anlagentyp; solange er noch nicht bekannt ist, warten die
+Arbeitszahlen eines Zählers mit Brennerenergie. Einträge solcher
+Arbeitszahlen aus früheren Versionen werden entfernt, sobald die Anlage nach
+ihren aktuellen Messwerten ein Kessel ist und es schon beim vorigen Start der
+Integration war (ein einzelnes falsches Ergebnis bei einem Hybridsystem
+entfernt also nichts), außer sie wurden in
+Home Assistant geändert (Name, Entitäts-ID, Symbol, Bereich, Labels,
+ausgeschaltet oder ausgeblendet); ein nur aktivierter Eintrag wird ebenfalls
+entfernt, er hatte dort nie einen Wert. Eine später erkannte Wärmepumpe
+bekommt ihre Arbeitszahlen wieder, und Home Assistant stellt einen entfernten
+Eintrag mit seiner Entitäts-ID und seinen Einstellungen wieder her.
 
 ### Aktuelle Leistungszahl
 

@@ -437,6 +437,49 @@ def connection_label(
     return f"{label} ({number}): {_state_text(texts, access_status(entry, key))}"
 
 
+def _fast_status(
+    connections: Any, snapshot: Any, key: str
+) -> tuple[int, str | None] | None:
+    """LAT01 C: the fast reads of a running K40/MX400 access, if chosen."""
+    if connections is None or snapshot is None:
+        return None
+    for binding_id, binding in snapshot.bindings.items():
+        if binding.connection_id != key:
+            continue
+        status = getattr(connections.source_driver(binding_id), "fast_status", None)
+        if callable(status) and (result := status()) is not None:
+            return cast(tuple[int, str | None], result)
+    return None
+
+
+# LAT01 C: the menu entry of the fast reads names their state with a
+# translation of its own (the profile language): chosen and read every 10 s,
+# or at the usual interval for one of these reasons. The status text above
+# the menu leaves them out.
+FAST_MENU = "local_fast"
+FAST_MENU_ON = "local_fast_on"
+# Switched on, but no chosen value is read fast now (RV095B2 F5): every
+# entity of the choice disabled, or no value from the gateway yet.
+FAST_MENU_NONE = "local_fast_none"
+FAST_MENU_REASONS = ("brake", "pause", "hold", "load")
+
+
+def fast_menu_entry(entry: ConfigEntry[Any], key: str) -> tuple[str, int]:
+    """The menu entry of the fast reads of an access and the number of values
+    read every 10 s."""
+    connections = _runtime(entry)
+    snapshot = connections.snapshot if connections is not None else None
+    fast = _fast_status(connections, snapshot, key)
+    if fast is None:
+        return FAST_MENU, 0
+    count, reason = fast
+    if reason is None:
+        return (FAST_MENU_ON if count else FAST_MENU_NONE), count
+    if reason in FAST_MENU_REASONS:
+        return f"{FAST_MENU}_{reason}", count
+    return FAST_MENU, count
+
+
 def connection_description(
     hass: HomeAssistant, entry: ConfigEntry[Any], key: str
 ) -> str:

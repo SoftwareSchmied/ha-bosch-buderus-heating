@@ -169,7 +169,7 @@
           "host": "Laissez vide pour rechercher dans le réseau domestique : seule une passerelle dont la réponse peut être déchiffrée avec les deux mots de passe est retenue. Une adresse fixe (une réservation dans le routeur) reste recommandée.",
           "gateway_id": "L'ID de passerelle figurant sur l'étiquette de la passerelle (par exemple sous Login ou ID). Les espaces et les tirets ne comptent pas.",
           "gateway_password": "Le mot de passe de la passerelle figurant sur l'étiquette de l'appareil ; les tirets et les espaces sont ignorés.",
-          "private_password": "Le mot de passe personnel de la passerelle, défini lors de l'appairage dans l'application actuelle (HomeCom Easy, MyBuderus) ou dans l'ancienne application de l'appareil (par exemple MyDevice). Ce n'est pas le mot de passe du compte de la nouvelle application."
+          "private_password": "Le mot de passe personnel de la passerelle, défini lors de l'appairage dans l'application actuelle (HomeCom Easy, MyBuderus) ou dans l'ancienne application de l'appareil (par exemple MyDevice). Ce n'est pas le mot de passe du compte de l'application (SingleKey ID ou compte MyBuderus)."
         }
       }
     },
@@ -307,7 +307,11 @@
         "description": "Les défauts de l'installation de chauffage apparaissent sous la cloche dans Home Assistant. Pour plusieurs installations, sélectionnez celles pour lesquelles vous souhaitez des notifications. Les notifications et leur fermeture sont partagées par tous les utilisateurs. Leur texte utilise la langue du système. Fermer une notification n'acquitte pas un défaut sur l'appareil. Les défauts nouveaux ou plus critiques apparaissent à nouveau. Les modifications prennent effet immédiatement.",
         "data": {
           "fault_notifications": "Afficher les défauts de l'installation de chauffage",
-          "notify_warnings_and_maintenance": "Afficher aussi les avertissements et la maintenance dans la notification de la cloche"
+          "notify_warnings_and_maintenance": "Afficher aussi les avertissements et la maintenance dans la notification de la cloche",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "holidays": {
@@ -340,11 +344,13 @@
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Désinfection thermique",
           "holiday_fix_temperature": "Température constante",
-          "holiday_delete": "Supprimer complètement la période de vacances"
+          "holiday_delete": "Supprimer complètement la période de vacances",
+          "back": "← Retour sans enregistrer"
         },
         "data_description": {
           "holiday_name": "Laissez vide pour utiliser le nom par défaut.",
-          "holiday_end": "Avec des jours entiers, le dernier jour des vacances ; avec une heure, le moment où le fonctionnement normal reprend."
+          "holiday_end": "Avec des jours entiers, le dernier jour des vacances ; avec une heure, le moment où le fonctionnement normal reprend.",
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "holiday_gateway": {
@@ -386,7 +392,11 @@
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Désinfection thermique",
           "holiday_fix_temperature": "Température constante",
-          "holiday_delete": "Supprimer complètement la période de vacances"
+          "holiday_delete": "Supprimer complètement la période de vacances",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "new_legacy_holiday": {
@@ -408,7 +418,11 @@
         "title": "Configurer les vacances",
         "description": "Cet appareil dispose d'un mode vacances qui peut être activé et désactivé. Il n'enregistre pas de périodes de vacances.",
         "data": {
-          "holiday_mode": "Mode vacances"
+          "holiday_mode": "Mode vacances",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "rrc_programs": {
@@ -424,7 +438,11 @@
         "data": {
           "day": "Jour de la semaine",
           "week_view": "Vue hebdomadaire",
-          "action": "Action"
+          "action": "Action",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "rrc_readonly": {
@@ -440,12 +458,22 @@
         "data": {
           "time": "Heure",
           "temperature": "Température",
-          "delete": "Supprimer ce point de commutation"
+          "delete": "Supprimer ce point de commutation",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "rrc_confirm": {
         "title": "Enregistrer le point de commutation",
-        "description": "**{program}**\n\n**Avant :** {before}\n\n**Après :** {after}\n\nLa modification est envoyée une seule fois puis relue. Elle s'applique à toutes les zones associées.\n\n{note}"
+        "description": "**{program}**\n\n**Avant :** {before}\n\n**Après :** {after}\n\nLa modification est envoyée une seule fois puis relue. Elle s'applique à toutes les zones associées.\n\n{note}",
+        "data": {
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
+        }
       },
       "rrc_day": {
         "title": "Choisir le point de commutation",
@@ -458,19 +486,33 @@
         "title": "Supprimer des points de commutation",
         "description": "**{program}**\n\n{points}\n\nChoisissez les points de commutation à supprimer ; tous peuvent être supprimés. Le jour avant et après la modification est affiché ensuite ; rien n'est envoyé avant.",
         "data": {
-          "points": "Points de commutation"
+          "points": "Points de commutation",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "rrc_copy": {
         "title": "Copier un jour",
         "description": "**{program}**\n\n**{day} :** {points}\n\nChoisissez les jours qui reçoivent les points de commutation de {day} ; leurs propres points de commutation sont remplacés. Les jours modifiés sont affichés ensuite avant et après la modification ; rien n'est envoyé avant.",
         "data": {
-          "days": "Jours"
+          "days": "Jours",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "rrc_copy_confirm": {
         "title": "Enregistrer les jours copiés",
-        "description": "**{program}**\n\n**Avant :**\n\n{before}\n\n**Après :**\n\n{after}\n\nToute la semaine est envoyée une seule fois puis relue. Elle s'applique à toutes les zones associées.\n\n{note}"
+        "description": "**{program}**\n\n**Avant :**\n\n{before}\n\n**Après :**\n\n{after}\n\nToute la semaine est envoyée une seule fois puis relue. Elle s'applique à toutes les zones associées.\n\n{note}",
+        "data": {
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
+        }
       },
       "switch_programs": {
         "title": "Sélectionner le programme horaire",
@@ -485,7 +527,11 @@
         "data": {
           "action": "Étape suivante",
           "day": "Jour de la semaine",
-          "week_view": "Vue hebdomadaire"
+          "week_view": "Vue hebdomadaire",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "switch_program_week_inactive": {
@@ -494,7 +540,11 @@
         "data": {
           "action": "Étape suivante",
           "day": "Jour de la semaine",
-          "week_view": "Vue hebdomadaire"
+          "week_view": "Vue hebdomadaire",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "switch_program_week_dhw": {
@@ -503,7 +553,11 @@
         "data": {
           "action": "Étape suivante",
           "day": "Jour de la semaine",
-          "week_view": "Vue hebdomadaire"
+          "week_view": "Vue hebdomadaire",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -512,7 +566,11 @@
         "data": {
           "action": "Étape suivante",
           "day": "Jour de la semaine",
-          "week_view": "Vue hebdomadaire"
+          "week_view": "Vue hebdomadaire",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "switch_program_week_read_only": {
@@ -535,36 +593,64 @@
         "data": {
           "time": "Heure",
           "level": "Niveau",
-          "delete": "Supprimer ce point de commutation"
+          "delete": "Supprimer ce point de commutation",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "switch_program_copy": {
         "title": "Copier le jour",
         "description": "**{program}**\n\n**{day} :** {points}\n\nChoisissez les jours qui reçoivent les mêmes points de commutation. Leurs points de commutation actuels sont remplacés.",
         "data": {
-          "days": "Jours"
+          "days": "Jours",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "switch_program_confirm": {
         "title": "Enregistrer le programme horaire",
-        "description": "**{program}**\n\n**Avant :**\n\n{before}\n\n**Après :**\n\n{after}\n\nToute la semaine est envoyée une seule fois puis relue. Notez les points de commutation précédents au cas où vous voudriez les rétablir."
+        "description": "**{program}**\n\n**Avant :**\n\n{before}\n\n**Après :**\n\n{after}\n\nToute la semaine est envoyée une seule fois puis relue. Notez les points de commutation précédents au cas où vous voudriez les rétablir.",
+        "data": {
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Enregistrer le programme horaire",
-        "description": "**{program}**\n\n**Avant :**\n\n{before}\n\n**Après :**\n\n{after}\n\n**Lors de l'enregistrement :**\n\n{notes}\n\nToute la semaine est envoyée une seule fois puis relue. Notez les points de commutation précédents au cas où vous voudriez les rétablir."
+        "description": "**{program}**\n\n**Avant :**\n\n{before}\n\n**Après :**\n\n{after}\n\n**Lors de l'enregistrement :**\n\n{notes}\n\nToute la semaine est envoyée une seule fois puis relue. Notez les points de commutation précédents au cas où vous voudriez les rétablir.",
+        "data": {
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
+        }
       },
       "switch_program_mode": {
         "title": "Modifier le type de programme",
         "description": "**{circuit}**\n\nType de programme actuel : {current}. Choisissez le nouveau type de programme de ce circuit de chauffage. L'étape suivante explique ce que signifie la modification avant que quoi que ce soit ne soit envoyé.",
         "data": {
-          "target": "Nouveau type de programme"
+          "target": "Nouveau type de programme",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "switch_program_mode_confirm": {
         "title": "Confirmer le type de programme",
         "description": "**{circuit}**\n\n{current} → {target}\n\nL'installation de chauffage lit alors chaque point de commutation des programmes A et B avec le nouveau type ; les points de commutation ne sont pas convertis. Tant que vous n'avez pas redéfini les programmes, le circuit peut chauffer selon des points de commutation lus de cette nouvelle manière. Seul le type de programme est envoyé, une seule fois, puis relu ; ensuite, le programme A est affiché tel que l'installation de chauffage le signale. Fonctionnement attendu de cette modification, mais pas encore testé sur une vraie installation.",
         "data": {
-          "confirm": "Je comprends que les points de commutation sont lus avec le nouveau type"
+          "confirm": "Je comprends que les points de commutation sont lus avec le nouveau type",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "controls": {
@@ -577,9 +663,13 @@
         "title": "Commander l'appareil",
         "description": "Choisissez une section et ajustez les réglages. **Appliquer** n'envoie que vos modifications, l'une après l'autre, et vérifie chacune en la relisant.",
         "data": {
-          "controls": "Commandes"
+          "controls": "Commandes",
+          "back": "← Retour sans enregistrer"
         },
-        "submit": "Appliquer"
+        "submit": "Appliquer",
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
+        }
       },
       "connections": {
         "title": "Connexions",
@@ -681,6 +771,13 @@
           "local_setup": "Modifier l'accès local",
           "local_tokens": "Jetons sur la passerelle",
           "local_polling": "Fréquence et état de l'interrogation locale",
+          "local_fast": "Lecture rapide (10 s)",
+          "local_fast_on": "Lecture rapide (10 s) : activée ({fast_count}/10)",
+          "local_fast_none": "Lecture rapide (10 s) : activée, aucune valeur lue rapidement pour l'instant",
+          "local_fast_brake": "Lecture rapide (10 s) : à l'intervalle habituel pour le moment (frein de latence actif)",
+          "local_fast_pause": "Lecture rapide (10 s) : à l'intervalle habituel pour le moment (accès en pause)",
+          "local_fast_hold": "Lecture rapide (10 s) : à l'intervalle habituel pour le moment (courte attente après une pause ou une lecture refusée)",
+          "local_fast_load": "Lecture rapide (10 s) : à l'intervalle habituel pour le moment (points de données entièrement chargés)",
           "local_values": "Utiliser les valeurs locales pour les entités existantes",
           "icom_setup": "Modifier les données d'accès iCom",
           "back": "← Retour"
@@ -690,21 +787,33 @@
         "title": "Activer ou désactiver l'accès",
         "description": "La désactivation n'affecte que cet accès. Les autres connexions continuent de fonctionner. Les installations et les entités sont conservées. Lorsque l'accès cloud est désactivé, une installation iCom dotée d'un accès local activé est lue et commandée entièrement via celui-ci.",
         "data": {
-          "enabled": "Accès activé"
+          "enabled": "Accès activé",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "connection_forget": {
         "title": "Oublier les installations désélectionnées",
         "description": "Ces installations sont désactivées pour cet accès. Les installations oubliées ne sont plus listées ici et une nouvelle connexion n'a plus besoin de les trouver. Leurs appareils et entités restent dans Home Assistant jusqu'à ce que vous les supprimiez. Si la passerelle a été remplacée, laissez plutôt l'installation activée : une note de réparation propose alors de la poursuivre avec son historique.",
         "data": {
-          "bindings": "Installations"
+          "bindings": "Installations",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "connection_targets": {
         "title": "Installations et appareils",
         "description": "Choisissez les cibles qui doivent utiliser cet accès. Les autres cibles continuent d'utiliser leurs connexions de façon indépendante.",
         "data": {
-          "targets": "Utiliser pour"
+          "targets": "Utiliser pour",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "connection_remove_cloud": {
@@ -726,7 +835,11 @@
         "title": "Fréquence d'interrogation",
         "description": "**Standard** lit les valeurs de fonctionnement actuelles chaque minute et les réglages et valeurs d'énergie toutes les 5 minutes. **Économe pour le cloud** double ces intervalles. Les défauts actifs sont vérifiés chaque minute avec **Standard** et toutes les deux minutes avec **Économe pour le cloud** ; les seuls messages de maintenance et d'information conservent les 5 minutes.",
         "data": {
-          "polling_profile": "Profil d'interrogation"
+          "polling_profile": "Profil d'interrogation",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "connection_add_cloud": {
@@ -760,7 +873,11 @@
         "description": "Sélectionnez les installations et appareils à utiliser via cette connexion cloud. Les appareils précédemment configurés restent listés même lorsqu'ils sont temporairement indisponibles. Les désélectionner arrête leurs requêtes et conserve leurs entités.",
         "data": {
           "gateway_ids": "Passerelles",
-          "bacon_device_ids": "Appareils cloud supplémentaires"
+          "bacon_device_ids": "Appareils cloud supplémentaires",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "connection_discover_retry": {
@@ -852,51 +969,138 @@
         "title": "Interrogation locale",
         "description": "Ressources confirmées : {known}, disponibles actuellement : {available}. L'intervalle est la cible pour les valeurs en direct ; les valeurs plus lentes sont lues moins souvent. La documentation décrit les intervalles exacts.",
         "data": {
-          "interval": "Intervalle cible des valeurs en direct"
+          "interval": "Intervalle cible des valeurs en direct",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "local_polling_tree": {
         "title": "Interrogation locale",
         "description": "Cet accès lit toute l'installation. Ressources confirmées : {known}, disponibles actuellement : {available}. Ici, les intervalles sont fixes : les valeurs en direct toutes les deux minutes, les valeurs plus lentes moins souvent ; la documentation décrit les intervalles exacts. L'intervalle de cet accès n'a donc aucun effet et n'est pas affiché ; il reste enregistré et s'applique dès qu'un accès cloud lit l'installation."
       },
+      "local_fast": {
+        "title": "Lecture rapide (10 s)",
+        "description": "Jusqu'à 10 valeurs de cet accès sont lues toutes les 10 secondes au lieu de l'intervalle habituel ; l'intervalle de l'interrogation locale ne s'applique pas à elles. Seules les entités activées qui affichent la valeur locale d'une valeur en direct peuvent être choisies, pas les signaux du régulateur. À partir d'une charge de 80 %, une confirmation est nécessaire ; au-delà de 100 %, le choix est refusé. Tant que la passerelle répond lentement ou fait une pause, ou que les points de données sont entièrement chargés, les valeurs sont lues à l'intervalle habituel. Home Assistant enregistre chaque changement d'une valeur : des valeurs plus rapides ajoutent davantage de lignes à la base de données (recorder) ; les statistiques à long terme ne sont pas concernées.",
+        "data": {
+          "enabled": "Lire les valeurs choisies toutes les 10 secondes",
+          "entities": "Valeurs (10 au maximum)",
+          "back": "← Retour sans enregistrer"
+        },
+        "sections": {
+          "load": {
+            "name": "Charge des points de données",
+            "description": "Charge des points de données actuellement : {now} % ; avec les valeurs choisies : {fast} % ({extra} lectures de plus par minute)."
+          },
+          "load_unknown": {
+            "name": "Charge des points de données",
+            "description": "La charge peut être calculée dès que l'accès fonctionne ; jusque-là, le choix est enregistré sans cette vérification."
+          },
+          "no_choice": {
+            "name": "Aucune valeur à choisir",
+            "description": "Aucune entité ne peut être choisie pour le moment : seules les entités activées qui affichent la valeur locale d'une valeur en direct peuvent l'être."
+          },
+          "ignored_not_eligible": {
+            "name": "Non lues rapidement : pas une valeur en direct",
+            "description": "{ignored_not_eligible}"
+          },
+          "ignored_no_entity": {
+            "name": "Non lues rapidement : aucune entité",
+            "description": "{ignored_no_entity}"
+          },
+          "ignored_disabled": {
+            "name": "Non lues rapidement : entité désactivée",
+            "description": "{ignored_disabled}"
+          },
+          "ignored_not_shown": {
+            "name": "Non lues rapidement : l'entité affiche la valeur du cloud",
+            "description": "{ignored_not_shown}"
+          },
+          "ignored_unconfirmed": {
+            "name": "Non lues rapidement : aucune valeur de la passerelle",
+            "description": "{ignored_unconfirmed}"
+          },
+          "unread": {
+            "name": "Valeurs choisies non lues pour l'instant",
+            "description": "{unread} : pas encore lues depuis le démarrage, ou la passerelle ne les fournit pas pour l'instant. Elles restent choisies et sont lues toutes les 10 secondes dès que la passerelle les fournit ; pour arrêter cela, retirez-les du choix."
+          },
+          "pending": {
+            "name": "Valeurs pas encore lues",
+            "description": "Pas encore lues depuis le démarrage : {pending}. Ces valeurs peuvent être choisies dès que la passerelle y a répondu ; rouvrez cette page plus tard. Tant qu'aucun choix n'est enregistré, la proposition est recalculée ; un choix enregistré reste inchangé."
+          },
+          "more_local": {
+            "name": "Utiliser les valeurs locales pour les entités existantes",
+            "description": "Valeurs supplémentaires qui pourraient être choisies avec cette option activée : {more_local}. L'option se trouve dans le menu de cet accès."
+          }
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
+        }
+      },
+      "local_fast_confirm": {
+        "title": "Confirmer la lecture rapide",
+        "description": "Avec les valeurs choisies, les points de données de la passerelle seraient chargés à {percent} % ({extra} lectures de plus par minute). À partir de 80 %, il reste peu de réserve ; si la passerelle répond lentement ou fait une pause, les valeurs reviennent à l'intervalle habituel. Interrupteur désactivé, le choix s'ouvre à nouveau sans enregistrement.",
+        "data": {
+          "confirm": "Enregistrer le choix"
+        }
+      },
       "local_values": {
         "title": "Valeurs locales pour les entités existantes",
         "description": "Tant que le cloud fonctionne, cette option détermine si les capteurs existants utilisent la valeur locale d'une mesure fournie par les deux accès. Sans le cloud, les valeurs locales sont toujours utilisées. Les réglages et les commandes passent toujours par le cloud, sauf pour une passerelle iCom : avec cette option, une modification passe d'abord par l'accès local, sinon d'abord par le cloud, et l'autre voie prend le relais lorsque la première ne peut pas l'accepter. Les identifiants d'entité, les noms et l'historique restent inchangés.",
         "data": {
-          "enabled": "Utiliser les valeurs locales"
+          "enabled": "Utiliser les valeurs locales",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "rescan": {
         "title": "Rechercher à nouveau dans l'installation",
-        "description": "Recherche à nouveau dans l'installation les composants et les valeurs, via l'accès cloud et l'accès local. Utilisez cette option après l'ajout ou la modification de composants. La recherche s'exécute lors de la prochaine mise à jour régulière et dans les limites habituelles de requêtes ; elle ne supprime jamais d'entité, et les valeurs qu'elle ne retrouve pas restent telles quelles."
+        "description": "Recherche à nouveau dans l'installation les composants et les valeurs, via l'accès cloud et l'accès local. Utilisez cette option après l'ajout ou la modification de composants. La recherche s'exécute lors de la prochaine mise à jour régulière et dans les limites habituelles de requêtes ; elle ne supprime jamais d'entité, et les valeurs qu'elle ne retrouve pas restent telles quelles.",
+        "data": {
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
+        }
       },
       "recordings": {
         "title": "Enregistrements de l'installation",
         "description": "La pompe à chaleur enregistre l'énergie, les démarrages et la durée de fonctionnement heure par heure. L'intégration les affiche comme entités et peut importer les valeurs horaires dans les statistiques à long terme (tableau de bord énergie, cartes de statistiques). Séries trouvées : {series}, importées : {imported}.",
         "data": {
           "recordings_import": "Importer les valeurs horaires dans les statistiques à long terme",
-          "delete_statistics": "Supprimer les statistiques importées"
+          "delete_statistics": "Supprimer les statistiques importées",
+          "back": "← Retour sans enregistrer"
         },
         "data_description": {
           "recordings_import": "Dans le tableau de bord énergie, utilisez soit ces statistiques, soit les entités des compteurs, pas les deux. À la désactivation, ce qui a été importé est conservé.",
-          "delete_statistics": "La page suivante demande une confirmation."
+          "delete_statistics": "La page suivante demande une confirmation.",
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "recordings_delete": {
         "title": "Supprimer les statistiques importées",
         "description": "Supprime toutes les statistiques importées des enregistrements de l'installation de cette entrée et désactive l'importation. Les entités et les enregistrements propres de l'installation restent. Cette action est irréversible.",
         "data": {
-          "confirm": "Oui, supprimer les statistiques importées"
+          "confirm": "Oui, supprimer les statistiques importées",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "components": {
         "title": "Composants de l'installation",
         "description": "Les installations de cette entrée signalent ces composants :\n\n{components}\n\nAvec **Afficher les composants comme appareils** activé, chaque composant obtient son propre appareil, relié par l'appareil de la passerelle. Ces appareils n'ont aucune entité ; chaque entité reste sur l'appareil de la passerelle. La désactivation supprime à nouveau ces appareils ; réactivés dans les 30 jours, ils conservent leurs noms et leurs pièces. La liste et les noms des appareils suivent la langue du serveur Home Assistant.",
         "data": {
-          "component_devices": "Afficher les composants comme appareils"
+          "component_devices": "Afficher les composants comme appareils",
+          "back": "← Retour sans enregistrer"
         },
         "data_description": {
-          "component_devices": "Désactivé par défaut. Un composant signalé plus tard obtient son appareil dès qu'il apparaît. Un appareil que vous supprimez revient au prochain démarrage tant que cette option est activée."
+          "component_devices": "Désactivé par défaut. Un composant signalé plus tard obtient son appareil dès qu'il apparaît. Un appareil que vous supprimez revient au prochain démarrage tant que cette option est activée.",
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "local_tokens": {
@@ -1078,14 +1282,22 @@
         "data": {
           "action": "Étape suivante",
           "day": "Jour de la semaine",
-          "week_view": "Vue hebdomadaire"
+          "week_view": "Vue hebdomadaire",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Réinitialiser le programme de l'eau chaude",
         "description": "**{program}**\n\nLe programme de l'eau chaude est remplacé par le programme par défaut du régulateur d'ambiance ; c'est le régulateur qui décide de son contenu. Les modifications pas encore enregistrées sont abandonnées. La demande est envoyée une seule fois, puis le programme est relu.",
         "data": {
-          "confirm": "Remplacer le programme par le programme par défaut"
+          "confirm": "Remplacer le programme par le programme par défaut",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "switch_program_point_value": {
@@ -1095,7 +1307,11 @@
           "time": "Heure",
           "value": "Température",
           "off": "Arrêt au lieu d'une température",
-          "delete": "Supprimer ce point de commutation"
+          "delete": "Supprimer ce point de commutation",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "rrc_add": {
@@ -1103,7 +1319,11 @@
         "description": "**{program}**\n\n{points}\n\nChoisissez une heure par pas de cinq minutes et une température de 5 à 30 °C par pas de 0,5 °C. L'heure se répète chaque semaine à l'heure locale de l'installation de chauffage. Les modifications concernent toutes les zones affectées.",
         "data": {
           "time": "Heure",
-          "temperature": "Température"
+          "temperature": "Température",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "wallbox": {
@@ -1112,12 +1332,14 @@
         "data": {
           "wallbox_authentication": "Autoriser l'authentification avant un démarrage",
           "wallbox_authentication_name": "Nom d'authentification (facultatif)",
-          "wallbox_history": "Lire l'historique de charge"
+          "wallbox_history": "Lire l'historique de charge",
+          "back": "← Retour sans enregistrer"
         },
         "data_description": {
           "wallbox_authentication": "Désactivé par défaut. À partir du logiciel 5.1.0, un démarrage s'authentifie d'abord ; avec un logiciel plus ancien, le démarrage est envoyé seul.",
           "wallbox_authentication_name": "Le nom que l'application du fabricant utilise pour l'authentification ; peut rester vide.",
-          "wallbox_history": "Désactivé par défaut. Environ toutes les 30 minutes (60 minutes dans le profil économe pour le cloud), la dernière charge (début, fin, durée, énergie) et l'énergie de ce mois provenant du réseau et du solaire sont lues. Les noms de cartes, d'utilisateurs ou d'authentification ne sont jamais lus."
+          "wallbox_history": "Désactivé par défaut. Environ toutes les 30 minutes (60 minutes dans le profil économe pour le cloud), la dernière charge (début, fin, durée, énergie) et l'énergie de ce mois provenant du réseau et du solaire sont lues. Les noms de cartes, d'utilisateurs ou d'authentification ne sont jamais lus.",
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "wallbox_choice": {
@@ -1137,7 +1359,11 @@
         "data": {
           "action": "Étape suivante",
           "day": "Jour de la semaine",
-          "week_view": "Vue hebdomadaire"
+          "week_view": "Vue hebdomadaire",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1146,7 +1372,11 @@
         "data": {
           "action": "Étape suivante",
           "day": "Jour de la semaine",
-          "week_view": "Vue hebdomadaire"
+          "week_view": "Vue hebdomadaire",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "switch_program_point_aircon": {
@@ -1157,7 +1387,11 @@
           "mode": "Mode",
           "value": "Température",
           "fan": "Vitesse du ventilateur",
-          "delete": "Supprimer ce point de commutation"
+          "delete": "Supprimer ce point de commutation",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "icom_setup": {
@@ -1177,7 +1411,7 @@
         },
         "data_description": {
           "gateway_password": "Le mot de passe de l'étiquette de l'appareil ; les tirets et les espaces sont ignorés.",
-          "private_password": "Le mot de passe personnel de la passerelle, défini lors de l'appairage dans l'application actuelle (HomeCom Easy, MyBuderus) ou dans l'ancienne application de l'appareil (par exemple MyDevice). Ce n'est pas le mot de passe du compte de la nouvelle application.",
+          "private_password": "Le mot de passe personnel de la passerelle, défini lors de l'appairage dans l'application actuelle (HomeCom Easy, MyBuderus) ou dans l'ancienne application de l'appareil (par exemple MyDevice). Ce n'est pas le mot de passe du compte de l'application (SingleKey ID ou compte MyBuderus).",
           "host": "Laissez vide pour rechercher dans le réseau domestique : seule une passerelle dont la réponse peut être déchiffrée avec les deux mots de passe est retenue. Une adresse fixe (une réservation dans le routeur) reste recommandée."
         }
       },
@@ -1191,7 +1425,7 @@
         },
         "data_description": {
           "gateway_password": "Le mot de passe de l'étiquette de l'appareil ; les tirets et les espaces sont ignorés.",
-          "private_password": "Le mot de passe personnel de la passerelle, défini lors de l'appairage dans l'application actuelle (HomeCom Easy, MyBuderus) ou dans l'ancienne application de l'appareil (par exemple MyDevice). Ce n'est pas le mot de passe du compte de la nouvelle application.",
+          "private_password": "Le mot de passe personnel de la passerelle, défini lors de l'appairage dans l'application actuelle (HomeCom Easy, MyBuderus) ou dans l'ancienne application de l'appareil (par exemple MyDevice). Ce n'est pas le mot de passe du compte de l'application (SingleKey ID ou compte MyBuderus).",
           "host": "Laissez vide pour rechercher dans le réseau domestique : seule une passerelle dont la réponse peut être déchiffrée avec les deux mots de passe est retenue. Une adresse fixe (une réservation dans le routeur) reste recommandée."
         }
       },
@@ -1217,12 +1451,22 @@
           "type": "Se déroule comme",
           "name": "Nom",
           "start": "Premier jour",
-          "end": "Dernier jour"
+          "end": "Dernier jour",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "rrc_special_day_confirm": {
         "title": "Enregistrer le jour spécial",
-        "description": "**Avant :** {before}\n\n**Après :** {after}\n\nLe jour spécial est envoyé une seule fois puis relu dans les listes d'événements du régulateur d'ambiance."
+        "description": "**Avant :** {before}\n\n**Après :** {after}\n\nLe jour spécial est envoyé une seule fois puis relu dans les listes d'événements du régulateur d'ambiance.",
+        "data": {
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Résultat",
@@ -1232,28 +1476,44 @@
         "title": "Nouveau programme de chauffage",
         "description": "Saisissez un nom pour le nouveau programme de chauffage. Un nom de plus de 32 octets (moins de caractères avec des caractères accentués ou des emojis) est raccourci comme dans l'application, jamais au milieu d'un caractère ; le nom enregistré est affiché ensuite. Le programme est créé une seule fois et confirmé par la lecture de la liste des programmes.",
         "data": {
-          "name": "Nom"
+          "name": "Nom",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "rrc_program_rename": {
         "title": "Renommer le programme de chauffage",
         "description": "**{program}**\n\nSaisissez le nouveau nom. Un nom de plus de 32 octets est raccourci comme dans l'application, jamais au milieu d'un caractère. Le nom est envoyé une seule fois puis relu.",
         "data": {
-          "name": "Nom"
+          "name": "Nom",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "rrc_program_copy": {
         "title": "Copier le programme de chauffage",
         "description": "**{program}**\n\nUn nouveau programme de chauffage avec les points de commutation de celui-ci est créé. Saisissez son nom ; un nom de plus de 32 octets est raccourci comme dans l'application. Si les points de commutation ne peuvent pas être copiés, le nouveau programme reste vide ; rien n'est supprimé ni renvoyé.",
         "data": {
-          "name": "Nom"
+          "name": "Nom",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "rrc_program_delete": {
         "title": "Supprimer le programme de chauffage",
         "description": "**{program}**\n\nZones qui utilisent ce programme : {zones}\n\nLe programme est supprimé sur le régulateur d'ambiance. L'affectation de ces zones n'est pas modifiée ; ce que le régulateur en fait ensuite n'est pas confirmé. La demande est envoyée une seule fois et la liste des programmes est relue.",
         "data": {
-          "confirm": "Supprimer ce programme"
+          "confirm": "Supprimer ce programme",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "result_rrc_program_created": {
@@ -1396,6 +1656,9 @@
       "local_confirmation_required": "Confirmez explicitement cette action avant de continuer.",
       "local_busy": "L'accès local est actuellement occupé ou en pause. Patientez avant de réessayer.",
       "local_invalid_interval": "Choisissez de 60 à 900 secondes par pas de 60 secondes.",
+      "local_fast_too_many": "10 valeurs au maximum peuvent être choisies.",
+      "local_fast_unsuitable": "Seules les entités proposées peuvent être choisies.",
+      "local_fast_overload": "Avec ces valeurs, les points de données seraient chargés à {percent} %, plus que ce que la passerelle peut supporter ; le choix n'a pas été enregistré.",
       "local_cloud_auth_required": "Reconnectez-vous à l'accès cloud afin que le premier lien puisse être vérifié. Un accès local déjà vérifié démarre indépendamment du cloud.",
       "local_cloud_rate_limited": "Le cloud limite actuellement les requêtes. Attendez la fin de sa pause, puis relancez la comparaison des identités.",
       "local_cloud_unavailable": "Les informations système du cloud n'ont pas pu être lues. Vérifiez l'accès cloud et relancez la comparaison des identités.",
@@ -1841,11 +2104,11 @@
     },
     "missing_controls": {
       "title": "Commandes manquantes",
-      "description": "{count} commandes manquent depuis plus d'une heure, car la passerelle ne signale plus leurs réglages (nom (ID d'entité) : manquante depuis) : {entities}. En attendant, elles sont indisponibles. L'intégration continue de les chercher, une fois par heure et de nouveau quand la passerelle répond après une panne, et les rajoute d'elle-même sans rechargement ; cet avis disparaît alors. Cela peut arriver après une coupure de courant de l'installation de chauffage. Si une commande ne revient pas, vérifiez le réglage sur le régulateur ou dans l'application."
+      "description": "{count} commandes sont indisponibles depuis plus d'une heure, car la passerelle ne propose plus leurs réglages (nom (ID d'entité) : manquante depuis) : {entities}. Les entités sont conservées. Dès que la passerelle propose de nouveau un réglage, la commande revient avec le même ID d'entité, après la prochaine recherche de l'intégration, un redémarrage ou Configurer → Rechercher à nouveau dans l'installation, et cet avis disparaît. Cela peut arriver après une coupure de courant ou une mise à jour du firmware de l'installation de chauffage. Si un réglage ne revient pas, vérifiez-le sur le régulateur ou dans l'application ; si vous n'avez plus besoin d'une commande, vous pouvez supprimer son entité."
     },
     "missing_controls_pages": {
       "title": "Commandes manquantes ({page}/{pages})",
-      "description": "{count} commandes manquent depuis plus d'une heure, car la passerelle ne signale plus leurs réglages (nom (ID d'entité) : manquante depuis) : {entities}. En attendant, elles sont indisponibles. L'intégration continue de les chercher, une fois par heure et de nouveau quand la passerelle répond après une panne, et les rajoute d'elle-même sans rechargement ; cet avis disparaît alors. Cela peut arriver après une coupure de courant de l'installation de chauffage. Si une commande ne revient pas, vérifiez le réglage sur le régulateur ou dans l'application."
+      "description": "{count} commandes sont indisponibles depuis plus d'une heure, car la passerelle ne propose plus leurs réglages (nom (ID d'entité) : manquante depuis) : {entities}. Les entités sont conservées. Dès que la passerelle propose de nouveau un réglage, la commande revient avec le même ID d'entité, après la prochaine recherche de l'intégration, un redémarrage ou Configurer → Rechercher à nouveau dans l'installation, et cet avis disparaît. Cela peut arriver après une coupure de courant ou une mise à jour du firmware de l'installation de chauffage. Si un réglage ne revient pas, vérifiez-le sur le régulateur ou dans l'application ; si vous n'avez plus besoin d'une commande, vous pouvez supprimer son entité."
     }
   },
   "exceptions": {
@@ -2028,6 +2291,9 @@
     },
     "hc_climate_off_needs_target": {
       "message": "Ce circuit de chauffage a été éteint avec une consigne de 0. Réglez une température cible pour le rallumer."
+    },
+    "hc_climate_status_off": {
+      "message": "Le système signale ce circuit de chauffage comme inactif (par exemple en mode été), il est donc affiché comme arrêté. Tant qu'il est inactif, il ne peut pas être allumé ou éteint ici et n'accepte aucune température de consigne ; son mode de fonctionnement peut toujours être modifié. Cette modification n'a pas été envoyée."
     },
     "heating_temporary_setpoint_not_active": {
       "message": "Ce circuit de chauffage n'a actuellement aucune consigne temporaire à annuler."
@@ -2317,9 +2583,6 @@
     "wallbox_not_solar": {
       "message": "Ce réglage ne concerne que la charge solaire. Passez d'abord le mode de charge sur solaire. Cette modification n'a pas été envoyée."
     },
-    "aircon_switched_off": {
-      "message": "Le climatiseur est éteint. Allumez-le d'abord, puis changez le mode. Rien n'a été envoyé."
-    },
     "aircon_pv_mode_blocked": {
       "message": "Le climatiseur fonctionne en mode solaire ; les modes auto et chauffage ne sont donc pas disponibles. Désactivez d'abord le mode solaire (interrupteur « Fonctionnement solaire », s'il est disponible). Rien n'a été envoyé."
     },
@@ -2589,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Retour",
         "add": "Ajouter un point de commutation",
         "delete": "Supprimer plusieurs points de commutation"
       }
@@ -2935,7 +3199,8 @@
           "low": "Eco",
           "high": "Confort",
           "ownprogram": "Auto",
-          "eco": "Eco+"
+          "eco": "Eco+",
+          "follow_heating_program": "Suivre le programme de chauffage"
         }
       },
       "season_switching": {
@@ -3696,6 +3961,13 @@
           "inactive": "Inactif"
         }
       },
+      "on_off_text": {
+        "name": "État",
+        "state": {
+          "off": "Arrêt",
+          "on": "Marche"
+        }
+      },
       "four_way_valve_position": {
         "name": "Vanne 4 voies",
         "state": {
@@ -3774,6 +4046,19 @@
           "pool_heat": "Chauffage de la piscine"
         }
       },
+      "thermal_disinfection_weekday": {
+        "name": "Jour de la désinfection thermique",
+        "state": {
+          "monday": "Lundi",
+          "tuesday": "Mardi",
+          "wednesday": "Mercredi",
+          "thursday": "Jeudi",
+          "friday": "Vendredi",
+          "saturday": "Samedi",
+          "sunday": "Dimanche",
+          "daily": "Tous les jours"
+        }
+      },
       "ventilation_fan_level": {
         "name": "Niveau de ventilation d'extraction",
         "state": {
@@ -3797,6 +4082,13 @@
         "state": {
           "in_progress": "En cours",
           "completed": "Terminé"
+        }
+      },
+      "internet_time_status": {
+        "name": "État de l'heure Internet",
+        "state": {
+          "not_available": "Non disponible",
+          "available": "Disponible"
         }
       },
       "season_optimizer_mode": {
@@ -4592,7 +4884,7 @@
         "name": "Énergie de rafraîchissement produite"
       },
       "tariff_id": {
-        "name": "ID du tarif"
+        "name": "Numéro de tarif (optimisation tarifaire)"
       },
       "cooling_switch_program": {
         "name": "Programme horaire du rafraîchissement",
@@ -4729,6 +5021,24 @@
       },
       "gateway_clock_deviation": {
         "name": "Écart de l'horloge de la passerelle (calculé)"
+      },
+      "local_signals_load": {
+        "name": "Accès local – Charge des signaux"
+      },
+      "local_signals_response_time": {
+        "name": "Accès local – Temps de réponse des signaux"
+      },
+      "local_signals_read_spacing": {
+        "name": "Accès local – Intervalle de lecture des signaux"
+      },
+      "local_data_points_load": {
+        "name": "Accès local – Charge des points de données"
+      },
+      "local_data_points_response_time": {
+        "name": "Accès local – Temps de réponse des points de données"
+      },
+      "local_data_points_read_spacing": {
+        "name": "Accès local – Intervalle de lecture des points de données"
       },
       "hybrid_active_heat_source": {
         "name": "Source de chaleur utilisée",
@@ -4892,6 +5202,15 @@
               "authentication_error": "Échec de l'authentification",
               "unknown": "Inconnu"
             }
+          },
+          "local_pause_reason": {
+            "name": "Motif de la pause locale",
+            "state": {
+              "rate_limited": "Limite de requêtes atteinte",
+              "service_unavailable": "Service indisponible",
+              "connection": "Pas de connexion ni de réponse",
+              "failure": "Autre erreur"
+            }
           }
         }
       },
@@ -4986,7 +5305,7 @@
         "name": "Débit du circuit de chauffage 1 sous la plage de mesure (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Tarif variable actif"
+        "name": "Optimisation tarifaire active"
       },
       "tbso_optimised_hour": {
         "name": "Heure optimisée SmartGrid"

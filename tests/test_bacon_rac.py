@@ -19,6 +19,7 @@ from custom_components.bosch_buderus_heating.climate import (
     async_setup_entry,
 )
 from custom_components.bosch_buderus_heating.ha_compat import temperature_unit
+from tests.ha_test_helpers import device_info_dict
 from tests.test_bacon_dhw import responding
 from tests.test_bacon_session import emit, environment
 
@@ -647,7 +648,7 @@ def test_the_device_names_its_appliance_type_as_model():
     """X97: the reported appliance type tells several units apart; a unit
     without a known type has no model."""
     _account, entity, _ = configured()
-    assert entity.device_info["model"] == entity.device.model
+    assert device_info_dict(entity.device_info)["model"] == entity.device.model
     assert entity.device.model
     entity.device.model = None
-    assert "model" not in entity.device_info
+    assert "model" not in device_info_dict(entity.device_info)

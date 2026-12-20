@@ -5,10 +5,10 @@ from __future__ import annotations
 import logging
 import re
 from collections import Counter
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
-from functools import partial
+from functools import lru_cache, partial
 from math import fsum, isfinite
 from typing import Literal, cast
 
@@ -53,12 +53,14 @@ from . import (
     rrc,
     rrc_climate,
     rrc_contract_devices,
+    rrc_contract_readings,
     rrc_contract_zone,
     rrc_contracts,
     rrc_platforms,
     setpoint_off,
     switch_program_sensor,
     system_update,
+    time_of_day,
 )
 from . import legacy_bus_controls as legacy_bus
 from .aircon_program_sensor import track_aircon_program_sensors
@@ -100,6 +102,7 @@ from .energy_contracts import (
     assess_energy,
     compressor_is_electricity,
     is_energy_collection,
+    reports_electricity_parts,
 )
 from .enum_translation import enum_value_to_ha
 from .environmental_energy import (
@@ -123,6 +126,7 @@ from .faults import (
 from .gateway_clock import track_clock_deviation_sensor
 from .given_entity_ids import move_given_entity_ids, reading_name
 from .heat_generator_sensor import track_heat_generator_sensor
+from .heat_source_list_sensor import track_heat_source_list_sensors
 from .holidays import (
     HolidayPeriod,
     HolidayState,
@@ -134,12 +138,14 @@ from .holidays import (
 from .humidity_reading import is_humidity_path, is_placeholder, plausible_humidity
 from .i18n import localize
 from .icom_profile import is_icom_gateway
+from .local_load_sensors import track_local_load_sensors
 from .local_only import (
     MAX_STATES,
     LocalOnlyDefinition,
     below_range_attributes,
     diagnostic,
     flag_state,
+    shown_text,
     state_key,
 )
 from .local_only_sensor import (
@@ -174,18 +180,23 @@ from .resource_catalog import (
     FAN_SPEED_SETPOINT_PATH,
     UNKNOWN_ENUM,
     UNKNOWN_NUMBER,
+    UNKNOWN_TEXT,
     CapabilityMaturity,
     PollGroup,
     additional_app_value,
     capability_maturity,
+    cloud_named_reading,
     configured_device_name,
     entity_enabled_by_default,
     icom_local_reading,
     is_additional_app_scalar,
     is_opt_in_diagnostic_resource,
     is_read_only_control_mirror,
+    path_below_group,
     plant_duplicate_paths,
+    plant_repeated_collections,
     poll_group,
+    qualified_text_name,
     resource_name,
     supports_entity,
     unknown_entity_kind,
@@ -216,6 +227,7 @@ from .unit_contracts import (
     implied_unit,
 )
 from .update_gate import follow_clock, untouched
+from .variable_tariff import TARIFF_ENABLE_PATH
 from .variable_tariff_entities import track_tariff_sensor
 from .wallbox_entities import track_wallbox_entities
 from .wallbox_history_sensor import track_wallbox_history_sensors
@@ -236,6 +248,8 @@ type ValueKind = Literal[
     "unknown_number",
     "unknown_enum",
     "unknown_flag",
+    "unknown_text",
+    "time_of_day",
     "nested",
     "values",
     "enum_values",
@@ -252,6 +266,8 @@ type ValueKind = Literal[
 
 _LOGGER = logging.getLogger(__name__)
 _MAX_TRACKED_UNKNOWN_ENUM_VALUES = 16
+# G3 (GA095 question 7): kelvin per second, as a radiator valve reports it.
+TEMPERATURE_GRADIENT_UNIT = "K/s"
 _METRIC_WRITE_INTERVAL = timedelta(seconds=60)
 
 _REQUEST_METRIC_DESCRIPTIONS = (
@@ -401,6 +417,33 @@ _ENUM_OPTIONS: dict[str, tuple[str, ...]] = {
         "alarm",
     ),
     "auxiliary_heater_operation_mode": ("off", "manual", "auto"),
+    # G1: the states of the same local reading (``local_only``).
+    "refrigerant_status": (
+        "idle",
+        "startup",
+        "heating",
+        "cooling",
+        "defrost",
+        "passive_defrost",
+        "shutoff",
+        "alarm",
+        "test_mode",
+        "off",
+        "dhw",
+        "pool",
+        "pool_heat",
+    ),
+    # G1: the day of the thermal disinfection, as on a room controller.
+    "thermal_disinfection_weekday": (
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday",
+        "daily",
+    ),
     "pv_contact_state": ("inactive", "active"),
     "data_processing_status": ("in_progress", "completed"),
     "hybrid_control_strategy": tuple(
@@ -574,6 +617,9 @@ class BoschBuderusSensorEntityDescription(SensorEntityDescription):
     value_scale: float = 1.0
     unique_key: str
     secondary_resource_path: str | None = None
+    # FX2 (m3): a free text named with the parts of its path below its group,
+    # as another reading of its group has its own name.
+    qualified_name: bool = False
 
 
 _LEGACY_KEYS: dict[tuple[str, str | None], str] = {
@@ -712,7 +758,9 @@ def _setup_entities(
         track_heat_generator_sensor(entry, coordinator, async_add_entities)
         track_outdoor_unit_software_sensor(entry, coordinator, async_add_entities)
         track_tariff_sensor(entry, coordinator, async_add_entities)
+        track_heat_source_list_sensors(entry, coordinator, async_add_entities)
         track_clock_deviation_sensor(entry, coordinator, async_add_entities)
+        track_local_load_sensors(entry, coordinator, async_add_entities)
         track_radio_devices(entry, coordinator, async_add_entities, RadioSignalSensor)
         track_zone_radio_devices(
             entry, coordinator, async_add_entities, ZoneRadioSignalSensor
@@ -824,7 +872,10 @@ def _track_resource_sensors(
             return
         entities = []
         for description in build_sensor_descriptions(
-            recovered, **rrc_kwargs(context_of(coordinator).rrc_plant), icom=icom
+            recovered,
+            **rrc_kwargs(context_of(coordinator).rrc_plant),
+            icom=icom,
+            context=coordinator.resources,
         ):
             if description.unique_key not in seen:
                 seen.add(description.unique_key)
@@ -1285,6 +1336,7 @@ def build_sensor_descriptions(
     *,
     rrc_plant: bool = False,
     icom: bool = False,
+    context: Mapping[str, Resource] | None = None,
 ) -> tuple[BoschBuderusSensorEntityDescription, ...]:
     """Build stable scalar descriptions from the discovered resource shapes.
 
@@ -1292,18 +1344,36 @@ def build_sensor_descriptions(
     promote, name, categorise or mirror generic sensors (S11).
     ``icom``: the gateway is an iCom gateway; its temperatures reported
     without a unit are read in °C (``implied_unit``).
+    ``context``: the resources of the whole plant where ``resources`` hold
+    only part of them (the readings available now); with them they decide
+    which collections repeat others (``plant_repeated_collections``).
     """
     if icom:
         resources = _with_icom_units(resources)
     descriptions: list[BoschBuderusSensorEntityDescription] = []
     unknown_descriptions: list[BoschBuderusSensorEntityDescription] = []
+    # RV095 m16: a heat source's collections that repeat the gateway's.
+    repeated = plant_repeated_collections(resources, context or {})
     for resource in resources.values():
         if not supports_entity(
             resource, **rrc_kwargs(rrc_plant)
         ) and not is_opt_in_diagnostic_resource(resource.path):
             if (
-                unknown := unknown_entity_kind(resource)
-            ) is not None and not _reserved_by_known(resource.path):
+                (
+                    unknown := unknown_entity_kind(
+                        resource,
+                        text=not rrc_plant and not icom,
+                        **rrc_kwargs(rrc_plant),
+                    )
+                )
+                is not None
+                and not _reserved_by_known(resource.path)
+                and not (
+                    rrc_plant
+                    and unknown == UNKNOWN_TEXT
+                    and _rrc_text_shown_elsewhere(resource)
+                )
+            ):
                 unknown_descriptions.append(_unknown_description(resource, unknown))
             continue
         if not rrc_plant and is_zone_radio_connection_lost(resource.path):
@@ -1360,7 +1430,8 @@ def build_sensor_descriptions(
         ):
             continue
         if resource.metadata.resource_type == "emonValue" and "/emon/" in resource.path:
-            descriptions.extend(_energy_descriptions(resource, resources))
+            if resource.path not in repeated:
+                descriptions.extend(_energy_descriptions(resource, resources))
             continue
 
         known_keys = _known_value_keys(resource.path)
@@ -1418,13 +1489,162 @@ def build_sensor_descriptions(
             continue
         taken_keys.add(item.unique_key)
         descriptions.append(item)
+    descriptions = [_time_of_day(item) for item in descriptions]
     if rrc_plant:
-        return tuple(
+        descriptions = [
             _local_state(_rrc_presentation(item, resources.get(item.resource_path)))
             for item in descriptions
+        ]
+    else:
+        descriptions = [
+            _local_state(_appliance_flag(_gateway_access(item)))
+            for item in descriptions
+        ]
+    return tuple(
+        _unique_text_names(
+            descriptions, plant=(*resources, *(context or {})), rrc_plant=rrc_plant
         )
-    descriptions = [_local_state(_appliance_flag(item)) for item in descriptions]
-    return tuple(descriptions)
+    )
+
+
+def _unique_text_names(
+    descriptions: list[BoschBuderusSensorEntityDescription],
+    *,
+    plant: Iterable[str],
+    rrc_plant: bool,
+) -> list[BoschBuderusSensorEntityDescription]:
+    """FX2 (m3): a free text below a part of its group ("thermalDisinfect")
+    whose name another reading of its group has already is named with that
+    part ("Thermal disinfect - State", with an en dash), so Home Assistant
+    gives no entity ID with "_2". Only free texts (new in 0.9.5): every
+    other entity keeps its name.
+
+    RVB F3: the other names are those of every path of the plant
+    (``plant``: the resources and the context), not only of the readings
+    available now, so a text found while its namesake cannot be read gets
+    the same name as at the next start."""
+    deep: dict[str, str] = {}
+    for item in descriptions:
+        if item.value_kind == "unknown_text":
+            group, parts = path_below_group(item.resource_path)
+            if len(parts) > 1:
+                deep[item.resource_path] = group
+    if not deep:
+        return descriptions
+    groups = set(deep.values())
+    seen: Counter[tuple[str, str]] = Counter()
+    described: set[str] = set()
+    for item in descriptions:
+        described.add(item.resource_path)
+        group = path_below_group(item.resource_path)[0]
+        if group in groups:
+            seen.update(
+                (group, name) for name in _plain_names(item, rrc_plant=rrc_plant)
+            )
+    for path in set(plant) - described:
+        group = path_below_group(path)[0]
+        if group in groups:
+            seen.update((group, name) for name in _reading_names(path, None, rrc_plant))
+    return [
+        replace(
+            item,
+            qualified_name=True,
+            name=qualified_text_name(item.resource_path, rrc_plant=rrc_plant),
+        )
+        if (own := deep.get(item.resource_path)) is not None
+        and any(seen[own, name] > 1 for name in _plain_names(item, rrc_plant=rrc_plant))
+        else item
+        for item in descriptions
+    ]
+
+
+def _plain_names(
+    item: BoschBuderusSensorEntityDescription, *, rrc_plant: bool
+) -> frozenset[str]:
+    """The names of a reading without its group, in German and English."""
+    subkey = None if item.value_key in {None, "values"} else item.value_key
+    return _reading_names(item.resource_path, subkey, rrc_plant)
+
+
+@lru_cache(maxsize=4096)
+def _reading_names(path: str, subkey: str | None, rrc_plant: bool) -> frozenset[str]:
+    return frozenset(
+        resource_name(path, subkey, language=language, rrc_plant=rrc_plant).casefold()
+        for language in ("de", "en")
+    )
+
+
+# G3: the texts another entity, control or function of a room controller shows.
+_RRC_OWN_READINGS = tuple(
+    re.compile(pattern) for pattern in rrc_contract_readings.OWN_READINGS
+)
+# A contract's entity key for a reading entity: the reading has one of its own
+# (a control is found through its write policy).
+_READING_PLATFORMS = (Platform.SENSOR.value, Platform.BINARY_SENSOR.value)
+
+
+def _rrc_text_shown_elsewhere(resource: Resource) -> bool:
+    """G3: a text of a room controller shown by an entity, control or
+    function of its own gets no generic text sensor (no second entity of
+    the same reading). A setting whose reading offers no control (not
+    writable, a single option) is shown nowhere else and keeps it."""
+    shown = _rrc_path_shown_elsewhere(resource.path)
+    if shown is None:
+        return not rrc_platforms.setting_without_control(resource)
+    return shown
+
+
+@lru_cache(maxsize=4096)
+def _rrc_path_shown_elsewhere(path: str) -> bool | None:
+    """The part of ``_rrc_text_shown_elsewhere`` that only depends on the
+    path, worked out once per path (FX2: the sensor list is rebuilt after
+    every changed cloud cycle). None: a setting of a contract, shown
+    elsewhere unless its reading offers no control."""
+    if any(pattern.fullmatch(path) for pattern in _RRC_OWN_READINGS):
+        return True
+    if rrc_contracts.is_mirror(path) or any(
+        rrc_contracts.entity_key(path, platform) is not None
+        for platform in _READING_PLATFORMS
+    ):
+        return True
+    return None if rrc_contracts.contract_for(path) is not None else False
+
+
+def _time_of_day(
+    description: BoschBuderusSensorEntityDescription,
+) -> BoschBuderusSensorEntityDescription:
+    """G1 and G3 (GA095 question 4 = B): a start time in minutes after
+    midnight is a time of day ("03:30"), with the minutes as an attribute,
+    never a duration: no unit, device class or statistics."""
+    if (
+        description.value_key is not None
+        or description.value_kind not in ("value", "unknown_number")
+        or not time_of_day.is_time_of_day_path(description.resource_path)
+    ):
+        return description
+    return replace(
+        description,
+        value_kind="time_of_day",
+        value_scale=1.0,
+        native_unit_of_measurement=None,
+        device_class=None,
+        state_class=None,
+        options=None,
+        translation_key=None,
+        suggested_display_precision=None,
+    )
+
+
+def _text_reading(value: object) -> str | None:
+    """G1 and G3: a free text as it is sent, by the rule of every free text
+    (``shown_text``: bounded, without control characters); on or off (also
+    true or false, in any case) as its translated state. Unknown for an
+    empty text or another type."""
+    if not isinstance(value, str):
+        return None
+    if (text := shown_text(value)) is None:
+        return None
+    return _ON_OFF_TEXTS.get(text.casefold(), text)
 
 
 def _rrc_unit_fits(
@@ -1451,6 +1671,46 @@ def _with_icom_units(resources: Mapping[str, Resource]) -> dict[str, Resource]:
             else replace(resource, metadata=replace(resource.metadata, unit=unit))
         )
     return found
+
+
+# The installer access, the installer write access and the logging consent of
+# an iCom gateway: on or off, in any case and also as true or false, is a
+# translated state; another text shows as reported (like the apps), so these
+# sensors have no list of options that would make it unknown.
+GATEWAY_ACCESS_PATHS = frozenset(
+    {
+        "/gateway/instAccess",
+        "/gateway/instWriteAccess",
+        "/gateway/logging/userAcceptance",
+    }
+)
+_ON_OFF_TEXTS = {"on": "on", "off": "off", "true": "on", "false": "off"}
+# RVB F2: the state key of a text shown as reported: only on and off are
+# translated, every other text ("stop", "active" ...) shows as sent.
+ON_OFF_TEXT_KEY = "on_off_text"
+
+
+def _gateway_access(
+    description: BoschBuderusSensorEntityDescription,
+) -> BoschBuderusSensorEntityDescription:
+    """The state texts of on and off for the gateway access readings."""
+    if (
+        description.value_kind != "value"
+        or description.resource_path not in GATEWAY_ACCESS_PATHS
+    ):
+        return description
+    return replace(
+        description,
+        device_class=None,
+        options=None,
+        translation_key=ON_OFF_TEXT_KEY,
+    )
+
+
+def gateway_access_state(value: str) -> str | None:
+    """On or off as its state key, another text as reported (by the rule of
+    every free text, ``shown_text``)."""
+    return _text_reading(value)
 
 
 def _appliance_flag(
@@ -1537,6 +1797,11 @@ def _rrc_presentation(
         # temperature setpoint of a circuit) stays a main reading of the
         # room controller, as its contract has it.
         presented = replace(presented, entity_category=None)
+    if presented.entity_category is EntityCategory.CONFIG:
+        # G3: the category of a setting's control (the start time of the
+        # thermal disinfection): a sensor can only be a diagnostic one, Home
+        # Assistant refuses a configuration sensor.
+        presented = replace(presented, entity_category=EntityCategory.DIAGNOSTIC)
     if presented.value_kind == "value" and (
         rrc_contracts.is_true_false_setting(path)
         or any(
@@ -1627,6 +1892,14 @@ def _energy_descriptions(
         or re.fullmatch(r"/heatSources/hs[^/]+/emon/totalConsumption", resource.path)
     ):
         keys.update(("compressor", "eheater", "outputProduced"))
+    elif not keys and re.fullmatch(
+        r"/heatSources/hs[^/]+/emon/(?:ch|dhw)Consumption", resource.path
+    ):
+        # RV095 STATS 3: before its first values, a heat pump's collection
+        # of a mode gets the parts a heat pump reports there; a heater part
+        # (and the electricity total) follows with values that report it,
+        # never as sensors that stay unknown.
+        keys.update(("compressor", "outputProduced"))
     derived_keys = {"electricity", "environmental_energy", "total_electricity"}
     descriptions = [
         _description(resource, key, "nested") for key in sorted(keys - derived_keys)
@@ -1708,6 +1981,8 @@ def _description(
         # defrosts, as it takes heat back from the heating water. A decrease
         # is not evidence of a new meter cycle.
         state_class = SensorStateClass.TOTAL
+    if _VENTILATION_LEVEL.fullmatch(path):
+        state_class = None  # a setting without statistics, as in 0.9.4
     enum_translation_key = _enum_translation_key(resource, value_key)
     enum_options = (
         _enum_options(resource, enum_translation_key)
@@ -1770,10 +2045,15 @@ def _description(
 
 def _reserved_by_known(path: str) -> bool:
     """An unknown child whose ID is a part of a known multipart reading
-    (for example ``.../numberOfStarts/ch``): it never takes that ID."""
+    (for example ``.../numberOfStarts/ch``): it never takes that ID.
+
+    The switch of the tariff optimization of an iCom gateway shows as its
+    own binary sensor (``variable_tariff_entities``); a generic sensor
+    would only repeat it."""
     parent, _, leaf = path.rpartition("/")
     return (
-        (is_start_counter_path(parent) and leaf in START_COUNTER_KEYS)
+        path == TARIFF_ENABLE_PATH
+        or (is_start_counter_path(parent) and leaf in START_COUNTER_KEYS)
         or is_runtime_path(parent)
         or "/emon/" in path
         or leaf in _known_value_keys(parent)
@@ -1784,6 +2064,7 @@ _UNKNOWN_KINDS: dict[str, ValueKind] = {
     UNKNOWN_NUMBER: "unknown_number",
     UNKNOWN_ENUM: "unknown_enum",
     "flag": "unknown_flag",
+    UNKNOWN_TEXT: "unknown_text",
 }
 
 # The run time of a ventilation unit only grows: a growing total, as the same
@@ -1791,6 +2072,11 @@ _UNKNOWN_KINDS: dict[str, ValueKind] = {
 _VENTILATION_RUN_TIME = re.compile(r"^/ventilation/zone[^/]+/applianceRunTime$")
 # P69: the spellings of a speed in revolutions per minute.
 _SPEED_UNITS = frozenset({"rpm", "RPM", "1/min"})
+# G1: the air flow of each level of a ventilation unit, a setting: shown in
+# the unit it is reported in (%, on some units m³/h), without long-term
+# statistics, as in 0.9.4 (RV095B FX7 nit 2).
+_VENTILATION_LEVEL = re.compile(r"^/ventilation/[^/]+/ventilationLevels/[^/]+$")
+_AIR_FLOW_UNITS = frozenset({"m3/h", "m³/h"})
 
 
 def _unknown_description(
@@ -1815,6 +2101,10 @@ def _unknown_description(
             and _VENTILATION_RUN_TIME.fullmatch(resource.path)
         ):
             state_class = SensorStateClass.TOTAL_INCREASING
+    elif kind == UNKNOWN_TEXT:
+        # G1 and G3 (decision 3 B): the text as reported, no unit, no state
+        # list; only on and off show translated (a state key without options).
+        translation_key = ON_OFF_TEXT_KEY
     elif kind == UNKNOWN_ENUM:
         options = list(
             dict.fromkeys(
@@ -1855,6 +2145,8 @@ _LOCAL_GATED_KINDS = frozenset(
         "unknown_number",
         "unknown_enum",
         "unknown_flag",
+        "unknown_text",
+        "time_of_day",
         "heat_demand",
         "local_state",
         "update_report",
@@ -1997,6 +2289,12 @@ class BoschBuderusSensor(
                 "Systemdruckstatus (berechnet)",
                 "System pressure status (calculated)",
             )
+        elif description.qualified_name:
+            display_name = qualified_text_name(
+                description.resource_path,
+                language=language,
+                rrc_plant=context_of(coordinator).rrc_plant,
+            )
         else:
             display_name = None
         self._attr_name = (
@@ -2131,6 +2429,13 @@ class BoschBuderusSensor(
             return power_constraint_states.value(*local)
         if description.value_kind == "update_report":
             return system_update.report_state(resource)
+        if description.value_kind == "time_of_day":
+            start = time_of_day.reading_minutes(
+                resource.path, resource.value, resource.metadata.unit
+            )
+            return None if start is None else time_of_day.text(start)
+        if description.value_kind == "unknown_text":
+            return _text_reading(resource.value)
         if rrc.scalar_field(resource.path):
             if rrc.scalar_field(resource.path) == rrc_climate.ACTUAL and (
                 rrc_climate.zone_unreachable_now(
@@ -2286,6 +2591,11 @@ class BoschBuderusSensor(
             and not plausible_humidity(scalar)
         ):
             return None  # a humidity placeholder (0, -1, 255 ...), not a reading
+        if (
+            isinstance(scalar, str)
+            and description.resource_path in GATEWAY_ACCESS_PATHS
+        ):
+            return gateway_access_state(scalar)
         if isinstance(scalar, str) and description.translation_key is not None:
             scalar = _enum_state(description.translation_key, scalar)
             return self._validated_enum_state(scalar)
@@ -2447,6 +2757,18 @@ class BoschBuderusSensor(
             return None
         if description.value_kind == "switch_program":
             return self._switch_program_attributes()
+        if description.value_kind == "time_of_day":
+            snapshot = self._snapshot
+            start = (
+                None
+                if snapshot is None
+                else time_of_day.reading_minutes(
+                    snapshot.resource.path,
+                    snapshot.resource.value,
+                    snapshot.resource.metadata.unit,
+                )
+            )
+            return None if start is None else {time_of_day.ATTRIBUTE: start}
         if description.value_kind == "nested" and description.value_key == BURNER_PART:
             # P15.2: the burner's energy is the boiler's.
             return {"heat_generator": HEAT_GENERATOR_BOILER}
@@ -3000,9 +3322,9 @@ def _energy_values(resource: Resource) -> dict[str, float]:
 
 def _electricity_parts(resource: Resource) -> bool:
     """The collection reports the compressor and the heater part, valid or
-    not: its environmental energy is its own (X112)."""
-    keys = {key for key, _ in assess_energy(resource).readings}
-    return {"compressor", "eheater"} <= keys
+    not: its environmental energy is its own (X112). The same rule decides
+    whether the heat pump's own counters are read (``counter_reads``)."""
+    return reports_electricity_parts(resource)
 
 
 def _quantity(device_class: SensorDeviceClass | None) -> SensorDeviceClass | None:
@@ -3136,6 +3458,13 @@ def _measurement_attributes(
             SensorStateClass.TOTAL_INCREASING,
             1.0,
         )
+    if unit in _AIR_FLOW_UNITS and _VENTILATION_LEVEL.fullmatch(path):
+        return (
+            UnitOfVolumeFlowRate.CUBIC_METERS_PER_HOUR,
+            SensorDeviceClass.VOLUME_FLOW_RATE,
+            None,
+            1.0,
+        )
     if unit in {"l/min", "L/min"}:
         return (
             UnitOfVolumeFlowRate.LITERS_PER_MINUTE,
@@ -3143,6 +3472,10 @@ def _measurement_attributes(
             SensorStateClass.MEASUREMENT,
             1.0,
         )
+    if unit == TEMPERATURE_GRADIENT_UNIT:
+        # G3: the temperature gradient of a radiator valve; no device class
+        # of Home Assistant has this unit, so it is shown as sent.
+        return TEMPERATURE_GRADIENT_UNIT, None, SensorStateClass.MEASUREMENT, 1.0
     if (duration_unit := DURATION_UNITS.get(unit or "")) is not None:
         return (
             duration_unit,
@@ -3221,6 +3554,7 @@ def _enum_translation_key(resource: Resource, value_key: str | None) -> str | No
             "charge": "on_off_state",
             "reduceTempOnAlarm": "on_off_state",
             "tdMode": "on_off_state",
+            "tdweekDay": "thermal_disinfection_weekday",  # G1
         }.get(tail)
     if tail == "heatPumpType":
         return "heat_pump_type"
@@ -3228,6 +3562,8 @@ def _enum_translation_key(resource: Resource, value_key: str | None) -> str | No
         return "heat_source_type"
     if re.fullmatch(r"/heatSources/hs[^/]+/defrostActive", path):
         return "on_off_state"
+    if re.fullmatch(r"/heatSources/hs[^/]+/refrigerant/status", path):
+        return "refrigerant_status"  # G1: as the same local reading
     if re.fullmatch(r"/ventilation/zone[^/]+/exhaustFanLevel", path):
         return "ventilation_fan_level"
     if re.fullmatch(
@@ -3388,6 +3724,8 @@ def _entity_category(resource: Resource) -> EntityCategory | None:
         return None
     if is_read_only_control_mirror(path):
         return EntityCategory.DIAGNOSTIC
+    if (named := cloud_named_reading(path)) is not None and named.enabled:
+        return None  # RV095 m17: TC1 like the same local reading
     if path in legacy_bus.PRIMARY_READINGS:
         return None  # P17b: a CAN system's outdoor temperature and compressor
     if capability_maturity(path) is CapabilityMaturity.UNDERSTOOD:

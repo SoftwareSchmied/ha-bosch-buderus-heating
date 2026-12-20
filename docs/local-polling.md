@@ -8,23 +8,34 @@ acceptance remain separate steps.
 
 ## Scheduling and freshness
 
-The reviewed policy assigns every one of the 261 GET templates to a class.
+The reviewed policy assigns every one of the 264 GET templates to a class.
 Live values, current operating modes and manual room setpoints use 60 seconds.
 Other settings, energy values and radio diagnostics use 300 seconds. Counters
 and the gateway firmware use 900 seconds, as do room-device and zone metadata
 such as battery level and names; descriptive system metadata uses an hour;
 static identifiers and the installation date signals use a day.
+Controller signals are live values, except those that cannot show a short
+event: clocks without a meaning of their own and fixed wiring use an hour;
+holiday states, setpoints and limits, the damped outdoor temperature, run-time
+and start counters and long-lived modes use 300 seconds
+(`SIGNAL_CLASSES`; `{n}` in an entry stands for the number of a circuit,
+heat pump, pump or holiday slot, so every circuit gets the class of number 1).
+`SRC.CUHP.Cooling.Active` stays live because the calculated activity and the
+current COP use it. A signal answer takes the gateway about ten times as long
+as one of a resource path, so these classes leave room in each minute. No
+signal is a paired reading, so the cap of a paired cloud reading below never
+shortens these classes.
 The signal directory uses 900 seconds and participates in initial discovery.
 History and administration require explicit requests.
 The eight domains a power limitation affects
 (`/system/powerConstraints/affectedDomain/…`) are live values; each has a sensor
-of its own, created disabled (four since 0.9.3-beta.7, the other four since
-0.9.3-beta.8; see
+of its own, created disabled (see
 [readings only the local access provides](entities.md#readings-only-the-local-access-provides)).
 No further request is made for them.
 
 The configured live interval accepts 60 through 900 seconds in 60-second steps.
 Each periodic class uses the larger of its own interval and that setting.
+Chosen [fast reads](#fast-reads-10-s) are read every 10 seconds instead.
 With **Use local values for existing entities** enabled, readings that the
 cloud also provides under the same documented path, except counters, are polled
 at least as often as the cloud polls them: the local interval is min(local
@@ -54,42 +65,91 @@ separately available. An overloaded queue never extends validity. A missing
 identity, a refused token, a changed certificate or an unavailable access make
 a value unavailable earlier. A pause of the access does not: it only slows the
 requests, and values read before stay available until they expire; so does
-the fault list read before, within its own maximum age (0.9.4, #168; see
+the fault list read before, within its own maximum age (#168; see
 [faults](faults.md#local-error-list)). Freshness continues to advance
 independently.
 
-One persistent scheduling wheel assigns four regular slots, one discovery slot,
-four regular slots and one explicit slot. With all lanes continuously eligible,
-their shares are 80%, 10% and 10%. Empty slots go to other eligible work. Regular
-requests follow oldest due time. Each canonical request can be in flight only
-once, including when explicit callers are waiting for a regular request.
-Missed intervals do not create additional queued copies.
+The reads run in two tracks. The gateway answers controller signals
+(`/signals/{signalId}` and the signal list `/signals`) one after the other
+and about ten times as slowly as other readings, which it answers alongside a
+signal. The **signal track** reads the signals, the **data point track**
+everything else. Each track runs one read at a time, and at most two reads
+run at once. While the signal track has no work (no signal read runs and no
+regular, explicit or search read of a signal is due), the data point track
+may use its slot for a second data point read; the spacing of the data point
+track still holds between all its starts. A signal that becomes due while
+both slots read data points starts no further data point and takes the next
+slot that becomes free. Never two signal reads run at once.
 
-The shared gateway budget permits two concurrent operations and at least
-200 ms between starts, measured from the start of a read. The scheduler waits
-exactly until both the due work and this spacing allow the next start; work
-that is already due starts as soon as the spacing has passed. It also leaves
-the final three seconds of each 60-second section for already started work.
-Under ideal response times this allows at most 285 starts per section. Setup
-uses the same gateway budget and can reduce available capacity. Independent
-gateways use stable initial offsets between zero and five seconds. Cloud
-intervals are unchanged.
+Each track has its own scheduling wheel with four regular slots, one discovery
+slot and four further regular slots; the tenth slot goes to the search as
+well. Explicit reads (a read again after a change, at most eight reads, each
+operation within 120 seconds) come first in their track. Empty slots go to
+other eligible work. Regular requests follow oldest due time. New search
+candidates come only in the data point track; the signal list it finds on the
+way is read in the signal track, and the search slice (64 reads, then a pause)
+is shared by both tracks. Each canonical request can be in flight only once,
+including when explicit callers are waiting for a regular request. Missed
+intervals do not create additional queued copies.
+
+The shared gateway budget spaces the starts of each track by at least 100 ms,
+measured from the start of a read. The scheduler starts up to one read per
+track in a pass and waits exactly until the due work and the spacing of a track
+allow its next start; work that is already due starts as soon as the spacing
+of its track has passed. It also leaves the final three seconds of each
+60-second section for already started work. Under ideal response times this
+allows at most 570 starts per track and section. Setup operations hold both
+tracks and can reduce available capacity. Independent gateways use stable
+initial offsets between zero and five seconds. Cloud intervals are unchanged.
 
 A latency brake protects slower gateways. It follows the gateway time of a
 read: from sending the request headers until the response headers arrive.
 Setting up the connection (address check, certificate inspection, a new TCP
 and TLS connection), reading and decoding the body and other work of Home
 Assistant are not part of it, so a busy Home Assistant host or the handshakes
-after a fallback from kept connections do not slow the reads. The spacing is at
-least 1.5 times the median gateway time of the last 32 reads. After a timeout
-on a new connection or a server error (5xx) it doubles for five minutes. It is
-never more than one second. A timeout on a kept connection is most likely a
+after a fallback from kept connections do not slow the reads. The spacing of a
+track is the average gateway time of its last 32 reads plus a margin of half
+that average, at most 100 ms, and never less than 100 ms (also before the
+first answer). So the signal track (about 360 ms on a K40/MX400) runs at about
+460 ms and the data point track (about 30 ms) at 100 ms; an average of 80 ms
+gives 120 ms, 200 ms gives 300 ms and 600 ms gives 700 ms. One slow answer
+widens the spacing of its track at once. After a timeout on a new connection
+or a server error (5xx) the spacing of both tracks doubles for five minutes.
+It is never more than one second. A timeout on a kept connection is most likely a
 connection the gateway dropped; it only counts for the fallback from kept
 connections. A gateway that asks for a pause (429 or 503 with Retry-After), a
 connection failure and the fallback keep their own pauses and take
-precedence; the brake only widens the spacing between starts. The diagnostics
-report the current spacing and the brake under `start_spacing` and the phases
+precedence; a pause holds both tracks, the brake only widens the spacing
+between starts. The diagnostics report the spacing and the brake under
+`start_spacing`, the load of each track under `read_load` (also the six
+sensors *Local access – …*, see
+[entities](entities.md#local-access-load-of-the-read-tracks)), and the phases
 of the reads under `response_phases`.
+
+The load of a track is a planning figure: the share of the time the track can
+use that its regular plan needs, in whole percent and not capped. The plan
+needs its read starts per minute times the time one read occupies the track:
+the current spacing (brake included) or, when longer, the average time its
+last 32 reads took end to end (from their start until their result was
+handled by Home Assistant). The signal track can use the 57 seconds of a
+minute in which reads start. The data point track can use them as well and,
+because it may borrow the slot of the idle signal track, half of the time the
+plan of the signal track leaves free (none before the signal track has
+finished a read). Only half, because signals keep priority: a borrowed read
+starts only while no signal is due and can still hold the slot when one
+becomes due. Its spacing holds between all its starts, borrowed or not, so its
+starts alone never count for more than its own 57 seconds. By calculation, the
+reference plant (K40/MX400, 57 signal reads a minute at 360 ms, 50 data point
+reads at 31 ms) uses about 46 % of the signal track and 9 % of the data point
+track, about 92 % and 18 % while the brake is active; with the end-to-end
+times of a typical Home Assistant host about 62 % and 21 % (simulated). Above 100 %
+the plan of a track no longer fits into the time it can use and its readings arrive later
+than their interval. Below 100 % single values can still come a few seconds
+later than their interval while the latency brake is active, because it
+doubles the spacing of both tracks. In my simulation of my plant with the
+brake active all the time, the signal track was at about 91 % and the live
+signals came at most about 7 s late; when single signal reads hung now and
+then on new connections, at most about 30 s, always long before they expire.
 
 The next read of a resource is due one interval after the previous read
 started, so the time a read takes does not lengthen every interval. A deferred
@@ -108,6 +168,83 @@ response, a gateway pause or a checkpoint does not keep old observations fresh.
 Closing cancels owned work and waits for cleanup. Cancelling a close waiter does
 not cancel cleanup. Current identity must be confirmed explicitly before reads;
 old generations, authentication failures and certificate changes stop supply.
+
+## Fast reads (10 s)
+
+A K40/MX400 local access can read up to ten chosen values every 10 seconds
+instead of at their usual interval (**Configure → Connections →** the local
+access **→ Fast reads (10 s)**). It is off by default; an iCom access does not
+offer it. Only live readings of the data point track can be chosen: no
+controller signal (`/signals/…`), no device path (`/devices/…`) and no path
+with a query. The dialog offers only enabled entities that show the local
+value of exactly one such reading: a reading only the local access provides,
+or a reading the cloud also provides when **Use local values for existing
+entities** is on (except counters). Each reading is offered once: by its local
+entity, by its cloud entity only without an enabled local one. A reading is
+offered and read fast only once the gateway has answered it in this run. A
+saved reading stays chosen until it is removed in the dialog, also while the
+gateway has not answered it since the start or does not give it right now:
+the page lists it as not read right now, saving keeps it, and it is read every
+10 seconds again once the gateway gives it.
+
+The proposal takes only readings with an enabled entity that shows the local
+value, so a value whose entity is disabled by default (such as the compressor
+speed) is proposed only after it was enabled. For a heat pump the dialog
+proposes, as far as the plant has them: the electrical power of the
+compressor, the modulation, the compressor speed, the
+refrigerant circuit status, the status and the electrical power of the
+auxiliary heater, the supply and return temperature, the flow temperature of
+the auxiliary heater and the condenser supply temperature (T0, TC0, TC1 and
+TC3). For a hybrid system it adds the burner status after the refrigerant
+circuit status; as the proposal holds at most ten values, the burner status
+then takes the place of the condenser supply temperature (TC3) when the plant
+has all the others. For a boiler it proposes the modulation, the flame status
+and the supply and return temperature. Places left free are filled, in this
+order, with the volume flow, the speed of the primary pump, the hot gas
+temperature, the fan speed of the outdoor unit and the air inlet temperature
+(TL2). Until something is saved, the proposal is worked out anew each time the
+page opens. The page notes how many readings the access has not asked for yet
+since its start, and, while **Use local values for existing entities** is off,
+how many more readings it would offer.
+
+The 10 seconds replace the usual interval of these readings: the configured
+live interval and the cap of a paired cloud reading do not apply to them.
+Their freshness keeps the usual interval, so a value becomes late and expires
+as without fast reads. The dialog shows the load of the data point track with
+the chosen values: each fast reading adds 6 − 60 / (usual interval) read starts
+per minute to the plan of the track (5 for a 60-second reading), and the load
+is worked out as above. From 80 % a confirmation is needed; above 100 % the
+choice is refused. While the access does not run, the load cannot be worked
+out: the page says so and saves the choice without this check. A changed
+choice takes effect without a restart of the access.
+
+The fast reads fall back to the usual interval on their own, and return to
+10 seconds when the reason has passed:
+
+- while the latency brake is active;
+- while the access pauses, and for 60 seconds after the pause;
+- for 60 seconds after a deferred read, a 429 or a server error (5xx);
+- while the load of the data point track with the fast reads would be above
+  100 %, checked every 10 seconds; they fall back for the load only after
+  three checks in a row above 100 %, so a single peak of the estimate does not
+  stop them. Once fallen back for the load, they return only after at least
+  5 minutes and below 90 %, so a load close to 100 % does not switch them on
+  and off. A changed choice is checked anew at once.
+
+When they fall back, the next read of each fast value moves to its usual
+interval; when they return, the values start again spread over 10 seconds.
+
+The menu entry **Fast reads (10 s)** shows how many values are read every 10
+seconds, that none is while it is on (for example every chosen entity is
+disabled), or why they are read at the usual interval. A stored choice this
+version cannot read in full (for example written by a later version) never
+stops the entry from loading: the parts it cannot use are ignored, at most ten
+paths are used, the stored value stays as it is until a choice is saved, and
+the diagnostics name what was ignored (`fast_reads.stored_ignored`).
+Home Assistant stores every change of a value, so faster values add rows to
+its database (recorder); long-term statistics are not affected. In my
+simulation of my plant ten fast values added about 48 reads a minute: the data point track went from about 21 % to 43 %,
+and the signals kept their intervals.
 
 ## Discovery without device inference
 
@@ -152,7 +289,7 @@ value usable only within its original validity period.
 
 New forbidden or missing paths retry after one, six and then 168 hours (a
 week); a changed answer schema keeps that pause. A path that gave a value
-before (0.9.4, #166) is never paused that long: after 403, 404 or 406 it is
+before (#166) is never paused that long: after 403, 404 or 406 it is
 retried after 30, 60, 120 and 300 seconds and then at least hourly, also when its
 period is longer; after a restart such a path is read at once. A path answering 409 (its
 function is switched off, for example the tariff function in the app) is no
@@ -161,7 +298,7 @@ and then every six hours. An answer that is no valid JSON (for example raw
 bytes inside a text) affects only that path. Invalid
 responses use 15 minutes, one hour and 24 hours. A server error (HTTP 5xx) of a
 path that never gave a value uses the same delays and pauses only that path,
-not the access (0.9.4, #168): some gateways answer a path they do not support
+not the access (#168): some gateways answer a path they do not support
 with a server error instead of 404, for example an MX400 for the radio
 readings `rfErrorCause` and `rfPairedStatus` of a paired RC120 RF. A second
 server error in a row, whatever the paths, still pauses the access, and so
@@ -171,7 +308,22 @@ not count towards two in a row, so two such paths that are due together pause
 it at most once. Timeouts use five, 15, 60 minutes
 and then a day. These retries still need a discovery slot. Access failures use
 60, 120, 300 and then 600 seconds through the shared persistent budget, also
-after a 429. A longer Retry-After is kept up to 24 hours (see
+after a 429; a connection failure or a timeout before an answer (reason
+`connection`) stays at 300 seconds from its third step on (#186). When a pause
+ends, a single read probes the gateway, whatever the track; both tracks read
+again only after the gateway answered a read, and until then the access still
+reports `paused` (with the reason of the pause that ended), so the recovery,
+its log line and *Gateway reachable* follow an answer, not the end of a pause.
+An answer is a successful read or any other HTTP answer over the pinned
+connection (for example 404 for a path being searched, or 400); it does not
+reset the growing pause, only a successful read does. No answer in time (also
+408), an answer that broke off, a server error, 429, 401 and 403 do not end
+the probe. While the probe runs, the reads the recordings and the system
+information request directly wait for it like for a busy access.
+The same holds after a pause another reader of the gateway started. When no
+read is due as such a pause ends, the reading due next is read at once as that
+single read, under the usual spacing of its track; the access does not
+stay `paused` until a read falls due. A longer Retry-After is kept up to 24 hours (see
 [cloud pauses](cloud-pauses.md)); a short or zero one does not stop the
 growing pause. When both running reads fail together (an
 unreachable gateway), the read that started before the pause counts as the

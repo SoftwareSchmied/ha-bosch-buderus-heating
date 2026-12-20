@@ -15,7 +15,9 @@ registry makes its paths used again within ``REFRESH_DELAY`` seconds.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -33,6 +35,7 @@ _LOGGER = logging.getLogger(__name__)
 REFRESH_DELAY = 1.0
 _USES: HassKey[dict[str, EntityUse]] = HassKey(f"{DOMAIN}.entity_use")
 _NONE: frozenset[str] = frozenset()
+_NO_PATHS: Mapping[str, PathUse] = MappingProxyType({})
 
 
 def entity_paths(entity: Entity) -> frozenset[str]:
@@ -51,6 +54,32 @@ def entity_paths(entity: Entity) -> frozenset[str]:
     return frozenset(paths)
 
 
+def shows_local_reading(entity: Entity) -> bool:
+    """LAT01 C: whether an entity always shows the local reading of its path.
+
+    A reading only the local access provides, and every entity of a system
+    shown from its local readings (no cloud). An entity of a cloud resource
+    shows the local reading only with the option "Use local values for
+    existing entities" (decided by the reader of ``single_paths``).
+    """
+    if getattr(entity, "shows_local_reading", False) is True:
+        return True
+    return (
+        getattr(getattr(entity, "coordinator", None), "read_only_view", False) is True
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class PathUse:
+    """LAT01 C: the entities that show one path and read nothing else."""
+
+    # Any of them enabled; an enabled one that always shows the local value.
+    enabled: bool
+    enabled_local: bool
+    # (platform domain, unique ID, always local) of each of them.
+    entities: tuple[tuple[str, str, bool], ...]
+
+
 def _gateway(entity: Entity) -> str | None:
     gateway = getattr(getattr(entity, "coordinator", None), "gateway", None)
     value = getattr(gateway, "gateway_id", None)
@@ -62,13 +91,18 @@ class EntityUse:
 
     def __init__(self, hass: HomeAssistant) -> None:
         self._hass = hass
-        # (platform domain, unique ID) -> (gateway ID, paths read).
-        self._entities: dict[tuple[str, str], tuple[str, frozenset[str]]] = {}
+        # (platform domain, unique ID) -> (gateway ID, paths read, whether it
+        # always shows the local reading).
+        self._entities: dict[tuple[str, str], tuple[str, frozenset[str], bool]] = {}
         # Gateway ID -> paths only disabled entities read; replaced, never
         # changed, so its identity tells a change.
         self._disabled: dict[str, frozenset[str]] = {}
         # Gateway ID -> paths any noted entity reads (A3); replaced likewise.
         self._noted: dict[str, frozenset[str]] = {}
+        # LAT01 C: gateway ID -> path -> the entities that read only it;
+        # replaced likewise. ``revision`` counts every change of the three.
+        self._single: dict[str, Mapping[str, PathUse]] = {}
+        self.revision = 0
         self._listeners: list[Callable[[], None]] = []
         # Listeners whose failure was already reported as a warning.
         self._failed: list[Callable[[], None]] = []
@@ -87,7 +121,10 @@ class EntityUse:
         paths = entity_paths(entity)
         if self._closed or not unique_id or gateway is None or not paths:
             return
-        key, value = (str(domain), unique_id), (gateway, paths)
+        key, value = (
+            (str(domain), unique_id),
+            (gateway, paths, shows_local_reading(entity)),
+        )
         if self._entities.get(key) != value:
             self._entities[key] = value
             self._schedule()
@@ -102,9 +139,16 @@ class EntityUse:
         of the last refresh (same object until the answer changes)."""
         return self._noted.get(gateway_id, _NONE)
 
+    def single_paths(self, gateway_id: str) -> Mapping[str, PathUse]:
+        """LAT01 C: per path of this gateway, the noted entities that read
+        only this path, as of the last refresh (same object until the answer
+        changes)."""
+        return self._single.get(gateway_id, _NO_PATHS)
+
     @callback
     def add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
-        """Call ``listener`` whenever the disabled or noted paths change."""
+        """Call ``listener`` whenever the disabled, noted or single paths
+        change."""
         self._listeners.append(listener)
 
         @callback
@@ -154,11 +198,33 @@ class EntityUse:
         registry = er.async_get(self._hass)
         used: dict[str, set[str]] = {}
         disabled: dict[str, set[str]] = {}
-        for (domain, unique_id), (gateway, paths) in self._entities.items():
+        single: dict[str, dict[str, list[tuple[str, str, bool, bool]]]] = {}
+        for (domain, unique_id), (gateway, paths, local) in self._entities.items():
             entity_id = registry.async_get_entity_id(domain, DOMAIN, unique_id)
             entry = registry.async_get(entity_id) if entity_id is not None else None
-            target = disabled if entry is not None and entry.disabled else used
+            off = entry is not None and entry.disabled
+            target = disabled if off else used
             target.setdefault(gateway, set()).update(paths)
+            if len(paths) == 1 and entry is not None:
+                # LAT01 C: only a registered entity shows its path; one removed
+                # while the entry runs no longer counts (registering it again
+                # refreshes this).
+                single.setdefault(gateway, {}).setdefault(next(iter(paths)), []).append(
+                    (domain, unique_id, local, not off)
+                )
+        single_use: dict[str, Mapping[str, PathUse]] = {
+            gateway: MappingProxyType(
+                {
+                    path: PathUse(
+                        any(item[3] for item in items),
+                        any(item[3] and item[2] for item in items),
+                        tuple(sorted(item[:3] for item in items)),
+                    )
+                    for path, items in sorted(by_path.items())
+                }
+            )
+            for gateway, by_path in single.items()
+        }
         result = {
             gateway: frozenset(paths - used.get(gateway, set()))
             for gateway, paths in disabled.items()
@@ -168,12 +234,19 @@ class EntityUse:
             gateway: frozenset(used.get(gateway, set()) | disabled.get(gateway, set()))
             for gateway in used.keys() | disabled.keys()
         }
-        if result == self._disabled and noted == self._noted:
+        if (
+            result == self._disabled
+            and noted == self._noted
+            and single_use == self._single
+        ):
             return
+        self.revision += 1
         if result != self._disabled:
             self._disabled = result
         if noted != self._noted:
             self._noted = noted
+        if single_use != self._single:
+            self._single = single_use
         for listener in tuple(self._listeners):
             try:
                 listener()

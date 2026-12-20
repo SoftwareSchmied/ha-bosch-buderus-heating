@@ -23,7 +23,7 @@ to Home Assistant before its control; it is renamed when the control comes.
 from __future__ import annotations
 
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Final
+from typing import Any, Final
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
@@ -32,11 +32,6 @@ from homeassistant.helpers.entity import Entity
 
 from .const import DOMAIN
 from .i18n import localize
-
-if TYPE_CHECKING:
-    # Home Assistant 2026.12 renames it (``Undefined``) and warns on the
-    # import of the old name; the name is only needed for the type.
-    from homeassistant.helpers.typing import UndefinedType
 
 CONTROL_SUFFIX: Final = ":control"
 READ_PLATFORMS: Final = frozenset({Platform.SENSOR, Platform.BINARY_SENSOR})
@@ -107,9 +102,12 @@ class StateTwinName(Entity):
         hass = self.hass or getattr(getattr(self, "coordinator", None), "hass", None)
         return hass if isinstance(hass, HomeAssistant) else None
 
-    def _name_internal(self, *args: Any, **kwargs: Any) -> str | UndefinedType | None:
+    def _name_internal(self, *args: Any, **kwargs: Any) -> Any:
         # A method of Home Assistant itself: everything it hands over is
-        # passed on, so a later change of its arguments keeps the names.
+        # passed on, so a later change of its arguments keeps the names. The
+        # result is a name, None or the undefined marker of Home Assistant,
+        # whose type has another name from 2026.12 on (``Undefined``, not
+        # there in 2026.5), so it stays unnamed here.
         name = super()._name_internal(*args, **kwargs)
         if not self._state_twin or not isinstance(name, str) or not name:
             return name

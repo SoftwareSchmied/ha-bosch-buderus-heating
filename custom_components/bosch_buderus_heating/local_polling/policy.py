@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from collections import deque
 from collections.abc import Iterator, Mapping
 from datetime import date
 from enum import StrEnum
+from functools import lru_cache
 from itertools import product
 
+from ..configuration import LOCAL_FAST_LIMIT
 from ..local_api.catalog import CATALOG, SOURCE_SHA256, ReadRequest, make_request
 from ._data import ANCHORS, CLASSES, SIGNAL_CLASSES
 
@@ -25,6 +28,13 @@ RESCAN_SECONDS = 86400.0
 # T2: the final seconds of each 60-second section start no read; reads
 # already started finish there.
 SECTION_RESERVE = 3.0
+# LAT01 C "Fast reads (10 s)": up to FAST_LIMIT chosen live data points of a
+# K40/MX400 local access are read every FAST_PERIOD seconds, whatever the
+# configured interval. Only the pace of the reads changes: their freshness
+# (late, expired) keeps the usual interval. Not part of REVISION: the
+# classes stay as they are.
+FAST_PERIOD = 10
+FAST_LIMIT = LOCAL_FAST_LIMIT
 POLICY_VERSION = 1
 REVISION = hashlib.sha256(
     repr(
@@ -38,6 +48,16 @@ REVISION = hashlib.sha256(
     ).encode()
 ).hexdigest()
 _SIGNAL_TEMPLATE = "/signals/{signalId}"
+# LAT01: the number of a circuit, heat pump, pump or holiday slot in a signal ID.
+_SIGNAL_NUMBER = "{n}"
+_SIGNAL_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = tuple(
+    (
+        re.compile(re.escape(key).replace(re.escape(_SIGNAL_NUMBER), "[0-9]{1,2}")),
+        kind,
+    )
+    for key, kind in SIGNAL_CLASSES.items()
+    if _SIGNAL_NUMBER in key
+)
 
 
 class PollClass(StrEnum):
@@ -78,10 +98,24 @@ def validate_interval(value: int) -> int:
     return value
 
 
+@lru_cache(maxsize=2 * MAX_SIGNALS)
+def _numbered_signal_class(signal_id: str) -> str | None:
+    """The class of a signal ID with a number (LAT01), None without one."""
+    for pattern, kind in _SIGNAL_PATTERNS:
+        if pattern.fullmatch(signal_id):
+            return kind
+    return None
+
+
+def signal_class(signal_id: str) -> str | None:
+    """The class of a signal that differs from the one of all signals, if any."""
+    return SIGNAL_CLASSES.get(signal_id) or _numbered_signal_class(signal_id)
+
+
 def category(request: ReadRequest) -> PollClass:
     template = request.definition.template
     if template == _SIGNAL_TEMPLATE and (
-        special := SIGNAL_CLASSES.get(request.path.removeprefix("/signals/"))
+        special := signal_class(request.path.removeprefix("/signals/"))
     ):
         return PollClass(special)
     return PollClass(CLASSES[template])
@@ -98,6 +132,23 @@ def period(request: ReadRequest, configured: int, cap: int | None = None) -> int
         return None
     interval = max(standard, configured)
     return interval if cap is None else max(60, min(interval, cap))
+
+
+def fast_eligible(request: ReadRequest) -> bool:
+    """Whether a reading may be read every ``FAST_PERIOD`` seconds (LAT01 C).
+
+    Only live data points: never a controller signal or the signal list (they
+    share the slower signal track), never a query, never a radio device
+    (which sends its values rarely), never a setting or another class.
+    """
+    template = request.definition.template
+    return (
+        not request.query
+        and template != "/signals"
+        and not template.startswith("/signals/")
+        and not template.startswith("/devices")
+        and CLASSES.get(template) == PollClass.LIVE.value
+    )
 
 
 def _group_candidates(group: str) -> Iterator[ReadRequest]:

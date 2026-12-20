@@ -429,11 +429,12 @@ async def test_the_diagnostics_count_the_parts(hass: HomeAssistant) -> None:
         assert (extra["expected"], extra["read"]) == (3, 3)
         # The duration: its sensor and its number.
         assert extra["entities"] == 4
+        # The holiday state the circuit reports has its binary sensor (GA96 Q1).
         assert parts["holiday"] == {
             "expected": 2,
             "read": 2,
             "missing": 0,
-            "entities": 0,
+            "entities": 1,
         }
         assert parts["program"]["read"] == 1
         block = _gateway_diagnostics(1, run.coordinator)["icom"]

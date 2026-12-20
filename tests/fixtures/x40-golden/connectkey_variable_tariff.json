@@ -30,6 +30,11 @@
    "entity_id": "binary_sensor.heating_cloud_control_available",
    "original_name": "Cloud control available",
    "platform": "binary_sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "cloud_control",
    "unique_id": "gateway-one:cloud_control"
   },
@@ -85,6 +90,11 @@
    "entity_id": "sensor.cloud_requests_last_hour",
    "original_name": "Cloud requests – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_last_hour"
   },
@@ -95,6 +105,11 @@
    "entity_id": "sensor.cloud_requests_total",
    "original_name": "Cloud requests total",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "total",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_total",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_total"
   },
@@ -105,6 +120,11 @@
    "entity_id": "sensor.cloud_response_time_last_hour",
    "original_name": "Cloud response time – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "measurement",
+    "unit": "ms"
+   },
    "translation_key": "pointt_api_response_time_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_response_time_last_hour"
   },
@@ -150,6 +170,11 @@
    "entity_id": "sensor.heating_system_current_setpoint",
    "original_name": "System – Current setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:variableTariff:ch:currentSetpoint"
   },
@@ -165,6 +190,11 @@
    "entity_id": "sensor.heating_system_high_price_setpoint_delta",
    "original_name": "System – High-price setpoint delta",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature_delta",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:variableTariff:ch:highPriceDelta"
   },
@@ -180,6 +210,11 @@
    "entity_id": "sensor.heating_system_low_price_setpoint_delta",
    "original_name": "System – Low-price setpoint delta",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature_delta",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:variableTariff:ch:lowPriceDelta"
   },
@@ -195,6 +230,11 @@
    "entity_id": "sensor.heating_system_mid_price_setpoint",
    "original_name": "System – Mid-price setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:variableTariff:ch:midPriceSetpoint"
   },
@@ -210,6 +250,11 @@
    "entity_id": "sensor.heating_system_tariff_optimization",
    "original_name": "System – Tariff optimization",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "gateway-one:system:variableTariff:ch:optimization"
   },
@@ -225,6 +270,11 @@
    "entity_id": "sensor.heating_system_status",
    "original_name": "System – Status",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:variableTariff:ch:status"
   },
@@ -240,6 +290,11 @@
    "entity_id": "sensor.heating_system_current_price_category",
    "original_name": "System – Current price category",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:variableTariff:currentPriceCatagorization"
   },
@@ -255,6 +310,11 @@
    "entity_id": "sensor.heating_system_current_operation_mode",
    "original_name": "System – Current operation mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:variableTariff:dhw:currentOpmode"
   },
@@ -270,6 +330,11 @@
    "entity_id": "sensor.heating_system_high_price_enabled",
    "original_name": "System – High price enabled",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "gateway-one:system:variableTariff:dhw:highPriceEnable"
   },
@@ -285,6 +350,11 @@
    "entity_id": "sensor.heating_system_low_price_enabled",
    "original_name": "System – Low price enabled",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "gateway-one:system:variableTariff:dhw:lowPriceEnable"
   },
@@ -300,6 +370,11 @@
    "entity_id": "sensor.heating_system_tariff_optimization_2",
    "original_name": "System – Tariff optimization",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "gateway-one:system:variableTariff:dhw:optimization"
   },
@@ -315,6 +390,11 @@
    "entity_id": "sensor.heating_system_status_2",
    "original_name": "System – Status",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:variableTariff:dhw:status"
   },
@@ -330,6 +410,11 @@
    "entity_id": "sensor.heating_system_price_info",
    "original_name": "System – Price Info",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:variableTariff:priceInfo"
   },
@@ -345,6 +430,11 @@
    "entity_id": "sensor.heating_system_variable_tariff_support",
    "original_name": "System – Variable tariff – support",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "support_status",
    "unique_id": "gateway-one:system:variableTariff:supportStatus:values"
   },
@@ -360,6 +450,11 @@
    "entity_id": "sensor.heating_system_tariff_id",
    "original_name": "System – Tariff ID",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:variableTariff:tariffId"
   }

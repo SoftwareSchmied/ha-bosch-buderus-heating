@@ -289,6 +289,9 @@ async def test_create_and_edit_share_the_same_native_form_fields(
                 **dialog_config("holiday"),
             }
             existing_fields[field] = new_fields[field]
+    # Only an existing holiday can be left with the switch: the dates of a
+    # new one start empty, and a form is sent only with them filled in.
+    assert existing_fields.pop("back") == {"selector": {"boolean": {}}}
     assert existing_fields == new_fields
     assert "holiday_delete" not in new_fields
     assert "holiday_heating_mode" in new_fields
@@ -491,7 +494,14 @@ async def test_inline_delete_restores_invalid_draft_without_writing(
         result["flow_id"], {"confirm_delete": False}
     )
     assert result["step_id"] == "holiday"
-    assert _holiday_form_input(result) == draft
+    # An emptied date leaves no way back by the switch: the form can only
+    # be sent with it filled in.
+    restored = _holiday_form_input(result)
+    assert restored.pop("back", False) is False and draft.pop("back") is False
+    assert ("back" in [str(key) for key in result["data_schema"].schema]) is bool(
+        draft_date
+    )
+    assert restored == draft
     coordinator.async_update_holiday.assert_not_awaited()
     coordinator.async_delete_holiday.assert_not_awaited()
 
@@ -2059,7 +2069,8 @@ async def test_new_holiday_routes_to_explicit_gateway(
     assert result["step_id"] == "holiday_gateway"
     options = next(iter(result["data_schema"].schema.values())).config["options"]
     selected = "create:" + hashlib.sha256(b"gateway-two").hexdigest()[:24]
-    assert len(options) == 2
+    # The first choice leads back to the holiday list.
+    assert len(options) == 3 and options[0]["value"] == "back"
     assert next(
         option["label"] for option in options if option["value"] == selected
     ).startswith("MX400")

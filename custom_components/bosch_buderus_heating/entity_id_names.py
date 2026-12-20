@@ -40,7 +40,14 @@ list of ``resource_catalog.GAP_READINGS``) keep the entity ID of their
 unnamed reading (N15): at every start they leave the list, also when the
 round of 0.9.3 is still running, so their new name never moves them. The
 same holds for the iCom readings named in 0.9.4 (P98,
-``resource_catalog.ICOM_NAMED_READINGS``).
+``resource_catalog.ICOM_NAMED_READINGS``) and for the readings named after
+0.9.4 (``NAMED_AFTER_094``), with the binary sensor of the tariff
+optimisation, for the cloud readings of a K30/K40 heat pump named in
+0.9.5 (G1, ``resource_catalog.CLOUD_NAMED_READINGS``), for the
+local-only readings named after 0.9.4 (``local_only.named_after_094``), for
+the cloud readings of the same documented paths named otherwise in 0.9.3 or
+0.9.4 in the language of Home Assistant (``local_only.named_spec``) and for
+the selection of the operation mode of the auxiliary heater.
 """
 
 from __future__ import annotations
@@ -71,8 +78,9 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .given_entity_ids import given_entity_id, given_number
+from .local_only import cloud_named_alike_before, named_after_094, named_spec
 from .log_helpers import log_failure
-from .resource_catalog import GAP_READINGS, ICOM_NAMED_READINGS
+from .resource_catalog import CLOUD_NAMED_READINGS, GAP_READINGS, ICOM_NAMED_READINGS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -106,24 +114,125 @@ Word = tuple[str | None, str | None]
 # N15: the unique IDs of the sensors of the readings named after 0.9.3
 # (X123): "<gateway>:<path with colons>", for a paired reading also with
 # its local and cloud sensors (":source_<source>").
+# The readings named after 0.9.4: the system sensors and the gateway
+# readings of an iCom system, the tariff number of the tariff optimisation
+# (its switch is a binary sensor, see below) and the readings of the heating
+# curve and the room influence of a circuit.
+NAMED_AFTER_094: Final = (
+    "/system/sensors/temperatures/chimney",
+    "/system/sensors/temperatures/return",
+    "/system/sensors/temperatures/supply_t1",
+    "/system/sensors/temperatures/supply_t1_setpoint",
+    "/application/tbso/electricity/tariffID",
+    "/heatingCircuits/*/heatCurveMin",
+    "/heatingCircuits/*/heatCurveMax",
+    "/heatingCircuits/*/roomInfluence",
+    "/gateway/instAccess",
+    "/gateway/instWriteAccess",
+    "/gateway/logging/userAcceptance",
+    # G3: the readings of a room controller named after 0.9.4 (generic
+    # sensors of numbers, or of "true"/"false", before).
+    "/gateway/eco/factor1",
+    "/gateway/eco/factor2",
+    "/gateway/eco/item1",
+    "/gateway/eco/item2",
+    "/gateway/ui/eco",
+    "/gateway/ui/splashScreen",
+    "/gateway/displayType",
+    "/gateway/housingType",
+    "/gateway/operatingMode",
+    "/gateway/region",
+    "/gateway/localisation",
+    "/gateway/versionFirmwareBuild",
+    "/gateway/zigbee/versionFirmware",
+    "/gateway/time/clockType",
+    "/gateway/time/connected",
+    "/gateway/time/startup",
+    "/gateway/time/startupWifi",
+    "/system/interfaces/ems/enabled",
+    "/heatingCircuits/*/type",
+    "/heatingCircuits/*/typeRoomControl",
+    "/zones/*/heatingType",
+    "/dhwCircuits/*/state",
+    "/devices/*/etrv/temperatureGradient",
+    "/devices/*/protocol",
+    # B2 (FX7): the counters of a heat pump's own collections of heating and
+    # hot water, named with the number of the heat source after 0.9.4 (the
+    # same names as the gateway's counters before, one of them with "_2").
+    "/heatSources/hs*/emon/chConsumption/*",
+    "/heatSources/hs*/emon/dhwConsumption/*",
+)
 _NAMED_READINGS: Final = re.compile(
     r"^.+?:(?:"
     + "|".join(
-        re.escape(reading.template.strip("/").replace("/", ":")).replace(r"\*", "[^:]+")
-        for reading in (*GAP_READINGS, *ICOM_NAMED_READINGS)
+        re.escape(template.strip("/").replace("/", ":")).replace(r"\*", "[^:]+")
+        for template in (
+            *(
+                reading.template
+                for reading in (
+                    *GAP_READINGS,
+                    *ICOM_NAMED_READINGS,
+                    *CLOUD_NAMED_READINGS,
+                )
+            ),
+            *NAMED_AFTER_094,
+        )
     )
     + r")(?::source_[^:]+)?$"
 )
+# The binary sensor of the tariff optimisation, renamed after 0.9.4.
+_NAMED_BINARY_SENSORS: Final = re.compile(r"^.+?:application:tbso:enable$")
+# The selection of the operation mode of the auxiliary heater, named after
+# 0.9.4 like its reading ("Auxiliary heater operation mode", "Auxiliary
+# heater" before).
+_NAMED_SELECTS: Final = re.compile(
+    r"^.+?:heatSources:additionalHeater:operationMode:control$"
+)
+# A cloud sensor: "<gateway>:<path with colons>", for a paired reading also
+# with its local and cloud sensors (":source_<source>").
+_CLOUD_SENSOR: Final = re.compile(r"^.+?:(?P<path>[^:].*?)(?::source_[^:]+)?$")
 
 
-def _named_reading(item: er.RegistryEntry | None) -> bool:
+def _named_reading(item: er.RegistryEntry | None, language: object = None) -> bool:
     """A sensor of a reading named after 0.9.3 (X123), which keeps its
-    entity ID (N15)."""
-    return (
-        item is not None
-        and item.domain == "sensor"
-        and _NAMED_READINGS.fullmatch(item.unique_id) is not None
+    entity ID (N15); ``language``: the one of Home Assistant, for a reading
+    renamed in some languages only."""
+    if item is None:
+        return False
+    if item.domain == "binary_sensor":
+        return _NAMED_BINARY_SENSORS.fullmatch(item.unique_id) is not None
+    if item.domain == "select":
+        return _NAMED_SELECTS.fullmatch(item.unique_id) is not None
+    return item.domain == "sensor" and (
+        _NAMED_READINGS.fullmatch(item.unique_id) is not None
+        or _local_only_named(item.unique_id)
+        or _cloud_named_spec(item.unique_id, language)
     )
+
+
+# G2: the unique ID of a local-only sensor after the gateway.
+_LOCAL_ONLY: Final = ":local_only:"
+
+
+def _cloud_named_spec(unique_id: str, language: object) -> bool:
+    """N15: a cloud sensor of a documented reading the local access names
+    (G2), named alike after 0.9.4 ("Mixer Position" before); not the ones the
+    cloud named alike before in this language, which follow their names as
+    every reading."""
+    if (
+        _LOCAL_ONLY in unique_id
+        or (found := _CLOUD_SENSOR.fullmatch(unique_id)) is None
+    ):
+        return False
+    spec = named_spec("/" + found["path"].replace(":", "/"))
+    return spec is not None and not cloud_named_alike_before(spec.key, language)
+
+
+def _local_only_named(unique_id: str) -> bool:
+    """G2 (N15): a local-only sensor named after 0.9.4 (the signals of further
+    circuits and heat pumps, the named signals and documented readings)."""
+    _, found, rest = unique_id.partition(_LOCAL_ONLY)
+    return bool(found and rest) and named_after_094("/" + rest.replace(":", "/"))
 
 
 @dataclass(slots=True)
@@ -341,7 +450,9 @@ class EntityIdNames:
         left = [
             noted
             for noted in self.pending
-            if not _named_reading(registry.async_get(noted.id))
+            if not _named_reading(
+                registry.async_get(noted.id), self.hass.config.language
+            )
         ]
         if len(left) == len(self.pending):
             return False

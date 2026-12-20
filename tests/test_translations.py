@@ -15,6 +15,7 @@ from custom_components.bosch_buderus_heating import (
     control_presentation,
     fault_texts,
     faults,
+    heat_source_lists,
     i18n,
     local_only,
     name_translations,
@@ -125,11 +126,15 @@ def code_texts() -> dict[str, str]:
     pairs.extend(catalog._APP_PATH_NAMES.values())
     # P69: the readings an iCom gateway answers locally.
     pairs.extend(reading.names for reading in catalog.ICOM_LOCAL_READINGS)
+    # G1: the named readings of a K30/K40 cloud.
+    pairs.extend(reading.names for reading in catalog.CLOUD_NAMED_READINGS)
     pairs.extend(catalog._HEAT_PUMP_PATH_NAMES.values())
     pairs.extend(control_presentation._LABELS.values())
     pairs.extend(rrc_devices.TYPE_LABELS.values())
     pairs.extend(rrc_contracts.texts())
     pairs.append(rrc_devices.UNKNOWN_TYPE_LABEL)
+    # GA96 (Q4): the counts of the lists of a heat source.
+    pairs.extend((heat_source_lists.INFO_NAMES, heat_source_lists.DELAY_TIMER_NAMES))
     pairs.extend(
         entity.names
         for entity in (
@@ -484,7 +489,7 @@ def test_group_and_control_names_in_a_new_language(hass) -> None:
                 "Topný okruh 1 \N{EN DASH} Provozní režim",
                 "Topný okruh 1 \N{EN DASH} Limit výstupní teploty",
                 "Teplá voda 1 \N{EN DASH} Provozní režim",
-                "Tepelné čerpadlo \N{EN DASH} Přídavné topení",
+                "Tepelné čerpadlo \N{EN DASH} Provozní režim přídavného topení",
             ),
         ),
         (
@@ -493,7 +498,7 @@ def test_group_and_control_names_in_a_new_language(hass) -> None:
                 "Vykurovací okruh 1 \N{EN DASH} Prevádzkový režim",
                 "Vykurovací okruh 1 \N{EN DASH} Limit výstupnej teploty",
                 "Teplá voda 1 \N{EN DASH} Prevádzkový režim",
-                "Tepelné čerpadlo \N{EN DASH} Prídavný ohrev",
+                "Tepelné čerpadlo \N{EN DASH} Prevádzkový režim prídavného ohrevu",
             ),
         ),
     ],

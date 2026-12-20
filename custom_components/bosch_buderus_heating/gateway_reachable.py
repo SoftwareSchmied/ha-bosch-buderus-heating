@@ -15,6 +15,10 @@ on its own and combines them:
 * Together: ``on`` when any access answers, else ``off`` when any access does
   not, else unknown.
 
+While a K40/MX400 local access pauses, the attribute ``local_pause_reason``
+tells why (LAT01): ``rate_limited`` (429), ``service_unavailable`` (a server
+error), ``connection`` (no connection or no answer in time) or ``failure``.
+
 The sensor always has a state itself (unknown rather than ``unavailable``) and
 sends no request. It shows the strict state of the last cycle: a short cloud
 blip held for the display of other entities (the grace of a few cycles) turns
@@ -228,6 +232,9 @@ class GatewayReachableBinarySensor(
             selection.local_states() if selection is not None else None
         )
         attributes: dict[str, Any] = {"cloud": cloud_code, "local": local_code}
+        reason_of = getattr(selection, "local_pause_reason", None)
+        if callable(reason_of) and (pause_reason := reason_of()) is not None:
+            attributes["local_pause_reason"] = pause_reason
         if cloud_code in (NOT_ANSWERING, SIGN_IN_UNAVAILABLE) and isinstance(
             failure, str
         ):

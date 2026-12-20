@@ -5,8 +5,9 @@
 > active; see [local setup completion](local-completion.md) and
 > [managed local access](local-runtime.md).
 
-I added a pure resource layer covering all 261 GET path templates in the pinned
-K40/MX400 OpenAPI specification. It describes valid addresses and decodes local
+I added a pure resource layer covering all 264 GET path templates in the pinned
+K40/MX400 OpenAPI specification (the folders it lists as well, `refEnum`, are
+left out: the integration reads leaves only). It describes valid addresses and decodes local
 responses; it does not make network requests, discover installed equipment or
 create Home Assistant entities. Regular local polling and public setup remain
 disabled until the runtime has been connected and tested. The separate
@@ -136,16 +137,17 @@ key check. Their existing tests remain part of validation.
 
 ## Source and verification
 
-The source is the [official OpenAPI at commit 78e36b3](https://github.com/bosch-home-comfort/api-docs/blob/78e36b3b57e11ac6266558acba96c13bee88ceff/openapi/k-40-rf.yaml).
+The source is the [official Open Local API specification v16.00.01 at commit 9b27821](https://github.com/bosch-home-comfort/api-docs/blob/9b278213c8bdde530615a903338874babcdb5d71/openapi/k40-local.yaml).
 Its SHA-256 is
-`ee7f17d9b783e4722b82e9c141dd63f1bc717c13c04bb435bfb2a7989323fb93`.
+`e0ee6627aee16b7a6ebcb56cd79723a4c8d2deb43cbf22d19a35946f7cf825b5`.
+The earlier pin was v15.00.01 (`openapi/k-40-rf.yaml` at commit 78e36b3).
 The extracted facts and fixture examples retain the upstream Apache-2.0
 attribution and license. The extraction omits descriptive prose and preserves
 the structural constraints. The handwritten integration code retains the
 project license.
 
 To reproduce or check the extraction in the development environment, run
-`python scripts/update_local_api_catalog.py /path/to/k-40-rf.yaml --check`.
+`python scripts/update_local_api_catalog.py /path/to/k40-local.yaml --check`.
 Updating the source pin is a deliberate review: new schema facets must also be
 supported by the validator. Runtime imports need neither YAML nor JSON Schema
 libraries and do not download or load external API files.

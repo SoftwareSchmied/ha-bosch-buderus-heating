@@ -32,6 +32,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     Gateway,
     Resource,
     ResourceMetadata,
+    ResourceNotFound,
     ResourceReference,
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import resource_error
@@ -328,6 +329,12 @@ async def test_solar_entities_survive_discovery_polling_and_reload(
         patch(f"{_BASE}.PointTClient.get_gateways", AsyncMock(return_value=gateways)),
         patch(f"{_BASE}.PointTClient.get_resources_bulk", side_effect=bulk_result),
         patch(f"{_BASE}._remove_retired_entities", side_effect=cleanup),
+        # The hourly recordings run follows the real clock (minute 20); when
+        # the test runs at that moment, the run must not reach the network.
+        patch(
+            f"{_BASE}.PointTClient.get_recording",
+            AsyncMock(side_effect=ResourceNotFound("/recordings", 404)),
+        ),
     ):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await wait_for_sources(hass, entry, gateway_count)

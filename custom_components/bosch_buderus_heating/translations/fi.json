@@ -169,7 +169,7 @@
           "host": "Jätä tyhjäksi, jos haluat etsiä kotiverkosta: vain yhdyskäytävä, jonka vastaus voidaan purkaa molemmilla salasanoilla, otetaan käyttöön. Kiinteää osoitetta (varausta reitittimessä) suositellaan silti.",
           "gateway_id": "Yhdyskäytävän tunnus yhdyskäytävän tarrasta (esimerkiksi kohdassa Login tai ID). Välilyöntejä ja väliviivoja ei huomioida.",
           "gateway_password": "Laitteen tarrassa oleva yhdyskäytävän salasana; väliviivat ja välilyönnit ohitetaan.",
-          "private_password": "Yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa (HomeCom Easy, MyBuderus) tai vanhassa laitesovelluksessa (esimerkiksi MyDevice). Se ei ole uuden sovelluksen tilin salasana."
+          "private_password": "Yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa (HomeCom Easy, MyBuderus) tai vanhassa laitesovelluksessa (esimerkiksi MyDevice). Se ei ole sovellustilin salasana (SingleKey ID tai MyBuderus-tili)."
         }
       }
     },
@@ -307,7 +307,11 @@
         "description": "Lämmitysjärjestelmän viat näkyvät Home Assistantin kellon alla. Jos asennuksia on useita, valitse ne, joista haluat ilmoituksia. Ilmoitukset ja niiden sulkemiset ovat kaikkien käyttäjien yhteisiä. Niiden teksti käyttää järjestelmän kieltä. Ilmoituksen sulkeminen ei kuittaa laitteen vikaa. Uudet tai vakavammat viat tulevat uudelleen näkyviin. Muutokset tulevat voimaan heti.",
         "data": {
           "fault_notifications": "Näytä lämmitysjärjestelmän viat",
-          "notify_warnings_and_maintenance": "Näytä myös varoitukset ja huoltoilmoitukset kellon ilmoituksessa"
+          "notify_warnings_and_maintenance": "Näytä myös varoitukset ja huoltoilmoitukset kellon ilmoituksessa",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "holidays": {
@@ -340,11 +344,13 @@
           "holiday_ventilation_mode": "Ilmanvaihto",
           "holiday_thermal_disinfection": "Lämpödesinfiointi",
           "holiday_fix_temperature": "Vakiolämpötila",
-          "holiday_delete": "Poista lomajakso kokonaan"
+          "holiday_delete": "Poista lomajakso kokonaan",
+          "back": "← Takaisin tallentamatta"
         },
         "data_description": {
           "holiday_name": "Jätä tyhjäksi, jos haluat käyttää oletusnimeä.",
-          "holiday_end": "Kokonaisilla päivillä loman viimeinen päivä, kellonajan kanssa hetki, josta normaali toiminta jatkuu."
+          "holiday_end": "Kokonaisilla päivillä loman viimeinen päivä, kellonajan kanssa hetki, josta normaali toiminta jatkuu.",
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "holiday_gateway": {
@@ -386,7 +392,11 @@
           "holiday_ventilation_mode": "Ilmanvaihto",
           "holiday_thermal_disinfection": "Lämpödesinfiointi",
           "holiday_fix_temperature": "Vakiolämpötila",
-          "holiday_delete": "Poista lomajakso kokonaan"
+          "holiday_delete": "Poista lomajakso kokonaan",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "new_legacy_holiday": {
@@ -408,7 +418,11 @@
         "title": "Määritä loma",
         "description": "Tämä laite tarjoaa lomatilan, jonka voi kytkeä päälle ja pois. Se ei tallenna lomajaksoja.",
         "data": {
-          "holiday_mode": "Lomatila"
+          "holiday_mode": "Lomatila",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "rrc_programs": {
@@ -424,7 +438,11 @@
         "data": {
           "day": "Viikonpäivä",
           "week_view": "Viikkonäkymä",
-          "action": "Toiminto"
+          "action": "Toiminto",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "rrc_readonly": {
@@ -440,12 +458,22 @@
         "data": {
           "time": "Aika",
           "temperature": "Lämpötila",
-          "delete": "Poista tämä kytkentäpiste"
+          "delete": "Poista tämä kytkentäpiste",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "rrc_confirm": {
         "title": "Tallenna kytkentäpiste",
-        "description": "**{program}**\n\n**Ennen:** {before}\n\n**Jälkeen:** {after}\n\nMuutos lähetetään kerran ja luetaan sen jälkeen takaisin. Se koskee kaikkia liitettyjä vyöhykkeitä.\n\n{note}"
+        "description": "**{program}**\n\n**Ennen:** {before}\n\n**Jälkeen:** {after}\n\nMuutos lähetetään kerran ja luetaan sen jälkeen takaisin. Se koskee kaikkia liitettyjä vyöhykkeitä.\n\n{note}",
+        "data": {
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
       },
       "rrc_day": {
         "title": "Valitse kytkentäpiste",
@@ -458,19 +486,33 @@
         "title": "Poista kytkentäpisteitä",
         "description": "**{program}**\n\n{points}\n\nValitse poistettavat kytkentäpisteet; kaikki saa poistaa. Seuraavaksi näytetään päivä ennen ja jälkeen; mitään ei lähetetä sitä ennen.",
         "data": {
-          "points": "Kytkentäpisteet"
+          "points": "Kytkentäpisteet",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "rrc_copy": {
         "title": "Kopioi päivä",
         "description": "**{program}**\n\n**{day}:** {points}\n\nValitse päivät, jotka saavat päivän {day} kytkentäpisteet; niiden omat kytkentäpisteet korvataan. Seuraavaksi muutetut päivät näytetään ennen ja jälkeen; mitään ei lähetetä sitä ennen.",
         "data": {
-          "days": "Päivät"
+          "days": "Päivät",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "rrc_copy_confirm": {
         "title": "Tallenna kopioidut päivät",
-        "description": "**{program}**\n\n**Ennen:**\n\n{before}\n\n**Jälkeen:**\n\n{after}\n\nKoko viikko lähetetään kerran ja luetaan sen jälkeen takaisin. Se koskee kaikkia liitettyjä vyöhykkeitä.\n\n{note}"
+        "description": "**{program}**\n\n**Ennen:**\n\n{before}\n\n**Jälkeen:**\n\n{after}\n\nKoko viikko lähetetään kerran ja luetaan sen jälkeen takaisin. Se koskee kaikkia liitettyjä vyöhykkeitä.\n\n{note}",
+        "data": {
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
       },
       "switch_programs": {
         "title": "Valitse aikaohjelma",
@@ -485,7 +527,11 @@
         "data": {
           "action": "Seuraava vaihe",
           "day": "Viikonpäivä",
-          "week_view": "Viikkonäkymä"
+          "week_view": "Viikkonäkymä",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "switch_program_week_inactive": {
@@ -494,7 +540,11 @@
         "data": {
           "action": "Seuraava vaihe",
           "day": "Viikonpäivä",
-          "week_view": "Viikkonäkymä"
+          "week_view": "Viikkonäkymä",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "switch_program_week_dhw": {
@@ -503,7 +553,11 @@
         "data": {
           "action": "Seuraava vaihe",
           "day": "Viikonpäivä",
-          "week_view": "Viikkonäkymä"
+          "week_view": "Viikkonäkymä",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -512,7 +566,11 @@
         "data": {
           "action": "Seuraava vaihe",
           "day": "Viikonpäivä",
-          "week_view": "Viikkonäkymä"
+          "week_view": "Viikkonäkymä",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "switch_program_week_read_only": {
@@ -535,36 +593,64 @@
         "data": {
           "time": "Aika",
           "level": "Taso",
-          "delete": "Poista tämä kytkentäpiste"
+          "delete": "Poista tämä kytkentäpiste",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "switch_program_copy": {
         "title": "Kopioi päivä",
         "description": "**{program}**\n\n**{day}:** {points}\n\nValitse päivät, jotka saavat samat kytkentäpisteet. Niiden nykyiset kytkentäpisteet korvataan.",
         "data": {
-          "days": "Päivät"
+          "days": "Päivät",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "switch_program_confirm": {
         "title": "Tallenna aikaohjelma",
-        "description": "**{program}**\n\n**Ennen:**\n\n{before}\n\n**Jälkeen:**\n\n{after}\n\nKoko viikko lähetetään kerran ja luetaan sen jälkeen takaisin. Kirjaa aiemmat kytkentäpisteet muistiin siltä varalta, että haluat palauttaa ne."
+        "description": "**{program}**\n\n**Ennen:**\n\n{before}\n\n**Jälkeen:**\n\n{after}\n\nKoko viikko lähetetään kerran ja luetaan sen jälkeen takaisin. Kirjaa aiemmat kytkentäpisteet muistiin siltä varalta, että haluat palauttaa ne.",
+        "data": {
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Tallenna aikaohjelma",
-        "description": "**{program}**\n\n**Ennen:**\n\n{before}\n\n**Jälkeen:**\n\n{after}\n\n**Tallennettaessa:**\n\n{notes}\n\nKoko viikko lähetetään kerran ja luetaan sen jälkeen takaisin. Kirjaa aiemmat kytkentäpisteet muistiin siltä varalta, että haluat palauttaa ne."
+        "description": "**{program}**\n\n**Ennen:**\n\n{before}\n\n**Jälkeen:**\n\n{after}\n\n**Tallennettaessa:**\n\n{notes}\n\nKoko viikko lähetetään kerran ja luetaan sen jälkeen takaisin. Kirjaa aiemmat kytkentäpisteet muistiin siltä varalta, että haluat palauttaa ne.",
+        "data": {
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
       },
       "switch_program_mode": {
         "title": "Muuta ohjelmatyyppiä",
         "description": "**{circuit}**\n\nNykyinen ohjelmatyyppi: {current}. Valitse tämän lämmityspiirin uusi ohjelmatyyppi. Seuraava vaihe selittää, mitä muutos tarkoittaa, ennen kuin mitään lähetetään.",
         "data": {
-          "target": "Uusi ohjelmatyyppi"
+          "target": "Uusi ohjelmatyyppi",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "switch_program_mode_confirm": {
         "title": "Vahvista ohjelmatyyppi",
         "description": "**{circuit}**\n\n{current} → {target}\n\nLämmitysjärjestelmä lukee sen jälkeen ohjelmien A ja B kaikki kytkentäpisteet uuden tyypin mukaisesti; kytkentäpisteitä ei muunneta. Kunnes asetat ohjelmat uudelleen, piiri voi lämmittää näin uudella tavalla luettujen kytkentäpisteiden mukaan. Vain ohjelmatyyppi lähetetään, kerran, ja luetaan sen jälkeen takaisin; sen jälkeen ohjelma A näytetään sellaisena kuin lämmitysjärjestelmä sen ilmoittaa. Tämän muutoksen odotetaan toimivan, mutta sitä ei ole testattu oikeassa asennuksessa.",
         "data": {
-          "confirm": "Ymmärrän, että kytkentäpisteet luetaan uuden tyypin mukaisesti"
+          "confirm": "Ymmärrän, että kytkentäpisteet luetaan uuden tyypin mukaisesti",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "controls": {
@@ -577,9 +663,13 @@
         "title": "Käytä laitetta",
         "description": "Valitse osio ja säädä asetuksia. **Käytä** lähettää vain tekemäsi muutokset yksi kerrallaan ja tarkistaa jokaisen lukemalla sen takaisin.",
         "data": {
-          "controls": "Ohjaukset"
+          "controls": "Ohjaukset",
+          "back": "← Takaisin tallentamatta"
         },
-        "submit": "Käytä"
+        "submit": "Käytä",
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
       },
       "connections": {
         "title": "Yhteydet",
@@ -681,6 +771,13 @@
           "local_setup": "Muuta paikallista yhteyttä",
           "local_tokens": "Yhdyskäytävän tunnukset",
           "local_polling": "Paikallinen kyselytiheys ja tila",
+          "local_fast": "Nopea luku (10 s)",
+          "local_fast_on": "Nopea luku (10 s): päällä ({fast_count}/10)",
+          "local_fast_none": "Nopea luku (10 s): päällä, mitään arvoa ei nyt lueta nopeasti",
+          "local_fast_brake": "Nopea luku (10 s): toistaiseksi tavallisella välillä (viivejarru käytössä)",
+          "local_fast_pause": "Nopea luku (10 s): toistaiseksi tavallisella välillä (yhteys tauolla)",
+          "local_fast_hold": "Nopea luku (10 s): toistaiseksi tavallisella välillä (lyhyt odotus tauon tai hylätyn luvun jälkeen)",
+          "local_fast_load": "Nopea luku (10 s): toistaiseksi tavallisella välillä (datapisteet täysin kuormitettuja)",
           "local_values": "Käytä paikallisia arvoja olemassa oleville entiteeteille",
           "icom_setup": "Muuta iCom-käyttötietoja",
           "back": "← Takaisin"
@@ -690,21 +787,33 @@
         "title": "Ota yhteys käyttöön tai poista käytöstä",
         "description": "Käytöstä poistaminen koskee vain tätä yhteyttä. Muut yhteydet jatkavat toimintaansa. Järjestelmät ja entiteetit säilyvät. Kun pilviyhteys on pois päältä, iCom-järjestelmää, jolla on käytössä oleva paikallinen yhteys, luetaan ja ohjataan kokonaan sen kautta.",
         "data": {
-          "enabled": "Yhteys käytössä"
+          "enabled": "Yhteys käytössä",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "connection_forget": {
         "title": "Unohda valitsemattomat järjestelmät",
         "description": "Nämä järjestelmät on kytketty pois tältä yhteydeltä. Unohdettuja järjestelmiä ei enää luetella tässä, eikä uuden kirjautumisen tarvitse löytää niitä. Niiden laitteet ja entiteetit pysyvät Home Assistantissa, kunnes poistat ne. Jos yhdyskäytävä vaihdettiin, pidä järjestelmä käytössä: korjausilmoitus tarjoaa silloin mahdollisuuden jatkaa sitä historian kanssa.",
         "data": {
-          "bindings": "Järjestelmät"
+          "bindings": "Järjestelmät",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "connection_targets": {
         "title": "Järjestelmät ja laitteet",
         "description": "Valitse kohteet, joiden tulee käyttää tätä yhteyttä. Muut kohteet käyttävät edelleen omia yhteyksiään itsenäisesti.",
         "data": {
-          "targets": "Käytä kohteille"
+          "targets": "Käytä kohteille",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "connection_remove_cloud": {
@@ -726,7 +835,11 @@
         "title": "Kyselytiheys",
         "description": "**Vakio** lukee nykyiset käyttöarvot minuutin välein sekä asetukset ja energia-arvot 5 minuutin välein. **Pilveä säästävä** kaksinkertaistaa nämä välit. Aktiiviset viat tarkistetaan minuutin välein profiililla **Vakio** ja kahden minuutin välein profiililla **Pilveä säästävä**; pelkät huolto- ja tiedotusviestit pitävät 5 minuutin välin.",
         "data": {
-          "polling_profile": "Kyselyprofiili"
+          "polling_profile": "Kyselyprofiili",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "connection_add_cloud": {
@@ -760,7 +873,11 @@
         "description": "Valitse järjestelmät ja laitteet, joita käytetään tämän pilviyhteyden kautta. Aiemmin määritetyt laitteet pysyvät luettelossa, vaikka ne olisivat tilapäisesti poissa. Valinnan poistaminen lopettaa niiden kyselyt ja säilyttää niiden entiteetit.",
         "data": {
           "gateway_ids": "Yhdyskäytävät",
-          "bacon_device_ids": "Muut pilvilaitteet"
+          "bacon_device_ids": "Muut pilvilaitteet",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "connection_discover_retry": {
@@ -852,51 +969,138 @@
         "title": "Paikallinen kysely",
         "description": "Vahvistetut resurssit: {known}, nyt saatavilla: {available}. Väli on reaaliaikaisten arvojen tavoite; hitaammat arvot luetaan harvemmin. Tarkat välit kuvataan dokumentaatiossa.",
         "data": {
-          "interval": "Reaaliaikaisten arvojen tavoiteväli"
+          "interval": "Reaaliaikaisten arvojen tavoiteväli",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "local_polling_tree": {
         "title": "Paikallinen kysely",
         "description": "Tämä yhteys lukee koko järjestelmän. Vahvistetut resurssit: {known}, nyt saatavilla: {available}. Välit ovat tässä kiinteät: reaaliaikaiset arvot kahden minuutin välein, hitaammat arvot harvemmin; tarkat välit kuvataan dokumentaatiossa. Tämän yhteyden välillä ei siksi ole vaikutusta, eikä sitä näytetä; se pysyy tallennettuna ja on voimassa heti, kun pilviyhteys lukee järjestelmää."
       },
+      "local_fast": {
+        "title": "Nopea luku (10 s)",
+        "description": "Enintään 10 tämän yhteyden arvoa luetaan 10 sekunnin välein tavallisen välin sijaan; paikallisen kyselyn väli ei koske niitä. Valittavissa ovat vain käytössä olevat entiteetit, jotka näyttävät reaaliaikaisen arvon paikallisen arvon, eivät säätimen signaalit. 80 %:n kuormituksesta alkaen tarvitaan vahvistus; yli 100 %:n valinta hylätään. Niin kauan kuin yhdyskäytävä vastaa hitaasti tai pitää taukoa tai datapisteet ovat täysin kuormitettuja, arvot luetaan tavallisella välillä. Home Assistant tallentaa jokaisen arvon muutoksen: nopeammat arvot lisäävät tietokantaan enemmän rivejä (recorder); pitkän aikavälin tilastoihin tämä ei vaikuta.",
+        "data": {
+          "enabled": "Lue valitut arvot 10 sekunnin välein",
+          "entities": "Arvot (enintään 10)",
+          "back": "← Takaisin tallentamatta"
+        },
+        "sections": {
+          "load": {
+            "name": "Datapisteiden kuormitus",
+            "description": "Datapisteiden kuormitus nyt: {now} %; valituilla arvoilla: {fast} % ({extra} lukua enemmän minuutissa)."
+          },
+          "load_unknown": {
+            "name": "Datapisteiden kuormitus",
+            "description": "Kuormitus voidaan laskea, kun yhteys on käynnissä; siihen asti valinta tallennetaan ilman tätä tarkistusta."
+          },
+          "no_choice": {
+            "name": "Ei valittavia arvoja",
+            "description": "Mitään entiteettiä ei voi nyt valita: valittavissa ovat vain käytössä olevat entiteetit, jotka näyttävät reaaliaikaisen arvon paikallisen arvon."
+          },
+          "ignored_not_eligible": {
+            "name": "Ei luettu nopeasti: ei reaaliaikainen arvo",
+            "description": "{ignored_not_eligible}"
+          },
+          "ignored_no_entity": {
+            "name": "Ei luettu nopeasti: ei entiteettiä",
+            "description": "{ignored_no_entity}"
+          },
+          "ignored_disabled": {
+            "name": "Ei luettu nopeasti: entiteetti poistettu käytöstä",
+            "description": "{ignored_disabled}"
+          },
+          "ignored_not_shown": {
+            "name": "Ei luettu nopeasti: entiteetti näyttää pilviarvon",
+            "description": "{ignored_not_shown}"
+          },
+          "ignored_unconfirmed": {
+            "name": "Ei luettu nopeasti: ei arvoa yhdyskäytävältä",
+            "description": "{ignored_unconfirmed}"
+          },
+          "unread": {
+            "name": "Valitut arvot, joita ei nyt lueta",
+            "description": "{unread}: käynnistyksen jälkeen vielä lukematta, tai yhdyskäytävä ei anna niitä nyt. Ne pysyvät valittuina ja luetaan 10 sekunnin välein heti, kun yhdyskäytävä antaa ne; lopeta tämä poistamalla ne valinnasta."
+          },
+          "pending": {
+            "name": "Vielä lukemattomat arvot",
+            "description": "Käynnistyksen jälkeen vielä lukematta: {pending}. Nämä arvot voi valita heti, kun yhdyskäytävä on vastannut niihin; avaa tämä sivu myöhemmin uudelleen. Niin kauan kuin valintaa ei ole tallennettu, ehdotus lasketaan uudelleen; tallennettu valinta pysyy ennallaan."
+          },
+          "more_local": {
+            "name": "Käytä paikallisia arvoja olemassa oleville entiteeteille",
+            "description": "Lisää arvoja, jotka voisi valita tämän asetuksen ollessa päällä: {more_local}. Asetus on tämän yhteyden valikossa."
+          }
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
+      },
+      "local_fast_confirm": {
+        "title": "Vahvista nopea luku",
+        "description": "Valituilla arvoilla yhdyskäytävän datapisteiden kuormitus olisi {percent} % ({extra} lukua enemmän minuutissa). 80 %:sta alkaen varaa jää vähän; jos yhdyskäytävä vastaa hitaasti tai pitää taukoa, arvot palaavat tavalliseen väliin. Kun kytkin on pois päältä, valinta avautuu uudelleen tallentamatta.",
+        "data": {
+          "confirm": "Tallenna valinta"
+        }
+      },
       "local_values": {
         "title": "Paikalliset arvot olemassa oleville entiteeteille",
         "description": "Kun pilvi on käytössä, tämä valinta ratkaisee, käyttävätkö nykyiset anturit sellaisen mittauksen paikallista arvoa, jonka molemmat yhteydet tarjoavat. Ilman pilveä käytetään aina paikallisia arvoja. Asetukset ja ohjaus kulkevat edelleen pilven kautta, paitsi iCom-yhdyskäytävällä: tällä valinnalla muutos kulkee ensin paikallisen yhteyden kautta, muuten ensin pilven kautta, ja toinen reitti ottaa sen hoitaakseen, kun ensimmäinen ei voi ottaa sitä vastaan. Entiteettien tunnukset, nimet ja historia pysyvät ennallaan.",
         "data": {
-          "enabled": "Käytä paikallisia arvoja"
+          "enabled": "Käytä paikallisia arvoja",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "rescan": {
         "title": "Etsi järjestelmä uudelleen",
-        "description": "Etsii järjestelmästä osat ja mittausarvot vielä kerran pilviyhteyden ja paikallisen yhteyden kautta. Käytä tätä komponenttien lisäämisen tai muuttamisen jälkeen. Etsintä suoritetaan seuraavan säännöllisen päivityksen yhteydessä ja pyyntöjen tavanomaisissa rajoissa; se ei koskaan poista entiteettiä, ja mittausarvot, joita se ei löydä uudelleen, pysyvät ennallaan."
+        "description": "Etsii järjestelmästä osat ja mittausarvot vielä kerran pilviyhteyden ja paikallisen yhteyden kautta. Käytä tätä komponenttien lisäämisen tai muuttamisen jälkeen. Etsintä suoritetaan seuraavan säännöllisen päivityksen yhteydessä ja pyyntöjen tavanomaisissa rajoissa; se ei koskaan poista entiteettiä, ja mittausarvot, joita se ei löydä uudelleen, pysyvät ennallaan.",
+        "data": {
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
       },
       "recordings": {
         "title": "Järjestelmän tallenteet",
         "description": "Lämpöpumppu tallentaa energian, käynnistykset ja käyntiajan tunneittain. Integraatio näyttää ne entiteetteinä ja voi siirtää tuntiarvot pitkän aikavälin tilastoihin (energianäkymä, tilastokortit). Löydetyt sarjat: {series}, siirretyt: {imported}.",
         "data": {
           "recordings_import": "Siirrä tuntiarvot pitkän aikavälin tilastoihin",
-          "delete_statistics": "Poista siirretyt tilastot"
+          "delete_statistics": "Poista siirretyt tilastot",
+          "back": "← Takaisin tallentamatta"
         },
         "data_description": {
           "recordings_import": "Käytä energianäkymässä joko näitä tilastoja tai laskurientiteettejä, ei molempia. Kun siirto kytketään pois, siirretyt arvot säilyvät.",
-          "delete_statistics": "Seuraava sivu pyytää vahvistusta."
+          "delete_statistics": "Seuraava sivu pyytää vahvistusta.",
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "recordings_delete": {
         "title": "Poista siirretyt tilastot",
         "description": "Poistaa kaikki tämän merkinnän järjestelmän tallenteista siirretyt tilastot ja kytkee siirron pois. Entiteetit ja järjestelmän omat tallenteet säilyvät. Toimintoa ei voi perua.",
         "data": {
-          "confirm": "Kyllä, poista siirretyt tilastot"
+          "confirm": "Kyllä, poista siirretyt tilastot",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "components": {
         "title": "Järjestelmän komponentit",
         "description": "Tämän merkinnän järjestelmät ilmoittavat nämä komponentit:\n\n{components}\n\nKun **Näytä komponentit laitteina** on päällä, jokainen komponentti saa oman laitteen, joka on liitetty yhdyskäytävän laitteen kautta. Näillä laitteilla ei ole entiteettejä; jokainen entiteetti pysyy yhdyskäytävän laitteessa. Pois kytkeminen poistaa nämä laitteet jälleen; jos se kytketään uudelleen päälle 30 päivän kuluessa, laitteet säilyttävät nimensä ja alueensa. Luettelo ja laitteiden nimet noudattavat Home Assistant -palvelimen kieltä.",
         "data": {
-          "component_devices": "Näytä komponentit laitteina"
+          "component_devices": "Näytä komponentit laitteina",
+          "back": "← Takaisin tallentamatta"
         },
         "data_description": {
-          "component_devices": "Oletuksena pois päältä. Myöhemmin ilmoitettu komponentti saa laitteensa, kun se ilmestyy. Poistamasi laite palaa seuraavassa käynnistyksessä, kun tämä on päällä."
+          "component_devices": "Oletuksena pois päältä. Myöhemmin ilmoitettu komponentti saa laitteensa, kun se ilmestyy. Poistamasi laite palaa seuraavassa käynnistyksessä, kun tämä on päällä.",
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "local_tokens": {
@@ -1078,14 +1282,22 @@
         "data": {
           "action": "Seuraava vaihe",
           "day": "Viikonpäivä",
-          "week_view": "Viikkonäkymä"
+          "week_view": "Viikkonäkymä",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Palauta lämpimän käyttöveden aikaohjelma",
         "description": "**{program}**\n\nLämpimän käyttöveden aikaohjelma korvataan huonesäätimen oletusohjelmalla; säädin päättää, mitä se sisältää. Tallentamattomat muutokset hylätään. Pyyntö lähetetään kerran, minkä jälkeen aikaohjelma luetaan takaisin.",
         "data": {
-          "confirm": "Korvaa aikaohjelma oletusohjelmalla"
+          "confirm": "Korvaa aikaohjelma oletusohjelmalla",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "switch_program_point_value": {
@@ -1095,7 +1307,11 @@
           "time": "Aika",
           "value": "Lämpötila",
           "off": "Pois lämpötilan sijaan",
-          "delete": "Poista tämä kytkentäpiste"
+          "delete": "Poista tämä kytkentäpiste",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "rrc_add": {
@@ -1103,7 +1319,11 @@
         "description": "**{program}**\n\n{points}\n\nValitse aika viiden minuutin portain ja lämpötila 5–30 °C 0,5 °C:n portain. Aika toistuu viikoittain lämmitysjärjestelmän paikallisessa ajassa. Muutokset vaikuttavat kaikkiin liitettyihin vyöhykkeisiin.",
         "data": {
           "time": "Aika",
-          "temperature": "Lämpötila"
+          "temperature": "Lämpötila",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "wallbox": {
@@ -1112,12 +1332,14 @@
         "data": {
           "wallbox_authentication": "Salli tunnistautuminen ennen käynnistystä",
           "wallbox_authentication_name": "Tunnistautumisnimi (valinnainen)",
-          "wallbox_history": "Lue lataushistoria"
+          "wallbox_history": "Lue lataushistoria",
+          "back": "← Takaisin tallentamatta"
         },
         "data_description": {
           "wallbox_authentication": "Oletuksena pois. Ohjelmistosta 5.1.0 alkaen käynnistys tunnistautuu ensin; vanhemmalla ohjelmistolla käynnistys lähetetään yksin.",
           "wallbox_authentication_name": "Nimi, jota valmistajan sovellus käyttää tunnistautumiseen; voi jäädä tyhjäksi.",
-          "wallbox_history": "Oletuksena pois päältä. Noin 30 minuutin välein (60 minuutin välein pilviystävällisessä profiilissa) luetaan viimeinen lataus (alku, loppu, kesto, energia) sekä tämän kuun verkosta ja aurinkoenergialla ladattu energia. Korttien, käyttäjien tai tunnistautumisen nimiä ei lueta koskaan."
+          "wallbox_history": "Oletuksena pois päältä. Noin 30 minuutin välein (60 minuutin välein pilviystävällisessä profiilissa) luetaan viimeinen lataus (alku, loppu, kesto, energia) sekä tämän kuun verkosta ja aurinkoenergialla ladattu energia. Korttien, käyttäjien tai tunnistautumisen nimiä ei lueta koskaan.",
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "wallbox_choice": {
@@ -1137,7 +1359,11 @@
         "data": {
           "action": "Seuraava vaihe",
           "day": "Viikonpäivä",
-          "week_view": "Viikkonäkymä"
+          "week_view": "Viikkonäkymä",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1146,7 +1372,11 @@
         "data": {
           "action": "Seuraava vaihe",
           "day": "Viikonpäivä",
-          "week_view": "Viikkonäkymä"
+          "week_view": "Viikkonäkymä",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "switch_program_point_aircon": {
@@ -1157,7 +1387,11 @@
           "mode": "Toimintatila",
           "value": "Lämpötila",
           "fan": "Puhaltimen nopeus",
-          "delete": "Poista tämä kytkentäpiste"
+          "delete": "Poista tämä kytkentäpiste",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "icom_setup": {
@@ -1177,7 +1411,7 @@
         },
         "data_description": {
           "gateway_password": "Laitteen tarrassa oleva salasana; väliviivat ja välilyönnit ohitetaan.",
-          "private_password": "Yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa (HomeCom Easy, MyBuderus) tai vanhassa laitesovelluksessa (esimerkiksi MyDevice). Se ei ole uuden sovelluksen tilin salasana.",
+          "private_password": "Yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa (HomeCom Easy, MyBuderus) tai vanhassa laitesovelluksessa (esimerkiksi MyDevice). Se ei ole sovellustilin salasana (SingleKey ID tai MyBuderus-tili).",
           "host": "Jätä tyhjäksi, jos haluat etsiä kotiverkosta: vain yhdyskäytävä, jonka vastaus voidaan purkaa molemmilla salasanoilla, otetaan käyttöön. Kiinteää osoitetta (varausta reitittimessä) suositellaan silti."
         }
       },
@@ -1191,7 +1425,7 @@
         },
         "data_description": {
           "gateway_password": "Laitteen tarrassa oleva salasana; väliviivat ja välilyönnit ohitetaan.",
-          "private_password": "Yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa (HomeCom Easy, MyBuderus) tai vanhassa laitesovelluksessa (esimerkiksi MyDevice). Se ei ole uuden sovelluksen tilin salasana.",
+          "private_password": "Yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa (HomeCom Easy, MyBuderus) tai vanhassa laitesovelluksessa (esimerkiksi MyDevice). Se ei ole sovellustilin salasana (SingleKey ID tai MyBuderus-tili).",
           "host": "Jätä tyhjäksi, jos haluat etsiä kotiverkosta: vain yhdyskäytävä, jonka vastaus voidaan purkaa molemmilla salasanoilla, otetaan käyttöön. Kiinteää osoitetta (varausta reitittimessä) suositellaan silti."
         }
       },
@@ -1217,12 +1451,22 @@
           "type": "Toimii kuten",
           "name": "Nimi",
           "start": "Ensimmäinen päivä",
-          "end": "Viimeinen päivä"
+          "end": "Viimeinen päivä",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "rrc_special_day_confirm": {
         "title": "Tallenna erikoispäivä",
-        "description": "**Ennen:** {before}\n\n**Jälkeen:** {after}\n\nErikoispäivä lähetetään kerran ja luetaan sen jälkeen takaisin huonesäätimen tapahtumaluetteloista."
+        "description": "**Ennen:** {before}\n\n**Jälkeen:** {after}\n\nErikoispäivä lähetetään kerran ja luetaan sen jälkeen takaisin huonesäätimen tapahtumaluetteloista.",
+        "data": {
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Tulos",
@@ -1232,28 +1476,44 @@
         "title": "Uusi lämmitysaikaohjelma",
         "description": "Anna uudelle lämmitysaikaohjelmalle nimi. Yli 32 tavun nimi (vähemmän merkkejä, jos käytät ä:tä, ö:tä tai emojeja) lyhennetään kuten sovelluksessa, ei koskaan merkin keskeltä; tallennettu nimi näytetään jälkeenpäin. Aikaohjelma luodaan kerran ja vahvistetaan lukemalla aikaohjelmien luettelo.",
         "data": {
-          "name": "Nimi"
+          "name": "Nimi",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "rrc_program_rename": {
         "title": "Nimeä lämmitysaikaohjelma uudelleen",
         "description": "**{program}**\n\nAnna uusi nimi. Yli 32 tavun nimi lyhennetään kuten sovelluksessa, ei koskaan merkin keskeltä. Nimi lähetetään kerran ja luetaan takaisin.",
         "data": {
-          "name": "Nimi"
+          "name": "Nimi",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "rrc_program_copy": {
         "title": "Kopioi lämmitysaikaohjelma",
         "description": "**{program}**\n\nLuodaan uusi lämmitysaikaohjelma, jossa on tämän aikaohjelman kytkentäpisteet. Anna sille nimi; yli 32 tavun nimi lyhennetään kuten sovelluksessa. Jos kytkentäpisteitä ei voida kopioida, uusi aikaohjelma jää tyhjäksi; mitään ei poisteta eikä lähetetä uudelleen.",
         "data": {
-          "name": "Nimi"
+          "name": "Nimi",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "rrc_program_delete": {
         "title": "Poista lämmitysaikaohjelma",
         "description": "**{program}**\n\nTätä aikaohjelmaa käyttävät vyöhykkeet: {zones}\n\nAikaohjelma poistetaan huonesäätimestä. Näiden vyöhykkeiden liitosta ei muuteta; sitä, mitä säädin tekee niille sen jälkeen, ei ole vahvistettu. Pyyntö lähetetään kerran ja aikaohjelmien luettelo luetaan takaisin.",
         "data": {
-          "confirm": "Poista tämä aikaohjelma"
+          "confirm": "Poista tämä aikaohjelma",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "result_rrc_program_created": {
@@ -1396,6 +1656,9 @@
       "local_confirmation_required": "Vahvista tämä toiminto nimenomaisesti ennen jatkamista.",
       "local_busy": "Paikallinen yhteys on tällä hetkellä varattu tai tauolla. Odota ennen uutta yritystä.",
       "local_invalid_interval": "Valitse 60–900 sekuntia 60 sekunnin portain.",
+      "local_fast_too_many": "Enintään 10 arvoa voi valita.",
+      "local_fast_unsuitable": "Vain tarjotut entiteetit voi valita.",
+      "local_fast_overload": "Näillä arvoilla datapisteiden kuormitus olisi {percent} %, enemmän kuin yhdyskäytävä kestää; valintaa ei tallennettu.",
       "local_cloud_auth_required": "Kirjaudu pilviyhteyteen uudelleen, jotta ensimmäinen linkki voidaan varmentaa. Jo varmennettu paikallinen yhteys käynnistyy pilvestä riippumatta.",
       "local_cloud_rate_limited": "Pilvi rajoittaa tällä hetkellä pyyntöjä. Odota tauon päättymistä ja yritä tunnusten vertailua uudelleen.",
       "local_cloud_unavailable": "Pilven järjestelmätietoja ei voitu lukea. Tarkista pilviyhteys ja yritä tunnusten vertailua uudelleen.",
@@ -1841,11 +2104,11 @@
     },
     "missing_controls": {
       "title": "Ohjauksia puuttuu",
-      "description": "{count} ohjausta on puuttunut yli tunnin, koska yhdyskäytävä ei enää ilmoita niiden asetuksia (nimi (entiteettitunnus): puuttuu alkaen): {entities}. Sillä aikaa ne eivät ole käytettävissä. Integraatio etsii niitä edelleen, kerran tunnissa ja uudelleen, kun yhdyskäytävä vastaa katkoksen jälkeen, ja lisää ne itse takaisin ilman uudelleenlatausta; tämä ilmoitus poistuu silloin. Näin voi käydä lämmitysjärjestelmän sähkökatkon jälkeen. Jos ohjaus ei palaa, tarkista asetus säätimestä tai sovelluksesta."
+      "description": "{count} ohjausta on ollut poissa käytöstä yli tunnin, koska yhdyskäytävä ei enää tarjoa niiden asetuksia (nimi (entiteettitunnus): puuttuu alkaen): {entities}. Entiteetit säilyvät. Kun yhdyskäytävä tarjoaa asetuksen taas, ohjaus palaa samalla entiteettitunnuksella integraation seuraavan haun, uudelleenkäynnistyksen tai kohdan Määritä → Etsi järjestelmä uudelleen jälkeen, ja tämä ilmoitus poistuu. Näin voi käydä lämmitysjärjestelmän sähkökatkon tai laiteohjelmistopäivityksen jälkeen. Jos asetus ei palaa, tarkista se säätimestä tai sovelluksesta; jos et enää tarvitse ohjausta, voit poistaa sen entiteetin."
     },
     "missing_controls_pages": {
       "title": "Ohjauksia puuttuu ({page}/{pages})",
-      "description": "{count} ohjausta on puuttunut yli tunnin, koska yhdyskäytävä ei enää ilmoita niiden asetuksia (nimi (entiteettitunnus): puuttuu alkaen): {entities}. Sillä aikaa ne eivät ole käytettävissä. Integraatio etsii niitä edelleen, kerran tunnissa ja uudelleen, kun yhdyskäytävä vastaa katkoksen jälkeen, ja lisää ne itse takaisin ilman uudelleenlatausta; tämä ilmoitus poistuu silloin. Näin voi käydä lämmitysjärjestelmän sähkökatkon jälkeen. Jos ohjaus ei palaa, tarkista asetus säätimestä tai sovelluksesta."
+      "description": "{count} ohjausta on ollut poissa käytöstä yli tunnin, koska yhdyskäytävä ei enää tarjoa niiden asetuksia (nimi (entiteettitunnus): puuttuu alkaen): {entities}. Entiteetit säilyvät. Kun yhdyskäytävä tarjoaa asetuksen taas, ohjaus palaa samalla entiteettitunnuksella integraation seuraavan haun, uudelleenkäynnistyksen tai kohdan Määritä → Etsi järjestelmä uudelleen jälkeen, ja tämä ilmoitus poistuu. Näin voi käydä lämmitysjärjestelmän sähkökatkon tai laiteohjelmistopäivityksen jälkeen. Jos asetus ei palaa, tarkista se säätimestä tai sovelluksesta; jos et enää tarvitse ohjausta, voit poistaa sen entiteetin."
     }
   },
   "exceptions": {
@@ -2028,6 +2291,9 @@
     },
     "hc_climate_off_needs_target": {
       "message": "Tämä lämmityspiiri kytkettiin pois päältä asetusarvolla 0. Aseta tavoitelämpötila kytkeäksesi sen uudelleen päälle."
+    },
+    "hc_climate_status_off": {
+      "message": "Järjestelmä ilmoittaa tämän lämmityspiirin lepotilassa olevaksi (esimerkiksi kesäkäytössä), joten se näytetään pois päältä. Lepotilan aikana sitä ei voi kytkeä täällä päälle tai pois eikä sille voi asettaa tavoitelämpötilaa; sen käyttötilaa voi edelleen muuttaa. Tätä muutosta ei lähetetty."
     },
     "heating_temporary_setpoint_not_active": {
       "message": "Tällä lämmityspiirillä ei tällä hetkellä ole poistettavaa väliaikaista asetusarvoa."
@@ -2317,9 +2583,6 @@
     "wallbox_not_solar": {
       "message": "Tämä asetus koskee vain aurinkolatausta. Vaihda ensin lataustilaksi aurinko. Tätä muutosta ei lähetetty."
     },
-    "aircon_switched_off": {
-      "message": "Ilmalämpöpumppu on pois päältä. Kytke se ensin päälle ja vaihda sitten tila. Mitään ei lähetetty."
-    },
     "aircon_pv_mode_blocked": {
       "message": "Ilmalämpöpumppu toimii aurinkokäytöllä, joten automaatti- ja lämmitystila eivät ole käytettävissä. Kytke ensin aurinkokäyttö pois päältä (kytkin \"Aurinkokäyttö\", jos käytettävissä). Mitään ei lähetetty."
     },
@@ -2589,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Takaisin",
         "add": "Lisää kytkentäpiste",
         "delete": "Poista useita kytkentäpisteitä"
       }
@@ -2935,7 +3199,8 @@
           "low": "Eco",
           "high": "Mukavuus",
           "ownprogram": "Automaattinen",
-          "eco": "Eco+"
+          "eco": "Eco+",
+          "follow_heating_program": "Seuraa lämmitysaikaohjelmaa"
         }
       },
       "season_switching": {
@@ -3665,7 +3930,7 @@
           "high": "Mukavuus",
           "ownprogram": "Automaattinen",
           "eco": "Eco+",
-          "follow_heating_program": "Seuraa lämmitysohjelmaa"
+          "follow_heating_program": "Seuraa lämmitysaikaohjelmaa"
         }
       },
       "hot_water_overall_status": {
@@ -3694,6 +3959,13 @@
           "start": "Päällä",
           "active": "Aktiivinen",
           "inactive": "Ei aktiivinen"
+        }
+      },
+      "on_off_text": {
+        "name": "Tila",
+        "state": {
+          "off": "Pois",
+          "on": "Päällä"
         }
       },
       "four_way_valve_position": {
@@ -3774,6 +4046,19 @@
           "pool_heat": "Altaan lämmitys"
         }
       },
+      "thermal_disinfection_weekday": {
+        "name": "Lämpödesinfioinnin päivä",
+        "state": {
+          "monday": "Maanantai",
+          "tuesday": "Tiistai",
+          "wednesday": "Keskiviikko",
+          "thursday": "Torstai",
+          "friday": "Perjantai",
+          "saturday": "Lauantai",
+          "sunday": "Sunnuntai",
+          "daily": "Joka päivä"
+        }
+      },
       "ventilation_fan_level": {
         "name": "Poistopuhaltimen taso",
         "state": {
@@ -3797,6 +4082,13 @@
         "state": {
           "in_progress": "Käynnissä",
           "completed": "Valmis"
+        }
+      },
+      "internet_time_status": {
+        "name": "Internet-ajan tila",
+        "state": {
+          "not_available": "Ei saatavilla",
+          "available": "Saatavilla"
         }
       },
       "season_optimizer_mode": {
@@ -4592,7 +4884,7 @@
         "name": "Tuotettu jäähdytysenergia"
       },
       "tariff_id": {
-        "name": "Tariffitunnus"
+        "name": "Tariffin numero (tariffioptimointi)"
       },
       "cooling_switch_program": {
         "name": "Jäähdytyksen aikaohjelma",
@@ -4729,6 +5021,24 @@
       },
       "gateway_clock_deviation": {
         "name": "Yhdyskäytävän kellon poikkeama (laskettu)"
+      },
+      "local_signals_load": {
+        "name": "Paikallinen yhteys – Signaalien kuormitus"
+      },
+      "local_signals_response_time": {
+        "name": "Paikallinen yhteys – Signaalien vasteaika"
+      },
+      "local_signals_read_spacing": {
+        "name": "Paikallinen yhteys – Signaalien lukuväli"
+      },
+      "local_data_points_load": {
+        "name": "Paikallinen yhteys – Datapisteiden kuormitus"
+      },
+      "local_data_points_response_time": {
+        "name": "Paikallinen yhteys – Datapisteiden vasteaika"
+      },
+      "local_data_points_read_spacing": {
+        "name": "Paikallinen yhteys – Datapisteiden lukuväli"
       },
       "hybrid_active_heat_source": {
         "name": "Aktiivinen lämmönlähde",
@@ -4892,6 +5202,15 @@
               "authentication_error": "Todennus epäonnistui",
               "unknown": "Tuntematon"
             }
+          },
+          "local_pause_reason": {
+            "name": "Paikallisen tauon syy",
+            "state": {
+              "rate_limited": "Pyyntöraja saavutettu",
+              "service_unavailable": "Palvelu ei ole käytettävissä",
+              "connection": "Ei yhteyttä tai ei vastausta",
+              "failure": "Muu virhe"
+            }
           }
         }
       },
@@ -4986,7 +5305,7 @@
         "name": "Lämmityspiirin 1 virtaama mittausalueen alapuolella (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Muuttuva tariffi käytössä"
+        "name": "Tariffioptimointi käytössä"
       },
       "tbso_optimised_hour": {
         "name": "SmartGrid-optimoitu tunti"

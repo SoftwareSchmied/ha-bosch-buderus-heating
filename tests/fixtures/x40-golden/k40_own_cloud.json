@@ -30,6 +30,11 @@
    "entity_id": "binary_sensor.mx400_cloud_control_available",
    "original_name": "Cloud control available",
    "platform": "binary_sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "cloud_control",
    "unique_id": "gateway-one:cloud_control"
   },
@@ -270,6 +275,11 @@
    "entity_id": "number.mx400_hc_1_flow_temperature_limit",
    "original_name": "HC 1: Flow temperature limit",
    "platform": "number",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": "maximum_supply_temperature",
    "unique_id": "gateway-one:heatingCircuits:hc1:maxFlowTemp:control"
   },
@@ -385,6 +395,11 @@
    "entity_id": "sensor.cloud_requests_last_hour",
    "original_name": "Cloud requests – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_last_hour"
   },
@@ -395,6 +410,11 @@
    "entity_id": "sensor.cloud_requests_total",
    "original_name": "Cloud requests total",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "total",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_total",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_total"
   },
@@ -405,6 +425,11 @@
    "entity_id": "sensor.cloud_response_time_last_hour",
    "original_name": "Cloud response time – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "measurement",
+    "unit": "ms"
+   },
    "translation_key": "pointt_api_response_time_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_response_time_last_hour"
   },
@@ -450,6 +475,11 @@
    "entity_id": "sensor.mx400_hot_water_1_extra_hot_water",
    "original_name": "Hot water 1 – Extra hot water",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "gateway-one:dhwCircuits:dhw1:charge"
   },
@@ -465,6 +495,11 @@
    "entity_id": "sensor.mx400_hot_water_1_extra_hot_water_duration",
    "original_name": "Hot water 1 – Extra hot water duration",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "measurement",
+    "unit": "min"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw1:chargeDuration"
   },
@@ -525,6 +560,11 @@
    "entity_id": "sensor.mx400_hot_water_1_operation_mode",
    "original_name": "Hot water 1 – Operation mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "hot_water_operation_mode",
    "unique_id": "gateway-one:dhwCircuits:dhw1:operationMode"
   },
@@ -540,6 +580,11 @@
    "entity_id": "sensor.mx400_hot_water_1_temperature_reduction_during_fault",
    "original_name": "Hot water 1 – Temperature reduction during fault",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "gateway-one:dhwCircuits:dhw1:reduceTempOnAlarm"
   },
@@ -555,6 +600,11 @@
    "entity_id": "sensor.mx400_hot_water_1_extra_hot_water_setpoint",
    "original_name": "Hot water 1 – Extra hot water setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw1:singleChargeSetpoint"
   },
@@ -600,6 +650,11 @@
    "entity_id": "sensor.mx400_hot_water_1_start_threshold_eco",
    "original_name": "Hot water 1 – Start threshold Eco+",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw1:temperatureLevels:eco"
   },
@@ -615,6 +670,11 @@
    "entity_id": "sensor.mx400_hot_water_1_start_threshold_comfort",
    "original_name": "Hot water 1 – Start threshold Comfort",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw1:temperatureLevels:high"
   },
@@ -630,6 +690,11 @@
    "entity_id": "sensor.mx400_hot_water_1_start_threshold_eco_2",
    "original_name": "Hot water 1 – Start threshold Eco",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw1:temperatureLevels:low"
   },
@@ -645,6 +710,11 @@
    "entity_id": "sensor.mx400_hot_water_1_setpoint_level_off",
    "original_name": "Hot water 1 – Setpoint level off",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw1:temperatureLevels:off"
   },
@@ -660,6 +730,11 @@
    "entity_id": "sensor.mx400_gateway_clock_deviation_calculated",
    "original_name": "Gateway clock deviation (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "measurement",
+    "unit": "s"
+   },
    "translation_key": "gateway_clock_deviation",
    "unique_id": "gateway-one:gateway:DateTime:clock_deviation"
   },
@@ -675,6 +750,11 @@
    "entity_id": "sensor.mx400_gateway_brand",
    "original_name": "Gateway – Brand",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:brand"
   },
@@ -690,6 +770,11 @@
    "entity_id": "sensor.mx400_gateway_data_processing_status",
    "original_name": "Gateway – Data processing status",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "data_processing_status",
    "unique_id": "gateway-one:gateway:dataProcessing:status"
   },
@@ -705,6 +790,11 @@
    "entity_id": "sensor.mx400_gateway_date_and_time",
    "original_name": "Gateway – Date and time",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:dateTime"
   },
@@ -885,6 +975,11 @@
    "entity_id": "sensor.mx400_gateway_serial_number",
    "original_name": "Gateway – Serial number",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:serialId"
   },
@@ -915,6 +1010,11 @@
    "entity_id": "sensor.mx400_gateway_software_family",
    "original_name": "Gateway – Software family",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:swPrefix"
   },
@@ -975,6 +1075,11 @@
    "entity_id": "sensor.mx400_gateway_time_zone",
    "original_name": "Gateway – Time zone",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:tzInfo:timeZone"
   },
@@ -990,6 +1095,11 @@
    "entity_id": "sensor.mx400_gateway_software_update_current_progress",
    "original_name": "Gateway – Software update Current progress",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:update:status:progress.cur_percent"
   },
@@ -1005,6 +1115,11 @@
    "entity_id": "sensor.mx400_gateway_software_update_current_step",
    "original_name": "Gateway – Software update Current step",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:update:status:progress.cur_step"
   },
@@ -1020,6 +1135,11 @@
    "entity_id": "sensor.mx400_gateway_software_update_total_steps",
    "original_name": "Gateway – Software update Total steps",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:update:status:progress.nsteps"
   },
@@ -1035,6 +1155,11 @@
    "entity_id": "sensor.mx400_gateway_software_update_progress",
    "original_name": "Gateway – Software update Progress",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:update:status:progress.percent"
   },
@@ -1050,6 +1175,11 @@
    "entity_id": "sensor.mx400_gateway_software_update_status",
    "original_name": "Gateway – Software update Status",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "update_status",
    "unique_id": "gateway-one:gateway:update:status:status.value"
   },
@@ -1065,6 +1195,11 @@
    "entity_id": "sensor.mx400_gateway_gateway_id",
    "original_name": "Gateway – Gateway ID",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:uuid"
   },
@@ -1080,6 +1215,11 @@
    "entity_id": "sensor.mx400_gateway_firmware_version",
    "original_name": "Gateway – Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:versionFirmware"
   },
@@ -1095,6 +1235,11 @@
    "entity_id": "sensor.mx400_gateway_hardware_version",
    "original_name": "Gateway – Hardware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:versionHardware"
   },
@@ -1140,6 +1285,11 @@
    "entity_id": "sensor.mx400_heat_pump_auxiliary_heater_operation_mode",
    "original_name": "Heat pump – Auxiliary heater operation mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "auxiliary_heater_operation_mode",
    "unique_id": "gateway-one:heatSources:additionalHeater:operationMode"
   },
@@ -1155,6 +1305,11 @@
    "entity_id": "sensor.mx400_heat_pump_number_of_defrosts_calculated",
    "original_name": "Heat pump – Number of defrosts (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "total_increasing",
+    "unit": null
+   },
    "translation_key": "calculated_defrost_count",
    "unique_id": "gateway-one:heatSources:calculated_defrost_count"
   },
@@ -1170,6 +1325,11 @@
    "entity_id": "sensor.mx400_heat_pump_total_defrost_time_calculated",
    "original_name": "Heat pump – Total defrost time (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "total_increasing",
+    "unit": "min"
+   },
    "translation_key": "calculated_defrost_duration",
    "unique_id": "gateway-one:heatSources:calculated_defrost_duration"
   },
@@ -1185,6 +1345,11 @@
    "entity_id": "sensor.mx400_heat_pump_electricity_during_defrosting_calculated",
    "original_name": "Heat pump – Electricity during defrosting (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "energy",
+    "state_class": "total_increasing",
+    "unit": "kWh"
+   },
    "translation_key": "calculated_defrost_electricity",
    "unique_id": "gateway-one:heatSources:calculated_defrost_electricity"
   },
@@ -1200,6 +1365,11 @@
    "entity_id": "sensor.mx400_heat_pump_heat_withdrawn_by_defrosting_calculated",
    "original_name": "Heat pump – Heat withdrawn by defrosting (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "energy",
+    "state_class": "total_increasing",
+    "unit": "kWh"
+   },
    "translation_key": "calculated_defrost_heat_withdrawn",
    "unique_id": "gateway-one:heatSources:calculated_defrost_heat_withdrawn"
   },
@@ -1260,6 +1430,11 @@
    "entity_id": "sensor.mx400_heat_pump_net_heat_heating_calculated",
    "original_name": "Heat pump – Net heat heating (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "energy",
+    "state_class": "total_increasing",
+    "unit": "kWh"
+   },
    "translation_key": "calculated_net_heat",
    "unique_id": "gateway-one:heatSources:emon:chConsumption:calculated_net_heat"
   },
@@ -1275,6 +1450,11 @@
    "entity_id": "sensor.mx400_heat_pump_heating_performance_factor_this_month_calculated",
    "original_name": "Heat pump – Heating – Performance factor this month (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "gateway-one:heatSources:emon:chConsumption:calculated_performance_factor_current_month"
   },
@@ -1290,6 +1470,11 @@
    "entity_id": "sensor.mx400_heat_pump_heating_performance_factor_this_year_calculated",
    "original_name": "Heat pump – Heating – Performance factor this year (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "gateway-one:heatSources:emon:chConsumption:calculated_performance_factor_current_year"
   },
@@ -1305,6 +1490,11 @@
    "entity_id": "sensor.mx400_heat_pump_heating_performance_factor_previous_month_calculated",
    "original_name": "Heat pump – Heating – Performance factor previous month (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "gateway-one:heatSources:emon:chConsumption:calculated_performance_factor_previous_month"
   },
@@ -1320,6 +1510,11 @@
    "entity_id": "sensor.mx400_heat_pump_heating_performance_factor_previous_year_calculated",
    "original_name": "Heat pump – Heating – Performance factor previous year (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "gateway-one:heatSources:emon:chConsumption:calculated_performance_factor_previous_year"
   },
@@ -1335,6 +1530,11 @@
    "entity_id": "sensor.mx400_heat_pump_heating_performance_factor_since_commissioning_calculated",
    "original_name": "Heat pump – Heating – Performance factor since commissioning (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "gateway-one:heatSources:emon:chConsumption:calculated_performance_factor_since_commissioning"
   },
@@ -1350,6 +1550,11 @@
    "entity_id": "sensor.mx400_heat_pump_heating_performance_factor_today_calculated",
    "original_name": "Heat pump – Heating – Performance factor today (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "gateway-one:heatSources:emon:chConsumption:calculated_performance_factor_today"
   },
@@ -1365,6 +1570,11 @@
    "entity_id": "sensor.mx400_heat_pump_heating_performance_factor_yesterday_calculated",
    "original_name": "Heat pump – Heating – Performance factor yesterday (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "gateway-one:heatSources:emon:chConsumption:calculated_performance_factor_yesterday"
   },
@@ -1410,6 +1620,11 @@
    "entity_id": "sensor.mx400_heat_pump_heating_environmental_energy_calculated",
    "original_name": "Heat pump – Heating – Environmental energy (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "energy",
+    "state_class": "total",
+    "unit": "kWh"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatSources:emon:chConsumption:environmental_energy"
   },
@@ -1455,6 +1670,11 @@
    "entity_id": "sensor.mx400_heat_pump_net_heat_hot_water_calculated",
    "original_name": "Heat pump – Net heat hot water (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "energy",
+    "state_class": "total_increasing",
+    "unit": "kWh"
+   },
    "translation_key": "calculated_net_heat",
    "unique_id": "gateway-one:heatSources:emon:dhwConsumption:calculated_net_heat"
   },
@@ -1470,6 +1690,11 @@
    "entity_id": "sensor.mx400_heat_pump_hot_water_performance_factor_this_month_calculated",
    "original_name": "Heat pump – Hot water – Performance factor this month (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "gateway-one:heatSources:emon:dhwConsumption:calculated_performance_factor_current_month"
   },
@@ -1485,6 +1710,11 @@
    "entity_id": "sensor.mx400_heat_pump_hot_water_performance_factor_this_year_calculated",
    "original_name": "Heat pump – Hot water – Performance factor this year (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "gateway-one:heatSources:emon:dhwConsumption:calculated_performance_factor_current_year"
   },
@@ -1500,6 +1730,11 @@
    "entity_id": "sensor.mx400_heat_pump_hot_water_performance_factor_previous_month_calculated",
    "original_name": "Heat pump – Hot water – Performance factor previous month (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "gateway-one:heatSources:emon:dhwConsumption:calculated_performance_factor_previous_month"
   },
@@ -1515,6 +1750,11 @@
    "entity_id": "sensor.mx400_heat_pump_hot_water_performance_factor_previous_year_calculated",
    "original_name": "Heat pump – Hot water – Performance factor previous year (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "gateway-one:heatSources:emon:dhwConsumption:calculated_performance_factor_previous_year"
   },
@@ -1530,6 +1770,11 @@
    "entity_id": "sensor.mx400_heat_pump_hot_water_performance_factor_since_commissioning_calculated",
    "original_name": "Heat pump – Hot water – Performance factor since commissioning (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "gateway-one:heatSources:emon:dhwConsumption:calculated_performance_factor_since_commissioning"
   },
@@ -1545,6 +1790,11 @@
    "entity_id": "sensor.mx400_heat_pump_hot_water_performance_factor_today_calculated",
    "original_name": "Heat pump – Hot water – Performance factor today (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "gateway-one:heatSources:emon:dhwConsumption:calculated_performance_factor_today"
   },
@@ -1560,6 +1810,11 @@
    "entity_id": "sensor.mx400_heat_pump_hot_water_performance_factor_yesterday_calculated",
    "original_name": "Heat pump – Hot water – Performance factor yesterday (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "gateway-one:heatSources:emon:dhwConsumption:calculated_performance_factor_yesterday"
   },
@@ -1605,6 +1860,11 @@
    "entity_id": "sensor.mx400_heat_pump_hot_water_environmental_energy_calculated",
    "original_name": "Heat pump – Hot water – Environmental energy (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "energy",
+    "state_class": "total",
+    "unit": "kWh"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatSources:emon:dhwConsumption:environmental_energy"
   },
@@ -1620,6 +1880,11 @@
    "entity_id": "sensor.mx400_heat_pump_net_heat_total_calculated",
    "original_name": "Heat pump – Net heat total (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "energy",
+    "state_class": "total_increasing",
+    "unit": "kWh"
+   },
    "translation_key": "calculated_net_heat",
    "unique_id": "gateway-one:heatSources:emon:totalConsumption:calculated_net_heat"
   },
@@ -1770,6 +2035,11 @@
    "entity_id": "sensor.mx400_heat_pump_heat_source_active",
    "original_name": "Heat pump – Heat source active",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "gateway-one:heatSources:flameStatus"
   },
@@ -1800,6 +2070,11 @@
    "entity_id": "sensor.mx400_heat_pump_heat_pump_type",
    "original_name": "Heat pump – Heat pump type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heat_pump_type",
    "unique_id": "gateway-one:heatSources:hs1:heatPumpType"
   },
@@ -1860,6 +2135,11 @@
    "entity_id": "sensor.mx400_heat_pump_number_of_starts_pool_heating",
    "original_name": "Heat pump – Number of starts Pool heating",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "total_increasing",
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatSources:hs1:numberOfStarts:pool"
   },
@@ -1905,6 +2185,11 @@
    "entity_id": "sensor.mx400_heat_pump_heat_source_type",
    "original_name": "Heat pump – Heat source type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heat_source_type",
    "unique_id": "gateway-one:heatSources:hs1:type"
   },
@@ -1980,6 +2265,11 @@
    "entity_id": "sensor.mx400_heat_pump_number_of_starts",
    "original_name": "Heat pump – Number of starts",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "total_increasing",
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatSources:numberOfStarts"
   },
@@ -1995,6 +2285,11 @@
    "entity_id": "sensor.mx400_heat_pump_permitted_pressure_range_absolute_maximum_pressure",
    "original_name": "Heat pump – Permitted pressure range Absolute maximum pressure",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "pressure",
+    "state_class": "measurement",
+    "unit": "bar"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatSources:systemPressureRange:absoluteHighPressure"
   },
@@ -2010,6 +2305,11 @@
    "entity_id": "sensor.mx400_heat_pump_permitted_pressure_range_upper_pressure_limit",
    "original_name": "Heat pump – Permitted pressure range Upper pressure limit",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "pressure",
+    "state_class": "measurement",
+    "unit": "bar"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatSources:systemPressureRange:highPressureThreshold"
   },
@@ -2025,6 +2325,11 @@
    "entity_id": "sensor.mx400_heat_pump_permitted_pressure_range_high_system_pressure",
    "original_name": "Heat pump – Permitted pressure range High system pressure",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "pressure",
+    "state_class": "measurement",
+    "unit": "bar"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatSources:systemPressureRange:highSystemPressure"
   },
@@ -2040,6 +2345,11 @@
    "entity_id": "sensor.mx400_heat_pump_permitted_pressure_range_lower_pressure_limit",
    "original_name": "Heat pump – Permitted pressure range Lower pressure limit",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "pressure",
+    "state_class": "measurement",
+    "unit": "bar"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatSources:systemPressureRange:lowPressureThreshold"
   },
@@ -2055,6 +2365,11 @@
    "entity_id": "sensor.mx400_heat_pump_permitted_pressure_range_low_system_pressure",
    "original_name": "Heat pump – Permitted pressure range Low system pressure",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "pressure",
+    "state_class": "measurement",
+    "unit": "bar"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatSources:systemPressureRange:lowSystemPressure"
   },
@@ -2070,6 +2385,11 @@
    "entity_id": "sensor.mx400_heat_pump_permitted_pressure_range_shutdown_pressure",
    "original_name": "Heat pump – Permitted pressure range Shutdown pressure",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "pressure",
+    "state_class": "measurement",
+    "unit": "bar"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatSources:systemPressureRange:shutOfPressureThreshold"
   },
@@ -2085,6 +2405,11 @@
    "entity_id": "sensor.mx400_heat_pump_total_system_runtime",
    "original_name": "Heat pump – Total system runtime",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "total_increasing",
+    "unit": "h"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatSources:workingTime:totalSystem"
   },
@@ -2115,6 +2440,11 @@
    "entity_id": "sensor.mx400_heating_circuit_1_active_schedule",
    "original_name": "Heating circuit 1 – Active schedule",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:activeSwitchProgram"
   },
@@ -2130,6 +2460,11 @@
    "entity_id": "sensor.mx400_heating_circuit_1_boost_duration",
    "original_name": "Heating circuit 1 – Boost duration",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "measurement",
+    "unit": "h"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:boostDuration"
   },
@@ -2160,6 +2495,11 @@
    "entity_id": "sensor.mx400_heating_circuit_1_control_type",
    "original_name": "Heating circuit 1 – Control type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_circuit_control_type",
    "unique_id": "gateway-one:heatingCircuits:hc1:controlType"
   },
@@ -2220,6 +2560,11 @@
    "entity_id": "sensor.mx400_heating_circuit_1_heating_system",
    "original_name": "Heating circuit 1 – Heating system",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_circuit_type",
    "unique_id": "gateway-one:heatingCircuits:hc1:heatingType"
   },
@@ -2235,6 +2580,11 @@
    "entity_id": "sensor.mx400_heating_circuit_1_manual_setpoint",
    "original_name": "Heating circuit 1 – Manual setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:manualRoomSetpoint"
   },
@@ -2250,6 +2600,11 @@
    "entity_id": "sensor.mx400_heating_circuit_1_maximum_supply_temperature",
    "original_name": "Heating circuit 1 – Maximum supply temperature",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:maxFlowTemp"
   },
@@ -2265,6 +2620,11 @@
    "entity_id": "sensor.mx400_heating_circuit_1_operation_mode",
    "original_name": "Heating circuit 1 – Operation mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_circuit_operation_mode",
    "unique_id": "gateway-one:heatingCircuits:hc1:operationMode"
   },
@@ -2280,6 +2640,11 @@
    "entity_id": "sensor.mx400_heating_circuit_1_schedule_type",
    "original_name": "Heating circuit 1 – Schedule type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_circuit_switch_program_mode",
    "unique_id": "gateway-one:heatingCircuits:hc1:switchProgramMode"
   },
@@ -2310,6 +2675,11 @@
    "entity_id": "sensor.mx400_heating_circuit_1_schedule_a_name",
    "original_name": "Heating circuit 1 – Schedule A name",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:switchPrograms:nameA"
   },
@@ -2325,6 +2695,11 @@
    "entity_id": "sensor.mx400_heating_circuit_1_heating_temperature",
    "original_name": "Heating circuit 1 – Heating temperature",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:temperatureLevels:comfort2"
   },
@@ -2340,6 +2715,11 @@
    "entity_id": "sensor.mx400_heating_circuit_1_setback_temperature",
    "original_name": "Heating circuit 1 – Setback temperature",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:temperatureLevels:eco"
   },
@@ -2385,6 +2765,11 @@
    "entity_id": "sensor.mx400_system_away_mode",
    "original_name": "System – Away mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "gateway-one:system:awayMode:enabled"
   },
@@ -2400,6 +2785,11 @@
    "entity_id": "sensor.mx400_system_brand",
    "original_name": "System – Brand",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:brand"
   },
@@ -2415,6 +2805,11 @@
    "entity_id": "sensor.mx400_system_system_bus",
    "original_name": "System – System bus",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:bus"
   },
@@ -2430,6 +2825,11 @@
    "entity_id": "sensor.mx400_system_country",
    "original_name": "System – Country",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:country"
   },
@@ -2445,6 +2845,11 @@
    "entity_id": "sensor.mx400_system_current_heating_cooling_status",
    "original_name": "System – Current heating/cooling status",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "season_optimizer_mode",
    "unique_id": "gateway-one:system:globalSeasonOptimizer:currentMode"
   },
@@ -2460,6 +2865,11 @@
    "entity_id": "sensor.mx400_system_isrc_installation_status",
    "original_name": "System – iSRC installation status",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "isrc_installation_status",
    "unique_id": "gateway-one:system:iSRC:installationStatus"
   },
@@ -2475,6 +2885,11 @@
    "entity_id": "sensor.mx400_system_isrc_support",
    "original_name": "System – iSRC support",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "isrc_support_status",
    "unique_id": "gateway-one:system:iSRC:supportStatus"
   },
@@ -2490,6 +2905,11 @@
    "entity_id": "sensor.mx400_system_system_information",
    "original_name": "System – System information",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:info"
   },
@@ -2520,6 +2940,11 @@
    "entity_id": "sensor.mx400_system_season_switching",
    "original_name": "System – Season switching",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "season_optimizer_mode",
    "unique_id": "gateway-one:system:seasonOptimizer:mode"
   },
@@ -2535,6 +2960,11 @@
    "entity_id": "sensor.mx400_system_outdoor_temperature_source",
    "original_name": "System – Outdoor temperature source",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "outdoor_temperature_source",
    "unique_id": "gateway-one:system:sensors:temperatures:outdoorTemperatureSource"
   },
@@ -2550,6 +2980,11 @@
    "entity_id": "sensor.mx400_system_silent_mode_enabled",
    "original_name": "System – Silent mode enabled",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "gateway-one:system:silentMode:enabled"
   },
@@ -2565,6 +3000,11 @@
    "entity_id": "sensor.mx400_system_system_type",
    "original_name": "System – System type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "system_type",
    "unique_id": "gateway-one:system:type"
   },
@@ -2580,6 +3020,11 @@
    "entity_id": "sensor.mx400_system_variable_tariff_support",
    "original_name": "System – Variable tariff – support",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "support_status",
    "unique_id": "gateway-one:system:variableTariff:supportStatus:values"
   },

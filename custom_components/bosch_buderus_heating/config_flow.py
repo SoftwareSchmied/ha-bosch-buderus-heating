@@ -82,6 +82,9 @@ from .coordinator import (
     holiday_today,
 )
 from .data import tokens_to_data
+from .entry_reloads import OPTIONS as RELOAD_OPTIONS
+from .entry_reloads import REAUTH as RELOAD_REAUTH
+from .entry_reloads import note_cause
 from .entry_sources import (
     CLOUD_ACCOUNT_ABORT,
     notification_gateways,
@@ -147,7 +150,7 @@ from .notifications import (
     notification_includes_notices,
     notification_policy,
 )
-from .options_navigation import BACK, BACK_CHOICE
+from .options_navigation import BACK, BACK_CHOICE, NAVIGATION
 from .pointt import (
     AuthenticationError,
     AuthTokens,
@@ -1122,6 +1125,12 @@ class BoschBuderusConfigFlow(
             arguments["unique_id"] = unique_id
         if title is not None:
             arguments["title"] = title
+        # GA96 (Q9): why the entry is set up anew, for the diagnostics.
+        note_cause(
+            self.hass,
+            entry.entry_id,
+            RELOAD_REAUTH if reason == "reauth_successful" else RELOAD_OPTIONS,
+        )
         result = self.async_update_and_abort(entry, **arguments)
         if (
             not changed
@@ -1215,6 +1224,12 @@ class BoschBuderusOptionsFlow(
             return bool(self._management().current().connections)
         except ConfigurationError:
             return False
+
+    def _form_left(self, step_id: str) -> None:
+        if step_id == "notifications":
+            # Opened again, the form reads the current installations.
+            self._notification_gateway_keys = None
+        super()._form_left(step_id)
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -1565,6 +1580,8 @@ class BoschBuderusOptionsFlow(
         if not choices:
             return self.async_abort(reason="no_writable_holidays")
         selected = (user_input or {}).get("holiday_gateway")
+        if selected == BACK:
+            return await self._leave_form("holidays")
         if user_input is None and len(choices) == 1:
             selected = next(iter(choices))
         if isinstance(selected, str) and selected in choices:
@@ -1579,10 +1596,14 @@ class BoschBuderusOptionsFlow(
                     vol.Required("holiday_gateway"): SelectSelector(
                         SelectSelectorConfig(
                             options=[
-                                SelectOptionDict(value=key, label=choice.label)
-                                for key, choice in choices.items()
+                                BACK_CHOICE,
+                                *(
+                                    SelectOptionDict(value=key, label=choice.label)
+                                    for key, choice in choices.items()
+                                ),
                             ],
                             mode=SelectSelectorMode.DROPDOWN,
+                            translation_key=NAVIGATION,
                         )
                     )
                 }

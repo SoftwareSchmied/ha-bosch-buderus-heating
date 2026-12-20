@@ -364,6 +364,24 @@ system with an iCom access the option is on as long as no choice is saved.
 Without the cloud, local readings are shown whatever this option says. Details
 are in [operation without the cloud](operation-without-cloud.md).
 
+### Load on the gateway
+
+The manufacturer's local API documentation names no load or rate limits, so
+the integration paces itself. It reads in two tracks, one for the controller
+signals and one for all other readings. Each track starts its next read only
+after the average answer time of its last reads plus a margin, at least 100 ms
+after the previous start. After a timeout or a server error the spacing
+doubles for five minutes (at most one second), and a pause the gateway asks for
+is kept (see [the local access pauses again and
+again](#the-local-access-pauses-again-and-again)).
+
+On my system (a K40RF with a heat pump) this came to about 9,400 requests per
+hour (about 157 per minute) over 88 hours, with three pauses the gateway asked
+for. Most of them are the regular readings (every 60 seconds up to once a day,
+depending on the kind of value), the controller signals, up to ten fast values
+every 10 seconds and the hourly recordings. The number depends on how many
+readings a system offers. Details are in [local polling](local-polling.md).
+
 ### Keep the gateway's address stable
 
 Many routers hand out a different IP address after a restart. The local access
@@ -601,6 +619,38 @@ What removal does and does not do:
   than an hour shows a repair notice with its name and the time since when it is
   missing; it goes away by itself once the control is back. Reloading does not
   help while the gateway does not report the part.
+- **A control "not provided" because the gateway no longer offers its
+  setting:** if the gateway answers at the start that a setting is not there
+  (for example HTTP 404 for the silent mode times after a firmware update), the
+  same repair notice names the select, number or switch after an hour, also
+  when no earlier start is remembered for it. The entity stays in the registry.
+  Once the gateway offers the setting again, it comes back with the same entity
+  ID after the next search, a restart or **Configure → Search the system
+  again**. If the setting stays away and you no longer need the control, delete
+  the entity; the notice then names it no longer. No answer in time does not
+  count as "not there".
+- **Energy prices of a hybrid system:** some systems offer no energy prices
+  while the hybrid control strategy is not *Cost optimized* (seen on an MX300
+  with *Heat pump optimized*). In that time the repair notice does not name
+  the price numbers, also when the whole price section is missing. After a
+  switch to *Cost optimized* they count as missing from the switch on, and
+  prices that an earlier start read within the last 30 days are searched
+  again within minutes, without starting the search schedule again; prices
+  still missing an hour later are named.
+- **Setpoints the operating mode does not use:** some gateways (seen on a
+  KM200 with iCom) do not offer a heating circuit's manual setpoint while the
+  circuit runs in automatic mode, and a zone offers only the setpoint of its
+  current mode. The repair notice names a missing setpoint only while the
+  current mode of its heating circuit or zone side uses it: the manual
+  setpoint in `manual`; the temporary one in `auto`, for a heating circuit
+  not while its status reads idle or cooling; on a cooling side only the
+  setpoint of the cooling mode `manual`, for a heating circuit only with room
+  temperature control, also outside the cooling season. A side in `off`, or
+  whose mode is unknown or has not been read since the integration started,
+  names none; when a read of the mode fails later, the mode last read still
+  counts. After a switch to a
+  mode that uses a setpoint, it is named only if it is still missing an hour
+  later. Each heating circuit and each side of a zone follows its own mode.
 
 Diagnostics show both under `startup_inventory` and `discovery_recovery` for
 each gateway.
@@ -930,6 +980,43 @@ with the device label, which is recommended. **Keep the current token** sends
 the stored token to the device with the newly confirmed certificate; the
 dialog warns about this first, so choose it only if you are sure that it is
 your own gateway.
+
+### The local access pauses again and again
+
+A K40/MX400 local access pauses its reads when the gateway does not answer in
+time or refuses the connection: 60 seconds, then 120, then 300 seconds for
+each further failure in a row; a rate limit (HTTP 429) or a server error can
+grow to 600 seconds. When a pause ends, a single read checks the gateway. Only
+when the gateway answers it does the access count as available again (log
+line *The local access is available again after N s*, **Gateway reachable**
+on), and both read tracks read as usual. A successful read counts, and so
+does another HTTP answer such as 404 for a path the gateway does not have;
+no answer in time, a server error, 429, 401 and 403 do not. Values stay valid for three intervals, so a short
+pause shows no gap.
+
+Frequent pauses with `connection` as the reason (attribute
+`local_pause_reason` of **Gateway reachable**) mostly come from the network
+between Home Assistant and the gateway, very often a weak Wi-Fi link of the
+gateway: check its signal strength and retries in the router or access point.
+A signal better than about -65 dBm, an access point or mesh node closer to the
+gateway, a fixed 2.4 GHz channel (1, 6 or 11, 20 MHz wide) or a network cable
+where the installation allows it help most. The diagnostics show where a
+connection failed, without any additional request, under
+`connections[].local[]` in `failure_stages` and `recent_failures` (see
+[diagnostics](diagnostics.md)):
+
+| Stage | Meaning |
+|---|---|
+| `tcp_connect` | No TCP connection: the gateway did not answer in time, refused or was unreachable. Mostly the network or a gateway that is busy or restarting. |
+| `tls_handshake` | TCP connected, but the encrypted connection did not complete in time. Mostly packet loss on a weak link. |
+| `certificate` | The gateway showed another certificate. The access stops, see [The local gateway certificate changed](#the-local-gateway-certificate-changed). |
+| `request_timeout` | The request was sent and no answer came in time. |
+| `response` | The answer began but broke off. |
+
+The debug log of the integration names each failed read with its stage and
+duration, and each pause with its length and reason. No reload or
+configuration change is needed: the access recovers by itself once the
+gateway answers again.
 
 ### The saved configuration cannot be read
 

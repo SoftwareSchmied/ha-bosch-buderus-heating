@@ -41,10 +41,15 @@ It does not change Home Assistant's shared TLS configuration or cloud sessions.
 
 - A managed setup probe has a 120-second budget including waiting for the
   [shared gateway budget](local-budget.md), DNS, TLS inspection and HTTP.
-  Each admitted path has five seconds for inspection and HTTP together. Standalone
-  probes used by isolated callers retain the original 15-second overall limit.
-  Each candidate peer
-  gets at most two seconds for its initial connection and TLS handshake.
+  Each admitted path of this probe has five seconds for inspection and HTTP
+  together. Standalone probes used by isolated callers retain the original
+  15-second overall limit. Each candidate peer gets at most two seconds for its
+  initial connection and TLS handshake. The [read client](local-read-client.md)
+  of the regular reads works differently: a read without an inspection has
+  five seconds; a read that inspects the certificate first gives the
+  inspection the time of a read plus half a second (5.5 seconds, shared by
+  the peers) and the request after it again five seconds, so such a read
+  takes about 10.5 seconds at most.
 - TLS stream cleanup has a separate quarter-second bound and can briefly extend
   cancellation cleanup. Cancelled requests propagate cancellation.
 - At most the first 16 resolver results are considered. Unsafe addresses are
@@ -95,4 +100,4 @@ between inspection and HTTP, disconnects, redirects, bounded responses,
 timeouts, cancellation and stale contexts. These tests are separate from earlier
 gateway experiments and do not confirm this transport on a real appliance.
 
-Protocol reference: [official K40/MX400 API documentation](https://github.com/bosch-home-comfort/api-docs/blob/78e36b3b57e11ac6266558acba96c13bee88ceff/docs/k-40-rf.md).
+Protocol reference: [Open Local API in the Developer Portal](https://developer.bosch-homecomfortgroup.com/developer/k40/open-local-api/) and the [official K40/MX400 specification](https://github.com/bosch-home-comfort/api-docs/blob/9b278213c8bdde530615a903338874babcdb5d71/openapi/k40-local.yaml).

@@ -169,7 +169,7 @@
           "host": "Pozostaw puste, aby przeszukać sieć domową: przyjmowana jest tylko brama, której odpowiedź da się odszyfrować oboma hasłami. Mimo to zalecany jest stały adres (rezerwacja w routerze).",
           "gateway_id": "ID bramy z naklejki na bramie (na przykład podane jako Login lub ID). Spacje i myślniki nie mają znaczenia.",
           "gateway_password": "Hasło bramy z naklejki na urządzeniu; myślniki i spacje są pomijane.",
-          "private_password": "Osobiste hasło bramy, ustawiane podczas parowania w aktualnej aplikacji (HomeCom Easy, MyBuderus) lub w starej aplikacji urządzenia (na przykład MyDevice). To nie jest hasło konta nowej aplikacji."
+          "private_password": "Osobiste hasło bramy, ustawiane podczas parowania w aktualnej aplikacji (HomeCom Easy, MyBuderus) lub w starej aplikacji urządzenia (na przykład MyDevice). To nie jest hasło konta aplikacji (SingleKey ID lub konto MyBuderus)."
         }
       }
     },
@@ -307,7 +307,11 @@
         "description": "Usterki instalacji grzewczej pojawiają się pod dzwonkiem w Home Assistant. Przy wielu instalacjach wybierz te, dla których chcesz otrzymywać powiadomienia. Powiadomienia i ich odrzucenia są wspólne dla wszystkich użytkowników. Ich tekst używa języka systemu. Odrzucenie powiadomienia nie potwierdza usterki na urządzeniu. Nowe lub poważniejsze usterki pojawiają się ponownie. Zmiany obowiązują natychmiast.",
         "data": {
           "fault_notifications": "Pokazuj usterki instalacji grzewczej",
-          "notify_warnings_and_maintenance": "Pokazuj także ostrzeżenia i konserwację w powiadomieniu pod dzwonkiem"
+          "notify_warnings_and_maintenance": "Pokazuj także ostrzeżenia i konserwację w powiadomieniu pod dzwonkiem",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "holidays": {
@@ -340,11 +344,13 @@
           "holiday_ventilation_mode": "Wentylacja",
           "holiday_thermal_disinfection": "Dezynfekcja termiczna",
           "holiday_fix_temperature": "Stała temperatura",
-          "holiday_delete": "Usuń okres urlopu całkowicie"
+          "holiday_delete": "Usuń okres urlopu całkowicie",
+          "back": "← Wstecz bez zapisywania"
         },
         "data_description": {
           "holiday_name": "Pozostaw puste, aby użyć nazwy domyślnej.",
-          "holiday_end": "Przy całych dniach ostatni dzień urlopu, z godziną moment, od którego wznawiana jest normalna praca."
+          "holiday_end": "Przy całych dniach ostatni dzień urlopu, z godziną moment, od którego wznawiana jest normalna praca.",
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "holiday_gateway": {
@@ -386,7 +392,11 @@
           "holiday_ventilation_mode": "Wentylacja",
           "holiday_thermal_disinfection": "Dezynfekcja termiczna",
           "holiday_fix_temperature": "Stała temperatura",
-          "holiday_delete": "Usuń okres urlopu całkowicie"
+          "holiday_delete": "Usuń okres urlopu całkowicie",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "new_legacy_holiday": {
@@ -408,7 +418,11 @@
         "title": "Skonfiguruj urlop",
         "description": "To urządzenie udostępnia tryb urlopowy, który można włączać i wyłączać. Nie zapisuje okresów urlopu.",
         "data": {
-          "holiday_mode": "Tryb urlopowy"
+          "holiday_mode": "Tryb urlopowy",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "rrc_programs": {
@@ -424,7 +438,11 @@
         "data": {
           "day": "Dzień tygodnia",
           "week_view": "Widok tygodniowy",
-          "action": "Działanie"
+          "action": "Działanie",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "rrc_readonly": {
@@ -440,12 +458,22 @@
         "data": {
           "time": "Godzina",
           "temperature": "Temperatura",
-          "delete": "Usuń ten punkt przełączenia"
+          "delete": "Usuń ten punkt przełączenia",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "rrc_confirm": {
         "title": "Zapisz punkt przełączenia",
-        "description": "**{program}**\n\n**Przed:** {before}\n\n**Po:** {after}\n\nZmiana jest wysyłana raz, a następnie odczytywana ponownie. Dotyczy wszystkich przypisanych stref.\n\n{note}"
+        "description": "**{program}**\n\n**Przed:** {before}\n\n**Po:** {after}\n\nZmiana jest wysyłana raz, a następnie odczytywana ponownie. Dotyczy wszystkich przypisanych stref.\n\n{note}",
+        "data": {
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
       },
       "rrc_day": {
         "title": "Wybierz punkt przełączenia",
@@ -458,19 +486,33 @@
         "title": "Usuń punkty przełączenia",
         "description": "**{program}**\n\n{points}\n\nWybierz punkty przełączenia do usunięcia; można usunąć wszystkie. W następnym kroku zostanie pokazany dzień przed zmianą i po niej; wcześniej nic nie jest wysyłane.",
         "data": {
-          "points": "Punkty przełączenia"
+          "points": "Punkty przełączenia",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "rrc_copy": {
         "title": "Kopiuj dzień",
         "description": "**{program}**\n\n**{day}:** {points}\n\nWybierz dni, które mają otrzymać punkty przełączenia z dnia {day}; ich własne punkty przełączenia zostaną zastąpione. W następnym kroku zostaną pokazane zmienione dni przed zmianą i po niej; wcześniej nic nie jest wysyłane.",
         "data": {
-          "days": "Dni"
+          "days": "Dni",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "rrc_copy_confirm": {
         "title": "Zapisz skopiowane dni",
-        "description": "**{program}**\n\n**Przed:**\n\n{before}\n\n**Po:**\n\n{after}\n\nCały tydzień jest wysyłany raz, a następnie odczytywany ponownie. Dotyczy wszystkich przypisanych stref.\n\n{note}"
+        "description": "**{program}**\n\n**Przed:**\n\n{before}\n\n**Po:**\n\n{after}\n\nCały tydzień jest wysyłany raz, a następnie odczytywany ponownie. Dotyczy wszystkich przypisanych stref.\n\n{note}",
+        "data": {
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
       },
       "switch_programs": {
         "title": "Wybierz program czasowy",
@@ -485,7 +527,11 @@
         "data": {
           "action": "Następny krok",
           "day": "Dzień tygodnia",
-          "week_view": "Widok tygodniowy"
+          "week_view": "Widok tygodniowy",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "switch_program_week_inactive": {
@@ -494,7 +540,11 @@
         "data": {
           "action": "Następny krok",
           "day": "Dzień tygodnia",
-          "week_view": "Widok tygodniowy"
+          "week_view": "Widok tygodniowy",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "switch_program_week_dhw": {
@@ -503,7 +553,11 @@
         "data": {
           "action": "Następny krok",
           "day": "Dzień tygodnia",
-          "week_view": "Widok tygodniowy"
+          "week_view": "Widok tygodniowy",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -512,7 +566,11 @@
         "data": {
           "action": "Następny krok",
           "day": "Dzień tygodnia",
-          "week_view": "Widok tygodniowy"
+          "week_view": "Widok tygodniowy",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "switch_program_week_read_only": {
@@ -535,36 +593,64 @@
         "data": {
           "time": "Godzina",
           "level": "Poziom",
-          "delete": "Usuń ten punkt przełączenia"
+          "delete": "Usuń ten punkt przełączenia",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "switch_program_copy": {
         "title": "Kopiuj dzień",
         "description": "**{program}**\n\n**{day}:** {points}\n\nWybierz dni, które otrzymają te same punkty przełączenia. Ich dotychczasowe punkty przełączenia zostaną zastąpione.",
         "data": {
-          "days": "Dni"
+          "days": "Dni",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "switch_program_confirm": {
         "title": "Zapisz program czasowy",
-        "description": "**{program}**\n\n**Przed:**\n\n{before}\n\n**Po:**\n\n{after}\n\nCały tydzień jest wysyłany raz, a następnie odczytywany ponownie. Zanotuj dotychczasowe punkty przełączenia na wypadek, gdybyś chciał je przywrócić."
+        "description": "**{program}**\n\n**Przed:**\n\n{before}\n\n**Po:**\n\n{after}\n\nCały tydzień jest wysyłany raz, a następnie odczytywany ponownie. Zanotuj dotychczasowe punkty przełączenia na wypadek, gdybyś chciał je przywrócić.",
+        "data": {
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Zapisz program czasowy",
-        "description": "**{program}**\n\n**Przed:**\n\n{before}\n\n**Po:**\n\n{after}\n\n**Przy zapisie:**\n\n{notes}\n\nCały tydzień jest wysyłany raz, a następnie odczytywany ponownie. Zanotuj dotychczasowe punkty przełączenia na wypadek, gdybyś chciał je przywrócić."
+        "description": "**{program}**\n\n**Przed:**\n\n{before}\n\n**Po:**\n\n{after}\n\n**Przy zapisie:**\n\n{notes}\n\nCały tydzień jest wysyłany raz, a następnie odczytywany ponownie. Zanotuj dotychczasowe punkty przełączenia na wypadek, gdybyś chciał je przywrócić.",
+        "data": {
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
       },
       "switch_program_mode": {
         "title": "Zmień typ programu",
         "description": "**{circuit}**\n\nBieżący typ programu: {current}. Wybierz nowy typ programu dla tego obiegu grzewczego. Następny krok wyjaśnia, co oznacza ta zmiana, zanim cokolwiek zostanie wysłane.",
         "data": {
-          "target": "Nowy typ programu"
+          "target": "Nowy typ programu",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "switch_program_mode_confirm": {
         "title": "Potwierdź typ programu",
         "description": "**{circuit}**\n\n{current} → {target}\n\nInstalacja grzewcza odczyta wtedy każdy punkt przełączenia programów A i B zgodnie z nowym typem; punkty przełączenia nie są przeliczane. Dopóki nie ustawisz programów na nowo, obieg może grzać według punktów przełączenia odczytanych w ten nowy sposób. Wysyłany jest tylko typ programu, jeden raz, a następnie jest odczytywany ponownie; potem program A jest wyświetlany tak, jak zgłasza go instalacja grzewcza. Oczekuje się, że ta zmiana działa, ale nie została sprawdzona na prawdziwej instalacji.",
         "data": {
-          "confirm": "Rozumiem, że punkty przełączenia są odczytywane zgodnie z nowym typem"
+          "confirm": "Rozumiem, że punkty przełączenia są odczytywane zgodnie z nowym typem",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "controls": {
@@ -577,9 +663,13 @@
         "title": "Obsługa urządzenia",
         "description": "Wybierz sekcję i dostosuj ustawienia. **Zastosuj** wysyła tylko Twoje zmiany, jedna po drugiej, i sprawdza każdą przez ponowne odczytanie.",
         "data": {
-          "controls": "Elementy sterowania"
+          "controls": "Elementy sterowania",
+          "back": "← Wstecz bez zapisywania"
         },
-        "submit": "Zastosuj"
+        "submit": "Zastosuj",
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
       },
       "connections": {
         "title": "Połączenia",
@@ -681,6 +771,13 @@
           "local_setup": "Zmień dostęp lokalny",
           "local_tokens": "Tokeny na bramce",
           "local_polling": "Częstotliwość odpytywania lokalnego i stan",
+          "local_fast": "Szybki odczyt (10 s)",
+          "local_fast_on": "Szybki odczyt (10 s): włączony ({fast_count}/10)",
+          "local_fast_none": "Szybki odczyt (10 s): włączony, teraz żadna wartość nie jest odczytywana szybko",
+          "local_fast_brake": "Szybki odczyt (10 s): na razie w zwykłym odstępie (hamulec opóźnień aktywny)",
+          "local_fast_pause": "Szybki odczyt (10 s): na razie w zwykłym odstępie (dostęp wstrzymany)",
+          "local_fast_hold": "Szybki odczyt (10 s): na razie w zwykłym odstępie (krótkie oczekiwanie po przerwie lub odrzuconym odczycie)",
+          "local_fast_load": "Szybki odczyt (10 s): na razie w zwykłym odstępie (punkty danych w pełni obciążone)",
           "local_values": "Używaj wartości lokalnych dla istniejących encji",
           "icom_setup": "Zmień dane dostępu iCom",
           "back": "← Wstecz"
@@ -690,21 +787,33 @@
         "title": "Włącz lub wyłącz dostęp",
         "description": "Wyłączenie dotyczy tylko tego dostępu. Pozostałe połączenia nadal działają. Instalacje i encje są zachowane. Gdy dostęp przez chmurę jest wyłączony, instalacja iCom z włączonym dostępem lokalnym jest w pełni odczytywana i sterowana przez niego.",
         "data": {
-          "enabled": "Dostęp włączony"
+          "enabled": "Dostęp włączony",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "connection_forget": {
         "title": "Zapomnij odznaczone instalacje",
         "description": "Te instalacje są wyłączone dla tego dostępu. Zapomniane instalacje nie są już tu wymieniane, a nowe logowanie nie musi ich już znajdować. Ich urządzenia i encje pozostają w Home Assistant, dopóki ich nie usuniesz. Jeśli bramka została wymieniona, pozostaw instalację włączoną: naprawa zaproponuje wtedy kontynuowanie jej z historią.",
         "data": {
-          "bindings": "Instalacje"
+          "bindings": "Instalacje",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "connection_targets": {
         "title": "Instalacje i urządzenia",
         "description": "Wybierz cele, które mają używać tego dostępu. Pozostałe cele nadal używają swoich połączeń niezależnie.",
         "data": {
-          "targets": "Używaj dla"
+          "targets": "Używaj dla",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "connection_remove_cloud": {
@@ -726,7 +835,11 @@
         "title": "Częstotliwość odpytywania",
         "description": "**Standardowy** odczytuje bieżące wartości pracy co minutę, a ustawienia i wartości energii co 5 minut. **Oszczędny dla chmury** podwaja te odstępy. Aktywne usterki są sprawdzane co minutę w profilu **Standardowy** i co dwie minuty w profilu **Oszczędny dla chmury**; same komunikaty konserwacyjne i informacyjne zachowują 5 minut.",
         "data": {
-          "polling_profile": "Profil odpytywania"
+          "polling_profile": "Profil odpytywania",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "connection_add_cloud": {
@@ -760,7 +873,11 @@
         "description": "Wybierz instalacje i urządzenia, które mają być używane przez to połączenie z chmurą. Wcześniej skonfigurowane urządzenia pozostają na liście, nawet gdy są tymczasowo niedostępne. Odznaczenie zatrzymuje ich odpytywanie i zachowuje ich encje.",
         "data": {
           "gateway_ids": "Bramki",
-          "bacon_device_ids": "Dodatkowe urządzenia w chmurze"
+          "bacon_device_ids": "Dodatkowe urządzenia w chmurze",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "connection_discover_retry": {
@@ -852,51 +969,138 @@
         "title": "Odpytywanie lokalne",
         "description": "Potwierdzone zasoby: {known}, obecnie dostępne: {available}. Interwał jest celem dla bieżących wartości; wolniejsze wartości są odczytywane rzadziej. Dokładne odstępy opisuje dokumentacja.",
         "data": {
-          "interval": "Docelowy odstęp dla wartości bieżących"
+          "interval": "Docelowy odstęp dla wartości bieżących",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "local_polling_tree": {
         "title": "Odpytywanie lokalne",
         "description": "Ten dostęp odczytuje całą instalację. Potwierdzone zasoby: {known}, obecnie dostępne: {available}. Odstępy są tu stałe: wartości bieżące co dwie minuty, wolniejsze wartości rzadziej; dokładne odstępy opisuje dokumentacja. Interwał tego dostępu nie ma więc wpływu i nie jest pokazywany; pozostaje zapisany i obowiązuje, gdy tylko dostęp przez chmurę odczytuje instalację."
       },
+      "local_fast": {
+        "title": "Szybki odczyt (10 s)",
+        "description": "Do 10 wartości tego dostępu jest odczytywanych co 10 sekund zamiast w zwykłym odstępie; odstęp lokalnego odpytywania ich nie dotyczy. Można wybrać tylko włączone encje, które pokazują lokalną wartość bieżącego odczytu, bez sygnałów regulatora. Od 80 % obciążenia potrzebne jest potwierdzenie; powyżej 100 % wybór jest odrzucany. Dopóki bramka odpowiada wolno lub robi przerwę albo punkty danych są w pełni obciążone, wartości są odczytywane w zwykłym odstępie. Home Assistant zapisuje każdą zmianę wartości: szybsze wartości dodają więcej wierszy do bazy danych (recorder); statystyki długoterminowe się nie zmieniają.",
+        "data": {
+          "enabled": "Odczytuj wybrane wartości co 10 sekund",
+          "entities": "Wartości (najwyżej 10)",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "sections": {
+          "load": {
+            "name": "Obciążenie punktów danych",
+            "description": "Obciążenie punktów danych teraz: {now} %; z wybranymi wartościami: {fast} % ({extra} odczytów na minutę więcej)."
+          },
+          "load_unknown": {
+            "name": "Obciążenie punktów danych",
+            "description": "Obciążenie można obliczyć, gdy dostęp działa; do tego czasu wybór jest zapisywany bez tej kontroli."
+          },
+          "no_choice": {
+            "name": "Brak wartości do wyboru",
+            "description": "Teraz nie można wybrać żadnej encji: można wybrać tylko włączone encje, które pokazują lokalną wartość bieżącego odczytu."
+          },
+          "ignored_not_eligible": {
+            "name": "Bez szybkiego odczytu: nie jest wartością bieżącą",
+            "description": "{ignored_not_eligible}"
+          },
+          "ignored_no_entity": {
+            "name": "Bez szybkiego odczytu: brak encji",
+            "description": "{ignored_no_entity}"
+          },
+          "ignored_disabled": {
+            "name": "Bez szybkiego odczytu: encja wyłączona",
+            "description": "{ignored_disabled}"
+          },
+          "ignored_not_shown": {
+            "name": "Bez szybkiego odczytu: encja pokazuje wartość z chmury",
+            "description": "{ignored_not_shown}"
+          },
+          "ignored_unconfirmed": {
+            "name": "Bez szybkiego odczytu: brak wartości z bramki",
+            "description": "{ignored_unconfirmed}"
+          },
+          "unread": {
+            "name": "Wybrane wartości obecnie nieodczytywane",
+            "description": "{unread}: od uruchomienia jeszcze nieodczytane lub bramka obecnie ich nie podaje. Pozostają wybrane i są odczytywane co 10 sekund, gdy tylko bramka je poda; aby to zatrzymać, usuń je z wyboru."
+          },
+          "pending": {
+            "name": "Jeszcze nieodczytane wartości",
+            "description": "Od uruchomienia jeszcze nieodczytane: {pending}. Te wartości można wybrać, gdy bramka na nie odpowie; otwórz tę stronę później ponownie. Dopóki żaden wybór nie jest zapisany, propozycja jest obliczana od nowa; zapisany wybór pozostaje bez zmian."
+          },
+          "more_local": {
+            "name": "Używaj wartości lokalnych dla istniejących encji",
+            "description": "Dodatkowe wartości do wyboru po włączeniu tej opcji: {more_local}. Opcja znajduje się w menu tego dostępu."
+          }
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
+      },
+      "local_fast_confirm": {
+        "title": "Potwierdź szybki odczyt",
+        "description": "Z wybranymi wartościami punkty danych bramki byłyby obciążone w {percent} % ({extra} odczytów na minutę więcej). Od 80 % zostaje niewielka rezerwa; gdy bramka odpowiada wolno lub robi przerwę, wartości wracają do zwykłego odstępu. Przy wyłączonym przełączniku wybór otwiera się ponownie bez zapisywania.",
+        "data": {
+          "confirm": "Zapisz wybór"
+        }
+      },
       "local_values": {
         "title": "Wartości lokalne dla istniejących encji",
         "description": "Dopóki chmura działa, ta opcja decyduje, czy istniejące czujniki używają lokalnej wartości wielkości dostarczanej przez oba dostępy. Bez chmury zawsze używane są wartości lokalne. Ustawienia i sterowanie nadal przechodzą przez chmurę, z wyjątkiem bramy iCom: przy tej opcji zmiana idzie najpierw przez dostęp lokalny, w przeciwnym razie najpierw przez chmurę, a druga droga przejmuje ją, gdy pierwsza nie może jej przyjąć. Identyfikatory encji, nazwy i historia pozostają bez zmian.",
         "data": {
-          "enabled": "Używaj wartości lokalnych"
+          "enabled": "Używaj wartości lokalnych",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "rescan": {
         "title": "Wyszukaj instalację ponownie",
-        "description": "Wyszukuje w instalacji jeszcze raz części i odczyty, przez dostęp przez chmurę i dostęp lokalny. Użyj tego po dodaniu lub zmianie komponentów. Wyszukiwanie odbywa się przy następnej regularnej aktualizacji i w zwykłych limitach żądań; nigdy nie usuwa encji, a odczyty, których nie znajdzie ponownie, pozostają bez zmian."
+        "description": "Wyszukuje w instalacji jeszcze raz części i odczyty, przez dostęp przez chmurę i dostęp lokalny. Użyj tego po dodaniu lub zmianie komponentów. Wyszukiwanie odbywa się przy następnej regularnej aktualizacji i w zwykłych limitach żądań; nigdy nie usuwa encji, a odczyty, których nie znajdzie ponownie, pozostają bez zmian.",
+        "data": {
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
       },
       "recordings": {
         "title": "Zapisy instalacji",
         "description": "Pompa ciepła zapisuje energię, uruchomienia i czas pracy co godzinę. Integracja pokazuje je jako encje i może przenieść wartości godzinowe do statystyk długoterminowych (panel energii, karty statystyk). Znalezione serie: {series}, przeniesione: {imported}.",
         "data": {
           "recordings_import": "Przenieś wartości godzinowe do statystyk długoterminowych",
-          "delete_statistics": "Usuń przeniesione statystyki"
+          "delete_statistics": "Usuń przeniesione statystyki",
+          "back": "← Wstecz bez zapisywania"
         },
         "data_description": {
           "recordings_import": "W panelu energii używaj albo tych statystyk, albo encji liczników, nie obu. Po wyłączeniu przeniesione dane pozostają.",
-          "delete_statistics": "Następna strona prosi o potwierdzenie."
+          "delete_statistics": "Następna strona prosi o potwierdzenie.",
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "recordings_delete": {
         "title": "Usuń przeniesione statystyki",
         "description": "Usuwa wszystkie statystyki przeniesione z zapisów instalacji tego wpisu i wyłącza przenoszenie. Encje i własne zapisy instalacji pozostają. Tej operacji nie można cofnąć.",
         "data": {
-          "confirm": "Tak, usuń przeniesione statystyki"
+          "confirm": "Tak, usuń przeniesione statystyki",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "components": {
         "title": "Komponenty instalacji",
         "description": "Instalacje tego wpisu zgłaszają następujące komponenty:\n\n{components}\n\nGdy **Pokaż komponenty jako urządzenia** jest włączone, każdy komponent otrzymuje własne urządzenie, połączone przez urządzenie bramki. Te urządzenia nie mają encji; każda encja pozostaje przy urządzeniu bramki. Wyłączenie ponownie usuwa te urządzenia; po ponownym włączeniu w ciągu 30 dni zachowują swoje nazwy i obszary. Lista i nazwy urządzeń są w języku serwera Home Assistant.",
         "data": {
-          "component_devices": "Pokaż komponenty jako urządzenia"
+          "component_devices": "Pokaż komponenty jako urządzenia",
+          "back": "← Wstecz bez zapisywania"
         },
         "data_description": {
-          "component_devices": "Domyślnie wyłączone. Komponent zgłoszony później otrzymuje swoje urządzenie, gdy się pojawi. Usunięte urządzenie wraca przy następnym uruchomieniu, dopóki to jest włączone."
+          "component_devices": "Domyślnie wyłączone. Komponent zgłoszony później otrzymuje swoje urządzenie, gdy się pojawi. Usunięte urządzenie wraca przy następnym uruchomieniu, dopóki to jest włączone.",
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "local_tokens": {
@@ -1078,14 +1282,22 @@
         "data": {
           "action": "Następny krok",
           "day": "Dzień tygodnia",
-          "week_view": "Widok tygodniowy"
+          "week_view": "Widok tygodniowy",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Zresetuj program ciepłej wody użytkowej",
         "description": "**{program}**\n\nProgram ciepłej wody użytkowej zostanie zastąpiony programem domyślnym regulatora pokojowego; to regulator decyduje o jego zawartości. Niezapisane zmiany zostaną odrzucone. Żądanie jest wysyłane raz, a następnie program czasowy jest odczytywany ponownie.",
         "data": {
-          "confirm": "Zastąp program czasowy programem domyślnym"
+          "confirm": "Zastąp program czasowy programem domyślnym",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "switch_program_point_value": {
@@ -1095,7 +1307,11 @@
           "time": "Godzina",
           "value": "Temperatura",
           "off": "Wyłączony zamiast temperatury",
-          "delete": "Usuń ten punkt przełączenia"
+          "delete": "Usuń ten punkt przełączenia",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "rrc_add": {
@@ -1103,7 +1319,11 @@
         "description": "**{program}**\n\n{points}\n\nWybierz godzinę w krokach pięciominutowych i temperaturę od 5 do 30 °C w krokach co 0,5 °C. Godzina powtarza się co tydzień w czasie lokalnym instalacji grzewczej. Zmiany dotyczą wszystkich przypisanych stref.",
         "data": {
           "time": "Godzina",
-          "temperature": "Temperatura"
+          "temperature": "Temperatura",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "wallbox": {
@@ -1112,12 +1332,14 @@
         "data": {
           "wallbox_authentication": "Zezwól na uwierzytelnienie przed startem",
           "wallbox_authentication_name": "Nazwa do uwierzytelnienia (opcjonalna)",
-          "wallbox_history": "Odczytuj historię ładowania"
+          "wallbox_history": "Odczytuj historię ładowania",
+          "back": "← Wstecz bez zapisywania"
         },
         "data_description": {
           "wallbox_authentication": "Domyślnie wyłączone. Od oprogramowania 5.1.0 start najpierw się uwierzytelnia; przy starszym oprogramowaniu start jest wysyłany sam.",
           "wallbox_authentication_name": "Nazwa, której aplikacja producenta używa do uwierzytelnienia; może pozostać pusta.",
-          "wallbox_history": "Domyślnie wyłączone. Co ok. 30 minut (co 60 minut w profilu oszczędnym dla chmury) odczytywane jest ostatnie ładowanie (początek, koniec, czas, energia) oraz energia z sieci i ze słońca z bieżącego miesiąca. Nazwy kart, użytkowników ani uwierzytelniania nie są nigdy odczytywane."
+          "wallbox_history": "Domyślnie wyłączone. Co ok. 30 minut (co 60 minut w profilu oszczędnym dla chmury) odczytywane jest ostatnie ładowanie (początek, koniec, czas, energia) oraz energia z sieci i ze słońca z bieżącego miesiąca. Nazwy kart, użytkowników ani uwierzytelniania nie są nigdy odczytywane.",
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "wallbox_choice": {
@@ -1137,7 +1359,11 @@
         "data": {
           "action": "Następny krok",
           "day": "Dzień tygodnia",
-          "week_view": "Widok tygodniowy"
+          "week_view": "Widok tygodniowy",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1146,7 +1372,11 @@
         "data": {
           "action": "Następny krok",
           "day": "Dzień tygodnia",
-          "week_view": "Widok tygodniowy"
+          "week_view": "Widok tygodniowy",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "switch_program_point_aircon": {
@@ -1157,7 +1387,11 @@
           "mode": "Tryb",
           "value": "Temperatura",
           "fan": "Prędkość wentylatora",
-          "delete": "Usuń ten punkt przełączenia"
+          "delete": "Usuń ten punkt przełączenia",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "icom_setup": {
@@ -1177,7 +1411,7 @@
         },
         "data_description": {
           "gateway_password": "Hasło z naklejki na urządzeniu; myślniki i spacje są pomijane.",
-          "private_password": "Osobiste hasło bramy, ustawiane podczas parowania w aktualnej aplikacji (HomeCom Easy, MyBuderus) lub w starej aplikacji urządzenia (na przykład MyDevice). To nie jest hasło konta nowej aplikacji.",
+          "private_password": "Osobiste hasło bramy, ustawiane podczas parowania w aktualnej aplikacji (HomeCom Easy, MyBuderus) lub w starej aplikacji urządzenia (na przykład MyDevice). To nie jest hasło konta aplikacji (SingleKey ID lub konto MyBuderus).",
           "host": "Pozostaw puste, aby przeszukać sieć domową: przyjmowana jest tylko brama, której odpowiedź da się odszyfrować oboma hasłami. Mimo to zalecany jest stały adres (rezerwacja w routerze)."
         }
       },
@@ -1191,7 +1425,7 @@
         },
         "data_description": {
           "gateway_password": "Hasło z naklejki na urządzeniu; myślniki i spacje są pomijane.",
-          "private_password": "Osobiste hasło bramy, ustawiane podczas parowania w aktualnej aplikacji (HomeCom Easy, MyBuderus) lub w starej aplikacji urządzenia (na przykład MyDevice). To nie jest hasło konta nowej aplikacji.",
+          "private_password": "Osobiste hasło bramy, ustawiane podczas parowania w aktualnej aplikacji (HomeCom Easy, MyBuderus) lub w starej aplikacji urządzenia (na przykład MyDevice). To nie jest hasło konta aplikacji (SingleKey ID lub konto MyBuderus).",
           "host": "Pozostaw puste, aby przeszukać sieć domową: przyjmowana jest tylko brama, której odpowiedź da się odszyfrować oboma hasłami. Mimo to zalecany jest stały adres (rezerwacja w routerze)."
         }
       },
@@ -1217,12 +1451,22 @@
           "type": "Przebiega jak",
           "name": "Nazwa",
           "start": "Pierwszy dzień",
-          "end": "Ostatni dzień"
+          "end": "Ostatni dzień",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "rrc_special_day_confirm": {
         "title": "Zapisz dzień specjalny",
-        "description": "**Przed:** {before}\n\n**Po:** {after}\n\nDzień specjalny jest wysyłany raz, a następnie odczytywany ponownie z list wydarzeń regulatora pokojowego."
+        "description": "**Przed:** {before}\n\n**Po:** {after}\n\nDzień specjalny jest wysyłany raz, a następnie odczytywany ponownie z list wydarzeń regulatora pokojowego.",
+        "data": {
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Wynik",
@@ -1232,28 +1476,44 @@
         "title": "Nowy program czasowy grzania",
         "description": "Wpisz nazwę nowego programu czasowego grzania. Nazwa dłuższa niż 32 bajty (mniej znaków przy polskich znakach diakrytycznych lub emoji) zostanie skrócona tak jak w aplikacji, nigdy w środku znaku; zapisana nazwa zostanie potem wyświetlona. Program czasowy jest tworzony raz i potwierdzany odczytem listy programów czasowych.",
         "data": {
-          "name": "Nazwa"
+          "name": "Nazwa",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "rrc_program_rename": {
         "title": "Zmień nazwę programu czasowego grzania",
         "description": "**{program}**\n\nWpisz nową nazwę. Nazwa dłuższa niż 32 bajty zostanie skrócona tak jak w aplikacji, nigdy w środku znaku. Nazwa jest wysyłana raz i odczytywana ponownie.",
         "data": {
-          "name": "Nazwa"
+          "name": "Nazwa",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "rrc_program_copy": {
         "title": "Kopiuj program czasowy grzania",
         "description": "**{program}**\n\nZostanie utworzony nowy program czasowy grzania z punktami przełączenia tego programu. Wpisz jego nazwę; nazwa dłuższa niż 32 bajty zostanie skrócona tak jak w aplikacji. Jeśli nie da się skopiować punktów przełączenia, nowy program czasowy pozostanie pusty; nic nie zostanie usunięte ani wysłane ponownie.",
         "data": {
-          "name": "Nazwa"
+          "name": "Nazwa",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "rrc_program_delete": {
         "title": "Usuń program czasowy grzania",
         "description": "**{program}**\n\nStrefy, które używają tego programu czasowego: {zones}\n\nProgram czasowy zostanie usunięty na regulatorze pokojowym. Przypisanie tych stref nie zostanie zmienione; nie jest potwierdzone, co regulator zrobi z nimi później. Żądanie jest wysyłane raz, a następnie lista programów czasowych jest odczytywana ponownie.",
         "data": {
-          "confirm": "Usuń ten program czasowy"
+          "confirm": "Usuń ten program czasowy",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "result_rrc_program_created": {
@@ -1396,6 +1656,9 @@
       "local_confirmation_required": "Przed kontynuowaniem wyraźnie potwierdź tę czynność.",
       "local_busy": "Dostęp lokalny jest obecnie zajęty lub wstrzymany. Zaczekaj przed ponowną próbą.",
       "local_invalid_interval": "Wybierz od 60 do 900 sekund w krokach co 60 sekund.",
+      "local_fast_too_many": "Można wybrać najwyżej 10 wartości.",
+      "local_fast_unsuitable": "Można wybrać tylko oferowane encje.",
+      "local_fast_overload": "Z tymi wartościami punkty danych byłyby obciążone w {percent} %, bardziej niż bramka może udźwignąć; wybór nie został zapisany.",
       "local_cloud_auth_required": "Zaloguj się ponownie do dostępu przez chmurę, aby można było zweryfikować pierwsze powiązanie. Już zweryfikowany dostęp lokalny uruchamia się niezależnie od chmury.",
       "local_cloud_rate_limited": "Chmura obecnie ogranicza liczbę żądań. Zaczekaj na koniec pauzy, a następnie ponów porównanie tożsamości.",
       "local_cloud_unavailable": "Nie udało się odczytać informacji o instalacji z chmury. Sprawdź dostęp przez chmurę i ponów porównanie tożsamości.",
@@ -1841,11 +2104,11 @@
     },
     "missing_controls": {
       "title": "Brak elementów sterowania",
-      "description": "{count} elementów sterowania brakuje od ponad godziny, ponieważ bramka nie zgłasza już ich ustawień (nazwa (identyfikator encji): brak od): {entities}. Do tego czasu są niedostępne. Integracja nadal ich szuka, raz na godzinę i ponownie, gdy bramka odpowie po awarii, i sama doda je z powrotem bez ponownego wczytania; to powiadomienie wtedy zniknie. Może się to zdarzyć po zaniku zasilania instalacji grzewczej. Jeśli element sterowania nie wróci, sprawdź ustawienie na regulatorze lub w aplikacji."
+      "description": "{count} elementów sterowania jest niedostępnych od ponad godziny, ponieważ bramka nie oferuje już ich ustawień (nazwa (identyfikator encji): brak od): {entities}. Encje pozostają. Gdy tylko bramka ponownie zaoferuje ustawienie, element sterowania wróci z tym samym identyfikatorem encji, po kolejnym wyszukiwaniu integracji, ponownym uruchomieniu lub przez Konfiguruj → Wyszukaj instalację ponownie, a to powiadomienie zniknie. Może się to zdarzyć po zaniku zasilania lub aktualizacji oprogramowania sprzętowego instalacji grzewczej. Jeśli ustawienie nie wróci, sprawdź je na regulatorze lub w aplikacji; jeśli element sterowania nie jest już potrzebny, możesz usunąć jego encję."
     },
     "missing_controls_pages": {
       "title": "Brak elementów sterowania ({page}/{pages})",
-      "description": "{count} elementów sterowania brakuje od ponad godziny, ponieważ bramka nie zgłasza już ich ustawień (nazwa (identyfikator encji): brak od): {entities}. Do tego czasu są niedostępne. Integracja nadal ich szuka, raz na godzinę i ponownie, gdy bramka odpowie po awarii, i sama doda je z powrotem bez ponownego wczytania; to powiadomienie wtedy zniknie. Może się to zdarzyć po zaniku zasilania instalacji grzewczej. Jeśli element sterowania nie wróci, sprawdź ustawienie na regulatorze lub w aplikacji."
+      "description": "{count} elementów sterowania jest niedostępnych od ponad godziny, ponieważ bramka nie oferuje już ich ustawień (nazwa (identyfikator encji): brak od): {entities}. Encje pozostają. Gdy tylko bramka ponownie zaoferuje ustawienie, element sterowania wróci z tym samym identyfikatorem encji, po kolejnym wyszukiwaniu integracji, ponownym uruchomieniu lub przez Konfiguruj → Wyszukaj instalację ponownie, a to powiadomienie zniknie. Może się to zdarzyć po zaniku zasilania lub aktualizacji oprogramowania sprzętowego instalacji grzewczej. Jeśli ustawienie nie wróci, sprawdź je na regulatorze lub w aplikacji; jeśli element sterowania nie jest już potrzebny, możesz usunąć jego encję."
     }
   },
   "exceptions": {
@@ -2028,6 +2291,9 @@
     },
     "hc_climate_off_needs_target": {
       "message": "Ten obieg grzewczy został wyłączony wartością zadaną 0. Ustaw temperaturę docelową, aby włączyć go ponownie."
+    },
+    "hc_climate_status_off": {
+      "message": "System zgłasza ten obieg grzewczy jako nieaktywny (na przykład w trybie letnim), dlatego jest wyświetlany jako wyłączony. Dopóki jest nieaktywny, nie można go tutaj włączyć ani wyłączyć i nie przyjmuje temperatury zadanej; jego tryb pracy nadal można zmienić. Ta zmiana nie została wysłana."
     },
     "heating_temporary_setpoint_not_active": {
       "message": "Ten obieg grzewczy nie ma w tej chwili tymczasowej wartości zadanej do usunięcia."
@@ -2317,9 +2583,6 @@
     "wallbox_not_solar": {
       "message": "To ustawienie dotyczy tylko ładowania solarnego. Najpierw przełącz tryb ładowania na solarny. Ta zmiana nie została wysłana."
     },
-    "aircon_switched_off": {
-      "message": "Klimatyzator jest wyłączony. Najpierw go włącz, a potem zmień tryb. Nic nie zostało wysłane."
-    },
     "aircon_pv_mode_blocked": {
       "message": "Klimatyzator pracuje w trybie solarnym, dlatego tryby auto i grzanie są niedostępne. Najpierw wyłącz pracę solarną (przełącznik „Praca solarna”, jeśli jest dostępny). Nic nie zostało wysłane."
     },
@@ -2589,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Wstecz",
         "add": "Dodaj punkt przełączenia",
         "delete": "Usuń kilka punktów przełączenia"
       }
@@ -2935,7 +3199,8 @@
           "low": "Eco",
           "high": "Komfort",
           "ownprogram": "Automatyczny",
-          "eco": "Eco+"
+          "eco": "Eco+",
+          "follow_heating_program": "Zgodnie z programem grzania"
         }
       },
       "season_switching": {
@@ -3696,6 +3961,13 @@
           "inactive": "Nieaktywny"
         }
       },
+      "on_off_text": {
+        "name": "Stan",
+        "state": {
+          "off": "Wyłączony",
+          "on": "Włączony"
+        }
+      },
       "four_way_valve_position": {
         "name": "Zawór 4-drogowy",
         "state": {
@@ -3774,6 +4046,19 @@
           "pool_heat": "Grzanie basenu"
         }
       },
+      "thermal_disinfection_weekday": {
+        "name": "Dzień dezynfekcji termicznej",
+        "state": {
+          "monday": "Poniedziałek",
+          "tuesday": "Wtorek",
+          "wednesday": "Środa",
+          "thursday": "Czwartek",
+          "friday": "Piątek",
+          "saturday": "Sobota",
+          "sunday": "Niedziela",
+          "daily": "Codziennie"
+        }
+      },
       "ventilation_fan_level": {
         "name": "Bieg wentylatora wyciągowego",
         "state": {
@@ -3797,6 +4082,13 @@
         "state": {
           "in_progress": "W toku",
           "completed": "Zakończono"
+        }
+      },
+      "internet_time_status": {
+        "name": "Stan czasu z internetu",
+        "state": {
+          "not_available": "Niedostępny",
+          "available": "Dostępny"
         }
       },
       "season_optimizer_mode": {
@@ -4592,7 +4884,7 @@
         "name": "Wytworzona energia chłodnicza"
       },
       "tariff_id": {
-        "name": "Identyfikator taryfy"
+        "name": "Numer taryfy (optymalizacja taryfy)"
       },
       "cooling_switch_program": {
         "name": "Program czasowy chłodzenia",
@@ -4729,6 +5021,24 @@
       },
       "gateway_clock_deviation": {
         "name": "Odchylenie zegara bramki (obliczone)"
+      },
+      "local_signals_load": {
+        "name": "Dostęp lokalny – Obciążenie sygnałów"
+      },
+      "local_signals_response_time": {
+        "name": "Dostęp lokalny – Czas odpowiedzi sygnałów"
+      },
+      "local_signals_read_spacing": {
+        "name": "Dostęp lokalny – Odstęp odczytów sygnałów"
+      },
+      "local_data_points_load": {
+        "name": "Dostęp lokalny – Obciążenie punktów danych"
+      },
+      "local_data_points_response_time": {
+        "name": "Dostęp lokalny – Czas odpowiedzi punktów danych"
+      },
+      "local_data_points_read_spacing": {
+        "name": "Dostęp lokalny – Odstęp odczytów punktów danych"
       },
       "hybrid_active_heat_source": {
         "name": "Aktywne źródło ciepła",
@@ -4892,6 +5202,15 @@
               "authentication_error": "Uwierzytelnianie nie powiodło się",
               "unknown": "Nieznane"
             }
+          },
+          "local_pause_reason": {
+            "name": "Przyczyna lokalnej przerwy",
+            "state": {
+              "rate_limited": "Osiągnięto limit żądań",
+              "service_unavailable": "Usługa niedostępna",
+              "connection": "Brak połączenia lub odpowiedzi",
+              "failure": "Inny błąd"
+            }
           }
         }
       },
@@ -4986,7 +5305,7 @@
         "name": "Przepływ w obiegu grzewczym 1 poniżej zakresu pomiarowego (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Taryfa zmienna aktywna"
+        "name": "Optymalizacja taryfy aktywna"
       },
       "tbso_optimised_hour": {
         "name": "Godzina zoptymalizowana SmartGrid"

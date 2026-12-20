@@ -7,7 +7,9 @@ gateways answer without naming them (#157). It notes per path only how the
 gateway answered: the result (``ok``, ``http_403``, ``http_404``, another
 code), the type, the unit and whether it is writable. Never a value, an ID,
 a serial number, a MAC address or a name; parts of a path that look like an
-identifier are masked (``redaction.masked_path``).
+identifier are masked (``redaction.masked_path``). GA96 (Q4): of the lists of a
+heat source (``heat_source_lists``) also the field names of their entries and
+their number per kind.
 
 The survey creates no entity and changes no reading; it is only shown in the
 diagnostics of the entry. It is bounded (``MAX_PATHS`` reads, a depth of
@@ -26,6 +28,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Final
 
+from .heat_source_lists import document_structure
 from .icom_client import IcomError, IcomProblem
 from .pointt.redaction import masked_path
 
@@ -132,6 +135,8 @@ class _Entry:
     unit: str | None = None
     writeable: bool | None = None
     children: int | None = None
+    # GA96 (Q4): the form of a list of a heat source, never a value.
+    structure: dict[str, object] | None = None
 
 
 @dataclass(slots=True)
@@ -252,6 +257,7 @@ class TreeInventory:
             _token(document.get("unitOfMeasure"), _UNIT),
             _writeable(document.get("writeable")),
             len(children) if isinstance(references, list) else None,
+            document_structure(path, document),
         )
         if path == RECORDINGS:
             run.recordings = tuple(
@@ -382,6 +388,11 @@ class TreeInventory:
                     "listed": item.listed or path in shown.listed,
                     "candidate": item.candidate,
                     "cloud_forbidden": path in forbidden,
+                    **(
+                        {"entry_structure": item.structure}
+                        if item.structure is not None
+                        else {}
+                    ),
                 }
                 for path, item in shown.entries.items()
             ),

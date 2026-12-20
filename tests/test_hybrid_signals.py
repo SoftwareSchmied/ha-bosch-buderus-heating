@@ -259,9 +259,13 @@ def test_a_long_declared_name_is_unknown_and_never_an_option() -> None:
 
 
 def test_text_answers_behave_like_generic_text_signals() -> None:
-    # Text with declared values: a state with those values.
+    # G2 (decision 3 B): text without declared values is a disabled
+    # diagnostic text entity, like any other free text.
     declared = signal("EmergencyModeStatus", "Active Mode", kind="stringValue")
-    assert local_sensor(declared) == (None, "text")
+    text_sensor, reason = local_sensor(declared)
+    assert reason == "ok" and text_sensor is not None
+    assert (text_sensor.definition.kind, text_sensor.enabled) == ("text", False)
+    # Text with declared values: a state with those values.
     with_values = read(
         {
             "id": "/signals/HYBMAN.EmergencyModeStatus",
@@ -274,12 +278,12 @@ def test_text_answers_behave_like_generic_text_signals() -> None:
     sensor, value, _ = shown(with_values)
     assert sensor.options == ("inactive", "active_mode")
     assert value == "active_mode"
-    # The smart grid mode as an SG-Ready name; other text without values: none.
+    # The smart grid mode as an SG-Ready name; other text without values: a
+    # disabled diagnostic text (G2, decision 3 B).
     assert shown(signal("SmartGridMode", "Normal"))[1] == "normal"
-    assert local_sensor(signal("SmartGridMode", "something")) == (
-        None,
-        "text",
-    )
+    other, reason = local_sensor(signal("SmartGridMode", "something"))
+    assert reason == "ok" and other is not None
+    assert (other.definition.kind, other.enabled) == ("text", False)
 
 
 def test_a_state_beyond_the_option_limit_is_unknown() -> None:

@@ -50,6 +50,9 @@ def named_paths() -> dict[str, tuple[list[str], list[str]]]:
     # source).
     for reading in catalog.ICOM_LOCAL_READINGS:
         add(reading.template, *reading.names)
+    # G1: the named readings of a K30/K40 cloud.
+    for reading in catalog.CLOUD_NAMED_READINGS:
+        add(reading.template, *reading.names)
     for path, key in catalog._FURTHER_PROGRAM_NAMES.items():
         add(path, name_part("de", key), name_part("en", key))
     for field, key in catalog._HOLIDAY_SLOT_NAMES.items():

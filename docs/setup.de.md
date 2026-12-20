@@ -399,6 +399,26 @@ eingeschaltet, solange keine Auswahl gespeichert ist. Ohne die Cloud werden
 lokale Werte angezeigt, egal was diese Option sagt. Details stehen unter
 [Betrieb ohne Cloud](operation-without-cloud.de.md).
 
+### Last auf dem Gateway
+
+Die lokale API-Dokumentation des Herstellers nennt keine Last- oder
+Ratengrenzen, deshalb taktet sich die Integration selbst. Sie liest in zwei
+Spuren, eine für die Reglersignale und eine für alle anderen Werte. Jede Spur
+startet den nächsten Lesevorgang erst nach der mittleren Antwortzeit ihrer
+letzten Lesevorgänge plus einem Zuschlag, mindestens 100 ms nach dem vorigen
+Start. Nach einem Timeout oder einem Serverfehler verdoppelt sich der Abstand
+für fünf Minuten (höchstens eine Sekunde), und eine Pause, die das Gateway
+verlangt, wird eingehalten (siehe [der lokale Zugang pausiert immer
+wieder](#the-local-access-pauses-again-and-again)).
+
+An meiner Anlage (K40RF mit Wärmepumpe) waren das über 88 Stunden etwa 9.400
+Anfragen pro Stunde (rund 157 pro Minute), mit drei vom Gateway verlangten
+Pausen. Den größten Teil machen die regelmäßigen Werte aus (je nach Art alle
+60 Sekunden bis einmal am Tag), dazu die Reglersignale, bis zu zehn schnelle
+Werte alle 10 Sekunden und die stündlichen Aufzeichnungen. Die Zahl hängt davon
+ab, wie viele Werte eine Anlage anbietet. Einzelheiten stehen unter [lokale
+Abfrage](local-polling.md) (englisch).
+
 ### Die Adresse des Gateways stabil halten
 
 Viele Router vergeben nach einem Neustart eine andere IP-Adresse. Der lokale
@@ -667,6 +687,41 @@ Was das Entfernen bewirkt und was nicht:
   einen Reparaturhinweis mit seinem Namen und der Zeit, seit der es fehlt; der
   Hinweis verschwindet von selbst, sobald das Bedienelement zurück ist. Neuladen
   hilft nicht, solange das Gateway den Teil nicht meldet.
+- **Ein Bedienelement „nicht bereitgestellt“, weil das Gateway seine
+  Einstellung nicht mehr anbietet:** Antwortet das Gateway beim Start, dass es
+  eine Einstellung nicht gibt (zum Beispiel HTTP 404 für die Zeiten des
+  Flüstermodus nach einem Firmware-Update), nennt derselbe Reparaturhinweis die
+  Auswahl, Zahl oder den Schalter nach einer Stunde, auch wenn sich kein
+  früherer Start daran erinnert. Die Entität bleibt in der Registry. Bietet das
+  Gateway die Einstellung wieder an, kommt sie mit derselben Entity-ID zurück,
+  nach der nächsten Suche, einem Neustart oder über **Konfigurieren → Anlage neu
+  durchsuchen**. Bleibt die Einstellung weg und brauchst du das Bedienelement
+  nicht mehr, lösche die Entität; der Hinweis nennt sie dann nicht mehr. Keine
+  Antwort in der vorgesehenen Zeit zählt nicht als „nicht vorhanden“.
+- **Energiepreise einer Hybridanlage:** Manche Anlagen bieten keine
+  Energiepreise an, solange die Hybrid-Regelungsstrategie nicht
+  *Kostenoptimiert* ist (beobachtet an einem MX300 mit *Wärmepumpe optimiert*).
+  In dieser Zeit nennt der Reparaturhinweis die Preis-Zahlen nicht, auch wenn
+  der ganze Preisbereich fehlt. Nach dem Wechsel auf *Kostenoptimiert* zählen
+  sie erst ab dem Wechsel als fehlend, und Preise, die ein früherer Start in
+  den letzten 30 Tagen gelesen hat, werden innerhalb weniger Minuten erneut
+  gesucht, ohne dass der Suchplan neu beginnt; Preise, die eine Stunde danach
+  noch fehlen, werden genannt.
+- **Sollwerte, die die Betriebsart nicht nutzt:** Manche Gateways (beobachtet
+  an einem KM200 mit iCom) bieten den manuellen Sollwert eines Heizkreises im
+  Automatikbetrieb nicht an, und eine Zone bietet nur den Sollwert ihrer
+  aktuellen Betriebsart an. Der Reparaturhinweis nennt einen fehlenden
+  Sollwert nur, solange die aktuelle Betriebsart seines Heizkreises oder
+  seiner Zonenseite ihn nutzt: den manuellen in `manual`; den temporären in
+  `auto`, bei einem Heizkreis nicht, solange sein Status Leerlauf oder Kühlen
+  meldet; auf einer Kühlseite nur den Sollwert der Kühl-Betriebsart `manual`,
+  bei einem Heizkreis nur mit Raumtemperaturregelung, auch außerhalb der
+  Kühlsaison. Eine Seite in `off` oder mit unbekannter oder seit dem Start
+  der Integration noch nicht gelesener Betriebsart nennt keinen; schlägt das
+  Lesen der Betriebsart später fehl, gilt die zuletzt gelesene weiter. Nach
+  dem Wechsel in eine Betriebsart, die einen
+  Sollwert nutzt, nennt er ihn erst, wenn er eine Stunde danach noch fehlt.
+  Jeder Heizkreis und jede Seite einer Zone folgt der eigenen Betriebsart.
 
 Die Diagnosedaten zeigen beides je Gateway unter `startup_inventory` und
 `discovery_recovery`.
@@ -1037,6 +1092,47 @@ Geräteaufkleber an; das wird empfohlen. **Aktuellen Token behalten** sendet den
 gespeicherten Token mit dem neu bestätigten Zertifikat an das Gerät; der Dialog
 warnt vorher davor, wähle es also nur, wenn du sicher bist, dass es dein eigenes
 Gateway ist.
+
+### Der lokale Zugang pausiert immer wieder
+
+<a id="the-local-access-pauses-again-and-again"></a>
+
+Ein lokaler K40/MX400-Zugang pausiert seine Lesevorgänge, wenn das Gateway
+nicht rechtzeitig antwortet oder die Verbindung ablehnt: 60 Sekunden, dann 120,
+dann 300 Sekunden für jeden weiteren Fehlschlag in Folge; eine
+Anfragebegrenzung (HTTP 429) oder ein Serverfehler kann bis 600 Sekunden
+wachsen. Endet eine Pause, prüft ein einzelner Lesevorgang das Gateway. Erst
+wenn das Gateway darauf antwortet, gilt der Zugang wieder als verfügbar
+(Protokollzeile *The local access is available again after N s*, **Gateway
+erreichbar** an), und beide Lesespuren lesen wie gewohnt. Es zählt ein
+gelungener Lesevorgang und auch eine andere HTTP-Antwort wie 404 für einen
+Pfad, den das Gateway nicht hat; keine Antwort in der Zeit, ein Serverfehler,
+429, 401 und 403 zählen nicht. Werte bleiben drei Intervalle lang gültig, eine
+kurze Pause zeigt also keine Lücke.
+
+Häufige Pausen mit dem Grund `connection` (Attribut `local_pause_reason` von
+**Gateway erreichbar**) kommen meist vom Netzwerk zwischen Home Assistant und
+dem Gateway, sehr oft von einer schwachen WLAN-Verbindung des Gateways: Prüfe
+Signalstärke und Wiederholungen im Router oder Access Point. Am meisten helfen
+ein Signal besser als etwa -65 dBm, ein Access Point oder Mesh-Knoten näher am
+Gateway, ein fester 2,4-GHz-Kanal (1, 6 oder 11, 20 MHz breit) oder ein
+Netzwerkkabel, wo die Installation es erlaubt. Die Diagnose zeigt ohne
+zusätzliche Anfrage, wo eine Verbindung scheiterte, unter
+`connections[].local[]` in `failure_stages` und `recent_failures` (siehe
+[Diagnose](diagnostics.de.md)):
+
+| Stufe | Bedeutung |
+|---|---|
+| `tcp_connect` | Keine TCP-Verbindung: Das Gateway antwortete nicht rechtzeitig, lehnte ab oder war nicht erreichbar. Meist das Netzwerk oder ein ausgelastetes oder neu startendes Gateway. |
+| `tls_handshake` | TCP verbunden, aber die verschlüsselte Verbindung kam nicht rechtzeitig zustande. Meist Paketverlust auf einer schwachen Verbindung. |
+| `certificate` | Das Gateway zeigte ein anderes Zertifikat. Der Zugang stoppt, siehe [Das Zertifikat des lokalen Gateways hat sich geändert](#the-local-gateway-certificate-changed). |
+| `request_timeout` | Die Anfrage wurde gesendet, und keine Antwort kam rechtzeitig. |
+| `response` | Die Antwort begann, brach aber ab. |
+
+Das Debug-Protokoll der Integration nennt jeden fehlgeschlagenen Lesevorgang mit
+Stufe und Dauer und jede Pause mit Länge und Grund. Ein Neuladen oder eine
+Konfigurationsänderung ist nicht nötig: Der Zugang erholt sich von selbst,
+sobald das Gateway wieder antwortet.
 
 ### Die gespeicherte Konfiguration kann nicht gelesen werden
 

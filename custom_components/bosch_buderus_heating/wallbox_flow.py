@@ -161,6 +161,8 @@ class WallboxOptionsFlow(NavigatingOptionsFlow):
         stored_name = options.get(OPTION_AUTHENTICATION_NAME)
         return self.async_show_form(
             step_id="wallbox",
+            # Back to the list the wallbox was chosen from, if there was one.
+            back_to="wallbox_choice" if len(self._wallbox_choices()) > 1 else "init",
             data_schema=vol.Schema(
                 {
                     vol.Required(

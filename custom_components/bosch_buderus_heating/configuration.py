@@ -32,6 +32,11 @@ LOCAL_KIND = "k40_local"
 # confirmed certificate) and "icom_access" (iCom gateway).
 _ACCESS_MARKER = re.compile(r"[a-z][a-z0-9_]{0,56}_access")
 POLLING_PROFILES = frozenset({"standard", "cloud_friendly"})
+# LAT01 C: the readings of a K40/MX400 local access read every 10 seconds
+# ("local_fast"): at most this many paths, each a concrete data point path.
+LOCAL_FAST_KEY = "local_fast"
+LOCAL_FAST_LIMIT = 10
+LOCAL_FAST_PATH_LENGTH = 256
 
 
 class ConfigurationError(ValueError):
@@ -481,6 +486,11 @@ def _options(
                     raise ConfigurationError("invalid_local_interval")
                 # P16c: "p16_local_writes" (beta.7 only) is no longer a
                 # choice; any stored value is ignored.
+                # LAT01 C: optional, ignored by older versions (no migration).
+                # Not checked here: a stored value this version cannot read
+                # in full (a later version, edited by hand) is read as far as
+                # it can be (``local_fast_choice``) and kept as stored; only
+                # saving a choice checks it strictly (RV095B2 F4).
             if key == "targets":
                 order = _strings(option.get("read_order"))
                 assigned = {
@@ -496,6 +506,81 @@ def _options(
                 # access was removed; ignored by older versions.
                 if type(option.get("local_plant", False)) is not bool:
                     raise ConfigurationError("invalid_local_plant")
+
+
+def validate_local_fast(value: object) -> tuple[bool, tuple[str, ...]]:
+    """The stored choice "Fast reads (10 s)" of a local access (LAT01 C).
+
+    ``{"enabled": bool, "paths": [str, ...]}``: at most ``LOCAL_FAST_LIMIT``
+    different paths, each a concrete path without a query, never a controller
+    signal. Whether the gateway has a path is decided while it runs: a path a
+    later firmware no longer offers is ignored there, it never stops loading.
+    """
+    if not isinstance(value, Mapping) or set(value) - {"enabled", "paths"}:
+        raise ConfigurationError("invalid_local_fast")
+    enabled = value.get("enabled")
+    paths = value.get("paths")
+    if type(enabled) is not bool or not isinstance(paths, list):
+        raise ConfigurationError("invalid_local_fast")
+    if len(paths) > LOCAL_FAST_LIMIT or len(set(map(str, paths))) != len(paths):
+        raise ConfigurationError("invalid_local_fast")
+    if not all(_fast_path(path) for path in paths):
+        raise ConfigurationError("invalid_local_fast")
+    return enabled, tuple(paths)
+
+
+def _fast_path(path: object) -> bool:
+    return (
+        isinstance(path, str)
+        and 1 < len(path) <= LOCAL_FAST_PATH_LENGTH
+        and path.startswith("/")
+        and path != "/signals"
+        and not path.startswith("/signals/")
+        and "?" not in path
+        and not any(character.isspace() for character in path)
+    )
+
+
+def read_local_fast(value: object) -> tuple[bool, tuple[str, ...], tuple[str, ...]]:
+    """A stored fast-read choice, read as far as this version can (RV095B2
+    F4): unknown keys, a switch that is no bool (off) and paths it cannot use
+    are ignored, at most ``LOCAL_FAST_LIMIT`` paths are used. Returns the
+    switch, the paths and fixed codes of what was ignored (diagnostics)."""
+    if not isinstance(value, Mapping):
+        return False, (), ("not_an_object",)
+    problems: list[str] = []
+    if set(value) - {"enabled", "paths"}:
+        problems.append("unknown_keys")
+    enabled = value.get("enabled")
+    if type(enabled) is not bool:
+        problems.append("invalid_enabled")
+        enabled = False
+    stored = value.get("paths")
+    if not isinstance(stored, list):
+        problems.append("invalid_paths")
+        stored = []
+    usable = [path for path in stored if _fast_path(path)]
+    if len(usable) != len(stored):
+        problems.append("invalid_path")
+    # A path stored more than once is used once (RV095B2 K4).
+    paths = list(dict.fromkeys(usable))
+    if len(paths) != len(usable):
+        problems.append("duplicate_paths")
+    if len(paths) > LOCAL_FAST_LIMIT:
+        problems.append("too_many_paths")
+        paths = paths[:LOCAL_FAST_LIMIT]
+    return enabled, tuple(paths), tuple(problems)
+
+
+def local_fast_choice(option: Mapping[str, object]) -> tuple[bool, tuple[str, ...]]:
+    """The saved fast-read choice of one local access; off without one. A
+    stored value this version cannot read in full is used as far as it can
+    be (``read_local_fast``)."""
+    value = option.get(LOCAL_FAST_KEY)
+    if value is None:
+        return False, ()
+    enabled, paths, _problems = read_local_fast(value)
+    return enabled, paths
 
 
 def load_configuration(

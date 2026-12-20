@@ -30,6 +30,11 @@
    "entity_id": "binary_sensor.room_controller_cloud_control_available",
    "original_name": "Cloud control available",
    "platform": "binary_sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "cloud_control",
    "unique_id": "gateway-one:cloud_control"
   },
@@ -520,6 +525,11 @@
    "entity_id": "sensor.cloud_requests_last_hour",
    "original_name": "Cloud requests – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_last_hour"
   },
@@ -530,6 +540,11 @@
    "entity_id": "sensor.cloud_requests_total",
    "original_name": "Cloud requests total",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "total",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_total",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_total"
   },
@@ -540,6 +555,11 @@
    "entity_id": "sensor.cloud_response_time_last_hour",
    "original_name": "Cloud response time – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "measurement",
+    "unit": "ms"
+   },
    "translation_key": "pointt_api_response_time_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_response_time_last_hour"
   },
@@ -585,6 +605,11 @@
    "entity_id": "sensor.room_controller_gateway_firmware_version",
    "original_name": "Gateway – Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:versionFirmware"
   },
@@ -600,6 +625,11 @@
    "entity_id": "sensor.room_controller_heat_generator_connection",
    "original_name": "Heat generator connection",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_appliance_connection",
    "unique_id": "gateway-one:system:info:appliance_connection"
   },
@@ -615,6 +645,11 @@
    "entity_id": "sensor.room_controller_system_open_window_duration",
    "original_name": "System – Open window duration",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "measurement",
+    "unit": "min"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:openWindowDetection:duration"
   },
@@ -630,6 +665,11 @@
    "entity_id": "sensor.room_controller_system_open_window_detection",
    "original_name": "System – Open window detection",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:openWindowDetection:enabled"
   },
@@ -660,6 +700,11 @@
    "entity_id": "sensor.room_controller_zone_a_valve_opening",
    "original_name": "Zone A – Valve opening",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": "rrc_zone_valve_position",
    "unique_id": "gateway-one:zones:zn1:actualValvePosition"
   },
@@ -675,6 +720,11 @@
    "entity_id": "sensor.room_controller_zone_a_temporary_heating_setpoint",
    "original_name": "Zone A – Temporary heating setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zn1:clockOverride:temperatureHeating"
   },
@@ -690,6 +740,11 @@
    "entity_id": "sensor.room_controller_zone_a_manual_heating_setpoint",
    "original_name": "Zone A – Manual heating setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zn1:manualTemperatureHeating"
   },
@@ -720,6 +775,11 @@
    "entity_id": "sensor.room_controller_zone_a_optimum_start_heat_up_rate",
    "original_name": "Zone A – Optimum start heat-up rate",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "s/K"
+   },
    "translation_key": "rrc_optimum_start_heatup_rate",
    "unique_id": "gateway-one:zones:zn1:optimumStartHeatupRate"
   },
@@ -735,6 +795,11 @@
    "entity_id": "sensor.room_controller_zone_a_optimum_start",
    "original_name": "Zone A – Optimum start",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_optimum_start_state",
    "unique_id": "gateway-one:zones:zn1:optimumStartState"
   },
@@ -795,6 +860,11 @@
    "entity_id": "sensor.room_controller_zone_a_heating_mode",
    "original_name": "Zone A – Heating mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_user_mode",
    "unique_id": "gateway-one:zones:zn1:userMode"
   },
@@ -810,6 +880,11 @@
    "entity_id": "sensor.room_controller_zone_b_valve_opening",
    "original_name": "Zone B – Valve opening",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": "rrc_zone_valve_position",
    "unique_id": "gateway-one:zones:zn2:actualValvePosition"
   },
@@ -825,6 +900,11 @@
    "entity_id": "sensor.room_controller_zone_b_temporary_heating_setpoint",
    "original_name": "Zone B – Temporary heating setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zn2:clockOverride:temperatureHeating"
   },
@@ -840,6 +920,11 @@
    "entity_id": "sensor.room_controller_zone_b_manual_heating_setpoint",
    "original_name": "Zone B – Manual heating setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zn2:manualTemperatureHeating"
   },
@@ -915,6 +1000,11 @@
    "entity_id": "sensor.room_controller_zone_b_minutes_to_the_next_setpoint",
    "original_name": "Zone B – Minutes to the next setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": null,
+    "unit": "min"
+   },
    "translation_key": "rrc_minutes_to_next_setpoint",
    "unique_id": "gateway-one:zones:zn2:timeToNextSetpoint"
   },
@@ -930,6 +1020,11 @@
    "entity_id": "sensor.room_controller_zone_b_heating_mode",
    "original_name": "Zone B – Heating mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_user_mode",
    "unique_id": "gateway-one:zones:zn2:userMode"
   },
@@ -945,6 +1040,11 @@
    "entity_id": "sensor.room_controller_zone_c_temporary_heating_setpoint",
    "original_name": "Zone C – Temporary heating setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zn3:clockOverride:temperatureHeating"
   },
@@ -960,6 +1060,11 @@
    "entity_id": "sensor.room_controller_zone_c_manual_heating_setpoint",
    "original_name": "Zone C – Manual heating setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zn3:manualTemperatureHeating"
   },
@@ -1035,6 +1140,11 @@
    "entity_id": "sensor.room_controller_zone_c_minutes_to_the_next_setpoint",
    "original_name": "Zone C – Minutes to the next setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": null,
+    "unit": "min"
+   },
    "translation_key": "rrc_minutes_to_next_setpoint",
    "unique_id": "gateway-one:zones:zn3:timeToNextSetpoint"
   },
@@ -1050,6 +1160,11 @@
    "entity_id": "sensor.room_controller_zone_c_heating_mode",
    "original_name": "Zone C – Heating mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_user_mode",
    "unique_id": "gateway-one:zones:zn3:userMode"
   },
@@ -1065,6 +1180,11 @@
    "entity_id": "sensor.room_controller_zone_d_temporary_heating_setpoint",
    "original_name": "Zone D – Temporary heating setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zn4:clockOverride:temperatureHeating"
   },
@@ -1080,6 +1200,11 @@
    "entity_id": "sensor.room_controller_zone_d_manual_heating_setpoint",
    "original_name": "Zone D – Manual heating setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zn4:manualTemperatureHeating"
   },
@@ -1140,6 +1265,11 @@
    "entity_id": "sensor.room_controller_zone_d_heating_mode",
    "original_name": "Zone D – Heating mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_user_mode",
    "unique_id": "gateway-one:zones:zn4:userMode"
   },
@@ -1155,6 +1285,11 @@
    "entity_id": "sensor.room_controller_zone_e_manual_heating_setpoint",
    "original_name": "Zone E – Manual heating setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zn5:manualTemperatureHeating"
   },
@@ -1215,6 +1350,11 @@
    "entity_id": "sensor.room_controller_zone_e_heating_mode",
    "original_name": "Zone E – Heating mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_user_mode",
    "unique_id": "gateway-one:zones:zn5:userMode"
   },
@@ -1230,6 +1370,11 @@
    "entity_id": "sensor.room_controller_zone_f_temporary_heating_setpoint",
    "original_name": "Zone F – Temporary heating setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zn6:clockOverride:temperatureHeating"
   },
@@ -1245,6 +1390,11 @@
    "entity_id": "sensor.room_controller_zone_f_manual_heating_setpoint",
    "original_name": "Zone F – Manual heating setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zn6:manualTemperatureHeating"
   },
@@ -1290,6 +1440,11 @@
    "entity_id": "sensor.room_controller_zone_f_heating_mode",
    "original_name": "Zone F – Heating mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_user_mode",
    "unique_id": "gateway-one:zones:zn6:userMode"
   },

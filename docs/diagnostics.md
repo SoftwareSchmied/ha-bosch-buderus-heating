@@ -4,6 +4,81 @@ Home Assistant can generate a diagnostics report for Bosch/Buderus Home Comfort.
 It is intended for troubleshooting and support and does not make additional
 cloud requests.
 
+Schema 56 adds to the read health of each local access under
+`connections[].local[]` (K40/MX400) where a connection to the gateway
+failed (#186): `failure_stages` counts the failed reads per stage since the
+access started, and `recent_failures` keeps the last 10 of them. The stages
+are `tcp_connect` (no TCP connection: no answer in time, refused or
+unreachable), `tls_handshake` (TCP connected, the TLS handshake failed or got
+no answer in time), `certificate` (the handshake completed with another
+certificate than the confirmed one), `request_timeout` (the request was sent,
+or the connection was ready for it, and no answer came in time) and
+`response` (the answer began but broke off). Each case holds `at` (UTC),
+`stage`, `failure` (the fixed failure code, for example `request_timeout` or
+`connection_failed`), `connection` (`new`, `reused` or `null` before a
+connection), `inspection` (whether it happened during the separate
+certificate inspection) and `after_ms` (the time since the read began). The
+stage comes from what the read itself had reached; no further request,
+connection or packet is sent for it. Codes and times only, no address, path
+or value. From this schema on, `pauses_total` counts a pause of the access
+once until the gateway answers a read again, not once per pause step; a step
+that follows a failed probe read shows in `recent_failures` and in the debug
+log. While the single read after a pause is due or runs, the access still
+reports `paused` although the pause itself has ended: its remaining
+`gateway_pause_seconds` is then 0.
+
+Schema 56 also adds `direct_probe` inside `cloud_signals` (#155): when the
+cloud refuses the signal list of a K30/K40 family gateway (HTTP 403, 404 or
+405), it shows the direct reads of up to 8 known signals (supply setpoint,
+requested supply temperature, room setpoint and eco prevention state of each
+heating circuit): per signal its `path` and the gateway's answer, and with an
+answer its `type`, `unit` and `value`. The details are described with
+`cloud_signals` below. No entity is created from it; iCom gateways and
+gateways whose local access reads the signals itself send no such request.
+
+Schema 55 adds `read_load` to each local access under
+`connections[].local[]` (K40/MX400): `brake_active` and, for each read
+track (`signals` and `data_points`, see [local polling](local-polling.md)),
+`percent` (the load, the same figure as the sensors *Local access – … load*,
+see [entities](entities.md#local-access-load-of-the-read-tracks)),
+`needed_starts_per_minute`, `start_gap_ms`, `average_response_ms` (the
+average gateway time), `average_read_ms` (the average end-to-end time) and
+`borrowable_seconds` (the seconds a minute the track may borrow from the
+signal track, which its load counts; always 0 for the signal track);
+`null` while the local access is not running. `start_spacing` reports the
+spacing per track under `tracks` (below), and the read health of a local
+access adds `gateway_wait_by_track` and `signal_list_gateway_wait` (the
+gateway time of the signal list `/signals` on its own). Numbers only, no path
+or value.
+Each such local access also reports `fast_reads` (see
+[fast reads](local-polling.md#fast-reads-10-s)): `enabled`, the chosen `paths` (empty while fast reads are off),
+the paths read every 10 seconds now (`active`), chosen paths that are not
+(`ignored`, with a fixed reason: `not_eligible`, `no_entity`, `disabled`,
+`not_shown` or `unconfirmed`), `suspended`, `suspend_reason` (`brake`,
+`pause`, `hold` or `load`), `extra_reads_per_minute` and `stored_ignored`
+(what of a stored choice this version could not use: `not_an_object`,
+`unknown_keys`, `invalid_enabled`, `invalid_paths`, `invalid_path`,
+`duplicate_paths` or `too_many_paths`; empty normally); `null` while the local access is not
+running. Each entry under `resources` adds `fast` and
+`read_interval_seconds` (how often the path is read now; its freshness keeps
+`target_interval_seconds`). These are resource paths, never values.
+
+Schema 54 counts a local answer that is the marker of a sensor that is not
+there as `sensor_missing` in `cloud_reasons` (before `local_invalid`; see
+[source selection](source-selection.md)). It adds `entry_structure` to the
+resource of `/heatSources/{hs}/info` and `/heatSources/delayTimer` and to
+their paths in `tree_inventory`: the number of entries, the number per kind
+(`object`, `string`, ...), the field names of the entries (plain words with
+at most two digits, at most 32) and how many other field names there are,
+never a value. And it adds `entry_setups`: how often the entry was set up
+since Home Assistant started, and the last five setups, each with its time
+(UTC) and a fixed reason: `start` (the first setup while Home Assistant
+starts), `entity_change` (an entity of the entry was enabled; Home Assistant
+reloads the entry about 30 seconds later), `options` (the settings of the
+entry were changed), `reauth` (the cloud sign-in was renewed) or `unknown`
+(any other reload, for example one started in the user interface). A short
+outage of every entity at the time of a setup is that reload.
+
 Schema 53 adds `write_traces` to each gateway, to each entry of
 `wallboxes[]` and `pointt_air_conditioners[]` and to the `bacon` block of
 the additional cloud: a trace of the last changes since the start of Home
@@ -19,7 +94,8 @@ while it is switched on and serves a system; switched off it is
 Each gateway except a room controller adds `circuit_temporary_lookup`: the
 lookups of a heating circuit's temporary setpoint after a change to automatic
 mode, one read each (`series_started`, `setpoints_found`,
-`series_refused_by_budget`); see
+`series_refused_by_budget`: a lookup the budget holds back counts once per
+change of the mode, not once per poll that asks again); see
 [heating controls](heating-controls.md#temporary-setpoint-in-automatic-mode).
 Each entry of `views_without_cloud[]` adds
 `entities_without_value` (which entities show no value and why, see the
@@ -248,7 +324,8 @@ Schema 48 adds, again without readings, names or identifiers:
   only); no value, name or path. A mode with a temperature counts as two
   steps. `gateways[].zone_setpoint_recovery` (same condition) counts the
   series that look for the setpoint of a zone's new mode
-  (`series_started`, `setpoints_found`, `series_refused_by_budget`). See
+  (`series_started`, `setpoints_found`, `series_refused_by_budget`, once
+  per refused series, as for `circuit_temporary_lookup`). See
   [zone controls](zone-controls.md#zone-climate).
 - `extra_probe_limit`, `extra_probes_requested` and `resource_limit_scope`
   in `gateways[].discovery`: the allowance outside the 512 shared paths for
@@ -427,6 +504,31 @@ The comparison reasons, in both lists:
   on both sides; a serial number given as a number beyond 2^53 or with a
   fraction is left out on both sides, because it may be a rounded double).
 
+When the local access of an iCom system cannot be used for this comparison
+(`cloud_local_first_local_unavailable`, or `cloud_local_first_local_busy`
+when waiting a moment and trying again helps), `detail` names why, in the
+same places (#179; the schema number stays the same): `local_access_off`
+(switched off), `local_access_stopped` (not running),
+`local_access_unconfirmed` (its gateway not recognised),
+`local_access_not_ready`, `local_access_paused` and `local_access_pausing`
+(a pause that a failed read asked for and that has not begun yet), or what
+the gateway answered: `local_busy` (it answered, but busy or with too few
+of the compared values in time), `local_unreachable` (no answer at all),
+`local_passwords_refused` (an answer its passwords do not decrypt) and
+`local_invalid_answer` (an answer that is no answer of an iCom gateway).
+`local_access_not_ready`, `local_access_unconfirmed` and
+`local_access_pausing` pass by themselves, so they come with
+`cloud_local_first_local_busy`, like `local_busy`; the others with
+`cloud_local_first_local_unavailable`. A value the gateway does not answer
+in time is left out of the comparison like a value it does not offer, and so
+are the values not read within 30 seconds. Once the gateway answers busy, it
+is asked for no further value (the local access keeps the pause the gateway
+asked for), and the values read until then decide. A gateway without an ID
+of its own also needs one live value (outdoor temperature, pressure or
+starts), unless it offers none of them. When no value is left because the
+gateway was busy or too slow, the comparison is refused (`local_busy`, or
+`local_unreachable` without any answer).
+
 Schema 46 adds fields, again without values, names or identifiers:
 
 - `starts` in each entry under `connections[]` and `sources[]`: why the
@@ -553,12 +655,16 @@ and contains only counts, durations and fixed codes:
 
 Each local access under `connections[].local[]` also reports `start_spacing`,
 the spacing between the starts of two local reads (see
-[local polling](local-polling.md)): `base_ms` (200), `current_ms` (the
-spacing in effect now), `median_response_ms` and `response_samples` (the median
-**gateway time** of the last 32 answered reads and their number, which the
-latency brake follows; `null` before the first answer), `brake_active`,
-`brake_reason` (`timeout` or `server_error`) and `brake_remaining_seconds`. It
-is `null` while the local access is not running.
+[local polling](local-polling.md)): `base_ms` (100, the shortest spacing), `brake_active`,
+`brake_reason` (`timeout` or `server_error`), `brake_remaining_seconds` and,
+under `tracks`, for `signals` and `data_points`: `current_ms` (the spacing
+of the track in effect now), `average_response_ms` and `response_samples` (the
+average **gateway time** of the last 32 answered reads of the track and their
+number, which the latency brake follows; `null` before the first answer), and
+`average_read_ms` and `read_samples` (the average end-to-end time of the last
+32 reads of the track, from their start until their result was handled). It
+is `null` while the local access is not running. Next to it, `read_load`
+(schema 55) gives the load of each track.
 
 The local access uses two kinds of times, always in milliseconds:
 
@@ -568,9 +674,10 @@ The local access uses two kinds of times, always in milliseconds:
   includes setting up the connection but not the wait for the spacing between
   two requests and not saving a pause afterwards. A read that timed out counts
   with the time until the timeout;
-- the **gateway time** (`start_spacing.median_response_ms`,
-  `response_phases.gateway_wait`) runs from sending the request headers until
-  the response headers arrive.
+- the **gateway time** (`start_spacing.tracks.*.average_response_ms`,
+  `response_phases.gateway_wait`, `gateway_wait_by_track`,
+  `signal_list_gateway_wait`) runs from sending the request headers until the
+  response headers arrive.
 
 `response_phases` splits the answered reads of the last 256 into
 `connection_setup` (from the start of the read until the request headers are
@@ -579,7 +686,10 @@ connection), `gateway_wait` (the gateway time) and `body_and_decode` (reading
 and decoding the body, or closing an error answer), each with the number of
 samples and the median, 95th percentile and maximum. The three phases of a
 read add up to its response time. Time in which Home Assistant was busy with
-other work counts in the phase it falls into.
+other work counts in the phase it falls into. `gateway_wait_by_track` gives
+the gateway time of the same reads per track (`signals`, `data_points`) and
+`signal_list_gateway_wait` that of the signal list `/signals` alone, with the
+same figures.
 
 Schema 43 also reports how often readings are requested now, again as counts
 without paths, values or identifiers:
@@ -597,7 +707,10 @@ without paths, values or identifiers:
   (that rate, 900), `switch_reads_pending` (cloud copies still to be read at
   once after their entity switched back to the cloud value or became enabled
   again), `controls_slowed_unused` (controls read with the slow values
-  because all their entities are disabled), `explicit_refreshes_full` and
+  because all their entities are disabled), `heat_source_collections_unread`
+  (a heat source's own counters of heating and hot water that neither an
+  entity nor a calculation needs and that are not read; they keep the energy
+  group in `polling_groups` and do not count in `resources_expired`), `explicit_refreshes_full` and
   `explicit_refreshes_control_only` (explicit refreshes, such as the "Update
   entity" action, that read every group, and those within
   `explicit_refresh_gap_seconds` of the last full one that read only the
@@ -812,6 +925,22 @@ optimisation states, and only as a number, true/false or a text the signal
 offers; never for any other signal. No entity is created from it. The request
 metrics count these reads as `signals`.
 
+`direct_probe` (schema 56) inside `cloud_signals` shows the direct reads of
+a few known signals when the cloud refuses `/signals` (HTTP 403, 404 or
+405): in the cycle after the refused list, one bulk request reads at most 8
+of `SC.HCn.FlowTempSetp`, `SRC.HCn.FlowCtrl.ReqFlowTemp`,
+`SC.HCn.RTSD.CurrentRoomTempSetp` and `SC.HCn.RTSD.PreventionEcoModeActive`,
+each name for every heating circuit of the gateway before the next name. A
+refused signal is asked again only with the next list, the next day; a
+failed request an hour later, after three failures in a row with the next
+list. A gateway whose local access reads the signals itself sends no such
+request. It holds `outcome` (`ok` when at least one signal answered,
+`refused` when all were refused, or the class of a failed request),
+`status`, `attempts`, `read_age_seconds`, `pending` and `signals`: per
+signal its `path` and `status` (the gateway's answer), and with an answer
+`type`, `unit` and `value` under the same rules as above. No entity is
+created from it; the request metrics count it as `signals`.
+
 `system_update_logs` (schema 52) appears for a gateway
 whose software update report (`/system/update/report`) was read. It holds
 the last 50 log lines of the report, at most 200 characters each:
@@ -974,7 +1103,8 @@ Also without a new schema number:
   `last_pause` (UTC time and reason). They count every pause that began since
   the access started, beside the last 20 changes in `condition_changes`, so a
   series of short pauses over hours stays visible. A change of the reason during
-  one pause is not counted again;
+  one pause is not counted again; from schema 56 on, a pause lasts until a
+  read succeeds again, so the steps of one outage count once;
 - for a sign-in whose renewal was rejected after earlier failed attempts with
   the same refresh token, the rejection event adds `failed_before_rejection`
   (at most the last 5 attempts: `outcome`, `error_type`, `http_status` when

@@ -240,6 +240,11 @@
    "entity_id": "binary_sensor.room_controller_cloud_control_available",
    "original_name": "Cloud control available",
    "platform": "binary_sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "cloud_control",
    "unique_id": "gateway-one:cloud_control"
   },
@@ -555,6 +560,11 @@
    "entity_id": "number.raum_2_room_thermostat_10_temperature_offset",
    "original_name": "Temperature offset",
    "platform": "number",
+   "statistics": {
+    "device_class": "temperature_delta",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": "rrc_temperature_offset",
    "unique_id": "gateway-one:devices:device10:wth:offset:control"
   },
@@ -570,6 +580,11 @@
    "entity_id": "number.room_controller_room_controller_temperature_offset",
    "original_name": "Room controller – Temperature offset",
    "platform": "number",
+   "statistics": {
+    "device_class": "temperature_delta",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": "rrc_temperature_offset",
    "unique_id": "gateway-one:devices:device1:thermostat:offset:control"
   },
@@ -585,6 +600,11 @@
    "entity_id": "number.raum_1_radiator_thermostat_2_temperature_offset",
    "original_name": "Temperature offset",
    "platform": "number",
+   "statistics": {
+    "device_class": "temperature_delta",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": "rrc_temperature_offset",
    "unique_id": "gateway-one:devices:device2:etrv:offset:control"
   },
@@ -600,6 +620,11 @@
    "entity_id": "number.raum_1_radiator_thermostat_4_temperature_offset",
    "original_name": "Temperature offset",
    "platform": "number",
+   "statistics": {
+    "device_class": "temperature_delta",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": "rrc_temperature_offset",
    "unique_id": "gateway-one:devices:device4:etrv:offset:control"
   },
@@ -615,6 +640,11 @@
    "entity_id": "number.raum_1_radiator_thermostat_5_temperature_offset",
    "original_name": "Temperature offset",
    "platform": "number",
+   "statistics": {
+    "device_class": "temperature_delta",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": "rrc_temperature_offset",
    "unique_id": "gateway-one:devices:device5:etrv:offset:control"
   },
@@ -630,6 +660,11 @@
    "entity_id": "number.raum_2_radiator_thermostat_6_temperature_offset",
    "original_name": "Temperature offset",
    "platform": "number",
+   "statistics": {
+    "device_class": "temperature_delta",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": "rrc_temperature_offset",
    "unique_id": "gateway-one:devices:device6:etrv:offset:control"
   },
@@ -645,6 +680,11 @@
    "entity_id": "number.raum_2_radiator_thermostat_7_temperature_offset",
    "original_name": "Temperature offset",
    "platform": "number",
+   "statistics": {
+    "device_class": "temperature_delta",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": "rrc_temperature_offset",
    "unique_id": "gateway-one:devices:device7:etrv:offset:control"
   },
@@ -660,6 +700,11 @@
    "entity_id": "number.raum_2_radiator_thermostat_8_temperature_offset",
    "original_name": "Temperature offset",
    "platform": "number",
+   "statistics": {
+    "device_class": "temperature_delta",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": "rrc_temperature_offset",
    "unique_id": "gateway-one:devices:device8:etrv:offset:control"
   },
@@ -675,6 +720,11 @@
    "entity_id": "number.raum_2_radiator_thermostat_9_temperature_offset",
    "original_name": "Temperature offset",
    "platform": "number",
+   "statistics": {
+    "device_class": "temperature_delta",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": "rrc_temperature_offset",
    "unique_id": "gateway-one:devices:device9:etrv:offset:control"
   },
@@ -690,6 +740,11 @@
    "entity_id": "select.raum_1_radiator_thermostat_2_open_window_detection_sensitivity",
    "original_name": "Open window detection sensitivity",
    "platform": "select",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_window_sensitivity",
    "unique_id": "gateway-one:devices:device2:etrv:openWindowDetection:sensitivity:control"
   },
@@ -705,6 +760,11 @@
    "entity_id": "select.raum_1_radiator_thermostat_3_open_window_detection_sensitivity",
    "original_name": "Open window detection sensitivity",
    "platform": "select",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_window_sensitivity",
    "unique_id": "gateway-one:devices:device3:etrv:openWindowDetection:sensitivity:control"
   },
@@ -720,6 +780,11 @@
    "entity_id": "select.raum_1_radiator_thermostat_4_open_window_detection_sensitivity",
    "original_name": "Open window detection sensitivity",
    "platform": "select",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_window_sensitivity",
    "unique_id": "gateway-one:devices:device4:etrv:openWindowDetection:sensitivity:control"
   },
@@ -735,6 +800,11 @@
    "entity_id": "select.raum_1_radiator_thermostat_5_open_window_detection_sensitivity",
    "original_name": "Open window detection sensitivity",
    "platform": "select",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_window_sensitivity",
    "unique_id": "gateway-one:devices:device5:etrv:openWindowDetection:sensitivity:control"
   },
@@ -750,6 +820,11 @@
    "entity_id": "select.raum_2_radiator_thermostat_6_open_window_detection_sensitivity",
    "original_name": "Open window detection sensitivity",
    "platform": "select",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_window_sensitivity",
    "unique_id": "gateway-one:devices:device6:etrv:openWindowDetection:sensitivity:control"
   },
@@ -765,6 +840,11 @@
    "entity_id": "select.raum_2_radiator_thermostat_7_open_window_detection_sensitivity",
    "original_name": "Open window detection sensitivity",
    "platform": "select",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_window_sensitivity",
    "unique_id": "gateway-one:devices:device7:etrv:openWindowDetection:sensitivity:control"
   },
@@ -780,6 +860,11 @@
    "entity_id": "select.raum_2_radiator_thermostat_8_open_window_detection_sensitivity",
    "original_name": "Open window detection sensitivity",
    "platform": "select",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_window_sensitivity",
    "unique_id": "gateway-one:devices:device8:etrv:openWindowDetection:sensitivity:control"
   },
@@ -795,6 +880,11 @@
    "entity_id": "select.raum_2_radiator_thermostat_9_open_window_detection_sensitivity",
    "original_name": "Open window detection sensitivity",
    "platform": "select",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_window_sensitivity",
    "unique_id": "gateway-one:devices:device9:etrv:openWindowDetection:sensitivity:control"
   },
@@ -805,6 +895,11 @@
    "entity_id": "sensor.cloud_requests_last_hour",
    "original_name": "Cloud requests – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_last_hour"
   },
@@ -815,6 +910,11 @@
    "entity_id": "sensor.cloud_requests_total",
    "original_name": "Cloud requests total",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "total",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_total",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_total"
   },
@@ -825,6 +925,11 @@
    "entity_id": "sensor.cloud_response_time_last_hour",
    "original_name": "Cloud response time – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "measurement",
+    "unit": "ms"
+   },
    "translation_key": "pointt_api_response_time_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_response_time_last_hour"
   },
@@ -870,6 +975,11 @@
    "entity_id": "sensor.raum_2_room_thermostat_10_radio_signal",
    "original_name": "Radio signal",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device10:signal"
   },
@@ -885,6 +995,11 @@
    "entity_id": "sensor.raum_2_room_thermostat_10_firmware_version",
    "original_name": "Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device10:versionFirmware"
   },
@@ -900,6 +1015,11 @@
    "entity_id": "sensor.raum_2_room_thermostat_10_child_lock",
    "original_name": "Child lock",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device10:wth:childLock:enabled"
   },
@@ -915,6 +1035,11 @@
    "entity_id": "sensor.raum_2_room_thermostat_10_temperature_offset",
    "original_name": "Temperature offset",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device10:wth:offset"
   },
@@ -930,6 +1055,11 @@
    "entity_id": "sensor.radio_repeater_11_radio_signal",
    "original_name": "Radio signal",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device11:signal"
   },
@@ -945,6 +1075,11 @@
    "entity_id": "sensor.radio_repeater_11_firmware_version",
    "original_name": "Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device11:versionFirmware"
   },
@@ -960,6 +1095,11 @@
    "entity_id": "sensor.room_controller_room_controller_child_lock",
    "original_name": "Room controller – Child lock",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device1:thermostat:childLock:enabled"
   },
@@ -975,6 +1115,11 @@
    "entity_id": "sensor.room_controller_room_controller_temperature_offset",
    "original_name": "Room controller – Temperature offset",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device1:thermostat:offset"
   },
@@ -990,6 +1135,11 @@
    "entity_id": "sensor.room_controller_room_controller_firmware_version",
    "original_name": "Room controller – Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device1:versionFirmware"
   },
@@ -1005,6 +1155,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_2_child_lock",
    "original_name": "Child lock",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device2:etrv:childLock:enabled"
   },
@@ -1020,6 +1175,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_2_maximum_valve_opening",
    "original_name": "Maximum valve opening",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": "rrc_max_valve_position",
    "unique_id": "gateway-one:devices:device2:etrv:maxValvePosition"
   },
@@ -1035,6 +1195,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_2_temperature_offset",
    "original_name": "Temperature offset",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device2:etrv:offset"
   },
@@ -1050,6 +1215,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_2_open_window_detection_sensitivity",
    "original_name": "Open window detection sensitivity",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device2:etrv:openWindowDetection:sensitivity"
   },
@@ -1065,6 +1235,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_2_temperature_at_the_valve",
    "original_name": "Temperature at the valve",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": "rrc_valve_temperature",
    "unique_id": "gateway-one:devices:device2:etrv:temperatureActual"
   },
@@ -1080,6 +1255,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_2_valve_opening",
    "original_name": "Valve opening",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": "rrc_valve_position",
    "unique_id": "gateway-one:devices:device2:etrv:valvePosition"
   },
@@ -1095,6 +1275,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_2_valve_state",
    "original_name": "Valve state",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_valve_state",
    "unique_id": "gateway-one:devices:device2:etrv:valveState"
   },
@@ -1110,6 +1295,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_2_whisper_mode",
    "original_name": "Whisper mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_whisper_mode",
    "unique_id": "gateway-one:devices:device2:etrv:whisperMode:enabled"
   },
@@ -1125,6 +1315,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_2_radio_signal",
    "original_name": "Radio signal",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device2:signal"
   },
@@ -1140,6 +1335,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_2_firmware_version",
    "original_name": "Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device2:versionFirmware"
   },
@@ -1155,6 +1355,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_3_child_lock",
    "original_name": "Child lock",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device3:etrv:childLock:enabled"
   },
@@ -1170,6 +1375,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_3_maximum_valve_opening",
    "original_name": "Maximum valve opening",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": "rrc_max_valve_position",
    "unique_id": "gateway-one:devices:device3:etrv:maxValvePosition"
   },
@@ -1185,6 +1395,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_3_temperature_offset",
    "original_name": "Temperature offset",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device3:etrv:offset"
   },
@@ -1200,6 +1415,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_3_open_window_detection_sensitivity",
    "original_name": "Open window detection sensitivity",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device3:etrv:openWindowDetection:sensitivity"
   },
@@ -1215,6 +1435,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_3_temperature_at_the_valve",
    "original_name": "Temperature at the valve",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": "rrc_valve_temperature",
    "unique_id": "gateway-one:devices:device3:etrv:temperatureActual"
   },
@@ -1230,6 +1455,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_3_valve_opening",
    "original_name": "Valve opening",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": "rrc_valve_position",
    "unique_id": "gateway-one:devices:device3:etrv:valvePosition"
   },
@@ -1245,6 +1475,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_3_valve_state",
    "original_name": "Valve state",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_valve_state",
    "unique_id": "gateway-one:devices:device3:etrv:valveState"
   },
@@ -1260,6 +1495,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_3_whisper_mode",
    "original_name": "Whisper mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_whisper_mode",
    "unique_id": "gateway-one:devices:device3:etrv:whisperMode:enabled"
   },
@@ -1275,6 +1515,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_3_radio_signal",
    "original_name": "Radio signal",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device3:signal"
   },
@@ -1290,6 +1535,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_3_firmware_version",
    "original_name": "Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device3:versionFirmware"
   },
@@ -1305,6 +1555,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_4_child_lock",
    "original_name": "Child lock",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device4:etrv:childLock:enabled"
   },
@@ -1320,6 +1575,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_4_maximum_valve_opening",
    "original_name": "Maximum valve opening",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": "rrc_max_valve_position",
    "unique_id": "gateway-one:devices:device4:etrv:maxValvePosition"
   },
@@ -1335,6 +1595,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_4_temperature_offset",
    "original_name": "Temperature offset",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device4:etrv:offset"
   },
@@ -1350,6 +1615,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_4_open_window_detection_sensitivity",
    "original_name": "Open window detection sensitivity",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device4:etrv:openWindowDetection:sensitivity"
   },
@@ -1365,6 +1635,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_4_temperature_at_the_valve",
    "original_name": "Temperature at the valve",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": "rrc_valve_temperature",
    "unique_id": "gateway-one:devices:device4:etrv:temperatureActual"
   },
@@ -1380,6 +1655,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_4_valve_opening",
    "original_name": "Valve opening",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": "rrc_valve_position",
    "unique_id": "gateway-one:devices:device4:etrv:valvePosition"
   },
@@ -1395,6 +1675,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_4_valve_state",
    "original_name": "Valve state",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_valve_state",
    "unique_id": "gateway-one:devices:device4:etrv:valveState"
   },
@@ -1410,6 +1695,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_4_whisper_mode",
    "original_name": "Whisper mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_whisper_mode",
    "unique_id": "gateway-one:devices:device4:etrv:whisperMode:enabled"
   },
@@ -1425,6 +1715,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_4_radio_signal",
    "original_name": "Radio signal",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device4:signal"
   },
@@ -1440,6 +1735,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_4_firmware_version",
    "original_name": "Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device4:versionFirmware"
   },
@@ -1455,6 +1755,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_5_child_lock",
    "original_name": "Child lock",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device5:etrv:childLock:enabled"
   },
@@ -1470,6 +1775,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_5_maximum_valve_opening",
    "original_name": "Maximum valve opening",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": "rrc_max_valve_position",
    "unique_id": "gateway-one:devices:device5:etrv:maxValvePosition"
   },
@@ -1485,6 +1795,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_5_temperature_offset",
    "original_name": "Temperature offset",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device5:etrv:offset"
   },
@@ -1500,6 +1815,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_5_open_window_detection_sensitivity",
    "original_name": "Open window detection sensitivity",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device5:etrv:openWindowDetection:sensitivity"
   },
@@ -1515,6 +1835,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_5_temperature_at_the_valve",
    "original_name": "Temperature at the valve",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": "rrc_valve_temperature",
    "unique_id": "gateway-one:devices:device5:etrv:temperatureActual"
   },
@@ -1530,6 +1855,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_5_valve_opening",
    "original_name": "Valve opening",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": "rrc_valve_position",
    "unique_id": "gateway-one:devices:device5:etrv:valvePosition"
   },
@@ -1545,6 +1875,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_5_valve_state",
    "original_name": "Valve state",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_valve_state",
    "unique_id": "gateway-one:devices:device5:etrv:valveState"
   },
@@ -1560,6 +1895,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_5_whisper_mode",
    "original_name": "Whisper mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_whisper_mode",
    "unique_id": "gateway-one:devices:device5:etrv:whisperMode:enabled"
   },
@@ -1575,6 +1915,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_5_radio_signal",
    "original_name": "Radio signal",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device5:signal"
   },
@@ -1590,6 +1935,11 @@
    "entity_id": "sensor.raum_1_radiator_thermostat_5_firmware_version",
    "original_name": "Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device5:versionFirmware"
   },
@@ -1605,6 +1955,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_6_child_lock",
    "original_name": "Child lock",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device6:etrv:childLock:enabled"
   },
@@ -1620,6 +1975,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_6_maximum_valve_opening",
    "original_name": "Maximum valve opening",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": "rrc_max_valve_position",
    "unique_id": "gateway-one:devices:device6:etrv:maxValvePosition"
   },
@@ -1635,6 +1995,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_6_temperature_offset",
    "original_name": "Temperature offset",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device6:etrv:offset"
   },
@@ -1650,6 +2015,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_6_open_window_detection_sensitivity",
    "original_name": "Open window detection sensitivity",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device6:etrv:openWindowDetection:sensitivity"
   },
@@ -1665,6 +2035,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_6_temperature_at_the_valve",
    "original_name": "Temperature at the valve",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": "rrc_valve_temperature",
    "unique_id": "gateway-one:devices:device6:etrv:temperatureActual"
   },
@@ -1680,6 +2055,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_6_valve_opening",
    "original_name": "Valve opening",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": "rrc_valve_position",
    "unique_id": "gateway-one:devices:device6:etrv:valvePosition"
   },
@@ -1695,6 +2075,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_6_valve_state",
    "original_name": "Valve state",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_valve_state",
    "unique_id": "gateway-one:devices:device6:etrv:valveState"
   },
@@ -1710,6 +2095,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_6_whisper_mode",
    "original_name": "Whisper mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_whisper_mode",
    "unique_id": "gateway-one:devices:device6:etrv:whisperMode:enabled"
   },
@@ -1725,6 +2115,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_6_radio_signal",
    "original_name": "Radio signal",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device6:signal"
   },
@@ -1740,6 +2135,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_6_firmware_version",
    "original_name": "Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device6:versionFirmware"
   },
@@ -1755,6 +2155,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_7_child_lock",
    "original_name": "Child lock",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device7:etrv:childLock:enabled"
   },
@@ -1770,6 +2175,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_7_maximum_valve_opening",
    "original_name": "Maximum valve opening",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": "rrc_max_valve_position",
    "unique_id": "gateway-one:devices:device7:etrv:maxValvePosition"
   },
@@ -1785,6 +2195,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_7_temperature_offset",
    "original_name": "Temperature offset",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device7:etrv:offset"
   },
@@ -1800,6 +2215,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_7_open_window_detection_sensitivity",
    "original_name": "Open window detection sensitivity",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device7:etrv:openWindowDetection:sensitivity"
   },
@@ -1815,6 +2235,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_7_temperature_at_the_valve",
    "original_name": "Temperature at the valve",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": "rrc_valve_temperature",
    "unique_id": "gateway-one:devices:device7:etrv:temperatureActual"
   },
@@ -1830,6 +2255,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_7_valve_opening",
    "original_name": "Valve opening",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": "rrc_valve_position",
    "unique_id": "gateway-one:devices:device7:etrv:valvePosition"
   },
@@ -1845,6 +2275,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_7_valve_state",
    "original_name": "Valve state",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_valve_state",
    "unique_id": "gateway-one:devices:device7:etrv:valveState"
   },
@@ -1860,6 +2295,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_7_whisper_mode",
    "original_name": "Whisper mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_whisper_mode",
    "unique_id": "gateway-one:devices:device7:etrv:whisperMode:enabled"
   },
@@ -1875,6 +2315,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_7_radio_signal",
    "original_name": "Radio signal",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device7:signal"
   },
@@ -1890,6 +2335,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_7_firmware_version",
    "original_name": "Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device7:versionFirmware"
   },
@@ -1905,6 +2355,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_8_child_lock",
    "original_name": "Child lock",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device8:etrv:childLock:enabled"
   },
@@ -1920,6 +2375,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_8_maximum_valve_opening",
    "original_name": "Maximum valve opening",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": "rrc_max_valve_position",
    "unique_id": "gateway-one:devices:device8:etrv:maxValvePosition"
   },
@@ -1935,6 +2395,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_8_temperature_offset",
    "original_name": "Temperature offset",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device8:etrv:offset"
   },
@@ -1950,6 +2415,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_8_open_window_detection_sensitivity",
    "original_name": "Open window detection sensitivity",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device8:etrv:openWindowDetection:sensitivity"
   },
@@ -1965,6 +2435,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_8_temperature_at_the_valve",
    "original_name": "Temperature at the valve",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": "rrc_valve_temperature",
    "unique_id": "gateway-one:devices:device8:etrv:temperatureActual"
   },
@@ -1980,6 +2455,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_8_valve_opening",
    "original_name": "Valve opening",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": "rrc_valve_position",
    "unique_id": "gateway-one:devices:device8:etrv:valvePosition"
   },
@@ -1995,6 +2475,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_8_valve_state",
    "original_name": "Valve state",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_valve_state",
    "unique_id": "gateway-one:devices:device8:etrv:valveState"
   },
@@ -2010,6 +2495,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_8_whisper_mode",
    "original_name": "Whisper mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_whisper_mode",
    "unique_id": "gateway-one:devices:device8:etrv:whisperMode:enabled"
   },
@@ -2025,6 +2515,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_8_radio_signal",
    "original_name": "Radio signal",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device8:signal"
   },
@@ -2040,6 +2535,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_8_firmware_version",
    "original_name": "Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device8:versionFirmware"
   },
@@ -2055,6 +2555,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_9_child_lock",
    "original_name": "Child lock",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device9:etrv:childLock:enabled"
   },
@@ -2070,6 +2575,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_9_maximum_valve_opening",
    "original_name": "Maximum valve opening",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": "rrc_max_valve_position",
    "unique_id": "gateway-one:devices:device9:etrv:maxValvePosition"
   },
@@ -2085,6 +2595,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_9_temperature_offset",
    "original_name": "Temperature offset",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device9:etrv:offset"
   },
@@ -2100,6 +2615,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_9_open_window_detection_sensitivity",
    "original_name": "Open window detection sensitivity",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device9:etrv:openWindowDetection:sensitivity"
   },
@@ -2115,6 +2635,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_9_temperature_at_the_valve",
    "original_name": "Temperature at the valve",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": "rrc_valve_temperature",
    "unique_id": "gateway-one:devices:device9:etrv:temperatureActual"
   },
@@ -2130,6 +2655,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_9_valve_opening",
    "original_name": "Valve opening",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": "rrc_valve_position",
    "unique_id": "gateway-one:devices:device9:etrv:valvePosition"
   },
@@ -2145,6 +2675,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_9_valve_state",
    "original_name": "Valve state",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_valve_state",
    "unique_id": "gateway-one:devices:device9:etrv:valveState"
   },
@@ -2160,6 +2695,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_9_whisper_mode",
    "original_name": "Whisper mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_whisper_mode",
    "unique_id": "gateway-one:devices:device9:etrv:whisperMode:enabled"
   },
@@ -2175,6 +2715,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_9_radio_signal",
    "original_name": "Radio signal",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device9:signal"
   },
@@ -2190,6 +2735,11 @@
    "entity_id": "sensor.raum_2_radiator_thermostat_9_firmware_version",
    "original_name": "Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device9:versionFirmware"
   },
@@ -2205,6 +2755,11 @@
    "entity_id": "sensor.room_controller_heat_generator_connection",
    "original_name": "Heat generator connection",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_appliance_connection",
    "unique_id": "gateway-one:system:info:appliance_connection"
   },

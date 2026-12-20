@@ -319,7 +319,8 @@ async def test_hmi800_dialog_shows_the_dates_only(
         result["flow_id"], {"holiday_period": existing}
     )
     fields = {marker.schema for marker in result["data_schema"].schema}
-    assert fields == {"holiday_start", "holiday_end", "holiday_delete"}
+    # The dates, the deletion and the way back to the holiday list.
+    assert fields == {"holiday_start", "holiday_end", "holiday_delete", "back"}
     draft = _holiday_form_input(result)
     draft.update(holiday_start="2030-10-26", holiday_end="2030-10-31")
     result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
