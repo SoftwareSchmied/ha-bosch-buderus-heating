@@ -5295,6 +5295,9 @@
       "rrc_coming_home": {
         "name": "Súil le filleadh abhaile"
       },
+      "rrc_user_away": {
+        "name": "Úsáideoir {user} as láthair"
+      },
       "rrc_hydraulic_balancing": {
         "name": "Cothromú hiodrálach"
       },

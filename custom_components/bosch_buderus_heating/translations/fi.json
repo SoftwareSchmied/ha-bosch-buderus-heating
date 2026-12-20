@@ -5295,6 +5295,9 @@
       "rrc_coming_home": {
         "name": "Kotiinpaluu odotettavissa"
       },
+      "rrc_user_away": {
+        "name": "Käyttäjä {user} poissa"
+      },
       "rrc_hydraulic_balancing": {
         "name": "Hydraulinen tasapainotus"
       },

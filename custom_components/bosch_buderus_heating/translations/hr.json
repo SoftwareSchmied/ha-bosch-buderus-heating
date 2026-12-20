@@ -5295,6 +5295,9 @@
       "rrc_coming_home": {
         "name": "Očekuje se povratak kući"
       },
+      "rrc_user_away": {
+        "name": "Korisnik {user} odsutan"
+      },
       "rrc_hydraulic_balancing": {
         "name": "Hidrauličko uravnoteženje"
       },

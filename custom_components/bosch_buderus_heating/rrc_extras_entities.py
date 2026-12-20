@@ -10,7 +10,9 @@ resource is in the expected shape and not reported unavailable (P41), and
 only for a recognised room controller (S11). Units are taken from the
 metadata, never guessed (P10). All of them are expected, untested on a
 CT200; the paths and types were seen on a TC100.2.
-``/system/autoAway/users/*`` is never read.
+``/system/autoAway/users/*`` is never read, except each user's away status
+(B-06): a disabled binary sensor per user, named by the user's number
+("User 1 absent"), never by a name; nothing is written.
 """
 
 from __future__ import annotations
@@ -42,6 +44,8 @@ from .rrc_contract_extras import (
     HYDRAULIC_BALANCING,
     PRESENCE_SENSITIVITY,
     SOLAR_YIELD,
+    away_status,
+    away_user,
 )
 from .rrc_contract_system import HEAT_SOURCE_ENABLED
 from .rrc_platforms import Tracker
@@ -175,6 +179,17 @@ FLAGS: Final[tuple[tuple[str, SystemProblemDescription], ...]] = (
 )
 
 
+# B-06: one per user whose away status reads; on while the user is away.
+AWAY_USER: Final = SystemProblemDescription(
+    key="rrc_user_away",
+    translation_key="rrc_user_away",
+    resource_path="",
+    role="away",
+    entity_registry_enabled_default=False,
+    icon="mdi:account-arrow-right-outline",
+)
+
+
 def _matches(spec: str, path: str) -> bool:
     return (
         re.fullmatch(spec, path) is not None if spec.startswith("^") else spec == path
@@ -221,6 +236,54 @@ def build_flags(
     return tuple(found)
 
 
+def build_away_users(
+    resources: Mapping[str, Resource], _context: ControlContext
+) -> tuple[SystemProblemDescription, ...]:
+    """B-06: the users whose away status reads ``true`` or ``false``."""
+    found = [
+        _own(AWAY_USER, path)
+        for path, resource in resources.items()
+        if away_user(path) is not None
+        and _usable(resource)
+        and away_status(resource.value) is not None
+    ]
+    return tuple(sorted(found, key=lambda item: away_user(item.resource_path) or 0))
+
+
+class RrcUserAway(RrcSystemProblem):
+    """B-06: whether one user of the automatic absence is away; read only."""
+
+    def __init__(
+        self,
+        coordinator: BoschBuderusDataUpdateCoordinator,
+        description: SystemProblemDescription,
+    ) -> None:
+        super().__init__(coordinator, description)
+        self._attr_translation_placeholders = {
+            "user": str(away_user(description.resource_path))
+        }
+
+    @property
+    def is_on(self) -> bool | None:
+        resource = self._resource()
+        return away_status(resource.value) if resource is not None else None
+
+
+def _flag_entity(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    description: SystemProblemDescription,
+) -> RrcSystemProblem:
+    if description.translation_key == AWAY_USER.translation_key:
+        return RrcUserAway(coordinator, description)
+    return RrcSystemProblem(coordinator, description)
+
+
+def _build_flags_and_users(
+    resources: Mapping[str, Resource], context: ControlContext
+) -> tuple[SystemProblemDescription, ...]:
+    return (*build_flags(resources, context), *build_away_users(resources, context))
+
+
 def _track_sensors(
     entry: DiscoveryLifecycle,
     coordinator: BoschBuderusDataUpdateCoordinator,
@@ -237,7 +300,7 @@ def _track_flags(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     track_rrc_entities(
-        entry, coordinator, async_add_entities, build_flags, RrcSystemProblem
+        entry, coordinator, async_add_entities, _build_flags_and_users, _flag_entity
     )
 
 

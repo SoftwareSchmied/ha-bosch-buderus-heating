@@ -5295,6 +5295,9 @@
       "rrc_coming_home": {
         "name": "Regreso a casa previsto"
       },
+      "rrc_user_away": {
+        "name": "Usuario {user} ausente"
+      },
       "rrc_hydraulic_balancing": {
         "name": "Equilibrado hidráulico"
       },
