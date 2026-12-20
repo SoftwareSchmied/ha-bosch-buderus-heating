@@ -5,7 +5,7 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
-## [0.9.5] - 2026-12-21
+## [0.9.5] - 2026-12-20
 
 0.9.5 makes your heating feel more live and easier to handle: values every 10 seconds on a K40/MX400 local access, a way back in every settings form, clear names for many readings and a set of new sensors. Air conditioners that refused single readings now show up in full, the local connection is steadier, and many fixes come from your reports.
 

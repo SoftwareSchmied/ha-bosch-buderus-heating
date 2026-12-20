@@ -41,7 +41,7 @@ the observations on the real installation. -->
 I am preparing **0.9.5 as the stable release**; it becomes Stable/Latest
 instead of 0.9.4. It collects everything of 0.9.5-beta.1 to beta.4,
 described for users of 0.9.4 in one
-[CHANGELOG section](../CHANGELOG.md#095---2026-12-21). The notes open with the
+[CHANGELOG section](../CHANGELOG.md#095---2026-12-20). The notes open with the
 summary and the highlights of 0.9.5 and end with a "Good to know when
 updating" section for 0.9.4, 0.9.3 and 0.8.x users; `scripts/release_notes.py`
 adds one line after the summary that asks for a star on GitHub, which the
@@ -81,7 +81,7 @@ room controller texts.
    is current with `main`.
 2. All required checks of the PR are green (quality, dependency audit,
    hassfest, HACS, analyze, compatibility, frontend, minimum version).
-   The release date 2026-12-21 stands in the CHANGELOG heading,
+   The release date 2026-12-20 stands in the CHANGELOG heading,
    `docs/roadmap.md`, `docs/roadmap.de.md`, `docs/specification-status.md`,
    `docs/specification-status.de.md` and the CHANGELOG link above; if the
    release is published on another day, change it in all six places first.

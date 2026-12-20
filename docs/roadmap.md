@@ -2,14 +2,14 @@
 
 ## Current release
 
-Since 2026-12-21, **0.9.5 is the current stable release**. The
+Since 2026-12-20, **0.9.5 is the current stable release**. The
 [CHANGELOG](../CHANGELOG.md) lists what each release contains and what was
 tested on real systems; [confirmed installations](confirmed-installations.md)
 lists the systems owners have reported.
 
 The 0.9 line so far:
 
-- **0.9.5** (2026-12-21) reads the K40/MX400 local access in two tracks,
+- **0.9.5** (2026-12-20) reads the K40/MX400 local access in two tracks,
   can read up to ten chosen values every 10 seconds and recovers more calmly
   after pauses on a weak link, lets every settings form of **Configure** go
   one step back without saving, names many more readings of K30/K40 and iCom
