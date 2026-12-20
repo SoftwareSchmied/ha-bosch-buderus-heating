@@ -1596,7 +1596,7 @@ async def _async_discover(
                     device_settings.add(child)
                     schedule(child, depth + 1, DiscoveryPathSource.OPTIONAL)
             if rrc_profile:
-                # L-25: the hybrid service values, only for the type Hybrid.
+                # L-25/R-05: the hybrid service values, on every hybrid type.
                 for child in hybrid_paths(resource):
                     schedule(child, child.count("/") - 1, DiscoveryPathSource.OPTIONAL)
                 # P11.11: the low-noise mode, on any hybrid.

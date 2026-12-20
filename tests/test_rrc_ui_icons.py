@@ -2,9 +2,11 @@
 from its status icons (``/gateway/ui/icons``).
 
 The list is read once per discovery as an optional leaf of ``/gateway`` and
-then with the live values. A valid list holds at most 16 texts of at most 32
-characters each; only the 28 known icons count, others are counted in the
-diagnostics and never shown. Expected, untested on a real installation.
+then with the live values. A list of any length is read (its first 64
+entries); an entry that is no text or longer than 32 characters counts as
+one unknown icon (S-18, S-28). Only the 28 known icons count, others are
+counted in the diagnostics and never shown. Expected, untested on a real
+installation.
 """
 
 from __future__ import annotations
@@ -116,25 +118,49 @@ def test_an_empty_list_knows_only_the_electric_heater() -> None:
 
 @pytest.mark.parametrize(
     "value",
-    [
-        ["standby"] * 17,
-        ["ch on", 3],
-        ["ch on", None],
-        None,
-        "ch on",
-        {"0": "ch on"},
-        ["x" * 33],
-    ],
-    ids=["17", "number", "null_item", "null", "text", "object", "long"],
+    [None, "ch on", {"0": "ch on"}, 3],
+    ids=["null", "text", "object", "number"],
 )
-def test_an_invalid_list_leaves_everything_unknown(value: object) -> None:
+def test_no_list_leaves_everything_unknown(value: object) -> None:
     """Case 3: no crash, every state unknown."""
     assert states(value) == (None, None, None)
 
 
-def test_sixteen_texts_of_32_characters_are_valid() -> None:
-    assert values.icon_list(icons(["standby"] * 16)) is not None
+@pytest.mark.parametrize(
+    "value",
+    [
+        ["ch on", 3, "dhw off"],
+        ["ch on", None, "dhw off"],
+        ["ch on", "x" * 33, "dhw off"],
+        ["ch on", {"a": 1}, ["b"], "dhw off"],
+    ],
+    ids=["number", "null_item", "long", "nested"],
+)
+def test_a_bad_entry_is_one_unknown_icon(value: list[object]) -> None:
+    """S-28: the rest of the list stays valid."""
+    found = values.icon_list(icons(value))
+    assert found is not None
+    assert len(found) == len(value)
+    assert values.known_icons(found) == ("ch on", "dhw off")
+    assert values.unknown_icon_count(found) == len(value) - 2
+    assert states(value) == (True, False, False)
+
+
+def test_a_long_list_is_read_up_to_the_guard() -> None:
+    """S-18/S-28: more than 16 icons are fine; only the first 64 count."""
+    long = ["standby"] * 20 + ["ch on", "dhw on"]
+    assert states(long) == (True, True, False)
+    found = values.icon_list(icons(long))
+    assert found is not None and len(found) == 22
+    absurd = ["standby"] * values.MAX_ICONS + ["ch on"]
+    found = values.icon_list(icons(absurd))
+    assert found is not None and len(found) == values.MAX_ICONS == 64
+    assert states(absurd) == (None, None, False)
+
+
+def test_texts_of_32_characters_are_valid() -> None:
     assert values.icon_list(icons(["x" * 32])) == ("x" * 32,)
+    assert values.icon_list(icons(["x" * 33])) == (values.UNREADABLE_ICON,)
 
 
 def test_a_list_in_values_is_read_as_well() -> None:
@@ -248,8 +274,22 @@ async def test_the_icons_become_three_enabled_states(hass: HomeAssistant) -> Non
         assert state(hass, entry, HOT_WATER).state == STATE_ON
         assert state(hass, entry, HEATER).state == STATE_ON
 
-        # A malformed list: every state unknown; a failed read: unavailable.
-        cloud.tree[ICONS] = replace(cloud.tree[ICONS], value=["ch on", None])
+        # S-28: a bad entry in a long list counts as unknown, the rest stays.
+        cloud.tree[ICONS] = replace(
+            cloud.tree[ICONS], value=[*(["standby"] * 18), "ch on", None, "x" * 40]
+        )
+        clock.now += 120
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert state(hass, entry, HEATING).state == STATE_ON
+        assert state(hass, entry, HOT_WATER).state == STATE_UNKNOWN
+        assert state(hass, entry, HEATING).attributes["icons"] == ["standby", "ch on"]
+        report = await async_get_config_entry_diagnostics(hass, entry)
+        system = report["gateways"][0]["rrc_features"]["contracts"]["system"]
+        assert system["ui_icons"]["count"] == 21
+        assert system["ui_icons"]["unknown_icon_count"] == 2
+        # No list: every state unknown; a failed read: unavailable.
+        cloud.tree[ICONS] = replace(cloud.tree[ICONS], value="ch on")
         clock.now += 120
         await coordinator.async_refresh()
         await hass.async_block_till_done()

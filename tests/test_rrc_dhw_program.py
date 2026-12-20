@@ -100,6 +100,42 @@ async def test_changed_point_writes_the_whole_week_once(gateway):
     assert days == sorted(days, key=["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].index)
 
 
+async def test_a_week_read_out_of_order_is_changed_sorted(gateway):
+    """S-14: the week is sorted when read; a change sends it sorted once and
+    the read-back confirms it."""
+    shuffled = list(reversed(ITEMS[PATH]["value"]))
+    gateway.payloads[PATH]["value"] = copy.deepcopy(shuffled)
+    gateway.refresh()
+    expected = gateway.read(PATH)
+    shown = editable(expected)
+    assert shown is not None
+    week = tuple(
+        SwitchPoint(point.day, point.minute, "off")
+        if (point.day, point.minute) == (0, 330)
+        else point
+        for point in shown.points
+    )
+    await gateway.coordinator.async_write_rrc_dhw_program(expected, week)
+    ((path, body),) = gateway.value_puts
+    assert path == PATH and len(body) == len(shuffled)
+    assert body[0] == {"d": "Mo", "t": 330, "dhw": "off"}
+    order = [(["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].index(i["d"]), i["t"]) for i in body]
+    assert order == sorted(order)
+
+
+async def test_a_week_with_two_points_at_one_time_sends_nothing(gateway):
+    """S-14: two points of a day at the same time keep the week read-only."""
+    value = copy.deepcopy(ITEMS[PATH]["value"])
+    value.append(dict(value[0]))
+    gateway.payloads[PATH]["value"] = value
+    gateway.refresh()
+    expected = gateway.read(PATH)
+    assert edit_issue(expected) == "duplicate_time"
+    with pytest.raises(WriteValidationError):
+        await gateway.coordinator.async_write_rrc_dhw_program(expected, ())
+    assert gateway.puts == 0
+
+
 async def test_add_and_delete_within_six_points(gateway):
     shown = program()
     week = with_point(shown.points, 1, 720, "off")
