@@ -1516,6 +1516,17 @@
           "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
+      "rrc_program_delete_last": {
+        "title": "Smazání jediného časového programu topení",
+        "description": "**{program}** je jediný časový program topení prostorového regulátoru.\n\nZóny, které ho používají: {zones}\n\nPo smazání nebude mít prostorový regulátor žádný časový program: tyto zóny pak nebudou řízeny žádným programem a co s nimi regulátor udělá, není potvrzeno. Nový program lze poté vytvořit. Požadavek se odešle jednou a seznam programů se zpětně načte.",
+        "data": {
+          "confirm": "Smazat jediný časový program",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
+      },
       "result_rrc_program_created": {
         "title": "Výsledek",
         "description": "Časový program topení {name} byl vytvořen a potvrzen načtením seznamu časových programů. Následuje vyhledání soustavy, aby ho bylo možné upravit a vybrat."
@@ -1712,7 +1723,7 @@
       "rrc_program_name_invalid": "Zadejte název z tisknutelných znaků.",
       "rrc_program_pending": "Dřívější nový časový program topení ještě není potvrzen. Nic nebylo odesláno; počkejte, až se zobrazí v seznamu, nebo to zkuste znovu za deset minut.",
       "rrc_program_delete_confirm_required": "Pro potvrzení smazání zapněte přepínač. Nic nebylo odesláno.",
-      "rrc_program_last": "Toto je jediný časový program topení prostorového regulátoru a nelze ho smazat: bez programu nelze vytvořit nový. Nic nebylo odesláno."
+      "rrc_program_last": "Toto je nyní jediný časový program topení prostorového regulátoru. Jeho smazání vyžaduje samostatné potvrzení: otevřete mazání znovu. Nic nebylo odesláno."
     },
     "abort": {
       "no_notification_gateways": "Není nakonfigurována žádná topná soustava.",
@@ -4723,7 +4734,8 @@
         "state": {
           "wired": "Kabelové",
           "wireless": "Bezdrátové",
-          "none": "Žádné"
+          "none": "Žádné",
+          "not_configured": "Zatím nenastaveno"
         }
       },
       "rrc_hybrid_compressor_status": {

@@ -1516,6 +1516,17 @@
           "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
+      "rrc_program_delete_last": {
+        "title": "Elimina l'unico programma di riscaldamento",
+        "description": "**{program}** è l'unico programma di riscaldamento del regolatore ambiente.\n\nZone che lo usano: {zones}\n\nDopo l'eliminazione il regolatore ambiente non ha più alcun programma: queste zone non seguono allora alcun programma e ciò che il regolatore fa con esse non è confermato. In seguito si può creare un nuovo programma. La richiesta viene inviata una volta e l'elenco dei programmi viene riletto.",
+        "data": {
+          "confirm": "Elimina l'unico programma",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
+        }
+      },
       "result_rrc_program_created": {
         "title": "Risultato",
         "description": "Il programma di riscaldamento {name} è stato creato e confermato leggendo l'elenco dei programmi. Segue una ricerca nell'impianto, in modo che possa essere modificato e selezionato."
@@ -1712,7 +1723,7 @@
       "rrc_program_name_invalid": "Inserisci un nome composto da testo stampabile.",
       "rrc_program_pending": "Un nuovo programma di riscaldamento creato in precedenza non è ancora confermato. Non è stato inviato nulla; attendi che compaia nell'elenco o riprova tra dieci minuti.",
       "rrc_program_delete_confirm_required": "Attiva l'interruttore per confermare l'eliminazione. Non è stato inviato nulla.",
-      "rrc_program_last": "Questo è l'unico programma di riscaldamento del regolatore ambiente e non può essere eliminato: senza un programma non se ne può creare uno nuovo. Non è stato inviato nulla."
+      "rrc_program_last": "Questo è ora l'unico programma di riscaldamento del regolatore ambiente. Per eliminarlo serve una conferma a parte: riaprire l'eliminazione. Non è stato inviato nulla."
     },
     "abort": {
       "no_notification_gateways": "Nessun impianto di riscaldamento configurato.",
@@ -4723,7 +4734,8 @@
         "state": {
           "wired": "Cablato",
           "wireless": "Wireless",
-          "none": "Nessuno"
+          "none": "Nessuno",
+          "not_configured": "Non ancora configurato"
         }
       },
       "rrc_hybrid_compressor_status": {

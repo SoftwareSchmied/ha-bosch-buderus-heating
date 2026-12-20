@@ -1516,6 +1516,17 @@
           "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
+      "rrc_program_delete_last": {
+        "title": "Poista ainoa lämmitysaikaohjelma",
+        "description": "**{program}** on huonesäätimen ainoa lämmitysaikaohjelma.\n\nSitä käyttävät vyöhykkeet: {zones}\n\nPoiston jälkeen huonesäätimellä ei ole aikaohjelmaa: nämä vyöhykkeet eivät silloin noudata mitään ohjelmaa, eikä ole vahvistettu, mitä säädin niille tekee. Uuden aikaohjelman voi luoda sen jälkeen. Pyyntö lähetetään kerran ja aikaohjelmaluettelo luetaan takaisin.",
+        "data": {
+          "confirm": "Poista ainoa aikaohjelma",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
+      },
       "result_rrc_program_created": {
         "title": "Tulos",
         "description": "Lämmitysaikaohjelma {name} luotiin ja vahvistettiin lukemalla aikaohjelmien luettelo. Sen jälkeen järjestelmä haetaan uudelleen, jotta aikaohjelmaa voi muokata ja sen voi valita."
@@ -1712,7 +1723,7 @@
       "rrc_program_name_invalid": "Anna nimi tulostettavana tekstinä.",
       "rrc_program_pending": "Aiemmin luotua uutta lämmitysaikaohjelmaa ei ole vielä vahvistettu. Mitään ei lähetetty; odota, kunnes se näkyy luettelossa, tai yritä uudelleen kymmenen minuutin kuluttua.",
       "rrc_program_delete_confirm_required": "Ota kytkin käyttöön vahvistaaksesi poiston. Mitään ei lähetetty.",
-      "rrc_program_last": "Tämä on huonesäätimen ainoa lämmitysaikaohjelma, eikä sitä voi poistaa: ilman aikaohjelmaa uutta ei voi luoda. Mitään ei lähetetty."
+      "rrc_program_last": "Tämä on nyt huonesäätimen ainoa lämmitysaikaohjelma. Sen poistaminen vaatii oman vahvistuksen: avaa poisto uudelleen. Mitään ei lähetetty."
     },
     "abort": {
       "no_notification_gateways": "Lämmitysjärjestelmää ei ole määritetty.",
@@ -4723,7 +4734,8 @@
         "state": {
           "wired": "Langallinen",
           "wireless": "Langaton",
-          "none": "Ei mitään"
+          "none": "Ei mitään",
+          "not_configured": "Ei vielä määritetty"
         }
       },
       "rrc_hybrid_compressor_status": {

@@ -151,6 +151,7 @@ FORM_PARENTS: Final[Mapping[str, str]] = MappingProxyType(
         "rrc_copy": "rrc_schedule",
         "rrc_program_copy": "rrc_schedule",
         "rrc_program_delete": "rrc_schedule",
+        "rrc_program_delete_last": "rrc_schedule",
         "rrc_program_rename": "rrc_schedule",
         "rrc_add": "rrc_day",
         "rrc_delete": "rrc_day",

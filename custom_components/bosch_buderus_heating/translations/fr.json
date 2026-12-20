@@ -1516,6 +1516,17 @@
           "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
+      "rrc_program_delete_last": {
+        "title": "Supprimer le seul programme de chauffage",
+        "description": "**{program}** est le seul programme de chauffage du régulateur d'ambiance.\n\nZones qui l'utilisent : {zones}\n\nAprès la suppression, le régulateur d'ambiance n'a plus aucun programme : ces zones ne suivent alors aucun programme, et ce que le régulateur en fait n'est pas confirmé. Un nouveau programme peut être créé ensuite. La demande est envoyée une fois et la liste des programmes est relue.",
+        "data": {
+          "confirm": "Supprimer le seul programme",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
+        }
+      },
       "result_rrc_program_created": {
         "title": "Résultat",
         "description": "Le programme de chauffage {name} a été créé et confirmé par la lecture de la liste des programmes. Une recherche de l'installation suit, afin qu'il puisse être modifié et sélectionné."
@@ -1712,7 +1723,7 @@
       "rrc_program_name_invalid": "Saisissez un nom en texte imprimable.",
       "rrc_program_pending": "Un nouveau programme de chauffage créé précédemment n'est pas encore confirmé. Rien n'a été envoyé ; attendez qu'il apparaisse dans la liste ou réessayez dans dix minutes.",
       "rrc_program_delete_confirm_required": "Activez l'interrupteur pour confirmer la suppression. Rien n'a été envoyé.",
-      "rrc_program_last": "C'est le seul programme de chauffage du régulateur d'ambiance ; il ne peut pas être supprimé, car sans programme, aucun nouveau ne peut être créé. Rien n'a été envoyé."
+      "rrc_program_last": "C'est désormais le seul programme de chauffage du régulateur d'ambiance. Sa suppression nécessite une confirmation distincte : rouvrez la suppression. Rien n'a été envoyé."
     },
     "abort": {
       "no_notification_gateways": "Aucune installation de chauffage n'est configurée.",
@@ -4723,7 +4734,8 @@
         "state": {
           "wired": "Filaire",
           "wireless": "Sans fil",
-          "none": "Aucune"
+          "none": "Aucune",
+          "not_configured": "Pas encore configuré"
         }
       },
       "rrc_hybrid_compressor_status": {

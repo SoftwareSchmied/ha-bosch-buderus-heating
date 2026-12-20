@@ -1516,6 +1516,17 @@
           "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
+      "rrc_program_delete_last": {
+        "title": "Slet det eneste varmeprogram",
+        "description": "**{program}** er rumregulatorens eneste varmeprogram.\n\nZoner, der bruger det: {zones}\n\nEfter sletningen har rumregulatoren intet varmeprogram: disse zoner følger så intet program, og hvad regulatoren gør med dem, er ikke bekræftet. Et nyt program kan oprettes bagefter. Anmodningen sendes én gang, og programlisten læses tilbage.",
+        "data": {
+          "confirm": "Slet det eneste program",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
+        }
+      },
       "result_rrc_program_created": {
         "title": "Resultat",
         "description": "Varmeprogrammet {name} blev oprettet og bekræftet ved at læse listen over programmer. Derefter søges anlægget igennem, så programmet kan redigeres og vælges."
@@ -1712,7 +1723,7 @@
       "rrc_program_name_invalid": "Indtast et navn med skrivbar tekst.",
       "rrc_program_pending": "Et tidligere nyt varmeprogram er endnu ikke bekræftet. Der blev ikke sendt noget; vent, til det vises på listen, eller prøv igen om ti minutter.",
       "rrc_program_delete_confirm_required": "Slå kontakten til for at bekræfte sletningen. Der blev ikke sendt noget.",
-      "rrc_program_last": "Dette er rumregulatorens eneste varmeprogram og kan ikke slettes: uden et program kan der ikke oprettes et nyt. Intet blev sendt."
+      "rrc_program_last": "Dette er nu rumregulatorens eneste varmeprogram. Sletning kræver en særskilt bekræftelse: åbn sletningen igen. Intet blev sendt."
     },
     "abort": {
       "no_notification_gateways": "Der er ikke konfigureret noget varmeanlæg.",
@@ -4723,7 +4734,8 @@
         "state": {
           "wired": "Kablet",
           "wireless": "Trådløs",
-          "none": "Ingen"
+          "none": "Ingen",
+          "not_configured": "Endnu ikke konfigureret"
         }
       },
       "rrc_hybrid_compressor_status": {
