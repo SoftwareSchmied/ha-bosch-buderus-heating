@@ -208,7 +208,10 @@ class Ledger:
             while rows and rows[0][0] < limit:
                 row = rows.pop(0)
                 self.imp["base"] = [row[3], row[4], *row[5:9]]
-                fixes.pop(str(row[0]), None)
+            # With its row, and a month's decision kept without a row
+            # (``_month_fix``) as long as a row there would be kept.
+            for start in [start for start in fixes if int(start) < limit]:
+                del fixes[start]
 
     def correct_mean_months(
         self, now: datetime, zone: tzinfo, *, mean: bool = False
@@ -772,6 +775,9 @@ class Ledger:
         )
         if not fix and not merged and target.final and not self.month_awaited(first):
             # Nothing to correct, and the month's value is settled: no row.
+            # The decision is kept all the same, so a later change of the
+            # month's value redoes the month from its last hour (``_rewind``).
+            fixes[str(start)] = [key[:7], 0.0, value]
             return
         if rows and rows[-1][0] >= start and not merged:
             # Written in an earlier run (not to happen: the row waits).
@@ -930,8 +936,22 @@ class Ledger:
         rows = imp["rows"]
         redo = imp.pop("redo", None)
         fixes: dict[str, list[Any]] = imp.get("fixes") or {}
+        # P88: a month's decision kept without a row (``_month_fix``) whose
+        # month value changed: imported again from the month's last hour.
+        starts = {str(row[0]) for row in rows}
+        lone = min(
+            (
+                int(item)
+                for item, entry in fixes.items()
+                if item not in starts and self._fix_changed(entry, now_ts, zone)
+            ),
+            default=None,
+        )
         for index, row in enumerate(rows):
             start, y, c, key, kind = row[0], row[1], row[2], row[4], row[9]
+            if lone is not None and start > lone:
+                self._cut(imp, plan, index, lone, can_clear)
+                return
             again = type(redo) is int and start >= redo
             entry = fixes.get(str(start))
             if entry is not None:
@@ -963,26 +983,39 @@ class Ledger:
                 )
             ):
                 continue
-            removed = rows[index:]
-            del rows[index:]
-            imp["next"] = removed[0][0]
-            if rows:
-                previous = rows[-1]
-                imp["sum"], imp["day"] = previous[3], previous[4]
-                imp["parts"] = list(previous[5:9])
-            else:
-                base = imp["base"]
-                imp["sum"], imp["day"] = base[0], base[1]
-                imp["parts"] = list(base[2:6])
-            for start_key in [item for item in fixes if int(item) >= removed[0][0]]:
-                del fixes[start_key]
-            plan.clear = (removed[0][0], removed[-1][0] + HOUR)
+            self._cut(imp, plan, index, int(start), can_clear)
+            return
+        if lone is not None:
+            self._cut(imp, plan, len(rows), lone, can_clear)
+
+    @staticmethod
+    def _cut(
+        imp: dict[str, Any], plan: Plan, index: int, start: int, can_clear: bool
+    ) -> None:
+        """Import again from ``start``: the rows from ``index`` on go (they
+        start at or after it), the position goes back to the row before."""
+        rows = imp["rows"]
+        fixes: dict[str, list[Any]] = imp.get("fixes") or {}
+        removed = rows[index:]
+        del rows[index:]
+        imp["next"] = start
+        if rows:
+            previous = rows[-1]
+            imp["sum"], imp["day"] = previous[3], previous[4]
+            imp["parts"] = list(previous[5:9])
+        else:
+            base = imp["base"]
+            imp["sum"], imp["day"] = base[0], base[1]
+            imp["parts"] = list(base[2:6])
+        for start_key in [item for item in fixes if int(item) >= start]:
+            del fixes[start_key]
+        if removed:
+            plan.clear = (start, removed[-1][0] + HOUR)
             if not can_clear:
                 imp["stale"] = sorted(
                     {*imp.get("stale", ()), *(int(row[0]) for row in removed)}
                 )
-            plan.stats["imported_again"] += 1
-            return
+        plan.stats["imported_again"] += 1
 
 
 def _start(sample: Sample, zone: tzinfo) -> datetime:

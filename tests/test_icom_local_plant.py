@@ -126,9 +126,14 @@ def named_threshold_name(item: dict, name: str | None) -> bool:
     """Z3-F2: the summer/winter threshold of a circuit is named like its
     value; Z4-H1: the readings of a holiday slot are named with the number of
     their slot; P98: the supply temperature setpoint of a circuit has its
-    name. The named exceptions of the golden master allow only these
-    names."""
-    return named_change(item, "original_name", name, ("Z3-F2", "Z4-H1", "P98"))
+    name; GA96: the readings named like in the app. The named exceptions of
+    the golden master allow only these names."""
+    return named_change(
+        item,
+        "original_name",
+        name,
+        ("Z3-F2", "Z4-H1", "P98", "GA96.Q7", "GA96.Q7s"),
+    )
 
 
 def entry_for(hass, gateway):

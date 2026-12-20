@@ -828,16 +828,46 @@ class RecordingsManager:
         """Series that answered, by key."""
         keys = []
         for series in ALL_SERIES:
-            if series.key not in self.ledgers:
+            ledger = self.ledgers.get(series.key)
+            if ledger is None:
                 continue
             local = self.local_paths.get(series.path)
             cloud = self.cloud_paths.get(series.path)
-            # A path failing after it answered keeps what was read.
-            if (local and local[0] in ("ok", "failed", INVALID)) or (
-                cloud and cloud[0] == "ok"
+            # A path failing after it answered keeps what was read; so does
+            # one answering 404 after it recorded data (SUM16): it stays a
+            # part of its sums, which never become the sum of the others.
+            if (
+                (local and local[0] in ("ok", "failed", INVALID))
+                or (cloud and cloud[0] == "ok")
+                or ledger.first_day() is not None
             ):
                 keys.append(series.key)
         return tuple(keys)
+
+    def delivering(self, key: str) -> bool:
+        """SUM16: whether a series still answers with its recording: its
+        local path answers, or the cloud answered since the local path last
+        failed (404, a failed read, an answer without value or unit). Not
+        known yet counts as answering."""
+        path = BY_KEY[key].path
+        local = self.local_paths.get(path)
+        cloud = self.cloud_paths.get(path)
+        if local is not None and local[0] == "ok":
+            return True
+        if cloud is None or cloud[0] != "ok":
+            return local is None and cloud is None
+        if local is None:
+            return True
+        return float(cloud[1]) >= float(local[1])
+
+    def usable(self, key: str, value: PeriodValue | None) -> PeriodValue | None:
+        """SUM16: a series that no longer answers keeps the values it recorded
+        completely (``final``); a period it no longer covers (one still
+        running, a day not final) has no value from it, so a sum with it has
+        none either and the counters stand in."""
+        if value is None or value.final or self.delivering(key):
+            return value
+        return None
 
     def heat_source_answered(self, source: str) -> bool:
         """Whether a series of the heat source `source` has answered."""
@@ -1912,14 +1942,17 @@ class RecordingsManager:
         whole period counts as 0 when the compressor has data, and the value
         names it (``missing``); a compressor gap stays a gap.
         """
-        values: dict[str, PeriodValue | None] = {}
+        raw: dict[str, PeriodValue | None] = {}
         for part in measure.parts:
             ledger = self.ledgers.get(part)
-            values[part] = (
+            raw[part] = (
                 period_value(ledger, period, today, self.day_complete)
                 if ledger is not None
                 else None
             )
+        # SUM16: a part that no longer answers counts only where it recorded
+        # the period completely.
+        values = {part: self.usable(part, value) for part, value in raw.items()}
         if measure.kind == ENVIRONMENTAL:
             heat, *electricity_parts = measure.parts
             if len(electricity_parts) == 1:
@@ -1940,7 +1973,8 @@ class RecordingsManager:
         heater = next(
             (part for part in measure.parts if BY_KEY[part].kind == "eheater"), None
         )
-        found = values.get(heater) if heater is not None else None
+        # Without any data in the period (not: data it stopped recording).
+        found = raw.get(heater) if heater is not None else None
         others = [value for part, value in values.items() if part != heater]
         if (
             heater is not None
@@ -2198,18 +2232,29 @@ class RecordingsManager:
         hours = day_hours(day, dt_util.get_default_time_zone())
         return found >= min(24, hours)
 
+    def _usable_days(
+        self, key: str, rows: tuple[DailyValue, ...]
+    ) -> tuple[DailyValue, ...]:
+        """SUM16: the days of a series that no longer answers, only those it
+        recorded completely (``final``), as in ``usable``."""
+        if self.delivering(key):
+            return rows
+        return tuple(item for item in rows if item.final)
+
     def _daily(
         self, measure: Measure, start: date, end: date
     ) -> tuple[DailyValue, ...]:
         if measure.kind == ENVIRONMENTAL:
             return self._environmental_daily(measure, start, end)
-        rows = [
-            self.ledgers[part].daily(start, end)
+        recorded = {
+            part: self.ledgers[part].daily(start, end)
             for part in measure.parts
             if part in self.ledgers
-        ]
-        if len(rows) != len(measure.parts):
+        }
+        if len(recorded) != len(measure.parts):
             return ()
+        # SUM16: a part that no longer answers, only its complete days.
+        rows = [self._usable_days(part, recorded[part]) for part in measure.parts]
         if len(rows) == 1:
             return rows[0]
         heater = next(
@@ -2221,6 +2266,12 @@ class RecordingsManager:
             and measure.counter is None
             and self._answered(BY_KEY[heater].path)
         )
+        # A heater day left out above (SUM16) is no day without heater data.
+        heater_days = (
+            {item.day for item in recorded[heater]}
+            if heater_as_zero and heater is not None
+            else set()
+        )
         by_day: dict[date, dict[str, DailyValue]] = {}
         for part, row in zip(measure.parts, rows, strict=True):
             for item in row:
@@ -2228,7 +2279,9 @@ class RecordingsManager:
         found: list[DailyValue] = []
         for day, parts in sorted(by_day.items()):
             if len(parts) != len(rows) and not (
-                heater_as_zero and set(measure.parts) - set(parts) == {heater}
+                heater_as_zero
+                and set(measure.parts) - set(parts) == {heater}
+                and day not in heater_days
             ):
                 continue
             items = list(parts.values())
@@ -2260,7 +2313,10 @@ class RecordingsManager:
         ledger = self.ledgers.get(heat_key)
         if ledger is None or not electricity_parts:
             return ()
-        heat = {item.day: item for item in ledger.daily(start, end)}
+        heat = {
+            item.day: item
+            for item in self._usable_days(heat_key, ledger.daily(start, end))
+        }
         electricity = {
             item.day: item
             for item in self._daily(

@@ -31,6 +31,7 @@ from custom_components.bosch_buderus_heating.missing_controls import (
 from tests.ha_test_helpers import MockConfigEntry
 from tests.test_discovery_recovery import (
     GATEWAY,
+    MODULATION,
     OUTDOOR,
     Clock,
     Cloud,
@@ -190,3 +191,120 @@ async def test_many_controls_come_in_parts(hass: HomeAssistant) -> None:
     assert notice.count == PAGE
     notice.update(())
     assert _issues(hass) == []
+
+
+# --------------------------------------------- R111 (#111): settings not offered
+
+
+async def _start_without_offered_outdoor(
+    hass: HomeAssistant, answer: int = 404, missing: str = OUTDOOR
+):
+    """A previous start already lacked the setting: the inventory no longer
+    expects it, only the registry entry of its control is left."""
+    entry = MockConfigEntry(domain=DOMAIN, version=3)
+    entry.add_to_hass(hass)
+    inventory = _inventory(hass)
+    before = Cloud(tree())
+    before.down[missing] = answer
+    first = _coordinator(hass, before, inventory, entry)
+    await first.async_refresh()
+    assert first.last_update_success
+    assert OUTDOOR not in first.resources
+    control = _register(
+        hass, entry, "number", f"{OUTDOOR_KEY}:control", name="Outdoor setting"
+    )
+    cloud = Cloud(tree())
+    cloud.down[missing] = answer
+    coordinator = _coordinator(hass, cloud, inventory, entry)
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success
+    # Nothing the inventory knew is missing: the search has nothing to do.
+    assert coordinator.discovery_recovery.missing_since() == {}
+    return cloud, coordinator, control
+
+
+async def test_control_whose_setting_the_gateway_no_longer_offers_is_named(
+    hass: HomeAssistant, clock: Clock, freezer: FrozenDateTimeFactory
+) -> None:
+    started = datetime.now(UTC)
+    cloud, coordinator, control = await _start_without_offered_outdoor(hass)
+    _step(clock, freezer, 3600 - 60)
+    await coordinator.async_refresh()
+    assert _issues(hass) == []
+
+    _step(clock, freezer, 60)
+    await coordinator.async_refresh()
+    issues = _issues(hass)
+    assert len(issues) == 1
+    placeholders = issues[0].translation_placeholders or {}
+    assert placeholders["count"] == "1"
+    assert placeholders["entities"] == (
+        f"Outdoor setting ({control.entity_id}): "
+        f"{dt_util.as_local(started):%Y-%m-%d %H:%M}"
+    )
+    assert coordinator.missing_controls_named == 1
+
+    # Offered again: a requested search brings it back, the notice goes.
+    del cloud.down[OUTDOOR]
+    assert coordinator.request_rescan() == "planned"
+    await coordinator.async_refresh()
+    await coordinator.async_refresh()
+    assert OUTDOOR in coordinator.resources
+    assert _issues(hass) == []
+    assert coordinator.missing_controls_named == 0
+
+
+async def test_control_below_a_part_the_gateway_no_longer_offers_is_named(
+    hass: HomeAssistant, clock: Clock, freezer: FrozenDateTimeFactory
+) -> None:
+    _cloud, coordinator, control = await _start_without_offered_outdoor(
+        hass, missing="/system/sensors/temperatures"
+    )
+    _step(clock, freezer, 3600)
+    await coordinator.async_refresh()
+    issues = _issues(hass)
+    assert len(issues) == 1
+    assert control.entity_id in (issues[0].translation_placeholders or {})["entities"]
+
+
+async def test_setting_without_an_answer_is_not_named(
+    hass: HomeAssistant, clock: Clock, freezer: FrozenDateTimeFactory
+) -> None:
+    # No answer in time says nothing about whether the gateway offers it.
+    _cloud, coordinator, _control = await _start_without_offered_outdoor(
+        hass, answer=503
+    )
+    for _ in range(3):
+        _step(clock, freezer, 3600)
+        await coordinator.async_refresh()
+    assert _issues(hass) == []
+
+
+async def test_control_still_provided_is_not_named(
+    hass: HomeAssistant, clock: Clock, freezer: FrozenDateTimeFactory
+) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, version=3)
+    entry.add_to_hass(hass)
+    modulation_key = MODULATION.strip("/").replace("/", ":")
+    orphan = _register(
+        hass, entry, "number", f"{OUTDOOR_KEY}:control", name="Outdoor setting"
+    )
+    provided = _register(
+        hass, entry, "number", f"{modulation_key}:control", name="Modulation"
+    )
+    # Left by Home Assistant for an entry no entity claimed; the other control
+    # comes from elsewhere and shows a state of its own.
+    hass.states.async_set(orphan.entity_id, "unavailable", {"restored": True})
+    hass.states.async_set(provided.entity_id, "40")
+    cloud = Cloud(tree())
+    cloud.down[OUTDOOR] = 404
+    cloud.down[MODULATION] = 404
+    coordinator = _coordinator(hass, cloud, _inventory(hass), entry)
+    await coordinator.async_refresh()
+    _step(clock, freezer, 3600)
+    await coordinator.async_refresh()
+    issues = _issues(hass)
+    assert len(issues) == 1
+    entities = (issues[0].translation_placeholders or {})["entities"]
+    assert orphan.entity_id in entities
+    assert provided.entity_id not in entities

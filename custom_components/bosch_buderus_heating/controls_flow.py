@@ -34,6 +34,7 @@ from .hc_controls_extra import (
     CURVE_ORDER_REFUSAL,
     curve_counterpart,
     curve_role,
+    room_influence_off,
 )
 from .i18n import LANGUAGES, dialog_config
 from .icom_write import LocalWriteUnavailable
@@ -787,6 +788,11 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
             }
             offered = _offered_options(path, assessment.options, contract=contract)
             value = resource.value
+            # GA96 (Q6): a room influence of 0 shows "off", not a number
+            # below the minimum; 0 can be chosen only within the limits.
+            off = room_influence_off(resource)
+            if off:
+                value = None
             if (
                 contract
                 and isinstance(assessment.policy, EnumWritePolicy)
@@ -852,6 +858,8 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                     # The strategy and the prices are main settings of a hybrid plant.
                     and path not in hybrid_controls.CONTROL_PATHS,
                     "available": current.get(path) == resource,
+                    # Only on a room influence of 0 (the dialog shows "off").
+                    **({"off": True} if off else {}),
                 }
             )
         return rows

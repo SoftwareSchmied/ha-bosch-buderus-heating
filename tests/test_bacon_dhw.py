@@ -22,6 +22,7 @@ from custom_components.bosch_buderus_heating.water_heater import (
     BaconWaterHeater,
     async_setup_entry,
 )
+from tests.ha_test_helpers import device_info_dict
 from tests.test_bacon_session import emit, environment
 
 FIXTURES = Path(__file__).parent / "fixtures/contracts/bacon-dhw"
@@ -173,7 +174,7 @@ def test_every_celsius_spelling_of_the_device_families_is_accepted(unit):
     assert heater.native_current_temperature is not None
     assert heater.native_target_temperature is not None
     # One manufacturer value for every device family.
-    assert heater.device_info["manufacturer"] == DEFAULT_MANUFACTURER
+    assert device_info_dict(heater.device_info)["manufacturer"] == DEFAULT_MANUFACTURER
 
 
 @pytest.mark.parametrize(

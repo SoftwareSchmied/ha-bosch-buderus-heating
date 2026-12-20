@@ -398,6 +398,10 @@ def test_only_run_times_are_counters() -> None:
         "compressor_run_time_heating",
         "compressor_run_time_hot_water",
         "compressor_run_time_cooling",
+        # G2: the same run times of a further heat pump.
+        "heat_pump_n_compressor_run_time_heating",
+        "heat_pump_n_compressor_run_time_hot_water",
+        "heat_pump_n_compressor_run_time_cooling",
     }
 
 

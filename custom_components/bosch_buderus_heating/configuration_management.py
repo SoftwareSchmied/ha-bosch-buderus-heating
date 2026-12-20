@@ -23,12 +23,14 @@ from .bacon.flow import discover
 from .bacon.models import BaconError, account_key, token_subject
 from .configuration import (
     CLOUD_KIND,
+    LOCAL_FAST_KEY,
     LOCAL_KIND,
     ConfigurationError,
     ConfigurationSnapshot,
     JsonObject,
     load_configuration,
     validate_cloud_credentials,
+    validate_local_fast,
 )
 from .configuration_access import EntryConfiguration
 from .const import DOMAIN, PollingProfile
@@ -447,6 +449,29 @@ class ConfigurationManagement:
             raise ConfigurationError("invalid_local_interval")
         data, options = before.to_data(), before.to_options()
         section(options, "connections")[edit.connection_id]["local_interval"] = seconds
+        return self._save(data, options)
+
+    @callback
+    def set_local_fast(
+        self, edit: ConnectionEdit, enabled: bool, paths: Collection[str]
+    ) -> ConfigurationSnapshot:
+        """LAT01 C: the readings a K40/MX400 local access reads every 10 s.
+
+        Only a K40/MX400 access (never an iCom access); the paths are kept
+        when the choice is switched off. The running access takes the change
+        without a restart.
+        """
+        before = self._checked(edit)
+        connection = before.connections[edit.connection_id]
+        if connection.kind != LOCAL_KIND or is_icom_connection(connection.to_data()):
+            raise ConfigurationError("unsupported_connection")
+        # RV095B2 K4: a path given more than once is saved once.
+        value = {"enabled": enabled, "paths": list(dict.fromkeys(paths))}
+        validate_local_fast(value)
+        data, options = before.to_data(), before.to_options()
+        section(options, "connections")[edit.connection_id][LOCAL_FAST_KEY] = cast(
+            JsonObject, value
+        )
         return self._save(data, options)
 
     def set_icom_host(

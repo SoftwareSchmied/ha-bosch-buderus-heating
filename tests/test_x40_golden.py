@@ -27,7 +27,15 @@ Recorded per plant (``tests/fixtures/x40-golden/<plant>.json``):
 
 - ``entities``: entity registry entries of the entry (platform, unique ID,
   entity ID, device identifiers, category, disabled_by, translation key,
-  original name);
+  original name); a disabled entity has no state, so its row also keeps what
+  decides its long-term statistics (``statistics``: unit, state class and
+  device class from the entity registry; STATS nit 1). They are compared
+  while the entity is disabled before and after; a disabled entity whose row
+  has none yet is a difference. ``X40_GOLDEN_STATISTICS=1`` adds only these
+  missing ``statistics`` to the golden files (from the running code, on the
+  Home Assistant of the golden files) and fails on purpose; it changes
+  nothing else. A change of them is a named exception (``changed_entity``,
+  name ``statistics``);
 - ``devices``: device registry entries (identifiers, parent, name, model,
   manufacturer, versions; never a serial number);
 - ``states``: state and every attribute of each enabled entity after the cycle;
@@ -132,7 +140,9 @@ is meant to change:
   - ``changed_writes``: entity pattern, the phase (``setup`` or ``cycle``)
     and the old and the new number of state writes in it (X41);
   - ``removed_entity``: only on ``icom_gateway_hmi800_hp_light`` and only
-    for ``REMOVABLE_ENTITIES`` (P08.9): the entity, its state and its writes;
+    for ``REMOVABLE_ENTITIES`` (P08.9), or on a plant of
+    ``REMOVABLE_ELSEWHERE`` for its entities: the entity, its state and its
+    writes;
   - ``requests``: request path pattern: new or changed reads of these paths
     are allowed, and the bulk requests are compared without them (paths that
     move to another bulk request, a bulk request of their own).
@@ -225,6 +235,9 @@ RECORDED_AT = "7eb6094"
 GATEWAY_ID = "gateway-one"
 DEFAULT_GATEWAY = Gateway(GATEWAY_ID)
 UPDATE = os.environ.get("X40_GOLDEN_UPDATE") == "1"
+# STATS nit 1: add only the missing statistics of disabled entities.
+ADD_STATISTICS = os.environ.get("X40_GOLDEN_STATISTICS") == "1"
+STATISTICS = "statistics"
 
 # ----------------------------------------------------------------- allowances
 # Empty on the baseline. Extend only with what the plant model is meant to
@@ -330,6 +343,37 @@ for _plant, _entities in {
     "wddw2_switch_program": (r"gateway-one:dhwCircuits:dhw1:water_heater",),
 }.items():
     EXPECTED_NEW[_plant] = {**EXPECTED_NEW.get(_plant, {}), "entities": _entities}
+# G1 (decision 3 B of 2026-12-08): every text the cloud of a gateway other
+# than iCom sends becomes a disabled diagnostic sensor. These fixtures have
+# the readings of a room controller without the devices that show one, so
+# they are set up as such a gateway: their texts without declared values
+# become such sensors (a room controller keeps its own rules). The gateway
+# clock and the holiday periods have functions of their own and stay without
+# one.
+for _plant, _entities in {
+    "rrc_absence": (r"gateway-one:gateway:time:timeZone",),
+    "rrc_circuit": (
+        r"gateway-one:heatingCircuits:hc1:"
+        r"(?:control|type|typeRoomControl)",
+        r"gateway-one:heatingCircuits:hc[12]:"
+        r"(?:buildingHeatup|nightSwitchMode|operatingSeason)",
+    ),
+    "rrc_dhw": (
+        r"gateway-one:dhwCircuits:dhw[1-4]:"
+        r"(?:extraDhw|hotWaterSystem|state|thermalDisinfect:"
+        r"(?:lastResult|state|weekDay))",
+    ),
+    "rrc_extras": (
+        r"gateway-one:dhwCircuits:dhw1:hotWaterSystem",
+        r"gateway-one:gateway:pirSensitivity",
+    ),
+    "rrc_system": (r"gateway-one:system:appliance:displayCode",),
+}.items():
+    _new = EXPECTED_NEW.get(_plant, {})
+    EXPECTED_NEW[_plant] = {
+        **_new,
+        "entities": (*_new.get("entities", ()), *_entities),
+    }
 CHANGED_ATTRIBUTES: dict[str, dict[str, frozenset[str]]] = {}
 POSITION_FREE: frozenset[str] = frozenset({"/system/info"})
 # E3 (#138): the capture behind k40_cloud and k40_cloud_local
@@ -396,10 +440,12 @@ ALLOW_KINDS: dict[str, frozenset[str]] = {
     "changed_device": frozenset({"device_changed"}),
 }
 # A work item (P09.2, P16e), an entry of a review fix round (K-E3, Z2-F5,
-# Z2-F6, Z3-F1, Z3-F2, Z4-H1, RV1-R9) or a backlog entry (X97, X112.B).
+# Z2-F6, Z3-F1, Z3-F2, Z4-H1, RV1-R9), a backlog entry (X97, X112.B) or the
+# fix of an issue (I187).
 WORK_ITEM = (
     r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z\d-[A-Z]\d+|RV\d-R\d+"
-    r"|X\d+(?:\.[A-Za-z0-9]+)?"
+    r"|X\d+(?:\.[A-Za-z0-9]+)?|GA\d+(?:\.[A-Za-z0-9]+)?"
+    r"|FX\d+(?:\.[A-Za-z0-9]+)?|I\d+"
 )
 # P08.9 (U-18 a): the one plant that may lose entities, and only these
 # controls of its heating circuit (HMI800 HP Light).
@@ -411,6 +457,12 @@ REMOVABLE_ENTITIES: frozenset[str] = frozenset(
         r"gateway-one:heatingCircuits:hc1:temperatureLevels:eco:control",
     }
 )
+# GA96.R1: the other plants that may lose entities, each only these: the
+# disabled generic sensor of the switch of the tariff optimization, which
+# repeated its binary sensor (that one stays).
+REMOVABLE_ELSEWHERE: dict[str, frozenset[str]] = {
+    "icom_tbso": frozenset({r"gateway-one:application:tbso:enable"}),
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -1161,6 +1213,16 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset({"pointt_air_conditioner"}),
         (Allow("requests", r"/notifications"),),
         "The notifications of an air conditioner are read along.",
+    ),
+    # I187: like the apps, an air conditioner reads its lists (functions,
+    # schedule, solar) and takes the values from their references; this
+    # fixture's lists carry none, so its members are read on their own in a
+    # request of their own after the lists in the first cycle, then with them.
+    GoldenException(
+        "I187",
+        frozenset({"pointt_air_conditioner"}),
+        (Allow("requests", r"/(?:airConditioning|pv)/.+"),),
+        "The air conditioner is read through its lists, as the apps read it.",
     ),
     # P04.2: the tank temperature of a solar circuit is read as an optional
     # child of the listed solar circuit (these fixtures do not have it).
@@ -2436,16 +2498,8 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             }
         ),
         (
+            # Their readings say "(state)" behind the name GA96.Q7 gives them.
             Allow("new_entity", P90_CURVE + ":control", platform="number"),
-            Allow(
-                "changed_entity",
-                P90_CURVE,
-                "original_name",
-                _p90_before,
-                _p90_after,
-                platform="sensor",
-                pair=_p90_state_twin,
-            ),
         ),
         "The heating curve and the room influence of a circuit are settings.",
     ),
@@ -2566,6 +2620,338 @@ NAMED_EXCEPTIONS += (
         "The supply temperature setpoint of a circuit is named and enabled.",
     ),
 )
+
+
+# GA96 (Q7): readings the cloud offered without a name have the names of the
+# app now; a new installation gets the entity IDs of these names, an existing
+# one keeps its entity IDs (N15, ``entity_id_names.NAMED_AFTER_094``). The
+# heating curve and room influence readings say "(state)" next to their
+# controls (P90.1), without it in the entity ID.
+def _ga96_renamed(old: str, new: str) -> Any:
+    """The end of the name or entity ID is the new one, the rest stays."""
+
+    def check(before: Any, after: Any) -> bool:
+        return (
+            isinstance(before, str)
+            and before.endswith(old)
+            and after == before[: -len(old)] + new
+        )
+
+    return check
+
+
+def _ga96_rows(
+    pattern: str, names: tuple[str, str], slugs: tuple[str, str] | None, shown: bool
+) -> tuple[Allow, ...]:
+    """The changes of one renamed reading: its name, its entity ID (where the
+    words change) and the name it shows (an enabled reading)."""
+    rows = [
+        Allow(
+            "changed_entity",
+            pattern,
+            "original_name",
+            _is_text,
+            _is_text,
+            platform="sensor",
+            pair=_ga96_renamed(*names),
+        )
+    ]
+    if slugs is not None:
+        rows.append(
+            Allow(
+                "changed_entity",
+                pattern,
+                "entity_id",
+                _is_text,
+                _is_text,
+                platform="sensor",
+                pair=_ga96_renamed(*slugs),
+            )
+        )
+    if shown:
+        rows.append(
+            Allow(
+                "changed_attribute",
+                pattern,
+                "friendly_name",
+                _is_text,
+                _is_text,
+                platform="sensor",
+                pair=_ga96_renamed(*names),
+            )
+        )
+    return tuple(rows)
+
+
+def _is_text(value: Any) -> bool:
+    return isinstance(value, str)
+
+
+GA96_CIRCUIT = r"gateway-one:heatingCircuits:hc[12]:"
+GA96_SYSTEM = r"gateway-one:system:sensors:temperatures:"
+GA96_TBSO = r"gateway-one:application:tbso:"
+NAMED_EXCEPTIONS += (
+    GoldenException(
+        "GA96.Q7",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+                "rrc_circuit",
+            }
+        ),
+        (
+            *_ga96_rows(
+                GA96_CIRCUIT + "heatCurveMin",
+                ("Heat Curve Min", "Heating curve base point" + K_E3_SUFFIX),
+                ("heat_curve_min", "heating_curve_base_point"),
+                False,
+            ),
+            *_ga96_rows(
+                GA96_CIRCUIT + "heatCurveMax",
+                ("Heat Curve Max", "Heating curve end point" + K_E3_SUFFIX),
+                ("heat_curve_max", "heating_curve_end_point"),
+                False,
+            ),
+            *_ga96_rows(
+                GA96_CIRCUIT + "roomInfluence",
+                ("Room Influence", "Room influence" + K_E3_SUFFIX),
+                None,
+                False,
+            ),
+        ),
+        "The heating curve and room influence readings have the app's names.",
+    ),
+    GoldenException(
+        "GA96.Q7s",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+            }
+        ),
+        tuple(
+            row
+            for leaf, names, slugs in (
+                (
+                    "chimney",
+                    ("Chimney", "Flue gas temperature (system sensor)"),
+                    ("chimney", "flue_gas_temperature_system_sensor"),
+                ),
+                (
+                    "return",
+                    ("Return", "Return temperature (system sensor)"),
+                    ("return", "return_temperature_system_sensor"),
+                ),
+                (
+                    "supply_t1",
+                    ("Supply t1", "Supply temperature T1"),
+                    ("supply_t1", "supply_temperature_t1"),
+                ),
+                (
+                    "supply_t1_setpoint",
+                    ("Supply t1 setpoint", "Supply setpoint T1"),
+                    ("supply_t1_setpoint", "supply_setpoint_t1"),
+                ),
+            )
+            for row in _ga96_rows(GA96_SYSTEM + leaf, names, slugs, True)
+        ),
+        "The temperatures of the system sensors have the app's names.",
+    ),
+    # GA96 (Q3, Q7): the tariff optimization and its tariff number are named
+    # like in the app and enabled by default.
+    GoldenException(
+        "GA96.Q3",
+        frozenset({"icom_tbso"}),
+        (
+            Allow(
+                "changed_entity",
+                GA96_TBSO + "enable",
+                "original_name",
+                "Variable tariff active",
+                "Tariff optimization active",
+                platform="binary_sensor",
+            ),
+            Allow(
+                "changed_entity",
+                GA96_TBSO + "enable",
+                "entity_id",
+                "binary_sensor.icom_variable_tariff_active",
+                "binary_sensor.icom_tariff_optimization_active",
+                platform="binary_sensor",
+            ),
+            Allow(
+                "changed_entity",
+                GA96_TBSO + "electricity:tariffID",
+                "original_name",
+                "Tariff ID",
+                "Tariff number (tariff optimization)",
+                platform="sensor",
+            ),
+            Allow(
+                "changed_entity",
+                GA96_TBSO + "electricity:tariffID",
+                "entity_id",
+                "sensor.icom_tariff_id",
+                "sensor.icom_tariff_number_tariff_optimization",
+                platform="sensor",
+            ),
+            *_x67_enabled(GA96_TBSO + "(?:enable|electricity:tariffID)"),
+        ),
+        "The tariff optimization and its tariff number are named and enabled.",
+    ),
+    # GA96.R1: the disabled generic sensor of the switch only repeated the
+    # binary sensor "Tariff optimization active"; it is no longer created and
+    # an existing one is removed. The binary sensor stays.
+    GoldenException(
+        "GA96.R1",
+        frozenset({"icom_tbso"}),
+        (Allow("removed_entity", GA96_TBSO + "enable", platform="sensor"),),
+        "The generic sensor of the tariff switch repeated its binary sensor.",
+    ),
+    # G3 (GA095 question 7): the radio devices of a room controller read
+    # their radio protocol once and a radiator valve its temperature gradient
+    # again, after all other device leaves; both are disabled sensors. The
+    # firmware build of the controller is read once (static).
+    GoldenException(
+        "GA95.Q7",
+        frozenset({"rrc_device_settings"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:devices:device[0-9]+:(?:protocol|etrv:temperatureGradient)",
+                platform="sensor",
+            ),
+            Allow(
+                "requests",
+                r"/devices/device[0-9]+/(?:protocol|etrv/temperatureGradient)",
+            ),
+        ),
+        "Radio devices show their protocol and radiator valves their gradient.",
+    ),
+    # On the CT200 the reads of the valve gradients fall under X96.g (every
+    # valve leaf of devices 2 to 8).
+    GoldenException(
+        "GA95.Q7",
+        frozenset({"rrc_ct200"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:devices:device[0-9]+:(?:protocol|etrv:temperatureGradient)",
+                platform="sensor",
+            ),
+            Allow("requests", r"/devices/device[0-9]+/protocol"),
+        ),
+        "Radio devices show their protocol and radiator valves their gradient.",
+    ),
+    GoldenException(
+        "GA95.Q3",
+        frozenset({"rrc_ct200"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:gateway:versionFirmwareBuild",
+                platform="sensor",
+            ),
+            Allow("requests", r"/gateway/versionFirmwareBuild"),
+        ),
+        "The firmware build of the room controller is a text sensor read once.",
+    ),
+    # G3 (GA095 question 4): the start time of the thermal disinfection of a
+    # room controller shows a time of day ("03:30", HH:MM) instead of a
+    # duration in minutes, so its disabled sensor has no unit, device class
+    # and statistics any more (CHANGELOG 0.9.5-beta.1). The rows keep the
+    # statistics of 0.9.4 (RV095B TESTS T-B2).
+    GoldenException(
+        "GA95.Q4",
+        frozenset({"rrc_dhw"}),
+        (
+            Allow(
+                "changed_entity",
+                r"gateway-one:dhwCircuits:dhw[134]:thermalDisinfect:time",
+                name=STATISTICS,
+                before={"device_class": "duration", "state_class": None, "unit": "min"},
+                after={"device_class": None, "state_class": None, "unit": None},
+                platform="sensor",
+            ),
+        ),
+        "The start time is a time of day (HH:MM), not a duration in minutes.",
+    ),
+)
+
+
+# FX6 (m15): the selection of the operation mode of the auxiliary heater is
+# named like its reading ("Heat pump - Auxiliary heater operation mode"); a new
+# installation gets the entity ID of this name, an existing one keeps its own
+# (N15, ``entity_id_names._NAMED_SELECTS``).
+FX6_AUXILIARY_HEATER = r"gateway-one:heatSources:additionalHeater:operationMode:control"
+FX6_OPERATION_MODE = " operation mode"
+
+
+def _fx6_renamed(before: Any, after: Any) -> bool:
+    """The name of P16e with " operation mode" after it; nothing else."""
+    return (
+        isinstance(after, str)
+        and after.endswith(FX6_OPERATION_MODE)
+        and _renamed_control(before, after.removesuffix(FX6_OPERATION_MODE))
+    )
+
+
+NAMED_EXCEPTIONS += (
+    GoldenException(
+        "FX6.m15",
+        frozenset({"k40_cloud", "k40_cloud_local", "k40_own_cloud"}),
+        (
+            Allow(
+                "changed_entity",
+                FX6_AUXILIARY_HEATER,
+                "original_name",
+                _is_text,
+                _is_text,
+                platform="select",
+                pair=_fx6_renamed,
+            ),
+            Allow(
+                "changed_attribute",
+                FX6_AUXILIARY_HEATER,
+                "friendly_name",
+                _is_text,
+                _is_text,
+                platform="select",
+                pair=_fx6_renamed,
+            ),
+            Allow(
+                "changed_entity",
+                FX6_AUXILIARY_HEATER,
+                "entity_id",
+                _is_text,
+                _is_text,
+                platform="select",
+                pair=_ga96_renamed(
+                    "_auxiliary_heater", "_auxiliary_heater_operation_mode"
+                ),
+            ),
+        ),
+        "The auxiliary heater selection says that it sets the operation mode.",
+    ),
+)
+
+
+def test_the_fx6_exception_allows_only_the_operation_mode_name() -> None:
+    dash = _DASH
+    assert _fx6_renamed(
+        "Heat pump: Auxiliary heater",
+        f"Heat pump{dash}Auxiliary heater operation mode",
+    )
+    assert not _fx6_renamed(
+        "Heat pump: Auxiliary heater", f"Heat pump{dash}Auxiliary heater"
+    )
+    assert not _fx6_renamed(
+        "Heat pump: Auxiliary heater", f"System{dash}Auxiliary heater operation mode"
+    )
+
 
 # ------------------------------------------------- Home Assistant versions
 # The golden files are recorded on Home Assistant 2026.11. Older versions down
@@ -3035,18 +3421,19 @@ def _snapshot(
             )
             if area is not None:
                 areas[key] = slugify(area.name)
-        entity_rows.append(
-            {
-                "platform": item.domain,
-                "unique_id": unique_id,
-                "entity_id": item.entity_id,
-                "device": identifiers(item.device_id),
-                "entity_category": _plain(item.entity_category),
-                "disabled_by": _plain(item.disabled_by),
-                "translation_key": item.translation_key,
-                "original_name": item.original_name,
-            }
-        )
+        row = {
+            "platform": item.domain,
+            "unique_id": unique_id,
+            "entity_id": item.entity_id,
+            "device": identifiers(item.device_id),
+            "entity_category": _plain(item.entity_category),
+            "disabled_by": _plain(item.disabled_by),
+            "translation_key": item.translation_key,
+            "original_name": item.original_name,
+        }
+        if item.disabled_by is not None:
+            row[STATISTICS] = statistics_of(item)
+        entity_rows.append(row)
         counts = {
             phase: counter[item.entity_id]
             for phase, counter in sorted(writes.phases.items())
@@ -3119,6 +3506,11 @@ def local_readings(extra: tuple[Any, ...] = ()) -> Iterator[None]:
     class _LocalRuntime(FakeRuntime):
         def subscribe(self, listener: Any, **_kwargs: Any) -> Callable[[], None]:
             return lambda: None
+
+        def source_driver(self, _binding_id: str) -> None:
+            # The readings come from the capture: no running source driver
+            # (the recordings then read from the cloud, without a failure).
+            return None
 
     original = ManagedPointTCoordinator.__init__
 
@@ -3480,6 +3872,22 @@ def _fields(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
     )
 
 
+def statistics_of(item: er.RegistryEntry) -> dict[str, Any]:
+    """What decides the long-term statistics of an entity, from its registry
+    entry (a disabled entity has no state that shows it)."""
+    return {
+        "unit": item.unit_of_measurement,
+        "state_class": (item.capabilities or {}).get("state_class"),
+        "device_class": item.original_device_class,
+    }
+
+
+def _both_disabled(before: dict[str, Any], after: dict[str, Any]) -> bool:
+    return (
+        before.get("disabled_by") is not None and after.get("disabled_by") is not None
+    )
+
+
 def _entity_differences(
     expected: dict[str, Any], actual: dict[str, Any], new: tuple[str, ...]
 ) -> list[Difference]:
@@ -3493,6 +3901,8 @@ def _entity_differences(
         found += [
             Difference("entity_changed", key, name, row.get(name), after[key].get(name))
             for name in _fields(row, after[key])
+            # The statistics of an enabled entity are in its state.
+            if name != STATISTICS or _both_disabled(row, after[key])
         ]
     found += [
         Difference("new_entity", key)
@@ -3921,6 +4331,27 @@ def _path(name: str) -> Path:
     return GOLDEN / f"{name}.json"
 
 
+def _write(name: str, golden: dict[str, Any]) -> None:
+    text = json.dumps(golden, indent=1, sort_keys=True, ensure_ascii=False)
+    GOLDEN.mkdir(exist_ok=True)
+    _path(name).write_bytes((text + "\n").encode("utf-8"))
+
+
+def add_statistics(expected: dict[str, Any], actual: dict[str, Any]) -> int:
+    """STATS nit 1: the statistics of each entity disabled in both whose
+    golden row has none yet, from the actual row; nothing else changes.
+    Returns how many rows got them."""
+    after = {_key(row["platform"], row["unique_id"]): row for row in actual["entities"]}
+    added = 0
+    for row in expected["entities"]:
+        current = after.get(_key(row["platform"], row["unique_id"]))
+        if STATISTICS in row or current is None or not _both_disabled(row, current):
+            continue
+        row[STATISTICS] = current[STATISTICS]
+        added += 1
+    return added
+
+
 def _provenance(plant: Plant) -> dict[str, Any]:
     source = plant.source.split(" ")[0]
     stated: dict[str, Any] = {}
@@ -3969,16 +4400,16 @@ async def test_the_plant_matches_the_state_before_the_plant_model(
             assert shown is HA_TEMPERATURE_UNIT[domain], f"{key}: temperature_unit"
     if UPDATE:
         assert HA_AS_RECORDED, "record only on the Home Assistant of the golden files"
-        text = json.dumps(
-            {"provenance": _provenance(plant), **actual},
-            indent=1,
-            sort_keys=True,
-            ensure_ascii=False,
-        )
-        GOLDEN.mkdir(exist_ok=True)
-        _path(name).write_bytes((text + "\n").encode("utf-8"))
+        _write(name, {"provenance": _provenance(plant), **actual})
         pytest.fail(f"{name}: golden file written; run again without X40_GOLDEN_UPDATE")
     expected = json.loads(_path(name).read_text(encoding="utf-8"))
+    if ADD_STATISTICS and (added := add_statistics(expected, actual)):
+        assert HA_AS_RECORDED, "record only on the Home Assistant of the golden files"
+        _write(name, expected)
+        pytest.fail(
+            f"{name}: statistics of {added} disabled entities added; run again"
+            " without X40_GOLDEN_STATISTICS"
+        )
     found = differences(name, expected, actual)
     assert not found, f"{name}:\n" + "\n".join(found)
     # Every heat generator sensor of every plant keeps to contract 1.
@@ -4086,8 +4517,13 @@ def _check_rule(item: GoldenException, rule: Allow) -> None:
     if rule.kind in ("new_device", "requests", "changed_device"):
         assert rule.platform is None, where
     if rule.kind == "removed_entity":
-        assert frozenset({REMOVABLE_PLANT}) == item.plants, where
-        assert rule.pattern in REMOVABLE_ENTITIES, where
+        removable = {REMOVABLE_PLANT: REMOVABLE_ENTITIES, **REMOVABLE_ELSEWHERE}
+        assert len(item.plants) == 1, where
+        (plant,) = item.plants
+        assert rule.pattern in removable.get(plant, frozenset()), where
+        # Elsewhere one platform only: never an entity of another platform
+        # with the same unique ID.
+        assert plant == REMOVABLE_PLANT or rule.platform is not None, where
 
 
 def test_the_removable_entities_are_controls_of_the_hmi800_plant() -> None:
@@ -4387,6 +4823,79 @@ def _small() -> dict[str, Any]:
             "local": None,
         },
     }
+
+
+_TIME = "gw:dhw1:thermalDisinfect:time"
+_MINUTES = {"unit": "min", "state_class": "measurement", "device_class": "duration"}
+_CLOCK = {"unit": None, "state_class": None, "device_class": None}
+
+
+def _with_disabled(statistics: dict[str, Any] | None) -> dict[str, Any]:
+    """The small snapshot with a disabled sensor (no state)."""
+    snapshot = _small()
+    row = {
+        "platform": "sensor",
+        "unique_id": _TIME,
+        "entity_id": "sensor.t",
+        "translation_key": None,
+        "disabled_by": "integration",
+    }
+    if statistics is not None:
+        row[STATISTICS] = statistics
+    snapshot["entities"].append(row)
+    return snapshot
+
+
+def _compare_statistics(base: dict[str, Any]) -> None:
+    assert differences("rrc_dhw", base, copy.deepcopy(base)) == []
+    changed = f"entity changed: sensor {_TIME}: statistics"
+    assert differences("rrc_dhw", base, _with_disabled(_CLOCK)) == [changed]
+    # Enabled now: its state shows them; the change is the enabled entity.
+    enabled = _with_disabled(None)
+    enabled["entities"][-1]["disabled_by"] = None
+    assert differences("rrc_dhw", base, enabled) == [
+        f"entity changed: sensor {_TIME}: disabled_by"
+    ]
+    assert differences("rrc_dhw", enabled, base) == [
+        f"entity changed: sensor {_TIME}: disabled_by"
+    ]
+    # A disabled entity whose golden row has none yet is a difference.
+    assert differences("rrc_dhw", _with_disabled(None), base) == [changed]
+
+
+def test_the_statistics_of_a_disabled_entity_are_compared() -> None:
+    """STATS nit 1: unit, state class and device class of a disabled entity
+    (it has no state that would show them)."""
+    base = _with_disabled(_MINUTES)
+    with _named():
+        _compare_statistics(base)
+    # A change of them is a named exception.
+    clock = GoldenException(
+        "X1",
+        frozenset({"rrc_dhw"}),
+        (
+            Allow(
+                "changed_entity",
+                _TIME,
+                name=STATISTICS,
+                before=_MINUTES,
+                after=_CLOCK,
+            ),
+        ),
+        "The start time is a time of day.",
+    )
+    with _named(clock):
+        assert differences("rrc_dhw", base, _with_disabled(_CLOCK)) == []
+        assert differences("rrc_dhw", base, _with_disabled({**_CLOCK, "unit": "h"}))
+    # X40_GOLDEN_STATISTICS adds only what is missing.
+    unrecorded = _with_disabled(None)
+    assert add_statistics(unrecorded, base) == 1
+    assert unrecorded == base
+    assert add_statistics(unrecorded, _with_disabled(_CLOCK)) == 0
+    assert unrecorded == base
+    enabled = _with_disabled(None)
+    enabled["entities"][-1]["disabled_by"] = None
+    assert add_statistics(_with_disabled(None), enabled) == 0
 
 
 def _step(value: int) -> dict[str, Any]:
@@ -4731,6 +5240,33 @@ def test_only_the_hmi800_plant_loses_its_three_controls() -> None:
         replace(removed, plants=frozenset({"k40_own_cloud"})),
         replace(removed, plants=frozenset({REMOVABLE_PLANT, "k40_own_cloud"})),
         replace(removed, allows=(Allow("removed_entity", r"gateway-one:.*"),)),
+    ):
+        with pytest.raises(AssertionError):
+            _check_exception(wrong, set())
+
+
+def test_only_the_generic_tariff_sensor_goes_on_the_tariff_plant() -> None:
+    """GA96.R1: the generic sensor of the tariff switch may go on the tariff
+    plant only, never its binary sensor with the same unique ID."""
+    (row,) = [row for row in NAMED_EXCEPTIONS if row.entry == "GA96.R1"]
+    tariff = "gateway-one:application:tbso:enable"
+    golden = json.loads(_path("icom_tbso").read_text(encoding="utf-8"))
+    assert {
+        item["platform"] for item in golden["entities"] if item["unique_id"] == tariff
+    } == {"sensor", "binary_sensor"}
+    with _named(row):
+        assert differences("icom_tbso", _with_entity(tariff, "sensor"), _small()) == []
+        assert f"entity gone: binary_sensor {tariff}" in differences(
+            "icom_tbso", _with_entity(tariff), _small()
+        )
+        assert differences("icom_gateway", _with_entity(tariff, "sensor"), _small())
+    _check_exception(row, set())
+    removed = row.allows[0]
+    for wrong in (
+        replace(row, plants=frozenset({"icom_gateway"})),
+        replace(row, plants=frozenset({"icom_tbso", "icom_gateway"})),
+        replace(row, allows=(replace(removed, platform=None),)),
+        replace(row, allows=(replace(removed, pattern=r"gateway-one:application:.*"),)),
     ):
         with pytest.raises(AssertionError):
             _check_exception(wrong, set())

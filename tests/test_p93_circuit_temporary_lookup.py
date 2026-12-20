@@ -376,6 +376,37 @@ async def test_many_changes_stay_within_the_budget(hass):
     assert coordinator.circuit_temporary_lookup.limited > 0
 
 
+async def test_a_lookup_kept_waiting_by_the_budget_counts_once_per_change(hass):
+    """The diagnostics count a lookup the budget refused once per change to
+    auto, not once per poll of the mode while it waits."""
+    gateway, coordinator, _entity = plant(hass, offers_temporary=False)
+    now = [10_000.0]
+    with patch(SLEEP, new_callable=AsyncMock), patch(CLOCK, side_effect=lambda: now[0]):
+        for step in range(2 * LOOKUPS_PER_TARGET + 1):
+            now[0] = 10_000.0 + step * 120.0
+            _apply_mode(coordinator, "auto" if step % 2 == 0 else "manual")
+            await settle(coordinator)
+        assert temporary_reads(gateway) == LOOKUPS_PER_TARGET
+        assert coordinator.circuit_temporary_lookup.limited == 1
+        # The circuit stays in auto: every poll of its mode asks again.
+        for _poll in range(5):
+            now[0] += 60.0
+            _apply_mode(coordinator, "auto")
+            await settle(coordinator)
+        assert coordinator.circuit_temporary_lookup.limited == 1
+        # Another change to auto while the budget is spent: one more.
+        for value in ("manual", "auto"):
+            now[0] += 60.0
+            _apply_mode(coordinator, value)
+            await settle(coordinator)
+    assert coordinator.circuit_temporary_lookup.limited == 2
+    assert temporary_reads(gateway) == LOOKUPS_PER_TARGET
+    assert (
+        coordinator.circuit_temporary_lookup.diagnostics()["series_refused_by_budget"]
+        == 2
+    )
+
+
 async def test_a_pause_of_the_cloud_moves_the_read_to_a_later_poll(hass):
     gateway, coordinator, _entity = plant(hass)
     gateway.set_mode("auto")

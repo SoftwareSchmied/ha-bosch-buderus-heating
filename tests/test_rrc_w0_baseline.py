@@ -107,6 +107,14 @@ circuit as a selection of its advertised values on purpose, disabled by
 default and in the configuration category; its reading is named as its
 state ("Heating circuit 1 - Control type (state)", same unique ID). Only
 these two entries changed in the file; requests stay the same.
+G3 (GA095 questions 3 and 7) changes the CT200 tree on purpose: every radio
+device reads its radio protocol once at setup and each radiator thermostat
+its temperature gradient (setup, and hourly while its sensor is disabled),
+after every other device leaf (one bulk request more at setup); the firmware
+build of the controller is read once at setup instead of in every cycle.
+Only the 19 disabled diagnostic sensors of these readings (protocol,
+temperature gradient, firmware build) and these requests were added to the
+CT200 part of the file; the TC100.2 tree and the K40 heat pump stay the same.
 """
 
 from __future__ import annotations

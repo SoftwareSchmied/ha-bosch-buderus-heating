@@ -30,6 +30,11 @@
    "entity_id": "binary_sensor.heating_cloud_control_available",
    "original_name": "Cloud control available",
    "platform": "binary_sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "cloud_control",
    "unique_id": "gateway-one:cloud_control"
   },
@@ -115,6 +120,11 @@
    "entity_id": "sensor.cloud_requests_last_hour",
    "original_name": "Cloud requests – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_last_hour"
   },
@@ -125,6 +135,11 @@
    "entity_id": "sensor.cloud_requests_total",
    "original_name": "Cloud requests total",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "total",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_total",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_total"
   },
@@ -135,6 +150,11 @@
    "entity_id": "sensor.cloud_response_time_last_hour",
    "original_name": "Cloud response time – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "measurement",
+    "unit": "ms"
+   },
    "translation_key": "pointt_api_response_time_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_response_time_last_hour"
   },
@@ -195,6 +215,11 @@
    "entity_id": "sensor.heating_system_holiday_mode",
    "original_name": "System – Holiday mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:holidayMode"
   },
@@ -210,6 +235,11 @@
    "entity_id": "sensor.heating_system_delete",
    "original_name": "System – Delete",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:holidayModes:hm2:delete"
   },
@@ -225,6 +255,11 @@
    "entity_id": "sensor.heating_system_dhw_mode",
    "original_name": "System – Dhw Mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:holidayModes:hm2:dhwMode"
   },
@@ -240,6 +275,11 @@
    "entity_id": "sensor.heating_system_fix_temperature",
    "original_name": "System – Fix Temperature",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:holidayModes:hm2:fixTemperature"
   },
@@ -255,6 +295,11 @@
    "entity_id": "sensor.heating_system_hc_mode",
    "original_name": "System – Hc Mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:holidayModes:hm2:hcMode"
   },
@@ -270,6 +315,11 @@
    "entity_id": "sensor.heating_system_delete_2",
    "original_name": "System – Delete",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:holidayModes:hm4:delete"
   },
@@ -285,6 +335,11 @@
    "entity_id": "sensor.heating_system_dhw_mode_2",
    "original_name": "System – Dhw Mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:holidayModes:hm4:dhwMode"
   },
@@ -300,6 +355,11 @@
    "entity_id": "sensor.heating_system_fix_temperature_2",
    "original_name": "System – Fix Temperature",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:holidayModes:hm4:fixTemperature"
   },
@@ -315,6 +375,11 @@
    "entity_id": "sensor.heating_system_hc_mode_2",
    "original_name": "System – Hc Mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:holidayModes:hm4:hcMode"
   },

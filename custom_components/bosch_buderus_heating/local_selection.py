@@ -47,6 +47,7 @@ from .observations import (
     from_cloud_snapshot,
     from_local_observation,
     is_working_time,
+    missing_sensor_marker,
     pair_for_path,
 )
 
@@ -55,7 +56,9 @@ if TYPE_CHECKING:
     from .connection_runtime import ConnectionRuntime
     from .coordinator import ResourceSnapshot
     from .local_api.models import LocalObservation
+    from .local_polling.capacity import ReadLoad
     from .local_state import LocalSourceState
+    from .managed_local import LocalSource
     from .pointt import Resource
     from .pointt.models import JsonValue
 
@@ -65,6 +68,14 @@ _T = TypeVar("_T")
 # A current local reading and the binding of the local access that supplied it.
 type _Reading = tuple[str, LocalObservation]
 
+# LAT01: why a K40/MX400 local access pauses, as shown by the sensor
+# "Gateway reachable"; any other code of the budget shows as ``failure``.
+LOCAL_PAUSE_REASONS: Final = (
+    "rate_limited",
+    "service_unavailable",
+    "connection",
+    "failure",
+)
 # A written value whose local read-back does not arrive within this time is
 # counted as unchecked; regular reads continue unchanged.
 WRITE_CHECK_SECONDS = 600.0
@@ -375,6 +386,50 @@ class LocalSelection:
             for binding_id in self._local_bindings()
         )
 
+    def _k40_sources(self) -> list[tuple[str, LocalSource]]:
+        """The drivers of this target's local bindings that poll a K40/MX400
+        local access (LAT01); never an iCom or another driver."""
+        from .managed_local import LocalSource
+
+        drivers = getattr(self._runtime, "source_driver", None)
+        if not callable(drivers):
+            return []
+        return [
+            (binding_id, driver)
+            for binding_id in self._local_bindings()
+            if isinstance(driver := drivers(binding_id), LocalSource)
+        ]
+
+    def read_load_available(self) -> bool:
+        """LAT01: whether a K40/MX400 local access of this target runs, so the
+        load of its read tracks can be worked out; without working it out."""
+        return any(driver.read_load_available() for _, driver in self._k40_sources())
+
+    def read_load(self) -> ReadLoad | None:
+        """LAT01: the load of the read tracks of this target's running
+        K40/MX400 local accesses; None without one (or while none runs)."""
+        from .local_polling.capacity import combine
+
+        return combine(
+            load
+            for _, driver in self._k40_sources()
+            if (load := driver.read_load()) is not None
+        )
+
+    def local_pause_reason(self) -> str | None:
+        """LAT01: why a paused K40/MX400 local access of this target pauses (a
+        fixed code of ``LOCAL_PAUSE_REASONS``), None while none pauses."""
+        from .local_state import LocalCondition
+
+        for binding_id, driver in self._k40_sources():
+            state = self._runtime.local_state(binding_id)
+            if getattr(state, "condition", None) is not LocalCondition.PAUSED:
+                continue
+            reason = driver.pause_reason
+            if reason is not None:
+                return reason if reason in LOCAL_PAUSE_REASONS else "failure"
+        return None
+
     def subscribe_states(self, listener: Callable[[], None]) -> Callable[[], None]:
         """Call ``listener`` when the state of a local access changes (a pause,
         an outage, a recovery); not for new local readings alone. Returns the
@@ -445,6 +500,27 @@ class LocalSelection:
             if callable(refresh):
                 sent += int(refresh(paths))
         return sent
+
+    def note_calculation_input(self, path: str) -> bool | None:
+        """A calculated value combined the local answer of a reading the
+        cloud refuses (``icom_supplements``): each running access reads it
+        as used from now on, also while its own entity is disabled.
+
+        Whether the answer shown (that of the first access with one, as in
+        ``supplement_snapshots``) is young enough for a calculation; None
+        when no access tells."""
+        source_driver = getattr(self._runtime, "source_driver", None)
+        if not callable(source_driver):
+            return None
+        verdict: bool | None = None
+        for binding_id in self._local_bindings():
+            note = getattr(source_driver(binding_id), "note_calculation_input", None)
+            if not callable(note):
+                continue
+            answer = note(path)
+            if verdict is None and isinstance(answer, bool):
+                verdict = answer
+        return verdict
 
     def supplement_snapshots(self) -> Mapping[str, ResourceSnapshot]:
         """P69: the current local answers of the readings the cloud refuses
@@ -1195,6 +1271,10 @@ def _local_value(
     if item.status is ValueStatus.UNSUPPORTED:
         return None, "shape_differs"  # a shape this reading cannot take
     if item.status is not ValueStatus.VALID:
+        # GA96 (F5): the marker of a sensor that is not there is told apart
+        # (``sensor_missing``): expected on such a plant, no fault.
+        if missing_sensor_marker(observation.data, observation.request.path):
+            return None, "sensor_missing"
         return None, "local_invalid"
     if item.parts:
         return None, "shape_differs"

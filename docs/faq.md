@@ -33,8 +33,8 @@ cloud](operation-without-cloud.md).
 The MX300 and MX400 internet modules and the K30/K30RF and K40/K40RF gateways
 work through the cloud, K40/K40RF also locally. The iCom gateways KM200, KM100,
 KM50, IP inside, MB LAN 2/LANi and the IVT/Bosch IP module work through the
-cloud and locally. Room controllers of the RRC 2.0 platform (TC100.2; CT200
-expected, untested) work through the cloud. See [supported
+cloud and locally. Room controllers of the RRC 2.0 platform (TC100.2, CT200) work
+through the cloud. See [supported
 systems](compatibility.md) and [confirmed
 installations](confirmed-installations.md).
 
@@ -87,6 +87,14 @@ Verified codes get a short summary in the fault entities. Other codes carry a
 link to the official error-code search; the installation and service manual of
 your appliance has the complete list, and the appliance display remains
 authoritative. See [faults and notifications](faults.md#decoding-codes).
+
+## Bosch Smart Home thermostats change my boiler. What does Home Assistant show?
+
+Comfort heat and the energy saving function of Bosch Smart Home change the
+temporary room setpoint of heating circuit 1, shown as the sensor **Heating
+circuit 1 – Temporary room setpoint**; -1 means that the time program applies.
+They only work while the circuit follows its time program, so leave it on
+automatic. See [Bosch Smart Home thermostats](bosch-smart-home.md).
 
 ## Is it an official integration?
 

@@ -5,7 +5,8 @@ A gateway reports some values that stand for "no measurement" rather than a
 reading. Only unambiguous ones count here, so that no real measurement is
 lost:
 
-* a temperature of ±3276.7, ±3276.8, 32767 or -32768 (whole or decimal);
+* a temperature of ±3276.7, ±3276.8, 32767, ±32768 (whole or decimal; 32768
+  marks a short circuit of a sensor such as TC1);
 * the air quality of a ventilation zone (``maxIndoorAirQuality``) below 0 or
   65535;
 * the humidity of a ventilation zone (``maxRelativeHumidity``) outside 0 to
@@ -29,7 +30,7 @@ from .numbers import finite_number as _number
 from .unit_contracts import PRESSURE_UNITS, TEMPERATURE_UNITS
 
 TEMPERATURE_PLACEHOLDERS: Final = frozenset(
-    {3276.7, -3276.7, 3276.8, -3276.8, 32767.0, -32768.0}
+    {3276.7, -3276.7, 3276.8, -3276.8, 32767.0, 32768.0, -32768.0}
 )
 AIR_QUALITY_UNKNOWN: Final = 65535
 _AIR_QUALITY: Final = re.compile(r"/ventilation/zone[^/]+/maxIndoorAirQuality")

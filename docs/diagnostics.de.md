@@ -51,6 +51,108 @@ selben Platz verschiedene melden), `reported` (jetzt aufgeführt) und
 Datenschutz-Block `contains_raw_resource_values: true` mit
 `raw_resource_values_scope: allowlisted_technical_metadata`.
 
+### Was Schema 56 ergänzt
+
+Schema 56 ergänzt die Lesestatistik jedes lokalen Zugangs unter
+`connections[].local[]` (K40/MX400) um die Stelle, an der eine Verbindung zum
+Gateway scheiterte (#186): `failure_stages` zählt die fehlgeschlagenen
+Lesevorgänge je Stufe seit dem Start des Zugangs, `recent_failures` behält die
+letzten 10 davon. Die Stufen sind `tcp_connect` (keine TCP-Verbindung: keine
+Antwort in der Zeit, abgelehnt oder nicht erreichbar), `tls_handshake` (TCP
+verbunden, der TLS-Handshake scheiterte oder bekam keine Antwort in der Zeit),
+`certificate` (der Handshake gelang mit einem anderen als dem bestätigten
+Zertifikat), `request_timeout` (die Anfrage war gesendet oder die Verbindung
+dafür bereit, und keine Antwort kam in der Zeit) und `response` (die Antwort
+begann, brach aber ab). Jeder Fall enthält `at` (UTC), `stage`, `failure`
+(den festen Fehlercode, zum Beispiel `request_timeout` oder
+`connection_failed`), `connection` (`new`, `reused` oder `null` vor einer
+Verbindung), `inspection` (ob es während der eigenen Zertifikatsprüfung
+geschah) und `after_ms` (die Zeit seit Beginn des Lesevorgangs). Die Stufe
+ergibt sich aus dem, was der Lesevorgang selbst erreicht hatte; dafür wird keine
+weitere Anfrage, Verbindung oder kein weiteres Paket gesendet. Nur Codes und
+Zeiten, keine Adresse, kein Pfad und kein Wert. Ab diesem Schema zählt
+`pauses_total` eine Pause des Zugangs einmal, bis das Gateway wieder auf
+einen Lesevorgang antwortet, nicht einmal je Pausenstufe; eine Stufe nach einem
+fehlgeschlagenen Prüf-Lesevorgang zeigen `recent_failures` und das
+Debug-Protokoll (siehe
+[Der lokale Zugang pausiert immer wieder](setup.de.md#the-local-access-pauses-again-and-again)).
+Solange der einzelne Lesevorgang nach einer Pause fällig ist oder läuft,
+meldet der Zugang weiter `paused`, obwohl die Pause selbst vorbei ist: Ihr
+Rest `gateway_pause_seconds` ist dann 0.
+
+Schema 56 ergänzt außerdem `direct_probe` in `cloud_signals` (#155): Verweigert
+die Cloud die Signalliste eines Gateways der K30/K40-Familie (HTTP 403, 404
+oder 405), zeigt es die direkten Lesevorgänge von höchstens 8 bekannten
+Signalen (Vorlauf-Sollwert, angeforderte Vorlauftemperatur, Raum-Sollwert und
+Eco-Verhinderungszustand je Heizkreis): je Signal `path` und die Antwort des
+Gateways, bei einer Antwort `type`, `unit` und `value`. Ein verweigertes Signal
+wird erst am nächsten Tag erneut gefragt. Daraus entsteht keine Entität; die
+Anfrage-Statistik zählt die Anfrage als `signals`. iCom-Gateways und Gateways,
+deren lokaler Zugang die Signale selbst liest, senden keine solche Anfrage.
+
+### Was Schema 55 ergänzt
+
+Schema 55 ergänzt bei jedem lokalen Zugang unter `connections[].local[]`
+(K40/MX400) `read_load`: `brake_active` und für jede Lesespur (`signals` für
+die Signale des Reglers, `data_points` für alle anderen Werte) `percent` (die
+Auslastung, derselbe Wert wie die Sensoren *Lokaler Zugang – … Auslastung*,
+siehe [Lesespuren](entities.de.md#local-access-load-of-the-read-tracks)),
+`needed_starts_per_minute`, `start_gap_ms`, `average_response_ms` (der
+Durchschnitt der Gateway-Zeit), `average_read_ms` (der Durchschnitt der
+Lesedauer von Anfang bis Ende) und `borrowable_seconds` (die Sekunden pro
+Minute, die die Spur von der Signalspur leihen darf und die ihre Auslastung
+mitzählt; bei der Signalspur immer 0); `null`, solange der lokale Zugang nicht läuft.
+`start_spacing` zeigt Abstand und Antwortzeiten je Spur unter `tracks`
+(`current_ms`, `average_response_ms`, `response_samples`, `average_read_ms`,
+`read_samples`), und die Lesestatistik des lokalen Zugangs ergänzt
+`gateway_wait_by_track` und `signal_list_gateway_wait` (die Gateway-Zeit der
+Signalliste `/signals` allein). Nur Zahlen, kein Pfad und kein Wert.
+
+Jeder solche lokale Zugang meldet außerdem `fast_reads` (siehe
+[Schnell lesen](local-polling.md#fast-reads-10-s)): `enabled`, die gewählten
+`paths` (leer, solange Schnell lesen aus ist), die jetzt alle 10 Sekunden gelesenen Pfade (`active`), gewählte Pfade,
+die es nicht werden (`ignored`, mit festem Grund: `not_eligible`, `no_entity`,
+`disabled`, `not_shown` oder `unconfirmed`), `suspended`, `suspend_reason`
+(`brake`, `pause`, `hold` oder `load`), `extra_reads_per_minute` und
+`stored_ignored` (was diese Version von einer gespeicherten Auswahl nicht
+nutzen konnte: `not_an_object`, `unknown_keys`, `invalid_enabled`,
+`invalid_paths`, `invalid_path`, `duplicate_paths` oder `too_many_paths`; normalerweise leer);
+`null`, solange der lokale Zugang nicht läuft. Jeder Eintrag unter `resources` ergänzt
+`fast` und `read_interval_seconds` (wie oft der Pfad jetzt gelesen wird; seine
+Aktualität richtet sich weiter nach `target_interval_seconds`). Das sind
+Ressourcenpfade, nie Werte.
+
+### Was Schema 54 ergänzt
+
+Schema 54 zählt eine lokale Antwort, die den Marker eines fehlenden Fühlers
+enthält (ein offener Eingang, `na` des Systemdrucks), als `sensor_missing` in
+`cloud_reasons` (vorher `local_invalid`; siehe
+[Quellenauswahl](source-selection.de.md)); das ist keine Störung und gibt keine
+Warnung.
+
+Es ergänzt `entry_structure` bei der Ressource von `/heatSources/{hs}/info` und
+`/heatSources/delayTimer` und bei ihren Pfaden in `tree_inventory`: die Zahl
+der Einträge, die Zahl je Art (`object`, `string`, …), die Feldnamen der
+Einträge (einfache Wörter mit höchstens zwei Ziffern, höchstens 32) und wie
+viele andere Feldnamen es gibt, nie einen Wert.
+
+Und es ergänzt `entry_setups`: wie oft der Eintrag seit dem Start von Home
+Assistant eingerichtet wurde, und die letzten fünf Einrichtungen, jede mit
+ihrer Zeit (UTC) und einem festen Grund: `start` (die erste Einrichtung beim
+Start von Home Assistant), `entity_change` (eine Entität des Eintrags wurde
+aktiviert; Home Assistant lädt den Eintrag etwa 30 Sekunden später neu),
+`options` (die Einstellungen des Eintrags wurden geändert), `reauth` (die
+Cloud-Anmeldung wurde erneuert) oder `unknown` (jedes andere Neuladen, zum
+Beispiel eines aus der Oberfläche). Ein kurzer Ausfall aller Entitäten zur
+Zeit einer Einrichtung ist dieses Neuladen.
+
+Kann der lokale Zugang eines iCom-Systems nicht für den Abgleich verwendet
+werden, wenn ein Cloud-Zugang zu einem lokal eingerichteten System hinzukommt
+(`cloud_local_first_local_unavailable` oder `cloud_local_first_local_busy`),
+nennt `detail` den Grund als festen Code, zum Beispiel `local_access_off`,
+`local_busy` oder `local_unreachable`, nie einen Wert. Die vollständige Liste
+der Codes steht in der [englischen Fassung](diagnostics.md) (#179).
+
 ### Systemzustand
 
 Der Systemzustand von Home Assistant (System Health, unter Einstellungen →

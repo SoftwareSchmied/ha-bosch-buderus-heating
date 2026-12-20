@@ -12,14 +12,20 @@ It does not enable public local setup or regular local polling.
 
 One `LocalBudgetManager` belongs to Home Assistant. Clients obtain scoped handles
 and never reset the shared state when replacing a client or configuration
-generation. A gateway permits two concurrent reads, with at least 200 ms between
-admissions and separately between HTTP header starts. The scheduler waits only
-for the admission spacing; the header spacing is kept while a read runs. A
-latency brake widens both to 1.5 times the median gateway time of the last 32
-reads (from sending the request headers to receiving the response headers)
-and doubles them for five minutes after a timeout on a new connection or a
-server error, never to more than one second; see
-[local polling](local-polling.md).
+generation. A gateway permits two concurrent reads in two tracks, one
+controller signal (`/signals/{signalId}` or `/signals`) and one other reading;
+a second other reading may use the slot of the signal track while no signal
+read runs and the polling has no signal work due (never two signals, never
+more than two reads), with a spacing between admissions of a track and separately between its HTTP
+header starts. The scheduler waits only for the admission spacing; the header
+spacing is kept while a read runs. The spacing of a track is the average
+gateway time of its last 32 reads (from sending the request headers to
+receiving the response headers) plus half of it, at most 100 ms more, and
+never less than 100 ms (also before the first answer). A latency brake
+doubles it in both tracks for five minutes after a timeout on a new connection
+or a server error; it is never more than one second; see
+[local polling](local-polling.md). Pauses and setup operations hold both
+tracks.
 DNS, TLS inspection and cleanup belong to the admitted operation. There are no
 automatic HTTP retries.
 

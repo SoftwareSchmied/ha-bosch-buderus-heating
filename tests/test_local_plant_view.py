@@ -362,6 +362,8 @@ def test_every_other_readable_reading_becomes_a_local_sensor() -> None:
         SIGNAL,
         INPUT,
         "/heatSources/hs1/oduFanSpeed",
+        # G2 (decision 3 B): free text is a disabled diagnostic text entity.
+        "/signals/GWEEBUS.Status",
     }
     for path, item in sensors.items():
         assert f"{GATEWAY}:{item.unique_suffix}" == local_only_unique_id(GATEWAY, path)
@@ -392,7 +394,7 @@ def test_every_other_readable_reading_becomes_a_local_sensor() -> None:
         "inactive",
     )
     assert sensors[INPUT].options == ("on", "off") and not sensors[INPUT].enabled
-    assert view.skipped == {"multipart": 1, "text": 1}
+    assert view.skipped == {"multipart": 1}
 
 
 PRIVATE = [
@@ -408,7 +410,6 @@ PRIVATE = [
     ("/devices/device1/sgtin", "stringValue", "30340000000000000000", {}),
     ("/devices/device1/name", "stringValue", "Living room", {}),
     ("/devices/device1/zoneId", "integerValue", 3, {}),
-    ("/devices/device1/rfTimeofConnectionLost", "stringValue", "2026-11-01", {}),
     ("/system/variableTariff/tariffId", "stringValue", "tariff-4711", {}),
     ("/signals/GWEEBUS.CEM.ID", "stringValue", "secret-identifier", {}),
     ("/signals/GWEEBUS.CEM.SKI", "stringValue", "secret-identifier", {}),
@@ -422,8 +423,21 @@ def test_identifiers_and_private_data_produce_nothing() -> None:
     view = build_local_plant_view(observations)
     assert not view.resources and not view.local_sensors
     assert not view.entity_shapes()
-    # The time of a lost radio connection is no identifier, only free text.
-    assert view.skipped == {"private": len(PRIVATE) - 1, "text": 1}
+    assert view.skipped == {"private": len(PRIVATE)}
+
+
+def test_the_time_of_a_lost_radio_connection_is_a_text() -> None:
+    # No identifier, only free text: G2 (decision 3 B) shows it in a disabled
+    # diagnostic text entity.
+    path = "/devices/device1/rfTimeofConnectionLost"
+    view = build_local_plant_view([local(path, "stringValue", "2026-11-01")])
+    (sensor,) = view.local_sensors
+    assert (sensor.path, sensor.definition.kind, sensor.enabled) == (
+        path,
+        "text",
+        False,
+    )
+    assert not view.skipped
 
 
 def test_a_name_with_allowed_values_stays_private() -> None:
@@ -682,6 +696,11 @@ CURRENT = "/heatingCircuits/hc2/currentRoomSetpoint"
 RETURN = "/heatSources/returnTemperature"
 
 
+def _idle(owner) -> bool:
+    """No platform still attaches or adds entities of a source."""
+    return all(not item._jobs for item in owner.platforms._platforms.values())
+
+
 def _publish(owner, observations) -> None:
     runtime = owner.connections
     context = runtime._contexts["local"]
@@ -701,7 +720,12 @@ async def test_diagnostics_compare_the_local_entities_with_the_cloud(hass) -> No
 
     hass.config.components.add(DOMAIN)
     backend = ReadingBackend()
-    sensor_id = f"{GATEWAY}:heatingCircuits:hc2:currentRoomSetpoint"
+    # FLK: the account has a second system of the same product (its IDs end
+    # in _2); it attaches in its own background job.
+    currents = [
+        f"{gateway}:heatingCircuits:hc2:currentRoomSetpoint"
+        for gateway in backend.gateways
+    ]
     async with running(hass, backend, configure=local_values()) as (
         entry,
         _,
@@ -709,7 +733,7 @@ async def test_diagnostics_compare_the_local_entities_with_the_cloud(hass) -> No
         _,
     ):
         await owner.start_platforms()
-        await eventually(lambda: native(owner, "sensor", sensor_id))
+        await eventually(lambda: all(native(owner, "sensor", u) for u in currents))
         passes_at_once(source_for(owner, GATEWAY))  # P71
         _publish(
             owner,
@@ -720,6 +744,14 @@ async def test_diagnostics_compare_the_local_entities_with_the_cloud(hass) -> No
                 local("/gateway/eth/ip/ipv4", "stringValue", "192.0.2.10"),
                 local("/system/variableTariff/tariffId", "stringValue", "tariff-4711"),
             ],
+        )
+        # The local-only sensor is in place and no platform still adds
+        # entities: only the diagnostics could change the snapshot now.
+        await eventually(
+            lambda: (
+                native(owner, "sensor", local_only_unique_id(GATEWAY, SETPOINT))
+                and _idle(owner)
+            )
         )
         await hass.async_block_till_done()
         registry = er.async_get(hass)

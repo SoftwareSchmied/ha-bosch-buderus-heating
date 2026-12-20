@@ -695,6 +695,74 @@ def test_a_month_confirmed_after_the_wait_without_a_last_hour_is_redone() -> Non
     assert ledger.stats["import_month_corrections"] == 1
 
 
+@pytest.mark.parametrize("can_clear", [True, False], ids=["2026.11", "older"])
+@pytest.mark.parametrize("next_month", [True, False], ids=["rows_after", "none_after"])
+def test_a_month_without_a_last_hour_and_nothing_to_correct_follows_a_late_change(
+    can_clear, next_month
+) -> None:
+    """The month's last hour has no value and its days already make the
+    confirmed month value: no row and no correction. The decision is kept
+    all the same, so when the plant changes the month's value later (within
+    the rows kept), the month is imported again with the new value, as the
+    entities show it; without a change nothing is imported again."""
+    ledger, statistic = _october_2027(True), Statistic()
+    ledger.months["2027-10-01"][0] = 71.0  # 60 + 22 x 0.5: nothing to correct
+    last = utc(local(2027, 10, 31, 23))
+    if not next_month:
+        # November not read yet: the import ends with October.
+        for key in [key for key in ledger.hours if int(key) > last]:
+            del ledger.hours[key]
+        del ledger.days["2027-11-01"]
+    assert ledger.start_import(0.0, Z)
+    october = (utc(local(2027, 10, 1)), utc(local(2027, 11, 1)))
+    november_first = (utc(local(2027, 11, 1)), utc(local(2027, 11, 2)))
+    moment = local(2027, 11, 4, 12).astimezone(UTC)
+    statistic.apply(ledger.plan(moment, Z, can_clear=can_clear))
+    assert last not in statistic.rows
+    assert statistic.change(*october) == pytest.approx(71.0)
+    assert ledger.imp["fixes"] == {str(last): ["2027-10", 0.0, 71.0]}  # type: ignore[index]
+    assert "import_month_corrections" not in ledger.stats
+    # No change: nothing is imported again, also after a restart.
+    ledger = _restarted(ledger)
+    again = ledger.plan(moment + timedelta(hours=1), Z, can_clear=can_clear)
+    assert again.clear is None and not again.rows
+    # The plant changes October later (read three days after its end).
+    later = local(2027, 11, 5, 12)
+    read(ledger, later, months(date(2027, 10, 1), [(76.0, 1)]))
+    assert ledger.months["2027-10-01"][:2] == [76.0, 1.0]
+    assert ledger.months["2027-10-01"][4]
+    plan = ledger.plan(later.astimezone(UTC), Z, can_clear=can_clear)
+    statistic.apply(plan)
+    entity = period_value(ledger, Period.PREVIOUS_MONTH, date(2027, 11, 5))
+    assert entity is not None and entity.final and entity.y == 76.0
+    assert statistic.change(*october) == pytest.approx(entity.y)
+    assert statistic.steps()[last] == pytest.approx(5.0)
+    if next_month:
+        assert statistic.change(*november_first) == pytest.approx(12.0)
+    else:
+        assert max(statistic.rows) == last
+    assert ledger.stats["import_month_corrections"] == 1
+    assert ledger.imp["fixes"] == {str(last): ["2027-10", 5.0, 76.0]}  # type: ignore[index]
+    # And once more: no churn.
+    again = ledger.plan(later.astimezone(UTC) + timedelta(hours=1), Z)
+    assert again.clear is None and not again.rows
+
+
+def test_a_kept_decision_without_a_row_is_dropped_after_the_rows_kept() -> None:
+    """A month's decision without a row (nothing to correct, no last hour)
+    is dropped like the rows once it is older than the rows kept."""
+    ledger = _october_2027(True)
+    ledger.months["2027-10-01"][0] = 71.0
+    assert ledger.start_import(0.0, Z)
+    ledger.plan(local(2027, 11, 4, 12).astimezone(UTC), Z)
+    last = str(utc(local(2027, 10, 31, 23)))
+    assert last in ledger.imp["fixes"]  # type: ignore[index]
+    ledger.prune(local(2027, 11, 8, 12).astimezone(UTC))
+    assert last in ledger.imp["fixes"]  # type: ignore[index]
+    ledger.prune(local(2027, 11, 9, 12).astimezone(UTC))
+    assert ledger.imp["fixes"] == {}  # type: ignore[index]
+
+
 # ------------------------------------------------------------ the invariant
 @pytest.mark.parametrize("name", sorted(FIXTURE["hours"]))
 def test_the_statistics_equal_the_entities_for_every_finished_month(name) -> None:

@@ -110,10 +110,11 @@ def standard_readings():
 async def test_entities_for_readable_local_only_paths(hass: HomeAssistant) -> None:
     coordinator = coordinator_with(hass, standard_readings())
     entities = by_path(track(coordinator))
-    assert set(entities) == {SETPOINT, FLOW, HOT_GAS, STATUS, FAN, SIGNAL}
-    # Identifiers and text signals are never offered.
+    # G2 (decision 3 B): a text signal is a disabled diagnostic text entity.
+    assert set(entities) == {SETPOINT, FLOW, HOT_GAS, STATUS, FAN, SIGNAL, TEXT_SIGNAL}
+    # Identifiers are never offered.
     assert not set(PRIVATE) & set(entities)
-    assert TEXT_SIGNAL not in entities
+    assert entities[TEXT_SIGNAL].entity_category is EntityCategory.DIAGNOSTIC
     enabled = {p for p, e in entities.items() if e.entity_registry_enabled_default}
     # Since alpha.6 the outdoor unit fan speed (PL3) and the hot gas
     # temperature (TR6) are enabled too.
@@ -405,13 +406,14 @@ def test_reviewed_paths_are_documented_and_fit_the_examples() -> None:
     """Each reviewed path exists in the pinned specification; its example's
     unit fits the reviewed quantity and its states match the options."""
     templates = {row["template"]: row["response"] for row in EXAMPLES}
-    checked = 0
+    # v16: a reviewed path may have two templates (hs1 and the others).
+    checked = set()
     for template, response in templates.items():
         path = _concrete(template)
         definition = definition_for(path)
         if definition is None or definition.kind == GENERIC:
             continue
-        checked += 1
+        checked.add(definition.key)
         request_for_path(path)  # documented, readable address
         if definition.kind == STATE:
             # The reviewed states cover the documented example; they may add
@@ -429,7 +431,7 @@ def test_reviewed_paths_are_documented_and_fit_the_examples() -> None:
         and not d.unverified
         and not d.pattern.pattern.startswith(re.escape("/signals/"))
     ]
-    assert checked == len(reviewed)
+    assert len(checked) == len(reviewed)
 
 
 def test_the_state_translations_exist_in_every_language() -> None:
@@ -802,20 +804,96 @@ async def test_unread_ventilation_paths_create_no_entities(hass: HomeAssistant) 
     await coordinator.async_shutdown()
 
 
+async def test_gateway_progress_and_internet_time_are_disabled_diagnostics(
+    hass: HomeAssistant,
+) -> None:
+    """#9 (v16): the two gateway readings are diagnostic entities, disabled,
+    and exist only where the gateway answers them."""
+    templates = {row["template"]: row["response"] for row in EXAMPLES}
+    progress, time_status = (
+        "/gateway/dataProcessing/progress",
+        "/gateway/internetTimeStatus",
+    )
+    coordinator = coordinator_with(
+        hass, [read(templates[progress]), read(templates[time_status])]
+    )
+    entities = by_path(track(coordinator))
+    assert set(entities) == {progress, time_status}
+    for entity in entities.values():
+        assert entity.entity_category is EntityCategory.DIAGNOSTIC
+        assert not entity.entity_registry_enabled_default
+    assert (
+        entities[progress].native_value,
+        entities[progress].native_unit_of_measurement,
+    ) == (20, "%")
+    status = entities[time_status]
+    assert status.device_class is SensorDeviceClass.ENUM
+    assert status.translation_key == "internet_time_status"
+    assert status.options == ["not_available", "available"]
+    assert status.native_value == "available"
+    await coordinator.async_shutdown()
+    # Without the readings (a gateway that does not offer them): no entities.
+    coordinator = coordinator_with(hass, [number(SETPOINT, 34.5)])
+    assert not {progress, time_status} & set(by_path(track(coordinator)))
+    await coordinator.async_shutdown()
+
+
+_VENTILATION_MARKERS = {
+    "sensors/exhaustTemp": -32768,
+    "sensors/extractTemp": 32767,
+    "sensors/outdoorTemp": -32768,
+    "sensors/supplyTemp": 32767,
+    "sensors/internalHumidity": 255,
+    "sensors/externalHumidity": 255,
+    "maxRelativeHumidity": 255,
+    "sensors/internalAirQuality": 65535,
+    "sensors/externalAirQuality": 65535,
+    "maxIndoorAirQuality": 65535,
+}
+
+
 async def test_official_ventilation_examples_show_no_marker_value(
     hass: HomeAssistant,
 ) -> None:
-    """The examples report -32768 without declaring it as a state."""
+    """v16 declares the markers (open, short, invalid): the example values
+    are shown, a reading of a marker is shown as unknown."""
     templates = {row["template"]: row["response"] for row in EXAMPLES}
-    readings = [
-        read(templates[f"/ventilation/{{ventilationZoneId}}/sensors/{name}"])
-        for name in ("exhaustTemp", "extractTemp", "outdoorTemp", "supplyTemp")
+    examples = [
+        templates["/ventilation/{ventilationZoneId}/" + name]
+        for name in _VENTILATION_MARKERS
     ]
-    coordinator = coordinator_with(hass, readings)
+    coordinator = coordinator_with(hass, [read(row) for row in examples])
     entities = by_path(track(coordinator))
-    assert len(entities) == 4
-    for entity in entities.values():
+    assert len(entities) == len(_VENTILATION_MARKERS)
+    for row in examples:
+        assert entities[row["id"]].native_value == row["value"], row["id"]
+    await coordinator.async_shutdown()
+    markers = [
+        read({**row, "value": marker})
+        for row, marker in zip(examples, _VENTILATION_MARKERS.values(), strict=True)
+    ]
+    coordinator = coordinator_with(hass, markers)
+    for entity in by_path(track(coordinator)).values():
         assert entity.native_value is None, entity.resource_path
+    await coordinator.async_shutdown()
+
+
+@pytest.mark.parametrize(
+    ("name", "value", "unit"),
+    [
+        ("sensors/internalHumidity", 255, "%"),
+        ("maxRelativeHumidity", 255, "%"),
+        ("sensors/internalAirQuality", 65535, "ppm"),
+        ("maxIndoorAirQuality", 65535, "ppm"),
+    ],
+)
+async def test_undeclared_ventilation_markers_show_no_value(
+    hass: HomeAssistant, name, value, unit
+) -> None:
+    """An older firmware may send the invalid marker without declaring it."""
+    path = VENT + "/" + name
+    coordinator = coordinator_with(hass, [number(path, value, unit=unit)])
+    assert by_path(track(coordinator))[path].native_value is None
     await coordinator.async_shutdown()
 
 

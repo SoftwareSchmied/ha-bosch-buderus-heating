@@ -169,7 +169,7 @@
           "host": "Ostavite prazno za pretraživanje kućne mreže: prihvaća se samo pristupnik čiji se odgovor može dešifrirati s obje lozinke. Fiksna adresa (rezervacija u usmjerivaču) i dalje se preporučuje.",
           "gateway_id": "ID pristupnika s naljepnice na pristupniku (na primjer naveden pod Login ili ID). Razmaci i crtice se ne uzimaju u obzir.",
           "gateway_password": "Lozinka pristupnika s naljepnice na uređaju; crtice i razmaci se zanemaruju.",
-          "private_password": "Osobna lozinka pristupnika, postavljena pri uparivanju u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) ili u staroj aplikaciji uređaja (na primjer MyDevice). To nije lozinka računa nove aplikacije."
+          "private_password": "Osobna lozinka pristupnika, postavljena pri uparivanju u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) ili u staroj aplikaciji uređaja (na primjer MyDevice). To nije lozinka računa aplikacije (SingleKey ID ili račun MyBuderus)."
         }
       }
     },
@@ -307,7 +307,11 @@
         "description": "Smetnje sustava grijanja prikazuju se pod zvonom u Home Assistantu. Za više instalacija odaberite one za koje želite obavijesti. Obavijesti i njihovo odbacivanje dijele svi korisnici. Njihov tekst koristi jezik sustava. Odbacivanje obavijesti ne potvrđuje smetnju na uređaju. Nove ili kritičnije smetnje ponovno se prikazuju. Promjene stupaju na snagu odmah.",
         "data": {
           "fault_notifications": "Prikaži smetnje sustava grijanja",
-          "notify_warnings_and_maintenance": "Prikaži i upozorenja i održavanje u obavijesti ispod zvona"
+          "notify_warnings_and_maintenance": "Prikaži i upozorenja i održavanje u obavijesti ispod zvona",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "holidays": {
@@ -340,11 +344,13 @@
           "holiday_ventilation_mode": "Ventilacija",
           "holiday_thermal_disinfection": "Termička dezinfekcija",
           "holiday_fix_temperature": "Stalna temperatura",
-          "holiday_delete": "Obriši razdoblje odmora u potpunosti"
+          "holiday_delete": "Obriši razdoblje odmora u potpunosti",
+          "back": "← Natrag bez spremanja"
         },
         "data_description": {
           "holiday_name": "Ostavite prazno za korištenje zadanog naziva.",
-          "holiday_end": "Kod cijelih dana posljednji dan odmora, s vremenom trenutak od kojeg se nastavlja normalan rad."
+          "holiday_end": "Kod cijelih dana posljednji dan odmora, s vremenom trenutak od kojeg se nastavlja normalan rad.",
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "holiday_gateway": {
@@ -386,7 +392,11 @@
           "holiday_ventilation_mode": "Ventilacija",
           "holiday_thermal_disinfection": "Termička dezinfekcija",
           "holiday_fix_temperature": "Stalna temperatura",
-          "holiday_delete": "Obriši razdoblje odmora u potpunosti"
+          "holiday_delete": "Obriši razdoblje odmora u potpunosti",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "new_legacy_holiday": {
@@ -408,7 +418,11 @@
         "title": "Konfiguracija odmora",
         "description": "Ovaj uređaj nudi način odmora koji se može uključiti i isključiti. Ne sprema razdoblja odmora.",
         "data": {
-          "holiday_mode": "Način odmora"
+          "holiday_mode": "Način odmora",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "rrc_programs": {
@@ -424,7 +438,11 @@
         "data": {
           "day": "Dan u tjednu",
           "week_view": "Tjedni prikaz",
-          "action": "Radnja"
+          "action": "Radnja",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "rrc_readonly": {
@@ -440,12 +458,22 @@
         "data": {
           "time": "Vrijeme",
           "temperature": "Temperatura",
-          "delete": "Izbriši ovu točku uklapanja"
+          "delete": "Izbriši ovu točku uklapanja",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "rrc_confirm": {
         "title": "Spremi točku uklapanja",
-        "description": "**{program}**\n\n**Prije:** {before}\n\n**Poslije:** {after}\n\nPromjena se šalje jednom i zatim ponovno čita. Vrijedi za sve dodijeljene zone.\n\n{note}"
+        "description": "**{program}**\n\n**Prije:** {before}\n\n**Poslije:** {after}\n\nPromjena se šalje jednom i zatim ponovno čita. Vrijedi za sve dodijeljene zone.\n\n{note}",
+        "data": {
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
+        }
       },
       "rrc_day": {
         "title": "Odabir točke uklapanja",
@@ -458,19 +486,33 @@
         "title": "Brisanje točaka uklapanja",
         "description": "**{program}**\n\n{points}\n\nOdaberite točke uklapanja koje želite izbrisati; mogu se izbrisati i sve. Zatim se prikazuje dan prije i poslije; prije toga ništa se ne šalje.",
         "data": {
-          "points": "Točke uklapanja"
+          "points": "Točke uklapanja",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "rrc_copy": {
         "title": "Kopiranje dana",
         "description": "**{program}**\n\n**{day}:** {points}\n\nOdaberite dane koji dobivaju točke uklapanja dana {day}; njihove vlastite točke uklapanja zamjenjuju se. Zatim se prikazuju promijenjeni dani prije i poslije; prije toga ništa se ne šalje.",
         "data": {
-          "days": "Dani"
+          "days": "Dani",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "rrc_copy_confirm": {
         "title": "Spremanje kopiranih dana",
-        "description": "**{program}**\n\n**Prije:**\n\n{before}\n\n**Poslije:**\n\n{after}\n\nCijeli tjedan šalje se jednom i zatim ponovno čita. Vrijedi za sve dodijeljene zone.\n\n{note}"
+        "description": "**{program}**\n\n**Prije:**\n\n{before}\n\n**Poslije:**\n\n{after}\n\nCijeli tjedan šalje se jednom i zatim ponovno čita. Vrijedi za sve dodijeljene zone.\n\n{note}",
+        "data": {
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
+        }
       },
       "switch_programs": {
         "title": "Odabir vremenskog programa",
@@ -485,7 +527,11 @@
         "data": {
           "action": "Sljedeći korak",
           "day": "Dan u tjednu",
-          "week_view": "Tjedni prikaz"
+          "week_view": "Tjedni prikaz",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "switch_program_week_inactive": {
@@ -494,7 +540,11 @@
         "data": {
           "action": "Sljedeći korak",
           "day": "Dan u tjednu",
-          "week_view": "Tjedni prikaz"
+          "week_view": "Tjedni prikaz",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "switch_program_week_dhw": {
@@ -503,7 +553,11 @@
         "data": {
           "action": "Sljedeći korak",
           "day": "Dan u tjednu",
-          "week_view": "Tjedni prikaz"
+          "week_view": "Tjedni prikaz",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -512,7 +566,11 @@
         "data": {
           "action": "Sljedeći korak",
           "day": "Dan u tjednu",
-          "week_view": "Tjedni prikaz"
+          "week_view": "Tjedni prikaz",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "switch_program_week_read_only": {
@@ -535,36 +593,64 @@
         "data": {
           "time": "Vrijeme",
           "level": "Razina",
-          "delete": "Izbriši ovu točku uklapanja"
+          "delete": "Izbriši ovu točku uklapanja",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "switch_program_copy": {
         "title": "Kopiranje dana",
         "description": "**{program}**\n\n**{day}:** {points}\n\nOdaberite dane koji dobivaju iste točke uklapanja. Njihove dosadašnje točke uklapanja bit će zamijenjene.",
         "data": {
-          "days": "Dani"
+          "days": "Dani",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "switch_program_confirm": {
         "title": "Spremanje vremenskog programa",
-        "description": "**{program}**\n\n**Prije:**\n\n{before}\n\n**Poslije:**\n\n{after}\n\nCijeli tjedan šalje se jednom i zatim ponovno čita. Zabilježite dosadašnje točke uklapanja za slučaj da ih želite vratiti."
+        "description": "**{program}**\n\n**Prije:**\n\n{before}\n\n**Poslije:**\n\n{after}\n\nCijeli tjedan šalje se jednom i zatim ponovno čita. Zabilježite dosadašnje točke uklapanja za slučaj da ih želite vratiti.",
+        "data": {
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Spremanje vremenskog programa",
-        "description": "**{program}**\n\n**Prije:**\n\n{before}\n\n**Poslije:**\n\n{after}\n\n**Pri spremanju:**\n\n{notes}\n\nCijeli tjedan šalje se jednom i zatim ponovno čita. Zabilježite dosadašnje točke uklapanja za slučaj da ih želite vratiti."
+        "description": "**{program}**\n\n**Prije:**\n\n{before}\n\n**Poslije:**\n\n{after}\n\n**Pri spremanju:**\n\n{notes}\n\nCijeli tjedan šalje se jednom i zatim ponovno čita. Zabilježite dosadašnje točke uklapanja za slučaj da ih želite vratiti.",
+        "data": {
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
+        }
       },
       "switch_program_mode": {
         "title": "Promjena vrste programa",
         "description": "**{circuit}**\n\nTrenutačna vrsta programa: {current}. Odaberite novu vrstu programa ovog kruga grijanja. Sljedeći korak objašnjava što promjena znači prije nego što se išta pošalje.",
         "data": {
-          "target": "Nova vrsta programa"
+          "target": "Nova vrsta programa",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "switch_program_mode_confirm": {
         "title": "Potvrda vrste programa",
         "description": "**{circuit}**\n\n{current} → {target}\n\nSustav grijanja zatim čita svaku točku uklapanja programa A i B prema novoj vrsti; točke uklapanja se ne pretvaraju. Dok ponovno ne postavite programe, krug može grijati prema točkama uklapanja pročitanima na taj novi način. Šalje se samo vrsta programa, jednom, i zatim se ponovno čita; nakon toga program A prikazuje se onako kako ga prijavljuje sustav grijanja. Očekuje se da ova promjena radi, ali još nije isprobana na pravoj instalaciji.",
         "data": {
-          "confirm": "Razumijem da se točke uklapanja čitaju prema novoj vrsti"
+          "confirm": "Razumijem da se točke uklapanja čitaju prema novoj vrsti",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "controls": {
@@ -577,9 +663,13 @@
         "title": "Upravljanje uređajem",
         "description": "Odaberite odjeljak i prilagodite postavke. **Primijeni** šalje samo vaše promjene, jednu za drugom, i provjerava svaku ponovnim čitanjem.",
         "data": {
-          "controls": "Upravljanje"
+          "controls": "Upravljanje",
+          "back": "← Natrag bez spremanja"
         },
-        "submit": "Primijeni"
+        "submit": "Primijeni",
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
+        }
       },
       "connections": {
         "title": "Veze",
@@ -681,6 +771,13 @@
           "local_setup": "Promjena lokalnog pristupa",
           "local_tokens": "Tokeni na pristupniku",
           "local_polling": "Učestalost lokalnog dohvaćanja i stanje",
+          "local_fast": "Brzo čitanje (10 s)",
+          "local_fast_on": "Brzo čitanje (10 s): uključeno ({fast_count}/10)",
+          "local_fast_none": "Brzo čitanje (10 s): uključeno, trenutno se nijedna vrijednost ne čita brzo",
+          "local_fast_brake": "Brzo čitanje (10 s): zasad u uobičajenom intervalu (kočnica kašnjenja aktivna)",
+          "local_fast_pause": "Brzo čitanje (10 s): zasad u uobičajenom intervalu (pristup pauziran)",
+          "local_fast_hold": "Brzo čitanje (10 s): zasad u uobičajenom intervalu (kratko čekanje nakon pauze ili odbijenog čitanja)",
+          "local_fast_load": "Brzo čitanje (10 s): zasad u uobičajenom intervalu (podatkovne točke potpuno opterećene)",
           "local_values": "Koristi lokalne vrijednosti za postojeće entitete",
           "icom_setup": "Promijeni podatke za pristup iCom",
           "back": "← Natrag"
@@ -690,21 +787,33 @@
         "title": "Uključi ili isključi pristup",
         "description": "Isključivanje utječe samo na ovaj pristup. Ostale veze nastavljaju raditi. Sustavi i entiteti se zadržavaju. Kada je pristup putem oblaka isključen, iCom sustav s uključenim lokalnim pristupom u potpunosti se čita i upravlja preko njega.",
         "data": {
-          "enabled": "Pristup uključen"
+          "enabled": "Pristup uključen",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "connection_forget": {
         "title": "Zaboravi isključene sustave",
         "description": "Ovi su sustavi isključeni za ovaj pristup. Zaboravljeni sustavi više se ovdje ne navode i nova prijava ne mora ih pronaći. Njihovi uređaji i entiteti ostaju u Home Assistantu dok ih ne izbrišete. Ako je pristupnik zamijenjen, umjesto toga ostavite sustav uključenim: popravak tada nudi nastavak sa spremljenom poviješću.",
         "data": {
-          "bindings": "Sustavi"
+          "bindings": "Sustavi",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "connection_targets": {
         "title": "Sustavi i uređaji",
         "description": "Odaberite ciljeve koji trebaju koristiti ovaj pristup. Ostali ciljevi nastavljaju neovisno koristiti svoje veze.",
         "data": {
-          "targets": "Koristi za"
+          "targets": "Koristi za",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "connection_remove_cloud": {
@@ -726,7 +835,11 @@
         "title": "Učestalost dohvaćanja",
         "description": "**Standardno** čita trenutne radne vrijednosti svake minute, a postavke i energetske vrijednosti svakih 5 minuta. **Štedljivo prema oblaku** udvostručuje te razmake. Aktivni kvarovi provjeravaju se svake minute uz **Standardno** i svake dvije minute uz **Štedljivo prema oblaku**; same poruke o održavanju i informativne poruke zadržavaju 5 minuta.",
         "data": {
-          "polling_profile": "Profil dohvaćanja"
+          "polling_profile": "Profil dohvaćanja",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "connection_add_cloud": {
@@ -760,7 +873,11 @@
         "description": "Odaberite sustave i uređaje koji će se koristiti putem ove veze s oblakom. Prethodno konfigurirani uređaji ostaju na popisu čak i kada su privremeno nedostupni. Poništavanje odabira zaustavlja njihove upite i zadržava njihove entitete.",
         "data": {
           "gateway_ids": "Pristupnici",
-          "bacon_device_ids": "Dodatni uređaji u oblaku"
+          "bacon_device_ids": "Dodatni uređaji u oblaku",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "connection_discover_retry": {
@@ -852,51 +969,138 @@
         "title": "Lokalno dohvaćanje",
         "description": "Potvrđeni resursi: {known}, trenutačno dostupni: {available}. Interval je cilj za trenutne vrijednosti; sporije vrijednosti čitaju se rjeđe. Točne razmake opisuje dokumentacija.",
         "data": {
-          "interval": "Ciljni interval za vrijednosti uživo"
+          "interval": "Ciljni interval za vrijednosti uživo",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "local_polling_tree": {
         "title": "Lokalno dohvaćanje",
         "description": "Ovaj pristup čita cijeli sustav. Potvrđeni resursi: {known}, trenutačno dostupni: {available}. Ovdje su razmaci fiksni: vrijednosti uživo svake dvije minute, sporije vrijednosti rjeđe; točne razmake opisuje dokumentacija. Interval ovog pristupa stoga nema učinka i ne prikazuje se; ostaje spremljen i vrijedi čim pristup putem oblaka čita sustav."
       },
+      "local_fast": {
+        "title": "Brzo čitanje (10 s)",
+        "description": "Do 10 vrijednosti ovog pristupa čita se svakih 10 sekundi umjesto u uobičajenom intervalu; interval lokalnog dohvaćanja za njih ne vrijedi. Mogu se odabrati samo uključeni entiteti koji prikazuju lokalnu vrijednost vrijednosti uživo, bez signala regulatora. Od 80 % opterećenja potrebna je potvrda; iznad 100 % odabir se odbija. Dok pristupnik odgovara sporo ili pauzira, ili su podatkovne točke potpuno opterećene, vrijednosti se čitaju u uobičajenom intervalu. Home Assistant sprema svaku promjenu vrijednosti: brže vrijednosti dodaju više redaka u bazu podataka (recorder); dugoročna statistika nije pogođena.",
+        "data": {
+          "enabled": "Čitanje odabranih vrijednosti svakih 10 sekundi",
+          "entities": "Vrijednosti (najviše 10)",
+          "back": "← Natrag bez spremanja"
+        },
+        "sections": {
+          "load": {
+            "name": "Opterećenje podatkovnih točaka",
+            "description": "Opterećenje podatkovnih točaka sada: {now} %; s odabranim vrijednostima: {fast} % ({extra} čitanja više u minuti)."
+          },
+          "load_unknown": {
+            "name": "Opterećenje podatkovnih točaka",
+            "description": "Opterećenje se može izračunati kad pristup radi; do tada se odabir sprema bez ove provjere."
+          },
+          "no_choice": {
+            "name": "Nema vrijednosti za odabir",
+            "description": "Trenutačno se ne može odabrati nijedan entitet: mogu se odabrati samo uključeni entiteti koji prikazuju lokalnu vrijednost vrijednosti uživo."
+          },
+          "ignored_not_eligible": {
+            "name": "Bez brzog čitanja: nije vrijednost uživo",
+            "description": "{ignored_not_eligible}"
+          },
+          "ignored_no_entity": {
+            "name": "Bez brzog čitanja: nema entiteta",
+            "description": "{ignored_no_entity}"
+          },
+          "ignored_disabled": {
+            "name": "Bez brzog čitanja: entitet isključen",
+            "description": "{ignored_disabled}"
+          },
+          "ignored_not_shown": {
+            "name": "Bez brzog čitanja: entitet prikazuje vrijednost iz oblaka",
+            "description": "{ignored_not_shown}"
+          },
+          "ignored_unconfirmed": {
+            "name": "Bez brzog čitanja: nema vrijednosti s pristupnika",
+            "description": "{ignored_unconfirmed}"
+          },
+          "unread": {
+            "name": "Odabrane vrijednosti koje se trenutno ne čitaju",
+            "description": "{unread}: od pokretanja još nepročitano ili ih pristupnik trenutno ne daje. Ostaju odabrane i čitaju se svakih 10 sekundi čim ih pristupnik da; da biste to zaustavili, uklonite ih iz odabira."
+          },
+          "pending": {
+            "name": "Još nepročitane vrijednosti",
+            "description": "Od pokretanja još nepročitano: {pending}. Te se vrijednosti mogu odabrati čim pristupnik na njih odgovori; ponovno otvorite ovu stranicu kasnije. Dok nijedan odabir nije spremljen, prijedlog se ponovno izračunava; spremljeni odabir ostaje nepromijenjen."
+          },
+          "more_local": {
+            "name": "Koristi lokalne vrijednosti za postojeće entitete",
+            "description": "Dodatne vrijednosti koje bi se mogle odabrati s uključenom opcijom: {more_local}. Opcija je u izborniku ovog pristupa."
+          }
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
+        }
+      },
+      "local_fast_confirm": {
+        "title": "Potvrda brzog čitanja",
+        "description": "S odabranim vrijednostima podatkovne točke pristupnika bile bi opterećene {percent} % ({extra} čitanja više u minuti). Od 80 % ostaje malo rezerve; ako pristupnik odgovara sporo ili pauzira, vrijednosti se vraćaju na uobičajeni interval. S isključenim prekidačem odabir se ponovno otvara bez spremanja.",
+        "data": {
+          "confirm": "Spremi odabir"
+        }
+      },
       "local_values": {
         "title": "Lokalne vrijednosti za postojeće entitete",
         "description": "Dok oblak radi, ova opcija određuje koriste li postojeći senzori lokalnu vrijednost veličine koju daju oba pristupa. Bez oblaka uvijek se koriste lokalne vrijednosti. Postavke i upravljanje i dalje idu preko oblaka, osim kod iCom pristupnika: s ovom opcijom promjena ide najprije preko lokalnog pristupa, inače najprije preko oblaka, a drugi put je preuzima kada je prvi ne može prihvatiti. ID-ovi entiteta, nazivi i povijest ostaju nepromijenjeni.",
         "data": {
-          "enabled": "Koristi lokalne vrijednosti"
+          "enabled": "Koristi lokalne vrijednosti",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "rescan": {
         "title": "Ponovno pretraživanje sustava",
-        "description": "Još jednom pretražuje sustav u potrazi za dijelovima i mjernim vrijednostima, putem pristupa putem oblaka i lokalnog pristupa. Koristite to nakon dodavanja ili promjene komponenti. Pretraživanje se izvodi pri sljedećem redovitom ažuriranju i unutar uobičajenih ograničenja zahtjeva; nikada ne uklanja entitet, a mjerne vrijednosti koje ponovno ne pronađe ostaju kakve jesu."
+        "description": "Još jednom pretražuje sustav u potrazi za dijelovima i mjernim vrijednostima, putem pristupa putem oblaka i lokalnog pristupa. Koristite to nakon dodavanja ili promjene komponenti. Pretraživanje se izvodi pri sljedećem redovitom ažuriranju i unutar uobičajenih ograničenja zahtjeva; nikada ne uklanja entitet, a mjerne vrijednosti koje ponovno ne pronađe ostaju kakve jesu.",
+        "data": {
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
+        }
       },
       "recordings": {
         "title": "Zapisi sustava",
         "description": "Dizalica topline bilježi energiju, pokretanja i vrijeme rada po satima. Integracija ih prikazuje kao entitete i može satne vrijednosti prenijeti u dugoročnu statistiku (energetska nadzorna ploča, kartice statistike). Pronađeni nizovi: {series}, preneseni: {imported}.",
         "data": {
           "recordings_import": "Prenesi satne vrijednosti u dugoročnu statistiku",
-          "delete_statistics": "Izbriši prenesenu statistiku"
+          "delete_statistics": "Izbriši prenesenu statistiku",
+          "back": "← Natrag bez spremanja"
         },
         "data_description": {
           "recordings_import": "Na energetskoj nadzornoj ploči koristite ili ovu statistiku ili entitete brojila, ne oboje. Pri isključivanju preneseno ostaje.",
-          "delete_statistics": "Sljedeća stranica traži potvrdu."
+          "delete_statistics": "Sljedeća stranica traži potvrdu.",
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "recordings_delete": {
         "title": "Izbriši prenesenu statistiku",
         "description": "Briše svu statistiku prenesenu iz zapisa sustava ovog unosa i isključuje prijenos. Entiteti i vlastiti zapisi sustava ostaju. To se ne može poništiti.",
         "data": {
-          "confirm": "Da, izbriši prenesenu statistiku"
+          "confirm": "Da, izbriši prenesenu statistiku",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "components": {
         "title": "Komponente sustava",
         "description": "Sustavi ovog unosa prijavljuju ove komponente:\n\n{components}\n\nKad je **Prikaži komponente kao uređaje** uključeno, svaka komponenta dobiva vlastiti uređaj, povezan preko uređaja pristupnika. Ti uređaji nemaju entitete; svaki entitet ostaje na uređaju pristupnika. Isključivanje ponovno uklanja te uređaje; ako se ponovno uključi u roku od 30 dana, zadržavaju svoje nazive i područja. Popis i nazivi uređaja slijede jezik poslužitelja Home Assistant.",
         "data": {
-          "component_devices": "Prikaži komponente kao uređaje"
+          "component_devices": "Prikaži komponente kao uređaje",
+          "back": "← Natrag bez spremanja"
         },
         "data_description": {
-          "component_devices": "Zadano isključeno. Komponenta prijavljena kasnije dobiva svoj uređaj kad se pojavi. Uređaj koji izbrišete vraća se pri sljedećem pokretanju dok je ovo uključeno."
+          "component_devices": "Zadano isključeno. Komponenta prijavljena kasnije dobiva svoj uređaj kad se pojavi. Uređaj koji izbrišete vraća se pri sljedećem pokretanju dok je ovo uključeno.",
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "local_tokens": {
@@ -1078,14 +1282,22 @@
         "data": {
           "action": "Sljedeći korak",
           "day": "Dan u tjednu",
-          "week_view": "Tjedni prikaz"
+          "week_view": "Tjedni prikaz",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Vraćanje vremenskog programa tople vode",
         "description": "**{program}**\n\nVremenski program tople vode zamjenjuje se zadanim programom sobnog regulatora; regulator određuje što on sadrži. Još nespremljene promjene odbacuju se. Zahtjev se šalje jednom, a zatim se vremenski program ponovno čita.",
         "data": {
-          "confirm": "Zamijeni vremenski program zadanim programom"
+          "confirm": "Zamijeni vremenski program zadanim programom",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "switch_program_point_value": {
@@ -1095,7 +1307,11 @@
           "time": "Vrijeme",
           "value": "Temperatura",
           "off": "Isključeno umjesto temperature",
-          "delete": "Izbriši ovu točku uklapanja"
+          "delete": "Izbriši ovu točku uklapanja",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "rrc_add": {
@@ -1103,7 +1319,11 @@
         "description": "**{program}**\n\n{points}\n\nOdaberite vrijeme u koracima od pet minuta i temperaturu od 5 do 30 °C u koracima od 0,5 °C. Vrijeme se ponavlja tjedno u lokalnom vremenu sustava grijanja. Promjene utječu na sve dodijeljene zone.",
         "data": {
           "time": "Vrijeme",
-          "temperature": "Temperatura"
+          "temperature": "Temperatura",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "wallbox": {
@@ -1112,12 +1332,14 @@
         "data": {
           "wallbox_authentication": "Dopusti autentifikaciju prije pokretanja",
           "wallbox_authentication_name": "Naziv za autentifikaciju (neobavezno)",
-          "wallbox_history": "Čitaj povijest punjenja"
+          "wallbox_history": "Čitaj povijest punjenja",
+          "back": "← Natrag bez spremanja"
         },
         "data_description": {
           "wallbox_authentication": "Zadano isključeno. Od softvera 5.1.0 pokretanje se najprije autentificira; sa starijim softverom pokretanje se šalje samo.",
           "wallbox_authentication_name": "Naziv koji aplikacija proizvođača koristi za autentifikaciju; može ostati prazan.",
-          "wallbox_history": "Prema zadanim postavkama isključeno. Otprilike svakih 30 minuta (svakih 60 minuta u profilu prilagođenom oblaku) čitaju se zadnje punjenje (početak, kraj, trajanje, energija) te energija ovog mjeseca iz mreže i iz sunca. Imena kartica, korisnika ili autentifikacije nikada se ne čitaju."
+          "wallbox_history": "Prema zadanim postavkama isključeno. Otprilike svakih 30 minuta (svakih 60 minuta u profilu prilagođenom oblaku) čitaju se zadnje punjenje (početak, kraj, trajanje, energija) te energija ovog mjeseca iz mreže i iz sunca. Imena kartica, korisnika ili autentifikacije nikada se ne čitaju.",
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "wallbox_choice": {
@@ -1137,7 +1359,11 @@
         "data": {
           "action": "Sljedeći korak",
           "day": "Dan u tjednu",
-          "week_view": "Tjedni prikaz"
+          "week_view": "Tjedni prikaz",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1146,7 +1372,11 @@
         "data": {
           "action": "Sljedeći korak",
           "day": "Dan u tjednu",
-          "week_view": "Tjedni prikaz"
+          "week_view": "Tjedni prikaz",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "switch_program_point_aircon": {
@@ -1157,7 +1387,11 @@
           "mode": "Način rada",
           "value": "Temperatura",
           "fan": "Brzina ventilatora",
-          "delete": "Izbriši ovu točku uklapanja"
+          "delete": "Izbriši ovu točku uklapanja",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "icom_setup": {
@@ -1177,7 +1411,7 @@
         },
         "data_description": {
           "gateway_password": "Lozinka s naljepnice na uređaju; crtice i razmaci se zanemaruju.",
-          "private_password": "Osobna lozinka pristupnika, postavljena pri uparivanju u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) ili u staroj aplikaciji uređaja (na primjer MyDevice). To nije lozinka računa nove aplikacije.",
+          "private_password": "Osobna lozinka pristupnika, postavljena pri uparivanju u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) ili u staroj aplikaciji uređaja (na primjer MyDevice). To nije lozinka računa aplikacije (SingleKey ID ili račun MyBuderus).",
           "host": "Ostavite prazno za pretraživanje kućne mreže: prihvaća se samo pristupnik čiji se odgovor može dešifrirati s obje lozinke. Fiksna adresa (rezervacija u usmjerivaču) i dalje se preporučuje."
         }
       },
@@ -1191,7 +1425,7 @@
         },
         "data_description": {
           "gateway_password": "Lozinka s naljepnice na uređaju; crtice i razmaci se zanemaruju.",
-          "private_password": "Osobna lozinka pristupnika, postavljena pri uparivanju u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) ili u staroj aplikaciji uređaja (na primjer MyDevice). To nije lozinka računa nove aplikacije.",
+          "private_password": "Osobna lozinka pristupnika, postavljena pri uparivanju u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) ili u staroj aplikaciji uređaja (na primjer MyDevice). To nije lozinka računa aplikacije (SingleKey ID ili račun MyBuderus).",
           "host": "Ostavite prazno za pretraživanje kućne mreže: prihvaća se samo pristupnik čiji se odgovor može dešifrirati s obje lozinke. Fiksna adresa (rezervacija u usmjerivaču) i dalje se preporučuje."
         }
       },
@@ -1217,12 +1451,22 @@
           "type": "Odvija se kao",
           "name": "Naziv",
           "start": "Prvi dan",
-          "end": "Zadnji dan"
+          "end": "Zadnji dan",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "rrc_special_day_confirm": {
         "title": "Spremanje posebnog dana",
-        "description": "**Prije:** {before}\n\n**Poslije:** {after}\n\nPoseban dan šalje se jednom i zatim ponovno čita iz popisa događaja sobnog regulatora."
+        "description": "**Prije:** {before}\n\n**Poslije:** {after}\n\nPoseban dan šalje se jednom i zatim ponovno čita iz popisa događaja sobnog regulatora.",
+        "data": {
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Rezultat",
@@ -1232,28 +1476,44 @@
         "title": "Novi vremenski program grijanja",
         "description": "Unesite naziv novog vremenskog programa grijanja. Naziv dulji od 32 bajta (manje znakova s dijakritičkim znakovima ili emojijima) skraćuje se kao u aplikaciji, nikada usred znaka; spremljeni naziv prikazuje se nakon toga. Vremenski program stvara se jednom i potvrđuje čitanjem popisa vremenskih programa.",
         "data": {
-          "name": "Naziv"
+          "name": "Naziv",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "rrc_program_rename": {
         "title": "Preimenovanje vremenskog programa grijanja",
         "description": "**{program}**\n\nUnesite novi naziv. Naziv dulji od 32 bajta skraćuje se kao u aplikaciji, nikada usred znaka. Naziv se šalje jednom i ponovno čita.",
         "data": {
-          "name": "Naziv"
+          "name": "Naziv",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "rrc_program_copy": {
         "title": "Kopiranje vremenskog programa grijanja",
         "description": "**{program}**\n\nStvara se novi vremenski program grijanja s točkama uklapanja ovog programa. Unesite njegov naziv; naziv dulji od 32 bajta skraćuje se kao u aplikaciji. Ako se točke uklapanja ne mogu kopirati, novi vremenski program ostaje prazan; ništa se ne briše niti ponovno šalje.",
         "data": {
-          "name": "Naziv"
+          "name": "Naziv",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "rrc_program_delete": {
         "title": "Brisanje vremenskog programa grijanja",
         "description": "**{program}**\n\nZone koje koriste ovaj vremenski program: {zones}\n\nVremenski program briše se na sobnom regulatoru. Dodjela tih zona ne mijenja se; što regulator nakon toga radi s njima, nije potvrđeno. Zahtjev se šalje jednom, a popis vremenskih programa ponovno se čita.",
         "data": {
-          "confirm": "Izbriši ovaj vremenski program"
+          "confirm": "Izbriši ovaj vremenski program",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "result_rrc_program_created": {
@@ -1396,6 +1656,9 @@
       "local_confirmation_required": "Izričito potvrdite ovu radnju prije nastavka.",
       "local_busy": "Lokalni pristup trenutno je zauzet ili pauziran. Pričekajte prije ponovnog pokušaja.",
       "local_invalid_interval": "Odaberite od 60 do 900 sekundi u koracima od 60 sekundi.",
+      "local_fast_too_many": "Može se odabrati najviše 10 vrijednosti.",
+      "local_fast_unsuitable": "Mogu se odabrati samo ponuđeni entiteti.",
+      "local_fast_overload": "S ovim vrijednostima podatkovne točke bile bi opterećene {percent} %, više nego što pristupnik može podnijeti; odabir nije spremljen.",
       "local_cloud_auth_required": "Ponovno se prijavite u pristup putem oblaka kako bi se prva veza mogla provjeriti. Već provjeren lokalni pristup pokreće se neovisno o oblaku.",
       "local_cloud_rate_limited": "Oblak trenutno ograničava zahtjeve. Pričekajte da njegova stanka završi, zatim ponovite usporedbu identiteta.",
       "local_cloud_unavailable": "Informacije o sustavu iz oblaka nisu se mogle pročitati. Provjerite pristup putem oblaka i ponovite usporedbu identiteta.",
@@ -1841,11 +2104,11 @@
     },
     "missing_controls": {
       "title": "Nedostaju upravljački elementi",
-      "description": "{count} upravljačkih elemenata nedostaje dulje od sat vremena jer pristupnik više ne javlja njihove postavke (naziv (ID entiteta): nedostaje od): {entities}. Do tada nisu dostupni. Integracija ih i dalje traži, jednom na sat i ponovno kada pristupnik nakon prekida opet odgovori, te ih sama ponovno dodaje bez ponovnog učitavanja; ova obavijest tada nestaje. To se može dogoditi nakon nestanka struje sustava grijanja. Ako se upravljački element ne vrati, provjerite postavku na regulatoru ili u aplikaciji."
+      "description": "{count} upravljačkih elemenata nije dostupno dulje od sat vremena jer pristupnik više ne nudi njihove postavke (naziv (ID entiteta): nedostaje od): {entities}. Entiteti ostaju. Čim pristupnik ponovno ponudi postavku, upravljački element vraća se s istim ID-om entiteta, nakon sljedećeg pretraživanja integracije, ponovnog pokretanja ili putem Konfiguriraj → Ponovno pretraživanje sustava, a ova obavijest nestaje. To se može dogoditi nakon nestanka struje ili ažuriranja firmvera sustava grijanja. Ako se postavka ne vrati, provjerite je na regulatoru ili u aplikaciji; ako vam upravljački element više ne treba, možete izbrisati njegov entitet."
     },
     "missing_controls_pages": {
       "title": "Nedostaju upravljački elementi ({page}/{pages})",
-      "description": "{count} upravljačkih elemenata nedostaje dulje od sat vremena jer pristupnik više ne javlja njihove postavke (naziv (ID entiteta): nedostaje od): {entities}. Do tada nisu dostupni. Integracija ih i dalje traži, jednom na sat i ponovno kada pristupnik nakon prekida opet odgovori, te ih sama ponovno dodaje bez ponovnog učitavanja; ova obavijest tada nestaje. To se može dogoditi nakon nestanka struje sustava grijanja. Ako se upravljački element ne vrati, provjerite postavku na regulatoru ili u aplikaciji."
+      "description": "{count} upravljačkih elemenata nije dostupno dulje od sat vremena jer pristupnik više ne nudi njihove postavke (naziv (ID entiteta): nedostaje od): {entities}. Entiteti ostaju. Čim pristupnik ponovno ponudi postavku, upravljački element vraća se s istim ID-om entiteta, nakon sljedećeg pretraživanja integracije, ponovnog pokretanja ili putem Konfiguriraj → Ponovno pretraživanje sustava, a ova obavijest nestaje. To se može dogoditi nakon nestanka struje ili ažuriranja firmvera sustava grijanja. Ako se postavka ne vrati, provjerite je na regulatoru ili u aplikaciji; ako vam upravljački element više ne treba, možete izbrisati njegov entitet."
     }
   },
   "exceptions": {
@@ -2028,6 +2291,9 @@
     },
     "hc_climate_off_needs_target": {
       "message": "Ovaj krug grijanja isključen je sa zadanom vrijednošću 0. Postavite ciljnu temperaturu kako biste ga ponovno uključili."
+    },
+    "hc_climate_status_off": {
+      "message": "Sustav javlja da ovaj krug grijanja miruje (na primjer u ljetnom načinu rada), zato je prikazan kao isključen. Dok miruje, ovdje se ne može uključiti ni isključiti i ne prima ciljnu temperaturu; njegov način rada i dalje se može mijenjati. Ova promjena nije poslana."
     },
     "heating_temporary_setpoint_not_active": {
       "message": "Ovaj krug grijanja trenutačno nema privremenu zadanu vrijednost koju bi bilo moguće poništiti."
@@ -2317,9 +2583,6 @@
     "wallbox_not_solar": {
       "message": "Ova postavka vrijedi samo za solarno punjenje. Najprije prebacite način punjenja na solarno. Ova promjena nije poslana."
     },
-    "aircon_switched_off": {
-      "message": "Klima-uređaj je isključen. Najprije ga uključite, zatim promijenite način rada. Ništa nije poslano."
-    },
     "aircon_pv_mode_blocked": {
       "message": "Klima-uređaj radi u solarnom načinu, pa načini automatski i grijanje nisu dostupni. Najprije isključite solarni način (prekidač \"Solarni rad\", ako postoji). Ništa nije poslano."
     },
@@ -2589,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Natrag",
         "add": "Dodaj točku uklapanja",
         "delete": "Izbriši više točaka uklapanja"
       }
@@ -2935,7 +3199,8 @@
           "low": "Eco",
           "high": "Komfor",
           "ownprogram": "Automatski",
-          "eco": "Eco+"
+          "eco": "Eco+",
+          "follow_heating_program": "Prema vremenskom programu grijanja"
         }
       },
       "season_switching": {
@@ -3665,7 +3930,7 @@
           "high": "Komfor",
           "ownprogram": "Automatski",
           "eco": "Eco+",
-          "follow_heating_program": "Prema programu grijanja"
+          "follow_heating_program": "Prema vremenskom programu grijanja"
         }
       },
       "hot_water_overall_status": {
@@ -3694,6 +3959,13 @@
           "start": "Uključeno",
           "active": "Aktivno",
           "inactive": "Neaktivno"
+        }
+      },
+      "on_off_text": {
+        "name": "Stanje",
+        "state": {
+          "off": "Isključeno",
+          "on": "Uključeno"
         }
       },
       "four_way_valve_position": {
@@ -3774,6 +4046,19 @@
           "pool_heat": "Grijanje bazena"
         }
       },
+      "thermal_disinfection_weekday": {
+        "name": "Dan termičke dezinfekcije",
+        "state": {
+          "monday": "Ponedjeljak",
+          "tuesday": "Utorak",
+          "wednesday": "Srijeda",
+          "thursday": "Četvrtak",
+          "friday": "Petak",
+          "saturday": "Subota",
+          "sunday": "Nedjelja",
+          "daily": "Svaki dan"
+        }
+      },
       "ventilation_fan_level": {
         "name": "Stupanj ventilatora otpadnog zraka",
         "state": {
@@ -3797,6 +4082,13 @@
         "state": {
           "in_progress": "U tijeku",
           "completed": "Dovršeno"
+        }
+      },
+      "internet_time_status": {
+        "name": "Stanje internetskog vremena",
+        "state": {
+          "not_available": "Nije dostupno",
+          "available": "Dostupno"
         }
       },
       "season_optimizer_mode": {
@@ -4592,7 +4884,7 @@
         "name": "Proizvedena energija hlađenja"
       },
       "tariff_id": {
-        "name": "ID tarife"
+        "name": "Broj tarife (optimizacija tarife)"
       },
       "cooling_switch_program": {
         "name": "Vremenski program hlađenja",
@@ -4729,6 +5021,24 @@
       },
       "gateway_clock_deviation": {
         "name": "Odstupanje sata pristupnika (izračunato)"
+      },
+      "local_signals_load": {
+        "name": "Lokalni pristup – Opterećenje signala"
+      },
+      "local_signals_response_time": {
+        "name": "Lokalni pristup – Vrijeme odziva signala"
+      },
+      "local_signals_read_spacing": {
+        "name": "Lokalni pristup – Razmak očitavanja signala"
+      },
+      "local_data_points_load": {
+        "name": "Lokalni pristup – Opterećenje podatkovnih točaka"
+      },
+      "local_data_points_response_time": {
+        "name": "Lokalni pristup – Vrijeme odziva podatkovnih točaka"
+      },
+      "local_data_points_read_spacing": {
+        "name": "Lokalni pristup – Razmak očitavanja podatkovnih točaka"
       },
       "hybrid_active_heat_source": {
         "name": "Aktivni izvor topline",
@@ -4892,6 +5202,15 @@
               "authentication_error": "Autentifikacija nije uspjela",
               "unknown": "Nepoznato"
             }
+          },
+          "local_pause_reason": {
+            "name": "Razlog lokalne pauze",
+            "state": {
+              "rate_limited": "Dosegnuto ograničenje zahtjeva",
+              "service_unavailable": "Usluga nije dostupna",
+              "connection": "Nema veze ili odgovora",
+              "failure": "Druga greška"
+            }
           }
         }
       },
@@ -4986,7 +5305,7 @@
         "name": "Protok kruga grijanja 1 ispod mjernog područja (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Promjenjiva tarifa aktivna"
+        "name": "Optimizacija tarife aktivna"
       },
       "tbso_optimised_hour": {
         "name": "SmartGrid optimirani sat"

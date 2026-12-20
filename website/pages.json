@@ -987,6 +987,29 @@
           }
         },
         {
+          "slug": "use/bosch-smart-home",
+          "en": {
+            "title": "Bosch Smart Home thermostats and the heating circuit",
+            "description": "What Home Assistant shows when Bosch Smart Home radiator thermostats use comfort heat or the energy saving function on a boiler with an iCom gateway.",
+            "label": "Bosch Smart Home thermostats",
+            "sources": [
+              {
+                "file": "bosch-smart-home.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Bosch-Smart-Home-Thermostate und der Heizkreis",
+            "description": "Was Home Assistant zeigt, wenn Heizkörperthermostate von Bosch Smart Home mit Komfortwärme oder Energiesparfunktion einen Kessel am iCom-Gateway anpassen.",
+            "label": "Bosch-Smart-Home-Thermostate",
+            "sources": [
+              {
+                "file": "bosch-smart-home.de.md"
+              }
+            ]
+          }
+        },
+        {
           "slug": "use/dashboards",
           "en": {
             "title": "Dashboards and the heat pump hydraulic card",

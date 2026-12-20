@@ -117,7 +117,7 @@ def _controls(hass: HomeAssistant, language: str) -> BoschBuderusDataUpdateCoord
         (
             "en",
             "/heatSources/additionalHeater/operationMode",
-            f"Heat pump{DASH}Auxiliary heater",
+            f"Heat pump{DASH}Auxiliary heater operation mode",
             "Heat pump: Auxiliary heater",
         ),
     ],

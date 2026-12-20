@@ -28,6 +28,8 @@ from .const import (
     RATE_LIMIT_ISSUE_PREFIX,
     PollingProfile,
 )
+from .entry_reloads import OPTIONS as RELOAD_OPTIONS
+from .entry_reloads import note_cause
 from .gateway_exchange import (
     ExchangeCheck,
     GatewayExchangeError,
@@ -362,6 +364,8 @@ class RateLimitRepairFlow(RepairsFlow):
         if user_input is None:
             return self.async_show_form(step_id="confirm")
 
+        # GA96 (Q9): the changed setting is why the entry is set up anew.
+        note_cause(self.hass, entry.entry_id, RELOAD_OPTIONS)
         changed = self.hass.config_entries.async_update_entry(
             entry,
             options=EntryConfiguration(entry).polling_options(

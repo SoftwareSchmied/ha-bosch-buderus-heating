@@ -85,6 +85,12 @@ Recordings, the firmware update list and the optimised tariff hours of a heat
 pump. Holiday periods, time programs and the gateway clock are not written; the
 holiday calendar shows the gateway's holidays without offering a change.
 
+### Can I see when Bosch Smart Home thermostats ask for heat?
+
+Yes, through the temporary room setpoint of heating circuit 1, which comfort
+heat and the energy saving function of Bosch Smart Home change. See [Bosch
+Smart Home thermostats](../bosch-smart-home.md).
+
 ## More details
 
 - [Local access for iCom gateways](../icom-local-access.md), including

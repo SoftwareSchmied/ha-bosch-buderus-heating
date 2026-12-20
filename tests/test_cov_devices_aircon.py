@@ -463,7 +463,7 @@ async def test_timer_without_a_reading_has_the_default_step_and_no_value(hass):
 
 async def test_an_unusable_timer_takes_no_value(hass):
     unit = FakeUnit()
-    unit.set(TIMER_ON, minValue=0.0)
+    unit.set(TIMER_ON, unitOfMeasure="h")
     coordinator, _, _ = await make_coordinator(hass, unit)
     timer = AirconTimer(coordinator, TIMER_ON)
     timer.hass = hass

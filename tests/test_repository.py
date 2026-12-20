@@ -32,7 +32,7 @@ def test_stable_project_identity() -> None:
 
     assert manifest["domain"] == "bosch_buderus_heating"
     assert manifest["name"] == "Bosch/Buderus Home Comfort"
-    assert manifest["version"] == "0.9.4"
+    assert manifest["version"] == "0.9.5"
     assert project["project"]["version"] == manifest["version"]
     assert manifest["requirements"] == ["aiomqtt>=2.5.1,<3"]
     assert set(manifest["requirements"]).issubset(project["project"]["dependencies"])
@@ -254,6 +254,7 @@ def test_holiday_options_are_translated_and_structurally_aligned() -> None:
         "holiday_thermal_disinfection": "Thermische Desinfektion",
         "holiday_fix_temperature": "Konstante Temperatur",
         "holiday_delete": "Urlaubszeit vollständig löschen",
+        "back": "← Zurück, ohne zu speichern",
     }
     # Whole days end on the last holiday day, a time on the exclusive end.
     assert german["options"]["step"]["holiday"]["data_description"]["holiday_end"] == (

@@ -130,6 +130,8 @@ def _without_extra_row_keys(payload: dict[str, Any]) -> dict[str, Any]:
 
     The few named descriptive fields of _OPTIONAL_ROW_FIELDS may be absent;
     the validation copy then carries the empty form this firmware reports.
+    A module serial number as a whole number (v15 allowed text or number,
+    v16 documents text) is checked as its digits.
     """
     field, schema_name = _TOLERANT_ROWS[payload["type"]]
     rows = payload.get(field)
@@ -140,13 +142,38 @@ def _without_extra_row_keys(payload: dict[str, Any]) -> dict[str, Any]:
     trimmed = [
         {
             **{key: "" for key in optional if key not in row},
-            **{key: value for key, value in row.items() if key in known},
+            **{key: _as_text(key, value) for key, value in row.items() if key in known},
         }
         if isinstance(row, dict)
         else row
         for row in rows
     ]
     return {**payload, field: trimmed}
+
+
+def _as_text(key: str, value: Any) -> Any:
+    """A whole number of a module serial number as its digits (validation
+    copy only; the decoder keeps the number)."""
+    if key == "ModuleSerialNumber" and (number := _whole(value)) is not None:
+        return str(number)
+    return value
+
+
+def _signal_state(payload: dict[str, Any]) -> dict[str, Any]:
+    """The state map of a controller signal in the form v16 documents.
+
+    v16 describes the states of a signal as one map (``SignalValue``), v15
+    as a list of single entries, as for every other number. Both forms are
+    read, for number and text signals alike; the validation copy joins a list
+    into one map. Duplicate names stay for the decoder, which rejects them.
+    """
+    state = payload.get("state")
+    if not isinstance(state, list) or not all(isinstance(row, dict) for row in state):
+        return payload
+    joined: dict[str, Any] = {}
+    for row in state:
+        joined.update(row)
+    return {**payload, "state": joined}
 
 
 _RECORDING_RATES = frozenset({"PT1H", "P1D", "P1M"})
@@ -180,7 +207,9 @@ def _recording_for_validation(payload: dict[str, Any]) -> dict[str, Any]:
 def response_for_validation(payload: dict[str, Any]) -> dict[str, Any]:
     """Return a schema-shaped copy without changing the received document.
 
-    Numeric state maps occur both directly and inside the documented list.
+    Numeric state maps occur both directly and inside the documented list;
+    a controller signal (number or text) is checked with one map (v16),
+    every other number with the list.
     Update reports may spell moduleId as module_id. Rows of reference lists,
     system information and fault lists may carry fields a later firmware adds;
     those fields are left out of the validation copy only. A module row may
@@ -192,6 +221,10 @@ def response_for_validation(payload: dict[str, Any]) -> dict[str, Any]:
         return _without_extra_row_keys(payload)
     if payload.get("type") == "yRecordingExtended":
         return _recording_for_validation(payload)
+    if payload.get("type") in ("floatValue", "integerValue", "stringValue") and str(
+        payload.get("id", "")
+    ).startswith("/signals/"):
+        return _signal_state(payload)
     if payload.get("type") in ("floatValue", "integerValue") and isinstance(
         payload.get("state"), dict
     ):
@@ -213,6 +246,12 @@ def response_for_validation(payload: dict[str, Any]) -> dict[str, Any]:
                 ):
                     raise LocalResourceError(Problem.INVALID_SCHEMA)
                 row = {**row, "moduleId": alias}
+            if (
+                isinstance(row, dict)
+                and (number := _whole(row.get("moduleId"))) is not None
+            ):
+                # v15 allowed a number, v16 documents text: checked as digits.
+                row = {**row, "moduleId": str(number)}
             rows.append(row)
         return {**payload, "values": rows}
     return payload

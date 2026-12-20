@@ -16,8 +16,8 @@ document.
 - GitHub topics: `bosch`, `buderus`, `ct200`, `easycontrol`, `elm-leblanc`, `hacs`, `hacs-integration`, `heat-pump`, `heating`, `home-assistant`, `home-assistant-integration`, `homeassistant`, `ivt`, `junkers`, `k40`, `km200`, `mx400`, `nefit`, `vulcano`, `worcester`.
 
 The description and the topics are updated directly in GitHub; this list
-shows their state on 2026-12-08. From 0.9.3 on the description no longer
-calls the project unofficial and names the cloud and the local access (see
+shows their state on 2026-12-08. From 0.9.3 on the description carries no
+status label for the project and names the cloud and the local access (see
 the
 [wording amendment](adr/0001-project-identity-and-license.md#wording-amendment-2026-11-30)).
 The display-name change
@@ -39,9 +39,14 @@ URLs, domain and archive name remain unchanged. See
   to `4/4`), each part with `pytest-xdist` (`-n auto`), and one job
   combines the coverage of the parts and applies the threshold.
 - In CI, the job named after each required check judges the parts of its
-  suite. When a change touches only documentation or GitHub forms, the full
-  suites do not run; the tests that read documentation run instead, and the
-  required checks pass with them. A pull request compares with its target
+  suite. When a change touches only documentation (including the
+  documentation site and the README banner below `website/`), GitHub forms
+  or test files that check documentation alone (listed in
+  `scripts/ci_changes.py`), the full suites do not run; the tests that read
+  documentation run instead, with formatting and lint, and the required
+  checks pass with them. A change of any other test file, of the
+  integration, of a workflow, of `pyproject.toml` or of the change check
+  itself runs the full suites. A pull request compares with its target
   branch. A push to `main` always runs the full suites. A push to a work
   branch compares with the last commit of that branch whose CI run passed,
   so a push of documentation alone after a cancelled or failed run still

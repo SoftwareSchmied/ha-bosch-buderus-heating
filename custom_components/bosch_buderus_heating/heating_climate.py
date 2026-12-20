@@ -587,6 +587,7 @@ class HeatingCircuitClimate(
         if (
             self._icom_off_now(mode, strict=False)
             or self._switch_off_now(mode, strict=False) is not None
+            or self._status_off_shown()
         ):
             return HVACMode.OFF
         if self._switch_unsettled(mode):
@@ -616,22 +617,63 @@ class HeatingCircuitClimate(
         never ends without a reading that ends it (a stale or failed reading
         of ``controlType`` keeps a circuit read-only).
         """
-        resource = self._resource("controlType", strict=strict)
-        if resource is not None:
-            value: object = resource.value
-        else:
-            path = self.root + "/controlType"
-            snapshot = (self.coordinator.data or {}).get(path)
-            last = (
-                snapshot.resource
-                if snapshot is not None
-                else self.coordinator.resources.get(path)
-            )
-            if last is None or not last.has_value:
-                return False
-            value = last.value
+        value = self._control_type(strict=strict)
+        if value is None:
+            return False
         # A value of another shape (a list, an object) names no control type.
         return (isinstance(value, str) and value in types) or self._hands_over(value)
+
+    def _control_type(self, *, strict: bool = False) -> object:
+        """The circuit's control type: a valid reading, else the last known
+        value (None without one)."""
+        resource = self._resource("controlType", strict=strict)
+        if resource is not None:
+            return resource.value
+        path = self.root + "/controlType"
+        snapshot = (self.coordinator.data or {}).get(path)
+        last = (
+            snapshot.resource
+            if snapshot is not None
+            else self.coordinator.resources.get(path)
+        )
+        if last is None or not last.has_value:
+            return None
+        return last.value
+
+    def _status_off_shown(self) -> bool:
+        """With the control type ``constants`` or ``ISRC`` (left out of P91) the
+        climate shows off, for display only, while the plant reports the
+        circuit's status (``currentSuWiMode``) as ``off``, as the apps show such
+        a circuit idle whatever its control type. The setting of the
+        switching does not decide; nothing is offered or written for it.
+        Never on an iCom gateway (its off is the setpoint 0, P10.3)."""
+        control_type = self._control_type()
+        # A value of another shape (a list, an object) names no control type.
+        if (
+            self._icom
+            or not isinstance(control_type, str)
+            or control_type not in _NO_TEMPORARY_CONTROL_TYPES
+        ):
+            return False
+        status = self._resource("currentSuWiMode")
+        return (
+            status is not None
+            and status.metadata.resource_type == "stringValue"
+            and status.value == "off"
+        )
+
+    def _status_off_only(self) -> bool:
+        """Off for display only (``_status_off_shown``) on the heating side:
+        the circuit's own mode is not off. A circuit off by its own mode is
+        off as before and switches on and off as before."""
+        if not self._status_off_shown() or self._view(strict=False).side == COOL_SIDE:
+            return False
+        shown = self._shown_mode
+        return not (
+            shown is not None
+            and isinstance(shown.value, str)
+            and _MODES.get(shown.value.strip().lower()) == HVACMode.OFF
+        )
 
     def _hands_over(self, control_type: object) -> bool:
         """P10.5/P10.6: the circuit is controlled elsewhere."""
@@ -712,6 +754,10 @@ class HeatingCircuitClimate(
             and (
                 self._icom_off_offered(mode, strict=False)
                 or self._switch_offered(mode, strict=False) is not None
+                # Off for display only is listed like the off of
+                # ``constants``, so the state is one of the modes; choosing
+                # it is refused (``async_set_hvac_mode``).
+                or self._status_off_only()
             )
         ):
             modes.insert(0, HVACMode.OFF)
@@ -938,6 +984,9 @@ class HeatingCircuitClimate(
             if self.preset_modes:
                 # P04-F1: the boost of the heating side as a preset.
                 features |= Feature.PRESET_MODE
+            if self._status_off_only():
+                # Off for display only: no target, and no on or off.
+                return features & ~Feature.TARGET_TEMPERATURE
         modes = self.hvac_modes
         if HVACMode.OFF in modes:
             features |= Feature.TURN_OFF
@@ -947,6 +996,9 @@ class HeatingCircuitClimate(
         return features
 
     async def async_turn_off(self) -> None:
+        if self._status_off_only():
+            # Off for display only: the plant's status, nothing to switch off.
+            raise self._status_off_refusal()
         await self.async_set_hvac_mode(HVACMode.OFF)
 
     async def async_turn_on(self) -> None:
@@ -957,6 +1009,10 @@ class HeatingCircuitClimate(
         circuit that is not off stays as it is."""
         if self.hvac_mode != HVACMode.OFF:
             return
+        if self._status_off_only():
+            # Off for display only: the plant's status, nothing to switch on.
+            # A circuit off by its own mode switches on as before (X94).
+            raise self._status_off_refusal()
         modes = [mode for mode in self.hvac_modes if mode != HVACMode.OFF]
         shown = self._shown_mode
         wanted: HVACMode | None = None
@@ -1305,6 +1361,9 @@ class HeatingCircuitClimate(
             hvac_mode == HVACMode.OFF
             and "off" not in assess_control(mode, context_of(self.coordinator)).options
         ):
+            if self._status_off_only():
+                # Off for display only: listed as the state, nothing to send.
+                raise self._status_off_refusal()
             if (switch := self._switch_offered(mode, strict=True)) is not None:
                 if switch.value != circuit_switch_off.SWITCH_OFF:
                     await self._async_switch_circuit_off(switch, expected)
@@ -1520,9 +1579,23 @@ class HeatingCircuitClimate(
             )
         return _invalid()
 
+    def _status_off_refusal(self) -> ServiceValidationError:
+        """The message of a command refused while off is shown only from the
+        plant's status (``_status_off_only``); a circuit controlled
+        elsewhere or read only keeps its own message."""
+        if self._read_only_control():
+            return self._refusal()
+        return ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="hc_climate_status_off"
+        )
+
     async def async_set_temperature(self, **kwargs: Any) -> None:
         if (down := cloud_down_error(self.coordinator)) is not None:
             raise down
+        if self._status_off_only():
+            # Off for display only: no target is offered, none is taken, with
+            # or without a mode sent along.
+            raise self._status_off_refusal()
         value = kwargs.get(ATTR_TEMPERATURE)
         # A combined mode/temperature command must never partly change a mode;
         # X94: the current mode itself may come along (cards, bridges).

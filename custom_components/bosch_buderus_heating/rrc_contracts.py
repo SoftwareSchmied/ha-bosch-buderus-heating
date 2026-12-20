@@ -30,6 +30,7 @@ from . import (
     rrc_contract_energy,
     rrc_contract_extras,
     rrc_contract_hybrid,
+    rrc_contract_readings,
     rrc_contract_system,
     rrc_contract_zone,
 )
@@ -44,6 +45,9 @@ from .write_policies import (
     WritePolicy,
 )
 
+# FX2 (m22): at most this many remembered first matches (paths x tables).
+_MAX_FOUND: Final = 32768
+
 CONTRACTS: Final[tuple[RrcContract, ...]] = (
     rrc_contract_zone.CONTRACT,
     rrc_contract_absence.CONTRACT,
@@ -56,6 +60,9 @@ CONTRACTS: Final[tuple[RrcContract, ...]] = (
     rrc_contract_hybrid.CONTRACT,
     # P14: the settings of the energy view and the night tariff.
     rrc_contract_energy.CONTRACT,
+    # G3: names and cadence of the readings without a function of their own;
+    # its device leaves come after the ones of the device contract.
+    rrc_contract_readings.CONTRACT,
 )
 _LEAF = re.compile(r"[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)*")
 _ROOT = re.compile(r"/[A-Za-z0-9_]+")
@@ -121,6 +128,10 @@ class Registry:
         ):
             raise ContractConflict("Contract names must be unique tokens")
         self.contracts = tuple(contracts)
+        # FX2 (m22): the first match of a path per table, once per path (the
+        # tables are fixed; the sensor list asks again after every changed
+        # cloud cycle).
+        self._found: dict[tuple[int, str], object] = {}
         policies: list[tuple[RrcContract, str, WritePolicy]] = []
         for contract in contracts:
             declared: tuple[WritePolicy, ...] = (
@@ -285,12 +296,19 @@ class Registry:
                 return entry.contract
         return None
 
-    @staticmethod
-    def _first[T](entries: tuple[_Entry[T], ...], path: str) -> T | None:
+    def _first[T](self, entries: tuple[_Entry[T], ...], path: str) -> T | None:
+        key = (id(entries), path)
+        if key in self._found:
+            return self._found[key]  # type: ignore[return-value]
+        found: T | None = None
         for entry in entries:
             if entry.pattern.fullmatch(path):
-                return entry.value
-        return None
+                found = entry.value
+                break
+        if len(self._found) >= _MAX_FOUND:
+            self._found.clear()
+        self._found[key] = found
+        return found
 
     def blocked_reason(self, path: str) -> str | None:
         return self._first(self._blocked, path)

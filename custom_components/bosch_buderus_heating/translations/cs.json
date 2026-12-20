@@ -169,7 +169,7 @@
           "host": "Ponechte prázdné, chcete-li prohledat domácí síť: použije se pouze brána, jejíž odpověď lze dešifrovat oběma hesly. Pevná adresa (rezervace v routeru) se přesto doporučuje.",
           "gateway_id": "ID brány ze štítku na bráně (například uvedené jako Login nebo ID). Mezery a pomlčky se nepočítají.",
           "gateway_password": "Heslo brány ze štítku na zařízení; pomlčky a mezery se ignorují.",
-          "private_password": "Osobní heslo brány, nastavené při párování v aktuální aplikaci (HomeCom Easy, MyBuderus) nebo ve staré aplikaci zařízení (například MyDevice). Není to heslo k účtu nové aplikace."
+          "private_password": "Osobní heslo brány, nastavené při párování v aktuální aplikaci (HomeCom Easy, MyBuderus) nebo ve staré aplikaci zařízení (například MyDevice). Není to heslo k účtu aplikace (SingleKey ID nebo účet MyBuderus)."
         }
       }
     },
@@ -307,7 +307,11 @@
         "description": "Poruchy topné soustavy se zobrazují pod zvonkem v Home Assistantu. Při více instalacích vyberte ty, pro které chcete oznámení. Oznámení a jejich skrytí jsou společné pro všechny uživatele. Jejich text používá jazyk systému. Skrytí oznámení nepotvrzuje poruchu na spotřebiči. Nové nebo závažnější poruchy se zobrazí znovu. Změny se projeví okamžitě.",
         "data": {
           "fault_notifications": "Zobrazovat poruchy topné soustavy",
-          "notify_warnings_and_maintenance": "Zobrazovat v oznámení pod zvonkem také varování a údržbu"
+          "notify_warnings_and_maintenance": "Zobrazovat v oznámení pod zvonkem také varování a údržbu",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "holidays": {
@@ -340,11 +344,13 @@
           "holiday_ventilation_mode": "Větrání",
           "holiday_thermal_disinfection": "Termická dezinfekce",
           "holiday_fix_temperature": "Konstantní teplota",
-          "holiday_delete": "Odstranit období dovolené úplně"
+          "holiday_delete": "Odstranit období dovolené úplně",
+          "back": "← Zpět bez uložení"
         },
         "data_description": {
           "holiday_name": "Ponechte prázdné, chcete-li použít výchozí název.",
-          "holiday_end": "U celých dnů poslední den dovolené, s časem okamžik, od kterého se obnoví běžný provoz."
+          "holiday_end": "U celých dnů poslední den dovolené, s časem okamžik, od kterého se obnoví běžný provoz.",
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "holiday_gateway": {
@@ -386,7 +392,11 @@
           "holiday_ventilation_mode": "Větrání",
           "holiday_thermal_disinfection": "Termická dezinfekce",
           "holiday_fix_temperature": "Konstantní teplota",
-          "holiday_delete": "Odstranit období dovolené úplně"
+          "holiday_delete": "Odstranit období dovolené úplně",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "new_legacy_holiday": {
@@ -408,7 +418,11 @@
         "title": "Nastavení dovolené",
         "description": "Toto zařízení nabízí režim dovolené, který lze zapnout a vypnout. Neukládá období dovolené.",
         "data": {
-          "holiday_mode": "Režim dovolené"
+          "holiday_mode": "Režim dovolené",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_programs": {
@@ -424,7 +438,11 @@
         "data": {
           "day": "Den v týdnu",
           "week_view": "Týdenní přehled",
-          "action": "Akce"
+          "action": "Akce",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_readonly": {
@@ -440,12 +458,22 @@
         "data": {
           "time": "Čas",
           "temperature": "Teplota",
-          "delete": "Smazat tento spínací bod"
+          "delete": "Smazat tento spínací bod",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_confirm": {
         "title": "Uložit spínací bod",
-        "description": "**{program}**\n\n**Před:** {before}\n\n**Po:** {after}\n\nZměna se odešle jednou a poté se zpětně načte. Platí pro všechny přiřazené zóny.\n\n{note}"
+        "description": "**{program}**\n\n**Před:** {before}\n\n**Po:** {after}\n\nZměna se odešle jednou a poté se zpětně načte. Platí pro všechny přiřazené zóny.\n\n{note}",
+        "data": {
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
       },
       "rrc_day": {
         "title": "Výběr spínacího bodu",
@@ -458,19 +486,33 @@
         "title": "Smazání spínacích bodů",
         "description": "**{program}**\n\n{points}\n\nZvolte spínací body, které chcete smazat; smazat lze i všechny. Následně se zobrazí den před změnou a po ní; do té doby se nic neodesílá.",
         "data": {
-          "points": "Spínací body"
+          "points": "Spínací body",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_copy": {
         "title": "Kopírování dne",
         "description": "**{program}**\n\n**{day}:** {points}\n\nZvolte dny, které převezmou spínací body dne {day}; jejich vlastní spínací body budou nahrazeny. Změněné dny se poté zobrazí před změnou a po ní; do té doby se nic neodesílá.",
         "data": {
-          "days": "Dny"
+          "days": "Dny",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_copy_confirm": {
         "title": "Uložení zkopírovaných dnů",
-        "description": "**{program}**\n\n**Před:**\n\n{before}\n\n**Po:**\n\n{after}\n\nCelý týden se odešle jednou a poté se zpětně načte. Platí pro všechny přiřazené zóny.\n\n{note}"
+        "description": "**{program}**\n\n**Před:**\n\n{before}\n\n**Po:**\n\n{after}\n\nCelý týden se odešle jednou a poté se zpětně načte. Platí pro všechny přiřazené zóny.\n\n{note}",
+        "data": {
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
       },
       "switch_programs": {
         "title": "Výběr časového programu",
@@ -485,7 +527,11 @@
         "data": {
           "action": "Další krok",
           "day": "Den v týdnu",
-          "week_view": "Týdenní přehled"
+          "week_view": "Týdenní přehled",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_week_inactive": {
@@ -494,7 +540,11 @@
         "data": {
           "action": "Další krok",
           "day": "Den v týdnu",
-          "week_view": "Týdenní přehled"
+          "week_view": "Týdenní přehled",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_week_dhw": {
@@ -503,7 +553,11 @@
         "data": {
           "action": "Další krok",
           "day": "Den v týdnu",
-          "week_view": "Týdenní přehled"
+          "week_view": "Týdenní přehled",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -512,7 +566,11 @@
         "data": {
           "action": "Další krok",
           "day": "Den v týdnu",
-          "week_view": "Týdenní přehled"
+          "week_view": "Týdenní přehled",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_week_read_only": {
@@ -535,36 +593,64 @@
         "data": {
           "time": "Čas",
           "level": "Stupeň",
-          "delete": "Smazat tento spínací bod"
+          "delete": "Smazat tento spínací bod",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_copy": {
         "title": "Kopírování dne",
         "description": "**{program}**\n\n**{day}:** {points}\n\nVyberte dny, které dostanou stejné spínací body. Jejich dosavadní spínací body budou nahrazeny.",
         "data": {
-          "days": "Dny"
+          "days": "Dny",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_confirm": {
         "title": "Uložení časového programu",
-        "description": "**{program}**\n\n**Před:**\n\n{before}\n\n**Po:**\n\n{after}\n\nCelý týden se odešle jednou a poté se zpětně načte. Poznamenejte si dosavadní spínací body pro případ, že je budete chtít vrátit."
+        "description": "**{program}**\n\n**Před:**\n\n{before}\n\n**Po:**\n\n{after}\n\nCelý týden se odešle jednou a poté se zpětně načte. Poznamenejte si dosavadní spínací body pro případ, že je budete chtít vrátit.",
+        "data": {
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Uložení časového programu",
-        "description": "**{program}**\n\n**Před:**\n\n{before}\n\n**Po:**\n\n{after}\n\n**Při uložení:**\n\n{notes}\n\nCelý týden se odešle jednou a poté se zpětně načte. Poznamenejte si dosavadní spínací body pro případ, že je budete chtít vrátit."
+        "description": "**{program}**\n\n**Před:**\n\n{before}\n\n**Po:**\n\n{after}\n\n**Při uložení:**\n\n{notes}\n\nCelý týden se odešle jednou a poté se zpětně načte. Poznamenejte si dosavadní spínací body pro případ, že je budete chtít vrátit.",
+        "data": {
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
       },
       "switch_program_mode": {
         "title": "Změna typu programu",
         "description": "**{circuit}**\n\nAktuální typ programu: {current}. Zvolte nový typ programu tohoto topného okruhu. Další krok vysvětlí, co změna znamená, ještě než se cokoli odešle.",
         "data": {
-          "target": "Nový typ programu"
+          "target": "Nový typ programu",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_mode_confirm": {
         "title": "Potvrzení typu programu",
         "description": "**{circuit}**\n\n{current} → {target}\n\nTopná soustava pak čte všechny spínací body programů A a B podle nového typu; spínací body se nepřevádějí. Dokud programy znovu nenastavíte, může okruh topit podle spínacích bodů čtených tímto novým způsobem. Odešle se pouze typ programu, a to jednou, a poté se zpětně načte; následně se program A zobrazí tak, jak ho hlásí topná soustava. Očekává se, že tato změna funguje, ale na skutečné instalaci zatím nebyla vyzkoušena.",
         "data": {
-          "confirm": "Rozumím, že spínací body se budou číst podle nového typu"
+          "confirm": "Rozumím, že spínací body se budou číst podle nového typu",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "controls": {
@@ -577,9 +663,13 @@
         "title": "Obsluha spotřebiče",
         "description": "Vyberte sekci a upravte nastavení. **Použít** odešle pouze vaše změny, jednu po druhé, a každou ověří zpětným přečtením.",
         "data": {
-          "controls": "Ovládání"
+          "controls": "Ovládání",
+          "back": "← Zpět bez uložení"
         },
-        "submit": "Použít"
+        "submit": "Použít",
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
       },
       "connections": {
         "title": "Připojení",
@@ -681,6 +771,13 @@
           "local_setup": "Změna místního přístupu",
           "local_tokens": "Tokeny na bráně",
           "local_polling": "Frekvence a stav místního dotazování",
+          "local_fast": "Rychlé čtení (10 s)",
+          "local_fast_on": "Rychlé čtení (10 s): zapnuto ({fast_count}/10)",
+          "local_fast_none": "Rychlé čtení (10 s): zapnuto, teď se žádná hodnota nečte rychle",
+          "local_fast_brake": "Rychlé čtení (10 s): zatím v obvyklém intervalu (brzda latence aktivní)",
+          "local_fast_pause": "Rychlé čtení (10 s): zatím v obvyklém intervalu (přístup pozastaven)",
+          "local_fast_hold": "Rychlé čtení (10 s): zatím v obvyklém intervalu (krátké čekání po pauze nebo odmítnutém čtení)",
+          "local_fast_load": "Rychlé čtení (10 s): zatím v obvyklém intervalu (datové body plně vytížené)",
           "local_values": "Použít místní hodnoty pro existující entity",
           "icom_setup": "Změnit přístupové údaje iCom",
           "back": "← Zpět"
@@ -690,21 +787,33 @@
         "title": "Zapnout nebo vypnout přístup",
         "description": "Vypnutí se týká pouze tohoto přístupu. Ostatní připojení nadále běží. Soustavy a entity zůstávají zachovány. Je-li cloudový přístup vypnutý, soustava iCom se zapnutým místním přístupem se přes něj plně čte i ovládá.",
         "data": {
-          "enabled": "Přístup zapnut"
+          "enabled": "Přístup zapnut",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "connection_forget": {
         "title": "Zapomenout nevybrané soustavy",
         "description": "Tyto soustavy jsou pro tento přístup vypnuty. Zapomenuté soustavy se zde již nezobrazují a nové přihlášení je již nemusí najít. Jejich zařízení a entity zůstávají v Home Assistantu, dokud je neodstraníte. Pokud byla brána vyměněna, ponechte soustavu raději zapnutou: oznámení o opravě pak nabídne její pokračování i s historií.",
         "data": {
-          "bindings": "Soustavy"
+          "bindings": "Soustavy",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "connection_targets": {
         "title": "Soustavy a zařízení",
         "description": "Vyberte cíle, které mají tento přístup používat. Ostatní cíle nadále používají svá připojení nezávisle.",
         "data": {
-          "targets": "Použít pro"
+          "targets": "Použít pro",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "connection_remove_cloud": {
@@ -726,7 +835,11 @@
         "title": "Frekvence dotazování",
         "description": "**Standardní** čte aktuální provozní hodnoty každou minutu a nastavení a energetické hodnoty každých 5 minut. **Šetrný ke cloudu** tyto intervaly zdvojnásobí. Aktivní poruchy se kontrolují každou minutu u profilu **Standardní** a každé dvě minuty u profilu **Šetrný ke cloudu**; samotná hlášení údržby a informační hlášení ponechávají 5 minut.",
         "data": {
-          "polling_profile": "Profil dotazování"
+          "polling_profile": "Profil dotazování",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "connection_add_cloud": {
@@ -760,7 +873,11 @@
         "description": "Vyberte soustavy a zařízení, která se mají používat prostřednictvím tohoto cloudového připojení. Dříve nakonfigurovaná zařízení zůstávají uvedena, i když jsou dočasně nedostupná. Zrušením výběru se zastaví jejich dotazování a entity zůstanou zachovány.",
         "data": {
           "gateway_ids": "Brány",
-          "bacon_device_ids": "Další cloudová zařízení"
+          "bacon_device_ids": "Další cloudová zařízení",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "connection_discover_retry": {
@@ -852,51 +969,138 @@
         "title": "Místní dotazování",
         "description": "Potvrzené prostředky: {known}, nyní dostupné: {available}. Interval je cílem pro aktuální hodnoty; pomalejší hodnoty se čtou méně často. Přesné intervaly popisuje dokumentace.",
         "data": {
-          "interval": "Cílový interval pro aktuální hodnoty"
+          "interval": "Cílový interval pro aktuální hodnoty",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "local_polling_tree": {
         "title": "Místní dotazování",
         "description": "Tento přístup čte celou soustavu. Potvrzené prostředky: {known}, nyní dostupné: {available}. Intervaly jsou zde pevné: aktuální hodnoty každé dvě minuty, pomalejší hodnoty méně často; přesné intervaly popisuje dokumentace. Interval tohoto přístupu proto nemá žádný účinek a nezobrazuje se; zůstává uložen a platí, jakmile soustavu čte cloudový přístup."
       },
+      "local_fast": {
+        "title": "Rychlé čtení (10 s)",
+        "description": "Až 10 hodnot tohoto přístupu se čte každých 10 sekund místo v obvyklém intervalu; interval místního dotazování se na ně nevztahuje. Vybrat lze jen zapnuté entity, které zobrazují místní hodnotu aktuální hodnoty, žádné signály regulátoru. Od 80 % vytížení je nutné potvrzení; nad 100 % je výběr odmítnut. Dokud brána odpovídá pomalu nebo je přístup pozastaven, nebo jsou datové body plně vytížené, čtou se hodnoty v obvyklém intervalu. Home Assistant ukládá každou změnu hodnoty: rychlejší hodnoty přidávají do databáze více řádků (recorder); dlouhodobé statistiky to neovlivní.",
+        "data": {
+          "enabled": "Číst vybrané hodnoty každých 10 sekund",
+          "entities": "Hodnoty (nejvýše 10)",
+          "back": "← Zpět bez uložení"
+        },
+        "sections": {
+          "load": {
+            "name": "Vytížení datových bodů",
+            "description": "Vytížení datových bodů nyní: {now} %; s vybranými hodnotami: {fast} % (o {extra} čtení za minutu více)."
+          },
+          "load_unknown": {
+            "name": "Vytížení datových bodů",
+            "description": "Vytížení lze spočítat, až přístup poběží; do té doby se výběr ukládá bez této kontroly."
+          },
+          "no_choice": {
+            "name": "Žádné hodnoty k výběru",
+            "description": "Nyní nelze vybrat žádnou entitu: vybrat lze jen zapnuté entity, které zobrazují místní hodnotu aktuální hodnoty."
+          },
+          "ignored_not_eligible": {
+            "name": "Nečteno rychle: není aktuální hodnota",
+            "description": "{ignored_not_eligible}"
+          },
+          "ignored_no_entity": {
+            "name": "Nečteno rychle: žádná entita",
+            "description": "{ignored_no_entity}"
+          },
+          "ignored_disabled": {
+            "name": "Nečteno rychle: entita vypnutá",
+            "description": "{ignored_disabled}"
+          },
+          "ignored_not_shown": {
+            "name": "Nečteno rychle: entita zobrazuje hodnotu z cloudu",
+            "description": "{ignored_not_shown}"
+          },
+          "ignored_unconfirmed": {
+            "name": "Nečteno rychle: žádná hodnota z brány",
+            "description": "{ignored_unconfirmed}"
+          },
+          "unread": {
+            "name": "Vybrané hodnoty teď nečtené",
+            "description": "{unread}: od spuštění zatím nepřečteno, nebo je brána teď neposkytuje. Zůstávají vybrané a budou se číst každých 10 sekund, jakmile je brána poskytne; chcete-li to ukončit, odeberte je z výběru."
+          },
+          "pending": {
+            "name": "Dosud nepřečtené hodnoty",
+            "description": "Od spuštění zatím nepřečteno: {pending}. Tyto hodnoty lze vybrat, jakmile na ně brána odpoví; otevřete tuto stránku později znovu. Dokud není uložen žádný výběr, návrh se spočítá znovu; uložený výběr zůstane beze změny."
+          },
+          "more_local": {
+            "name": "Použít místní hodnoty pro existující entity",
+            "description": "Další hodnoty, které by šlo vybrat se zapnutou volbou: {more_local}. Volba je v nabídce tohoto přístupu."
+          }
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
+      },
+      "local_fast_confirm": {
+        "title": "Potvrdit rychlé čtení",
+        "description": "S vybranými hodnotami by datové body brány byly vytížené na {percent} % (o {extra} čtení za minutu více). Od 80 % zbývá jen malá rezerva; pokud brána odpovídá pomalu nebo přístup pozastaví, vrátí se hodnoty k obvyklému intervalu. S vypnutým přepínačem se výběr znovu otevře bez uložení.",
+        "data": {
+          "confirm": "Uložit výběr"
+        }
+      },
       "local_values": {
         "title": "Místní hodnoty pro existující entity",
         "description": "Dokud cloud běží, tato volba určuje, zda stávající senzory používají místní hodnotu veličiny, kterou poskytují oba přístupy. Bez cloudu se vždy používají místní hodnoty. Nastavení a ovládání dál probíhají přes cloud, kromě brány iCom: s touto volbou jde změna nejprve přes místní přístup, jinak nejprve přes cloud, a druhá cesta ji převezme, když ji první nemůže přijmout. ID entit, názvy a historie zůstávají beze změny.",
         "data": {
-          "enabled": "Použít místní hodnoty"
+          "enabled": "Použít místní hodnoty",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rescan": {
         "title": "Znovu vyhledat soustavu",
-        "description": "Znovu prohledá soustavu kvůli součástem a hodnotám, přes cloudový i místní přístup. Použijte po přidání nebo změně komponent. Vyhledávání proběhne při příští pravidelné aktualizaci a v rámci obvyklých omezení počtu dotazů; nikdy neodstraní žádnou entitu a hodnoty, které znovu nenajde, zůstanou, jak jsou."
+        "description": "Znovu prohledá soustavu kvůli součástem a hodnotám, přes cloudový i místní přístup. Použijte po přidání nebo změně komponent. Vyhledávání proběhne při příští pravidelné aktualizaci a v rámci obvyklých omezení počtu dotazů; nikdy neodstraní žádnou entitu a hodnoty, které znovu nenajde, zůstanou, jak jsou.",
+        "data": {
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
       },
       "recordings": {
         "title": "Záznam systému",
         "description": "Tepelné čerpadlo zaznamenává energii, starty a dobu provozu po hodinách. Integrace je zobrazuje jako entity a může hodinové hodnoty převzít do dlouhodobé statistiky (energetický panel, karty statistiky). Nalezené řady: {series}, převzaté: {imported}.",
         "data": {
           "recordings_import": "Převzít hodinové hodnoty do dlouhodobé statistiky",
-          "delete_statistics": "Smazat převzatou statistiku"
+          "delete_statistics": "Smazat převzatou statistiku",
+          "back": "← Zpět bez uložení"
         },
         "data_description": {
           "recordings_import": "V energetickém panelu použijte buď tuto statistiku, nebo entity počítadel, ne obojí. Po vypnutí převzaté hodnoty zůstanou.",
-          "delete_statistics": "Další stránka si vyžádá potvrzení."
+          "delete_statistics": "Další stránka si vyžádá potvrzení.",
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "recordings_delete": {
         "title": "Smazat převzatou statistiku",
         "description": "Smaže všechny statistiky převzaté ze záznamu systému tohoto záznamu a vypne převzetí. Entity a vlastní záznam systému zůstanou. Tuto akci nelze vrátit.",
         "data": {
-          "confirm": "Ano, smazat převzatou statistiku"
+          "confirm": "Ano, smazat převzatou statistiku",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "components": {
         "title": "Komponenty soustavy",
         "description": "Soustavy této položky hlásí tyto komponenty:\n\n{components}\n\nKdyž je zapnuto **Zobrazit komponenty jako zařízení**, každá komponenta dostane vlastní zařízení připojené přes zařízení brány. Tato zařízení nemají žádné entity; každá entita zůstává u zařízení brány. Vypnutí tato zařízení opět odstraní; po opětovném zapnutí do 30 dnů si zachovají své názvy a oblasti. Seznam i názvy zařízení se řídí jazykem serveru Home Assistant.",
         "data": {
-          "component_devices": "Zobrazit komponenty jako zařízení"
+          "component_devices": "Zobrazit komponenty jako zařízení",
+          "back": "← Zpět bez uložení"
         },
         "data_description": {
-          "component_devices": "Ve výchozím stavu vypnuto. Komponenta nahlášená později dostane své zařízení, jakmile se objeví. Smazané zařízení se vrátí při příštím spuštění, dokud je toto zapnuto."
+          "component_devices": "Ve výchozím stavu vypnuto. Komponenta nahlášená později dostane své zařízení, jakmile se objeví. Smazané zařízení se vrátí při příštím spuštění, dokud je toto zapnuto.",
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "local_tokens": {
@@ -1078,14 +1282,22 @@
         "data": {
           "action": "Další krok",
           "day": "Den v týdnu",
-          "week_view": "Týdenní přehled"
+          "week_view": "Týdenní přehled",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Obnovení časového programu teplé vody",
         "description": "**{program}**\n\nČasový program teplé vody se nahradí výchozím programem prostorového regulátoru; jeho obsah určuje regulátor. Dosud neuložené změny se zahodí. Požadavek se odešle jednou, poté se časový program zpětně načte.",
         "data": {
-          "confirm": "Nahradit časový program výchozím programem"
+          "confirm": "Nahradit časový program výchozím programem",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_point_value": {
@@ -1095,7 +1307,11 @@
           "time": "Čas",
           "value": "Teplota",
           "off": "Vypnuto místo teploty",
-          "delete": "Smazat tento spínací bod"
+          "delete": "Smazat tento spínací bod",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_add": {
@@ -1103,7 +1319,11 @@
         "description": "**{program}**\n\n{points}\n\nZvolte čas v pětiminutových krocích a teplotu od 5 do 30 °C v krocích po 0,5 °C. Čas se opakuje každý týden v místním čase topné soustavy. Změny se týkají všech přiřazených zón.",
         "data": {
           "time": "Čas",
-          "temperature": "Teplota"
+          "temperature": "Teplota",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "wallbox": {
@@ -1112,12 +1332,14 @@
         "data": {
           "wallbox_authentication": "Povolit ověření před spuštěním",
           "wallbox_authentication_name": "Název pro ověření (volitelný)",
-          "wallbox_history": "Číst historii nabíjení"
+          "wallbox_history": "Číst historii nabíjení",
+          "back": "← Zpět bez uložení"
         },
         "data_description": {
           "wallbox_authentication": "Ve výchozím stavu vypnuto. Od softwaru 5.1.0 se při startu nejprve provede ověření; u staršího softwaru se odešle jen start.",
           "wallbox_authentication_name": "Název, který aplikace výrobce používá k ověření; může zůstat prázdný.",
-          "wallbox_history": "Standardně vypnuto. Přibližně každých 30 minut (60 minut v profilu šetrném k cloudu) se čte poslední nabíjení (začátek, konec, doba, energie) a energie za tento měsíc ze sítě a ze solárních zdrojů. Jména karet, uživatelů ani ověření se nikdy nečtou."
+          "wallbox_history": "Standardně vypnuto. Přibližně každých 30 minut (60 minut v profilu šetrném k cloudu) se čte poslední nabíjení (začátek, konec, doba, energie) a energie za tento měsíc ze sítě a ze solárních zdrojů. Jména karet, uživatelů ani ověření se nikdy nečtou.",
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "wallbox_choice": {
@@ -1137,7 +1359,11 @@
         "data": {
           "action": "Další krok",
           "day": "Den v týdnu",
-          "week_view": "Týdenní přehled"
+          "week_view": "Týdenní přehled",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1146,7 +1372,11 @@
         "data": {
           "action": "Další krok",
           "day": "Den v týdnu",
-          "week_view": "Týdenní přehled"
+          "week_view": "Týdenní přehled",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_point_aircon": {
@@ -1157,7 +1387,11 @@
           "mode": "Režim",
           "value": "Teplota",
           "fan": "Rychlost ventilátoru",
-          "delete": "Smazat tento spínací bod"
+          "delete": "Smazat tento spínací bod",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "icom_setup": {
@@ -1177,7 +1411,7 @@
         },
         "data_description": {
           "gateway_password": "Heslo na štítku zařízení; pomlčky a mezery se ignorují.",
-          "private_password": "Osobní heslo brány, nastavené při párování v aktuální aplikaci (HomeCom Easy, MyBuderus) nebo ve staré aplikaci zařízení (například MyDevice). Není to heslo k účtu nové aplikace.",
+          "private_password": "Osobní heslo brány, nastavené při párování v aktuální aplikaci (HomeCom Easy, MyBuderus) nebo ve staré aplikaci zařízení (například MyDevice). Není to heslo k účtu aplikace (SingleKey ID nebo účet MyBuderus).",
           "host": "Ponechte prázdné, chcete-li prohledat domácí síť: použije se pouze brána, jejíž odpověď lze dešifrovat oběma hesly. Pevná adresa (rezervace v routeru) se přesto doporučuje."
         }
       },
@@ -1191,7 +1425,7 @@
         },
         "data_description": {
           "gateway_password": "Heslo na štítku zařízení; pomlčky a mezery se ignorují.",
-          "private_password": "Osobní heslo brány, nastavené při párování v aktuální aplikaci (HomeCom Easy, MyBuderus) nebo ve staré aplikaci zařízení (například MyDevice). Není to heslo k účtu nové aplikace.",
+          "private_password": "Osobní heslo brány, nastavené při párování v aktuální aplikaci (HomeCom Easy, MyBuderus) nebo ve staré aplikaci zařízení (například MyDevice). Není to heslo k účtu aplikace (SingleKey ID nebo účet MyBuderus).",
           "host": "Ponechte prázdné, chcete-li prohledat domácí síť: použije se pouze brána, jejíž odpověď lze dešifrovat oběma hesly. Pevná adresa (rezervace v routeru) se přesto doporučuje."
         }
       },
@@ -1217,12 +1451,22 @@
           "type": "Probíhá jako",
           "name": "Název",
           "start": "První den",
-          "end": "Poslední den"
+          "end": "Poslední den",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_special_day_confirm": {
         "title": "Uložení zvláštního dne",
-        "description": "**Před:** {before}\n\n**Po:** {after}\n\nZvláštní den se odešle jednou a poté se zpětně načte ze seznamů událostí prostorového regulátoru."
+        "description": "**Před:** {before}\n\n**Po:** {after}\n\nZvláštní den se odešle jednou a poté se zpětně načte ze seznamů událostí prostorového regulátoru.",
+        "data": {
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Výsledek",
@@ -1232,28 +1476,44 @@
         "title": "Nový časový program topení",
         "description": "Zadejte název nového časového programu topení. Název delší než 32 bajtů (s diakritikou nebo emoji je to méně znaků) se zkrátí stejně jako v aplikaci, nikdy uprostřed znaku; uložený název se poté zobrazí. Časový program se vytvoří jednou a potvrdí se načtením seznamu časových programů.",
         "data": {
-          "name": "Název"
+          "name": "Název",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_program_rename": {
         "title": "Přejmenování časového programu topení",
         "description": "**{program}**\n\nZadejte nový název. Název delší než 32 bajtů se zkrátí stejně jako v aplikaci, nikdy uprostřed znaku. Název se odešle jednou a zpětně načte.",
         "data": {
-          "name": "Název"
+          "name": "Název",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_program_copy": {
         "title": "Kopírování časového programu topení",
         "description": "**{program}**\n\nVytvoří se nový časový program topení se spínacími body tohoto programu. Zadejte jeho název; název delší než 32 bajtů se zkrátí stejně jako v aplikaci. Pokud spínací body nelze zkopírovat, nový časový program zůstane prázdný; nic se nesmaže ani znovu neodešle.",
         "data": {
-          "name": "Název"
+          "name": "Název",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_program_delete": {
         "title": "Smazání časového programu topení",
         "description": "**{program}**\n\nZóny, které tento časový program používají: {zones}\n\nČasový program se na prostorovém regulátoru smaže. Přiřazení těchto zón se nemění; co s nimi regulátor poté udělá, není potvrzeno. Požadavek se odešle jednou a seznam časových programů se zpětně načte.",
         "data": {
-          "confirm": "Smazat tento časový program"
+          "confirm": "Smazat tento časový program",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "result_rrc_program_created": {
@@ -1396,6 +1656,9 @@
       "local_confirmation_required": "Před pokračováním tuto akci výslovně potvrďte.",
       "local_busy": "Místní přístup je momentálně zaneprázdněn nebo pozastaven. Před dalším pokusem počkejte.",
       "local_invalid_interval": "Zvolte 60 až 900 sekund v krocích po 60 sekundách.",
+      "local_fast_too_many": "Vybrat lze nejvýše 10 hodnot.",
+      "local_fast_unsuitable": "Vybrat lze jen nabízené entity.",
+      "local_fast_overload": "S těmito hodnotami by datové body byly vytížené na {percent} %, víc, než brána zvládne; výběr nebyl uložen.",
       "local_cloud_auth_required": "Přihlaste se znovu ke cloudovému přístupu, aby bylo možné ověřit první propojení. Již ověřený místní přístup se spouští nezávisle na cloudu.",
       "local_cloud_rate_limited": "Cloud momentálně omezuje počet požadavků. Počkejte na konec jeho pauzy a poté porovnání identity zopakujte.",
       "local_cloud_unavailable": "Informace o soustavě z cloudu se nepodařilo přečíst. Zkontrolujte cloudový přístup a porovnání identity zopakujte.",
@@ -1841,11 +2104,11 @@
     },
     "missing_controls": {
       "title": "Chybí ovládací prvky",
-      "description": "{count} ovládacích prvků chybí déle než hodinu, protože brána už nehlásí jejich nastavení (název (ID entity): chybí od): {entities}. Do té doby nejsou dostupné. Integrace je dál hledá, jednou za hodinu a znovu, když brána po výpadku opět odpoví, a sama je bez nového načtení znovu přidá; toto upozornění pak zmizí. Může se to stát po výpadku proudu topného systému. Pokud se ovládací prvek nevrátí, zkontrolujte nastavení na regulátoru nebo v aplikaci."
+      "description": "{count} ovládacích prvků není déle než hodinu dostupných, protože brána už nenabízí jejich nastavení (název (ID entity): chybí od): {entities}. Entity zůstávají zachovány. Jakmile brána nastavení znovu nabídne, ovládací prvek se vrátí se stejným ID entity, po dalším hledání integrace, restartu nebo přes Konfigurovat → Znovu vyhledat soustavu, a toto upozornění zmizí. Může se to stát po výpadku proudu nebo aktualizaci firmwaru topného systému. Pokud nastavení zůstane pryč, zkontrolujte ho na regulátoru nebo v aplikaci; pokud ovládací prvek už nepotřebujete, můžete jeho entitu smazat."
     },
     "missing_controls_pages": {
       "title": "Chybí ovládací prvky ({page}/{pages})",
-      "description": "{count} ovládacích prvků chybí déle než hodinu, protože brána už nehlásí jejich nastavení (název (ID entity): chybí od): {entities}. Do té doby nejsou dostupné. Integrace je dál hledá, jednou za hodinu a znovu, když brána po výpadku opět odpoví, a sama je bez nového načtení znovu přidá; toto upozornění pak zmizí. Může se to stát po výpadku proudu topného systému. Pokud se ovládací prvek nevrátí, zkontrolujte nastavení na regulátoru nebo v aplikaci."
+      "description": "{count} ovládacích prvků není déle než hodinu dostupných, protože brána už nenabízí jejich nastavení (název (ID entity): chybí od): {entities}. Entity zůstávají zachovány. Jakmile brána nastavení znovu nabídne, ovládací prvek se vrátí se stejným ID entity, po dalším hledání integrace, restartu nebo přes Konfigurovat → Znovu vyhledat soustavu, a toto upozornění zmizí. Může se to stát po výpadku proudu nebo aktualizaci firmwaru topného systému. Pokud nastavení zůstane pryč, zkontrolujte ho na regulátoru nebo v aplikaci; pokud ovládací prvek už nepotřebujete, můžete jeho entitu smazat."
     }
   },
   "exceptions": {
@@ -2028,6 +2291,9 @@
     },
     "hc_climate_off_needs_target": {
       "message": "Tento topný okruh byl vypnut požadovanou hodnotou 0. Chcete-li ho znovu zapnout, nastavte cílovou teplotu."
+    },
+    "hc_climate_status_off": {
+      "message": "Systém hlásí tento topný okruh jako nečinný (například v letním režimu), proto se zobrazuje jako vypnutý. Dokud je nečinný, nelze ho zde zapnout ani vypnout a nepřijímá cílovou teplotu; jeho provozní režim lze stále změnit. Tato změna nebyla odeslána."
     },
     "heating_temporary_setpoint_not_active": {
       "message": "Tento topný okruh momentálně nemá žádnou dočasnou požadovanou hodnotu, kterou by bylo možné zrušit."
@@ -2317,9 +2583,6 @@
     "wallbox_not_solar": {
       "message": "Toto nastavení platí jen pro solární nabíjení. Nejprve přepněte režim nabíjení na solární. Tato změna nebyla odeslána."
     },
-    "aircon_switched_off": {
-      "message": "Klimatizace je vypnutá. Nejprve ji zapněte a potom změňte režim. Nic nebylo odesláno."
-    },
     "aircon_pv_mode_blocked": {
       "message": "Klimatizace běží v solárním provozu, proto nejsou režimy automatika a topení k dispozici. Nejprve vypněte solární provoz (přepínač „Solární provoz“, je-li k dispozici). Nic nebylo odesláno."
     },
@@ -2589,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Zpět",
         "add": "Přidat spínací bod",
         "delete": "Smazat několik spínacích bodů"
       }
@@ -2935,7 +3199,8 @@
           "low": "Eco",
           "high": "Komfort",
           "ownprogram": "Automatický",
-          "eco": "Eco+"
+          "eco": "Eco+",
+          "follow_heating_program": "Podle časového programu topení"
         }
       },
       "season_switching": {
@@ -3665,7 +3930,7 @@
           "high": "Komfort",
           "ownprogram": "Automatický",
           "eco": "Eco+",
-          "follow_heating_program": "Podle programu topení"
+          "follow_heating_program": "Podle časového programu topení"
         }
       },
       "hot_water_overall_status": {
@@ -3694,6 +3959,13 @@
           "start": "Zapnuto",
           "active": "Aktivní",
           "inactive": "Neaktivní"
+        }
+      },
+      "on_off_text": {
+        "name": "Stav",
+        "state": {
+          "off": "Vypnuto",
+          "on": "Zapnuto"
         }
       },
       "four_way_valve_position": {
@@ -3774,6 +4046,19 @@
           "pool_heat": "Ohřev bazénu"
         }
       },
+      "thermal_disinfection_weekday": {
+        "name": "Den termické dezinfekce",
+        "state": {
+          "monday": "Pondělí",
+          "tuesday": "Úterý",
+          "wednesday": "Středa",
+          "thursday": "Čtvrtek",
+          "friday": "Pátek",
+          "saturday": "Sobota",
+          "sunday": "Neděle",
+          "daily": "Každý den"
+        }
+      },
       "ventilation_fan_level": {
         "name": "Stupeň odtahového ventilátoru",
         "state": {
@@ -3797,6 +4082,13 @@
         "state": {
           "in_progress": "Probíhá",
           "completed": "Dokončeno"
+        }
+      },
+      "internet_time_status": {
+        "name": "Stav internetového času",
+        "state": {
+          "not_available": "Není k dispozici",
+          "available": "K dispozici"
         }
       },
       "season_optimizer_mode": {
@@ -4592,7 +4884,7 @@
         "name": "Vyrobená chladicí energie"
       },
       "tariff_id": {
-        "name": "ID tarifu"
+        "name": "Číslo tarifu (optimalizace tarifu)"
       },
       "cooling_switch_program": {
         "name": "Časový program chlazení",
@@ -4729,6 +5021,24 @@
       },
       "gateway_clock_deviation": {
         "name": "Odchylka hodin brány (vypočteno)"
+      },
+      "local_signals_load": {
+        "name": "Místní přístup – Vytížení signálů"
+      },
+      "local_signals_response_time": {
+        "name": "Místní přístup – Doba odezvy signálů"
+      },
+      "local_signals_read_spacing": {
+        "name": "Místní přístup – Rozestup čtení signálů"
+      },
+      "local_data_points_load": {
+        "name": "Místní přístup – Vytížení datových bodů"
+      },
+      "local_data_points_response_time": {
+        "name": "Místní přístup – Doba odezvy datových bodů"
+      },
+      "local_data_points_read_spacing": {
+        "name": "Místní přístup – Rozestup čtení datových bodů"
       },
       "hybrid_active_heat_source": {
         "name": "Aktivní zdroj tepla",
@@ -4892,6 +5202,15 @@
               "authentication_error": "Ověření selhalo",
               "unknown": "Neznámé"
             }
+          },
+          "local_pause_reason": {
+            "name": "Důvod místní pauzy",
+            "state": {
+              "rate_limited": "Dosažen limit požadavků",
+              "service_unavailable": "Služba není dostupná",
+              "connection": "Bez spojení nebo bez odpovědi",
+              "failure": "Jiná chyba"
+            }
           }
         }
       },
@@ -4986,7 +5305,7 @@
         "name": "Průtok topného okruhu 1 pod rozsahem měření (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Variabilní tarif aktivní"
+        "name": "Optimalizace tarifu aktivní"
       },
       "tbso_optimised_hour": {
         "name": "SmartGrid: optimalizovaná hodina"

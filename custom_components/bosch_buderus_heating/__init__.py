@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
+from collections.abc import Collection
 from contextlib import suppress
 from time import monotonic
 from typing import TYPE_CHECKING, Any, cast
@@ -22,7 +24,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
 
-from . import rrc_platforms
+from . import entry_reloads, rrc_platforms
 from .access_precondition import forget_entry_access
 from .aircon import AirconCoordinator, is_aircon_gateway
 from .auth_diagnostics import async_load_auth_histories
@@ -156,6 +158,8 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
 
     install_local_support(hass)
     install_update_load(hass)
+    # GA96 (Q9): an enabled entity is why Home Assistant reloads an entry.
+    entry_reloads.async_listen_entity_changes(hass)
     from .store_cleanup import async_sweep_orphaned_stores
 
     # STORE-5: files left by entries removed earlier, before any entry starts.
@@ -184,6 +188,8 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: BoschBuderusConfigEntry
 ) -> bool:
     """Dispatch the entry only after HA has checked its storage version."""
+    # GA96 (Q9): why and when the entry is set up, for the diagnostics.
+    entry_reloads.note_setup(hass, entry.entry_id)
     # Sign-in histories must be loaded before any token manager starts.
     await async_load_auth_histories(hass, entry)
     if entry.version == 4:
@@ -451,17 +457,26 @@ async def _async_setup_legacy_entry(
         nonlocal reload_scheduled
         if reload_scheduled:
             return
+        tokens_changed = False
         try:
             current = EntryConfiguration(updated)
+            tokens_changed = current.tokens() != token_manager.tokens
             changed = (
                 current.setup_parameters() != setup_data
                 or current.polling_profile() != setup_profile
-                or current.tokens() != token_manager.tokens
+                or tokens_changed
             )
         except ValueError:
             changed = True
         if changed:
             reload_scheduled = True
+            # GA96 (Q9): a renewed sign-in noted by the flow stays the reason.
+            entry_reloads.note_cause(
+                hass,
+                updated.entry_id,
+                entry_reloads.REAUTH if tokens_changed else entry_reloads.OPTIONS,
+                replace=False,
+            )
             hass.config_entries.async_schedule_reload(updated.entry_id)
             return
         # Ordinary token rotation has already updated this manager. It must
@@ -506,6 +521,7 @@ async def async_remove_entry(
     except LocalEnrollmentError:
         _LOGGER.warning("Pending local setup storage could not be cleared")
     counter_source_store(hass).discard_owner(entry.entry_id)
+    entry_reloads.forget(hass, entry.entry_id)
     from .local_setup_history import async_forget_local_setup_history
 
     try:
@@ -1099,10 +1115,54 @@ def _remove_retired_entities(
             entity.unique_id in retired_unique_ids
             # The exhaust fan level select of earlier versions (a sensor now).
             or is_retired_fan_level_select(entity.domain, entity.unique_id, gateway_ids)
+            # The generic sensor of a circuit's own holiday state: a binary
+            # sensor of its own now (``ReportedHolidayBinarySensor``).
+            or _retired_holiday_reading(entity, gateway_ids)
+            # The generic sensor of the switch of the tariff optimization: its
+            # binary sensor shows it (``VariableTariffActiveBinarySensor``).
+            or _retired_tariff_reading(entity, gateway_ids)
             or entity.unique_id in observed_resource_paths
             or _former_field_entity(entity.unique_id, field_structures, present)
         ):
             entity_registry.async_remove(entity.entity_id)
+
+
+_RETIRED_HOLIDAY_READING = re.compile(
+    r"(?P<gateway>[^:]+):(?:heatingCircuits:hc[1-9][0-9]{0,2}|dhwCircuits:dhw[1-9][0-9]{0,2})"
+    r":holidayMode:activated(?::source_[^:]+)?"
+)
+
+
+def _retired_holiday_reading(
+    entity: er.RegistryEntry, gateway_ids: Collection[str]
+) -> bool:
+    """The generic sensor earlier versions created for the holiday state a
+    circuit reports (``…/holidayMode/activated``), of one of these gateways."""
+    match = _RETIRED_HOLIDAY_READING.fullmatch(entity.unique_id)
+    return (
+        entity.domain == "sensor"
+        and match is not None
+        and match.group("gateway") in gateway_ids
+    )
+
+
+_RETIRED_TARIFF_READING = re.compile(
+    r"(?P<gateway>[^:]+):application:tbso:enable(?::source_[^:]+)?"
+)
+
+
+def _retired_tariff_reading(
+    entity: er.RegistryEntry, gateway_ids: Collection[str]
+) -> bool:
+    """The disabled generic sensor earlier versions created for the switch of
+    the tariff optimization (``/application/tbso/enable``), of one of these
+    gateways; never its binary sensor, which has the same unique ID."""
+    match = _RETIRED_TARIFF_READING.fullmatch(entity.unique_id)
+    return (
+        entity.domain == "sensor"
+        and match is not None
+        and match.group("gateway") in gateway_ids
+    )
 
 
 def _hand_over_former_alias(
@@ -1276,9 +1336,12 @@ def _enable_promoted_local_only(
 
     The definition follows from the path alone: a generic form keeps the
     enabled default of its definition, and a two-form signal is enabled only
-    when both forms are.
+    when both forms are. A reading named after 0.9.4 (G2: the signals of
+    further circuits and heat pumps, the new signals of heating circuit 1)
+    keeps the activation it has: its default applies only when Home
+    Assistant first registers it, so an update never enables one.
     """
-    from .local_only import definition_for
+    from .local_only import definition_for, keeps_earlier_activation
     from .local_only_sensor import UNIQUE_ID_PART
     from .local_plant_view import private_path
 
@@ -1298,6 +1361,7 @@ def _enable_promoted_local_only(
             or private_path(path)
             or not definition.enabled
             or (definition.alternate is not None and not definition.alternate.enabled)
+            or keeps_earlier_activation(definition)
         ):
             continue
         registry.async_update_entity(entity.entity_id, disabled_by=None)

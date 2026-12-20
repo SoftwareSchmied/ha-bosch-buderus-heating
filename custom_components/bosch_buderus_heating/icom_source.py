@@ -77,6 +77,7 @@ from .configuration import (
 )
 from .connection_runtime import ConnectionRuntime, SourceContext
 from .const import DOMAIN
+from .entity_use import entity_use
 from .gateway_identity import GatewayNamespace
 from .icom_access import (
     IDENTITY_UNVERIFIED,
@@ -116,6 +117,7 @@ from .icom_supplements import (
     SupplementReading,
     SupplementReadings,
     expand,
+    paced,
     wanted,
 )
 from .icom_write import LocalWriteStats
@@ -158,6 +160,10 @@ PATH_FAILURES_BEFORE_PAUSE = 6
 # Answers that cannot be decrypted in a row that stop the access for good;
 # a single one (after a restart too) is looked at again after RETRY_SECONDS.
 UNDECRYPTABLE_BEFORE_STOP = 2
+# Paths whose answer no iCom gateway decrypts with its passwords (all
+# surveyed gateways, while their other answers decrypt): a fault of the path,
+# never counted for the stop above.
+UNDECRYPTABLE_PATHS = frozenset({"/gateway/firmware"})
 IDENTITY_PERIOD = 3600.0
 # Checks of the gateway in a row that the device at the address refuses
 # (failure_kind ADDRESS, for example 400 or 410) before a repair note names
@@ -352,7 +358,16 @@ class IcomSource:
         self._view_read_at: float | None = None
         # P69: the readings the cloud refuses, read here for its entities.
         self.supplements = SupplementReadings()
+        # GA96 (Q5): the entity use the plan of the supplements followed.
+        self._supplement_use: tuple[frozenset[str], frozenset[str]] | None = None
         self._supplement_plan_at: float | None = None
+        # The paths of the list a calculated value combined (the pump of a
+        # circuit for its activity): used, also while their own entities are
+        # disabled, until the entity use changes (a calculation still reading
+        # one notes it again); replaced, never changed, so its identity tells
+        # a change. The plan followed the set it holds.
+        self._calculation_inputs: frozenset[str] = frozenset()
+        self._supplement_inputs: frozenset[str] | None = None
         self._surveys_seen = 0
         # X153: circuit directories missing in a row after they listed circuits.
         self._directories_missing = 0
@@ -444,16 +459,23 @@ class IcomSource:
         gateway, also not one whose pause a failed request asked for and the
         run loop has not begun yet (X76).
         """
-        if (
-            not self.current()
-            or self.client is None
-            or not self._confirmed
-            or self._condition is not LocalCondition.READY
-            or self._pause_remaining_raw() > 0
-            or self._pending is not None
-        ):
-            return None
-        return self.client
+        return self.client if self.write_block() is None else None
+
+    def write_block(self) -> str | None:
+        """#179: why ``write_ready`` gives no client, as a fixed code
+        (``stopped``, ``pausing``, ``paused``, ``unconfirmed``,
+        ``not_ready``), None when it gives one."""
+        if not self.current() or self.client is None:
+            return "stopped"
+        if self._pending is not None:
+            return "pausing"
+        if self._pause_remaining_raw() > 0:
+            return "paused"
+        if not self._confirmed:
+            return "unconfirmed"
+        if self._condition is not LocalCondition.READY:
+            return "not_ready"
+        return None
 
     def count_write_request(self, error: IcomError | None, *, reading: bool) -> None:
         """X76: a request of a local change, counted like the access's own
@@ -518,7 +540,7 @@ class IcomSource:
         try:
             reply = await client.get(path)
         except IcomError as error:
-            self._tree_failed(error)
+            self._tree_failed(error, path)
             raise
         finally:
             self._view_reads -= 1
@@ -528,14 +550,14 @@ class IcomSource:
             self._pauses = 0
         return reply
 
-    def _tree_failed(self, error: IcomError) -> None:
+    def _tree_failed(self, error: IcomError, path: str | None = None) -> None:
         if not self.current():
             return
         if error.problem in PATH_PROBLEMS:
             # The gateway answered, only not for this path.
             self._succeeded()
             return
-        verdict = self._failed(error)
+        verdict = self._failed(error, path=path)
         if verdict is not _OK and self._pending is None:
             self._pending = verdict
             self._wake.set()
@@ -978,9 +1000,17 @@ class IcomSource:
     def _grown_pause(self) -> float:
         return PAUSES[min(self._pauses, len(PAUSES) - 1)]
 
-    def _failed(self, error: IcomError, *, first_check: bool = False) -> _Verdict:
-        """Judge a failed request: a verdict, or _OK to go on with the next."""
+    def _failed(
+        self, error: IcomError, *, first_check: bool = False, path: str | None = None
+    ) -> _Verdict:
+        """Judge a failed request: a verdict, or _OK to go on with the next.
+
+        An undecryptable answer of a path in UNDECRYPTABLE_PATHS is a fault
+        of that path: it neither counts for the stop nor resets the count.
+        """
         problem = error.problem
+        if problem is IcomProblem.UNDECRYPTABLE and path in UNDECRYPTABLE_PATHS:
+            return _OK
         if problem is IcomProblem.UNDECRYPTABLE:
             self._note_undecryptable(error)
             self._undecryptable += 1
@@ -1496,6 +1526,10 @@ class IcomSource:
             self._succeeded()
             inventory.refused(path, code)
             return _OK
+        if error.problem is IcomProblem.UNDECRYPTABLE and path in UNDECRYPTABLE_PATHS:
+            # A fault of this path alone: shown with its code, no failure.
+            inventory.refused(path, code)
+            return _OK
         series = inventory.failed(path, code)
         if error.problem in (IcomProblem.BUSY, IcomProblem.UNDECRYPTABLE):
             verdict = self._failed(error)
@@ -1542,14 +1576,18 @@ class IcomSource:
         """P69: the current local answers of the readings the cloud refuses,
         in the cloud's form; empty unless the access is recognised and ready
         or merely paused (like its own readings)."""
-        if (
-            not self.current()
-            or not self._confirmed
-            or self._condition not in (LocalCondition.READY, LocalCondition.PAUSED)
-            or not self.supplements
-        ):
+        if not self._supplements_shown():
             return {}
         return self.supplements.current(monotonic())
+
+    def _supplements_shown(self) -> bool:
+        """Whether the answers of the refused list are shown now."""
+        return bool(
+            self.current()
+            and self._confirmed
+            and self._condition in (LocalCondition.READY, LocalCondition.PAUSED)
+            and self.supplements
+        )
 
     def _supplements_due(self, now: float) -> list[str]:
         """The paths of the refused list to read now (none before the
@@ -1559,25 +1597,73 @@ class IcomSource:
         self._plan_supplements(now)
         return self.supplements.due(now)
 
+    def note_calculation_input(self, path: str) -> bool | None:
+        """A calculated value combined the local answer of ``path``: from
+        now on the path is used (read at the period of its kind), also while
+        its own entity is disabled; the plan follows at once.
+
+        Whether the answer the access shows of it is young enough for the
+        calculation (``SupplementReadings.current_as_input``): an answer
+        of the slower period of an unused path is not, and the path is read
+        again at once. None while the access shows no answer of it."""
+        if path not in self._calculation_inputs:
+            self._calculation_inputs = self._calculation_inputs | {path}
+            self._wake.set()
+        if not self._supplements_shown():
+            return None
+        return self.supplements.current_as_input(path, monotonic())
+
     def _plan_supplements(self, now: float) -> None:
         """Take over a finished survey of the tree, then, at most once a
         minute, which paths the cloud's last discovery did not get. Without
-        such a discovery (not yet, or one running) the plan stays."""
+        such a discovery (not yet, or one running) the plan stays and is
+        tried again after a minute or with a change of the use."""
         inventory = self.inventory
         if inventory.completed != self._surveys_seen:
             self._surveys_seen = inventory.completed
             results = inventory.results()
             self.supplements.survey(results, now)
             self._survey_records(results, now)
+        use = self._entity_use()
+        if not _same_use(use, self._supplement_use):
+            # The use changed (an entity enabled or disabled, also one of a
+            # calculated value): the inputs of the calculations count anew,
+            # each one still read notes its path again with its next read.
+            self._calculation_inputs = frozenset()
+        inputs = self._calculation_inputs
         if (
             self._supplement_plan_at is not None
             and now - self._supplement_plan_at < SUPPLEMENT_PLAN_PERIOD
+            and _same_use(use, self._supplement_use)
+            and inputs is self._supplement_inputs
         ):
             return
+        # GA96 (Q5): the use in Home Assistant is part of the plan; a change
+        # (an entity enabled or disabled, a new input of a calculated value)
+        # plans again at once. Noted also without a finished discovery, so
+        # the plan is tried again only after a minute or with a change.
         self._supplement_plan_at = now
+        self._supplement_use = use
+        self._supplement_inputs = inputs
         view = self._cloud_view()
-        if view is not None:
-            self.supplements.plan(wanted(expand(self._circuits), view), now)
+        if view is None:
+            return
+        paths = wanted(expand(self._circuits), view)
+        if use is not None or inputs:
+            unused, noted = use if use is not None else ((), ())
+            paths = paced(paths, unused=unused, noted=noted, inputs=inputs)
+        self.supplements.plan(paths, now)
+
+    def _entity_use(self) -> tuple[frozenset[str], frozenset[str]] | None:
+        """The paths of this gateway only disabled entities show and the ones
+        of the entities Home Assistant knows (``entity_use``); None before
+        the gateway is known."""
+        access = self._access
+        if access is None:
+            return None
+        factory = self.connection.factory
+        use = entity_use(factory.hass, factory.entry)
+        return use.disabled_paths(access.gateway_id), use.noted_paths(access.gateway_id)
 
     def _survey_records(self, results: Mapping[str, str], now: float) -> None:
         """X153: a path of the own reads that a survey of the tree answered
@@ -1644,7 +1730,7 @@ class IcomSource:
                 self.supplements.refused(path, result_code(error), started)
                 return _OK
             self.supplements.failed(path, result_code(error), started)
-            return self._failed(error)
+            return self._failed(error, path=path)
         if not self.current():
             return _STOP
         self._succeeded()
@@ -1794,7 +1880,7 @@ class IcomSource:
         record.failures += 1
         record.last_failure = error.problem.value
         record.due = started + min(RETRY_SECONDS, float(self.period(record.request)))
-        return self._failed(error)
+        return self._failed(error, path=record.request.path)
 
     async def close(self) -> None:
         self._closed = True
@@ -1823,6 +1909,17 @@ class IcomSource:
                 )
         # X105: the check cache of the published states is not needed any more.
         forget_validated(self.binding.connection_id)
+
+
+def _same_use(
+    use: tuple[frozenset[str], frozenset[str]] | None,
+    before: tuple[frozenset[str], frozenset[str]] | None,
+) -> bool:
+    """Whether the entity use is the one the plan followed (``entity_use``
+    replaces its sets on a change, so their identity tells it)."""
+    if use is None or before is None:
+        return use is before
+    return use[0] is before[0] and use[1] is before[1]
 
 
 def _transient(stage: int, due: float, now: float) -> dict[str, int] | None:

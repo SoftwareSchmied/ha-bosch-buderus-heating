@@ -875,6 +875,31 @@ async def test_a_disabled_entity_is_not_watched(hass: HomeAssistant) -> None:
     names.close()
 
 
+def _round_of_0_9_3_waits(
+    hass: HomeAssistant, hass_storage: dict[str, Any], entry: MockConfigEntry
+) -> None:
+    """The round of 0.9.3 began before this version and waits for every
+    entity of the entry (within its 30 days)."""
+    registry = er.async_get(hass)
+    noted = [
+        entity_id_names.note_entry(hass, registry, item)
+        for item in er.async_entries_for_config_entry(registry, entry.entry_id)
+    ]
+    assert all(item is not None for item in noted)
+    hass_storage[STORAGE_PREFIX + entry.entry_id] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": STORAGE_PREFIX + entry.entry_id,
+        "data": {
+            "rounds": [ROUND],
+            "started": (dt_util.utcnow() - timedelta(days=3)).isoformat(),
+            "pending": [asdict(item) for item in noted],
+            "renamed": [],
+            "kept": [],
+        },
+    }
+
+
 @pytest.mark.parametrize("round_of", ["this_version", "0_9_3"])
 async def test_readings_named_after_0_9_3_keep_their_entity_id(
     hass: HomeAssistant, hass_storage: dict[str, Any], round_of: str
@@ -910,24 +935,7 @@ async def test_readings_named_after_0_9_3_keep_their_entity_id(
     }
     if round_of == "0_9_3":
         # The round of 0.9.3 began before this version and waits for them.
-        registry = er.async_get(hass)
-        noted = [
-            entity_id_names.note_entry(hass, registry, item)
-            for item in er.async_entries_for_config_entry(registry, entry.entry_id)
-        ]
-        assert all(item is not None for item in noted)
-        hass_storage[STORAGE_PREFIX + entry.entry_id] = {
-            "version": 1,
-            "minor_version": 1,
-            "key": STORAGE_PREFIX + entry.entry_id,
-            "data": {
-                "rounds": [ROUND],
-                "started": (dt_util.utcnow() - timedelta(days=3)).isoformat(),
-                "pending": [asdict(item) for item in noted],
-                "renamed": [],
-                "kept": [],
-            },
-        }
+        _round_of_0_9_3_waits(hass, hass_storage, entry)
     await _start(hass, entry)
     stored = hass_storage[STORAGE_PREFIX + entry.entry_id]["data"]
     assert [item["entity_id"] for item in stored["pending"]] == [
@@ -947,3 +955,123 @@ async def test_readings_named_after_0_9_3_keep_their_entity_id(
     assert _entity_id(hass, "gw:boost") == "sensor.heat_pump_heating_circuit_1_boost"
     issue = _issue(hass, RENAMED_ISSUE, entry)
     assert issue.translation_placeholders["count"] == "1"
+
+
+@pytest.mark.parametrize("round_of", ["this_version", "0_9_3"])
+async def test_a_heat_pumps_own_mode_counters_keep_their_entity_id(
+    hass: HomeAssistant, hass_storage: dict[str, Any], round_of: str
+) -> None:
+    """RV095B2 K11 (FX7): a heat pump's own counters of heating and hot
+    water had the names of the gateway's counters (one of each pair with
+    "_2") and carry the number of the heat source now. Their entity IDs stay,
+    also while the round of 0.9.3 waits for them; the gateway's counters keep
+    theirs, and another renamed entity still moves."""
+    entry = _entry(hass)
+    device = _device(hass, entry)
+    dash = " \N{EN DASH} "
+    gateway = "gw:heatSources:emon:chConsumption:compressor"
+    _register(hass, entry, device, gateway, f"Heating{dash}Compressor")
+    counters = {
+        "gw:heatSources:hs1:emon:chConsumption:compressor": (
+            f"Heating{dash}Compressor",
+            f"Heat pump 1{dash}Heating{dash}Compressor",
+        ),
+        "gw:heatSources:hs1:emon:dhwConsumption:outputProduced": (
+            f"Hot water{dash}Heat produced",
+            f"Heat pump 1{dash}Hot water{dash}Heat produced",
+        ),
+        "gw:heatSources:hs2:emon:chConsumption:total_electricity": (
+            f"Heating{dash}Total electricity",
+            f"Heat pump 2{dash}Heating{dash}Total electricity",
+        ),
+    }
+    for unique_id, (old, _new) in counters.items():
+        _register(hass, entry, device, unique_id, old)
+    _register(hass, entry, device, "gw:boost", "HC 1: Boost")
+    before = {
+        unique_id: _entity_id(hass, unique_id) for unique_id in (*counters, gateway)
+    }
+    assert before["gw:heatSources:hs1:emon:chConsumption:compressor"] == (
+        "sensor.heat_pump_heating_compressor_2"
+    )
+    if round_of == "0_9_3":
+        _round_of_0_9_3_waits(hass, hass_storage, entry)
+    await _start(hass, entry)
+    # This version registers them with their names and adds them.
+    for unique_id, (_old, new) in counters.items():
+        _register(hass, entry, device, unique_id, new)
+    _register(hass, entry, device, gateway, f"Heating{dash}Compressor")
+    _register(hass, entry, device, "gw:boost", "Heating circuit 1 \N{EN DASH} Boost")
+    for unique_id in (*counters, gateway, "gw:boost"):
+        _added(hass, unique_id)
+    await hass.async_block_till_done()
+    assert {
+        unique_id: _entity_id(hass, unique_id) for unique_id in (*counters, gateway)
+    } == before
+    assert _entity_id(hass, "gw:boost") == "sensor.heat_pump_heating_circuit_1_boost"
+    issue = _issue(hass, RENAMED_ISSUE, entry)
+    assert issue.translation_placeholders["count"] == "1"
+    await entry._async_process_on_unload(hass)
+
+
+async def test_a_new_installation_names_a_heat_pumps_mode_counters_once(
+    hass: HomeAssistant,
+) -> None:
+    """RV095B2 K11: a new installation gets the entity IDs of the current
+    names, and the round moves nothing later."""
+    entry = _entry(hass)
+    device = _device(hass, entry)
+    await _start(hass, entry)
+    dash = " \N{EN DASH} "
+    unique_id = "gw:heatSources:hs1:emon:chConsumption:compressor"
+    _register(
+        hass, entry, device, unique_id, f"Heat pump 1{dash}Heating{dash}Compressor"
+    )
+    _added(hass, unique_id)
+    await hass.async_block_till_done()
+    assert (
+        _entity_id(hass, unique_id) == "sensor.heat_pump_heat_pump_1_heating_compressor"
+    )
+    assert _issue(hass, RENAMED_ISSUE, entry) is None
+    await entry._async_process_on_unload(hass)
+
+
+@pytest.mark.parametrize(
+    ("language", "before", "now", "moved"),
+    [
+        ("hr", "Zaštita od preopterećenja aktivna", "Power Guard aktivan", None),
+        (
+            "de",
+            "Power Guard aktiv",
+            "Power Guard aktiv",
+            "sensor.heat_pump_power_guard_aktiv",
+        ),
+    ],
+)
+async def test_a_reading_renamed_in_one_language_keeps_its_entity_id_there(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    language: str,
+    before: str,
+    now: str,
+    moved: str | None,
+) -> None:
+    """N15 (FX6): Power Guard had its product name in 0.9.3 and 0.9.4 in
+    every language but Croatian ("Zaštita od preopterećenja aktivna"). In
+    Croatian its cloud sensor keeps its entity ID while the round of 0.9.3
+    waits for it; in another language it follows as every reading (here a new
+    device name)."""
+    hass.config.language = language
+    entry = _entry(hass)
+    device = _device(hass, entry, name="Heating")
+    unique_id = "gw:system:powerGuard:active"
+    _register(hass, entry, device, unique_id, before)
+    old = _entity_id(hass, unique_id)
+    _round_of_0_9_3_waits(hass, hass_storage, entry)
+    await _start(hass, entry)
+    dr.async_get(hass).async_update_device(device.id, name="Heat pump")
+    _register(hass, entry, device, unique_id, now)
+    _added(hass, unique_id)
+    await hass.async_block_till_done()
+    assert _entity_id(hass, unique_id) == (moved or old)
+    await entry._async_process_on_unload(hass)

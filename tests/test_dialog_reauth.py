@@ -16,6 +16,9 @@ from custom_components.bosch_buderus_heating.configuration_access import (
     EntryConfiguration,
 )
 from custom_components.bosch_buderus_heating.const import CONF_REDIRECT_URL
+from custom_components.bosch_buderus_heating.local_setup_history import (
+    cloud_sign_in_history,
+)
 from custom_components.bosch_buderus_heating.pointt import (
     AuthenticationError,
     Brand,
@@ -100,6 +103,35 @@ async def test_a_waiting_renewal_is_closed_after_the_dialog_sign_in(
     )
     assert result["step_id"] == "result_reauth_successful"
     assert not list(entry.async_get_active_flows(hass, {SOURCE_REAUTH}))
+
+
+async def test_a_renewed_sign_in_in_the_dialog_is_noted_as_a_success(
+    hass, backend
+) -> None:
+    """RV095 m10: the success ends the access check of the sign-in; a later
+    error of the same dialog, or closing it, is no failed sign-in (#179 notes
+    its reasons with these attempts)."""
+    entry, cloud, _ = entry_for(hass)
+    _same_account(backend, entry, cloud)
+    result = await _sign_in_page(hass, entry, cloud)
+    flow_id = result["flow_id"]
+    result = await hass.config_entries.options.async_configure(
+        flow_id, _redirect(result)
+    )
+    assert result["step_id"] == "result_reauth_successful"
+    history = cloud_sign_in_history(hass, entry.entry_id)
+
+    async def noted() -> list[tuple[str, str | None]]:
+        return [
+            (item["step"], item["error"]) for item in await history.async_attempts()
+        ]
+
+    assert await noted() == [("success", None)]
+    # A later error of the same dialog (here as the controls dialog shows one).
+    flow = hass.config_entries.options._progress[flow_id]
+    flow.async_show_form(step_id="operate", errors={"base": "controls_busy"})
+    hass.config_entries.options.async_abort(flow_id)
+    assert await noted() == [("success", None)]
 
 
 async def test_another_account_keeps_the_old_sign_in(hass, backend) -> None:

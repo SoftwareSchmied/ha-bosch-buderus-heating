@@ -266,6 +266,10 @@ def test_documentation_changes_skip_only_through_job_conditions() -> None:
     docs = workflow["jobs"]["quality-docs"]
     assert docs["if"] == "needs.changes.outputs.code == 'false'"
     assert any("--docs-tests" in step.get("run", "") for step in docs["steps"])
+    # Test files can be documentation too: formatting and lint run for them.
+    runs = [step.get("run", "") for step in docs["steps"]]
+    assert "ruff format --check ." in runs
+    assert "ruff check ." in runs
 
 
 def test_only_the_change_check_may_read_the_runs_of_ci() -> None:
@@ -398,6 +402,17 @@ def test_the_change_check_skips_the_suites_for_documentation_alone(
     passed = repository.git("rev-parse", "HEAD")
     repository.commit({"custom_components/x/helper.py": "VALUE = 2\n"})
     assert repository.scope("push", "refs/heads/work/code", passed)["code"] == "true"
+
+
+def test_a_test_of_documentation_alone_skips_the_suites(
+    repository: _Repository,
+) -> None:
+    passed = repository.git("rev-parse", "HEAD")
+    repository.commit({"tests/test_docs_site.py": "VALUE = 1\n"})
+    assert repository.scope("push", "refs/heads/work/docs", passed)["code"] == "false"
+    passed = repository.git("rev-parse", "HEAD")
+    repository.commit({"tests/test_release.py": "VALUE = 1\n"})
+    assert repository.scope("push", "refs/heads/work/docs", passed)["code"] == "true"
 
 
 def test_a_file_moved_into_the_documentation_runs_the_suites(

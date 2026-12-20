@@ -22,7 +22,9 @@ dem Zahnradsymbol (**Konfigurieren**):
   die Gateways und weiteren Cloud-Geräte aus, die über ihn genutzt werden.
   Abwählen beendet ihre Abfragen und behält ihre Entitäten.
 - **Verbindungen →** der Cloud-Zugang **→ Abfragehäufigkeit** wählt das
-  Abfrageprofil; ein lokaler Zugang hat **Lokale Abfragehäufigkeit und Status**.
+  Abfrageprofil; ein lokaler Zugang hat **Lokale Abfragehäufigkeit und Status**
+  und, bei einem K40/MX400, **Schnell lesen (10 s)**, das sich ohne Neustart des
+  Zugangs ändert (siehe [lokale Abfrage](local-polling.md#fast-reads-10-s)).
 - **Anlage neu durchsuchen** im Hauptmenü durchsucht jede Anlage noch einmal
   nach Teilen und Werten, ohne Neuladen (siehe unten).
 

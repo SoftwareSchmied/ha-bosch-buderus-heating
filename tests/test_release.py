@@ -23,7 +23,7 @@ from scripts.build_release import (
 from scripts.release_notes import CHANGELOG, STAR_LINE, extract_release_notes
 from scripts.release_tag import ReleaseTag, check_release_tag
 
-RELEASE_VERSION = "0.9.4"
+RELEASE_VERSION = "0.9.5"
 # The last section written before release notes had to stand on their own.
 LAST_SECTION_WITH_CROSS_REFERENCES = "0.9.0-alpha.6"
 
@@ -347,19 +347,25 @@ def test_changelog_sections_since_the_rule_stand_on_their_own() -> None:
         extract_release_notes(changelog, LAST_SECTION_WITH_CROSS_REFERENCES)
 
 
-def test_stable_release_notes_open_with_what_to_do_before_the_update() -> None:
-    """Who updates from an older stable version reads only this section."""
+def test_stable_release_notes_end_with_what_to_know_when_updating() -> None:
+    """Who updates from an older stable version reads only this section.
+
+    The notes open with the summary and the highlights; what an update changes
+    for existing installations closes them in its own section.
+    """
     if "-" in RELEASE_VERSION:
-        pytest.skip("only the notes of a stable release need the box")
+        pytest.skip("only the notes of a stable release need the update notes")
     notes = extract_release_notes(
         CHANGELOG.read_text(encoding="utf-8"), RELEASE_VERSION
     )
-    box = notes.split("\n\n", 1)[0]
-    assert box.startswith("> [!IMPORTANT]\n> **Before you update**")
-    text = " ".join(line.removeprefix(">").strip() for line in box.splitlines())
-    assert "backup" in text
+    assert not notes.startswith(">")
+    assert notes.index("### Highlights") < notes.index("\n### Added")
+    headings = re.findall(r"^### .+$", notes, re.MULTILINE)
+    assert headings[-1] == "### Good to know when updating"
+    text = notes.rsplit("### Good to know when updating", 1)[1]
     assert "storage format 4" in text
     assert "Home Assistant 2026.5.0 or newer" in text
+    assert "automations" in text
 
 
 _STABLE_WITH_BOX = """# Changelog

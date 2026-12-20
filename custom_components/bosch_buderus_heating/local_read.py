@@ -5,8 +5,10 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+import socket
 from collections import Counter, deque
 from collections.abc import Callable
+from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -24,18 +26,29 @@ from .local_api.errors import LocalResourceError
 from .local_api.json import DEFAULT_LIMITS, JsonLimits
 from .local_api.models import DataIssue, LocalObservation
 from .local_budget import (
-    MINIMUM_START_GAP,
+    MINIMUM_RETRY_SECONDS,
     BudgetDeferred,
     BudgetLease,
     LocalBudgetError,
     LocalReadBudget,
+    ReadTrack,
+    track_for,
 )
 from .local_credentials import validate_local_token
 from .local_keepalive import ConnectionKind, ConnectionReuse, ReuseFailure
 from .local_probe import ProbeContext, TransportFailure
-from .local_transport import CertificateBinding, PortRole, StaleLocalRequest
+from .local_transport import (
+    CertificateBinding,
+    FailureStage,
+    PortRole,
+    StaleLocalRequest,
+)
 
 DEFAULT_FAILURE_PAUSE = 60.0
+# #186: a separate certificate inspection gets the time of a read; the read's
+# deadline then allows for it and a little more, and the request after it has
+# the full time of a read again.
+INSPECTION_MARGIN = 0.5
 # A resolved address list is used again for this long (O48). Every new
 # resolution runs the address checks; a connection failure resolves anew.
 RESOLVE_REUSE_SECONDS = 60.0
@@ -46,6 +59,8 @@ RESPONSE_SAMPLES = 256
 # headers are sent, the wait for the response headers, and reading and
 # decoding the body.
 RESPONSE_PHASES = ("connection_setup", "gateway_wait", "body_and_decode")
+# LAT01: the list of the controller signals, measured on its own.
+SIGNAL_LIST = "/signals"
 # T8: the budget manager closed, because Home Assistant stops.
 BUDGET_CLOSED = "local_budget_closed"
 # An answer the decoder could not handle; a path error of that path. Each
@@ -68,7 +83,56 @@ DECODE_WARNINGS = 64
 # this many templates (the rest under "other").
 SERVER_ERROR_PATHS = 64
 SERVER_ERROR_TEMPLATES = 32
+# #186: the last failed connections kept for the diagnostics, with their stage.
+FAILURE_CASES = 10
 _LOGGER = logging.getLogger(__name__)
+
+
+class _TracedSocket(socket.socket):
+    """A socket that notes whether its TCP connection stood when it closed.
+
+    #186: a read that fails before its request tells a TCP connection that
+    never came up from a TLS handshake that did not complete, from the
+    socket alone and without any further packet.
+    """
+
+    def __init__(self, *args: object, **kwargs: object) -> None:
+        super().__init__(*args, **kwargs)  # type: ignore[arg-type]
+        self.tcp_seen: bool | None = None
+
+    def _peer(self) -> bool:
+        try:
+            self.getpeername()
+        except OSError:
+            return False
+        return True
+
+    def tcp_connected(self) -> bool:
+        """Whether the TCP connection stood (when it closed, if it did)."""
+        if self.tcp_seen is not None:
+            return self.tcp_seen
+        return self.fileno() != -1 and self._peer()
+
+    def close(self) -> None:
+        if self.tcp_seen is None and self.fileno() != -1:
+            self.tcp_seen = self._peer()
+        super().close()
+
+
+# The read whose new connection is being opened (a read runs in a task of its
+# own, so the context belongs to that read only).
+_CONNECTING: ContextVar[_Attempt | None] = ContextVar(
+    "local_read_connecting", default=None
+)
+
+
+def _traced_socket(address: tuple[object, ...]) -> socket.socket:
+    """The socket factory of the read sessions (aiohttp's address info)."""
+    family, kind, protocol = address[0], address[1], address[2]
+    sock = _TracedSocket(family=family, type=kind, proto=protocol)
+    if (attempt := _CONNECTING.get()) is not None:
+        attempt.socket = sock
+    return sock
 
 
 def _budget_problem(error: LocalBudgetError) -> str:
@@ -188,6 +252,27 @@ def _failure_class(result: ReadResult) -> str | None:
     return "other"
 
 
+def _stage(attempt: _Attempt, problem: str, stage: FailureStage | None) -> FailureStage:
+    """Where a read failed (#186), from what it had reached."""
+    if problem == TransportFailure.TLS_CHANGED:
+        return FailureStage.CERTIFICATE
+    if attempt.inspecting is not None:
+        return stage or attempt.inspecting
+    if attempt.status is not None:
+        return FailureStage.RESPONSE
+    if attempt.headers or attempt.connected:
+        return (
+            FailureStage.REQUEST_TIMEOUT
+            if problem == TransportFailure.TIMEOUT
+            else FailureStage.RESPONSE
+        )
+    if problem == TransportFailure.TLS or (
+        attempt.socket is not None and attempt.socket.tcp_connected()
+    ):
+        return FailureStage.TLS_HANDSHAKE
+    return FailureStage.TCP_CONNECT
+
+
 @dataclass(slots=True)
 class _Attempt:
     lease: BudgetLease
@@ -208,6 +293,18 @@ class _Attempt:
     # answer before this one was a server error.
     unconfirmed: bool = False
     after_server_error: bool = False
+    # #186: the deadline of the read, moved for a certificate inspection;
+    # whether the read went to the only address of the endpoint, inspected
+    # before (then a timeout keeps it).
+    limit: asyncio.Timeout | None = None
+    sole_peer: bool = False
+    # #186: the stage of a failure: whether the certificate inspection runs
+    # and its step, whether a new connection completed, the socket of a new
+    # connection and when the read began (loop time).
+    inspecting: FailureStage | None = None
+    connected: bool = False
+    socket: _TracedSocket | None = None
+    begun: float = 0.0
 
 
 class LocalReadClient:
@@ -256,6 +353,12 @@ class LocalReadClient:
         self._phases: dict[str, deque[float]] = {
             phase: deque(maxlen=RESPONSE_SAMPLES) for phase in RESPONSE_PHASES
         }
+        # LAT01: the gateway times per read track, and those of the signal
+        # list on their own (milliseconds).
+        self._gateway_by_track: dict[ReadTrack, deque[float]] = {
+            track: deque(maxlen=RESPONSE_SAMPLES) for track in ReadTrack
+        }
+        self._signal_list: deque[float] = deque(maxlen=RESPONSE_SAMPLES)
         self._failure_classes: Counter[str] = Counter()
         self._deferred_reasons: Counter[str] = Counter()
         # Readings of a value the pinned schema does not list yet.
@@ -271,6 +374,10 @@ class LocalReadClient:
         # RV5: the path whose server error paused the reads last; its next
         # server error is no second one in a row of other paths.
         self._paused_by: str | None = None
+        # #186: failed connections per stage and the last ones with their
+        # time (fixed codes, no address, no value).
+        self._stages: Counter[str] = Counter()
+        self._failure_cases: deque[dict[str, object]] = deque(maxlen=FAILURE_CASES)
 
     @property
     def metrics(self) -> ReadMetrics:
@@ -296,7 +403,16 @@ class LocalReadClient:
             "response_phases": {
                 phase: _phase_times(samples) for phase, samples in self._phases.items()
             },
+            # LAT01: the gateway time per read track and of the signal list.
+            "gateway_wait_by_track": {
+                track.value: _phase_times(samples)
+                for track, samples in self._gateway_by_track.items()
+            },
+            "signal_list_gateway_wait": _phase_times(self._signal_list),
             "deferred_reasons": dict(sorted(self._deferred_reasons.items())),
+            # #186: where failed connections failed, and the last cases.
+            "failure_stages": dict(sorted(self._stages.items())),
+            "recent_failures": list(self._failure_cases),
             **(
                 {"undeclared_values": self._undeclared_values}
                 if self._undeclared_values
@@ -333,6 +449,11 @@ class LocalReadClient:
             setup = max(0.0, attempt.sent - started - attempt.paced)
             self._phases["connection_setup"].append(setup * 1000)
             self._phases["gateway_wait"].append(gateway * 1000)
+            self._gateway_by_track[attempt.lease.track or ReadTrack.DATA_POINTS].append(
+                gateway * 1000
+            )
+            if result.request.path == SIGNAL_LIST:
+                self._signal_list.append(gateway * 1000)
             if attempt.done is not None:
                 body = max(0.0, attempt.done - attempt.answered)
                 self._phases["body_and_decode"].append(body * 1000)
@@ -343,13 +464,17 @@ class LocalReadClient:
         # keep-alive fallback. Answers add their gateway time only, so the
         # connection set-up (also a TLS handshake in the fallback), the body,
         # decoding and other work of Home Assistant never slow the reads.
+        # LAT01: the brake holds for both tracks; a gateway time counts for the
+        # track of the read only.
         if result.problem == TransportFailure.TIMEOUT and attempt.status != 408:
             if attempt.connection is not ConnectionKind.REUSED:
                 self._budget.brake("timeout")
         elif attempt.status is not None and attempt.status >= 500:
             self._budget.brake("server_error")
         elif gateway is not None:
-            self._budget.observe(gateway)
+            self._budget.observe(
+                gateway, track=attempt.lease.track or ReadTrack.DATA_POINTS
+            )
 
     def _decode_failed(self, request: ReadRequest, error: Exception) -> None:
         """Report an undecodable answer once per path template and error
@@ -423,7 +548,18 @@ class LocalReadClient:
         attempt = trace.trace_request_ctx
         assert isinstance(attempt, _Attempt)
         attempt.connection = kind
+        attempt.connected = kind is ConnectionKind.REUSED
         self._reuse.connected(kind)
+
+    async def _connection_ready(
+        self,
+        session: aiohttp.ClientSession,
+        trace: SimpleNamespace,
+        params: aiohttp.TraceConnectionCreateEndParams,
+    ) -> None:
+        attempt = trace.trace_request_ctx
+        assert isinstance(attempt, _Attempt)
+        attempt.connected = True
 
     def _get_session(self, keep_alive: bool = True) -> aiohttp.ClientSession:
         session = self._session if keep_alive else self._fallback_session
@@ -432,8 +568,12 @@ class LocalReadClient:
             trace.on_request_headers_sent.append(self._headers_sent)
             trace.on_connection_create_start.append(self._connection_created)
             trace.on_connection_reuseconn.append(self._connection_reused)
+            trace.on_connection_create_end.append(self._connection_ready)
             session = transport.create_local_session(
-                trace_configs=[trace], maximum_connections=2, keep_alive=keep_alive
+                trace_configs=[trace],
+                maximum_connections=2,
+                keep_alive=keep_alive,
+                socket_factory=_traced_socket,
             )
             if keep_alive:
                 self._session = session
@@ -449,10 +589,19 @@ class LocalReadClient:
         delay: float | None = None,
     ) -> ReadResult:
         if problem not in {ReadProblem.RATE_LIMITED, ReadProblem.SERVICE_UNAVAILABLE}:
-            # The next read resolves the address and inspects the certificate
-            # again (another address, a restarted gateway); an answered
-            # request keeps the peer.
-            self._peer = None
+            # The next read resolves the address again. It inspects the
+            # certificate again (another address, a restarted gateway) unless
+            # the gateway did not answer in time or refused the connection at
+            # its only address and still has that address (#186): the request
+            # pins the same full-certificate SHA-256 before it sends anything,
+            # so the inspection would only add a handshake on a weak link. An
+            # endpoint with several addresses inspects again, so that another
+            # address can answer. An answered request keeps the peer.
+            if not (
+                problem in {TransportFailure.TIMEOUT, TransportFailure.CONNECT}
+                and attempt.sole_peer
+            ):
+                self._peer = None
             self._resolved = None
         if problem in {ReadProblem.AUTH_REQUIRED, TransportFailure.TLS_CHANGED}:
             self._halted = problem
@@ -575,10 +724,20 @@ class LocalReadClient:
             await self._budget.bind_peers(peers)
             self._budget.check_lease(attempt.lease)
             if peer in peers:
+                attempt.sole_peer = peers == (peer,)
                 return peer
             self._peer = None
             self._resolved = None
         self._count(tls_inspections=1)
+        # #186: the inspection has the time of a read (formerly two seconds,
+        # which a slow handshake on a weak link exceeded); the request after
+        # it then has the full time of a read again.
+        self._extend(attempt, INSPECTION_MARGIN)
+        attempt.inspecting = FailureStage.TCP_CONNECT
+
+        def step(stage: FailureStage) -> None:
+            attempt.inspecting = stage
+
         observation = await transport._inspect(
             self._context,
             PortRole.RESOURCES,
@@ -586,9 +745,22 @@ class LocalReadClient:
             self._binding.sha256,
             budget=self._budget,
             lease=attempt.lease,
+            shared_seconds=self._limits.timeout,
+            stage=step,
         )
+        attempt.inspecting = None
+        self._extend(attempt)
         self._peer = observation.peer
+        # #186: the addresses of the inspection, no further resolution.
+        attempt.sole_peer = observation.peers == (observation.peer,)
         return observation.peer
+
+    def _extend(self, attempt: _Attempt, margin: float = 0.0) -> None:
+        """Give the read the time of a read (and ``margin``) from now on."""
+        if attempt.limit is not None:
+            attempt.limit.reschedule(
+                asyncio.get_running_loop().time() + self._limits.timeout + margin
+            )
 
     async def _resolve(self) -> tuple[str, ...]:
         """The endpoint's checked addresses, resolved at most once a minute."""
@@ -606,6 +778,8 @@ class LocalReadClient:
         origin = URL.build(scheme="https", host=peer, port=PortRole.RESOURCES.port)
         url = URL(str(origin) + request.target, encoded=True)
         keep_alive = self._reuse.keep_alive
+        # #186: a new connection's socket belongs to this read.
+        _CONNECTING.set(attempt)
         async with self._get_session(keep_alive).get(
             url,
             ssl=self._pin,
@@ -708,22 +882,26 @@ class LocalReadClient:
         )
 
     async def read(
-        self, request: ReadRequest, *, unconfirmed: bool = False
+        self, request: ReadRequest, *, unconfirmed: bool = False, borrow: bool = False
     ) -> ReadResult:
         """Read once or report deferral immediately. Never queue or retry here.
 
         ``unconfirmed``: the path never gave a value (a search read of the
         polling service); a single server error is then an error of this path
-        only (P80).
+        only (P80). ``borrow``: the polling service knows the signal track has
+        no work; a data point read may then use its slot (LAT01).
         """
         self._current()
         self._count(calls=1)
         response_schema(request)  # Validate the complete request before any I/O.
         if self._halted is not None:
             return ReadResult(request, ReadState.ACCESS_ERROR, problem=self._halted)
-        busy = self._budget.busy
+        # LAT01: a signal waits only for the previous signal, any other
+        # reading only for the previous one of its own track.
+        track = track_for(request.definition.template)
+        busy = self._budget.busy_for(track, borrow=borrow)
         try:
-            lease = self._budget.claim()
+            lease = self._budget.claim(track=track, borrow=borrow)
         except BudgetDeferred:
             lease = None
         except LocalBudgetError as error:
@@ -739,7 +917,7 @@ class LocalReadClient:
                 ReadState.DEFERRED,
                 problem=problem,
                 retry_after_seconds=max(
-                    MINIMUM_START_GAP, self._budget.remaining_seconds
+                    MINIMUM_RETRY_SECONDS, self._budget.remaining_for(track)
                 ),
             )
         if self._active:
@@ -796,13 +974,17 @@ class LocalReadClient:
     async def _execute_admitted(
         self, request: ReadRequest, attempt: _Attempt
     ) -> ReadResult:
-        deadline = asyncio.get_running_loop().time() + self._limits.timeout
+        attempt.begun = asyncio.get_running_loop().time()
+        deadline = attempt.begun + self._limits.timeout
         try:
-            async with asyncio.timeout_at(deadline):
+            async with asyncio.timeout_at(deadline) as limit:
+                attempt.limit = limit
                 try:
                     result = await self._get(request, attempt)
                     if result.state is ReadState.SUCCESS:
-                        if asyncio.get_running_loop().time() >= deadline:
+                        if asyncio.get_running_loop().time() >= (
+                            limit.when() or deadline
+                        ):
                             raise TimeoutError
                         self._count(successes=1)
                     return result
@@ -828,17 +1010,21 @@ class LocalReadClient:
                     error.failure,
                     http_requests=attempt.headers,
                 )
+            self._failed(request, attempt, error.failure, error.stage)
             return await self._access_error(request, attempt, error.failure)
         except aiohttp.ServerFingerprintMismatch:
             self._current()
+            self._failed(request, attempt, TransportFailure.TLS_CHANGED)
             return await self._access_error(
                 request, attempt, TransportFailure.TLS_CHANGED
             )
         except aiohttp.ClientConnectorCertificateError, aiohttp.ClientConnectorSSLError:
             self._current()
+            self._failed(request, attempt, TransportFailure.TLS)
             return await self._access_error(request, attempt, TransportFailure.TLS)
         except TimeoutError, aiohttp.ServerTimeoutError:
             self._current()
+            self._failed(request, attempt, TransportFailure.TIMEOUT)
             if attempt.status is None:
                 # Only no answer in time says something about a kept
                 # connection; a slow body or an answer complete just after
@@ -866,8 +1052,9 @@ class LocalReadClient:
                     ReadState.DEFERRED,
                     problem=ReadProblem.REUSED_CONNECTION_CUT,
                     http_requests=attempt.headers,
-                    retry_after_seconds=MINIMUM_START_GAP,
+                    retry_after_seconds=MINIMUM_RETRY_SECONDS,
                 )
+            self._failed(request, attempt, TransportFailure.INVALID_RESPONSE)
             return ReadResult(
                 request,
                 ReadState.PATH_ERROR,
@@ -891,9 +1078,45 @@ class LocalReadClient:
                     ReadState.DEFERRED,
                     problem=ReadProblem.REUSED_CONNECTION_CLOSED,
                     http_requests=attempt.headers,
-                    retry_after_seconds=MINIMUM_START_GAP,
+                    retry_after_seconds=MINIMUM_RETRY_SECONDS,
                 )
+            self._failed(request, attempt, TransportFailure.CONNECT)
             return await self._access_error(request, attempt, TransportFailure.CONNECT)
+
+    def _failed(
+        self,
+        request: ReadRequest,
+        attempt: _Attempt,
+        problem: str,
+        stage: FailureStage | None = None,
+    ) -> None:
+        """Count where a connection failed and keep the case (#186).
+
+        Fixed codes, the time and the duration only; logged at debug level
+        with the path template (never an ID, address or value).
+        """
+        found = _stage(attempt, problem, stage)
+        self._stages[found.value] += 1
+        elapsed = asyncio.get_running_loop().time() - attempt.begun
+        case: dict[str, object] = {
+            "at": datetime.now(UTC).isoformat(timespec="seconds"),
+            "stage": found.value,
+            "failure": str(problem),
+            "connection": attempt.connection.value
+            if attempt.connection is not None
+            else None,
+            "inspection": attempt.inspecting is not None,
+            "after_ms": round(max(0.0, elapsed) * 1000),
+        }
+        self._failure_cases.append(case)
+        _LOGGER.debug(
+            "Local read of %s failed at stage %s (%s) after %d ms%s",
+            request.definition.template,
+            found.value,
+            problem,
+            case["after_ms"],
+            " in the certificate inspection" if case["inspection"] else "",
+        )
 
     async def __aenter__(self) -> Self:
         self._current()

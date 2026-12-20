@@ -128,6 +128,16 @@ Namen N ist.
 | `/heatSources/energyMonitoring/maxTankLevel` | Energie-Monitoring maximaler Tankstand | Energy monitoring maximum tank level |
 | `/heatSources/energyMonitoring/correctionFactor` | Energie-Monitoring Korrekturfaktor | Energy monitoring correction factor |
 | `/heatSources/energyMonitoring/startDateTime` | Energie-Monitoring Startzeit | Energy monitoring start time |
+| `/gateway/instAccess` | Fachmannzugang | Installer access |
+| `/gateway/instWriteAccess` | Fachmann-Schreibzugriff | Installer write access |
+| `/gateway/logging/userAcceptance` | Protokollierung freigegeben | Logging accepted |
+| `/system/sensors/temperatures/chimney` | Abgastemperatur (Systemfühler) | Flue gas temperature (system sensor) |
+| `/system/sensors/temperatures/return` | Rücklauftemperatur (Systemfühler) | Return temperature (system sensor) |
+| `/system/sensors/temperatures/supply_t1` | Vorlauftemperatur T1 | Supply temperature T1 |
+| `/system/sensors/temperatures/supply_t1_setpoint` | Vorlauf-Sollwert T1 | Supply setpoint T1 |
+| `/heatingCircuits/*/heatCurveMin` | Heizkurve Fußpunkt | Heating curve base point |
+| `/heatingCircuits/*/heatCurveMax` | Heizkurve Endpunkt | Heating curve end point |
+| `/heatingCircuits/*/roomInfluence` | Raumeinfluss | Room influence |
 | `/heatingCircuits/*/awayTemperature` | Abwesenheitstemperatur | Away temperature |
 | `/heatingCircuits/*/temperatureLevels/awayTemperature` | Abwesenheitstemperatur | Away temperature |
 | `/heatingCircuits/*/cooling/outdoorThreshold` | Kühlen: Außentemperaturgrenze | Cooling: outdoor temperature limit |
@@ -157,6 +167,17 @@ Namen N ist.
 | `/gateway/update/lastCheck` | Letzte Update-Prüfung | Last update check |
 | `/gateway/update/lastUpdate` | Letztes Update | Last update |
 | `/gateway/leds/inactivityTimeout` | LED-Abschaltzeit | LED switch-off time |
+| `/heatSources/*/refrigerant/compressorActualSpeed` | Kompressor-Istdrehzahl | Compressor speed |
+| `/heatSources/*/refrigerant/status` | Kältekreis-Status | Refrigerant circuit status |
+| `/heatSources/additionalHeater/flowTemp` | Vorlauftemperatur primär (TC1) | Primary supply temperature (TC1) |
+| `/dhwCircuits/*/tddayTime` | Startzeit der thermischen Desinfektion | Thermal disinfection start time |
+| `/dhwCircuits/*/tdweekDay` | Tag der thermischen Desinfektion | Thermal disinfection day |
+| `/ventilation/*/ventilationLevels/min` | Lüftungsstufe: Feuchteschutz (min) | Ventilation level: moisture protection (min) |
+| `/ventilation/*/ventilationLevels/red` | Lüftungsstufe: Reduzierte Lüftung (red) | Ventilation level: reduced (red) |
+| `/ventilation/*/ventilationLevels/nom` | Lüftungsstufe: Nennlüftung (nom) | Ventilation level: nominal (nom) |
+| `/ventilation/*/ventilationLevels/max` | Lüftungsstufe: Intensivlüftung (max) | Ventilation level: intensive (max) |
+| `/ventilation/*/ventilationLevels/dem` | Lüftungsstufe: Bedarfslüftung (dem) | Ventilation level: demand (dem) |
+| `/ventilation/*/ventilationLevels/off` | Lüftungsstufe: Aus | Ventilation level: off |
 | `/system/seasonOptimizer/coolingThreshold` | Kühlbeginn Außentemperatur | Cooling start outdoor temperature |
 | `/system/seasonOptimizer/heatingThreshold` | Heizgrenze Außentemperatur | Heating limit outdoor temperature |
 | `/ventilation/*/sensors/supplyTemp` | Zulufttemperatur | Supply air temperature |
@@ -182,6 +203,8 @@ Namen N ist.
 | `/gateway/hmip/versionOS` | HmIP-Betriebssystemversion | HmIP OS version |
 | `/gateway/hmip/versionApplication` | HmIP-Anwendungsversion | HmIP application version |
 | `/gateway/dataProcessing/status` | Datenverarbeitungsstatus | Data processing status |
+| `/gateway/dataProcessing/progress` | Fortschritt Datenverarbeitung | Data processing progress |
+| `/gateway/internetTimeStatus` | Status Internetzeit | Internet time status |
 | `/heatSources/actualSupplyTemperature` | Vorlauftemperatur Anlage; mit Wärmepumpe: Vorlauftemperatur Anlage (T0) | System supply temperature; with a heat pump: System supply temperature (T0) |
 | `/heatSources/returnTemperature` | Rücklauf zum Wärmeerzeuger | Return to the heat source |
 | `/heatSources/Source/eHeater/status` | Status elektrischer Zuheizer | Auxiliary heater status |

@@ -13,9 +13,14 @@ previously confirmed full certificate fingerprint for the resource port, a
 gateway budget handle and a guard for the current configuration generation.
 The client cannot approve a certificate, create a token or send a write request.
 
-Before the first GET, and again after a connection failure or an address
-change, anonymous TLS inspection checks the entire leaf certificate and selects
-a numerical peer. Every new credentialed connection checks that same SHA-256
+Before the first GET, and again after an address change, a TLS failure or a
+connection failure at an endpoint with several addresses, anonymous TLS
+inspection checks the entire leaf certificate and selects a numerical peer. A
+timeout or a refused connection at the only address keeps the inspected peer
+(#186), also right after the inspection: the next request goes to the same address and its own pin refuses any
+other certificate before the token is written. The inspection connects TCP and
+then starts TLS as two steps; with several addresses they share the read's
+time, a single address gets all of it. Every new credentialed connection checks that same SHA-256
 fingerprint again, right after the handshake and before any request line or
 header is written. Even a renewed certificate with the same public key stops
 the client. The caller must complete the explicit trust workflow before
@@ -50,17 +55,24 @@ local gateway share admission and pauses. Each handle still checks its caller's
 owner and connection. Independent gateways and cloud access have separate gates.
 See [shared local budgets](local-budget.md) for alias and persistence limits.
 
-The gate permits two in-flight reads with at least 200 ms between admissions
-and separately between actual HTTP header starts. This allows at most five
-starts per second; the latency brake of the shared budget can widen the
+The gate permits two in-flight reads, one per track (a second data point read
+may use the slot of the idle signal track), with at least 100 ms
+between admissions of a track and separately between its actual HTTP header
+starts. This allows at most ten starts per second and track; the spacing
+follows the answer times of the track, and the latency brake of the shared budget can widen the
 spacing (see [shared local budgets](local-budget.md)). A call made while busy or paused returns `deferred`
 immediately, without DNS, TLS, HTTP or an internal queue. The admission guard
 also bounds attempts that fail before HTTP. Setup, certificate inspection and
 token enrollment use exclusive slots in the same budget. Setup waits boundedly
 for running reads and prevents further regular admission while waiting.
 
-The default request deadline is five seconds across inspection, HTTP and
-decoding. Successful bodies must be uncompressed UTF-8 JSON. The default limits
+The default request deadline is five seconds across HTTP and decoding. A read
+that needs the separate inspection gives it the time of a read plus half a
+second, and the request after it the full time of a read again. A failed read
+names its stage (`tcp_connect`, `tls_handshake`, `certificate`,
+`request_timeout` or `response`) from what it reached itself: the socket of a
+new connection notes whether TCP stood when it closed. The read health counts
+the stages and keeps the last ten cases (see [diagnostics](diagnostics.md)). Successful bodies must be uncompressed UTF-8 JSON. The default limits
 are 256 KiB, depth 32 and 8,192 JSON nodes. Declared and streamed body sizes are
 checked; oversized, malformed, truncated or mismatched responses never produce
 an observation. Header parsing is bounded separately. Socket cleanup may need

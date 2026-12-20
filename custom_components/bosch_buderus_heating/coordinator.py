@@ -33,6 +33,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
+from . import rrc_contract_readings
 from .access_precondition import (
     ICOM_LEAF_PROBE_PATHS,
     PASSWORD_CHANGED_STATUS,
@@ -92,12 +93,14 @@ from .const import (
     SYSTEM_NOTICE_ISSUE_PREFIX,
     PollingProfile,
 )
+from .control_gaps import gaps_from, is_side_mode, setpoint_gap_explanations
 from .coordinator_figures import (
     _energy_decreases,
     _percentage,
     _percentile,
     _rounded_duration,
 )
+from .counter_reads import collection_needs
 from .device_family import BUS_PATH, bus_of, context_family
 from .dhw_notices import after_confirmed_write as dhw_notice_after_write
 from .discovery import (
@@ -144,7 +147,13 @@ from .holidays import (
     parse_holiday_write_configuration,
 )
 from .hybrid_controls import CONTROL_PATHS as HYBRID_CONTROL_PATHS
-from .hybrid_controls import HybridGatewayUpdateRequired
+from .hybrid_controls import STRATEGY_PATH as HYBRID_STRATEGY_PATH
+from .hybrid_controls import (
+    HybridGatewayUpdateRequired,
+    counts_as_price,
+    price_gaps_from,
+)
+from .hybrid_controls import prices_explained as hybrid_prices_explained
 from .hybrid_gateway_update import (
     ISSUE_KEY as HYBRID_UPDATE_ISSUE_KEY,
 )
@@ -172,7 +181,11 @@ from .legacy_holidays import (
 )
 from .live_target import with_live_target
 from .log_helpers import log_failure
-from .missing_controls import MissingControlsNotice, missing_controls
+from .missing_controls import (
+    MissingControlsNotice,
+    missing_controls,
+    unoffered_settings,
+)
 from .null_reading import carries_no_value, holds_value, is_null_reading
 from .null_reading import without_answer as null_without_answer
 from .plant_model import PlantModel
@@ -614,6 +627,8 @@ def _clock_deviation(snapshots: Mapping[str, ResourceSnapshot]) -> int | None:
 LOCAL_CONTROL_READ_INTERVAL: Final = 120.0
 LOCAL_CONTROL_READ_VALIDITY: Final = 360.0
 _CIRCUIT_READING: Final = re.compile(r"^/(?:heatingCircuits/hc|dhwCircuits/dhw)\d+/")
+# X143 option A (#155): a heating circuit of the gateway, by its readings.
+_PROBE_CIRCUIT: Final = re.compile(r"^/heatingCircuits/hc([1-9][0-9]?)(?:/|$)")
 
 
 # The system readings that guard a change of a heating circuit, also where
@@ -627,6 +642,10 @@ _CONTROL_GUARDS: Final = frozenset(
         TARIFF_ENABLE_PATH,
     }
 )
+
+
+# #182: a failed read of an operating mode that means it is no longer offered.
+_MODE_GONE: Final = frozenset({NOT_FOUND_CATEGORY, "not_found"})
 
 
 def _snapshot_is_fresh(snapshot: ResourceSnapshot | None) -> bool:
@@ -840,6 +859,18 @@ class BoschBuderusDataUpdateCoordinator(
         self._waves: Counter[str] = Counter()
         # X149: the repair notice of controls missing for more than an hour.
         self._missing_controls: MissingControlsNotice | None = None
+        # R111 (#111): settings of controls in the registry that the last
+        # discovery got as not there, and since when they are noticed.
+        self._unoffered: frozenset[str] = frozenset()
+        self._unoffered_since: dict[str, datetime] = {}
+        # #138: the last time the hybrid strategy explained missing prices.
+        self._prices_explained_at: datetime | None = None
+        self._prices_were_explained = False
+        # #182: the last time the operating mode explained missing setpoints.
+        self._setpoints_explained_at: dict[str, datetime] = {}
+        self._setpoints_were_explained: set[str] = set()
+        # #182: the operating mode of each side last read since the start.
+        self._setpoint_modes_read: dict[str, object] = {}
         self._gateway_failure_count = 0
         self._circuit_open_until = 0.0
         # I1: the load profile of an iCom gateway; None on every other one.
@@ -946,6 +977,10 @@ class BoschBuderusDataUpdateCoordinator(
         self._local_served: dict[str, float] = {}
         self._served_left: dict[str, datetime] = {}
         self._urgent_reads: set[str] = set()
+        # FX7R: a heat source's collections of heating and hot water nothing
+        # needs (not read), and those that may have an entity in this run.
+        self._unread_collections: frozenset[str] = frozenset()
+        self._needed_collections: set[str] = set()
         # T2: readings to read once a few seconds after confirmed zone writes,
         # one timer for a series of writes.
         self._zone_follow_up: set[str] = set()
@@ -1091,6 +1126,16 @@ class BoschBuderusDataUpdateCoordinator(
             and slows_when_unused(resource.path)
         ):
             return PollGroup.SLOW
+        if (
+            group is PollGroup.SLOW
+            and context.rrc_plant
+            and rrc_contract_readings.is_reading(resource.path)
+            and resource.path in self.entity_use.disabled_paths(self.gateway.gateway_id)
+        ):
+            # GA095 question 7: a plain reading of a room controller nobody
+            # shows (the temperature gradient, the eco values ...) is read
+            # once an hour until one of its entities is enabled.
+            return PollGroup.HOURLY
         return group
 
     def control_context(self) -> ControlContext:
@@ -1415,6 +1460,8 @@ class BoschBuderusDataUpdateCoordinator(
     def _reset_manual_setpoint_recovery(self, setpoint_path: str) -> None:
         """End this episode without letting an old task remove its successor."""
         self._lookup_unanswered.pop(setpoint_path, None)
+        self.zone_recovery.forget(setpoint_path)
+        self.circuit_temporary_lookup.forget(setpoint_path)
         self._manual_setpoint_attempted.discard(setpoint_path)
         self._manual_setpoint_candidates.pop(setpoint_path, None)
         task = self._manual_setpoint_tasks.pop(setpoint_path, None)
@@ -3579,7 +3626,7 @@ class BoschBuderusDataUpdateCoordinator(
                 # never uses up an attempt on it.
                 if self.discovery_recovery.due(monotonic()):
                     await self._async_recover_missing(snapshots)
-                self._sync_missing_controls()
+                self._sync_missing_controls(snapshots)
                 if self.startup_data.healthy and self.startup_session.claim(
                     self.gateway.gateway_id, monotonic()
                 ):
@@ -4670,6 +4717,8 @@ class BoschBuderusDataUpdateCoordinator(
                     or (not item.ended and _transient_failure(item.last_error_category))
                 )
                 and self._expired(item, dt_util.utcnow())
+                # FX7R: a collection nothing asks for is no expired reading.
+                and item.resource.path not in self._unread_collections
                 for item in snapshots
             ),
             "validity_limits_seconds": {
@@ -4749,6 +4798,8 @@ class BoschBuderusDataUpdateCoordinator(
             "explicit_refreshes_full": self._explicit_refreshes_full,
             "explicit_refreshes_control_only": self._explicit_refreshes_control_only,
             "explicit_refresh_gap_seconds": self._explicit_refresh_gap(),
+            # FX7R: a heat source's collections nothing needs, not read.
+            "heat_source_collections_unread": len(self._unread_collections),
             "controls_slowed_unused": sum(
                 1
                 for path in self._paths_by_group.get(PollGroup.SLOW, ())
@@ -4816,6 +4867,7 @@ class BoschBuderusDataUpdateCoordinator(
             raise UpdateFailed(
                 "The cloud protection pause after gateway errors is active"
             )
+        self._follow_collection_needs()
         due_groups = tuple(
             group
             for group in self._poll_intervals
@@ -5920,16 +5972,44 @@ class BoschBuderusDataUpdateCoordinator(
         if self.resources.pop(path, None) is not None:
             self._rebuild_poll_groups()
 
-    def _rebuild_poll_groups(self) -> None:
+    def _rebuild_poll_groups(self, unread: frozenset[str] | None = None) -> None:
         self._icom_marker_paths = None
+        self._unread_collections = (
+            self._collections_not_needed() if unread is None else unread
+        )
         self._paths_by_group = {
             group: tuple(
                 path
                 for path, resource in self.resources.items()
-                if self._poll_group(resource) is group
+                if path not in self._unread_collections
+                and self._poll_group(resource) is group
             )
             for group in self._poll_intervals
         }
+
+    def _collections_not_needed(self, *, remember: bool = False) -> frozenset[str]:
+        """FX7R: the heat source's collections of heating and hot water that
+        neither an entity nor a calculation needs (``counter_reads``).
+        ``remember``: one that may have an entity now stays read for the
+        rest of the run (only judged in a cycle, on complete readings). In
+        doubt (the decision fails) everything is read."""
+        try:
+            shown, unread = collection_needs(self)
+        except Exception:  # reading as usual is the safe answer
+            _LOGGER.debug(
+                "Working out the unneeded counter reads failed", exc_info=True
+            )
+            return frozenset()
+        if remember:
+            self._needed_collections.update(shown)
+        return unread - self._needed_collections
+
+    def _follow_collection_needs(self) -> None:
+        """FX7R: once per cycle; a collection needed again is read at once."""
+        unread = self._collections_not_needed(remember=True)
+        if unread != self._unread_collections:
+            self._urgent_reads.update(self._unread_collections - unread)
+            self._rebuild_poll_groups(unread)
 
     def rrc_evidence(self) -> tuple[str, ...]:
         """C8: what the current and the stored readings show of an RRC 2.0
@@ -6040,6 +6120,16 @@ class BoschBuderusDataUpdateCoordinator(
                     missing[path] = reason
         if self.inventory is not None:
             self.inventory.record(self.gateway, discovered)
+        self._unoffered = unoffered_settings(
+            self.hass,
+            self._config_entry.entry_id,
+            self.gateway.gateway_id,
+            {
+                path: not report.discovered
+                and not _late_unanswered(report.fallback_result or report.bulk_result)
+                for path, report in self.discovery_diagnostics.paths.items()
+            },
+        )
         self.discovery_recovery.plan(
             missing,
             len(reference),
@@ -6327,12 +6417,124 @@ class BoschBuderusDataUpdateCoordinator(
         notice = self._missing_controls
         return notice.count if notice is not None else 0
 
-    def _sync_missing_controls(self) -> None:
+    def _note_found_by_read(self) -> None:
+        """K2: a missing part that a regular or targeted read (such as the
+        setpoint read after a mode change) has answered with a value since
+        is found again, as if the search had found it; a single failed read
+        later does not name it as missing since the start."""
+        recovery = self.discovery_recovery
+        if not recovery.missing:
+            return
+        found = recovery.found_by_read(
+            [
+                path
+                for path in recovery.missing
+                if (resource := self.resources.get(path)) is not None
+                and holds_value(resource)
+            ]
+        )
+        if found and self.inventory is not None:
+            self.inventory.record(
+                self.gateway, {path: self.resources[path] for path in found}
+            )
+
+    def _update_setpoint_gap_explanations(
+        self,
+        snapshots: Mapping[str, ResourceSnapshot],
+        now: datetime,
+        gaps: Iterable[str],
+    ) -> None:
+        """#182: account for setpoints the current mode of their heating
+        circuit or zone side does not use (``setpoint_gap_explanations``);
+        each side follows its own mode."""
+
+        def fresh(path: str) -> object:
+            snapshot = snapshots.get(path)
+            if snapshot is None or not _snapshot_is_fresh(snapshot):
+                return None
+            return snapshot.resource.value
+
+        # A mode whose read fails keeps the value last read since the start:
+        # one failed read neither hides a notice nor starts the hour again.
+        # A mode not offered (any more) or never read since the start
+        # explains as before (rule 1).
+        read = self._setpoint_modes_read
+        for path in [path for path in read if path not in snapshots]:
+            del read[path]
+        for path, snapshot in snapshots.items():
+            if is_side_mode(path) and _snapshot_is_fresh(snapshot):
+                read[path] = snapshot.resource.value
+
+        def last_mode(path: str) -> object:
+            snapshot = snapshots.get(path)
+            if snapshot is None or snapshot.last_error_category in _MODE_GONE:
+                return None
+            return read.get(path)
+
+        explained, required = setpoint_gap_explanations(
+            fresh,
+            snapshots,
+            gaps,
+            icom=self.control_context().icom,
+            last_mode=last_mode,
+        )
+
+        # Start a new grace period when a setpoint becomes required again.
+        for path in explained | (required & self._setpoints_were_explained):
+            self._setpoints_explained_at[path] = now
+
+        # A setpoint neither explained nor required keeps its last
+        # explanation: it is reported an hour after it. The remembered set
+        # only marks the setpoints whose grace period starts again once their
+        # mode requires them.
+        self._setpoints_were_explained.difference_update(required)
+        self._setpoints_were_explained.update(explained)
+
+    def _sync_missing_controls(
+        self, snapshots: Mapping[str, ResourceSnapshot] | None = None
+    ) -> None:
         """X149: name the controls whose reading has been missing for more than
         an hour in a repair notice; remove it once they are back."""
+        self._note_found_by_read()
         missing = self.discovery_recovery.missing_since()
+        # R111: also the settings the gateway no longer offers, as long as
+        # they stay missing; the inventory may no longer expect them.
+        now = dt_util.utcnow()
+        self._unoffered_since = {
+            path: self._unoffered_since.get(path, now)
+            for path in self._unoffered
+            if path not in self.resources
+        }
+        # #138: while the hybrid strategy is not cost, the gateway may offer
+        # no energy prices; a missing price counts only from the last time
+        # the strategy explained it, so it is named an hour after the switch
+        # to cost at the earliest.
+        snapshot = (snapshots or {}).get(HYBRID_STRATEGY_PATH)
+        strategy = (
+            snapshot.resource
+            if snapshot is not None
+            else self.resources.get(HYBRID_STRATEGY_PATH)
+        )
+        explained = hybrid_prices_explained(strategy)
+        if explained:
+            self._prices_explained_at = now
+        elif self._prices_were_explained and any(map(counts_as_price, missing)):
+            # Switched to cost: the prices come back within minutes, search
+            # them soon instead of at the next hourly search.
+            self.discovery_recovery.search_soon(monotonic())
+        self._prices_were_explained = explained
+        missing = price_gaps_from(missing, self._prices_explained_at)
+        unoffered = price_gaps_from(self._unoffered_since, self._prices_explained_at)
+
+        # #182: the operating mode may explain missing setpoints.
+        current = snapshots if snapshots is not None else (self.data or {})
+        self._update_setpoint_gap_explanations(current, now, (*missing, *unoffered))
+
+        missing = gaps_from(missing, self._setpoints_explained_at)
+        unoffered = gaps_from(unoffered, self._setpoints_explained_at)
+
         notice = self._missing_controls
-        if not missing and (notice is None or not notice.count):
+        if not missing and not unoffered and (notice is None or not notice.count):
             return
         if notice is None:
             notice = self._missing_controls = MissingControlsNotice(
@@ -6347,7 +6549,8 @@ class BoschBuderusDataUpdateCoordinator(
                 self._config_entry.entry_id,
                 self.gateway.gateway_id,
                 missing,
-                dt_util.utcnow(),
+                now,
+                unoffered,
             )
         )
 
@@ -6664,6 +6867,24 @@ class BoschBuderusDataUpdateCoordinator(
             on_rate_limit=lambda error: self._activate_rate_limit_backoff(
                 error, monotonic()
             ),
+            probe_circuits=self._signal_probe_circuits,
+        )
+
+    def _signal_probe_circuits(self) -> tuple[int, ...]:
+        """X143 option A (#155): the heating circuits whose known signals are
+        read directly when the cloud refuses the list: those with a reading;
+        none while a local access of this gateway reads the signals itself."""
+        selection = self.local_selection
+        if selection is not None and selection.has_local_access:
+            return ()
+        return tuple(
+            sorted(
+                {
+                    int(match.group(1))
+                    for path in self.resources
+                    if (match := _PROBE_CIRCUIT.match(path))
+                }
+            )
         )
 
     def _update_hybrid_update_notice(self) -> None:

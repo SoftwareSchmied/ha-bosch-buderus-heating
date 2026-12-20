@@ -273,6 +273,19 @@ performance factor is worked out in the background all the same, so it shows
 its value as soon as it is enabled. The entities exist only where their
 readings exist: the current COP needs the heat output and the compressor
 power, the performance factors need a counter with heat and electricity.
+A boiler without a heat pump gets no performance factors: its counters
+include the burner's fuel and the boiler's auxiliary electricity, so a factor
+would never have a value there (its figures are the boiler efficiency). Such
+a plant is told by its plant kind; while the plant kind is not known yet, the
+factors of a counter with burner energy wait. Entries of such factors from
+earlier versions are removed once the plant is told a boiler by its current
+readings and was one at the previous start of the integration as well (so a
+single wrong result for a hybrid system removes nothing), unless they were
+changed in Home Assistant
+(name, entity ID, icon, area, labels, switched off or hidden); an entry that
+was only enabled is removed as well, it never had a value there. A heat pump
+found later gets its factors again, and Home Assistant restores a removed
+entry with its entity ID and settings.
 
 ### Current COP
 

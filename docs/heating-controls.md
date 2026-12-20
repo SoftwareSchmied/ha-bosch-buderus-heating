@@ -361,14 +361,31 @@ well.
   type `ISRC` or `constants`, and not on a plant that reports the central
   season switching (`/system/seasonOptimizer/mode`): which of the two
   settings applies there is not known, so the central select stays the way
-  to switch the season.
+  to switch the season. Where the rule does not apply, the thermostat shows
+  the operating mode as before. One exception: with the control type `ISRC`
+  or `constants` it shows off, for display only, while the plant reports the
+  circuit's status (`currentSuWiMode`) as `off`, as the apps show such a
+  circuit idle. The setting of the switching does not decide this; the on
+  and off switching (`climate.turn_on`, `climate.turn_off`) and a target
+  temperature are not offered there and are refused, the switching is never
+  written, and without a current, known reading of the status the mode is
+  shown. With `ISRC` the operating mode stays writable as before; off is
+  then listed among the modes as the state shown, and choosing it is
+  refused with a note that the plant reports the circuit idle, unless the
+  operating mode itself offers `off`. A circuit whose own operating mode
+  is `off` is off by that mode, not only for display: on and off work as
+  for any circuit (on: the mode before the off, otherwise auto).
 - Each change reads the mode, the season, the control type and the
   switching again first; if anything changed, nothing is sent. Without a
-  current reading of the switching nothing is sent either. After a change
-  that was not confirmed, the thermostat shows no mode until the switching
-  is read again, at most for the validity limit of its last reading; a
-  switching reported as not used, or one without a valid reading after that
-  limit, decides nothing and the mode is shown as before.
+  current reading of the switching nothing is sent either. A reading of the
+  switching that only fails for now (no answer in time, a server error or a
+  rate limit) keeps its last value shown within its validity limit, as the
+  sensors do. After a change that was not confirmed, or while the gateway
+  refuses the reading of the switching (for example "not found"), the
+  thermostat shows no mode until the switching is read again, at most for
+  the validity limit of its last reading; a switching reported as not used,
+  or one without a valid reading after that limit, decides nothing and the
+  mode is shown as before.
 - After a confirmed change of the switching (also in the select), the
   circuit's status is read again about five seconds later.
 
@@ -630,7 +647,7 @@ welcome.
 | --- | --- | --- | --- | --- |
 | Heating curve base point | `heatCurveMin` | number | enabled | writable, minimum and maximum, a temperature unit |
 | Heating curve end point | `heatCurveMax` | number | enabled | writable, minimum and maximum, a temperature unit |
-| Room influence | `roomInfluence` | number | enabled | writable, minimum and maximum; unit K, none or °C |
+| Room influence | `roomInfluence` | number | enabled | writable, minimum and maximum; unit K, none or °C; 0 is "off" (no room influence), also below the minimum, and is written only within the limits |
 | Control type | `controlType` | select | **disabled** | writable, at least two advertised values besides `ISRC` |
 
 - **Limits and steps:** the limits and the step come from the gateway;
@@ -688,11 +705,15 @@ heating switch is an ordinary control.
   *Automatic* and *On*) is a separate entity.
 - **Silent mode: start time** and **Silent mode: stop time**
   (`/system/silentMode/startTime` and `stopTime`), numbers in minutes with the
-  limits the gateway reports (within one day). The integration does not
-  assume from which moment these minutes count; the value is shown and
-  written as the gateway reports it. Without a step reported by the gateway
+  limits the gateway reports (within one day). The control shows and writes
+  the minutes as the gateway reports them. Without a step reported by the gateway
   the times move in steps of 15 minutes. There is deliberately
-  no time entity.
+  no time entity. Their read-only sensors (disabled by default), like the one
+  of the start time of the thermal disinfection
+  (`/dhwCircuits/{dhw}/tddayTime`), show the minutes after midnight as a
+  clock time (`HH:MM`, for example 22:15) with the attribute
+  `minutes_after_midnight`; a value outside one day or in another unit than
+  minutes (for example hours) shows unknown.
 - **Low-noise operation mode** (`/system/lowNoise/mode`), a select over the
   values the gateway lists (at least two, the current one among them), and
   **Low-noise operation: duration** (`/system/lowNoise/duration`), a number in
@@ -755,6 +776,14 @@ With several gateway devices, these checks (all but the
 fresh reading) run for every device first; one that fails stops the action
 before any clock is set.
 
+K30/K40 gateways report their clock read-only, so on them the action answers
+that the clock is not writable and sends nothing. With firmware 16.00.01 they
+also report the system time (`/system/dateTime`) read-only and list an
+internet time status (`/gateway/internetTimeStatus`) that the cloud refuses.
+The integration only reads the clocks, never writes them, and the refused
+status gives no repair notice; with the local access it is a disabled
+diagnostic entity (*Internet time status*).
+
 The value is the local time of Home Assistant in its time zone, in the same
 form. It is sent once and read back; the clock counts as set when it then
 deviates by at most 60 seconds. If the gateway refuses the request, nothing
@@ -774,8 +803,12 @@ refuses the action (see [iCom local access](icom-local-access.md#writing)).
 An iCom gateway is asked during discovery whether its tariff
 optimisation (SmartGrid, TBSO) is on (`/application/tbso/enable`) and for the
 number of its tariff (`/application/tbso/electricity/tariffID`). If it
-answers, the diagnostic entities **Variable tariff active** and **Tariff ID**
-appear, both disabled by default. Both are read every hour, so a
+answers, the diagnostic entities **Tariff optimization active** and **Tariff
+number (tariff optimization)** appear, both enabled by default (an
+installation that had them disabled by the integration gets them enabled
+once, unless *Enable newly added entities* is switched off; their entity IDs
+stay). The tariff number is a number, not an identifier. Both are read every
+hour, so a
 change made in the app shows without a restart; a reading not renewed within
 three hours is not shown. The state is recognised in any upper or lower case
 (for example `On` or `OFF`). The number 0 is the factory setting and means
@@ -1031,7 +1064,11 @@ when needed. They are in the *Configuration* category and also in the
   are the ones the system reports; the number shows that unit and converts
   nothing. A value outside the limits or off the step is refused, not
   rounded: the system would store it rounded and the change could never be
-  confirmed.
+  confirmed. Some systems offer no prices while the strategy is not *Cost
+  optimized* (seen on an MX300 with *Heat pump optimized*); the price numbers
+  are then unavailable, or not provided after a restart, and come back after
+  the switch to *Cost optimized*. The repair notice of missing
+  controls does not name them in that time.
 
 Every change is read again on the system right before it is sent, sent
 once, and confirmed by reading it back; it is never repeated. A value the
@@ -1216,7 +1253,7 @@ gateway reports them:
 | Zone programs | `/zones/{zone}/switchPrograms/heating` and `.../cooling` | Temperature as text (or as a number, as read) | range and step are reported |
 | Ventilation program | `/ventilation/zone1/switchPrograms/cp` | `min`, `red`, `nom`, `max`, `dem`, `off` | the levels are listed as references of `ventilationLevels`; only those are offered |
 | WDDW2 hot water program | `/dhwCircuits/dhw1/switchPrograms/program1` | Whole degrees as text, or `off` | `manualSetpoint` reports its range; the unit is switched on, runs in schedule mode and has a time zone |
-| Air conditioner programs (PointT gateway of type `rac`) | `/airConditioning/switchPrograms/program1` ... `program9` | Mode, temperature and fan speed, such as `cool 24.0 auto`, or `off` | the program configuration is readable; see [air conditioners on a PointT gateway](pointt-air-conditioners.md#changing-switch-points) |
+| Air conditioner programs (PointT gateway of type `rac`) | `/airConditioning/switchPrograms/program1`, `program2` | Mode, temperature and fan speed, such as `cool 24.0 auto`, or `off` | the program configuration is readable; see [air conditioners on a PointT gateway](pointt-air-conditioners.md#changing-switch-points) |
 
 Every one of them also needs the reported limits (`maxNbOfSwitchPoints`,
 `maxNbOfSwitchPointsPerDay`, `switchPointTimeRaster`); I never assume
@@ -1837,12 +1874,31 @@ dass damit der ganze Kreis aus ist, auch sein Kühlen.
   Anlage, die die zentrale Saisonumschaltung (`/system/seasonOptimizer/mode`)
   meldet: Welche der beiden Einstellungen dort gilt, ist nicht bekannt,
   deshalb bleibt dort die zentrale Auswahl der Weg, die Saison zu wechseln.
+  Wo die Regel nicht gilt, zeigt das Thermostat die Betriebsart wie bisher.
+  Eine Ausnahme: Mit der Regelungsart `ISRC` oder `constants` zeigt es Aus,
+  nur zur Anzeige, solange die Anlage den Status des Kreises
+  (`currentSuWiMode`) als `off` meldet, so wie die Apps einen solchen Kreis
+  im Ruhezustand zeigen. Die Einstellung der Umschaltung entscheidet das
+  nicht; das Ein- und Ausschalten (`climate.turn_on`, `climate.turn_off`)
+  und eine Zieltemperatur werden dort nicht angeboten und abgelehnt, die
+  Umschaltung wird nie geschrieben, und ohne aktuelle, bekannte Lesung des
+  Status wird die Betriebsart gezeigt. Bei `ISRC` bleibt die Betriebsart
+  wie bisher schreibbar; Aus steht dann als gezeigter Zustand in der Liste
+  der Betriebsarten, und seine Wahl wird mit einem Hinweis abgelehnt, dass
+  die Anlage den Kreis im Ruhezustand meldet, außer die Betriebsart selbst
+  bietet `off` an. Ein Kreis, dessen eigene Betriebsart `off` ist, ist
+  über diese Betriebsart aus und nicht nur zur Anzeige: Ein und Aus wirken
+  wie bei jedem Kreis (Ein: die Betriebsart vor dem Aus, sonst automatisch).
 - Jede Änderung liest zuerst Betriebsart, Saison, Regelungsart und
   Umschaltung neu; hat sich etwas geändert, wird nichts gesendet. Ohne
-  aktuelle Lesung der Umschaltung wird ebenfalls nichts gesendet. Nach einer
-  nicht bestätigten Änderung zeigt das Thermostat keine Betriebsart, bis die
-  Umschaltung wieder gelesen ist, höchstens für die Gültigkeitsdauer ihrer
-  letzten Lesung; eine als nicht verwendet gemeldete Umschaltung, oder eine
+  aktuelle Lesung der Umschaltung wird ebenfalls nichts gesendet. Schlägt
+  eine Lesung der Umschaltung nur vorübergehend fehl (keine Antwort
+  rechtzeitig, ein Serverfehler oder ein Ratenlimit), bleibt ihr letzter Wert
+  innerhalb seiner Gültigkeitsdauer sichtbar, wie bei den Sensoren. Nach
+  einer nicht bestätigten Änderung, oder solange das Gateway die Lesung der
+  Umschaltung ablehnt (zum Beispiel „nicht gefunden“), zeigt das Thermostat
+  keine Betriebsart, bis die Umschaltung wieder gelesen ist, höchstens für
+  die Gültigkeitsdauer ihrer letzten Lesung; eine als nicht verwendet gemeldete Umschaltung, oder eine
   ohne gültige Lesung nach dieser Dauer, entscheidet nichts, und die
   Betriebsart wird wie bisher gezeigt.
 - Nach einer bestätigten Änderung der Umschaltung (auch in der Auswahl) wird
@@ -2117,7 +2173,7 @@ automatisierten Tests. Rückmeldungen sind willkommen.
 | --- | --- | --- | --- | --- |
 | Heizkurve Fußpunkt | `heatCurveMin` | Zahl | aktiviert | schreibbar, Minimum und Maximum, eine Temperatureinheit |
 | Heizkurve Endpunkt | `heatCurveMax` | Zahl | aktiviert | schreibbar, Minimum und Maximum, eine Temperatureinheit |
-| Raumeinfluss | `roomInfluence` | Zahl | aktiviert | schreibbar, Minimum und Maximum; Einheit K, keine oder °C |
+| Raumeinfluss | `roomInfluence` | Zahl | aktiviert | schreibbar, Minimum und Maximum; Einheit K, keine oder °C; 0 ist „aus“ (kein Raumeinfluss), auch unter dem Minimum, und wird nur innerhalb der Grenzen geschrieben |
 | Regelungsart | `controlType` | Auswahl | **deaktiviert** | schreibbar, mindestens zwei gemeldete Werte außer `ISRC` |
 
 - **Grenzen und Schritte:** Grenzen und Schrittweite kommen vom Gateway;
@@ -2178,11 +2234,15 @@ Schalter für die Poolheizung ist ein gewöhnliches Bedienelement.
   eine Auswahl aus *Aus*, *Automatisch* und *Ein*) ist eine eigene Entität.
 - **Flüstermodus: Startzeit** und **Flüstermodus: Endzeit**
   (`/system/silentMode/startTime` und `stopTime`), Zahlen in Minuten mit den
-  Grenzen, die das Gateway meldet (innerhalb eines Tages). Die Integration
-  nimmt nicht an, ab wann diese Minuten zählen; der Wert wird so angezeigt
-  und geschrieben, wie das Gateway ihn meldet. Ohne eine vom Gateway
+  Grenzen, die das Gateway meldet (innerhalb eines Tages). Die Steuerung
+  zeigt und schreibt die Minuten so, wie das Gateway sie meldet. Ohne eine vom Gateway
   gemeldete Schrittweite gehen die Zeiten in Schritten von 15 Minuten.
-  Eine Zeit-Entität gibt es bewusst nicht.
+  Eine Zeit-Entität gibt es bewusst nicht. Ihre nur lesenden Sensoren
+  (standardmäßig deaktiviert) zeigen wie der der Startzeit der thermischen
+  Desinfektion (`/dhwCircuits/{dhw}/tddayTime`) die Minuten nach Mitternacht
+  als Uhrzeit (`HH:MM`, zum Beispiel 22:15) mit dem Attribut
+  `minutes_after_midnight`; ein Wert außerhalb eines Tages oder in einer
+  anderen Einheit als Minuten (zum Beispiel Stunden) zeigt unbekannt.
 - **Leiser Betrieb: Betriebsart** (`/system/lowNoise/mode`), ein Auswahlfeld
   über die Werte, die das Gateway auflistet (mindestens zwei, der aktuelle
   darunter), und **Leiser Betrieb: Dauer** (`/system/lowNoise/duration`), eine
@@ -2249,6 +2309,14 @@ Bei mehreren Gateway-Geräten laufen diese Prüfungen (außer der frischen
 Lesung) zuerst für jedes Gerät; scheitert eine, endet die
 Aktion, bevor eine Uhr gestellt wird.
 
+K30/K40-Gateways melden ihre Uhr als nur lesbar; dort antwortet die Aktion,
+dass die Uhr nicht beschreibbar ist, und sendet nichts. Mit Firmware 16.00.01
+melden sie auch die Systemzeit (`/system/dateTime`) als nur lesbar und
+nennen einen Status der Internetzeit (`/gateway/internetTimeStatus`), den
+die Cloud verweigert. Die Integration liest die Uhren nur und schreibt sie
+nie; der verweigerte Status ergibt keinen Reparaturhinweis; mit dem lokalen
+Zugang ist er eine deaktivierte Diagnose-Entität (*Status Internetzeit*).
+
 Gesendet wird die Ortszeit von Home Assistant in seiner Zeitzone in derselben
 Form, genau einmal, danach wird zurückgelesen; die Uhr gilt als gestellt, wenn
 sie dann höchstens 60 Sekunden abweicht. Lehnt das Gateway die Anfrage ab,
@@ -2270,8 +2338,12 @@ Die Integration fragt ein iCom-Gateway bei der Erkennung, ob seine
 Tarifoptimierung (SmartGrid, TBSO) eingeschaltet ist
 (`/application/tbso/enable`), und nach der Nummer seines Tarifs
 (`/application/tbso/electricity/tariffID`). Antwortet es, erscheinen die
-Diagnose-Entitäten **Variabler Tarif aktiv** und **Tarif-ID**, beide
-standardmäßig deaktiviert. Beide werden stündlich gelesen, sodass
+Diagnose-Entitäten **Tarifoptimierung aktiv** und **Tarifnummer
+(Tarifoptimierung)**, beide standardmäßig aktiviert (eine Installation, bei
+der die Integration sie deaktiviert hatte, bekommt sie einmalig aktiviert,
+außer „Neu hinzugefügte Entitäten aktivieren“ ist ausgeschaltet; ihre
+Entity-IDs bleiben). Die Tarifnummer ist eine Nummer, keine Kennung. Beide
+werden stündlich gelesen, sodass
 eine Änderung in der App ohne Neustart sichtbar wird; eine Lesung, die drei
 Stunden lang nicht erneuert wurde, wird nicht angezeigt. Der Zustand wird
 unabhängig von Groß- und Kleinschreibung erkannt (etwa `On` oder `OFF`). Die
@@ -2542,7 +2614,12 @@ Reiter **Hybrid** von **Anlage bedienen**.
   (ein Hundertstel ohne Angabe) und Einheit sind die der Anlage; die Zahl
   zeigt diese Einheit und rechnet nichts um. Ein Wert außerhalb der Grenzen
   oder neben der Schrittweite wird abgelehnt, nicht gerundet: Die Anlage würde
-  ihn gerundet speichern, und die Änderung ließe sich nie bestätigen.
+  ihn gerundet speichern, und die Änderung ließe sich nie bestätigen. Manche
+  Anlagen bieten keine Preise an, solange die Strategie nicht *Kostenoptimiert*
+  ist (beobachtet an einem MX300 mit *Wärmepumpe optimiert*); die Preis-Zahlen
+  sind dann nicht verfügbar, nach einem Neustart nicht bereitgestellt, und
+  kommen nach dem Wechsel auf *Kostenoptimiert* zurück. Der
+  Reparaturhinweis fehlender Bedienelemente nennt sie in dieser Zeit nicht.
 
 Jede Änderung wird unmittelbar vor dem Senden auf der Anlage neu gelesen,
 einmal gesendet und durch erneutes Lesen bestätigt; sie wird nie
@@ -2733,7 +2810,7 @@ Gateway sie meldet:
 | Zonenprogramme | `/zones/{zone}/switchPrograms/heating` und `.../cooling` | Temperatur als Text (oder als Zahl, wie gelesen) | Bereich und Schritt gemeldet werden |
 | Lüftungsprogramm | `/ventilation/zone1/switchPrograms/cp` | `min`, `red`, `nom`, `max`, `dem`, `off` | die Stufen als Verweise von `ventilationLevels` aufgeführt sind; nur diese werden angeboten |
 | WDDW2-Warmwasserprogramm | `/dhwCircuits/dhw1/switchPrograms/program1` | Ganze Grad als Text oder `off` | `manualSetpoint` seinen Bereich meldet; das Gerät ist eingeschaltet, läuft im Zeitprogrammbetrieb und hat eine Zeitzone |
-| Programme von Klimageräten (PointT-Gateway vom Typ `rac`) | `/airConditioning/switchPrograms/program1` ... `program9` | Betriebsart, Temperatur und Lüfterstufe, etwa `cool 24.0 auto`, oder `off` | die Konfiguration des Programms lesbar ist; siehe [Klimageräte an einem PointT-Gateway](pointt-air-conditioners.md#schaltpunkte-ändern) |
+| Programme von Klimageräten (PointT-Gateway vom Typ `rac`) | `/airConditioning/switchPrograms/program1`, `program2` | Betriebsart, Temperatur und Lüfterstufe, etwa `cool 24.0 auto`, oder `off` | die Konfiguration des Programms lesbar ist; siehe [Klimageräte an einem PointT-Gateway](pointt-air-conditioners.md#schaltpunkte-ändern) |
 
 Jedes davon braucht außerdem die gemeldeten Grenzen (`maxNbOfSwitchPoints`,
 `maxNbOfSwitchPointsPerDay`, `switchPointTimeRaster`); Standardwerte nehme

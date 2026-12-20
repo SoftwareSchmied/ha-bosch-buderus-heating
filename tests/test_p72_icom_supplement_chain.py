@@ -94,6 +94,17 @@ READINGS: dict[str, tuple[str, str | None, bool, Any]] = {
         True,
         "2026-01-01T00:00:00",
     ),
+    # GA96 (Q2): the installer access and logging of the gateway, shown as
+    # they are reported (the values are made up).
+    "/gateway/instAccess": ("stringValue", None, False, "off"),
+    "/gateway/instWriteAccess": ("stringValue", None, False, "off"),
+    "/gateway/logging/userAcceptance": ("stringValue", None, False, "on"),
+}
+# The holiday state each circuit reports: a binary sensor of its own, not a
+# sensor of this list.
+HOLIDAY = {
+    "/heatingCircuits/hc1/holidayMode/activated",
+    "/dhwCircuits/dhw1/holidayMode/activated",
 }
 NUMBERS = [path for path, row in READINGS.items() if row[0] == "floatValue"]
 TEXTS = [path for path, row in READINGS.items() if row[0] == "stringValue"]
@@ -172,10 +183,11 @@ def _shown(hass, document: dict) -> tuple[Any, ...]:
     )
 
 
-def test_the_list_holds_the_37_readings() -> None:
+def test_the_list_holds_the_40_readings() -> None:
     paths = set(expand({"hc": ("hc1",), "dhw": ("dhw1",), "hs": ("hs1",)}))
-    assert paths - {PRIMARY_PUMP} == set(READINGS)
-    assert len(READINGS) == 37
+    assert paths - {PRIMARY_PUMP} - HOLIDAY == set(READINGS)
+    assert paths >= HOLIDAY
+    assert len(READINGS) == 40
 
 
 @pytest.mark.parametrize("path", list(READINGS))

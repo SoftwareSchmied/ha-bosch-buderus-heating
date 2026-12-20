@@ -338,13 +338,21 @@ that do not include such a system are saved as before, without any request:
   account is compared by the readings an iCom setup compares (versions, type,
   outdoor temperature, pressure, starts), read now through its running iCom
   access and from the cloud: as at the setup of an iCom access, only a clear
-  contradiction refuses;
+  contradiction refuses. A value the gateway answers too late is left out;
+  once it answers busy, it is asked nothing more (the access keeps the pause
+  the gateway asked for) and the values read until then decide. A gateway
+  that reports no ID of its own is asked for its live values first and also
+  needs one of them (outdoor temperature, pressure or starts) in time; without
+  one the dialog asks to try again shortly;
 - the local access must be switched on, running and reachable (an iCom access
   also with its gateway recognised and not paused). Otherwise the
   dialog asks to switch it on and make it reachable, or to set it up again,
-  and saves nothing. While the regular local reads keep it busy, the
-  comparison waits for its turn a few times; if it stays busy, the dialog asks
-  to try again shortly;
+  and saves nothing. Shortly after Home Assistant starts, while the iCom
+  access has not recognised its gateway again yet, or just before or during a
+  pause the gateway asked for because it was busy, the dialog asks to try
+  again shortly instead. While the regular local reads
+  keep it busy, the comparison waits for its turn a few times; if it stays
+  busy, the dialog asks to try again shortly;
 - if the two do not describe the same system, the selection shows an error
   and saves nothing. Deselecting the system keeps it as it is, read-only from
   its local access;
@@ -458,4 +466,7 @@ first answer is announced once, by the cloud.
 
 Each row is covered by a test. Diagnostics show per installation how many
 eligible entity sources use local or cloud values and why cloud values are
-used (`cloud_reasons`).
+used (`cloud_reasons`). A local answer that is the marker of a sensor that is
+not there (an open input, `open` or its tenth such as -3276.8, and `na` of
+the system pressure) counts as `sensor_missing` instead of `local_invalid`:
+an expected answer of a plant without that sensor, no fault and no warning.

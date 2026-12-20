@@ -45,6 +45,11 @@
    "entity_id": "binary_sensor.wallbox_boost_active",
    "original_name": "Boost active",
    "platform": "binary_sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "wallbox_boost_active",
    "unique_id": "gateway-one:wallbox:cp0:boost_active"
   },
@@ -90,6 +95,11 @@
    "entity_id": "binary_sensor.wallbox_grid_friendly_input_active",
    "original_name": "Grid-friendly input active",
    "platform": "binary_sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "wallbox_grid_friendly_input",
    "unique_id": "gateway-one:wallbox:cp0:grid_friendly_input"
   },
@@ -270,6 +280,11 @@
    "entity_id": "sensor.wallbox_external_meter_maximum_current",
    "original_name": "External meter maximum current",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "current",
+    "state_class": null,
+    "unit": "A"
+   },
    "translation_key": "wallbox_external_meter_maximum_current",
    "unique_id": "gateway-one:wallbox:cp0:external_meter_maximum_current"
   },

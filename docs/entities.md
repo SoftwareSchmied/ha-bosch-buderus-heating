@@ -273,9 +273,28 @@ Default activation is defined explicitly:
   keeps its unique ID when a later version knows the resource. A known
   resource in a shape its rules do not expect still shows no value, so its
   entity keeps its unit and statistics.
+- **Text without declared values:** on every gateway in the cloud except an
+  iCom gateway (for example a K30/K40 or an MX300) and on a room controller
+  (see [room controllers](room-controllers.md)), a disabled diagnostic sensor
+  shows the text as reported: a line break or tab as a space, without control
+  characters, at most 255 characters (a longer text shows its first 255; an
+  empty text: unknown); on and off (also true and false) show translated,
+  every other text (such as start, stop or active) as reported. A text below
+  a further part of its path whose name another value of the same circuit or
+  device has, whether that value can be read at the moment or not, gets that
+  part in front of it (for example *Thermal Disinfect – State* in a hot water
+  circuit); a text directly at the circuit or device keeps its name. A path
+  that names a secret, a code, an identifier, a person, contact or network
+  data in any spelling (also lower case, compound or plural, such as
+  `userpassword`, `accessTokens`, `pincode`, `setupCode`, `accesspointid`
+  or `contactName`) gets no such sensor. A path that ends in a state, status,
+  mode, type or version, or names a product, model, type or time zone (such
+  as `authState`, `simMode` or `productName`), keeps its sensor. The
+  gateway clock and the holiday periods have functions of their own and get no
+  such sensor; on an iCom gateway such text gets no entity.
 - **No entity:** Wi-Fi and network data, identifiers, license text,
-  credentials, names, free text without declared values, lists, structures and
-  configuration that feed other features.
+  credentials, names, lists, structures and configuration that feed other
+  features.
 
 Example of an avoided duplicate: **Heating circuit 1 – Manual setpoint** is
 available as an active number control. The additional read-only sensor for the
@@ -363,7 +382,7 @@ turning `unavailable`.
 | Access | On | Off | Unknown |
 |---|---|---|---|
 | Cloud | the last refresh got readings of the gateway | the cloud did not answer usably: a gateway or PointT error, a timeout, no answer, or the protection pause after repeated errors | the sign-in service did not answer, a new sign-in is required, a rate-limit pause, or the cloud access is stopped or not in use |
-| Local | the local access is ready | it is paused or unavailable | it is starting, needs a new token or must confirm a changed certificate, or there is no local access |
+| Local | the local access is ready (after a pause: once the gateway answered a read again) | it is paused or unavailable | it is starting, needs a new token or must confirm a changed certificate, or there is no local access |
 
 With both accesses the sensor is on when either one answers, otherwise off when
 either one does not answer, otherwise unknown. The attributes `cloud` and
@@ -372,7 +391,11 @@ either one does not answer, otherwise unknown. The attributes `cloud` and
 `ready`, `not_ready`, `starting`, `certificate_changed`, `paused`,
 `sign_in_required`, and `not_in_use` when there is no local access), and
 `cloud_failure` the category of the last failed cloud refresh while the
-cloud does not answer. The sensor never turns `unavailable` itself.
+cloud does not answer. While a K40/MX400 local access pauses,
+`local_pause_reason` tells why: `rate_limited` (the gateway asked for a pause,
+HTTP 429), `service_unavailable` (a server error), `connection` (no
+connection or no answer in time) or `failure` (any other). The sensor never
+turns `unavailable` itself.
 
 It shows the strict state of the last cycle. Other entities keep their last
 values over a failed refresh for a few minutes (see
@@ -387,6 +410,57 @@ request) or the request times out; the sensor goes off from these. There is no e
 that the cloud keeps answering with old values for a gateway that hangs, so this
 case is not detected; if it happens, send the diagnostics file before restarting
 the gateway.
+
+## Local access: load of the read tracks
+
+<a id="local-access-load-of-the-read-tracks"></a>
+
+Each gateway with a running K40/MX400 local access has six diagnostic sensors
+that show how busy its two read tracks are (see
+[local polling](local-polling.md)): the **signal track** reads the controller
+signals one after the other, the **data point track** every other reading.
+
+| Sensor | Unit | Unique ID |
+|---|---|---|
+| **Local access – Signals load** | % | `<gateway>:local_signals_load` |
+| **Local access – Signals response time** | ms | `<gateway>:local_signals_response_time` |
+| **Local access – Signals read spacing** | ms | `<gateway>:local_signals_read_spacing` |
+| **Local access – Data points load** | % | `<gateway>:local_data_points_load` |
+| **Local access – Data points response time** | ms | `<gateway>:local_data_points_response_time` |
+| **Local access – Data points read spacing** | ms | `<gateway>:local_data_points_read_spacing` |
+
+- load: the read starts per minute the plan of the track needs (60 divided by
+  the interval of each reading it reads regularly, with the interval that
+  applies now) times the time one read occupies the track, over the 57 seconds
+  of a minute in which reads start. A read occupies its track for the current
+  read spacing or, when longer, for the average time its last 32 reads took
+  from their start until Home Assistant had handled their result. The data
+  point track may also borrow the slot of the idle signal track, so half of
+  the time the signal track leaves free counts for it as well (see
+  [local polling](local-polling.md)). Not capped: above 100 % the plan of the
+  track no longer fits into the time it can use and its readings arrive later
+  than their interval; while the latency brake is active, single values can
+  come a few seconds late also below;
+- response time: the average gateway time of the last 32 reads of the track,
+  from sending the request until the answer arrives (unknown before the first
+  answer);
+- read spacing: the current spacing between two starts of the track: that
+  average plus half of it, at most 100 ms more, and at least 100 ms; doubled
+  while the latency brake is active, at most 1 s.
+
+By calculation, the reference plant (57 signal reads a minute at 360 ms,
+50 data point reads at 31 ms) shows about 46 % signal load at a read spacing
+of 460 ms and about 9 % data point load at 100 ms. With the end-to-end times
+of a typical Home Assistant host, a simulation gives about 62 % and 21 %.
+
+The sensors are disabled by default, have no attributes and send no request.
+They are worked out once a minute and written only when their value changed;
+a start or stop of the local access is shown at once. They are created once a
+local access runs and are unavailable while it does not run; a gateway without
+a K40/MX400 local access (also one with an iCom local access) does not get
+them. After the local access is removed, they are removed at the next start
+of the integration. The [diagnostics](diagnostics.md) report the same figures
+under `read_load`.
 
 ## Faults and notifications
 
@@ -424,6 +498,7 @@ least one of the documented PointT resources. It is deliberately separate from
 |---|---|---|:---:|:---:|---:|
 | Holiday mode active | Binary sensor | `/holidayMode/activeModes`, with validated-period fallback | No assumption | No | 5 min; 10 min with cloud-friendly profile |
 | Holiday mode active (per heating and hot water circuit) | Binary sensor | `/heatingCircuits/{hc}/holidayMode/activated`, `/dhwCircuits/{dhw}/holidayMode/activated`, `/holidayMode/activeModes`, holiday periods and their circuits | No assumption | No | 5 min; 10 min with cloud-friendly profile |
+| Holiday active (device report) (per heating and hot water circuit, disabled) | Diagnostic binary sensor; on for `hmN` or `on`, off for empty or `off`, otherwise unknown; *Holiday mode active* stays the main display | `/heatingCircuits/{hc}/holidayMode/activated`, `/dhwCircuits/{dhw}/holidayMode/activated` | No | No | as offered by the cloud; with a local iCom access 15 min |
 | Next holiday | Timestamp sensor | `/holidayMode/list`, `/holidayMode/configuration` | No assumption | No | 5 min; 10 min with cloud-friendly profile |
 | Holiday periods | Calendar | `/holidayMode/list`, `/holidayMode/configuration`; writes use `/holidayMode[/<id>]` | Capability-dependent | Create, edit, delete when safely advertised | 5 min; 10 min with cloud-friendly profile; immediate read-back after writes |
 
@@ -486,7 +561,7 @@ counters—not holiday dates, names, or raw configuration data.
 | Data processing status (disabled) | Diagnostic sensor | `/gateway/dataProcessing/status` | No | No | startup only |
 | Time zone | Diagnostic sensor | `/gateway/tzInfo/timeZone` | Yes | No | 5 min |
 | Automatic updates, Last update check, Last update (disabled) | Diagnostic sensors | `/gateway/update/enabled`, `lastCheck`, `lastUpdate` | No | No | 15 min |
-| LED switch-off time (disabled; only on gateways that report it) | Diagnostic sensor | `/gateway/leds/inactivityTimeout` | No | No | 15 min |
+| LED switch-off time (disabled; only on gateways that report it) | Diagnostic sensor | `/gateway/leds/inactivityTimeout` | No | No | 1 h |
 | Gateway clock deviation (calculated; disabled) | Diagnostic sensor, seconds | `/gateway/DateTime` against the time of Home Assistant | No | No | 15 min |
 | Software update – current progress | Diagnostic sensor | `/gateway/update/status` → `progress.cur_percent` | No | No | 15 min |
 | Software update – current step | Diagnostic sensor | `/gateway/update/status` → `progress.cur_step` | No | No | 15 min |
@@ -504,18 +579,21 @@ counters—not holiday dates, names, or raw configuration data.
 | Compressor status (with a local access also from the refrigerant circuit status, see [observation pairs](observation-pairs.md#verified-pair-catalog)) | Sensor | `/heatSources/compressor/status` | No | No | 60 s |
 | Compressor electric power (only where the cloud answers it; with a local access the existing local entity of the same name stays, and cloud and local reading are a [pair](observation-pairs.md#verified-pair-catalog): **Use local values for existing entities** decides which one it shows) | Sensor, W | `/heatSources/compressor/powerElecActual` | No | No | 60 s |
 | Auxiliary heater power (only where the cloud answers it; with a local access as above; calculated by the controller, not measured, see [Auxiliary heater values are calculated](#auxiliary-heater-values-are-calculated)) | Sensor, W | `/heatSources/eHeater/powerElecActual` | No | No | 60 s |
-| Auxiliary heater modulation (only where the cloud answers it in %; expected, untested on a real installation) | Diagnostic sensor, % | `/heatSources/additionalHeater/powerElecActualModulation` | No | No | 60 s |
+| Auxiliary heater modulation (only where the cloud answers it in %; not every gateway firmware does, K40 gateways with firmware 16.00.01 do) | Diagnostic sensor, % | `/heatSources/additionalHeater/powerElecActualModulation` | No | No | 60 s |
+| Primary supply temperature (TC1) (K30/K40 in the cloud; enabled, and enabled once on an installation that had it as a reading disabled by the integration, unless *Enable newly added entities* is switched off; the marker 32768 of a short-circuited sensor shows unknown; reported in a unit that is no temperature (for example %), it stays an unnamed, disabled diagnostic reading under the same entity ID; with a local access the existing local entity stays, and the cloud reading is its second source with the two disabled diagnostic entities "(local)" and "(cloud)", see [source selection](source-selection.md)) | Sensor, °C | `/heatSources/additionalHeater/flowTemp` | No | No | 60 s |
 | Fallback operation (as above; the text as reported) | Diagnostic sensor | `/heatSources/fallbackOperation/status` | No | No | 60 s |
 | Hybrid control type (disabled; as above; the text as reported) | Diagnostic sensor | `/heatSources/hybrid/controlType` | No | No | 15 min |
 | Low loss header temperature (as above; °C) | Diagnostic sensor, °C | `/heatSources/hybrid/llhTemperature` | No | No | 60 s |
 | Outdoor unit system pressure (as above; a pressure unit) | Diagnostic sensor, bar | `/heatSources/hybrid/oduSystemPressure` | No | No | 60 s |
 | Primary pump modulation (the pump at the heat source of an iCom heat pump; with an iCom access also read locally where the cloud refuses it) | Diagnostic sensor, % | `/heatSources/CHpumpModulation` | No | No | 60 s |
-| iCom readings the cloud refuses (#157): read by a local iCom access where the cloud's discovery refused them (403, 404) or never reached them, for the entity the cloud's reading would have (same unique ID; a cloud that answers later continues it); a system without a cloud reads them with its tree. Enabled: *Pump modulation* (per heating circuit, %), *Heat source supply temperature* and *Heat source supply setpoint* (°C), *Low loss header temperature* (`/system/sensors/temperatures/switch`, °C), *Circuit status* (per heating and hot water circuit, the text as reported), *Operating time* (per hot water circuit), *Heating operating time* and *Auxiliary heater operating time* (minutes shown in hours, growing totals), *Water flow* (per hot water circuit, L/min). Expected, untested with values on a real installation | Diagnostic sensors | `/heatingCircuits/<hc>/{pumpModulation,status}`, `/heatSources/{applianceSupplyTemperature,supplyTemperatureSetpoint}`, `/system/sensors/temperatures/switch`, `/dhwCircuits/<dhw>/{status,workingTime,waterFlow}`, `/heatSources/workingTime/{centralHeating,secondBurner}` | No | No | local: 60 s (measured values), 5 min (texts, operating times) |
-| Further iCom readings the cloud refuses (disabled; as above): *Appliance supply temperature*, *Modulation setpoint* and *Power setpoint* (%), *Fan speed setpoint* (rpm), *Nominal heating power* and *Nominal hot water power* (kW), *Chimney sweeper mode*, a heat source's own *Modulation* and *Heat source active*, *Fast heat-up factor* (%) and *Room setpoint temperature* (°C) per heating circuit, *Minimum outdoor temperature* (°C), *System variant* and *Energy monitoring consumption* (kWh, a recording set on the appliance, no growing total). Settings among them are shown only, never changed. No entity: access data, lists and structures (`delayTimer`, `hs1/info`); the other energy monitoring settings below | Diagnostic sensors | `/system/appliance/actualSupplyTemperature`, `/heatSources/{burnerModulationSetpoint,powerSetpoint,fanSpeed_setpoint,nominalCHPower,nominalDHWPower,ChimneySweeper}`, `/heatSources/<hs>/{actualModulation,flameStatus}`, `/heatingCircuits/<hc>/{fastHeatupFactor,temperatureRoomSetpoint}`, `/system/{minOutdoorTemp,systemType}`, `/heatSources/energyMonitoring/consumption` | No | No | local: 15 min |
-| Named iCom readings (#166; before 0.9.4 disabled readings without a name, such as *Supply Temperature Setpoint*; the entity IDs stay). Enabled: *Supply temperature setpoint* per heating circuit (°C; the states `off_heat` and `off_cool` of a circuit switched off show unknown with `reported_state: off`), *Hot water temperature 2* (°C, the second hot water sensor of a boiler), *Heat source current power* (kW, the total; with a single heat source the same as its own *Current power*), *Current heating power* and *Current hot water power* (kW) and *Heat source flue gas temperature* (°C, beside the system's flue gas reading; `open` and `short` of its state list show unknown). An installation that had one of these disabled by the integration gets it enabled once with the update to 0.9.4, unless *Enable newly added entities* is switched off; one you disabled stays so. Disabled, with an unclear meaning and named after the path, shown in their unit only: *Burner power setpoint* (kW), *Gas air pressure* (Pa, also below 0), *Energy monitoring tank level*, *minimum tank level* and *maximum tank level* (kWh, no growing total), *Energy monitoring correction factor* (no unit) and *Energy monitoring start time* (the text as reported). Settings among them are shown only, never changed. Shown where the cloud offers them; with a local iCom access also read locally where the cloud refuses them (as above), and a system without a cloud reads them with its tree. Expected, untested with values on a real installation | Diagnostic sensors | `/heatingCircuits/<hc>/supplyTemperatureSetpoint`, `/heatSources/{actualPower,actualCHPower,actualDHWPower,chimneyTemperature,burnerPowerSetpoint,gasAirPressure}`, `/heatSources/energyMonitoring/{tankLevel,minTankLevel,maxTankLevel,correctionFactor,startDateTime}`, `/system/sensors/temperatures/hotWater_t2` | No | No | 60 s, like a circuit's supply temperature (the energy monitoring values: 15 min); local: 60 s (enabled), 15 min (disabled) |
+| iCom readings the cloud refuses (#157): read by a local iCom access where the cloud's discovery refused them (403, 404) or never reached them, for the entity the cloud's reading would have (same unique ID; a cloud that answers later continues it); a system without a cloud reads them with its tree. Enabled: *Pump modulation* (per heating circuit, %), *Heat source supply temperature* and *Heat source supply setpoint* (°C), *Low loss header temperature* (`/system/sensors/temperatures/switch`, °C), *Circuit status* (per heating and hot water circuit, the text as reported), *Operating time* (per hot water circuit), *Heating operating time* and *Auxiliary heater operating time* (minutes shown in hours, growing totals), *Water flow* (per hot water circuit, L/min). Expected, untested with values on a real installation | Diagnostic sensors | `/heatingCircuits/<hc>/{pumpModulation,status}`, `/heatSources/{applianceSupplyTemperature,supplyTemperatureSetpoint}`, `/system/sensors/temperatures/switch`, `/dhwCircuits/<dhw>/{status,workingTime,waterFlow}`, `/heatSources/workingTime/{centralHeating,secondBurner}` | No | No | local: 2 min (measured values), 5 min (texts, operating times); 15 min while only disabled entities show it and no calculated value uses it |
+| Further iCom readings the cloud refuses (disabled; as above): *Appliance supply temperature*, *Modulation setpoint* and *Power setpoint* (%), *Fan speed setpoint* (rpm), *Nominal heating power* and *Nominal hot water power* (kW), *Chimney sweeper mode*, a heat source's own *Modulation* and *Heat source active*, *Fast heat-up factor* (%) and *Room setpoint temperature* (°C) per heating circuit, *Minimum outdoor temperature* (°C), *System variant* and *Energy monitoring consumption* (kWh, a recording set on the appliance, no growing total). Settings among them are shown only, never changed. No entity: access data; the lists `delayTimer` and `hs1/info` themselves (their number of entries: see [heat sources](#heat-sources)); the other energy monitoring settings below | Diagnostic sensors | `/system/appliance/actualSupplyTemperature`, `/heatSources/{burnerModulationSetpoint,powerSetpoint,fanSpeed_setpoint,nominalCHPower,nominalDHWPower,ChimneySweeper}`, `/heatSources/<hs>/{actualModulation,flameStatus}`, `/heatingCircuits/<hc>/{fastHeatupFactor,temperatureRoomSetpoint}`, `/system/{minOutdoorTemp,systemType}`, `/heatSources/energyMonitoring/consumption` | No | No | local: 15 min; enabled 2 min (measured values), 5 min (texts, settings, the consumption) |
+| Named iCom readings (#166; before 0.9.4 disabled readings without a name, such as *Supply Temperature Setpoint*; the entity IDs stay). Enabled: *Supply temperature setpoint* per heating circuit (°C; the states `off_heat` and `off_cool` of a circuit switched off show unknown with `reported_state: off`), *Hot water temperature 2* (°C, the second hot water sensor of a boiler), *Heat source current power* (kW, the total; with a single heat source the same as its own *Current power*), *Current heating power* and *Current hot water power* (kW) and *Heat source flue gas temperature* (°C, beside the system's flue gas reading; `open` and `short` of its state list show unknown). An installation that had one of these disabled by the integration gets it enabled once with the update to 0.9.4, unless *Enable newly added entities* is switched off; one you disabled stays so. Disabled, with an unclear meaning and named after the path, shown in their unit only: *Burner power setpoint* (kW), *Gas air pressure* (Pa, also below 0), *Energy monitoring tank level*, *minimum tank level* and *maximum tank level* (kWh, no growing total), *Energy monitoring correction factor* (no unit) and *Energy monitoring start time* (the text as reported). Settings among them are shown only, never changed. Shown where the cloud offers them; with a local iCom access also read locally where the cloud refuses them (as above), and a system without a cloud reads them with its tree. Expected, untested with values on a real installation | Diagnostic sensors | `/heatingCircuits/<hc>/supplyTemperatureSetpoint`, `/heatSources/{actualPower,actualCHPower,actualDHWPower,chimneyTemperature,burnerPowerSetpoint,gasAirPressure}`, `/heatSources/energyMonitoring/{tankLevel,minTankLevel,maxTankLevel,correctionFactor,startDateTime}`, `/system/sensors/temperatures/hotWater_t2` | No | No | 60 s, like a circuit's supply temperature (the energy monitoring values: 15 min); local: 2 min (enabled; the energy monitoring values 5 min), 15 min (disabled) |
+| System sensors of an iCom system, named like in the app: *Flue gas temperature (system sensor)* and *Return temperature (system sensor)* (told apart from the heat source's flue gas and return temperature), *Supply temperature T1* and *Supply setpoint T1*. An existing installation keeps their entity IDs | Sensors | `/system/sensors/temperatures/{chimney,return,supply_t1,supply_t1_setpoint}` | No | No | 60 s |
+| Installer access, Installer write access, Logging accepted (iCom gateway, local access) | Diagnostic sensors, on or off (also when reported in capitals or as true or false), any other value as reported; only shown, `/gateway` is never written | `/gateway/instAccess`, `/gateway/instWriteAccess`, `/gateway/logging/userAcceptance` | No | No | local: 15 min |
 | Power constraint states (only where the cloud answers them): the domains a power limitation affects and every other power constraint state, with the names, states and defaults of the same [local readings](#readings-only-the-local-access-provides) (silent mode and utility power block enabled, all others disabled; the meaning of the states is expected, untested on a real installation); with a local access the existing local entity stays and the cloud reading is its second source | Sensor, state | `/system/powerConstraints/affectedDomain/…`, `/system/powerConstraints/…/status` | No | No | 60 s (`…/status`), 15 min (domains) |
 | Auxiliary heater status | Sensor | `/heatSources/Source/eHeater/status` | No | No | 60 s |
-| Primary auxiliary heater status | Sensor | `/heatSources/additionalHeater/primary/status` | No | No | 60 s |
+| Primary auxiliary heater status (only where the cloud answers it; K30/K40 gateways do not, so there is no entity there) | Sensor | `/heatSources/additionalHeater/primary/status` | No | No | 60 s |
 | Auxiliary heater operation mode | Diagnostic sensor (disabled) and select | `/heatSources/additionalHeater/operationMode` | Yes | Yes | 5 min; staggered read-back after change |
 | Primary auxiliary heater type (disabled) | Diagnostic sensor | `/heatSources/additionalHeater/primary/type` | No | No | startup only |
 | Emergency mode | Sensor | `/heatSources/currentEmergencyMode` | No | No | 60 s |
@@ -552,9 +630,9 @@ counters—not holiday dates, names, or raw configuration data.
 | Maintenance request, First maintenance request, Locking fault (enabled; a room controller shows its own maintenance entities instead) | Diagnostic sensor; the maintenance request and the locking fault on or off, the first maintenance request as reported | `/system/appliance/maintenanceRequest`, `/system/appliance/firstMaintenanceRequest`, `/system/appliance/lockingError` | No | No | 15 min |
 | System type | Diagnostic sensor; states `heatpump_single`, `heatpump_cascade`, `boiler_single`, `hybrid` (also for `hybman` and `hybridBoiler`) and `ehybrid` for `eHybrid`, a heat pump with an additional heater | `/system/type` | No | No | startup only |
 | Variable tariff – support | Diagnostic sensor | `/system/variableTariff/supportStatus` | No | No | startup only |
-| Variable tariff active (iCom, disabled) | Diagnostic binary sensor | `/application/tbso/enable` | Yes | No | 1 h |
+| Tariff optimization active (iCom) | Diagnostic binary sensor | `/application/tbso/enable` | Yes | No | 1 h |
 | SmartGrid optimised hour (iCom heat pump, disabled) | Diagnostic binary sensor, attribute `optimised_hours` | Tariff service `/gservice_tariff/relativePrice/{tariff}` | Yes | No | once a day; after a failure 1 h |
-| Tariff ID (iCom, disabled) | Diagnostic sensor, attribute `tariff_selected` (0 = no tariff chosen) | `/application/tbso/electricity/tariffID` | Yes | No | 1 h |
+| Tariff number (tariff optimization) (iCom) | Diagnostic sensor, attribute `tariff_selected` (0 = no tariff chosen); a tariff number, not an identifier | `/application/tbso/electricity/tariffID` | Yes | No | 1 h |
 
 **Switches and area actions:** Home Assistant takes every entity without a
 category along when you call an action on an area, a floor or a device (for
@@ -933,7 +1011,7 @@ no entity; a configured name is added dynamically.
 | Dew point (calculated) | Derived temperature sensor | `roomtemperature` + `actualHumidity` | No | No | with both 60 s inputs |
 | Manual setpoint | Sensor and number control | `/heatingCircuits/{hc}/manualRoomSetpoint` | Yes | Yes | 5 min; read back after change |
 | Maximum supply temperature | Sensor (disabled) and number control (disabled) | `/heatingCircuits/{hc}/maxFlowTemp` | Yes | Yes; whole degrees (Celsius) | 5 min; staggered read-back after change |
-| Target supply temperature (only where the circuit reports it in °C) | Diagnostic sensor, °C | `/heatingCircuits/{hc}/targetSupplyTemp` | No | No | 60 s, with the heating supply setpoint; 5 min where the cloud reports both as writable |
+| Target supply temperature (only where the circuit reports it in °C; not every gateway firmware reports it) | Diagnostic sensor, °C | `/heatingCircuits/{hc}/targetSupplyTemp` | No | No | 60 s, with the heating supply setpoint; 5 min where the cloud reports both as writable |
 | Heating supply setpoint (as above; expected, untested on a real installation) | Diagnostic sensor, °C | `/heatingCircuits/{hc}/heatingFlowSetpoint` | No | No | 60 s; 5 min where the cloud reports it as writable |
 | Name (only when configured) | Diagnostic sensor | `/heatingCircuits/{hc}/name` | Yes | No | 5 min (15 min while all its entities are disabled); startup only when reported read-only |
 | Circuit name | Text control (disabled) | `/heatingCircuits/{hc}/name` | Only on K30/K40 with a known `valueConfig` coding | Yes (expected, untested) | 5 min (15 min while all its entities are disabled); read back after change |
@@ -962,7 +1040,7 @@ no entity; a configured name is added dynamically.
 | Cooling start outdoor temperature (circuit) | Number control (disabled), only when the path is found | `/heatingCircuits/{hc}/suWiCoolingThreshold` | Yes | Yes (expected, untested) | 5 min; read back after change |
 | Heating curve base point | Sensor (disabled) and number control, only when writable with limits, not on room controllers | `/heatingCircuits/{hc}/heatCurveMin` | Yes (iCom) | Yes, never above the end point (expected, untested) | 5 min; read back after change |
 | Heating curve end point | Sensor (disabled) and number control, only when writable with limits, not on room controllers | `/heatingCircuits/{hc}/heatCurveMax` | Yes (iCom) | Yes, never below the base point (expected, untested) | 5 min; read back after change |
-| Room influence | Sensor (disabled) and number control (K), only when writable with limits, not on room controllers | `/heatingCircuits/{hc}/roomInfluence` | Yes (iCom) | Yes (expected, untested) | 5 min; read back after change |
+| Room influence | Sensor (disabled) and number control (K), only when writable with limits, not on room controllers; 0 means no room influence and shows unknown with `reported_state: off` (in the controls dialog "Off"); 0 can be set only where the gateway reports the minimum 0 | `/heatingCircuits/{hc}/roomInfluence` | Yes (iCom) | Yes (expected, untested) | 5 min; read back after change |
 
 The select is created only when the heating circuit currently reports the
 `stringValue` type, writeability, and all three allowed raw values `off`,
@@ -1089,6 +1167,9 @@ set (see [PointT hot water](pointt-hot-water.md)).
 | Hot water time program (WDDW2) | Diagnostic temperature sensor (`off` → no value, attribute `scheduled: off`) | `/dhwCircuits/dhw1/switchPrograms/program1` | Yes when writable | Yes, with limits and the `manualSetpoint` range (expected, untested) | 15/30 min |
 | Heating / cooling time program (zone) | Diagnostic temperature sensors | `/zones/{zone}/switchPrograms/heating`, `.../cooling` | Yes when writable | Yes, with limits, range and step (expected, untested) | 15/30 min |
 | Ventilation time program | Diagnostic enum sensor | `/ventilation/zone1/switchPrograms/cp` | Yes when writable | Yes, with the levels listed in `ventilationLevels` (expected, untested) | 15/30 min |
+| Thermal disinfection start time (K30/K40 in the cloud; disabled; a time of day such as 03:30 with the minutes in the attribute `minutes_after_midnight`, no unit and no statistics; in another unit than minutes it shows unknown) | Diagnostic sensor | `/dhwCircuits/{dhw}/tddayTime` | No assumption | No (shown only) | 1 h |
+| Thermal disinfection day (K30/K40 in the cloud; disabled; a weekday or every day) | Diagnostic sensor, state | `/dhwCircuits/{dhw}/tdweekDay` | No assumption | No (shown only) | 1 h |
+| Ventilation level: moisture protection, reduced, nominal, intensive, demand, off (K30/K40 in the cloud; disabled; the air flow of each level in the unit reported, usually %, on some units m³/h; no statistics) | Diagnostic sensors | `/ventilation/{zone}/ventilationLevels/{min,red,nom,max,dem,off}` | No assumption | No (shown only) | 1 h |
 
 Number controls use the minimum and maximum reported by the gateway. They are
 created only when both limits are complete and lie within a broad plausibility
@@ -1168,11 +1249,15 @@ or its live schema does not match the documented type and unit.
 | Number of starts Hot water | Diagnostic sensor | `/heatSources/{hs}/numberOfStarts` → `dhw` | No | No | 15 min |
 | Number of starts Pool heating | Diagnostic sensor | `/heatSources/{hs}/numberOfStarts` → `pool` | No | No | 15 min |
 | Condenser outlet temperature (TC3) | Diagnostic sensor | `/heatSources/{hs}/supplyFlowCondenserTemp` | No | No | 60 s |
+| Compressor speed (K30/K40 in the cloud; disabled; in the unit reported, % or Hz; with a local access the existing local entity stays, as for TC1) | Diagnostic sensor | `/heatSources/{hs}/refrigerant/compressorActualSpeed` | No | No | 60 s |
+| Refrigerant circuit status (K30/K40 in the cloud; disabled; states such as heating, defrosting or hot water; with a local access the existing local entity stays, as for TC1) | Diagnostic sensor, state | `/heatSources/{hs}/refrigerant/status` | No | No | 60 s |
 | Heat source type | Diagnostic sensor; also `/heatSources/type` of a room controller, whose `Hybrid_Gas`, `Hybrid_Oil` and `No_Applicance` show as `hybrid_gas`, `hybrid_oil` and `no_appliance` | `/heatSources/{hs}/type` | No | No | startup only |
 | Operating time Total | Diagnostic sensor | `/heatSources/{hs}/workingTime` → `total` | No | No | 15 min |
 | Operating time Heating | Diagnostic sensor | `/heatSources/{hs}/workingTime` → `ch` | No | No | 15 min |
 | Operating time Cooling | Diagnostic sensor | `/heatSources/{hs}/workingTime` → `cooling` | No | No | 15 min |
 | Operating time Hot water | Diagnostic sensor | `/heatSources/{hs}/workingTime` → `dhw` | No | No | 15 min |
+| Heat source info (entries) (disabled) | Diagnostic sensor; only the number of entries of the list, no content and no attributes; a heat source other than the first adds its number | `/heatSources/{hs}/info` | No | No | 15 min; 30 min with cloud-friendly profile |
+| Heat source delay timers (entries) (disabled) | Diagnostic sensor; only the number of entries of the list, no content and no attributes | `/heatSources/delayTimer` | No | No | 15 min; 30 min with cloud-friendly profile |
 
 Start-counter entities are registered even when the discovered resource has an
 empty or partial startup payload. Pool-heating starts are always created, but
@@ -1197,6 +1282,12 @@ the fluid leaving the heat pump for the ground collector, while
 `collectorOutflowTemp` is the fluid returning to the heat pump. Per-source
 paths are probed only for IDs actually reported below `/heatSources`.
 
+What the entries of `/heatSources/{hs}/info` and `/heatSources/delayTimer`
+mean is not known yet. Their sensors therefore show only how many entries the
+list has; the [diagnostics](diagnostics.md) add the field names of the
+entries and how many entries of each kind there are, never a value. Neither
+list becomes a generic entity.
+
 ## Readings only the local access provides
 
 Every reading the local access offers becomes an entity. Readings that are not
@@ -1205,6 +1296,31 @@ other systems may report values where the confirmed installation shows none.
 Identifiers, addresses, network and privacy data are never entities, nor are
 structures without a single value that feed other features (for example the
 zone configuration or the device lists).
+
+Controller signals (`/signals/…`) take the gateway about ten times as long to
+answer as other readings. Most are read every minute: every state that can
+show a short event (compressor, defrost, valves, heaters, pumps and relays,
+hot water runs, blocks, alarms, the smart grid mode, cooling active) and every
+measurement. Signals that cannot show a short event are read less often, for
+every heating circuit, hot water circuit and heat pump alike: clocks without a
+meaning of their own and fixed wiring (`SRC.RelativeTime`,
+`SC.RTC.RelativeTimer`, `SRC.CUHP.PC0ConnectedToLIN` to
+`PC2ConnectedToLIN`, `GWEEBUS.CommissioningStatus`) every hour; the holiday
+states (`SC.HolidayNew.1.State` to `8`, `SC.HC1.HolidayMode`,
+`SC.DHW1.HolidayModeNew`, `SC.DHW1.HolidayAutoTD`), setpoints and limits
+(`SC.HC1.FlowTempSetp`, `SC.HC1.MaxFlowTempSetp`,
+`SC.HC1.RTSD.CurrentRoomTempSetp`, `SRC.HC1.FlowCtrl.ReqFlowTemp`, the
+energy management supply setpoints, the minimum cooling supply setpoint),
+the damped outdoor temperature, the run-time and start counters
+(`SRC.CUHP.Stats.ControlUnit`, `SRC.CUHP.HP1.Stats.…`), the season and
+silent mode, `SC.HC1.FPD.Active`, `SC.HC1.RTSD.PreventionEcoModeActive`,
+the EEBus status and the
+compressor start temperature every 5 minutes. A longer interval set for the
+local access applies to them as well, and a signal whose entities are all
+disabled is read hourly, except counters, run times and faults. A counter
+misses nothing; its history only gets
+fewer points. After a setpoint changes, *Supply above setpoint (calculated)*
+can use the previous setpoint for up to 5 minutes.
 
 With a local access, some readings exist only locally on many systems: the
 cloud does not offer them, but the local access reads them anyway with its
@@ -1277,7 +1393,7 @@ stored inventory or from its local readings alone (see
 | --- | --- |
 | yes | current supply setpoint, primary flow rate (L/h), compressor and electric heater power (W), refrigerant circuit status, heating circuit pump, thermal disinfection running, silent mode, utility power block, outdoor unit fan (PL3) and primary heating pump (PC0) speed (%), primary supply temperature (TC1), air intake temperature (TL2), hot gas (TR6), liquid line heating (TR3), high-pressure (JR1), low-pressure (JR0) and suction line (TR5) temperatures |
 | no | cylinder temperature (the same value as the hot water temperature), liquid line cooling (TR4) and compressor temperatures; compressor speed (%, practically the same value as the enabled compressor modulation); a second compressor power reading and a coarse electric heater power; ventilation readings: exhaust, extract, outdoor and supply air temperatures, indoor, outdoor and highest humidity (%), indoor, outdoor and highest air quality (ppm, no device class), exhaust and supply fan power, summer bypass flap and auxiliary heater power (%), exhaust fan speed (rpm), supply fan speed (no device class or statistics), run time (min, with long-term statistics) and filter remaining time (min, no statistics) and the exhaust fan level; which parts a power limitation affects (`/system/powerConstraints/affectedDomain/…`): the auxiliary heater for heating, for the hot water tank and for the primary circuit, and the refrigerant circuit, also heating, cooling, hot water and pool, each a state (electrical power limitation, power guard, peak shaving; any other state the controller reports is shown as reported, camel case words joined with `_`). The meaning of the states is expected, untested on a real installation. Also every other power constraint state the controller reports (`/system/powerConstraints/…/status`): hot water reduction on alarm, the auxiliary heater, cooling, hot water and heating blocks, the power limit and the PV input of the external inputs, the source temperature stops for heating and cooling (too high, too low), maintenance mode, electrical power target, electrical power limitation, power guard and the auxiliary heater block by the user, each active or inactive (expected, untested on a real installation) |
-| no, diagnostic | the controller's other internal signals (`/signals/…`) with numeric readings: unit taken from the reading, long-term statistics when that unit is one of a measurement (not for run and remaining times), meaning not documented in detail. Identifiers, addresses or keys (for example the energy-management link ID) and free text are never offered. |
+| no, diagnostic | the controller's other internal signals (`/signals/…`) with numeric readings: unit taken from the reading, long-term statistics when that unit is one of a measurement (not for run and remaining times), meaning not documented in detail. A reading answered as free text (a signal or a documented reading without declared values) is a text sensor, shown as reported (at most 255 characters, a line break or tab as a space, control characters removed). Identifiers, addresses, keys (for example the energy-management link ID), names and network data are never offered; for a text also in any other spelling (lower case, compound or plural), like in the cloud. |
 
 The enabled readings give what a hydraulic view of the heat pump shows: its
 flow (TC1) and return, the source air (TL2), the fan and pump speeds and the
@@ -1420,6 +1536,65 @@ reviewed meaning keep their signal path (for example *Signal
 SC.HC1.FPD.Active*). The entity IDs follow these names
 (see [Entity IDs follow the names](#entity-ids-follow-the-names)); names you
 set yourself stay.
+
+The same signals of further circuits and heat pumps (heating circuits 2 to 4,
+hot water circuit 2, heat pump 2 and more, as the controller numbers them)
+have the same form and default activation as those of heating circuit 1, hot
+water circuit 1 and heat pump 1, and are named in the group of their circuit
+or heat source: for example *Heating circuit 2 – Supply setpoint (signal)*,
+*Hot water 2 – Holiday mode* or *Heat pump 2 – Drip pan temperature (TA4)*
+(the group of heat source 2; a signal of heat pump 2 or a further one, and
+each reading only the local access provides for heat source 2 or a further
+one, such as *Heat pump 2 – Brine pressure*, is always named *Heat pump N*,
+also before the type of the heat source is read).
+The pump names of another heating circuit have
+no pump designation (*Flow rate*, *Heating circuit pump (relay)*, *Pump
+request*, *Heating circuit pump speed*): the PC1 designation belongs to
+heating circuit 1. The signals of heating circuit 1, hot water circuit 1 and
+heat pump 1 keep their names. Before, the signals of further circuits and heat
+pumps were disabled diagnostic entities named after the signal (*Signal
+SC.HC2.FlowTempSetp*); such an existing entity keeps its entity ID, and one
+that is enabled by default now is not enabled by the update.
+
+Heating circuit 1 has more named signals, each also for the further circuits:
+*Dew point temperature* (the dew point the controller keeps for cooling, from
+the humidity of a room controller), *Room temperature (second remote)*,
+*Humidity (second remote)* and *Dew point temperature (second remote)* (a
+second room remote of the circuit), *Supply temperature (mixing module)* (TC1
+of the circuit's mixing module), all enabled; *Mixer position (signal)* and
+*Pump request (mixing module)*, disabled diagnostic entities like other second
+sources. *Siphon fill program active* (a gas condensing boiler after its
+commissioning or a long standstill) is a disabled diagnostic on/off state. A
+temperature that reports an error marker (for example without a humidity
+sensor) shows unknown. An existing entity of these signals keeps its
+activation; the update enables none of them. Their meaning follows the
+manufacturer's manuals; I saw them in diagnostics of other installations, not
+on my own.
+
+Documented readings that had a name made from their path have names from the
+specification: *Mixer position* (enabled), *Collector air temperature (TL1)*,
+*Brine pressure* (bar), *Brine flow rate*, *Safety board status* and
+*Fallback operation* (a text) are enabled; *Cylinder temperature top* and
+*Heat source return temperature* are disabled, as they very likely show the
+hot water temperature and the return temperature of the heat source again;
+*Radio connection*, *Smart Function active* and *Power Guard active* are
+enabled diagnostic entities; *Refrigerant
+circuits online*, *Radio error*, *Radio pairing*, *Radio signal level*,
+*RF connection lost since* (a text), *Firmware version* (a text) of a radio
+device, *Room controller assignment (RHC)* and *Cooling block (input status)*
+are disabled diagnostic entities; *Valve opening* and *Actuator power* of a
+radio valve are disabled. Their units are not yet confirmed on a real system:
+a reading in another unit, without a unit or with an unknown one shows its
+number without a device class, as before. A reading the cloud offers as well
+keeps the cloud's entity, as before, and has the same name from the cloud and
+from the local access (*Power Guard* and *Smart Function* stay product names
+in every language). Existing entities keep their entity IDs.
+
+Two readings of the gateway are disabled diagnostic entities of the local
+access, only where the gateway answers them: *Data processing progress* (in
+percent) and *Internet time status* (*Available* or *Not available*: whether
+the gateway has the time from the internet). The cloud refuses the internet
+time status; where the cloud offers one of them, its entity stays.
 
 Two refrigerant circuit names say what the sensors measure,
 also where the controller's wording differs. The Info menu calls TR3 and
@@ -1714,6 +1889,7 @@ All values are cumulative energy in kWh, not instantaneous power.
 | Hot water – Heat pump electricity consumption | Sensor | `/heatSources/emon/dhwConsumption` → `compressor` | No | No | 5 min |
 | Hot water – Electric auxiliary heater consumption | Sensor | `/heatSources/emon/dhwConsumption` → `eheater` | No | No | 5 min |
 | Hot water – Electricity consumption | Sensor | `/heatSources/emon/dhwConsumption` → `electricity`, otherwise `compressor + eheater` | No | No | 5 min |
+| Heat pump of a hybrid system or of a plant with several heat sources: heating and hot water – Heat produced, Heat pump electricity consumption and the other counters the collection reports (named with the number of their heat source, for example *Heat pump 2 – Heating – Heat produced*; with a single heat source none: the counters above show the same values; they stay when anything hints at a hybrid system or a boiler, such as a hybrid system or heat source type, a hybrid manager or a burner part in the gateway's collection; without an entity they are read only while a calculation needs them, see [request behavior](request-behavior.md#normal-polling-and-request-savings)) | Sensors | `/heatSources/{hs}/emon/chConsumption`, `/heatSources/{hs}/emon/dhwConsumption` → `outputProduced`, `compressor`, … | No | No | 5 min |
 | Total – Heat produced | Sensor | `/heatSources/emon/totalConsumption` → `outputProduced` | No | No | 5 min |
 | Total – Heat pump electricity consumption | Sensor | `/heatSources/emon/totalConsumption` → `compressor` | No | No | 5 min |
 | Total – Electric auxiliary heater consumption | Sensor | `/heatSources/emon/totalConsumption` → `eheater` | No | No | 5 min |

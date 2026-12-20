@@ -93,6 +93,18 @@ class FakeUnit:
             self.resources[path]["value"] = value
 
 
+def cycle_paths(coordinator):
+    """#187: every path a cycle reads: the lists, the members read on their
+    own and the offered programs."""
+    from custom_components.bosch_buderus_heating.aircon_policies import POLL_PATHS
+
+    return (
+        *POLL_PATHS,
+        *coordinator._leaf_paths,
+        *coordinator._program_paths(),
+    )
+
+
 def make_entry(hass, *, friendly=False):
     config = MockConfigEntry(
         domain=DOMAIN,

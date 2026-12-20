@@ -92,6 +92,12 @@ einer Wärmepumpe. Urlaubszeiten, Zeitprogramme und die Gateway-Uhr werden nicht
 geschrieben; der Urlaubskalender zeigt die Urlaube des Gateways, bietet aber
 keine Änderung an.
 
+### Sehe ich, wann Bosch-Smart-Home-Thermostate Wärme anfordern?
+
+Ja, über den vorübergehenden Raum-Sollwert von Heizkreis 1, den Komfortwärme
+und Energiesparfunktion von Bosch Smart Home ändern. Siehe
+[Bosch-Smart-Home-Thermostate](../bosch-smart-home.de.md).
+
 ## Mehr dazu
 
 - [Lokaler Zugang für iCom-Gateways](../icom-local-access.de.md), mit

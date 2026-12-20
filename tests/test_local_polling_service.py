@@ -393,7 +393,12 @@ async def test_scheduler_uses_existing_client_and_gateway_budget_over_actual_tls
 
     service._clock = monotonic
     service.planner.epoch = monotonic()
-    service.planner.next_start = service.planner.epoch
+    # LAT01: the next start of each track, still on the synthetic clock (100 s)
+    # until here; a monotonic clock below that, as on a machine started a
+    # moment ago (a new WSL VM), kept the read waiting until it reached 100 s.
+    service.planner.next_starts = dict.fromkeys(
+        service.planner.next_starts, service.planner.epoch
+    )
     service.inventory.records[REQUEST.target].due = service.planner.epoch
     service.budget = LocalReadBudget(CONTEXT)
     service.client = LocalReadClient(

@@ -6,6 +6,7 @@ exactly once. A change of documentation alone runs the tests that read it.
 
 from __future__ import annotations
 
+import ast
 import json
 import statistics
 from pathlib import Path
@@ -13,7 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from scripts.ci_changes import is_documentation, needs_code_checks
+from scripts.ci_changes import DOCUMENTATION_TESTS, is_documentation, needs_code_checks
 from tests.helpers import ci_selection
 from tests.helpers.ci_selection import (
     documentation_tests,
@@ -202,6 +203,18 @@ def test_documentation_is_found_by_name(tmp_path: Path) -> None:
         # The documentation site builds in its own workflow (pages.yml).
         ["website/pages.json", "website/package-lock.json", "docs/faq.de.md"],
         ["website/scripts/sync-docs.mjs", "website/src/landing/en.mdx"],
+        ["README.md"],
+        # The README banner: its render script, highlights, pages and images.
+        [
+            "website/banner/render-banner.mjs",
+            "website/banner/highlights.json",
+            "website/banner/banner.html",
+            "docs/images/banner-dark.png",
+        ],
+        # Test files that check documentation alone run with --docs-tests.
+        ["tests/test_docs_site.py"],
+        ["README.md", "tests/test_docs_site.py", "website/banner/gallery.html"],
+        ["tests/test_doc_menu_names.py", "tests/test_public_wording_gate.py"],
     ],
 )
 def test_documentation_alone_skips_the_full_suites(paths: list[str]) -> None:
@@ -216,6 +229,19 @@ def test_documentation_alone_skips_the_full_suites(paths: list[str]) -> None:
         ["", "  "],
         ["docs/setup.md", "custom_components/bosch_buderus_heating/sensor.py"],
         ["tests/test_ci_selection.py"],
+        ["README.md", "custom_components/bosch_buderus_heating/manifest.json"],
+        ["tests/test_docs_site.py", "custom_components/x/sensor.py"],
+        # A test that also checks code or the release scripts is code.
+        ["README.md", "tests/test_release.py"],
+        ["tests/test_docs_site.py", "tests/test_release.py"],
+        ["tests/test_workflow_gates.py"],
+        ["tests/conftest.py"],
+        ["tests/helpers/ci_selection.py"],
+        ["tests/shard_durations.json"],
+        ["tests/fixtures/x.json"],
+        ["tests/test_docs_site_extra.py"],
+        ["scripts/ci_changes.py"],
+        ["README.md", ".github/workflows/ci.yml"],
         [".github/workflows/ci.yml"],
         ["pyproject.toml"],
         [".github/dependabot.yml"],
@@ -227,3 +253,109 @@ def test_documentation_alone_skips_the_full_suites(paths: list[str]) -> None:
 )
 def test_any_other_change_runs_the_full_suites(paths: list[str]) -> None:
     assert needs_code_checks(paths)
+
+
+# T3: calls that import a module or run a file by name (``importlib``,
+# ``__import__``, ``runpy``, ``pytest.importorskip``).
+_IMPORTING_CALLS = frozenset(
+    {"__import__", "import_module", "importorskip", "run_module", "reload"}
+)
+_FILE_CALLS = frozenset(
+    {"run_path", "spec_from_file_location", "SourceFileLoader", "load_source"}
+)
+# A module or file named by something other than a text written out.
+DYNAMIC = "<dynamic>"
+
+
+def _called(node: ast.Call) -> str:
+    func = node.func
+    if isinstance(func, ast.Attribute):
+        return func.attr
+    return func.id if isinstance(func, ast.Name) else ""
+
+
+def _imports(path: Path) -> set[str]:
+    """The modules a file imports, ``from . import x`` as ``.x``; also
+    those imported through a call with the name written out, a file run by a
+    call as ``<file>``, and any other name as ``DYNAMIC``."""
+    found: set[str] = set()
+    for node in ast.walk(ast.parse(path.read_bytes())):
+        if isinstance(node, ast.Import):
+            found.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            module = "." * node.level + (node.module or "")
+            found.add(module)
+            found.update(f"{module}.{alias.name}" for alias in node.names)
+        elif isinstance(node, ast.Call) and (
+            (name := _called(node)) in _IMPORTING_CALLS | _FILE_CALLS
+        ):
+            first = node.args[0] if node.args else None
+            if name == "reload" or not (
+                isinstance(first, ast.Constant) and isinstance(first.value, str)
+            ):
+                found.add(DYNAMIC)
+            elif name in _FILE_CALLS:
+                found.add("<file>")
+            else:
+                found.add(first.value)
+    return found
+
+
+def test_imports_through_a_call_count_as_imports(tmp_path: Path) -> None:
+    """T3: a documentation test may not reach code through importlib either."""
+    source = tmp_path / "probe.py"
+    source.write_text(
+        "import importlib, runpy\n"
+        "from importlib import import_module\n"
+        "importlib.import_module('custom_components.bosch_buderus_heating')\n"
+        "import_module('scripts.ci_changes')\n"
+        "__import__('tests.helpers')\n"
+        "pytest.importorskip('homeassistant')\n"
+        "importlib.import_module(name)\n"
+        "runpy.run_path('scripts/ci_changes.py')\n"
+        "json.loads('{}')\n",
+        encoding="utf-8",
+    )
+    assert _imports(source) == {
+        "importlib",
+        "runpy",
+        "importlib.import_module",
+        "custom_components.bosch_buderus_heating",
+        "scripts.ci_changes",
+        "tests.helpers",
+        "homeassistant",
+        DYNAMIC,
+        "<file>",
+    }
+
+
+def test_listed_documentation_tests_check_documentation_alone() -> None:
+    """A change of one of these test files runs only the documentation tests:
+    each must run there, use no code of the integration, the scripts or the
+    other tests, and no other module may use it."""
+    assert DOCUMENTATION_TESTS, "the list of documentation tests is empty"
+    docs = documentation_tests(ROOT, FILES)
+    # The documentation tests check this list, also after a change of docs.
+    assert "tests/test_ci_selection.py" in docs
+    assert set(DOCUMENTATION_TESTS) <= set(FILES)
+    assert set(DOCUMENTATION_TESTS) <= docs
+    local = {"custom_components", "homeassistant", "scripts", "tests", ""}
+    local |= {DYNAMIC, "<file>"}
+    for name in sorted(DOCUMENTATION_TESTS):
+        imported = {module.split(".")[0] for module in _imports(ROOT / name)}
+        assert not imported & local, name
+    names = {name.removesuffix(".py").replace("/", ".") for name in DOCUMENTATION_TESTS}
+    stems = {Path(name).stem for name in DOCUMENTATION_TESTS}
+    for path in sorted(
+        [*(ROOT / "tests").rglob("*.py"), *(ROOT / "scripts").rglob("*.py")]
+    ):
+        if "__pycache__" in path.parts:
+            continue
+        used = {
+            module
+            for module in _imports(path)
+            if module in names
+            or module.split(".")[-1] in stems
+            or any(module.startswith(f"{name}.") for name in names)
+        }
+        assert not used, path.relative_to(ROOT).as_posix()

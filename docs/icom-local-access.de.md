@@ -19,7 +19,8 @@ und darüber bedient. Englische Fassung: [icom-local-access.md](icom-local-acces
   Leerzeichen werden ignoriert) und das **private Passwort** (das persönliche
   Passwort des Gateways, 4 bis 16 Zeichen, Groß- und Kleinschreibung zählt):
   das, das du dafür beim Koppeln in der App oder in der alten Geräte-App des
-  Gateways festgelegt hast (zum Beispiel MyDevice). Wurde nie eines festgelegt
+  Gateways festgelegt hast (zum Beispiel MyDevice). Es ist nicht das Passwort
+  deines App-Kontos (SingleKey ID oder MyBuderus-Konto). Wurde nie eines festgelegt
   oder wurde es zurückgesetzt, lässt sich der lokale Zugang nicht einrichten;
   der Dialog meldet dann, dass auf dem Gateway kein privates Passwort
   gespeichert ist. Es gibt zwei Wege, es festzulegen:
@@ -151,9 +152,27 @@ Cloud an. Der Wert speist die Entität, die der Cloud-Wert hätte (dieselbe
 eindeutige ID, derselbe Name, dieselben Regeln): liefert die Cloud den Wert
 später, führt sie diese Entität fort, und der lokale Zugang liest ihn nicht
 mehr. Nur in diesem Fall legt ein iCom-Zugang Entitäten an. Die Abfragen laufen
-in den eigenen Runden des Zugangs: Messwerte jede Minute, Texte und
-Betriebszeiten alle fünf Minuten, standardmäßig deaktivierte Werte alle 15
-Minuten. Einen Wert, den auch das Gateway ablehnt, fragt der Zugang erst wieder
+in den eigenen Runden des Zugangs: Messwerte alle zwei Minuten, Texte,
+Betriebszeiten, Energiewerte in kWh und Einstellungen (etwa die
+Nennleistungen) alle fünf Minuten, standardmäßig deaktivierte Werte alle 15
+Minuten. Sobald Home Assistant die Entitäten eines Werts kennt, entscheidet
+ihre Benutzung: Einen Wert, den eine aktivierte Entität zeigt, liest der
+Zugang im Takt seiner Art, auch einen standardmäßig deaktivierten, den du
+aktiviert hast; einen Wert, den nur deaktivierte Entitäten zeigen, alle 15
+Minuten. Einen Wert, den ein berechneter Wert nutzt (etwa die Pumpenmodulation
+eines Heizkreises für dessen Aktivität), liest er im Takt seiner Art, auch wenn
+seine eigene Entität deaktiviert ist, und die Berechnung nimmt keine Antwort,
+die älter als drei dieser Takte ist. Das Aktivieren oder Deaktivieren einer
+Entität ändert das innerhalb einer Minute, ohne Neustart; einen Wert, den kein
+berechneter Wert mehr nutzt, liest er dann wieder im Takt seiner eigenen
+Entität. Alle 15 Minuten liest er außerdem Fachmannzugang,
+Fachmann-Schreibzugriff und Freigabe der Protokollierung des Gateways
+(`/gateway/instAccess`, `/gateway/instWriteAccess`,
+`/gateway/logging/userAcceptance`; aktivierte Diagnosesensoren mit an oder aus,
+jeder andere Wert wie gemeldet, nur angezeigt,
+`/gateway` wird nie geschrieben) und den Urlaubszustand, den jeder Heiz- und
+Warmwasserkreis meldet (`…/holidayMode/activated`, der deaktivierte
+Binärsensor *Urlaub aktiv (laut Gerät)*). Einen Wert, den auch das Gateway ablehnt, fragt der Zugang erst wieder
 ab, wenn die nächste Bestandsaufnahme des Baums ihn beantwortet; einen, den es
 vorher beantwortet hat, fragt er nach 5 und 15 Minuten und danach stündlich
 wieder ab (#166). Diagnose: `local_supplements` (Pfad, Takt, Zustand, Code,
@@ -194,7 +213,9 @@ Heizkreis `pumpModulation`), die Werte, die der Zugang für die Cloud liest
 Namen der ersten Ebene. Ein Pfad, der vor dem Verzeichnis gelesen wird, das ihn
 nennt, gilt ebenfalls als `listed`. Je Pfad hält er nur das Ergebnis fest (`ok`,
 `http_403`, `http_404` oder einen anderen Code), den Typ, die Einheit und ob er
-beschreibbar ist, nie einen Wert. Die Bestandsaufnahme legt keine Entität an,
+beschreibbar ist, nie einen Wert; von `/heatSources/{hs}/info` und
+`/heatSources/delayTimer` außerdem die Feldnamen der Einträge und wie viele
+Einträge welcher Art es gibt (`entry_structure`). Die Bestandsaufnahme legt keine Entität an,
 ändert keinen Wert und zeigt keine Reparaturmeldung; sie steht nur in den
 Diagnosedaten des Eintrags (`tree_inventory`, siehe
 [Diagnose](diagnostics.md#icom-local-access)). Sie nutzt denselben Client,
