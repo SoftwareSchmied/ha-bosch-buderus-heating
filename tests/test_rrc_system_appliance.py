@@ -494,5 +494,6 @@ def test_the_optional_leaves_below_heat_sources() -> None:
     assert rrc_contracts.optional_children("/heatSources") == (
         REFILL,
         "/heatSources/enabled",
+        "/heatSources/modulation",
     )
     assert rrc_contracts.optional_children("/heatSources/hs1") == ()

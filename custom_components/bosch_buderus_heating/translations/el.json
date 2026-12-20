@@ -4738,6 +4738,12 @@
           "not_configured": "Δεν έχει ρυθμιστεί ακόμη"
         }
       },
+      "rrc_heat_source_modulation": {
+        "name": "Διαμόρφωση ισχύος πηγής θερμότητας"
+      },
+      "rrc_heat_source_eco_value": {
+        "name": "Τιμή eco πηγής θερμότητας"
+      },
       "rrc_hybrid_compressor_status": {
         "name": "Κατάσταση συμπιεστή (υβριδικό)",
         "state": {

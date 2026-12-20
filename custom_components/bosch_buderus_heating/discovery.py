@@ -86,7 +86,7 @@ from .rrc import (
 )
 from .rrc_contract_absence import EVENT_LISTS
 from .rrc_contract_energy import is_unread_energy_entry
-from .rrc_service_values import hybrid_paths
+from .rrc_service_values import hybrid_paths, modulation_fallback
 from .softener_log import SOFTENER_LOG_SUFFIX
 from .startup_data import LICENSE_PATH, StartupGatewayData, is_startup_path
 from .system_components import load_table
@@ -1554,6 +1554,10 @@ async def _async_discover(
                     containers.program_list_missing(result.path, result.status, depth)
                 )
                 schedule_section(result.path, result.status)
+                if rrc_profile and (fallback := modulation_fallback(result.path)):
+                    # L-22: without the modulation list, the current
+                    # modulation, as the app reads it.
+                    schedule(fallback, 1, DiscoveryPathSource.OPTIONAL)
                 if result.status in REFUSED_STATUSES:
                     # P19-F3: a refused container keeps the fixed leaves a
                     # contract reads below it (the night tariff below

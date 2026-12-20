@@ -4738,6 +4738,12 @@
           "not_configured": "Non ancora configurato"
         }
       },
+      "rrc_heat_source_modulation": {
+        "name": "Modulazione del generatore di calore"
+      },
+      "rrc_heat_source_eco_value": {
+        "name": "Valore eco del generatore di calore"
+      },
       "rrc_hybrid_compressor_status": {
         "name": "Stato compressore (ibrido)",
         "state": {

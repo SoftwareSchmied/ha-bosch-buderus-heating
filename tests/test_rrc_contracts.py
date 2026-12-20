@@ -711,6 +711,7 @@ def test_p05_service_leaves_and_units_are_declared() -> None:
     assert registry.optional_children("/heatSources") == (
         "/heatSources/refillNeeded",
         "/heatSources/enabled",
+        "/heatSources/modulation",
     )
     assert registry.optional_children("/gateway") == ("/gateway/ui/icons",)
     assert registry.optional_children("/system") == (

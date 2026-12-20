@@ -25,7 +25,9 @@ answer each probe with HTTP 500 at every discovery (P31).
 
 A few service values are read once per discovery even when no container
 names them (``optional_children``): whether the system needs a refill and
-whether the heat generator is connected (below ``/heatSources``), the
+whether the heat generator is connected and its modulation (below
+``/heatSources``, L-22: a controller without the modulation list is asked
+for ``actualModulation`` instead, in the discovery), the
 status icons (below ``/gateway``) and the bus connection (below
 ``/system``). A controller without them answers HTTP 500, which marks
 the path as missing until the next discovery. The hybrid values follow
@@ -99,6 +101,7 @@ OWN_ENTITY_PATHS: Final = (
     rrc_service_values.UI_ICONS,
     rrc_service_values.EMS_CONNECTION_TYPE,
     *rrc_service_values.HYBRID_PATHS,
+    rrc_service_values.HEAT_SOURCE_MODULATION,
 )
 
 
@@ -140,6 +143,8 @@ CONTRACT = RrcContract(
             r"/system/interfaces/ems/connectionType": PollGroup.SLOW,
             r"/heatSources/hybrid/(?:compressorStatus|maxSupplyTemp"
             r"|smartGridMode)": PollGroup.FAST,
+            # L-22: the modulation list like a measurement.
+            r"/heatSources/modulation": PollGroup.FAST,
         }
     ),
     read_only_mirrors=(*OWN_ENTITY_PATHS, SYSTEM_OFFSET_PATTERN),
@@ -168,13 +173,13 @@ CONTRACT = RrcContract(
     icons=MappingProxyType({SYSTEM_OFFSET_PATTERN: "mdi:thermometer-plus"}),
     optional_children=MappingProxyType(
         {
-            r"^/heatSources$": ("refillNeeded", "enabled"),
+            r"^/heatSources$": ("refillNeeded", "enabled", "modulation"),
             r"^/gateway$": ("ui/icons",),
             r"^/system$": ("interfaces/ems/connectionType",),
         }
     ),
-    # The states of the status icons are known readings: a former field
-    # entity of the list is never assumed below it.
-    understood=(r"^/gateway/ui/icons$",),
+    # The states of the status icons and the modulation list are known
+    # readings: a former field entity of a list is never assumed below it.
+    understood=(r"^/gateway/ui/icons$", r"^/heatSources/modulation$"),
     diagnostics=_diagnostics,
 )

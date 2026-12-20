@@ -4738,6 +4738,12 @@
           "not_configured": "Još nije postavljeno"
         }
       },
+      "rrc_heat_source_modulation": {
+        "name": "Modulacija izvora topline"
+      },
+      "rrc_heat_source_eco_value": {
+        "name": "Eco vrijednost izvora topline"
+      },
       "rrc_hybrid_compressor_status": {
         "name": "Stanje kompresora (hibrid)",
         "state": {
