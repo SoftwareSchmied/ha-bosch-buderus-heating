@@ -1516,6 +1516,17 @@
           "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
+      "rrc_program_delete_last": {
+        "title": "Brisanje edinega časovnega programa ogrevanja",
+        "description": "**{program}** je edini časovni program ogrevanja sobnega regulatorja.\n\nCone, ki ga uporabljajo: {zones}\n\nPo brisanju sobni regulator ne bo imel nobenega časovnega programa: te cone potem ne sledijo nobenemu programu, kaj regulator naredi z njimi, pa ni potrjeno. Nov program je mogoče ustvariti pozneje. Zahteva se pošlje enkrat, seznam programov pa se znova prebere.",
+        "data": {
+          "confirm": "Izbriši edini časovni program",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
+        }
+      },
       "result_rrc_program_created": {
         "title": "Rezultat",
         "description": "Časovni program ogrevanja {name} je bil ustvarjen in potrjen z branjem seznama časovnih programov. Sledi iskanje po sistemu, da ga bo mogoče urejati in izbrati."
@@ -1712,7 +1723,7 @@
       "rrc_program_name_invalid": "Vnesite ime iz tiskljivega besedila.",
       "rrc_program_pending": "Prejšnji nov časovni program ogrevanja še ni potrjen. Nič ni bilo poslano; počakajte, da se prikaže na seznamu, ali poskusite znova čez deset minut.",
       "rrc_program_delete_confirm_required": "Za potrditev brisanja vklopite stikalo. Nič ni bilo poslano.",
-      "rrc_program_last": "To je edini časovni program ogrevanja sobnega regulatorja in ga ni mogoče izbrisati: brez programa ni mogoče ustvariti novega. Nič ni bilo poslano."
+      "rrc_program_last": "To je zdaj edini časovni program ogrevanja sobnega regulatorja. Za njegovo brisanje je potrebna posebna potrditev: znova odprite brisanje. Nič ni bilo poslano."
     },
     "abort": {
       "no_notification_gateways": "Noben ogrevalni sistem ni nastavljen.",
@@ -4723,7 +4734,8 @@
         "state": {
           "wired": "Žična",
           "wireless": "Brezžična",
-          "none": "Brez"
+          "none": "Brez",
+          "not_configured": "Še ni nastavljeno"
         }
       },
       "rrc_hybrid_compressor_status": {

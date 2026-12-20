@@ -1516,6 +1516,17 @@
           "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
         }
       },
+      "rrc_program_delete_last": {
+        "title": "Eliminar o único programa horário de aquecimento",
+        "description": "**{program}** é o único programa horário de aquecimento do regulador de ambiente.\n\nZonas que o utilizam: {zones}\n\nApós a eliminação, o regulador de ambiente deixa de ter programa horário: estas zonas deixam então de seguir qualquer programa, e o que o regulador faz com elas não está confirmado. Depois pode ser criado um novo programa. O pedido é enviado uma vez e a lista de programas é lida novamente.",
+        "data": {
+          "confirm": "Eliminar o único programa horário",
+          "back": "← Voltar sem guardar"
+        },
+        "data_description": {
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
+        }
+      },
       "result_rrc_program_created": {
         "title": "Resultado",
         "description": "O programa horário de aquecimento {name} foi criado e confirmado pela leitura da lista de programas horários. Segue-se uma pesquisa da instalação, para que possa ser editado e selecionado."
@@ -1712,7 +1723,7 @@
       "rrc_program_name_invalid": "Introduza um nome com texto imprimível.",
       "rrc_program_pending": "Um novo programa horário de aquecimento anterior ainda não foi confirmado. Nada foi enviado; aguarde até aparecer na lista ou tente novamente dentro de dez minutos.",
       "rrc_program_delete_confirm_required": "Ative o interruptor para confirmar a eliminação. Nada foi enviado.",
-      "rrc_program_last": "Este é o único programa horário de aquecimento do regulador de ambiente e não pode ser eliminado: sem um programa, não é possível criar um novo. Nada foi enviado."
+      "rrc_program_last": "Este é agora o único programa horário de aquecimento do regulador de ambiente. Eliminá-lo requer uma confirmação própria: abra novamente a eliminação. Nada foi enviado."
     },
     "abort": {
       "no_notification_gateways": "Não está configurado nenhum sistema de aquecimento.",
@@ -4723,7 +4734,8 @@
         "state": {
           "wired": "Com fios",
           "wireless": "Sem fios",
-          "none": "Nenhuma"
+          "none": "Nenhuma",
+          "not_configured": "Ainda não configurado"
         }
       },
       "rrc_hybrid_compressor_status": {
