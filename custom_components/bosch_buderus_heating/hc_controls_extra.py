@@ -306,7 +306,10 @@ COOLING_MODE_POLICY: Final = EnumWritePolicy(
 # L-12: the release of a circuit's time program B, a selection over the two
 # (or more) values the gateway advertises, as reported; disabled by default
 # and a configuration entity. The active program is read again afterwards
-# (``write_follow_up``). Expected, untested on a real installation.
+# (``write_follow_up``). Like the other circuit settings: no change while a
+# room controller runs the circuit, none on a room controller plant and
+# none before the room controller check. Expected, untested on a real
+# installation.
 PROGRAM_B_RELEASE_VALUES: Final = ("on", "off", "true", "false")
 PROGRAM_B_RELEASE_POLICY: Final = EnumWritePolicy(
     PROGRAM_B_RELEASE_PATTERN,
@@ -315,6 +318,7 @@ PROGRAM_B_RELEASE_POLICY: Final = EnumWritePolicy(
     enabled_by_default=False,
     ignored_options=frozenset({""}),
     min_options=2,
+    value_check=_circuit_guard,
 )
 
 ENUM_POLICIES: Final = (
@@ -375,6 +379,7 @@ GENERIC_ONLY_POLICIES: Final = frozenset(
         HEAT_CURVE_MAX_POLICY,
         ROOM_INFLUENCE_POLICY,
         CONTROL_TYPE_POLICY,
+        PROGRAM_B_RELEASE_POLICY,
     }
 )
 # All of them check the circuit's control type (``_circuit_guard``).

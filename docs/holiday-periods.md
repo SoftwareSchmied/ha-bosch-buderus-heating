@@ -167,7 +167,8 @@ merely that it accepted the request.
 
 A holiday stored without a fixed temperature stays changeable: the fixed
 temperature is left out of the change unless you enter one. An empty heating
-or hot water mode of a stored holiday counts as none.
+or hot water mode of a stored holiday counts as none and is left out of the
+change as well; the mode the gateway then keeps is accepted.
 
 With clock times the end is exclusive. For example, an all-day holiday from
 August 1 through August 8 ends on August 9 at 00:00. On a date-only gateway

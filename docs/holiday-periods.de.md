@@ -183,7 +183,8 @@ zurückgegeben hat, nicht nur, dass es die Anfrage angenommen hat.
 Ein Urlaub, der ohne konstante Temperatur gespeichert ist, bleibt änderbar:
 Die konstante Temperatur bleibt aus der Änderung heraus, solange du keine
 einträgst. Eine leere Heiz- oder Warmwasser-Betriebsart eines gespeicherten
-Urlaubs gilt als keine.
+Urlaubs gilt als keine und bleibt ebenfalls aus der Änderung heraus; die
+Betriebsart, die das Gateway dann behält, wird angenommen.
 
 Mit Uhrzeiten ist das Ende ausschließlich. Ein ganztägiger Urlaub vom 1. bis
 einschließlich 8. August endet zum Beispiel am 9. August um 00:00. Bei einem

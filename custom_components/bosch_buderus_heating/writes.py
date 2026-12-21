@@ -1382,10 +1382,12 @@ def _enum_current_value_issue(
 
 
 # P08.9 (U-19 q1): with an HMI800 HP Light the heating circuit's program
-# selection and its temperature levels are not offered; hot water stays.
+# selection (also the release of program B, L-12) and its temperature levels
+# are not offered; hot water stays.
 _HMI800_LOCKED = re.compile(
     r"/heatingCircuits/hc[1-9][0-9]*/"
-    r"(?:activeSwitchProgram|temperatureLevels/(?:comfort2|eco))"
+    r"(?:activeSwitchProgram|switchPrograms/enableB"
+    r"|temperatureLevels/(?:comfort2|eco))"
 )
 
 

@@ -1034,8 +1034,9 @@ def _period_matches_values(period: HolidayPeriod, expected: HolidayWriteValues) 
         == _value_datetime(expected.start_date, period.start.tzinfo, end=False)
         and period.end
         == _value_datetime(expected.end_date, period.end.tzinfo, end=True)
-        and actual.heating_mode == expected.heating_mode
-        and actual.dhw_mode == expected.dhw_mode
+        # S-36: an empty mode left out is whatever the gateway keeps.
+        and expected.heating_mode in (None, actual.heating_mode)
+        and expected.dhw_mode in (None, actual.dhw_mode)
         and actual.ventilation_mode == expected.ventilation_mode
         and set(actual.assigned_to) == set(expected.assigned_to)
         # R-20: no name, null and "" all stand for the default name.

@@ -15,7 +15,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from homeassistant.const import EntityCategory
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from custom_components.bosch_buderus_heating import hc_controls_extra as extra
 from custom_components.bosch_buderus_heating import legacy_bus_controls as legacy
@@ -60,7 +60,12 @@ from custom_components.bosch_buderus_heating.pointt import (
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
 from custom_components.bosch_buderus_heating.select import build_select_descriptions
 from custom_components.bosch_buderus_heating.write_follow_up import after_write_paths
-from custom_components.bosch_buderus_heating.write_policies import ControlContext
+from custom_components.bosch_buderus_heating.write_policies import (
+    GENERIC_CONTEXT,
+    RRC_CONTEXT,
+    UNCHECKED_CONTEXT,
+    ControlContext,
+)
 from custom_components.bosch_buderus_heating.writes import assess_control
 from tests import test_dynamic_controls
 from tests.circuit_control_helpers import Cloud, coordinator_for, select_entity
@@ -300,6 +305,43 @@ def test_an_empty_mode_reads_like_a_missing_one(field):
     assert values is not None
     key = "heating_mode" if field == "heatingMode" else "dhw_mode"
     assert getattr(values, key) is None
+
+
+@pytest.mark.parametrize(
+    ("field", "key"), [("heatingMode", "heating_mode"), ("dhwMode", "dhw_mode")]
+)
+def test_an_empty_mode_is_left_out_of_the_payload(field, key):
+    """S-36: an empty mode is not sent, neither as null nor as a text."""
+    payload = _values(**{key: None}).as_payload()
+    assert field not in payload
+    other = "dhwMode" if field == "heatingMode" else "heatingMode"
+    assert payload[other] == _values().as_payload()[other]
+    assert payload["fixTemperature"] == 17.0
+    both = _values(heating_mode=None, dhw_mode=None).as_payload()
+    assert "heatingMode" not in both and "dhwMode" not in both
+
+
+async def test_a_holiday_with_an_empty_mode_is_updated_without_it():
+    """The read path: the stored holiday has an empty heating mode; the
+    change leaves it out, and whatever mode the gateway keeps confirms it."""
+    previous = _list(_entry(heatingMode=""))
+    period = _period(previous)
+    desired = replace(period.write_values, end_date="2030-08-09T18:00:00")
+    confirmed = _list(_entry(endDate="2030-08-09T18:00:00", heatingMode="ECO"))
+    client = AsyncMock()
+    client.get_resource.side_effect = [previous, confirmed]
+    result = await HolidayWriteService(client, sleep=AsyncMock()).async_update(
+        "gateway-one",
+        {HOLIDAY_LIST_PATH: previous},
+        7,
+        desired,
+        fallback_timezone=UTC,
+    )
+    assert result is confirmed
+    payload = client.update_holiday_period.await_args.args[2]
+    assert "heatingMode" not in payload
+    assert payload["dhwMode"] == "OFF"
+    client.update_holiday_period.assert_awaited_once()
 
 
 def test_an_empty_thermal_disinfection_still_locks_the_holiday():
@@ -687,3 +729,65 @@ async def test_the_release_is_written_once_and_only_with_an_advertised_value(has
     await entity.async_select_option("on")
     assert cloud.puts == [(RELEASE, "on")]
     assert entity.current_option == "on"
+
+
+def _control_type(value="ISRC"):
+    return parse_resource(
+        {
+            "id": "/heatingCircuits/hc1/controlType",
+            "type": "stringValue",
+            "value": value,
+            "writeable": 0,
+        }
+    )
+
+
+def test_the_release_is_guarded_like_the_other_circuit_settings():
+    """Not on a room controller, not before the room controller check, not
+    while a room controller runs the circuit, not with an HMI800 HP Light."""
+    from custom_components.bosch_buderus_heating.circuit_controls import (
+        GENERIC_ONLY_POLICIES,
+        GUARDED_POLICIES,
+    )
+
+    policy = extra.PROGRAM_B_RELEASE_POLICY
+    assert policy in GENERIC_ONLY_POLICIES and policy in GUARDED_POLICIES
+    release = _release()
+    assert assess_control(release, GENERIC_CONTEXT).eligible
+    assert (
+        assess_control(release, RRC_CONTEXT).rejection_reason
+        == "room_controller_contract_only"
+    )
+    assert (
+        assess_control(release, UNCHECKED_CONTEXT).rejection_reason
+        == "room_controller_check_pending"
+    )
+    hmi800 = assess_control(release, ControlContext(icom=True, hmi800_hp_light=True))
+    assert hmi800.policy is None
+    assert hmi800.rejection_reason == "hmi800_hp_light_profile"
+    plant = {RELEASE: release, ACTIVE: _active()}
+    assert policy.value_check(release, "on", plant) is None
+    plant["/heatingCircuits/hc1/controlType"] = _control_type()
+    assert policy.value_check(release, "on", plant) == "circuit_room_controller"
+    plant["/heatingCircuits/hc1/controlType"] = _control_type("outdoorTemperature")
+    assert policy.value_check(release, "on", plant) is None
+
+
+async def test_the_release_is_not_written_while_a_room_controller_runs_the_circuit(
+    hass,
+):
+    coordinator = coordinator_for(
+        hass,
+        {
+            RELEASE: _release(),
+            ACTIVE: _active(),
+            "/heatingCircuits/hc1/controlType": _control_type("outdoorTemperature"),
+        },
+    )
+    cloud = Cloud(coordinator)
+    entity = select_entity(hass, coordinator, RELEASE)
+    cloud.change("/heatingCircuits/hc1/controlType", value="ISRC")
+    with pytest.raises((HomeAssistantError, ServiceValidationError)):
+        await entity.async_select_option("on")
+    assert cloud.puts == []
+
