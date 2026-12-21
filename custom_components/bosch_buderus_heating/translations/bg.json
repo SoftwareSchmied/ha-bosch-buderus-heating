@@ -3286,6 +3286,9 @@
       },
       "fuel_consumption": {
         "name": "Потребление (мониторинг на енергията)"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "Време за изключване на LED"
       }
     },
     "select": {
@@ -3626,6 +3629,9 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Активна програма за гореща вода"
+      },
+      "gateway_time_zone": {
+        "name": "Часова зона"
       }
     },
     "switch": {
@@ -3832,6 +3838,9 @@
       },
       "hybrid_price_reminder": {
         "name": "Напомняне за цените на енергията"
+      },
+      "firmware_auto_update": {
+        "name": "Автоматични актуализации на шлюза"
       }
     },
     "sensor": {
@@ -5804,6 +5813,9 @@
       },
       "variable_tariff_sign_off": {
         "name": "Отписване от променливата тарифа"
+      },
+      "gateway_update_start": {
+        "name": "Стартиране на актуализация на шлюза"
       }
     },
     "water_heater": {

@@ -161,7 +161,8 @@ async def test_the_entities_follow_once_the_list_answers(hass) -> None:
         ("18", FaultSeverity.MAINTENANCE),
         ("19", FaultSeverity.FAULT),
         ("20", FaultSeverity.FAULT),
-        ("25", FaultSeverity.FAULT),
+        ("21", FaultSeverity.WARNING),  # R-33: a general message
+        ("25", FaultSeverity.WARNING),
     ],
 )
 def test_the_classes_of_an_air_conditioner(fc, severity) -> None:

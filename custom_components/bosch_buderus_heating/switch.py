@@ -45,6 +45,7 @@ from .coordinator import (
 from .device import device_info_for_resource
 from .dhw_combi import COMBI_DURATION, combi_duration
 from .entity_keys import semantic_key as _semantic_key
+from .firmware_controls import track_firmware_controls
 from .hc_controls_extra import switch_key
 from .held_readings import controls_usable, held_snapshot
 from .platform_scope import PlatformScope, setup_platform
@@ -116,6 +117,8 @@ def _setup_entities(
         )
         # R-29: the SmartGrid tariff optimisation of an iCom gateway.
         track_tariff_optimisation_switch(entry, coordinator, async_add_entities)
+        # R-36: the automatic firmware updates (disabled by default).
+        track_firmware_controls(entry, coordinator, async_add_entities, Platform.SWITCH)
         rrc_platforms.track(Platform.SWITCH, entry, coordinator, async_add_entities)
 
 

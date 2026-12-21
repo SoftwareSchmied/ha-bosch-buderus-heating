@@ -3286,6 +3286,9 @@
       },
       "fuel_consumption": {
         "name": "Consumo (monitorización de energía)"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "Tiempo de apagado de los LED"
       }
     },
     "select": {
@@ -3626,6 +3629,9 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Programa activo del agua caliente"
+      },
+      "gateway_time_zone": {
+        "name": "Zona horaria"
       }
     },
     "switch": {
@@ -3832,6 +3838,9 @@
       },
       "hybrid_price_reminder": {
         "name": "Recordatorio de precios de energía"
+      },
+      "firmware_auto_update": {
+        "name": "Actualizaciones automáticas de la pasarela"
       }
     },
     "sensor": {
@@ -5804,6 +5813,9 @@
       },
       "variable_tariff_sign_off": {
         "name": "Dar de baja la tarifa variable"
+      },
+      "gateway_update_start": {
+        "name": "Iniciar actualización de la pasarela"
       }
     },
     "water_heater": {

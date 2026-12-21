@@ -303,7 +303,7 @@ def test_named_classes_and_unknown_fields_are_tolerated() -> None:
         FaultSeverity.CRITICAL,
         FaultSeverity.MAINTENANCE,
         FaultSeverity.WARNING,
-        FaultSeverity.FAULT,
+        FaultSeverity.WARNING,  # R-33: a general message
         FaultSeverity.FAULT,
     ]
     # U-02: only the class that is no known name and no number is marked.
@@ -750,9 +750,10 @@ HOMECOM_FAMILIES = [
         ("17", "maintenance", FaultSeverity.MAINTENANCE),
         ("19", "maintenance", FaultSeverity.MAINTENANCE),
         (20, "maintenance", FaultSeverity.MAINTENANCE),
-        ("21", "generic_error", FaultSeverity.FAULT),
-        ("21.0", "generic_error", FaultSeverity.FAULT),
-        (250, "generic_error", FaultSeverity.FAULT),
+        # R-33: class 21 and above is a general message, a warning.
+        ("21", "generic_error", FaultSeverity.WARNING),
+        ("21.0", "generic_error", FaultSeverity.WARNING),
+        (250, "generic_error", FaultSeverity.WARNING),
     ],
 )
 def test_numeric_classes_of_the_homecom_family(

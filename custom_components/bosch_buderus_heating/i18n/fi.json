@@ -1010,6 +1010,15 @@
     "Heat pump country": "Lämpöpumpun maa",
     "(low/neutral/high)": "(matala/neutraali/korkea)",
     "SmartGrid switched off": "SmartGrid kytketty pois",
-    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (tariffioptimointi) kytkettiin pois päältä uuden toimintatilan vuoksi, kuten sovelluskin tekee. Kytke se uudelleen päälle, jos haluat jatkaa sen käyttöä."
+    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (tariffioptimointi) kytkettiin pois päältä uuden toimintatilan vuoksi, kuten sovelluskin tekee. Kytke se uudelleen päälle, jos haluat jatkaa sen käyttöä.",
+    "General message (code {code})": "Yleinen ilmoitus (koodi {code})",
+    "General message": "Yleinen ilmoitus",
+    "Wi-Fi signal strength": "Wi-Fi-signaalin voimakkuus",
+    "Wi-Fi IPv4 address": "Wi-Fi-IPv4-osoite",
+    "Wi-Fi IPv6 address": "Wi-Fi-IPv6-osoite",
+    "Wi-Fi MAC address": "Wi-Fi-MAC-osoite",
+    "Terms of use accepted": "Käyttöehdot hyväksytty",
+    "System time": "Järjestelmän aika",
+    "Completed setup steps": "Suoritetut asetusvaiheet"
   }
 }

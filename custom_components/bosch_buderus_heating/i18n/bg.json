@@ -1010,6 +1010,15 @@
     "Heat pump country": "Държава на термопомпата",
     "(low/neutral/high)": "(ниско/неутрално/високо)",
     "SmartGrid switched off": "SmartGrid е изключен",
-    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (оптимизацията на тарифата) беше изключен заради новия режим на работа, както прави и приложението. Включете го отново, ако искате да продължите да го използвате."
+    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (оптимизацията на тарифата) беше изключен заради новия режим на работа, както прави и приложението. Включете го отново, ако искате да продължите да го използвате.",
+    "General message (code {code})": "Обща информация (код {code})",
+    "General message": "Обща информация",
+    "Wi-Fi signal strength": "Сила на Wi-Fi сигнала",
+    "Wi-Fi IPv4 address": "IPv4 адрес на Wi-Fi",
+    "Wi-Fi IPv6 address": "IPv6 адрес на Wi-Fi",
+    "Wi-Fi MAC address": "MAC адрес на Wi-Fi",
+    "Terms of use accepted": "Приети условия за ползване",
+    "System time": "Системно време",
+    "Completed setup steps": "Завършени стъпки на настройката"
   }
 }

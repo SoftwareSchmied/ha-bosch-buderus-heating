@@ -14,6 +14,7 @@ from . import (
     charge_duration,
     circuit_controls,
     family_controls,
+    gateway_settings,
     hc_controls_extra,
     hybrid_controls,
     hybrid_settings,
@@ -491,6 +492,8 @@ NUMBER_WRITE_POLICIES = (
     *system_controls_extra.NUMBER_POLICIES,
     # The variable tariff of a K30/K40: the heating setpoints (P11.6).
     *variable_tariff_controls.NUMBER_POLICIES,
+    # R-35: the switch-off time of a cloud gateway's LEDs.
+    *gateway_settings.NUMBER_POLICIES,
     # Air conditioners on a PointT gateway (``/airConditioning``).
     *AIRCON_NUMBER_POLICIES,
 )

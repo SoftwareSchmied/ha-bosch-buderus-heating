@@ -102,8 +102,10 @@ verweist auf seine Einzelheiten.
   annehmen ([Einrichtung](setup.de.md#voraussetzungen)).
 - **Privates Passwort eines iCom-Gateways:** es festlegen oder ändern
   ([lokaler Zugang für iCom-Gateways](icom-local-access.de.md#nicht-enthalten)).
-- **Ein Firmware-Update installieren:** Home Assistant zeigt ein angebotenes
-  Update, installiert es aber nie ([Firmware-Update](entities.de.md#firmware-update)).
+- **Ein Firmware-Update von selbst installieren:** Home Assistant zeigt ein
+  angebotenes Update und installiert es nie von sich aus; eine deaktivierte
+  Taste kann ein angebotenes Update starten, wenn du sie drückst
+  ([Firmware-Update](entities.de.md#firmware-update)).
 - **Einen Tarif wählen:** an iCom-Gateways in der App EasyRemote bzw. IVT
   Anywhere; an einer K30/K40 den variablen Tarif nach dem Abmelden wieder
   einrichten, in der App HomeCom Easy

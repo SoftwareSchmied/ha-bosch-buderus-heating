@@ -250,6 +250,9 @@ class FaultEventType(StrEnum):
     RESOLVED = "resolved"
 
 
+# R-33: the class of a general message (a warning, named as such).
+GENERAL_MESSAGE_CLASS = "generic_error"
+
 # SYSTEM-06: severities whose summary without a text of its own names the
 # kind of message rather than an unknown fault.
 _NOTICE_SEVERITIES = frozenset(
@@ -670,6 +673,8 @@ def fault_summary(fault: ActiveFault, language: str | None) -> str:
                 "Warning, class unknown (code {code})",
             ).format(code=fault.code)
         if not fault.code:
+            if fault.pointt_class == GENERAL_MESSAGE_CLASS:
+                return localize(language, "Allgemeine Meldung", "General message")
             return fault_severity_label(fault.severity, language)
         if fault.severity is FaultSeverity.MAINTENANCE:
             text = localize(
@@ -679,6 +684,13 @@ def fault_summary(fault: ActiveFault, language: str | None) -> str:
             )
         elif fault.severity is FaultSeverity.WARNING:
             text = localize(language, "Warnung (Code {code})", "Warning (code {code})")
+            if fault.pointt_class == GENERAL_MESSAGE_CLASS:
+                # R-33: a general message is named as one.
+                text = localize(
+                    language,
+                    "Allgemeine Meldung (Code {code})",
+                    "General message (code {code})",
+                )
         else:
             text = localize(
                 language, "Information (Code {code})", "Information (code {code})"
@@ -2436,7 +2448,8 @@ def _classify(value: str | None) -> tuple[str | None, FaultSeverity]:
         "LOCKING": FaultSeverity.FAULT,
         "BLOCKING": FaultSeverity.FAULT,
         "FAULT": FaultSeverity.FAULT,
-        "GENERIC_ERROR": FaultSeverity.FAULT,
+        # R-33: a general message, a warning like in the app.
+        "GENERIC_ERROR": FaultSeverity.WARNING,
         "FATAL": FaultSeverity.CRITICAL,
         "CRITICAL": FaultSeverity.CRITICAL,
     }
@@ -2479,13 +2492,19 @@ def _classify_notification(
     return (*_classify_numeric(number, family), False)
 
 
+# R-33: from this class on a notification is a general message (a warning).
+_GENERAL_MESSAGE_CLASS = 21
+
+
 def _classify_numeric(number: int, family: FaultFamily) -> tuple[str, FaultSeverity]:
     """A numeric class above 0, read per app family (beta.7).
 
     1-6 locking and 7-12 blocking (both faults), 13-16 a warning, 17-20 a
-    maintenance message, 21 and above a fault. Water softeners use this
-    table as well, although an older app layer ends maintenance at 18 there.
-    Air conditioners (P01.7): maintenance only for 17 and 18, a fault from 19.
+    maintenance message, 21 and above a general message (``generic_error``),
+    a warning like in the app (R-33). Water softeners use this table as
+    well, although an older app layer ends maintenance at 18 there. Air
+    conditioners (P01.7): maintenance only for 17 and 18; 19 and 20 stay
+    faults (the Wi-Fi module, L-37), 21 and above a general message.
     """
     last_maintenance = 18 if family is FaultFamily.AIR_CONDITIONER else 20
     if number <= 6:
@@ -2496,7 +2515,9 @@ def _classify_numeric(number: int, family: FaultFamily) -> tuple[str, FaultSever
         return "warning", FaultSeverity.WARNING
     if number <= last_maintenance:
         return "maintenance", FaultSeverity.MAINTENANCE
-    return "generic_error", FaultSeverity.FAULT
+    if number < _GENERAL_MESSAGE_CLASS:
+        return "generic_error", FaultSeverity.FAULT
+    return "generic_error", FaultSeverity.WARNING
 
 
 def _classify_room_controller(

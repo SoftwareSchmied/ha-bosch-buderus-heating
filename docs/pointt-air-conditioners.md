@@ -46,7 +46,8 @@ fault** (a problem sensor, on for a fault or a critical fault) and **System
 notifications** (an event entity with `appeared` and `resolved`). A unit that
 answers the list with 403 or 404 gets neither, and no repair notice. The
 classes are read as for these units: 1–12 a fault, 13–16 a warning, 17 and 18
-a maintenance message, 19 and above a fault. A refrigerant leak (display code
+a maintenance message, 19 and 20 a fault, 21 and above a general message (a
+warning, see [faults](faults.md#notification-classes)). A refrigerant leak (display code
 EHC1 or EHC2) is always a **critical** fault with the summary "Refrigerant
 leak reported by the air conditioner: contact a qualified installer". A fault
 of class 19 or 20 that is no refrigerant leak has the summary "Fault of the
@@ -298,8 +299,9 @@ nicht. Sobald die Liste geantwortet hat, erscheinen am Gerät zwei Entitäten:
 Störung) und **Anlagenmeldungen** (eine Ereignis-Entität mit `appeared` und
 `resolved`). Ein Gerät, das die Liste mit 403 oder 404 beantwortet, erhält
 keine von beiden und keinen Reparaturhinweis. Die Klassen werden für diese
-Geräte so gelesen: 1–12 Störung, 13–16 Warnung, 17 und 18 Wartungsmeldung, ab
-19 Störung. Ein Kältemittelleck (Anzeigecode EHC1 oder EHC2) ist immer eine
+Geräte so gelesen: 1–12 Störung, 13–16 Warnung, 17 und 18 Wartungsmeldung, 19
+und 20 Störung, ab 21 allgemeine Meldung (eine Warnung, siehe
+[Störungen](faults.de.md#meldungsklassen)). Ein Kältemittelleck (Anzeigecode EHC1 oder EHC2) ist immer eine
 **kritische** Störung mit der Zusammenfassung, dass das Klimagerät ein
 Kältemittelleck meldet und eine qualifizierte Fachkraft verständigt werden
 soll. Eine Störung der Klasse 19 oder 20, die kein Kältemittelleck ist, hat

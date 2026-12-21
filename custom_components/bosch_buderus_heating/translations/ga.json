@@ -3286,6 +3286,9 @@
       },
       "fuel_consumption": {
         "name": "Tomhaltas (monatóireacht fuinnimh)"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "Am múchta LED"
       }
     },
     "select": {
@@ -3626,6 +3629,9 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Clár gníomhach an uisce te"
+      },
+      "gateway_time_zone": {
+        "name": "Crios ama"
       }
     },
     "switch": {
@@ -3832,6 +3838,9 @@
       },
       "hybrid_price_reminder": {
         "name": "Meabhrúchán ar phraghsanna fuinnimh"
+      },
+      "firmware_auto_update": {
+        "name": "Nuashonruithe uathoibríocha an gheata"
       }
     },
     "sensor": {
@@ -5804,6 +5813,9 @@
       },
       "variable_tariff_sign_off": {
         "name": "Díchláraigh an taraif athraitheach"
+      },
+      "gateway_update_start": {
+        "name": "Tosaigh nuashonrú an gheata"
       }
     },
     "water_heater": {
