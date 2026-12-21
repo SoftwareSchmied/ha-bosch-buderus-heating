@@ -2987,6 +2987,9 @@
       "ventilation_summer_bypass_duration": {
         "name": "Διάρκεια καλοκαιρινής παράκαμψης"
       },
+      "ventilation_level_air_flow": {
+        "name": "Ροή αέρα βαθμίδας αερισμού"
+      },
       "heating_temperature": {
         "name": "Θερμοκρασία θέρμανσης"
       },
@@ -3365,6 +3368,12 @@
           "fall_asleep": "Αποκοίμιση",
           "freefct": "Ελεύθερη λειτουργία"
         }
+      },
+      "ventilation_demand_air_quality": {
+        "name": "Ζήτηση βάσει ποιότητας αέρα"
+      },
+      "ventilation_demand_humidity": {
+        "name": "Ζήτηση βάσει υγρασίας"
       },
       "summer_winter_switching": {
         "name": "Εναλλαγή καλοκαιριού/χειμώνα",
@@ -3902,6 +3911,23 @@
           "defrosting": "Απόψυξη",
           "idle": "Αδρανές",
           "off": "Ανενεργό"
+        }
+      },
+      "calculated_air_quality_level": {
+        "name": "Επίπεδο ποιότητας αέρα (υπολογισμένο)",
+        "state": {
+          "good": "Καλή",
+          "moderate": "Μέτρια",
+          "poor": "Κακή"
+        }
+      },
+      "calculated_solar_state": {
+        "name": "Κατάσταση ηλιακού (υπολογισμένο)",
+        "state": {
+          "tank_maximum_reached": "Επιτεύχθηκε η μέγιστη θερμοκρασία δοχείου",
+          "hot_water_ready_heating_up": "Ζεστό νερό έτοιμο, το δοχείο θερμαίνεται",
+          "heating_up": "Θερμαίνει",
+          "hot_water_ready": "Ζεστό νερό έτοιμο"
         }
       },
       "calculated_last_defrost": {

@@ -358,6 +358,15 @@ poll healthy. Stored values and unavailable states are not fabricated.
 | Hourly values (iCom tariff state, lists without an entity, readings with an unexpected type or unit) | 3600 seconds | 3600 seconds |
 | Successfully read supplementary metadata | No periodic requests | No periodic requests |
 
+Starts, run times and operating hours belong to the slow values and are read
+all the time, also while nobody looks at them. The HomeCom Easy app refreshes
+these counters every minute, but only while its view of them is open; a read
+every minute in the background would be a constant load on the cloud. The
+lists of rooms and radio devices (`/devices/list`, `/zones/list`, the
+pairing whitelist and the zone configuration) never become entities and are
+read hourly: a new room or radio device can show up to an hour later than in
+the app, while the values themselves keep their own rates.
+
 A control whose entities are all disabled in Home Assistant is polled with the
 slow values instead (900 or 1800 seconds). Controls that the climate, hot water,
 holiday and calendar entities read keep the control group. Enabling an entity
@@ -1020,6 +1029,15 @@ Sperrt die Cloud einen Wert, den die Anlage schon geliefert hat, zweimal in
 Folge (403), fragt die Integration ihn nach höchstens einer Stunde
 wieder ab, danach höchstens stündlich, bis er wieder
 kommt. Ein Pfad, den die Anlage nie geliefert hat, wartet weiter einen Tag.
+
+Starts, Laufzeiten und Betriebsstunden werden alle 15 Minuten gelesen (30 im
+cloudschonenden Profil), und zwar dauernd, auch wenn niemand sie ansieht. Die
+App HomeCom Easy frischt diese Zähler jede Minute auf, aber nur, solange ihre
+Ansicht offen ist; ein minütliches Lesen im Hintergrund wäre eine Dauerlast
+für die Cloud. Die Listen der Räume und Funkgeräte werden nie Entitäten und
+stündlich gelesen: Ein neuer Raum oder ein neues Funkgerät kann bis zu einer
+Stunde später erscheinen als in der App; die Werte selbst behalten ihren
+eigenen Takt.
 
 Bei nur einem Wärmeerzeuger ohne Hinweis auf eine Hybridanlage oder einen
 Kessel zählen die eigenen Zähler des Wärmeerzeugers für Heizung und Warmwasser

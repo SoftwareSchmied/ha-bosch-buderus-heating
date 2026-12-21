@@ -267,7 +267,11 @@ a serial number, name or version, and the rules only remove choices:
   circuits. The heating circuit's program selection, its comfort and eco
   level controls and the editing of its week programs are not offered there;
   their readings stay, and hot water levels and programs remain (see
-  [heating controls](heating-controls.md)).
+  [heating controls](heating-controls.md)). The apps differ here: one of
+  them also writes the hot water mode and the fixed temperature, another
+  only the dates. Writing only the dates is the most cautious of these
+  forms; it will be looked at again once a real system with this controller
+  is known.
 - **Token 16:** when an entry has token 16, the heating circuits of the
   tokens 24 to 27 (`hc1` to `hc4`) are expected not to be available for a
   holiday. The dialog no longer offers these circuits for a holiday; a circuit
@@ -590,7 +594,11 @@ nehmen nur Auswahlmöglichkeiten weg:
   des Heizkreises, seine Bedienelemente für die Temperaturstufen Komfort und
   Eco und das Bearbeiten seiner Wochenprogramme werden dort nicht angeboten;
   ihre Anzeigen bleiben, und Warmwasser-Stufen und -Programme bleiben ebenfalls
-  (siehe [Heizungsbedienung](heating-controls.md)).
+  (siehe [Heizungsbedienung](heating-controls.md)). Die Apps unterscheiden
+  sich hier: Eine schreibt zusätzlich die Warmwasser-Betriebsart und die
+  konstante Temperatur, eine andere nur den Zeitraum. Nur den Zeitraum zu
+  schreiben ist die vorsichtigste dieser Formen; das wird neu bewertet,
+  sobald eine echte Anlage mit diesem Regler bekannt ist.
 - **Token 16:** Hat ein Eintrag das Token 16, sind die Heizkreise der Tokens 24
   bis 27 (`hc1` bis `hc4`) erwartungsgemäß für einen Urlaub nicht verfügbar.
   Der Dialog bietet diese Kreise für einen Urlaub nicht mehr an; ein Kreis, den

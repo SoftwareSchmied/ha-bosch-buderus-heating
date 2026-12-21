@@ -272,6 +272,11 @@ wird.
   Eintrag verschwunden ist, auch als nicht lesbarer. Ein Eintrag ohne eigene ID
   oder eine doppelt aufgeführte ID blockiert alle Änderungen.
 - Ort und Beschreibung speichert PointT nicht.
+- Während ein Urlaub oder eine Extra-Warmwasserladung aktiv ist, bleiben die
+  Bedienelemente der Heizkreise und des Warmwassers nutzbar, und eine Änderung
+  wird wie sonst gesendet; das Gerät kann sie erst nach dem Ende des Urlaubs
+  übernehmen. Der Binärsensor **Urlaubsmodus aktiv** zeigt, ob ein Urlaub
+  läuft.
 - Ein Kalendertermin mit Uhrzeiten bei einem Gateway, das nur ganze Tage
   speichert, und ein geänderter Titel bei einem Gateway, das keinen Urlaubsnamen
   speichert, werden mit eigener Meldung abgelehnt, bevor etwas gesendet wird.

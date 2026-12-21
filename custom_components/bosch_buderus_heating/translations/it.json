@@ -2987,6 +2987,9 @@
       "ventilation_summer_bypass_duration": {
         "name": "Durata bypass estivo"
       },
+      "ventilation_level_air_flow": {
+        "name": "Portata d'aria del livello di ventilazione"
+      },
       "heating_temperature": {
         "name": "Temperatura di riscaldamento"
       },
@@ -3365,6 +3368,12 @@
           "fall_asleep": "Addormentamento",
           "freefct": "Funzione libera"
         }
+      },
+      "ventilation_demand_air_quality": {
+        "name": "Richiesta in base alla qualità dell'aria"
+      },
+      "ventilation_demand_humidity": {
+        "name": "Richiesta in base all'umidità"
       },
       "summer_winter_switching": {
         "name": "Commutazione estate/inverno",
@@ -3902,6 +3911,23 @@
           "defrosting": "Sbrinamento",
           "idle": "Inattivo",
           "off": "Spento"
+        }
+      },
+      "calculated_air_quality_level": {
+        "name": "Livello di qualità dell'aria (calcolato)",
+        "state": {
+          "good": "Buona",
+          "moderate": "Media",
+          "poor": "Scarsa"
+        }
+      },
+      "calculated_solar_state": {
+        "name": "Stato solare (calcolato)",
+        "state": {
+          "tank_maximum_reached": "Temperatura massima del bollitore raggiunta",
+          "hot_water_ready_heating_up": "Acqua calda pronta, il bollitore continua a scaldare",
+          "heating_up": "In riscaldamento",
+          "hot_water_ready": "Acqua calda pronta"
         }
       },
       "calculated_last_defrost": {

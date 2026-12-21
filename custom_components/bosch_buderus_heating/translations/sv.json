@@ -2987,6 +2987,9 @@
       "ventilation_summer_bypass_duration": {
         "name": "Varaktighet sommarbypass"
       },
+      "ventilation_level_air_flow": {
+        "name": "Luftflöde för ventilationssteg"
+      },
       "heating_temperature": {
         "name": "Värmetemperatur"
       },
@@ -3365,6 +3368,12 @@
           "fall_asleep": "Insomning",
           "freefct": "Fri funktion"
         }
+      },
+      "ventilation_demand_air_quality": {
+        "name": "Behov efter luftkvalitet"
+      },
+      "ventilation_demand_humidity": {
+        "name": "Behov efter luftfuktighet"
       },
       "summer_winter_switching": {
         "name": "Sommar-/vinteromkoppling",
@@ -3902,6 +3911,23 @@
           "defrosting": "Avfrostning",
           "idle": "Inaktiv",
           "off": "Av"
+        }
+      },
+      "calculated_air_quality_level": {
+        "name": "Luftkvalitetsnivå (beräknad)",
+        "state": {
+          "good": "Bra",
+          "moderate": "Måttlig",
+          "poor": "Dålig"
+        }
+      },
+      "calculated_solar_state": {
+        "name": "Solvärmestatus (beräknad)",
+        "state": {
+          "tank_maximum_reached": "Tankens maxtemperatur uppnådd",
+          "hot_water_ready_heating_up": "Varmvatten klart, tanken värms vidare",
+          "heating_up": "Värmer upp",
+          "hot_water_ready": "Varmvatten klart"
         }
       },
       "calculated_last_defrost": {

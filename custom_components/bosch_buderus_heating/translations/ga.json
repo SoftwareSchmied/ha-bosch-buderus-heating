@@ -2987,6 +2987,9 @@
       "ventilation_summer_bypass_duration": {
         "name": "Fad an tseachbhealaigh samhraidh"
       },
+      "ventilation_level_air_flow": {
+        "name": "Sreabhadh aeir an leibhéil aerála"
+      },
       "heating_temperature": {
         "name": "Teocht téimh"
       },
@@ -3365,6 +3368,12 @@
           "fall_asleep": "Titim ina chodladh",
           "freefct": "Feidhm shaor"
         }
+      },
+      "ventilation_demand_air_quality": {
+        "name": "Éileamh de réir cháilíocht an aeir"
+      },
+      "ventilation_demand_humidity": {
+        "name": "Éileamh de réir taise"
       },
       "summer_winter_switching": {
         "name": "Aistriú samhraidh/geimhridh",
@@ -3902,6 +3911,23 @@
           "defrosting": "Díreo",
           "idle": "Díomhaoin",
           "off": "As"
+        }
+      },
+      "calculated_air_quality_level": {
+        "name": "Leibhéal cáilíochta aeir (ríofa)",
+        "state": {
+          "good": "Maith",
+          "moderate": "Measartha",
+          "poor": "Lag"
+        }
+      },
+      "calculated_solar_state": {
+        "name": "Staid ghréine (ríofa)",
+        "state": {
+          "tank_maximum_reached": "Uasteocht an tanc sroichte",
+          "hot_water_ready_heating_up": "Uisce te réidh, an tanc ag téamh fós",
+          "heating_up": "Ag téamh",
+          "hot_water_ready": "Uisce te réidh"
         }
       },
       "calculated_last_defrost": {

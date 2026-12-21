@@ -19,7 +19,10 @@ manager, including serialized refresh and token persistence.
 Setup offers gateways and additional devices separately. A Bacon-only account
 can be configured. Only returned, explicitly selected identifiers are used.
 Devices are added to the account in the app; the integration only reads the
-account's device list and never pairs a device. Entity identities combine a
+account's device list and never pairs a device. Sharing a device with
+another account, and accepting a device shared by someone else, stays in the
+app as well: it creates an access key for another account, which Home
+Assistant does not need. Entity identities combine a
 separate namespace with a hash of account subject and device identifier. PointT
 identities and settings remain unchanged. Each device shows the appliance type
 it reports as its model in the device list of Home Assistant (never the title
@@ -342,7 +345,10 @@ und dieselbe gesicherte Token-Erneuerung. Gateways und weitere Geräte bleiben
 getrennt. Auch ein Konto ausschließlich mit weiteren Geräten ist möglich. Nur
 gemeldete und ausdrücklich ausgewählte Kennungen werden übernommen. Geräte
 werden in der App zum Konto hinzugefügt; die Integration liest nur die
-Geräteliste des Kontos und koppelt nie ein Gerät. Bestehende PointT-Entitäten
+Geräteliste des Kontos und koppelt nie ein Gerät. Ein Gerät mit einem anderen
+Konto teilen und ein von jemand anderem geteiltes Gerät annehmen bleibt
+ebenfalls in der App: Das erzeugt einen Zugangsschlüssel für ein fremdes
+Konto, den Home Assistant nicht braucht. Bestehende PointT-Entitäten
 behalten ihre Identität. Jedes Gerät zeigt den gemeldeten Gerätetyp als Modell
 in der Geräteliste von Home Assistant (nie den in der App vergebenen Namen),
 damit sich mehrere Geräte unterscheiden lassen. Später zum Konto hinzugefügte
