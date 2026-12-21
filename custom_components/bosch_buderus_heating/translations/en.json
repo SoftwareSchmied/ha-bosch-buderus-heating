@@ -1545,6 +1545,7 @@
       "holiday_time_nonexistent": "The selected start or end time does not exist because the clock moves forward in the heating system's time zone. Choose another time.",
       "holiday_time_ambiguous": "The selected start or end time occurs twice because the clock moves back in the heating system's time zone. Choose an unambiguous time.",
       "holiday_dates_out_of_range": "The holiday must lie between 2000 and 2100. Nothing was sent.",
+      "holiday_dates_before_first_day": "On this system a holiday starts on 1 January 2009 at the earliest. Nothing was sent.",
       "write_authentication_failed": "The cloud sign-in is no longer valid. Sign in again under Configure → Connections → cloud access → **Sign in again**, then try again.",
       "write_failed": "The holiday settings could not be changed.",
       "write_busy": "The heating system is being read or another change is still running. Nothing was sent. Try again in a moment.",
@@ -1682,6 +1683,7 @@
       "connection_remove_unconfirmed": "Turn on the “Remove this access” switch as well: a token is revoked only together with removing the access. Nothing was sent or removed.",
       "switch_program_value": "Enter a temperature from {minimum} to {maximum} °C in steps of {step} °C.",
       "switch_program_day_emptied": "A day that has switch points keeps at least one; what an empty day means for the controller is not known.",
+      "switch_program_one_segment": "This program holds one segment per day: a day starts at 00:00 on one level, may switch once to another level and then back to the first.",
       "rrc_point_limit": "This day already has the highest number of switch points allowed ({per_day}).",
       "rrc_point_duplicate": "This day already has a switch point at this time.",
       "rrc_points_required": "Choose at least one switch point.",
@@ -2151,6 +2153,9 @@
     "holiday_dates_out_of_range": {
       "message": "The holiday must lie between 2000 and 2100. Nothing was sent."
     },
+    "holiday_dates_before_first_day": {
+      "message": "On this system a holiday starts on 1 January 2009 at the earliest. Nothing was sent."
+    },
     "holiday_changes_unavailable": {
       "message": "This heating system does not currently allow holiday changes."
     },
@@ -2472,6 +2477,9 @@
     "switch_points_too_many_in_all": {
       "message": "The week has more switch points than the heating system allows ({total})."
     },
+    "switch_points_one_segment": {
+      "message": "This program holds one segment per day: each day starts at 00:00 on one level and may switch once to another level and then back to the first."
+    },
     "switch_points_level_not_allowed": {
       "message": "Only these levels can be used: {levels}."
     },
@@ -2775,7 +2783,10 @@
         "mixed_setpoints": "temperatures are reported both as text and as numbers",
         "unsupported_setpoint_property": "the program does not refer to the temperature levels of its circuit",
         "unsupported_schema": "the program reports a form that is not changed here",
-        "program_over_limit": "the program holds more switch points than a change keeps to"
+        "program_over_limit": "the program holds more switch points than a change keeps to",
+        "dhw_temperature_points": "the hot water program holds temperatures instead of levels",
+        "point_unknown_day": "a switch point has a weekday that is not known",
+        "segment_day_shape": "a day does not hold exactly one start and one end"
       }
     },
     "switch_program_save_note": {
@@ -3299,6 +3310,15 @@
           "external": "External control"
         }
       },
+      "heating_circuit_program_b_release": {
+        "name": "Release of time program B",
+        "state": {
+          "on": "Released",
+          "off": "Not released",
+          "true": "Released",
+          "false": "Not released"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Cooling: operation mode",
         "state": {
@@ -3520,6 +3540,9 @@
           "eco": "Eco",
           "comfort": "Comfort"
         }
+      },
+      "legacy_bus_active_dhw_program": {
+        "name": "Active hot water program"
       }
     },
     "switch": {

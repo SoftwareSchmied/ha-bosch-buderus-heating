@@ -1002,7 +1002,8 @@ no entity; a configured name is added dynamically.
 
 | Entity | HA type | PointT resource | PointT reports writable | Controllable in HA | Polling |
 |---|---|---|:---:|:---:|---:|
-| Active schedule | Sensor; select only with two readable programs | `/heatingCircuits/{hc}/activeSwitchProgram` | Yes | Yes, A/B and every further value the gateway lists, such as `hp_optimized` ("No time program", expected, untested) | 5 min; read back after change |
+| Active schedule | Sensor; select with at least two values (a program A or B that cannot be read is left out, the current one stays) | `/heatingCircuits/{hc}/activeSwitchProgram` | Yes | Yes, A/B and every further value the gateway lists, such as `hp_optimized` ("No time program", expected, untested) | 5 min; read back after change |
+| Time program B release | Select (configuration, disabled) | `/heatingCircuits/{hc}/switchPrograms/enableB` | Yes | Yes, the advertised values (expected, untested); the active schedule is read again afterwards | 5 min; read back after change |
 | Control type | Sensor and select (disabled), not on room controllers | `/heatingCircuits/{hc}/controlType` | Yes | Yes, the advertised values except `ISRC` (expected, untested); see [heating controls](heating-controls.md#heating-curve-room-influence-and-control-type-of-a-circuit) | 5 min; read back after change |
 | Target temperature | Sensor | `/heatingCircuits/{hc}/currentRoomSetpoint` | No | No | 60 s |
 | Summer/winter mode | Sensor | `/heatingCircuits/{hc}/currentSuWiMode` | No | No | 60 s |

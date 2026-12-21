@@ -1926,12 +1926,10 @@ class BoschBuderusOptionsFlow(
                         current.thermal_disinfection,
                         choice.configuration.thermal_disinfection_modes,
                     ),
-                    fix_temperature=float(
-                        user_input.get(
-                            CONF_HOLIDAY_FIX_TEMPERATURE, current.fix_temperature
-                        )
-                    )
+                    fix_temperature=float(entered)
                     if fixed
+                    and (entered := user_input.get(CONF_HOLIDAY_FIX_TEMPERATURE))
+                    is not None
                     else current.fix_temperature,
                 )
                 holiday_id = holiday_period_id(choice.period)
@@ -2285,13 +2283,19 @@ class BoschBuderusOptionsFlow(
         ):
             temperature_default = (
                 current.fix_temperature
-                if configuration.fix_temperature_min
+                if current.fix_temperature is not None
+                and configuration.fix_temperature_min
                 <= current.fix_temperature
                 <= configuration.fix_temperature_max
                 else vol.UNDEFINED
             )
+            # S-36: a holiday read without a fixed temperature keeps none
+            # unless one is entered.
+            temperature_key = (
+                vol.Optional if current.fix_temperature is None else vol.Required
+            )
             fields[
-                vol.Required(
+                temperature_key(
                     CONF_HOLIDAY_FIX_TEMPERATURE,
                     default=temperature_default,
                 )

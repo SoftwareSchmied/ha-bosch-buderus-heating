@@ -109,6 +109,7 @@ RULES: Final[tuple[FamilyRule, ...]] = (
     FamilyRule(legacy.EMS1_DHW_MODE_POLICY, _ICOM, _EMS1),
     FamilyRule(legacy.CAN_DHW_MODE_POLICY, _ICOM, _CAN),
     FamilyRule(legacy.CAN_ACTIVATED_LEVEL_POLICY, _ICOM, _CAN),
+    FamilyRule(legacy.CAN_ACTIVE_DHW_PROGRAM_POLICY, _ICOM, _CAN),
     *(
         FamilyRule(legacy.HC_LEVEL_POLICIES[level], _ICOM, _EMS1)
         for level in legacy.EMS1_HC_LEVELS
@@ -137,6 +138,10 @@ _SELECTS: Final[tuple[tuple[FamilyPolicy, EntitySpec], ...]] = (
     (legacy.EMS1_DHW_MODE_POLICY, EntitySpec("legacy_bus_dhw_operation_mode")),
     (legacy.CAN_DHW_MODE_POLICY, EntitySpec("legacy_bus_dhw_operation_mode")),
     (legacy.CAN_ACTIVATED_LEVEL_POLICY, EntitySpec("legacy_bus_activated_level")),
+    (
+        legacy.CAN_ACTIVE_DHW_PROGRAM_POLICY,
+        EntitySpec("legacy_bus_active_dhw_program"),
+    ),
     (WDDW2_OPERATION_MODE_POLICY, EntitySpec("wddw2_operation_mode")),
     (WDDW2_BOOST_POLICY, EntitySpec("wddw2_boost")),
     (WDDW2_SYSTEM_OF_UNITS_POLICY, EntitySpec("wddw2_system_of_units", config=True)),

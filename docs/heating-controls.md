@@ -992,12 +992,24 @@ installation); on any other bus none of them is read:
 - **extra hot water active** (`extraDhw/activationStatus`, `ON`/`OFF` in any
   case, enabled) and, disabled, its **stop temperature** and **duration**;
 - the **active hot water program** (`activeDhwTimeProgram`) and that program
-  itself (`dhwTimePrograms/<name>`, one segment a day). The program is only
-  shown: the form of its setpoints is not known yet, so it cannot be changed
-  here;
+  itself (`dhwTimePrograms/<name>`, one segment a day, see below);
 - the **appliance type** (`/system/appliance/type`, disabled), which is the
   plant kind of such a system; the heat source types of the EMS paths are not
   used for it.
+
+The hot water program of a CAN system holds two points a day, a start and an
+end. Between them the level of the start point applies, before the start and
+from the end on the level of the end point; when both have the same time, the
+whole day runs at the level of the end point. The sensor and the schedule
+dialog show every day from midnight on in this way. The program can be
+changed in the schedule dialog: a day keeps one segment (it starts at 00:00
+on one level and can switch once to another level and back), only the levels
+the program already holds are offered, a changed day goes out as its two
+points and an unchanged day exactly as read. The selection **Active hot
+water program** (enabled by default) switches between the programs the
+gateway allows (at least two, the current one among them) with one write and
+a read-back; the newly active program itself is read at the next search of
+the system. Expected, untested on a real installation.
 
 The **holiday of a heating circuit** of a CAN system (`holidayMode/startStop`
 and `holidayMode/activated`) shows in the circuit's holiday state: on while
@@ -1165,7 +1177,12 @@ them (see [iCom local access](icom-local-access.md#writing)).
 A heating program offers only the temperature levels its
 circuit lists, like the app; a circuit that lists no levels keeps `eco` and
 `comfort2`. A program that holds a level the circuit does not list can
-only be viewed.
+only be viewed. A program type (`switchProgramMode`) of a value not known,
+or an empty one, counts as a program with temperature levels, like the app;
+only `absolute` makes it a program with temperatures. An empty heating
+program of the type `absolute` is a program with temperatures, and points
+can be added. A hot water program that holds temperatures instead of levels
+is shown with its temperatures, read-only (`dhw_temperature_points`).
 
 1. Choose a program. The week shows every day's switch points and the limits
    the gateway reports, for example at most 2 points per day, 14 per week and
@@ -1204,10 +1221,19 @@ per day, without times or levels.
 
 The selection **Active schedule** switches between programs A and B. It
 appears only when the gateway allows at least two values, the current one
-among them, and the programs A and B it allows can be read. The options are
+among them. A program A or B that cannot be read as a program is left out
+of the options; the current one stays shown, so the selection remains. The
+options are
 `a` and `b`; the reported names are in the attributes `program_names`
 and `program_name`. With a single program, as on some heat pumps, there is
 no selection.
+
+Where the gateway reports the release of program B of a heating circuit
+(`/heatingCircuits/{hc}/switchPrograms/enableB`) as writable with at least
+two values, the selection **Time program B release** (configuration,
+disabled by default) sets one of the reported values with one write and a
+read-back; the circuit's active schedule is read again afterwards. Expected,
+untested on a real installation.
 
 The selection offers every program the gateway lists,
 like the app; `HP_OPTIMIZED` is shown as "No time program", further values
@@ -1274,12 +1300,22 @@ shown as well instead of being hidden: the sensor has its state and its
 switch points, and the dialog lists it as "read only" with the week and the
 reason. A point at 24:00 applies from midnight on and is kept as read. A
 repeated point does not make a heating or hot water program read-only (see
-above); on the further kinds it does. A raster such as `15.0` counts as 15,
+above), nor a cooling, zone or ventilation program: there, too, the later
+entry counts and the diagnostics note it; on the WDDW2 and air conditioner
+programs it does. A program with more points than the gateway's own limits
+(per week or per day) is shown read-only (`program_over_limit`) instead of
+being hidden; only a list of more than 504 points is not read. A point with
+a day that is not a weekday is placed on no day: the program is shown
+read-only (`point_unknown_day`), and the sensor lists such points as read in
+the attribute `unassigned_switch_points`. A time raster of 0 counts as 15
+minutes, like the app; points off that raster keep the program read-only. A
+raster such as `15.0` counts as 15,
 larger point limits of the gateway are kept to 168 per week and 48 per day for
 a change, an empty program is shown empty and points can be added, and the hot
 water level `eco_plus` is read. The selection of the active program A or B
-needs only both programs read as programs; the gateway runs the selected one
-on its own. A point that cannot be read at all still hides its program. A
+needs only the offered programs read as programs; the gateway runs the
+selected one on its own. A point that cannot be read at all still hides its
+program. A
 temperature outside the range or off the step is refused, never rounded. Off
 (`"0.0"`) is always offered in a heating circuit's program with temperatures;
 in a zone program only where the program already holds it. The cooling program
@@ -2539,12 +2575,26 @@ getestet); an jedem anderen Bus wird keiner davon gelesen:
   beliebiger Schreibweise, aktiv) und, deaktiviert, dessen
   **Stopptemperatur** und **Dauer**;
 - das **aktive Warmwasserprogramm** (`activeDhwTimeProgram`) und dieses
-  Programm selbst (`dhwTimePrograms/<Name>`, ein Abschnitt je Tag). Das
-  Programm wird nur angezeigt: Die Form seiner Sollwerte ist noch nicht
-  bekannt, deshalb lässt es sich hier nicht ändern;
+  Programm selbst (`dhwTimePrograms/<Name>`, ein Abschnitt je Tag, siehe
+  unten);
 - die **Anlagenart** (`/system/appliance/type`, deaktiviert); sie ist die
   Anlagenart einer solchen Anlage, die Wärmeerzeugerarten der EMS-Pfade
   zählen dafür nicht.
+
+Das Warmwasserprogramm einer CAN-Anlage hat je Tag zwei Punkte, einen Beginn
+und ein Ende. Dazwischen gilt die Stufe des Beginns, vor dem Beginn und ab
+dem Ende die Stufe des Endpunkts; haben beide dieselbe Uhrzeit, läuft der
+ganze Tag mit der Stufe des Endpunkts. Sensor und Zeitprogramm-Dialog zeigen
+jeden Tag so ab Mitternacht. Das Programm lässt sich im Zeitprogramm-Dialog
+ändern: Ein Tag behält einen Abschnitt (er beginnt um 00:00 auf einer Stufe
+und kann einmal auf eine andere Stufe und zurück wechseln), angeboten werden
+nur die Stufen, die das Programm schon enthält, ein geänderter Tag geht als
+seine zwei Punkte hinaus und ein unveränderter genau wie gelesen. Die Auswahl
+**Aktives Warmwasserprogramm** (standardmäßig aktiviert) wechselt zwischen
+den Programmen, die das Gateway erlaubt (mindestens zwei, das aktuelle
+darunter), mit einem Schreibvorgang und Rücklesen; das neu aktive Programm
+selbst wird bei der nächsten Suche der Anlage gelesen. Erwartet, an keiner
+echten Anlage getestet.
 
 Der **Urlaub eines Heizkreises** einer CAN-Anlage (`holidayMode/startStop`
 und `holidayMode/activated`) erscheint im Urlaubszustand des Heizkreises:
@@ -2718,7 +2768,13 @@ Anlage ohne Cloud-Konto schreibt sie nicht (siehe
 Ein Heizprogramm bietet nur die Temperaturstufen an, die
 sein Kreis listet, wie die App; ein Kreis ohne gelistete Stufen behält `eco`
 und `comfort2`. Ein Programm mit einer Stufe, die der Kreis nicht listet,
-lässt sich nur ansehen.
+lässt sich nur ansehen. Eine Programmart (`switchProgramMode`) mit
+unbekanntem oder leerem Wert gilt wie in der App als Programm mit
+Temperaturstufen; nur `absolute` macht es zu einem Programm mit
+Temperaturen. Ein leeres Heizprogramm der Art `absolute` ist ein Programm
+mit Temperaturen, und Punkte lassen sich hinzufügen. Ein
+Warmwasserprogramm mit Temperaturen statt Stufen erscheint mit seinen
+Temperaturen als nur Anzeige (`dhw_temperature_points`).
 
 1. Programm wählen. Die Woche zeigt die Schaltpunkte jedes Tages und die
    gemeldeten Grenzen, zum Beispiel höchstens 2 Punkte pro Tag, 14 pro Woche
@@ -2760,11 +2816,19 @@ Diagnose zählt die Schreibvorgänge und die Schaltpunkte pro Tag, ohne
 Uhrzeiten und Stufen.
 
 Die Auswahl **Aktives Zeitprogramm** wechselt zwischen den Programmen A und
-B. Sie entsteht nur, wenn das Gateway mindestens zwei Werte erlaubt, das
-aktuelle darunter ist und die erlaubten Programme A und B lesbar sind. Die
-Optionen sind `a` und `b`; die gemeldeten Namen stehen in den Attributen
+B. Sie entsteht nur, wenn das Gateway mindestens zwei Werte erlaubt und das
+aktuelle darunter ist. Ein Programm A oder B, das sich nicht als Programm
+lesen lässt, fehlt in den Optionen; das aktuelle bleibt angezeigt, die
+Auswahl bleibt also bestehen. Die Optionen sind `a` und `b`; die gemeldeten Namen stehen in den Attributen
 `program_names` und `program_name`. Mit nur einem Programm, wie an manchen
 Wärmepumpen, gibt es keine Auswahl.
+
+Wo das Gateway die Freigabe von Programm B eines Heizkreises
+(`/heatingCircuits/{hc}/switchPrograms/enableB`) als schreibbar mit
+mindestens zwei Werten meldet, setzt die Auswahl **Freigabe Zeitprogramm B**
+(Konfiguration, standardmäßig deaktiviert) einen der gemeldeten Werte mit
+einem Schreibvorgang und Rücklesen; danach wird das aktive Zeitprogramm des
+Kreises erneut gelesen. Erwartet, an keiner echten Anlage getestet.
 
 Die Auswahl bietet jedes Programm an, das das Gateway
 listet, wie die App; `HP_OPTIMIZED` erscheint als „Kein Zeitprogramm“,
@@ -2831,12 +2895,21 @@ verborgen zu bleiben: Der Sensor hat seinen Zustand und seine Schaltpunkte,
 und der Dialog listet es als „nur Anzeige“ mit der Woche und dem Grund. Ein
 Punkt auf 24:00 gilt ab Mitternacht und bleibt, wie gelesen. Ein doppelter
 Punkt macht ein Heizungs- oder Warmwasserprogramm nicht schreibgeschützt
-(siehe oben); bei den weiteren Programmarten schon. Ein Raster wie `15.0`
-zählt als 15, größere Punktgrenzen des Gateways werden beim Ändern auf 168 je
+(siehe oben), ebenso wenig ein Kühl-, Zonen- oder Lüftungsprogramm: Auch dort
+gilt der spätere Eintrag, und die Diagnose vermerkt ihn; bei den WDDW2- und
+Klimageräte-Programmen schon. Ein Programm mit mehr Punkten als den eigenen
+Grenzen des Gateways (je Woche oder je Tag) erscheint als nur Anzeige
+(`program_over_limit`), statt verborgen zu bleiben; nur eine Liste mit mehr
+als 504 Punkten wird nicht gelesen. Ein Punkt mit einem Tag, der kein
+Wochentag ist, wird keinem Tag zugeordnet: Das Programm erscheint als nur
+Anzeige (`point_unknown_day`), und der Sensor führt solche Punkte wie gelesen
+im Attribut `unassigned_switch_points`. Ein Zeitraster von 0 zählt wie in
+der App als 15 Minuten; Punkte neben diesem Raster lassen das Programm nur
+Anzeige. Ein Raster wie `15.0` zählt als 15, größere Punktgrenzen des Gateways werden beim Ändern auf 168 je
 Woche und 48 je Tag begrenzt, ein leeres Programm erscheint leer und Punkte
 lassen sich hinzufügen, und die Warmwasserstufe `eco_plus` wird gelesen. Die
-Auswahl des aktiven Programms A oder B braucht nur beide Programme als
-Programme gelesen; das Gateway führt das gewählte selbst aus. Ein Punkt, der
+Auswahl des aktiven Programms A oder B braucht nur die angebotenen Programme
+als Programme gelesen; das Gateway führt das gewählte selbst aus. Ein Punkt, der
 sich gar nicht lesen lässt, verbirgt sein Programm weiterhin. Eine Temperatur
 außerhalb des Bereichs oder neben dem Schritt wird abgelehnt, nie gerundet.
 „Aus“ (`"0.0"`) bietet ein Heizkreis-Programm mit Temperaturen immer an, ein

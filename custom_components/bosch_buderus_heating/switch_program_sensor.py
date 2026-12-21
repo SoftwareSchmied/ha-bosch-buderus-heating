@@ -11,6 +11,10 @@ sensor like a level program; its states are the levels and the
 temperatures as text (``"21.5"``), a switched-off point (``"0.0"``) is
 ``off``.
 
+S-37: points whose weekday is not known are listed as text in the attribute
+``unassigned_switch_points``, never placed on a day. F-01: the hot water
+program of a CAN system shows each day as it runs, from 00:00 on.
+
 P06.1: while the circuit runs a value other than the programs A and B (such
 as ``HP_OPTIMIZED``, no time program), the sensors of its programs A and B
 carry the attribute ``active: false``; otherwise there is no such attribute.
@@ -137,6 +141,9 @@ def attributes(
         "max_switch_points_per_day": assessment.max_switch_points_per_day,
         "time_raster_minutes": assessment.time_raster,
     }
+    if assessment.unassigned:
+        # S-37: points whose weekday is not known, never placed on a day.
+        result["unassigned_switch_points"] = list(assessment.unassigned)
     if assessment.kind not in ("heating", "dhw") or assessment.value_type != "level":
         result["program_mode"] = assessment.value_type
     if assessment.value_type in ("level", "mixed"):

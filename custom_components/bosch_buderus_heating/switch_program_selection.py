@@ -2,17 +2,17 @@
 
 ``/heatingCircuits/hcN/activeSwitchProgram`` (and, P06.7, the hot water
 circuit's ``/dhwCircuits/dhwN/activeSwitchProgram`` where the gateway
-reports it) is offered as a selection with
-every value the gateway allows (``allowedValues``), the current one among
-them, and at least two of them. The programs ``A`` and ``B`` are offered
-only when every allowed one of them has been read as a program (type
-``switchProgram``); a further value, such as ``HP_OPTIMIZED`` (no time
-program), is offered as it is reported and selected without reading a
-program. The gateway runs the selected program on its own, so its form is
-checked only for showing and changing it (``switch_programs``). A gateway
-with one value gets no selection. The program type (``switchProgramMode``,
-its own confirmed step in the schedule dialog, P06.6) and the program names
-are never written here.
+reports it) is offered as a selection with every value the gateway allows
+(``allowedValues``), the current one among them, and at least two of them. A
+program ``A`` or ``B`` is offered only when it has been read as a program (type
+``switchProgram``), the current one also without (S-10, selecting it is
+refused); a further value, such as ``HP_OPTIMIZED`` (no time program), is
+offered as it is reported and selected without reading a program. The
+gateway runs the selected program on its own, so its form is checked only
+for showing and changing it (``switch_programs``). A gateway with one value
+gets no selection. The program type (``switchProgramMode``, its own confirmed
+step in the schedule dialog, P06.6) and the program names are never written
+here.
 
 Pure: no Home Assistant import.
 """
@@ -97,12 +97,20 @@ def offered_programs(
     options: tuple[str, ...], path: str, readings: Mapping[str, Resource]
 ) -> tuple[str, ...]:
     """The advertised values of an eligible selection: ``A`` and ``B`` first,
-    then every further value in alphabetical order; none at all unless every
-    advertised program A/B has been read as a program and at least two
-    values remain."""
-    programs = tuple(program for program in PROGRAMS if program in options)
-    if not all(program_readable(path, program, readings) for program in programs):
-        return ()
+    then every further value in alphabetical order, at least two of them.
+
+    S-10: a program A/B that has not been read as a program is left out;
+    the other values stay. The current program stays as the current value
+    even when it cannot be read; selecting it is refused (``_value_check``).
+    """
+    current = readings.get(path)
+    active = current.value if current is not None and current.has_value else None
+    programs = tuple(
+        program
+        for program in PROGRAMS
+        if program in options
+        and (program == active or program_readable(path, program, readings))
+    )
     further = sorted(
         {
             value

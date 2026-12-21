@@ -125,6 +125,8 @@ _WEEK_ERRORS: Final = {
     "value_out_of_range": "switch_points_value_not_allowed",
     "value_off_step": "switch_points_value_not_allowed",
     "off_not_offered": "switch_points_value_not_allowed",
+    # R-06: the hot water program of a CAN system holds one segment a day.
+    "one_segment_per_day": "switch_points_one_segment",
 }
 # Why a program refuses any change, by ``edit_issue`` token.
 _EDIT_ERRORS: Final = {

@@ -1545,6 +1545,7 @@
       "holiday_time_nonexistent": "Valittua alkamis- tai päättymisaikaa ei ole, koska kello siirtyy eteenpäin lämmitysjärjestelmän aikavyöhykkeellä. Valitse toinen aika.",
       "holiday_time_ambiguous": "Valittu alkamis- tai päättymisaika toistuu kahdesti, koska kello siirtyy taaksepäin lämmitysjärjestelmän aikavyöhykkeellä. Valitse yksiselitteinen aika.",
       "holiday_dates_out_of_range": "Loman on oltava vuosien 2000 ja 2100 välillä. Mitään ei lähetetty.",
+      "holiday_dates_before_first_day": "Tässä järjestelmässä loma alkaa aikaisintaan 1. tammikuuta 2009. Mitään ei lähetetty.",
       "write_authentication_failed": "Pilvikirjautuminen ei ole enää voimassa. Kirjaudu uudelleen kohdassa Määritä → Yhteydet → pilviyhteys → **Kirjaudu uudelleen** ja yritä sen jälkeen uudelleen.",
       "write_failed": "Lomaasetuksia ei voitu muuttaa.",
       "write_busy": "Lämmitysjärjestelmää luetaan tai toinen muutos on vielä käynnissä. Mitään ei lähetetty. Yritä hetken kuluttua uudelleen.",
@@ -1682,6 +1683,7 @@
       "connection_remove_unconfirmed": "Kytke myös kytkin ”Poista tämä yhteys” päälle: tunnus perutaan vain yhdessä yhteyden poistamisen kanssa. Mitään ei lähetetty eikä poistettu.",
       "switch_program_value": "Anna lämpötila {minimum}–{maximum} °C {step} °C:n portain.",
       "switch_program_day_emptied": "Päivä, jolla on kytkentäpisteitä, säilyttää vähintään yhden; ei tiedetä, mitä tyhjä päivä merkitsee säätimelle.",
+      "switch_program_one_segment": "Tässä ohjelmassa on yksi jakso päivässä: päivä alkaa klo 00:00 yhdellä tasolla, voi vaihtaa kerran toiselle tasolle ja sitten takaisin ensimmäiselle.",
       "rrc_point_limit": "Tällä päivällä on jo suurin sallittu määrä kytkentäpisteitä ({per_day}).",
       "rrc_point_duplicate": "Tällä päivällä on jo kytkentäpiste tähän aikaan.",
       "rrc_points_required": "Valitse vähintään yksi kytkentäpiste.",
@@ -2151,6 +2153,9 @@
     "holiday_dates_out_of_range": {
       "message": "Loman on oltava vuosien 2000 ja 2100 välillä. Mitään ei lähetetty."
     },
+    "holiday_dates_before_first_day": {
+      "message": "Tässä järjestelmässä loma alkaa aikaisintaan 1. tammikuuta 2009. Mitään ei lähetetty."
+    },
     "holiday_changes_unavailable": {
       "message": "Tämä lämmitysjärjestelmä ei tällä hetkellä salli lomien muuttamista."
     },
@@ -2472,6 +2477,9 @@
     "switch_points_too_many_in_all": {
       "message": "Viikolla on enemmän kytkentäpisteitä kuin lämmitysjärjestelmä sallii ({total})."
     },
+    "switch_points_one_segment": {
+      "message": "Tässä ohjelmassa on yksi jakso päivässä: jokainen päivä alkaa klo 00:00 yhdellä tasolla ja voi vaihtaa kerran toiselle tasolle ja sitten takaisin ensimmäiselle."
+    },
     "switch_points_level_not_allowed": {
       "message": "Käytettävissä ovat vain nämä tasot: {levels}."
     },
@@ -2775,7 +2783,10 @@
         "mixed_setpoints": "lämpötiloja ilmoitetaan sekä tekstinä että numeroina",
         "unsupported_setpoint_property": "ohjelma ei viittaa piirinsä lämpötilatasoihin",
         "unsupported_schema": "ohjelma ilmoittaa muodon, jota ei muuteta täällä",
-        "program_over_limit": "ohjelmassa on enemmän kytkentäpisteitä kuin muutos säilyttää"
+        "program_over_limit": "ohjelmassa on enemmän kytkentäpisteitä kuin muutos säilyttää",
+        "dhw_temperature_points": "lämpimän käyttöveden ohjelma sisältää lämpötiloja tasojen sijaan",
+        "point_unknown_day": "kytkentäpisteellä on tuntematon viikonpäivä",
+        "segment_day_shape": "päivällä ei ole täsmälleen yhtä alkua ja yhtä loppua"
       }
     },
     "switch_program_save_note": {
@@ -3299,6 +3310,15 @@
           "external": "Ulkoinen ohjaus"
         }
       },
+      "heating_circuit_program_b_release": {
+        "name": "Aikaohjelman B käyttöönotto",
+        "state": {
+          "on": "Käytössä",
+          "off": "Ei käytössä",
+          "true": "Käytössä",
+          "false": "Ei käytössä"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Jäähdytys: käyttötila",
         "state": {
@@ -3520,6 +3540,9 @@
           "eco": "Eco",
           "comfort": "Mukavuus"
         }
+      },
+      "legacy_bus_active_dhw_program": {
+        "name": "Aktiivinen lämpimän käyttöveden ohjelma"
       }
     },
     "switch": {

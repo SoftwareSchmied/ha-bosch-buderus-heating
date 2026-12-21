@@ -1123,7 +1123,8 @@ hinzugefügt.
 
 | Entität | HA-Typ | PointT-Ressource | PointT meldet beschreibbar | In HA steuerbar | Abfrage |
 |---|---|---|:---:|:---:|---:|
-| Aktives Zeitprogramm | Sensor; Auswahl nur mit zwei lesbaren Programmen | `/heatingCircuits/{hc}/activeSwitchProgram` | Ja | Ja, A/B und jeder weitere Wert, den das Gateway aufführt, etwa `hp_optimized` („Kein Zeitprogramm“, erwartet, ungetestet) | 5 min; Rücklesen nach einer Änderung |
+| Aktives Zeitprogramm | Sensor; Auswahl mit mindestens zwei Werten (ein nicht lesbares Programm A oder B fehlt, das aktuelle bleibt) | `/heatingCircuits/{hc}/activeSwitchProgram` | Ja | Ja, A/B und jeder weitere Wert, den das Gateway aufführt, etwa `hp_optimized` („Kein Zeitprogramm“, erwartet, ungetestet) | 5 min; Rücklesen nach einer Änderung |
+| Freigabe Zeitprogramm B | Auswahl (Konfiguration, deaktiviert) | `/heatingCircuits/{hc}/switchPrograms/enableB` | Ja | Ja, die angebotenen Werte (erwartet, ungetestet); danach wird das aktive Zeitprogramm erneut gelesen | 5 min; Rücklesen nach einer Änderung |
 | Regelungsart | Sensor und Auswahl (deaktiviert), nicht bei Raumreglern | `/heatingCircuits/{hc}/controlType` | Ja | Ja, die angebotenen Werte außer `ISRC` (erwartet, ungetestet); siehe [Heizungsbedienung](heating-controls.md#heizkurve-raumeinfluss-und-regelungsart-eines-kreises) | 5 min; Rücklesen nach einer Änderung |
 | Wunschtemperatur | Sensor | `/heatingCircuits/{hc}/currentRoomSetpoint` | Nein | Nein | 60 s |
 | Sommer-/Winterbetrieb | Sensor | `/heatingCircuits/{hc}/currentSuWiMode` | Nein | Nein | 60 s |
