@@ -11,7 +11,7 @@ from homeassistant.util.unit_conversion import TemperatureConverter
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .held_readings import cloud_usable, held_snapshot, local_control_snapshot
 from .pointt import Resource
-from .reading_placeholders import is_placeholder, outside_icom_range
+from .reading_placeholders import has_state_list, is_placeholder, outside_icom_range
 from .unit_contracts import NUMBER_TYPES, TEMPERATURE_UNITS, implied_unit
 
 
@@ -97,7 +97,12 @@ def temperature(resource: Resource | None, *, icom: bool = False) -> float | Non
         or is_placeholder(resource.path, reported, value)
         or (meta.minimum is not None and value < meta.minimum)
         or (meta.maximum is not None and value > meta.maximum)
-        or (icom and outside_icom_range(resource.path, unit, value))
+        or (
+            icom
+            and outside_icom_range(
+                resource.path, unit, value, states=has_state_list(meta)
+            )
+        )
     ):
         return None
     return TemperatureConverter.convert(value, unit, UnitOfTemperature.CELSIUS)

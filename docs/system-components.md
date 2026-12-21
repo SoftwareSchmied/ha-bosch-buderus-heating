@@ -443,7 +443,11 @@ its path is still in the inventory after a discovery in which every path got
 a final answer: a heat source that is gone then (for example a removed
 boiler) no longer counts, while a start from the stored inventory or a
 discovery with a failed read keeps it. A CAN system names its kind in
-`/system/appliance/type` alone and takes no stored heat source type.
+`/system/appliance/type` alone and takes no stored heat source type. A
+system on a Modbus bus or without a bus (`MODBUS`, `No_Bus`) that reports no
+heat source type, no `/heatSources/type` and no heat pump type takes
+`/system/appliance/type` as its kind as well; with any of these it is not
+used.
 
 The row never contains serial numbers, UUIDs or the `No` field. It is
 deleted with the gateway when no entry uses the gateway any more. Its form
@@ -954,7 +958,10 @@ noch im Bestand steht: Eine dann fehlende Wärmequelle (zum Beispiel ein
 ausgebauter Kessel) zählt nicht mehr, ein Start aus dem gespeicherten Bestand
 oder eine Erkennung mit einem fehlgeschlagenen Lesen behält sie. Eine
 CAN-Anlage nennt ihre Art nur in `/system/appliance/type` und übernimmt keinen
-gespeicherten Wärmequellentyp.
+gespeicherten Wärmequellentyp. Eine Anlage an einem Modbus-Bus oder ohne Bus
+(`MODBUS`, `No_Bus`), die keinen Wärmequellentyp, kein `/heatSources/type` und
+keinen Wärmepumpentyp meldet, nimmt `/system/appliance/type` ebenfalls als
+ihre Art; mit einem davon wird er nicht verwendet.
 
 Die Zeile enthält nie Seriennummern, UUIDs oder das Feld `No`. Sie wird mit
 dem Gateway gelöscht, sobald kein Eintrag das Gateway mehr nutzt. Ihr Aufbau

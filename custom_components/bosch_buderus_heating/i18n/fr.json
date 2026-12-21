@@ -1000,6 +1000,8 @@
     "Eco item 2": "Élément Eco 2",
     "EMS interface enabled": "Interface EMS activée",
     "Temperature gradient": "Gradient de température",
-    "Radio protocol": "Protocole radio"
+    "Radio protocol": "Protocole radio",
+    "Off during holiday (calculated)": "Arrêté pendant les vacances (calculé)",
+    "Heat pump country": "Pays de la pompe à chaleur"
   }
 }

@@ -5,6 +5,26 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Added
+
+- **iCom: set a new private password after a reset of the gateway:** when the gateway of a local iCom access that is already set up answers as one whose private password was reset, Home Assistant shows the repair *Set a new private password on the iCom gateway*. I enter a new password twice (4 to 16 printable characters without umlauts). Right before sending, the gateway is read once more with the key of the reset state, and nothing is sent unless it is still in that state, so a password that is set is never changed. The new password goes out once (`PUT /gateway/userpassword`), never again on its own; only after a read with it confirms it is it saved for the access, which starts again with it. A refusal, no answer or a read that does not confirm it saves nothing and says so. A wrong password (no reset) gives no repair. The repair is translated into all languages of the integration. This is expected, untested on a real gateway. I tested this with simulated answers.
+- **Circuits fitted later are found by themselves:** the lists of the heating, hot water and solar circuits are read once an hour; a new entry plans one search of the system, the same as **Search the system again**, within its limits and pauses, and no entity is removed. Two such searches are at least six hours apart, and a circuit that leaves its list starts nothing. This adds about two reads an hour on a typical plant. I tested this with simulated answers.
+- **iCom EMS1: frost, low and high temperature and the hot water levels as numbers:** on an EMS1 system behind an iCom gateway, the temperatures of the permanent modes (`temperatureLevels/frost`, `low`, `high`) and of the hot water (`temperatureLevels/on` and, where reported, `off`) can be set where the gateway reports them as writable, with the gateway's limits and step; these numbers are disabled by default. Each change is read back and never repeated on its own. I tested this with simulated answers.
+- **iCom: setpoint optimization with yes and no:** a heating circuit whose setpoint optimization offers exactly `yes` and `no` gets the same switch as one with `on` and `off` (`yes` is on, the offered value is written). I tested this with simulated answers.
+- **iCom: off during holiday (calculated):** each heating and hot water circuit that reports the holiday it follows gets the disabled diagnostic binary sensor *Off during holiday (calculated)*: on when the holiday slot it follows has `off` as its mode for that circuit, off outside a holiday or with another mode, otherwise unknown. A heating circuit's sensor has the attribute `cooling_off` (cooling is always off during a holiday). It sends no request. I tested this with simulated answers.
+- **iCom heat pump: country:** an iCom gateway with a heat pump gets the disabled diagnostic sensor *Heat pump country*. Once enabled, it asks the gateway's bus request for the country once and then once a day through the cloud, never while the cloud is paused; failures are passed over and keep the last value. Like the country of a K30/K40, it is private: disabled by default and never in the diagnostics. This is expected, untested on a real installation. I tested this with simulated answers.
+- **iCom on a CAN system: outdoor temperature recording:** an iCom gateway that shows the outdoor temperature of a CAN system reads its recording as well and imports it as the long-term statistics (mean) of that reading, like the other recordings. I tested this with simulated answers.
+- **Solar circuit: total solar gain read directly:** the discovery asks every solar circuit for its total solar gain also when the circuit does not list it; a 404 answer changes nothing. I tested this with simulated answers.
+
+### Changed
+
+- **iCom: solar yield recording without a unit:** an answer of `/recordings/solarCircuits/sc1/solarYield` without a unit is now taken as W (a thousandth of kW) within the same plausibility bound, and a recording left out for a missing unit is asked again; an answer with another unknown unit is still refused. I tested this with simulated answers.
+- **Plant kind of a Modbus system or one without a bus:** a system on a Modbus bus or without a bus that reports no heat source type, no `/heatSources/type` and no heat pump type takes its appliance type (`/system/appliance/type`) as its kind. I tested this with simulated answers.
+
+### Fixed
+
+- **iCom: temperatures with their own states:** a temperature whose answer lists its states (for example open and short circuit of its sensor, or an off value) is no longer cut off by the plausible range of an iCom temperature; only these states show as unknown. I tested this with simulated answers.
+
 ## [0.9.5] - 2026-12-20
 
 0.9.5 makes your heating feel more live and easier to handle: values every 10 seconds on a K40/MX400 local access, a way back in every settings form, clear names for many readings and a set of new sensors. Air conditioners that refused single readings now show up in full, the local connection is steadier, and many fixes come from your reports.

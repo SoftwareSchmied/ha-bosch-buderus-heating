@@ -1000,6 +1000,8 @@
     "Eco item 2": "Eco stavka 2",
     "EMS interface enabled": "EMS sučelje uključeno",
     "Temperature gradient": "Temperaturni gradijent",
-    "Radio protocol": "Radijski protokol"
+    "Radio protocol": "Radijski protokol",
+    "Off during holiday (calculated)": "Isključeno tijekom godišnjeg odmora (izračunato)",
+    "Heat pump country": "Zemlja dizalice topline"
   }
 }

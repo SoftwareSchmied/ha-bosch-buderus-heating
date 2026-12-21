@@ -42,6 +42,8 @@ from .gateway_exchange import (
 from .ha_schema import validation as vol
 from .icom_address import ISSUE_PREFIX as ICOM_ADDRESS_PREFIX
 from .icom_address import issue_id as icom_issue_id
+from .icom_private_password import ISSUE_PREFIX as ICOM_PASSWORD_PREFIX
+from .icom_private_password import issue_id as icom_password_issue_id
 from .log_helpers import log_failure
 from .repair_scope import repair_id
 
@@ -92,6 +94,14 @@ async def async_create_fix_flow(
             ):
                 return InvalidRepairFlow()
             return LocalStartRepairFlow(entry_id, binding, problem)
+        if issue_id.startswith(ICOM_PASSWORD_PREFIX):
+            if (
+                not isinstance(connection, str)
+                or binding is not None
+                or issue_id != icom_password_issue_id(entry_id, connection)
+            ):
+                return InvalidRepairFlow()
+            return IcomPrivatePasswordRepairFlow(entry_id, issue_id, connection)
         if issue_id.startswith(ICOM_ADDRESS_PREFIX):
             if not isinstance(connection, str) or issue_id != icom_issue_id(
                 entry_id, connection
@@ -291,6 +301,101 @@ class IcomAddressRepairFlow(RepairsFlow):
             description_placeholders={
                 "address": icom_address.address(item[2], item[3])
             },
+            errors=errors,
+        )
+
+
+class IcomPrivatePasswordRepairFlow(RepairsFlow):
+    """R-12: set a new private password on a gateway in the reset state.
+
+    Offered only while the running access sees the gateway answer in that
+    state; the gateway is checked once more right before the one request,
+    and nothing is sent when it no longer is. A password that is set is never
+    changed. The new password is saved only after a read confirmed it.
+    """
+
+    def __init__(self, entry_id: str, issue_id: str, connection_id: str) -> None:
+        self._entry_id, self._issue_id = entry_id, issue_id
+        self._connection_id = connection_id
+
+    def _reset_access(self) -> Any:
+        """The stored access of the connection while its gateway is reset."""
+        entry = self.hass.config_entries.async_get_entry(self._entry_id)
+        runtime = getattr(getattr(entry, "runtime_data", None), "connections", None)
+        snapshot = getattr(runtime, "snapshot", None)
+        lookup = getattr(runtime, "source_driver", None)
+        if snapshot is None or not callable(lookup):
+            return None
+        for binding_id, binding in snapshot.bindings.items():
+            if binding.connection_id != self._connection_id:
+                continue
+            driver = lookup(binding_id)
+            access = getattr(driver, "access", None)
+            if getattr(driver, "private_password_reset", False) is True and (
+                access is not None
+            ):
+                return access
+        return None
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        return await self.async_step_password()
+
+    async def async_step_password(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        from homeassistant.helpers.aiohttp_client import async_get_clientsession
+        from homeassistant.helpers.selector import (
+            TextSelector,
+            TextSelectorConfig,
+            TextSelectorType,
+        )
+
+        from .icom_private_password import (
+            SET,
+            async_set_private_password,
+            valid_new_password,
+        )
+
+        entry = self.hass.config_entries.async_get_entry(self._entry_id)
+        if entry is None:
+            return self.async_abort(reason="entry_not_found")
+        access = self._reset_access()
+        if access is None:
+            ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
+            return self.async_abort(reason="icom_password_not_reset")
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            new = user_input.get("new_password")
+            if not valid_new_password(new):
+                errors["new_password"] = "icom_password_invalid"
+            elif user_input.get("repeat_password") != new:
+                errors["repeat_password"] = "icom_password_mismatch"
+            else:
+                outcome = await async_set_private_password(
+                    async_get_clientsession(self.hass), access, cast(str, new)
+                )
+                if outcome != SET:
+                    return self.async_abort(reason=outcome)
+                saved = ConfigurationManagement(
+                    self.hass, entry
+                ).update_icom_private_password(
+                    self._connection_id, access.gateway_password, cast(str, new)
+                )
+                ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
+                if saved is None:
+                    return self.async_abort(reason="icom_password_set_not_saved")
+                return self.async_create_entry(data={})
+        hidden = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
+        return self.async_show_form(
+            step_id="password",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("new_password"): hidden,
+                    vol.Required("repeat_password"): hidden,
+                }
+            ),
             errors=errors,
         )
 

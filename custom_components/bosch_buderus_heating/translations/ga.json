@@ -1949,6 +1949,33 @@
         }
       }
     },
+    "icom_private_password_reset": {
+      "title": "Socraigh pasfhocal príobháideach nua ar gheata iCom",
+      "fix_flow": {
+        "step": {
+          "password": {
+            "title": "Socraigh an pasfhocal príobháideach",
+            "description": "Freagraíonn an geata iCom mar gheata a athshocraíodh a phasfhocal príobháideach, mar sin ní féidir leis an rochtain áitiúil léamh. Anseo is féidir leat pasfhocal príobháideach nua a shocrú ar an ngeata: 4 go 16 charachtar (litreacha, digití agus gnáthcharachtair speisialta, gan síntí fada); is ionann cás na litreacha.\n\nDíreach roimh an seoladh, seiceáiltear an geata uair amháin eile; ní sheoltar aon rud mura bhfuil sé fós sa staid athshocraithe. Ní athraítear pasfhocal príobháideach atá socraithe anseo riamh. Seoltar an t-iarratas uair amháin; deimhníonn léamh leis an bpasfhocal nua é, agus ansin amháin a shábháiltear é don rochtain áitiúil. Beidh an pasfhocal nua ag teastáil ó aipeanna eile a úsáideann an geata go háitiúil freisin.\n\nLeanann sé seo prótacal an gheata, ach níor triaileadh é ar gach geata. Mura dteastaíonn sé seo uait, dún an dialóg; is féidir leat an pasfhocal a shocrú in aip an ghléis freisin agus é a iontráil trí „Athraigh sonraí rochtana iCom“.",
+            "data": {
+              "new_password": "Pasfhocal príobháideach nua",
+              "repeat_password": "Athscríobh an pasfhocal príobháideach nua"
+            }
+          }
+        },
+        "error": {
+          "icom_password_invalid": "Úsáid 4 go 16 charachtar inphriontáilte gan síntí fada.",
+          "icom_password_mismatch": "Tá an dá iontráil difriúil."
+        },
+        "abort": {
+          "entry_not_found": "Níl an iontráil lena mbaineann sé den chomhtháthú seo ann a thuilleadh.",
+          "icom_password_not_reset": "Níl an geata sa staid athshocraithe a thuilleadh (nó níl an rochtain áitiúil ag rith). Níor seoladh aon rud.",
+          "icom_password_unreachable": "Níor fhreagair an geata. Níor athraíodh aon rud; oscail an deisiú arís ar ball.",
+          "icom_password_refused": "Dhiúltaigh an geata don phasfhocal nua. Níor athraíodh aon rud.",
+          "icom_password_not_confirmed": "Seoladh an t-iarratas, ach níorbh fhéidir an pasfhocal nua a dheimhniú trí léamh. B'fhéidir go bhfuil sé socraithe ar an ngeata: rith an tástáil naisc, nó iontráil an pasfhocal nua trí „Athraigh sonraí rochtana iCom“.",
+          "icom_password_set_not_saved": "Tá an pasfhocal nua socraithe ar an ngeata, ach d'athraigh an rochtain idir an dá linn agus níorbh fhéidir é a shábháil. Iontráil é trí „Athraigh sonraí rochtana iCom“."
+        }
+      }
+    },
     "icom_address_refused": {
       "title": "Ní fhreagraíonn an geata iCom ag a sheoladh mar a bhíothas ag súil",
       "description": "Dhiúltaigh an gléas ag {address} d'iarratais na rochtana áitiúla iCom roinnt uaireanta as a chéile (earráid HTTP mar 400 nó 410), mar sin ní féidir an geata a aithint ansin. B'fhéidir go bhfuil an seoladh seo ag gléas eile anois, nó nach leis an ngeata an seoladh. Déanann an rochtain áitiúil sos agus leanann sí uirthi ag iarraidh léi féin; imíonn an fógra seo a luaithe a fhreagraíonn an geata arís. Níl tionchar ar rochtain scamaill.\n\nChun an seoladh nó na pasfhocail a sheiceáil, oscail **Cumraigh → Naisc** don chomhtháthú, roghnaigh an rochtain iCom agus roghnaigh “Athraigh sonraí rochtana iCom”. Moltar seoladh seasta don gheata (áirithint sa ródaire)."
@@ -3160,8 +3187,23 @@
       "legacy_bus_level_exception": {
         "name": "Teocht eisceachta"
       },
+      "legacy_bus_level_frost": {
+        "name": "Teocht chosanta ar shioc"
+      },
+      "legacy_bus_level_low": {
+        "name": "Teocht laghdaithe"
+      },
+      "legacy_bus_level_high": {
+        "name": "Teocht chompoird"
+      },
       "legacy_bus_dhw_level": {
         "name": "Leibhéal an uisce te"
+      },
+      "legacy_bus_dhw_level_on": {
+        "name": "Teocht an uisce te (ar siúl)"
+      },
+      "legacy_bus_dhw_level_off": {
+        "name": "Teocht an uisce te (múchta)"
       },
       "legacy_bus_extra_dhw_hours": {
         "name": "Uisce te breise (uaireanta)"

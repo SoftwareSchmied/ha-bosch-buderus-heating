@@ -89,6 +89,7 @@ from .gating import (
     heat_pump_keys,
     heat_pump_source,
     heat_pump_source_basis,
+    icom_can_outdoor,
     icom_gateway,
     icom_heat_pump,
     softener_plant,
@@ -137,6 +138,7 @@ from .series import (
     CIRCUIT_SERIES,
     HEAT_SOURCE_SERIES,
     REQUIRES_ICOM,
+    REQUIRES_ICOM_CAN,
     SERIES,
     WDDW2_GAS,
     WDDW2_GAS_VOLUME,
@@ -625,7 +627,7 @@ class RecordingsManager:
                 text = self.unit_texts.get(path)
                 missing = (
                     text is None
-                    and not missing_rechecked
+                    and (not missing_rechecked or BY_PATH[path].missing_unit_watt)
                     and series_unit_factor(BY_PATH[path], None, icom=icom) is not None
                 )
                 if (
@@ -906,6 +908,7 @@ class RecordingsManager:
             not heat
             and not softener_plant(coordinator)
             and not wddw2_plant(coordinator)
+            and not icom_can_outdoor(coordinator)
         ):
             # A room controller with a bare heat source (no counters, no
             # starts, no heat pump): nothing the recordings belong to.
@@ -1352,7 +1355,10 @@ class RecordingsManager:
                 series.key in needed
                 or known is None
                 or (
-                    (series.key in extra or series.requires == REQUIRES_ICOM)
+                    (
+                        series.key in extra
+                        or series.requires in (REQUIRES_ICOM, REQUIRES_ICOM_CAN)
+                    )
                     and known[0] == "missing"
                 )
                 # Answered before without anything kept (read for the

@@ -14,6 +14,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from . import rrc, rrc_contract_dhw, rrc_contracts
+from .circuit_watch import CIRCUIT_LIST_PATHS
 from .dhw_safety import assess_dhw_safety, is_dhw_safety_path
 from .energy_contracts import assess_energy, is_energy_collection
 from .heat_source_lists import ENTRY_LIST_PATTERN
@@ -2879,6 +2880,9 @@ def _poll_group(resource: Resource, rrc_plant: bool = False) -> PollGroup:
         return group
     if resource.path in FIRMWARE_PATHS:
         return PollGroup.SLOW
+    if resource.path in CIRCUIT_LIST_PATHS and resource.references:
+        # L-26: a circuit fitted later shows in its list; read once an hour.
+        return PollGroup.HOURLY
     if rrc.scalar_field(resource.path):
         return PollGroup.CONTROL if resource.metadata.writable else PollGroup.FAST
     if rrc.PROGRAM.match(resource.path) or resource.path == rrc.PROGRAM_LIST:

@@ -1000,6 +1000,8 @@
     "Eco item 2": "Eco položka 2",
     "EMS interface enabled": "Rozhranie EMS zapnuté",
     "Temperature gradient": "Teplotný gradient",
-    "Radio protocol": "Rádiový protokol"
+    "Radio protocol": "Rádiový protokol",
+    "Off during holiday (calculated)": "Vypnuté počas dovolenky (vypočítané)",
+    "Heat pump country": "Krajina tepelného čerpadla"
   }
 }

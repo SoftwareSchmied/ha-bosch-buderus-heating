@@ -1949,6 +1949,33 @@
         }
       }
     },
+    "icom_private_password_reset": {
+      "title": "Angi et nytt privat passord på iCom-gatewayen",
+      "fix_flow": {
+        "step": {
+          "password": {
+            "title": "Angi privat passord",
+            "description": "iCom-gatewayen svarer som en gateway der det private passordet er tilbakestilt, så den lokale tilgangen kan ikke lese. Her kan du angi et nytt privat passord på gatewayen: 4 til 16 tegn (bokstaver, sifre og vanlige spesialtegn, ikke æ, ø eller å); store og små bokstaver teller.\n\nRett før sending kontrolleres gatewayen én gang til; ingenting sendes hvis den ikke lenger er i tilbakestilt tilstand. Et angitt privat passord endres aldri her. Forespørselen sendes én gang; en lesing med det nye passordet bekrefter det, og først da lagres det for den lokale tilgangen. Andre apper som bruker gatewayen lokalt, trenger også det nye passordet.\n\nDette følger gatewayens protokoll, men er ikke prøvd på alle gatewayer. Hvis du ikke ønsker dette, lukk dialogen; du kan også angi passordet i enhetsappen og legge det inn via «Endre iCom-tilgangsdata».",
+            "data": {
+              "new_password": "Nytt privat passord",
+              "repeat_password": "Gjenta det nye private passordet"
+            }
+          }
+        },
+        "error": {
+          "icom_password_invalid": "Bruk 4 til 16 utskrivbare tegn uten æ, ø eller å.",
+          "icom_password_mismatch": "De to inntastingene er forskjellige."
+        },
+        "abort": {
+          "entry_not_found": "Den berørte oppføringen i denne integrasjonen finnes ikke lenger.",
+          "icom_password_not_reset": "Gatewayen er ikke lenger i tilbakestilt tilstand (eller den lokale tilgangen kjører ikke). Ingenting ble sendt.",
+          "icom_password_unreachable": "Gatewayen svarte ikke. Ingenting ble endret; åpne reparasjonen igjen senere.",
+          "icom_password_refused": "Gatewayen avviste det nye passordet. Ingenting ble endret.",
+          "icom_password_not_confirmed": "Forespørselen ble sendt, men det nye passordet kunne ikke bekreftes ved lesing. Det kan være angitt på gatewayen: kjør tilkoblingstesten, eller legg inn det nye passordet via «Endre iCom-tilgangsdata».",
+          "icom_password_set_not_saved": "Det nye passordet er angitt på gatewayen, men tilgangen er endret i mellomtiden, og det kunne ikke lagres. Legg det inn via «Endre iCom-tilgangsdata»."
+        }
+      }
+    },
     "icom_address_refused": {
       "title": "iCom-gatewayen svarer ikke som forventet på adressen sin",
       "description": "Enheten på {address} har avvist forespørslene fra den lokale iCom-tilgangen flere ganger på rad (en HTTP-feil som 400 eller 410), så gatewayen kan ikke gjenkjennes der. Kanskje har en annen enhet nå denne adressen, eller adressen tilhører ikke gatewayen. Den lokale tilgangen tar en pause og prøver igjen på egen hånd; dette varselet forsvinner så snart gatewayen svarer igjen. En skytilgang påvirkes ikke.\n\nFor å kontrollere adressen eller passordene åpner du **Konfigurer → Tilkoblinger** for integrasjonen, velger iCom-tilgangen og velger «Endre iCom-tilgangsdata». En fast adresse for gatewayen (en reservasjon i ruteren) anbefales."
@@ -3160,8 +3187,23 @@
       "legacy_bus_level_exception": {
         "name": "Unntakstemperatur"
       },
+      "legacy_bus_level_frost": {
+        "name": "Frostbeskyttelsestemperatur"
+      },
+      "legacy_bus_level_low": {
+        "name": "Senket temperatur"
+      },
+      "legacy_bus_level_high": {
+        "name": "Komforttemperatur"
+      },
       "legacy_bus_dhw_level": {
         "name": "Varmtvannsnivå"
+      },
+      "legacy_bus_dhw_level_on": {
+        "name": "Varmtvannstemperatur (på)"
+      },
+      "legacy_bus_dhw_level_off": {
+        "name": "Varmtvannstemperatur (av)"
       },
       "legacy_bus_extra_dhw_hours": {
         "name": "Ekstra varmtvann (timer)"

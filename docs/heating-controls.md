@@ -596,7 +596,7 @@ and is confirmed by reading it back; nothing is sent again.
 | Boost duration | `boostDuration` | number | minimum and maximum, a duration unit |
 | Boost temperature | `boostTemperature` | number | minimum and maximum; not on a plant with a heat pump |
 | Cooling: operation mode | `cooling/operationMode` | select | the advertised modes `off`, `manual`, `auto` (at least two; a current mode that is not known is shown as unknown) |
-| Setpoint optimization | `setpointOptimization` | switch | the advertised list is exactly `on` and `off`, or there is no list and the current value is `on` or `off` |
+| Setpoint optimization | `setpointOptimization` | switch | the advertised list is exactly `on` and `off`, or there is no list and the current value is `on` or `off`; a list of exactly `yes` and `no` gives the same switch (`yes` is on, the advertised value is written) |
 | Open window detection | `openWindowDetection/enabled` | switch | only when the path is found |
 | Heating limit outdoor temperature (central) | `/system/seasonOptimizer/heatingThreshold` | number | minimum and maximum |
 | Cooling start outdoor temperature (central) | `/system/seasonOptimizer/coolingThreshold` | number | only when the path is found, with limits |
@@ -967,7 +967,13 @@ untested on a real installation):
 - **Temperature levels** of a heating circuit (`temperatureLevels/day` and
   `night` on EMS1, `normal` and `exception` on CAN) with the gateway's
   limits and step. Changing a level changes the stored level permanently;
-  it is no temporary override.
+  it is no temporary override. Each level keeps its own limits from the
+  gateway; day and night do not limit each other. On EMS1 the levels of the
+  permanent modes (`frost`, `low`, `high`) are numbers as well, disabled
+  by default.
+- EMS1 only: the **hot water levels** (`temperatureLevels/on` and, where
+  the gateway reports it, `off`) with the gateway's limits and step,
+  disabled by default.
 - **Hot water mode**: EMS1 `off`, `on`, `auto`; CAN `Always_Off`,
   `Always_On`, `Automatic`. The water heater shows them as off, on and
   automatic.
@@ -2121,7 +2127,7 @@ wird durch Zurücklesen bestätigt; nichts wird erneut gesendet.
 | Boost-Dauer | `boostDuration` | Zahl | Minimum und Maximum, eine Zeiteinheit |
 | Boost-Temperatur | `boostTemperature` | Zahl | Minimum und Maximum; nicht bei einer Anlage mit Wärmepumpe |
 | Kühlen: Betriebsart | `cooling/operationMode` | Auswahl | die gemeldeten Betriebsarten `off`, `manual`, `auto` (mindestens zwei; eine unbekannte aktuelle wird als unbekannt angezeigt) |
-| Sollwertoptimierung | `setpointOptimization` | Schalter | die gemeldete Liste ist genau `on` und `off`, oder es gibt keine Liste und der aktuelle Wert ist `on` oder `off` |
+| Sollwertoptimierung | `setpointOptimization` | Schalter | die gemeldete Liste ist genau `on` und `off`, oder es gibt keine Liste und der aktuelle Wert ist `on` oder `off`; eine Liste aus genau `yes` und `no` ergibt denselben Schalter (`yes` ist an, geschrieben wird der gemeldete Wert) |
 | Fenster-offen-Erkennung | `openWindowDetection/enabled` | Schalter | nur, wenn der Pfad gefunden wird |
 | Heizgrenze Außentemperatur (zentral) | `/system/seasonOptimizer/heatingThreshold` | Zahl | Minimum und Maximum |
 | Kühlbeginn Außentemperatur (zentral) | `/system/seasonOptimizer/coolingThreshold` | Zahl | nur, wenn der Pfad gefunden wird, mit Grenzen |
@@ -2512,7 +2518,13 @@ echten Anlage getestet):
 - **Temperaturstufen** eines Heizkreises (`temperatureLevels/day` und
   `night` bei EMS1, `normal` und `exception` bei CAN) mit Grenzen und
   Schritt des Gateways. Eine Änderung ändert die gespeicherte Stufe dauerhaft,
-  sie ist keine vorübergehende Übersteuerung.
+  sie ist keine vorübergehende Übersteuerung. Jede Stufe behält ihre eigenen
+  Grenzen vom Gateway; Tag und Nacht begrenzen sich nicht gegenseitig. Bei
+  EMS1 sind auch die Stufen der Dauerbetriebsarten (`frost`, `low`,
+  `high`) Zahlen, standardmäßig deaktiviert.
+- Nur EMS1: die **Warmwasserstufen** (`temperatureLevels/on` und, wenn das
+  Gateway sie meldet, `off`) mit Grenzen und Schritt des Gateways,
+  standardmäßig deaktiviert.
 - **Warmwasser-Betriebsart**: EMS1 `off`, `on`, `auto`; CAN `Always_Off`,
   `Always_On`, `Automatic`. Der Warmwasserbereiter zeigt sie als Aus, Ein
   und Automatik.

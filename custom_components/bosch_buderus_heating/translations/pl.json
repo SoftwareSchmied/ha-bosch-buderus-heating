@@ -1949,6 +1949,33 @@
         }
       }
     },
+    "icom_private_password_reset": {
+      "title": "Ustaw nowe hasło prywatne w bramce iCom",
+      "fix_flow": {
+        "step": {
+          "password": {
+            "title": "Ustaw hasło prywatne",
+            "description": "Bramka iCom odpowiada jak bramka, której hasło prywatne zostało zresetowane, dlatego dostęp lokalny nie może odczytywać danych. Tutaj możesz ustawić w bramce nowe hasło prywatne: od 4 do 16 znaków (litery, cyfry i typowe znaki specjalne, bez polskich znaków); wielkość liter ma znaczenie.\n\nTuż przed wysłaniem bramka jest sprawdzana jeszcze raz; nic nie zostanie wysłane, jeśli nie jest już w stanie po resecie. Ustawione hasło prywatne nigdy nie jest tu zmieniane. Żądanie jest wysyłane raz; odczyt z nowym hasłem je potwierdza i dopiero wtedy zostaje ono zapisane dla dostępu lokalnego. Inne aplikacje, które korzystają z bramki lokalnie, również będą potrzebować nowego hasła.\n\nJest to zgodne z protokołem bramki, ale nie zostało wypróbowane na każdej bramce. Jeśli tego nie chcesz, zamknij okno; hasło możesz też ustawić w aplikacji urządzenia i wpisać je przez „Zmień dane dostępu iCom”.",
+            "data": {
+              "new_password": "Nowe hasło prywatne",
+              "repeat_password": "Powtórz nowe hasło prywatne"
+            }
+          }
+        },
+        "error": {
+          "icom_password_invalid": "Użyj od 4 do 16 drukowalnych znaków bez polskich liter.",
+          "icom_password_mismatch": "Oba wpisy się różnią."
+        },
+        "abort": {
+          "entry_not_found": "Wpis tej integracji, którego to dotyczy, już nie istnieje.",
+          "icom_password_not_reset": "Bramka nie jest już w stanie po resecie (lub dostęp lokalny nie działa). Nic nie zostało wysłane.",
+          "icom_password_unreachable": "Bramka nie odpowiedziała. Nic nie zostało zmienione; otwórz naprawę ponownie później.",
+          "icom_password_refused": "Bramka odrzuciła nowe hasło. Nic nie zostało zmienione.",
+          "icom_password_not_confirmed": "Żądanie zostało wysłane, ale nowego hasła nie udało się potwierdzić odczytem. Może być ustawione w bramce: uruchom test połączenia lub wpisz nowe hasło przez „Zmień dane dostępu iCom”.",
+          "icom_password_set_not_saved": "Nowe hasło jest ustawione w bramce, ale dostęp w międzyczasie się zmienił i nie udało się go zapisać. Wpisz je przez „Zmień dane dostępu iCom”."
+        }
+      }
+    },
     "icom_address_refused": {
       "title": "Brama iCom nie odpowiada pod swoim adresem zgodnie z oczekiwaniami",
       "description": "Urządzenie pod adresem {address} kilka razy z rzędu odrzuciło żądania lokalnego dostępu iCom (błąd HTTP, np. 400 lub 410), dlatego nie można tam rozpoznać bramy. Być może inne urządzenie ma teraz ten adres albo adres nie należy do bramy. Dostęp lokalny wstrzymuje się i sam ponawia próby; to powiadomienie zniknie, gdy tylko brama ponownie odpowie. Nie ma to wpływu na dostęp przez chmurę.\n\nAby sprawdzić adres lub hasła, otwórz przy integracji **Konfiguruj → Połączenia**, wybierz dostęp iCom i wybierz „Zmień dane dostępu iCom”. Zalecany jest stały adres bramy (rezerwacja w routerze)."
@@ -3160,8 +3187,23 @@
       "legacy_bus_level_exception": {
         "name": "Temperatura wyjątku"
       },
+      "legacy_bus_level_frost": {
+        "name": "Temperatura ochrony przed zamarzaniem"
+      },
+      "legacy_bus_level_low": {
+        "name": "Temperatura obniżona"
+      },
+      "legacy_bus_level_high": {
+        "name": "Temperatura komfortowa"
+      },
       "legacy_bus_dhw_level": {
         "name": "Poziom ciepłej wody użytkowej"
+      },
+      "legacy_bus_dhw_level_on": {
+        "name": "Temperatura ciepłej wody (wł.)"
+      },
+      "legacy_bus_dhw_level_off": {
+        "name": "Temperatura ciepłej wody (wył.)"
       },
       "legacy_bus_extra_dhw_hours": {
         "name": "Dodatkowa ciepła woda (godziny)"

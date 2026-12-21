@@ -340,6 +340,38 @@ class ConfigurationManagement:
         return self._save(data, before.to_options())
 
     @callback
+    def update_icom_private_password(
+        self, connection_id: str, gateway_password: str, private_password: str
+    ) -> ConfigurationSnapshot | None:
+        """R-12: store the private password just set on a reset gateway.
+
+        Only after a read confirmed it on the gateway; only for an iCom
+        access whose stored gateway password is the one it was set with.
+        The access starts again with it. None when nothing fits.
+        """
+        from time import time
+
+        from .icom_crypto import validate_private_password
+
+        before = self.current()
+        if connection_id not in before.connections:
+            return None
+        data = before.to_data()
+        raw = cast(JsonObject, cast(JsonObject, data["connections"])[connection_id])
+        access, secrets = raw.get("icom_access"), raw.get("credentials")
+        if (
+            not is_icom_connection(raw)
+            or not isinstance(access, dict)
+            or not isinstance(secrets, dict)
+            or secrets.get("gateway_password") != gateway_password
+        ):
+            return None
+        secrets["private_password"] = validate_private_password(private_password)
+        access["private_password_variant"] = "exact"
+        access["verified_at"] = time()
+        return self._save(data, before.to_options())
+
+    @callback
     def commit_local_access(
         self, before: ConfigurationSnapshot, proposed: ConfigurationSnapshot
     ) -> ConfigurationSnapshot:

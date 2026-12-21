@@ -1000,6 +1000,8 @@
     "Eco item 2": "Еко елемент 2",
     "EMS interface enabled": "EMS интерфейс активиран",
     "Temperature gradient": "Температурен градиент",
-    "Radio protocol": "Радиопротокол"
+    "Radio protocol": "Радиопротокол",
+    "Off during holiday (calculated)": "Изключено по време на отпуска (изчислено)",
+    "Heat pump country": "Държава на термопомпата"
   }
 }

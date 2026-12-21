@@ -99,6 +99,15 @@ Delete** (the delete resource), with the entity IDs
 sensor shows on or off: `TRUE` or `true` (also `1`) is on, `FALSE` or
 `false` (also `0`) is off, any other value is unknown.
 
+Each heating and hot water circuit that reports the holiday it follows
+(`…/holidayMode/activated`) also gets the disabled diagnostic binary sensor
+**Off during holiday (calculated)**: on when the circuit follows a slot whose
+mode for it (`hcMode` for a heating circuit, `dhwMode` for hot water) is
+`off`, off outside a holiday or with another mode, and unknown when the
+circuit's report or the slot's mode is not known, or for a holiday without a
+slot. A heating circuit's sensor has the attribute `cooling_off`: cooling is
+always off during a holiday. The value is calculated from these readings.
+
 Before 0.9.3 these sensors had the same name in every slot
 (**System – Hc Mode**, **System – Dhw Mode**, **System – Fix Temperature**,
 **System – Delete**; the delete sensor showed the raw `true` or `false`), so
@@ -391,6 +400,16 @@ Diagnosesensoren mit der Nummer des Platzes im Namen: **Anlage – Urlaubszeit 2
 `…_urlaubszeit_2_konstante_temperatur` und `…_urlaubszeit_2_loschen`. Der
 Löschsensor zeigt Ein oder Aus: `TRUE` oder `true` (auch `1`) ist Ein, `FALSE`
 oder `false` (auch `0`) ist Aus, jeder andere Wert ist unbekannt.
+
+Jeder Heiz- und Warmwasserkreis, der den Urlaub meldet, dem er folgt
+(`…/holidayMode/activated`), bekommt außerdem den deaktivierten
+Diagnose-Binärsensor **Im Urlaub aus (berechnet)**: an, wenn der Kreis einem
+Platz folgt, dessen Betriebsart für ihn (`hcMode` beim Heizkreis, `dhwMode`
+beim Warmwasser) `off` ist, aus außerhalb eines Urlaubs oder bei einer
+anderen Betriebsart, und unbekannt, wenn die Meldung des Kreises oder die
+Betriebsart des Platzes nicht bekannt ist oder bei einem Urlaub ohne Platz.
+Der Sensor eines Heizkreises hat das Attribut `cooling_off`: Kühlen ist im
+Urlaub immer aus. Der Wert wird aus diesen Werten berechnet.
 
 Vor 0.9.3 hießen diese Sensoren in jedem Platz gleich (**Anlage – Hc
 Mode**, **Anlage – Dhw Mode**, **Anlage – Fix Temperature**, **Anlage –

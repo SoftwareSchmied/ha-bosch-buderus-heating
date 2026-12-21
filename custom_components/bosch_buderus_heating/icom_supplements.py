@@ -58,7 +58,7 @@ from typing import Final
 from .legacy_holidays import reported_holiday
 from .pointt import Resource
 from .read_contracts import assess_runtime, is_runtime_path
-from .reading_placeholders import is_placeholder, outside_icom_range
+from .reading_placeholders import has_state_list, is_placeholder, outside_icom_range
 from .resource_catalog import (
     GAP_READINGS,
     HOLIDAY_REPORTED_PATTERN,
@@ -358,7 +358,9 @@ def display(resource: Resource) -> str:
     if is_placeholder(path, unit, value):
         return PLACEHOLDER
     shown_unit = canonical_unit(unit)
-    if outside_icom_range(path, shown_unit, value):
+    if outside_icom_range(
+        path, shown_unit, value, states=has_state_list(resource.metadata)
+    ):
         return NEGATIVE if shown_unit == "%" else OUT_OF_RANGE
     return SHOWN
 

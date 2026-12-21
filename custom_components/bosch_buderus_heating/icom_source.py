@@ -324,6 +324,8 @@ class IcomSource:
         # The last undecryptable answer fits an empty private password: the
         # gateway's private password was reset (checked offline only).
         self._reset_seen = False
+        # R-12: whether the repair "Set private password" is shown.
+        self._reset_note = False
         # The last check of the gateway's own ID while running: kinds, counts
         # and a verdict only (never the ID).
         self._identity_check: dict[str, object] | None = None
@@ -1016,6 +1018,8 @@ class IcomSource:
             self._undecryptable += 1
             if self._undecryptable >= UNDECRYPTABLE_BEFORE_STOP:
                 self._publish(LocalCondition.AUTH_REQUIRED, "auth_required")
+                if self._reset_seen:
+                    self._show_reset_note()
                 return _STOP
             return _OK
         if problem is IcomProblem.BUSY:
@@ -1040,6 +1044,23 @@ class IcomSource:
         self._path_failures_in_row = 0
         self._undecryptable = 0
         self._reset_seen = False
+        if self._reset_note:
+            self._withdraw_reset_note()
+
+    def _show_reset_note(self) -> None:
+        """R-12: the repair that sets a new private password (reset state)."""
+        from .icom_private_password import show_issue
+
+        factory = self.connection.factory
+        show_issue(factory.hass, factory.entry.entry_id, self.connection.identifier)
+        self._reset_note = True
+
+    def _withdraw_reset_note(self) -> None:
+        from .icom_private_password import withdraw_issue
+
+        factory = self.connection.factory
+        withdraw_issue(factory.hass, factory.entry.entry_id, self.connection.identifier)
+        self._reset_note = False
 
     async def _check_identity(self) -> _Verdict:
         """The gateway must still be the one that was recognised at setup.
@@ -1889,6 +1910,8 @@ class IcomSource:
         # Unloaded, removed, switched off or started again with new data:
         # the next access decides again.
         self._withdraw_refusal_note()
+        if self._reset_note:
+            self._withdraw_reset_note()
         if self._follow is not None and not self._follow.done():
             self._follow.cancel()
         if self._expiry is not None:

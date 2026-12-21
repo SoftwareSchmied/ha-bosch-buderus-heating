@@ -1949,6 +1949,33 @@
         }
       }
     },
+    "icom_private_password_reset": {
+      "title": "Definir uma nova palavra-passe privada no gateway iCom",
+      "fix_flow": {
+        "step": {
+          "password": {
+            "title": "Definir a palavra-passe privada",
+            "description": "O gateway iCom responde como um gateway cuja palavra-passe privada foi reposta, por isso o acesso local não consegue ler. Aqui pode definir uma nova palavra-passe privada no gateway: 4 a 16 caracteres (letras, algarismos e caracteres especiais comuns, sem acentos); maiúsculas e minúsculas contam.\n\nImediatamente antes do envio, o gateway é verificado mais uma vez; nada é enviado se já não estiver no estado reposto. Uma palavra-passe privada já definida nunca é alterada aqui. O pedido é enviado uma única vez; uma leitura com a nova palavra-passe confirma-a e só então é guardada para o acesso local. As outras aplicações que usam o gateway localmente também vão precisar da nova palavra-passe.\n\nIsto segue o protocolo do gateway, mas não foi experimentado em todos os gateways. Se não o pretender, feche o diálogo; também pode definir a palavra-passe na aplicação do dispositivo e introduzi-la através de «Alterar os dados de acesso iCom».",
+            "data": {
+              "new_password": "Nova palavra-passe privada",
+              "repeat_password": "Repita a nova palavra-passe privada"
+            }
+          }
+        },
+        "error": {
+          "icom_password_invalid": "Use 4 a 16 caracteres imprimíveis sem acentos.",
+          "icom_password_mismatch": "As duas entradas são diferentes."
+        },
+        "abort": {
+          "entry_not_found": "A entrada afetada desta integração já não existe.",
+          "icom_password_not_reset": "O gateway já não está no estado reposto (ou o acesso local não está a funcionar). Nada foi enviado.",
+          "icom_password_unreachable": "O gateway não respondeu. Nada foi alterado; abra a reparação novamente mais tarde.",
+          "icom_password_refused": "O gateway recusou a nova palavra-passe. Nada foi alterado.",
+          "icom_password_not_confirmed": "O pedido foi enviado, mas não foi possível confirmar a nova palavra-passe com uma leitura. Pode estar definida no gateway: execute o teste de ligação ou introduza a nova palavra-passe através de «Alterar os dados de acesso iCom».",
+          "icom_password_set_not_saved": "A nova palavra-passe está definida no gateway, mas o acesso mudou entretanto e não foi possível guardá-la. Introduza-a através de «Alterar os dados de acesso iCom»."
+        }
+      }
+    },
     "icom_address_refused": {
       "title": "O gateway iCom não responde como esperado no seu endereço",
       "description": "O dispositivo em {address} recusou várias vezes seguidas os pedidos do acesso local iCom (um erro HTTP como 400 ou 410), pelo que o gateway não pode ser reconhecido aí. Talvez outro dispositivo tenha agora este endereço, ou o endereço não pertence ao gateway. O acesso local faz uma pausa e continua a tentar por si; este aviso desaparece assim que o gateway voltar a responder. Um acesso pela nuvem não é afetado.\n\nPara verificar o endereço ou as palavras-passe, abra **Configurar → Ligações** na integração, escolha o acesso iCom e selecione \"Alterar os dados de acesso iCom\". Recomenda-se um endereço fixo para o gateway (uma reserva no router)."
@@ -3160,8 +3187,23 @@
       "legacy_bus_level_exception": {
         "name": "Temperatura de exceção"
       },
+      "legacy_bus_level_frost": {
+        "name": "Temperatura de proteção contra congelamento"
+      },
+      "legacy_bus_level_low": {
+        "name": "Temperatura reduzida"
+      },
+      "legacy_bus_level_high": {
+        "name": "Temperatura de conforto"
+      },
       "legacy_bus_dhw_level": {
         "name": "Nível da água quente"
+      },
+      "legacy_bus_dhw_level_on": {
+        "name": "Temperatura da água quente (ligado)"
+      },
+      "legacy_bus_dhw_level_off": {
+        "name": "Temperatura da água quente (desligado)"
       },
       "legacy_bus_extra_dhw_hours": {
         "name": "Água quente extra (horas)"

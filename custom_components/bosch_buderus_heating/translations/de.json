@@ -1949,6 +1949,33 @@
         }
       }
     },
+    "icom_private_password_reset": {
+      "title": "Neues privates Passwort am iCom-Gateway setzen",
+      "fix_flow": {
+        "step": {
+          "password": {
+            "title": "Privates Passwort setzen",
+            "description": "Das iCom-Gateway antwortet wie eines, dessen privates Passwort zurückgesetzt wurde; der lokale Zugang kann daher nicht lesen. Hier kannst du ein neues privates Passwort am Gateway setzen: 4 bis 16 Zeichen (Buchstaben, Ziffern und übliche Sonderzeichen, keine Umlaute); Groß- und Kleinschreibung zählt.\n\nUnmittelbar vor dem Senden wird das Gateway noch einmal geprüft; gesendet wird nur, wenn es noch im zurückgesetzten Zustand ist. Ein gesetztes privates Passwort wird hier nie geändert. Die Anfrage wird einmal gesendet; ein Lesen mit dem neuen Passwort bestätigt es, und erst dann wird es für den lokalen Zugang gespeichert. Andere Apps, die das Gateway lokal nutzen, brauchen dann ebenfalls das neue Passwort.\n\nDas folgt dem Protokoll des Gateways, ist aber nicht an jedem Gateway erprobt. Wenn du das nicht möchtest, schließe den Dialog; du kannst das Passwort auch in der Geräte-App setzen und über „iCom-Zugangsdaten ändern“ eintragen.",
+            "data": {
+              "new_password": "Neues privates Passwort",
+              "repeat_password": "Neues privates Passwort wiederholen"
+            }
+          }
+        },
+        "error": {
+          "icom_password_invalid": "Verwende 4 bis 16 druckbare Zeichen ohne Umlaute.",
+          "icom_password_mismatch": "Die beiden Eingaben unterscheiden sich."
+        },
+        "abort": {
+          "entry_not_found": "Der betroffene Eintrag dieser Integration existiert nicht mehr.",
+          "icom_password_not_reset": "Das Gateway ist nicht mehr im zurückgesetzten Zustand (oder der lokale Zugang läuft nicht). Es wurde nichts gesendet.",
+          "icom_password_unreachable": "Das Gateway hat nicht geantwortet. Es wurde nichts geändert; öffne die Reparatur später erneut.",
+          "icom_password_refused": "Das Gateway hat das neue Passwort abgelehnt. Es wurde nichts geändert.",
+          "icom_password_not_confirmed": "Die Anfrage wurde gesendet, das neue Passwort ließ sich aber nicht durch Lesen bestätigen. Es ist möglicherweise am Gateway gesetzt: führe den Verbindungstest aus oder trage das neue Passwort über „iCom-Zugangsdaten ändern“ ein.",
+          "icom_password_set_not_saved": "Das neue Passwort ist am Gateway gesetzt, aber der Zugang hat sich inzwischen geändert und es konnte nicht gespeichert werden. Trage es über „iCom-Zugangsdaten ändern“ ein."
+        }
+      }
+    },
     "icom_address_refused": {
       "title": "iCom-Gateway antwortet unter seiner Adresse nicht wie erwartet",
       "description": "Das Gerät unter {address} hat die Anfragen des lokalen iCom-Zugangs mehrmals hintereinander abgelehnt (ein HTTP-Fehler wie 400 oder 410), daher kann das Gateway dort nicht erkannt werden. Vielleicht hat jetzt ein anderes Gerät diese Adresse, oder die Adresse gehört nicht zum Gateway. Der lokale Zugang pausiert und versucht es selbstständig weiter; dieser Hinweis verschwindet, sobald das Gateway wieder antwortet. Ein Cloud-Zugang ist nicht betroffen.\n\nUm die Adresse oder die Passwörter zu prüfen, öffne bei der Integration **Konfigurieren → Verbindungen**, wähle den iCom-Zugang und dann „iCom-Zugangsdaten ändern“. Eine feste Adresse für das Gateway (eine Reservierung im Router) wird empfohlen."
@@ -3160,8 +3187,23 @@
       "legacy_bus_level_exception": {
         "name": "Ausnahmetemperatur"
       },
+      "legacy_bus_level_frost": {
+        "name": "Frostschutztemperatur"
+      },
+      "legacy_bus_level_low": {
+        "name": "Absenktemperatur"
+      },
+      "legacy_bus_level_high": {
+        "name": "Komforttemperatur"
+      },
       "legacy_bus_dhw_level": {
         "name": "Warmwasserstufe"
+      },
+      "legacy_bus_dhw_level_on": {
+        "name": "Warmwassertemperatur (ein)"
+      },
+      "legacy_bus_dhw_level_off": {
+        "name": "Warmwassertemperatur (aus)"
       },
       "legacy_bus_extra_dhw_hours": {
         "name": "Extra-Warmwasser (Stunden)"

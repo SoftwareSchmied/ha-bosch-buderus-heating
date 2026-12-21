@@ -499,6 +499,7 @@ least one of the documented PointT resources. It is deliberately separate from
 | Holiday mode active | Binary sensor | `/holidayMode/activeModes`, with validated-period fallback | No assumption | No | 5 min; 10 min with cloud-friendly profile |
 | Holiday mode active (per heating and hot water circuit) | Binary sensor | `/heatingCircuits/{hc}/holidayMode/activated`, `/dhwCircuits/{dhw}/holidayMode/activated`, `/holidayMode/activeModes`, holiday periods and their circuits | No assumption | No | 5 min; 10 min with cloud-friendly profile |
 | Holiday active (device report) (per heating and hot water circuit, disabled) | Diagnostic binary sensor; on for `hmN` or `on`, off for empty or `off`, otherwise unknown; *Holiday mode active* stays the main display | `/heatingCircuits/{hc}/holidayMode/activated`, `/dhwCircuits/{dhw}/holidayMode/activated` | No | No | as offered by the cloud; with a local iCom access 15 min |
+| Off during holiday (calculated) (per heating and hot water circuit that reports its holiday, disabled) | Diagnostic binary sensor; on when the circuit follows a holiday slot whose mode for it (`hcMode` or `dhwMode`) is `off`, off outside a holiday or with another mode, otherwise unknown; a heating circuit has the attribute `cooling_off` (cooling is always off during a holiday) | `/heatingCircuits/{hc}/holidayMode/activated`, `/dhwCircuits/{dhw}/holidayMode/activated`, `/system/holidayModes/hmN/hcMode`, `/system/holidayModes/hmN/dhwMode` | No | No | as the readings it is calculated from |
 | Next holiday | Timestamp sensor | `/holidayMode/list`, `/holidayMode/configuration` | No assumption | No | 5 min; 10 min with cloud-friendly profile |
 | Holiday periods | Calendar | `/holidayMode/list`, `/holidayMode/configuration`; writes use `/holidayMode[/<id>]` | Capability-dependent | Create, edit, delete when safely advertised | 5 min; 10 min with cloud-friendly profile; immediate read-back after writes |
 
@@ -563,6 +564,7 @@ counters—not holiday dates, names, or raw configuration data.
 | Automatic updates, Last update check, Last update (disabled) | Diagnostic sensors | `/gateway/update/enabled`, `lastCheck`, `lastUpdate` | No | No | 15 min |
 | LED switch-off time (disabled; only on gateways that report it) | Diagnostic sensor | `/gateway/leds/inactivityTimeout` | No | No | 1 h |
 | Gateway clock deviation (calculated; disabled) | Diagnostic sensor, seconds | `/gateway/DateTime` against the time of Home Assistant | No | No | 15 min |
+| Heat pump country (iCom gateway with a heat pump; disabled) | Diagnostic sensor, text | the bus request `/system/busReq?emsData=0804840401` of the gateway, through the cloud; a short text or whole number, otherwise nothing; never in the diagnostics (expected, untested) | No | No | when enabled, then once a day; not while the cloud is paused |
 | Software update – current progress | Diagnostic sensor | `/gateway/update/status` → `progress.cur_percent` | No | No | 15 min |
 | Software update – current step | Diagnostic sensor | `/gateway/update/status` → `progress.cur_step` | No | No | 15 min |
 | Software update – total steps | Diagnostic sensor | `/gateway/update/status` → `progress.nsteps` | No | No | 15 min |
@@ -2150,8 +2152,9 @@ statistics on request; see [Plant recordings](recordings.md).
 
 ## Sensitive diagnostic values
 
-Serial number, gateway UUID, country, and sanitized system information are
-created as diagnostic entities disabled by default. They appear only when the
+Serial number, gateway UUID, country (also the heat pump country of an iCom
+gateway with a heat pump), and sanitized system information are created as
+diagnostic entities disabled by default. They appear only when the
 user deliberately enables them. The System information entity never
 includes the place fields (`Tok`) of `/system/info`; the place and type
 number of each component appear only in the attribute `components` of the

@@ -39,6 +39,7 @@ from ..i18n import localize
 from .periods import Period
 from .series import (
     BY_KEY,
+    CAN_OUTDOOR_KEY,
     HOT_WATER_TEMPERATURE,
     ICOM_HEAT_PUMP_SERIES,
     MODES,
@@ -121,7 +122,7 @@ class Measure:
     def anchor(self) -> str:
         if (
             self.circuit is not None
-            or self.key == SOLAR_CIRCUIT_YIELD
+            or self.key in (SOLAR_CIRCUIT_YIELD, CAN_OUTDOOR_KEY)
             or self.kind in _WDDW2_KINDS
         ) and self.key in BY_KEY:
             # The circuit's or the water heater's own reading: its device and
@@ -250,6 +251,12 @@ def _counter(mode: str | None, kind: str) -> Counter | None:
     return Counter((f"heatSources:emon:{path}:{part}",), Statistic.CHANGE)
 
 
+# L-09: the outdoor temperature of a CAN system is its own reading's mean.
+_CAN_OUTDOOR_COUNTER: Final = Counter(
+    ("system:sensors:outdoorTemperatures:t1",), Statistic.MEAN
+)
+
+
 def _path_id(path: str) -> str:
     return path.removeprefix("/recordings/").replace("/", ":")
 
@@ -315,6 +322,8 @@ def measures(available: Iterable[str]) -> tuple[Measure, ...]:
                 _series_path_id(series),
                 None
                 if series.requires == REQUIRES_ICOM_HEAT_PUMP
+                else _CAN_OUTDOOR_COUNTER
+                if key == CAN_OUTDOOR_KEY
                 else _counter(series.mode, kind),
                 primary,
             )

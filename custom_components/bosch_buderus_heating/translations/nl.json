@@ -1949,6 +1949,33 @@
         }
       }
     },
+    "icom_private_password_reset": {
+      "title": "Nieuw privéwachtwoord instellen op de iCom-gateway",
+      "fix_flow": {
+        "step": {
+          "password": {
+            "title": "Privéwachtwoord instellen",
+            "description": "De iCom-gateway antwoordt als een gateway waarvan het privéwachtwoord is teruggezet, dus de lokale toegang kan niet lezen. Hier kun je een nieuw privéwachtwoord op de gateway instellen: 4 tot 16 tekens (letters, cijfers en gangbare speciale tekens, geen accenten); hoofdletters en kleine letters tellen.\n\nVlak voor het verzenden wordt de gateway nog een keer gecontroleerd; er wordt niets verzonden als hij niet meer in de teruggezette toestand is. Een ingesteld privéwachtwoord wordt hier nooit gewijzigd. Het verzoek wordt één keer verzonden; een leesactie met het nieuwe wachtwoord bevestigt het, en pas dan wordt het voor de lokale toegang opgeslagen. Andere apps die de gateway lokaal gebruiken, hebben het nieuwe wachtwoord ook nodig.\n\nDit volgt het protocol van de gateway, maar is niet op elke gateway uitgeprobeerd. Als je dit niet wilt, sluit je het venster; je kunt het wachtwoord ook in de apparaat-app instellen en het invoeren via ‘iCom-toegangsgegevens wijzigen’.",
+            "data": {
+              "new_password": "Nieuw privéwachtwoord",
+              "repeat_password": "Nieuw privéwachtwoord herhalen"
+            }
+          }
+        },
+        "error": {
+          "icom_password_invalid": "Gebruik 4 tot 16 afdrukbare tekens zonder accenten.",
+          "icom_password_mismatch": "De twee invoeren verschillen."
+        },
+        "abort": {
+          "entry_not_found": "De betreffende vermelding van deze integratie bestaat niet meer.",
+          "icom_password_not_reset": "De gateway is niet meer in de teruggezette toestand (of de lokale toegang draait niet). Er is niets verzonden.",
+          "icom_password_unreachable": "De gateway heeft niet geantwoord. Er is niets gewijzigd; open de reparatie later opnieuw.",
+          "icom_password_refused": "De gateway heeft het nieuwe wachtwoord geweigerd. Er is niets gewijzigd.",
+          "icom_password_not_confirmed": "Het verzoek is verzonden, maar het nieuwe wachtwoord kon niet door lezen worden bevestigd. Het is mogelijk op de gateway ingesteld: voer de verbindingstest uit of voer het nieuwe wachtwoord in via ‘iCom-toegangsgegevens wijzigen’.",
+          "icom_password_set_not_saved": "Het nieuwe wachtwoord is op de gateway ingesteld, maar de toegang is intussen gewijzigd en het kon niet worden opgeslagen. Voer het in via ‘iCom-toegangsgegevens wijzigen’."
+        }
+      }
+    },
     "icom_address_refused": {
       "title": "iCom-gateway antwoordt niet zoals verwacht op zijn adres",
       "description": "Het apparaat op {address} heeft de verzoeken van de lokale iCom-toegang meerdere keren achter elkaar geweigerd (een HTTP-fout zoals 400 of 410), waardoor de gateway daar niet kan worden herkend. Misschien heeft een ander apparaat nu dit adres, of hoort het adres niet bij de gateway. De lokale toegang pauzeert en blijft het zelf proberen; deze melding verdwijnt zodra de gateway weer antwoordt. Een cloudtoegang wordt niet beïnvloed.\n\nOm het adres of de wachtwoorden te controleren, open je bij de integratie **Configureren → Verbindingen**, kies je de iCom-toegang en selecteer je \"iCom-toegangsgegevens wijzigen\". Een vast adres voor de gateway (een reservering in de router) wordt aanbevolen."
@@ -3160,8 +3187,23 @@
       "legacy_bus_level_exception": {
         "name": "Uitzonderingstemperatuur"
       },
+      "legacy_bus_level_frost": {
+        "name": "Vorstbeveiligingstemperatuur"
+      },
+      "legacy_bus_level_low": {
+        "name": "Verlaagde temperatuur"
+      },
+      "legacy_bus_level_high": {
+        "name": "Comforttemperatuur"
+      },
       "legacy_bus_dhw_level": {
         "name": "Warmwaterniveau"
+      },
+      "legacy_bus_dhw_level_on": {
+        "name": "Warmwatertemperatuur (aan)"
+      },
+      "legacy_bus_dhw_level_off": {
+        "name": "Warmwatertemperatuur (uit)"
       },
       "legacy_bus_extra_dhw_hours": {
         "name": "Extra warm water (uren)"

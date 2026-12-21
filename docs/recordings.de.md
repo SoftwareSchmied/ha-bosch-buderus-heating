@@ -113,8 +113,9 @@ eine Aufzeichnung, die eine frühere Version wegen fehlender Einheit
 ausgelassen hat, wird einmal erneut abgefragt. Die
 [Plausibilitätsgrenze](#plausibilitätsgrenze) verwirft weiterhin eine
 Aufzeichnung in Wh, die ohne Einheit gesendet wird. Das Gas eines
-WDDW2-Warmwasserbereiters und der Solarertrag eines iCom-Gateways werden nie
-ohne Einheit angenommen. Eine Aufzeichnung, deren Abrufe fehlschlagen (ein
+WDDW2-Warmwasserbereiters wird nie ohne Einheit angenommen; der Solarertrag
+eines iCom-Gateways ohne Einheit gilt als W (ein Tausendstel kW), mit
+derselben Plausibilitätsgrenze. Eine Aufzeichnung, deren Abrufe fehlschlagen (ein
 anderer Fehler, eine Antwort, die keine Aufzeichnung ist, ein Serverfehler
 des lokalen Datenports), wird einmal am Tag erneut versucht (lokal nach zwei
 Fehlschlägen hintereinander, wenn sie vorher geantwortet hat; Gelesenes
@@ -287,7 +288,8 @@ Ausnahme (siehe
 | `/recordings/heatSources/actualDHWPower` | wie oben | wie oben | *Warmwasser – Energie Kessel* |
 | `/recordings/heatSources/total/energyMonitoring/consumedEnergy` | wie oben, und einer Wärmepumpe hinter einem iCom-Gateway | wie oben; kW nur hinter einem iCom-Gateway | *Gesamt – Verbrauchte Energie* |
 | `/recordings/heatSources/actualPower` | wie die Heizenergie des Kessels | wie oben | *Gesamt – Energie Kessel* (Heizung und Warmwasser zusammen: im Energie-Dashboard nicht zu den beiden addieren) |
-| `/recordings/solarCircuits/sc1/solarYield` | jedem iCom-Gateway | kWh, Wh, MWh, kBtu, kW und W (ein Tausendstel kW); keine Antwort ohne Einheit | *Solarertrag*, am Gerät des Solarkreises |
+| `/recordings/system/sensors/outdoorTemperatures/t1` | einem iCom-Gateway, das die Außentemperatur einer CAN-Anlage zeigt (`/system/sensors/outdoorTemperatures/t1`) | °C, °F (ein Mittelwert wie die andere Außentemperatur) | *Außentemperatur*, am Gerät dieses Messwerts |
+| `/recordings/solarCircuits/sc1/solarYield` | jedem iCom-Gateway | kWh, Wh, MWh, kBtu, kW und W (ein Tausendstel kW); eine Antwort ohne Einheit als W | *Solarertrag*, am Gerät des Solarkreises |
 | `/recordings/heatSources/hs1/sensor/electricity` | einem WDDW2-Warmwasserbereiter (er zeigt `/heatSources/hs1/sensor/electricity` oder `/heatSources/hs1/sensor/gas`) | kWh, Wh, MWh, kBtu | *Stromverbrauch* |
 | `/recordings/heatSources/hs1/sensor/gas` | wie oben | als Energie kWh, Wh, MWh, kBtu (angezeigt in kWh) oder als Volumen m³, ft³ (angezeigt in m³); keine Antwort ohne Einheit | *Gasverbrauch* |
 | `/recordings/dhwCircuits/dhw1/sensor/water` | wie oben | L, m³, US-Gallonen (angezeigt in L) | *Wasserverbrauch* |

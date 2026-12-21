@@ -1000,6 +1000,8 @@
     "Eco item 2": "Στοιχείο Eco 2",
     "EMS interface enabled": "Διεπαφή EMS ενεργή",
     "Temperature gradient": "Βαθμίδα θερμοκρασίας",
-    "Radio protocol": "Ραδιοπρωτόκολλο"
+    "Radio protocol": "Ραδιοπρωτόκολλο",
+    "Off during holiday (calculated)": "Απενεργοποιημένο στις διακοπές (υπολογισμένο)",
+    "Heat pump country": "Χώρα της αντλίας θερμότητας"
   }
 }
