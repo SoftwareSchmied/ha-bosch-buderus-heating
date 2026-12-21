@@ -23,7 +23,10 @@ value.
 
 One request a day (two while the first way does not answer). After a failure
 one more each hour; a way that refused (401, 403, 404, 405) is asked again
-only on the next day.
+only on the next day, and the other way is still asked then: a needed
+sign-in ends the day only when the last way answers so. While no way has
+answered yet, a way that asked for a sign-in is asked last, so a refused
+way does not force a new sign-in token every day.
 
 Prices (disabled by default): only while an enabled price entity listens
 (``prices_wanted``), the prices of each hour of the day are read once a day
@@ -407,11 +410,20 @@ class OptimisedHours:
         return self._asked != (tariff, day) or now >= self._next_try
 
     def _order(self, day: date) -> tuple[Route, ...]:
-        """The ways to ask now: the one that answered last first; a way that
-        refused today is left out."""
+        """The ways to ask now: the one that answered last first; while none
+        answered, a way that asked for a sign-in last; a way that refused
+        today is left out."""
         first = self.route or Route.BRIDGE
         order = (first, *(item for item in Route if item is not first))
+        if self.route is None:
+            order = (
+                *(item for item in order if not self._signed_out(item)),
+                *(item for item in order if self._signed_out(item)),
+            )
         return tuple(item for item in order if self._routes[item].refused_on != day)
+
+    def _signed_out(self, route: Route) -> bool:
+        return self._routes[route].outcome is Outcome.SIGN_IN_REQUIRED
 
     async def _fetch(
         self,
@@ -473,7 +485,11 @@ class OptimisedHours:
         on_rate_limit: Callable[[RateLimited], None] | None,
     ) -> bool:
         """Ask the ways in order until one answers; False when the cycle
-        should ask nothing more (stopped, rate limited, sign-in)."""
+        should ask nothing more (stopped, rate limited, no way answered).
+
+        A refusal or a needed sign-in (401) of one way leaves that way out
+        for the day and the next way is asked; only when the last way asks
+        for a sign-in as well, the day ends."""
         self._asked = (tariff, day)
         self.attempts += 1
         last: tuple[Outcome, int | None] = (Outcome.REFUSED, None)
@@ -489,7 +505,7 @@ class OptimisedHours:
                 outcome = classify(error)
                 status = _status(error)
                 attempt.outcome, attempt.status = outcome, status
-                if outcome is Outcome.REFUSED:
+                if outcome in _DAILY:
                     attempt.refused_on = day
                 _LOGGER.debug(
                     "The optimised hours were not read (%s): %s (%s)",
@@ -501,8 +517,6 @@ class OptimisedHours:
                 if isinstance(error, RateLimited):
                     if on_rate_limit is not None:
                         on_rate_limit(error)
-                    break
-                if outcome is Outcome.SIGN_IN_REQUIRED:
                     break
                 continue
             hours = parse_hours(payload)

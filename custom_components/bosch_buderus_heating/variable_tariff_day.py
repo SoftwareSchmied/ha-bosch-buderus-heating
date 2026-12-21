@@ -5,8 +5,10 @@ period. Like the HomeCom Easy app, the list of the current day is read once a
 day with ``?interval=<day>`` (the day of Home Assistant), after a cycle and
 only where the gateway reported the path; never on an iCom gateway, in a
 read-only view or during a pause of the cloud access. After a failure once
-more each hour, after a refusal (403, 404, 405) or a needed sign-in on the
-next day; a rate limit pauses the cloud access as every request does. The
+more each hour; after a refusal (403, 404, 405), a needed sign-in, an empty
+list or an answer of another form on the next day, so such an answer costs
+one request a day; a rate limit pauses the cloud access as every request
+does. The
 answer counts for its day (``variable_tariff_prices``), the regular reading
 otherwise. The diagnostics keep the result class, the attempts and the number
 of entries; no price. Expected, untested on a real installation.
@@ -35,7 +37,11 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 RETRY_INTERVAL: Final = timedelta(hours=1)
-_DAILY: Final = frozenset({Outcome.REFUSED, Outcome.SIGN_IN_REQUIRED})
+# Not asked again on the same day: an empty list or another form is an
+# answer for the day as well.
+_DAILY: Final = frozenset(
+    {Outcome.REFUSED, Outcome.SIGN_IN_REQUIRED, Outcome.UNEXPECTED_FORM}
+)
 
 
 @dataclass(slots=True)
