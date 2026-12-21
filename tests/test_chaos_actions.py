@@ -135,6 +135,9 @@ ACTIONS = (
     "set_gateway_clock",
     "get_wallbox_charge_log",
     "set_can_bus_holiday",
+    "create_room_zone",
+    "delete_room_zone",
+    "remove_room_device",
 )
 RESPONSE = {
     "set_switch_points": True,
@@ -142,6 +145,9 @@ RESPONSE = {
     "set_gateway_clock": True,
     "get_wallbox_charge_log": True,
     "set_can_bus_holiday": False,
+    "create_room_zone": True,
+    "delete_room_zone": True,
+    "remove_room_device": True,
 }
 DAYS = ("mo", "tu", "we", "th", "fr", "sa", "su")
 
@@ -280,6 +286,14 @@ def _action(
         target = _targets(draw, plant, None)
         _maybe(draw, data, "start", draw(_DATES))
         _maybe(draw, data, "end", draw(_DATES))
+    elif action in ("create_room_zone", "delete_room_zone", "remove_room_device"):
+        # R-19: the single-room control of a zone controller.
+        target = _targets(draw, plant, None)
+        _maybe(draw, data, "confirm", draw(flag))
+        _maybe(draw, data, "name", draw(texts | junk))
+        _maybe(draw, data, "icon", draw(texts | junk))
+        _maybe(draw, data, "zone", draw(st.integers(-5, 120) | numbers | texts))
+        _maybe(draw, data, "radio_device", draw(st.just("device1") | texts | junk))
     else:
         target = _targets(draw, plant, None)
         circuits = st.sampled_from(["hc1", "hc2", " hc1 "]) | texts | junk

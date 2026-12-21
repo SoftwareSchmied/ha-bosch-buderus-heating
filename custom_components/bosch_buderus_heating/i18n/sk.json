@@ -1010,6 +1010,9 @@
     "Heat pump country": "Krajina tepelného čerpadla",
     "(low/neutral/high)": "(nízka/neutrálna/vysoká)",
     "SmartGrid switched off": "SmartGrid vypnutý",
-    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "Pre nový prevádzkový režim bol SmartGrid (optimalizácia tarify) vypnutý, rovnako ako to robí aplikácia. Ak ho chcete ďalej používať, znova ho zapnite."
+    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "Pre nový prevádzkový režim bol SmartGrid (optimalizácia tarify) vypnutý, rovnako ako to robí aplikácia. Ak ho chcete ďalej používať, znova ho zapnite.",
+    "Single-room control: message (code {code})": "Regulácia jednotlivých miestností: hlásenie (kód {code})",
+    "Single-room devices registered": "Registrované zariadenia jednotlivých miestností",
+    "Single-room devices maximum": "Maximum zariadení jednotlivých miestností"
   }
 }

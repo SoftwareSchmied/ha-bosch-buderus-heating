@@ -2730,6 +2730,39 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "Data przypomnienia musi przypadać jutro lub później. Nic nie zostało zmienione."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "System grzewczy nie akceptuje tej strefy dla urządzenia (poza zgłaszanymi granicami). Nic nie wysłano."
+    },
+    "isrc_one_gateway": {
+      "message": "Wybierz dokładnie jedno urządzenie bramki. Nic nie wysłano."
+    },
+    "isrc_no_target": {
+      "message": "Wybierz urządzenie bramki K30/K40 tej integracji."
+    },
+    "isrc_not_supported": {
+      "message": "Ta bramka nie zgłasza regulacji pomieszczeń, którą można tu zmienić. Nic nie wysłano."
+    },
+    "isrc_confirm_required": {
+      "message": "Włącz Potwierdź, aby wprowadzić tę zmianę. Nic nie wysłano."
+    },
+    "isrc_zone_not_listed": {
+      "message": "System grzewczy nie wymienia (już) tej strefy. Nic nie wysłano."
+    },
+    "isrc_device_not_listed": {
+      "message": "System grzewczy nie wymienia (już) tego urządzenia radiowego. Nic nie wysłano."
+    },
+    "isrc_device_unknown": {
+      "message": "Podaj urządzenie radiowe jako deviceN lub jego numer N (od 1 do 999). Nic nie wysłano."
+    },
+    "isrc_icon_unknown": {
+      "message": "System grzewczy nie oferuje tego symbolu dla swoich stref. Nic nie wysłano."
+    },
+    "isrc_list_unreadable": {
+      "message": "Nie udało się odczytać listy regulacji pomieszczeń. Nic nie wysłano."
+    },
+    "isrc_change_pending": {
+      "message": "Wcześniejsza zmiana regulacji pomieszczeń została wysłana, ale nie jest jeszcze potwierdzona. Nic nie wysłano; spróbuj ponownie, gdy będzie widoczna, lub za kilka minut."
     }
   },
   "selector": {
@@ -3626,6 +3659,12 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Aktywny program ciepłej wody użytkowej"
+      },
+      "zone_icon": {
+        "name": "Symbol strefy"
+      },
+      "zone_assignment": {
+        "name": "Przypisanie strefy"
       }
     },
     "switch": {
@@ -5434,6 +5473,9 @@
           "not_processed": "Nieprzetworzone",
           "unknown": "Nieznany"
         }
+      },
+      "gateway_part_number": {
+        "name": "Numer części bramki"
       }
     },
     "binary_sensor": {
@@ -6054,6 +6096,9 @@
       },
       "wallbox_label": {
         "name": "Nazwa wyświetlana"
+      },
+      "zone_name": {
+        "name": "Nazwa strefy"
       }
     },
     "date": {
@@ -6173,6 +6218,64 @@
         "active": {
           "name": "Urlop włączony",
           "description": "Włączone ustawia okres i włącza urlop; wyłączone kończy urlop i zachowuje okres."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Utwórz strefę regulacji pomieszczeń",
+      "description": "Tworzy nową strefę regulacji indywidualnej pomieszczeń bramki K30/K40 (na przykład z MX400). Lista stref jest najpierw odczytywana na nowo; strefa jest tworzona dokładnie jednym żądaniem i potwierdzana, gdy lista ją pokaże; nic nie jest wysyłane ponownie. Nazwa jest kodowana tak, jak bramka zgłasza ją dla swoich stref. Urządzenia radiowe paruje się w aplikacji. Oczekuje się, że działa, ale nie zostało sprawdzone na prawdziwej instalacji.",
+      "fields": {
+        "device_id": {
+          "name": "Urządzenie",
+          "description": "Urządzenie bramki."
+        },
+        "name": {
+          "name": "Nazwa",
+          "description": "Nazwa nowej strefy."
+        },
+        "icon": {
+          "name": "Symbol",
+          "description": "Opcjonalnie: jeden z symboli, które bramka oferuje dla swoich stref."
+        },
+        "confirm": {
+          "name": "Potwierdź",
+          "description": "Musi być włączone: strefa zostanie utworzona w systemie grzewczym."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Usuń strefę regulacji pomieszczeń",
+      "description": "Usuwa jedną strefę regulacji indywidualnej pomieszczeń bramki K30/K40 wraz z jej ustawieniami i programem czasowym; nie można tego cofnąć z Home Assistant. Lista stref jest najpierw odczytywana na nowo, a strefa, której na niej nie ma, jest odrzucana. Żądanie jest wysyłane raz i potwierdzane, gdy lista nie pokazuje już strefy; nic nie jest wysyłane ponownie. Oczekuje się, że działa, ale nie zostało sprawdzone na prawdziwej instalacji.",
+      "fields": {
+        "device_id": {
+          "name": "Urządzenie",
+          "description": "Urządzenie bramki."
+        },
+        "zone": {
+          "name": "Strefa",
+          "description": "Numer strefy jak na liście stref, na przykład 3."
+        },
+        "confirm": {
+          "name": "Potwierdź",
+          "description": "Musi być włączone: strefa i jej ustawienia zostaną trwale usunięte."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Usuń radiowe urządzenie pomieszczenia",
+      "description": "Usuwa jedno radiowe urządzenie pomieszczenia (na przykład termostat) z regulacji indywidualnej pomieszczeń bramki K30/K40; ponowne parowanie wymaga aplikacji. Lista urządzeń jest najpierw odczytywana na nowo, a urządzenie, którego na niej nie ma, jest odrzucane. Żądanie jest wysyłane raz i potwierdzane, gdy lista nie pokazuje już urządzenia; nic nie jest wysyłane ponownie. Oczekuje się, że działa, ale nie zostało sprawdzone na prawdziwej instalacji.",
+      "fields": {
+        "device_id": {
+          "name": "Urządzenie",
+          "description": "Urządzenie bramki."
+        },
+        "radio_device": {
+          "name": "Urządzenie radiowe",
+          "description": "Urządzenie jako deviceN lub jego numer N, jak w identyfikatorach jego encji."
+        },
+        "confirm": {
+          "name": "Potwierdź",
+          "description": "Musi być włączone: urządzenie zostanie usunięte z regulacji pomieszczeń."
         }
       }
     }

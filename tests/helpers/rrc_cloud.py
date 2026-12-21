@@ -297,6 +297,14 @@ class RrcCloud:
         reading of the regular cycle stays."""
         raise ResourceError("/system/variableTariff/priceInfo", 404)
 
+    async def get_part_number(self, gateway_id, **_kwargs):
+        """B-08: the part number of the gateway; refused (404) here unless a
+        test sets ``part_number``."""
+        self.part_number_requests = getattr(self, "part_number_requests", 0) + 1
+        if (number := getattr(self, "part_number", None)) is None:
+            raise ResourceError("/partnumber", 404)
+        return number
+
     async def get_resource_payload(self, gateway_id, path, query=None, **_kwargs):
         """A read answered as sent (P14.6, the hourly energy values): from
         ``payloads[path]`` (a list of answers, one per page, or a callable
@@ -466,6 +474,13 @@ def cloud_patches(
             PointTClient,
             "get_price_info",
             AsyncMock(side_effect=cloud.get_price_info),
+            create=True,
+        ),
+        # B-08: the part number of the gateway (refused unless a test sets it).
+        patch.object(
+            PointTClient,
+            "get_part_number",
+            AsyncMock(side_effect=cloud.get_part_number),
             create=True,
         ),
         # F1: the firmware update list names no gateway unless a test says so.

@@ -648,6 +648,9 @@
       "switch_program_name": {
         "default": "mdi:form-textbox"
       },
+      "zone_name": {
+        "default": "mdi:form-textbox"
+      },
       "wallbox_label": {
         "default": "mdi:rename"
       }
@@ -681,6 +684,15 @@
     },
     "set_can_bus_holiday": {
       "service": "mdi:bag-suitcase-outline"
+    },
+    "create_room_zone": {
+      "service": "mdi:home-plus-outline"
+    },
+    "delete_room_zone": {
+      "service": "mdi:home-remove-outline"
+    },
+    "remove_room_device": {
+      "service": "mdi:thermostat-cog"
     }
   }
 }

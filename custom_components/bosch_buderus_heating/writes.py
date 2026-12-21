@@ -25,6 +25,7 @@ from . import (
     tbso_policy,
     variable_tariff_controls,
     zone_child_lock,
+    zone_settings,
 )
 from .aircon_policies import AIRCON_ENUM_POLICIES, AIRCON_NUMBER_POLICIES
 from .dhw_levels import level_setpoint
@@ -1576,6 +1577,8 @@ _ENUM_POLICIES = (
     *hc_controls_extra.ENUM_POLICIES,
     # The child lock of a zone (0.9.3).
     *zone_child_lock.ENUM_POLICIES,
+    # L-20: the symbol of a zone of a ConnectKey zone controller.
+    *zone_settings.ENUM_POLICIES,
     # Low-noise operation mode and the pool mode of the auxiliary heater.
     *system_controls_extra.ENUM_POLICIES,
     # The variable tariff of a K30/K40: switches and the tariff (P11.6).

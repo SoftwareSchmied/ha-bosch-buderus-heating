@@ -249,8 +249,11 @@ meaning, each only on the kind of gateway it belongs to:
   escaping), 5060 (emergency operation with the electric heater), 5062,
   5063, 5065, 5068, 5070 (permanent safety shutdown) and 5071.
 - Single-room control on K30, K40 and iCom gateways: 1300–1304, 1311–1314,
-  1321–1324, 1331–1334, 1341–1344 and 1351–1354. These are always warnings;
-  codes between the groups keep their class and get no summary.
+  1321–1324, 1331–1334, 1341–1344 and 1351–1354. These are always warnings.
+  On K30 and K40 gateways, as in the app, the codes between the groups
+  (1305–1310 and so on up to 1350) are warnings as well, with the summary
+  "Single-room control: message (code …)"; on iCom gateways they keep their
+  class and get no summary.
 - Room controllers (RRC 2.0), except with display code A84: 1180, 2983, 5103,
   5135, 5152, 5165, 5453, 5480, 5481, 5485, 5489 and 5514; all but 5489 add
   "contact a qualified installer if needed".

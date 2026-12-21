@@ -2730,6 +2730,39 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "Das Erinnerungsdatum muss morgen oder später sein. Es wurde nichts geändert."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "Die Heizung nimmt diese Zone für das Gerät nicht an (außerhalb der gemeldeten Grenzen). Es wurde nichts gesendet."
+    },
+    "isrc_one_gateway": {
+      "message": "Wähle genau ein Gateway-Gerät. Es wurde nichts gesendet."
+    },
+    "isrc_no_target": {
+      "message": "Wähle das Gerät eines K30/K40-Gateways dieser Integration."
+    },
+    "isrc_not_supported": {
+      "message": "Dieses Gateway meldet keine Einzelraumregelung, die hier geändert werden kann. Es wurde nichts gesendet."
+    },
+    "isrc_confirm_required": {
+      "message": "Schalte „Bestätigen“ ein, um diese Änderung vorzunehmen. Es wurde nichts gesendet."
+    },
+    "isrc_zone_not_listed": {
+      "message": "Die Heizung führt diese Zone (nicht mehr) in ihrer Liste. Es wurde nichts gesendet."
+    },
+    "isrc_device_not_listed": {
+      "message": "Die Heizung führt dieses Funkgerät (nicht mehr) in ihrer Liste. Es wurde nichts gesendet."
+    },
+    "isrc_device_unknown": {
+      "message": "Gib das Funkgerät als deviceN oder als seine Nummer N (1 bis 999) an. Es wurde nichts gesendet."
+    },
+    "isrc_icon_unknown": {
+      "message": "Die Heizung bietet dieses Symbol für ihre Zonen nicht an. Es wurde nichts gesendet."
+    },
+    "isrc_list_unreadable": {
+      "message": "Die Liste der Einzelraumregelung konnte nicht gelesen werden. Es wurde nichts gesendet."
+    },
+    "isrc_change_pending": {
+      "message": "Eine frühere Änderung der Einzelraumregelung wurde gesendet, ist aber noch nicht bestätigt. Es wurde nichts gesendet; versuche es erneut, sobald sie sichtbar ist, oder in einigen Minuten."
     }
   },
   "selector": {
@@ -3626,6 +3659,12 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Aktives Warmwasserprogramm"
+      },
+      "zone_icon": {
+        "name": "Zonensymbol"
+      },
+      "zone_assignment": {
+        "name": "Zonenzuordnung"
       }
     },
     "switch": {
@@ -5434,6 +5473,9 @@
           "not_processed": "Nicht verarbeitet",
           "unknown": "Unbekannt"
         }
+      },
+      "gateway_part_number": {
+        "name": "Gateway-Teilenummer"
       }
     },
     "binary_sensor": {
@@ -6054,6 +6096,9 @@
       },
       "wallbox_label": {
         "name": "Anzeigename"
+      },
+      "zone_name": {
+        "name": "Zonenname"
       }
     },
     "date": {
@@ -6173,6 +6218,64 @@
         "active": {
           "name": "Urlaub ein",
           "description": "Ein setzt den Zeitraum und schaltet den Urlaub ein; aus beendet den Urlaub und behält den Zeitraum."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Einzelraum-Zone anlegen",
+      "description": "Legt eine neue Zone der Einzelraumregelung eines K30/K40-Gateways an (zum Beispiel mit einem MX400). Die Zonenliste wird zuerst frisch gelesen; die Zone wird mit genau einer Anfrage angelegt und bestätigt, sobald die Liste sie zeigt; es wird nichts erneut gesendet. Der Name wird so codiert, wie das Gateway es für seine Zonen meldet. Funkgeräte werden in der App angelernt. Erwartet, an keiner echten Anlage getestet.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät",
+          "description": "Das Gerät des Gateways."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Der Name der neuen Zone."
+        },
+        "icon": {
+          "name": "Symbol",
+          "description": "Optional: eines der Symbole, die das Gateway für seine Zonen anbietet."
+        },
+        "confirm": {
+          "name": "Bestätigen",
+          "description": "Muss eingeschaltet sein: die Zone wird an der Heizung angelegt."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Einzelraum-Zone löschen",
+      "description": "Löscht eine Zone der Einzelraumregelung eines K30/K40-Gateways mit ihren Einstellungen und ihrem Zeitprogramm; das lässt sich in Home Assistant nicht rückgängig machen. Die Zonenliste wird zuerst frisch gelesen, eine nicht aufgeführte Zone wird abgelehnt. Die Anfrage wird einmal gesendet und bestätigt, sobald die Liste die Zone nicht mehr zeigt; es wird nichts erneut gesendet. Erwartet, an keiner echten Anlage getestet.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät",
+          "description": "Das Gerät des Gateways."
+        },
+        "zone": {
+          "name": "Zone",
+          "description": "Die Nummer der Zone wie in der Zonenliste, zum Beispiel 3."
+        },
+        "confirm": {
+          "name": "Bestätigen",
+          "description": "Muss eingeschaltet sein: die Zone und ihre Einstellungen werden endgültig gelöscht."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Funk-Raumgerät entfernen",
+      "description": "Entfernt ein Funk-Raumgerät (zum Beispiel einen Thermostat) aus der Einzelraumregelung eines K30/K40-Gateways; erneutes Anlernen geht nur in der App. Die Geräteliste wird zuerst frisch gelesen, ein nicht aufgeführtes Gerät wird abgelehnt. Die Anfrage wird einmal gesendet und bestätigt, sobald die Liste das Gerät nicht mehr zeigt; es wird nichts erneut gesendet. Erwartet, an keiner echten Anlage getestet.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät",
+          "description": "Das Gerät des Gateways."
+        },
+        "radio_device": {
+          "name": "Funkgerät",
+          "description": "Das Gerät als deviceN oder als seine Nummer N, wie in seinen Entitäts-IDs."
+        },
+        "confirm": {
+          "name": "Bestätigen",
+          "description": "Muss eingeschaltet sein: das Gerät wird aus der Einzelraumregelung entfernt."
         }
       }
     }

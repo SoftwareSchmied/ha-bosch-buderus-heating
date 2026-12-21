@@ -104,7 +104,13 @@ its details.
 
 - **Pairing, passwords and terms of use:** adding a gateway to the account,
   setting its passwords and accepting the terms of use
-  ([setup](setup.md#requirements)).
+  ([setup](setup.md#requirements)). The part number the cloud keeps for the
+  gateway is shown as a disabled diagnostic sensor
+  ([gateway and system](entities.md#gateway-and-system)).
+- **Pairing radio room devices of a K30/K40 zone controller:** it needs the
+  device key. Creating and deleting zones, their names and symbols, the zone
+  of a radio device and removing a radio device are possible in Home Assistant
+  ([zone controls](zone-controls.md#names-symbols-and-radio-devices-of-the-zones)).
 - **Private password of an iCom gateway:** setting or changing it
   ([iCom local access](icom-local-access.md#not-included)).
 - **Installing a firmware update:** Home Assistant shows an offered update but

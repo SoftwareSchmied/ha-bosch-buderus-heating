@@ -1010,6 +1010,9 @@
     "Heat pump country": "País de la bomba de calor",
     "(low/neutral/high)": "(bajo/neutro/alto)",
     "SmartGrid switched off": "SmartGrid desactivado",
-    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (la optimización de tarifa) se desactivó para el nuevo modo de funcionamiento, como hace también la aplicación. Vuelve a activarlo si quieres seguir usándolo."
+    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (la optimización de tarifa) se desactivó para el nuevo modo de funcionamiento, como hace también la aplicación. Vuelve a activarlo si quieres seguir usándolo.",
+    "Single-room control: message (code {code})": "Regulación individual por habitación: mensaje (código {code})",
+    "Single-room devices registered": "Dispositivos por habitación registrados",
+    "Single-room devices maximum": "Máximo de dispositivos por habitación"
   }
 }

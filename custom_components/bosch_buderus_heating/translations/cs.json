@@ -2730,6 +2730,39 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "Datum připomínky musí být zítra nebo později. Nic nebylo změněno."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "Topný systém tuto zónu pro zařízení nepřijímá (mimo hlášené meze). Nic nebylo odesláno."
+    },
+    "isrc_one_gateway": {
+      "message": "Vyberte právě jedno zařízení brány. Nic nebylo odesláno."
+    },
+    "isrc_no_target": {
+      "message": "Vyberte zařízení brány K30/K40 této integrace."
+    },
+    "isrc_not_supported": {
+      "message": "Tato brána nehlásí regulaci jednotlivých místností, kterou lze zde změnit. Nic nebylo odesláno."
+    },
+    "isrc_confirm_required": {
+      "message": "Pro tuto změnu zapněte Potvrdit. Nic nebylo odesláno."
+    },
+    "isrc_zone_not_listed": {
+      "message": "Topný systém tuto zónu (už) neuvádí. Nic nebylo odesláno."
+    },
+    "isrc_device_not_listed": {
+      "message": "Topný systém toto rádiové zařízení (už) neuvádí. Nic nebylo odesláno."
+    },
+    "isrc_device_unknown": {
+      "message": "Zadejte rádiové zařízení jako deviceN nebo jeho číslem N (1 až 999). Nic nebylo odesláno."
+    },
+    "isrc_icon_unknown": {
+      "message": "Topný systém tento symbol pro své zóny nenabízí. Nic nebylo odesláno."
+    },
+    "isrc_list_unreadable": {
+      "message": "Seznam regulace jednotlivých místností se nepodařilo načíst. Nic nebylo odesláno."
+    },
+    "isrc_change_pending": {
+      "message": "Dřívější změna regulace jednotlivých místností byla odeslána, ale zatím není potvrzena. Nic nebylo odesláno; zkuste to znovu, až se projeví, nebo za několik minut."
     }
   },
   "selector": {
@@ -3626,6 +3659,12 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Aktivní program teplé vody"
+      },
+      "zone_icon": {
+        "name": "Symbol zóny"
+      },
+      "zone_assignment": {
+        "name": "Přiřazení zóny"
       }
     },
     "switch": {
@@ -5434,6 +5473,9 @@
           "not_processed": "Nezpracováno",
           "unknown": "Neznámý"
         }
+      },
+      "gateway_part_number": {
+        "name": "Objednací číslo brány"
       }
     },
     "binary_sensor": {
@@ -6054,6 +6096,9 @@
       },
       "wallbox_label": {
         "name": "Zobrazovaný název"
+      },
+      "zone_name": {
+        "name": "Název zóny"
       }
     },
     "date": {
@@ -6173,6 +6218,64 @@
         "active": {
           "name": "Dovolená zapnuta",
           "description": "Zapnuto nastaví období a zapne dovolenou; vypnuto ukončí dovolenou a období ponechá."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Vytvořit zónu regulace místností",
+      "description": "Vytvoří novou zónu regulace jednotlivých místností brány K30/K40 (například s MX400). Seznam zón se nejprve načte znovu; zóna se vytvoří přesně jedním požadavkem a potvrdí se, jakmile ji seznam ukáže; nic se neposílá znovu. Název se kóduje tak, jak ho brána hlásí pro své zóny. Rádiová zařízení se párují v aplikaci. Očekává se, že funguje; na skutečné instalaci zatím nevyzkoušeno.",
+      "fields": {
+        "device_id": {
+          "name": "Zařízení",
+          "description": "Zařízení brány."
+        },
+        "name": {
+          "name": "Název",
+          "description": "Název nové zóny."
+        },
+        "icon": {
+          "name": "Symbol",
+          "description": "Volitelné: jeden ze symbolů, které brána nabízí pro své zóny."
+        },
+        "confirm": {
+          "name": "Potvrdit",
+          "description": "Musí být zapnuto: zóna se vytvoří v topném systému."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Smazat zónu regulace místností",
+      "description": "Smaže jednu zónu regulace jednotlivých místností brány K30/K40 i s jejím nastavením a časovým programem; v Home Assistant to nelze vrátit. Seznam zón se nejprve načte znovu a zóna, která v něm není, se odmítne. Požadavek se odešle jednou a potvrdí se, jakmile seznam zónu už neukazuje; nic se neposílá znovu. Očekává se, že funguje; na skutečné instalaci zatím nevyzkoušeno.",
+      "fields": {
+        "device_id": {
+          "name": "Zařízení",
+          "description": "Zařízení brány."
+        },
+        "zone": {
+          "name": "Zóna",
+          "description": "Číslo zóny jako v seznamu zón, například 3."
+        },
+        "confirm": {
+          "name": "Potvrdit",
+          "description": "Musí být zapnuto: zóna a její nastavení se trvale smažou."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Odebrat rádiové prostorové zařízení",
+      "description": "Odebere jedno rádiové prostorové zařízení (například termostat) z regulace jednotlivých místností brány K30/K40; nové spárování je možné jen v aplikaci. Seznam zařízení se nejprve načte znovu a zařízení, které v něm není, se odmítne. Požadavek se odešle jednou a potvrdí se, jakmile seznam zařízení už neukazuje; nic se neposílá znovu. Očekává se, že funguje; na skutečné instalaci zatím nevyzkoušeno.",
+      "fields": {
+        "device_id": {
+          "name": "Zařízení",
+          "description": "Zařízení brány."
+        },
+        "radio_device": {
+          "name": "Rádiové zařízení",
+          "description": "Zařízení jako deviceN nebo jeho číslo N, jako v ID jeho entit."
+        },
+        "confirm": {
+          "name": "Potvrdit",
+          "description": "Musí být zapnuto: zařízení se odebere z regulace jednotlivých místností."
         }
       }
     }

@@ -2730,6 +2730,39 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "Påmindelsesdatoen skal være i morgen eller senere. Der blev ikke ændret noget."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "Varmeanlægget accepterer ikke denne zone for enheden (uden for de meldte grænser). Der blev ikke sendt noget."
+    },
+    "isrc_one_gateway": {
+      "message": "Vælg præcis én gateway-enhed. Der blev ikke sendt noget."
+    },
+    "isrc_no_target": {
+      "message": "Vælg enheden for en K30/K40-gateway i denne integration."
+    },
+    "isrc_not_supported": {
+      "message": "Denne gateway melder ingen enkeltrumsregulering, der kan ændres her. Der blev ikke sendt noget."
+    },
+    "isrc_confirm_required": {
+      "message": "Slå Bekræft til for at foretage denne ændring. Der blev ikke sendt noget."
+    },
+    "isrc_zone_not_listed": {
+      "message": "Varmeanlægget viser (ikke længere) denne zone. Der blev ikke sendt noget."
+    },
+    "isrc_device_not_listed": {
+      "message": "Varmeanlægget viser (ikke længere) denne radioenhed. Der blev ikke sendt noget."
+    },
+    "isrc_device_unknown": {
+      "message": "Angiv radioenheden som deviceN eller med dens nummer N (1 til 999). Der blev ikke sendt noget."
+    },
+    "isrc_icon_unknown": {
+      "message": "Varmeanlægget tilbyder ikke dette symbol for sine zoner. Der blev ikke sendt noget."
+    },
+    "isrc_list_unreadable": {
+      "message": "Listen over enkeltrumsreguleringen kunne ikke læses. Der blev ikke sendt noget."
+    },
+    "isrc_change_pending": {
+      "message": "En tidligere ændring af enkeltrumsreguleringen blev sendt, men er endnu ikke bekræftet. Der blev ikke sendt noget; prøv igen, når den vises, eller om nogle minutter."
     }
   },
   "selector": {
@@ -3626,6 +3659,12 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Aktivt program for varmt brugsvand"
+      },
+      "zone_icon": {
+        "name": "Zonesymbol"
+      },
+      "zone_assignment": {
+        "name": "Zonetilknytning"
       }
     },
     "switch": {
@@ -5434,6 +5473,9 @@
           "not_processed": "Ikke behandlet",
           "unknown": "Ukendt"
         }
+      },
+      "gateway_part_number": {
+        "name": "Gatewayens varenummer"
       }
     },
     "binary_sensor": {
@@ -6054,6 +6096,9 @@
       },
       "wallbox_label": {
         "name": "Visningsnavn"
+      },
+      "zone_name": {
+        "name": "Zonenavn"
       }
     },
     "date": {
@@ -6173,6 +6218,64 @@
         "active": {
           "name": "Ferie slået til",
           "description": "Til indstiller perioden og slår ferien til; fra afslutter ferien og beholder perioden."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Opret enkeltrumszone",
+      "description": "Opretter en ny zone i enkeltrumsreguleringen på en K30/K40-gateway (for eksempel med en MX400). Zonelisten læses først på ny; zonen oprettes med præcis én anmodning og bekræftes, når listen viser den; intet sendes igen. Navnet kodes, som gatewayen melder det for sine zoner. Radioenheder parres i appen. Forventes at fungere, men er ikke testet på et rigtigt anlæg.",
+      "fields": {
+        "device_id": {
+          "name": "Enhed",
+          "description": "Gatewayens enhed."
+        },
+        "name": {
+          "name": "Navn",
+          "description": "Navnet på den nye zone."
+        },
+        "icon": {
+          "name": "Symbol",
+          "description": "Valgfrit: et af de symboler, gatewayen tilbyder for sine zoner."
+        },
+        "confirm": {
+          "name": "Bekræft",
+          "description": "Skal være slået til: zonen oprettes i varmeanlægget."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Slet enkeltrumszone",
+      "description": "Sletter én zone i enkeltrumsreguleringen på en K30/K40-gateway med dens indstillinger og tidsprogram; det kan ikke fortrydes fra Home Assistant. Zonelisten læses først på ny, og en zone, der ikke står på listen, afvises. Anmodningen sendes én gang og bekræftes, når listen ikke længere viser zonen; intet sendes igen. Forventes at fungere, men er ikke testet på et rigtigt anlæg.",
+      "fields": {
+        "device_id": {
+          "name": "Enhed",
+          "description": "Gatewayens enhed."
+        },
+        "zone": {
+          "name": "Zone",
+          "description": "Zonens nummer som i zonelisten, for eksempel 3."
+        },
+        "confirm": {
+          "name": "Bekræft",
+          "description": "Skal være slået til: zonen og dens indstillinger slettes endegyldigt."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Fjern radio-rumenhed",
+      "description": "Fjerner én radio-rumenhed (for eksempel en termostat) fra enkeltrumsreguleringen på en K30/K40-gateway; ny parring kræver appen. Enhedslisten læses først på ny, og en enhed, der ikke står på listen, afvises. Anmodningen sendes én gang og bekræftes, når listen ikke længere viser enheden; intet sendes igen. Forventes at fungere, men er ikke testet på et rigtigt anlæg.",
+      "fields": {
+        "device_id": {
+          "name": "Enhed",
+          "description": "Gatewayens enhed."
+        },
+        "radio_device": {
+          "name": "Radioenhed",
+          "description": "Enheden som deviceN eller med dens nummer N, som i dens entitets-id'er."
+        },
+        "confirm": {
+          "name": "Bekræft",
+          "description": "Skal være slået til: enheden fjernes fra enkeltrumsreguleringen."
         }
       }
     }

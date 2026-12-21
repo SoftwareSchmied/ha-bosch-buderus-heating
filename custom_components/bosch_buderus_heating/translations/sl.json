@@ -2730,6 +2730,39 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "Datum opomnika mora biti jutri ali pozneje. Nič ni bilo spremenjeno."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "Ogrevalni sistem te cone za napravo ne sprejme (zunaj sporočenih meja). Nič ni bilo poslano."
+    },
+    "isrc_one_gateway": {
+      "message": "Izberite natanko eno napravo prehoda. Nič ni bilo poslano."
+    },
+    "isrc_no_target": {
+      "message": "Izberite napravo prehoda K30/K40 te integracije."
+    },
+    "isrc_not_supported": {
+      "message": "Ta prehod ne sporoča regulacije posameznih prostorov, ki bi jo bilo mogoče spremeniti tukaj. Nič ni bilo poslano."
+    },
+    "isrc_confirm_required": {
+      "message": "Za to spremembo vklopite Potrdi. Nič ni bilo poslano."
+    },
+    "isrc_zone_not_listed": {
+      "message": "Ogrevalni sistem te cone (več) ne navaja. Nič ni bilo poslano."
+    },
+    "isrc_device_not_listed": {
+      "message": "Ogrevalni sistem te radijske naprave (več) ne navaja. Nič ni bilo poslano."
+    },
+    "isrc_device_unknown": {
+      "message": "Radijsko napravo vnesite kot deviceN ali z njeno številko N (od 1 do 999). Nič ni bilo poslano."
+    },
+    "isrc_icon_unknown": {
+      "message": "Ogrevalni sistem tega simbola za svoje cone ne ponuja. Nič ni bilo poslano."
+    },
+    "isrc_list_unreadable": {
+      "message": "Seznama regulacije posameznih prostorov ni bilo mogoče prebrati. Nič ni bilo poslano."
+    },
+    "isrc_change_pending": {
+      "message": "Prejšnja sprememba regulacije posameznih prostorov je bila poslana, a še ni potrjena. Nič ni bilo poslano; poskusite znova, ko se pokaže, ali čez nekaj minut."
     }
   },
   "selector": {
@@ -3626,6 +3659,12 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Aktivni program tople vode"
+      },
+      "zone_icon": {
+        "name": "Simbol cone"
+      },
+      "zone_assignment": {
+        "name": "Dodelitev cone"
       }
     },
     "switch": {
@@ -5434,6 +5473,9 @@
           "not_processed": "Ni obdelano",
           "unknown": "Neznano"
         }
+      },
+      "gateway_part_number": {
+        "name": "Kataloška številka prehoda"
       }
     },
     "binary_sensor": {
@@ -6054,6 +6096,9 @@
       },
       "wallbox_label": {
         "name": "Prikazno ime"
+      },
+      "zone_name": {
+        "name": "Ime cone"
       }
     },
     "date": {
@@ -6173,6 +6218,64 @@
         "active": {
           "name": "Počitnice vklopljene",
           "description": "Vklopljeno nastavi obdobje in vklopi počitnice; izklopljeno konča počitnice in ohrani obdobje."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Ustvari cono regulacije prostorov",
+      "description": "Ustvari novo cono regulacije posameznih prostorov prehoda K30/K40 (na primer z MX400). Seznam con se najprej znova prebere; cona se ustvari z natanko eno zahtevo in potrdi, ko jo seznam pokaže; nič se ne pošlje znova. Ime se kodira tako, kot ga prehod sporoča za svoje cone. Radijske naprave se seznanijo v aplikaciji. Pričakovano delovanje, še ni preizkušeno na pravi napeljavi.",
+      "fields": {
+        "device_id": {
+          "name": "Naprava",
+          "description": "Naprava prehoda."
+        },
+        "name": {
+          "name": "Ime",
+          "description": "Ime nove cone."
+        },
+        "icon": {
+          "name": "Simbol",
+          "description": "Neobvezno: eden od simbolov, ki jih prehod ponuja za svoje cone."
+        },
+        "confirm": {
+          "name": "Potrdi",
+          "description": "Mora biti vklopljeno: cona se ustvari v ogrevalnem sistemu."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Izbriši cono regulacije prostorov",
+      "description": "Izbriše eno cono regulacije posameznih prostorov prehoda K30/K40 z njenimi nastavitvami in časovnim programom; tega v Home Assistantu ni mogoče razveljaviti. Seznam con se najprej znova prebere, cona, ki je ni na seznamu, pa se zavrne. Zahteva se pošlje enkrat in potrdi, ko seznam cone ne pokaže več; nič se ne pošlje znova. Pričakovano delovanje, še ni preizkušeno na pravi napeljavi.",
+      "fields": {
+        "device_id": {
+          "name": "Naprava",
+          "description": "Naprava prehoda."
+        },
+        "zone": {
+          "name": "Cona",
+          "description": "Številka cone kot na seznamu con, na primer 3."
+        },
+        "confirm": {
+          "name": "Potrdi",
+          "description": "Mora biti vklopljeno: cona in njene nastavitve se trajno izbrišejo."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Odstrani radijsko prostorsko napravo",
+      "description": "Odstrani eno radijsko prostorsko napravo (na primer termostat) iz regulacije posameznih prostorov prehoda K30/K40; ponovno seznanjanje je mogoče le v aplikaciji. Seznam naprav se najprej znova prebere, naprava, ki je ni na seznamu, pa se zavrne. Zahteva se pošlje enkrat in potrdi, ko seznam naprave ne pokaže več; nič se ne pošlje znova. Pričakovano delovanje, še ni preizkušeno na pravi napeljavi.",
+      "fields": {
+        "device_id": {
+          "name": "Naprava",
+          "description": "Naprava prehoda."
+        },
+        "radio_device": {
+          "name": "Radijska naprava",
+          "description": "Naprava kot deviceN ali z njeno številko N, kot v ID-jih njenih entitet."
+        },
+        "confirm": {
+          "name": "Potrdi",
+          "description": "Mora biti vklopljeno: naprava se odstrani iz regulacije posameznih prostorov."
         }
       }
     }

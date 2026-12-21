@@ -86,6 +86,7 @@ from .gating import (
     allowed_keys,
     circuit_keys,
     extra_cloud_keys,
+    gap_value_gateway,
     heat_pump_keys,
     heat_pump_source,
     heat_pump_source_basis,
@@ -1162,7 +1163,13 @@ class RecordingsManager:
         path = series.path
         if answer.outcome is Outcome.OK:
             read_at = self._now()
-            parsed = parse_local(answer.data, series, zone, read_at)
+            parsed = parse_local(
+                answer.data,
+                series,
+                zone,
+                read_at,
+                gap_values=gap_value_gateway(self.coordinator()),
+            )
             if parsed is None:
                 self.local_paths[path] = ["unit", read_at.timestamp()]
                 self._note_unit(path, getattr(answer.data, "unit", None))
@@ -1534,7 +1541,13 @@ class RecordingsManager:
                 read_at = self._now()
                 series = self._gas_answer(series, cloud_unit(answer.data))
                 parsed = parse_cloud(
-                    answer.data, series, interval, zone, read_at, icom=icom
+                    answer.data,
+                    series,
+                    interval,
+                    zone,
+                    read_at,
+                    icom=icom,
+                    gap_values=gap_value_gateway(coordinator),
                 )
                 if parsed is None:
                     self.cloud_paths[series.path] = ["unit", read_at.timestamp()]

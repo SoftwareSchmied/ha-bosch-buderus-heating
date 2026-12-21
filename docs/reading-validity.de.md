@@ -296,11 +296,17 @@ Grenzen, Schrittweite und Optionen).
   Suche oder dem nächsten Neustart.
 - Der Systemdruck (`/heatSources/systemPressure`) behandelt den Zustand `na`
   (nicht verfügbar) auf beiden Verbindungen als Markierung: Ein solcher Wert ist
-  kein Druck und ergibt keinen Druckstatus. Bei anderen Messwerten bleibt `na`
+  kein Druck und ergibt keinen Druckstatus. Ebenso, wie es die Apps tun, die
+  Modulation der Primärpumpe und der Durchfluss einer Frischwasserstation
+  (`/dhwCircuits/{dhw}/friwaPrimaryPumpModulation`, `volumeFlow`), die
+  Pumpenmodulation eines Solarkreises (`/solarCircuits/{sc}/pumpModulation`)
+  und die mittlere Luftfeuchte einer Zone
+  (`/zones/{zone}/averageActualHumidity`). Bei anderen Messwerten bleibt `na`
   ein gewöhnlicher benannter Zustand.
 - Schreibweisen von Einheiten: `Celsius` ist °C und `Fahrenheit` ist °F, ebenso
   `C`, `degC`, `°C`, `ºC` und `F`, `degF`, `°F`, `ºF`, auch in anderer Groß- und
-  Kleinschreibung (`celsius`, `DEGC`); Kelvin nur als `K`. Das gilt für
+  Kleinschreibung (`celsius`, `DEGC`); ein einzelnes Gradzeichen (`°` oder `º`)
+  ist °C, wie es die Apps lesen; Kelvin nur als `K`. Das gilt für
   Messwerte, Einstellungen und Aufzeichnungen gleichermaßen. Eine Leistung in
   `w` oder `Watt` ist in Watt. Ein Sensor mit einer dieser Schreibweisen bekommt
   seine Einheit, Geräteklasse und Zustandsklasse.
