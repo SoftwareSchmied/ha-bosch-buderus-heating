@@ -1010,6 +1010,9 @@
     "Heat pump country": "Държава на термопомпата",
     "(low/neutral/high)": "(ниско/неутрално/високо)",
     "SmartGrid switched off": "SmartGrid е изключен",
-    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (оптимизацията на тарифата) беше изключен заради новия режим на работа, както прави и приложението. Включете го отново, ако искате да продължите да го използвате."
+    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (оптимизацията на тарифата) беше изключен заради новия режим на работа, както прави и приложението. Включете го отново, ако искате да продължите да го използвате.",
+    "Single-room control: message (code {code})": "Управление по помещения: съобщение (код {code})",
+    "Single-room devices registered": "Регистрирани устройства за отделни помещения",
+    "Single-room devices maximum": "Максимален брой устройства за отделни помещения"
   }
 }

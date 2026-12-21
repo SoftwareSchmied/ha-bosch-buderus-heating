@@ -63,6 +63,8 @@ BATTERY_LOW: Final = frozenset({"bat_low", "bat_too_low", "low"})
 BATTERY_OK: Final = frozenset({"bat_normal", "ok"})
 # Plausible limits of a radio level in dB; anything else is no reading.
 _SIGNAL_RANGE: Final = (-200.0, 200.0)
+# S-33: the unit of a radio level, casefolded; none at all counts as dB.
+_SIGNAL_UNITS: Final = frozenset({"db", ""})
 
 
 def is_zone_radio_connection_lost(path: str) -> bool:
@@ -84,11 +86,15 @@ def battery_reading(resource: Resource | None) -> str | None:
 
 
 def signal_reading(resource: Resource | None) -> float | None:
-    """The level in dB of a valid reading, ``None`` otherwise."""
+    """The level in dB of a valid reading, ``None`` otherwise.
+
+    S-33: a level without a unit (missing or empty) is read in dB as well,
+    as the apps judge the number alone; another unit is no reading.
+    """
     if (
         resource is None
         or resource.metadata.resource_type not in NUMBER_TYPES
-        or (resource.metadata.unit or "").casefold() != "db"
+        or (resource.metadata.unit or "").strip().casefold() not in _SIGNAL_UNITS
         or isinstance(resource.value, bool)
         or not isinstance(resource.value, int | float)
         or not math.isfinite(resource.value)

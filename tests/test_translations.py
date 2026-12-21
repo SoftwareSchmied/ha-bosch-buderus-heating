@@ -645,7 +645,14 @@ def test_the_flow_title_formats_for_every_flow_in_every_language() -> None:
 
 
 # The actions whose writes are expected but untested on a real installation.
-UNTESTED_ACTIONS = ("set_gateway_clock", "set_can_bus_holiday", "start_room_boost")
+UNTESTED_ACTIONS = (
+    "set_gateway_clock",
+    "set_can_bus_holiday",
+    "start_room_boost",
+    "create_room_zone",
+    "delete_room_zone",
+    "remove_room_device",
+)
 
 
 def test_untested_actions_say_so_in_every_language() -> None:

@@ -154,6 +154,18 @@ def icom_gateway(coordinator: BoschBuderusDataUpdateCoordinator | None) -> bool:
     return _icom(coordinator)
 
 
+def gap_value_gateway(coordinator: BoschBuderusDataUpdateCoordinator | None) -> bool:
+    """R-18: a K30 or K40 gateway by its reported device type (any
+    spelling), whose slots without a count may still hold a sum
+    (``parse.gap_count``); every other gateway keeps its gaps."""
+    if coordinator is None:
+        return False
+    from ..program_names import k30_k40_gateway
+
+    gateway = getattr(coordinator, "gateway", None)
+    return k30_k40_gateway(getattr(gateway, "device_type", None))
+
+
 def _icom(coordinator: BoschBuderusDataUpdateCoordinator) -> bool:
     from ..icom_profile import is_icom_device_type
 

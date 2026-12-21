@@ -262,11 +262,16 @@ Writing keeps its own strict checks (type, valid limits, step and options).
   without a new search; its entity appears with the next search or restart.
 - The system pressure (`/heatSources/systemPressure`) treats the state
   `na` (not available) as a marker, on both connections: such a value is
-  no pressure and gives no pressure status. On other readings `na` stays an
-  ordinary named state.
+  no pressure and gives no pressure status. So do, as in the apps, the
+  primary pump modulation and the flow of a fresh water station
+  (`/dhwCircuits/{dhw}/friwaPrimaryPumpModulation`, `volumeFlow`), the pump
+  modulation of a solar circuit (`/solarCircuits/{sc}/pumpModulation`) and
+  the mean humidity of a zone (`/zones/{zone}/averageActualHumidity`). On
+  other readings `na` stays an ordinary named state.
 - Unit spellings: `Celsius` is °C and `Fahrenheit` is °F, as are `C`,
   `degC`, `°C`, `ºC` and `F`, `degF`, `°F`, `ºF`, also in another letter case
-  (`celsius`, `DEGC`); kelvin only as `K`. This holds for readings, settings
+  (`celsius`, `DEGC`); a lone degree sign (`°` or `º`) is °C, as in the apps;
+  kelvin only as `K`. This holds for readings, settings
   and recordings alike. A power in `w` or
   `Watt` is in watts. A sensor with one of these spellings gets its unit,
   device class and state class.

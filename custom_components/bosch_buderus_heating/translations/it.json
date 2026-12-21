@@ -2730,6 +2730,39 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "La data del promemoria deve essere domani o successiva. Non è stato modificato nulla."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "L'impianto di riscaldamento non accetta questa zona per il dispositivo (fuori dai limiti indicati). Non è stato inviato nulla."
+    },
+    "isrc_one_gateway": {
+      "message": "Scegli esattamente un dispositivo gateway. Non è stato inviato nulla."
+    },
+    "isrc_no_target": {
+      "message": "Scegli il dispositivo di un gateway K30/K40 di questa integrazione."
+    },
+    "isrc_not_supported": {
+      "message": "Questo gateway non segnala alcuna regolazione per singolo ambiente modificabile qui. Non è stato inviato nulla."
+    },
+    "isrc_confirm_required": {
+      "message": "Attiva Conferma per eseguire questa modifica. Non è stato inviato nulla."
+    },
+    "isrc_zone_not_listed": {
+      "message": "L'impianto di riscaldamento non elenca (più) questa zona. Non è stato inviato nulla."
+    },
+    "isrc_device_not_listed": {
+      "message": "L'impianto di riscaldamento non elenca (più) questo dispositivo radio. Non è stato inviato nulla."
+    },
+    "isrc_device_unknown": {
+      "message": "Indica il dispositivo radio come deviceN o con il suo numero N (da 1 a 999). Non è stato inviato nulla."
+    },
+    "isrc_icon_unknown": {
+      "message": "L'impianto di riscaldamento non offre questo simbolo per le sue zone. Non è stato inviato nulla."
+    },
+    "isrc_list_unreadable": {
+      "message": "Non è stato possibile leggere l'elenco della regolazione per singolo ambiente. Non è stato inviato nulla."
+    },
+    "isrc_change_pending": {
+      "message": "Una modifica precedente della regolazione per singolo ambiente è stata inviata ma non è ancora confermata. Non è stato inviato nulla; riprova quando compare o tra qualche minuto."
     }
   },
   "selector": {
@@ -3626,6 +3659,12 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Programma acqua calda attivo"
+      },
+      "zone_icon": {
+        "name": "Simbolo della zona"
+      },
+      "zone_assignment": {
+        "name": "Assegnazione della zona"
       }
     },
     "switch": {
@@ -5434,6 +5473,9 @@
           "not_processed": "Non elaborato",
           "unknown": "Sconosciuto"
         }
+      },
+      "gateway_part_number": {
+        "name": "Codice articolo del gateway"
       }
     },
     "binary_sensor": {
@@ -6054,6 +6096,9 @@
       },
       "wallbox_label": {
         "name": "Nome visualizzato"
+      },
+      "zone_name": {
+        "name": "Nome della zona"
       }
     },
     "date": {
@@ -6173,6 +6218,64 @@
         "active": {
           "name": "Vacanza attiva",
           "description": "Attivo imposta il periodo e attiva la vacanza; disattivo termina la vacanza e mantiene il periodo."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Crea zona per singolo ambiente",
+      "description": "Crea una nuova zona della regolazione per singolo ambiente di un gateway K30/K40 (per esempio con un MX400). L'elenco delle zone viene prima riletto; la zona viene creata con esattamente una richiesta e confermata quando l'elenco la mostra; non viene inviato nulla di nuovo. Il nome viene codificato come il gateway lo indica per le sue zone. I dispositivi radio si associano nell'app. Dovrebbe funzionare, ma non è ancora stato provato su un impianto reale.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Il dispositivo del gateway."
+        },
+        "name": {
+          "name": "Nome",
+          "description": "Il nome della nuova zona."
+        },
+        "icon": {
+          "name": "Simbolo",
+          "description": "Facoltativo: uno dei simboli che il gateway offre per le sue zone."
+        },
+        "confirm": {
+          "name": "Conferma",
+          "description": "Deve essere attivo: la zona viene creata nell'impianto di riscaldamento."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Elimina zona per singolo ambiente",
+      "description": "Elimina una zona della regolazione per singolo ambiente di un gateway K30/K40 con le sue impostazioni e il suo programma orario; non si può annullare da Home Assistant. L'elenco delle zone viene prima riletto e una zona non elencata viene rifiutata. La richiesta viene inviata una volta e confermata quando l'elenco non mostra più la zona; non viene inviato nulla di nuovo. Dovrebbe funzionare, ma non è ancora stato provato su un impianto reale.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Il dispositivo del gateway."
+        },
+        "zone": {
+          "name": "Zona",
+          "description": "Il numero della zona come nell'elenco delle zone, per esempio 3."
+        },
+        "confirm": {
+          "name": "Conferma",
+          "description": "Deve essere attivo: la zona e le sue impostazioni vengono eliminate definitivamente."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Rimuovi dispositivo radio d'ambiente",
+      "description": "Rimuove un dispositivo radio d'ambiente (per esempio un termostato) dalla regolazione per singolo ambiente di un gateway K30/K40; una nuova associazione richiede l'app. L'elenco dei dispositivi viene prima riletto e un dispositivo non elencato viene rifiutato. La richiesta viene inviata una volta e confermata quando l'elenco non mostra più il dispositivo; non viene inviato nulla di nuovo. Dovrebbe funzionare, ma non è ancora stato provato su un impianto reale.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Il dispositivo del gateway."
+        },
+        "radio_device": {
+          "name": "Dispositivo radio",
+          "description": "Il dispositivo come deviceN o con il suo numero N, come negli ID delle sue entità."
+        },
+        "confirm": {
+          "name": "Conferma",
+          "description": "Deve essere attivo: il dispositivo viene rimosso dalla regolazione per singolo ambiente."
         }
       }
     }

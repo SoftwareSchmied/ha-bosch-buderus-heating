@@ -149,6 +149,84 @@ sensors that exist already keep their name, entity ID and state of
 activation. The diagnostics give the kind of the current reading
 (`humidity_reading`), never the value.
 
+## Names, symbols and radio devices of the zones
+
+These controls exist on K30/K40 gateways only, never on a room controller,
+each only where the gateway reports the value as writable; all are
+configuration entities, disabled by default. Each change reads the value
+fresh first, is sent exactly once and read back; nothing is repeated.
+Expected, untested on a real installation.
+
+### Zone name
+
+A writable zone name (`/zones/zoneN/name`) is a text entity **Zone name**.
+It is read and written in the coding the gateway reports with it
+(`valueConfig`). Without such a coding, a name that is evidently UTF-16 text
+in Base64 (as the apps code it) is read and written that way, with at most 49
+characters; a name in plain text without a coding gets no control. Too long
+names and characters the coding cannot hold are refused; an empty name is not
+sent.
+
+### Zone symbol
+
+A writable symbol of a zone (`/zones/zoneN/icon`) with its advertised values
+is a selection **Zone symbol** over exactly these values, shown as the
+gateway names them. Its reading gets the suffix "(state)".
+
+### Zone of a radio device
+
+The zone a radio device belongs to (`/devices/deviceN/zoneId`) is a
+selection **Zone assignment**. Its options are the listed zones
+(`/zones/list`), named "N: name" or "N". A zone outside the limits the
+gateway reports is refused, and so is a change when the app changed the
+zone meanwhile; nothing is sent then. After the confirmed write the heating
+circuit of the device (`assignedHC`) is read again. The name of a radio
+device stays read-only, as the gateway reports it.
+
+### Registered radio devices
+
+The inclusion list (`/devices/inclusionWhitelist`) has one entry per kind of
+radio room device (for example `IUFH_24V`). Each entry gets two diagnostic
+sensors, disabled by default: **Single-room devices registered** and
+**Single-room devices maximum**, named after the device kinds of the entry
+(or after its heating circuit when it names none). The device patterns are
+never shown.
+
+### Actions for zones and radio devices
+
+Three actions act on the device of a K30/K40 gateway that lists its zones,
+only through the cloud access and only with **Confirm** switched on (without
+it nothing is read or sent):
+
+- `bosch_buderus_heating.create_room_zone`: a new zone with a name and,
+  optionally, one of the symbols the gateway advertises for its zones. The
+  name is coded like the zone names of the gateway. The answer names the new
+  zone number.
+- `bosch_buderus_heating.delete_room_zone`: deletes a listed zone (its number,
+  1 to 99) with its settings and time program, for good.
+- `bosch_buderus_heating.remove_room_device`: removes a listed radio device
+  (`deviceN` or its number N, as in its entity IDs) from the single-room
+  control; pairing it again needs the app.
+
+Each action reads its list fresh (`/zones/list` or `/devices`), refuses a
+zone or device that is not listed, sends exactly one request (`POST /zones`,
+`DELETE /zones/zoneN`, `DELETE /devices/deviceN`) and reads the list back
+until it shows the change. Nothing is sent again, also not after a request
+without an answer: only the reading decides. An outcome that stays open
+blocks the same action until a reading shows it or a few minutes have passed.
+A refusal of the gateway (HTTP 4xx) is reported and not read back. After a
+change the plant is searched again, so a new zone gets its entities.
+
+```yaml
+action: bosch_buderus_heating.create_room_zone
+data:
+  device_id: <device of the gateway>
+  name: Office
+  confirm: true
+```
+
+Pairing new radio devices stays in the app: it needs the device key.
+
 ## Discovery on large zone controllers
 
 A zone controller with many zones and radio devices used up the discovery
@@ -435,6 +513,91 @@ Feuchtesensor, der erstmals angelegt wird, während seine Ressource einen
 solchen Wert meldet, wird **deaktiviert** angelegt; bereits vorhandene
 Sensoren behalten Namen, Entitäts-ID und Aktivierungszustand. Die Diagnose
 nennt die Art der aktuellen Lesung (`humidity_reading`), nie den Wert.
+
+### Namen, Symbole und Funkgeräte der Zonen
+
+Diese Bedienelemente gibt es nur an K30/K40-Gateways, nie an einem
+Raumregler, jeweils nur, wo das Gateway den Wert als schreibbar meldet; alle
+sind Konfigurationsentitäten und standardmäßig deaktiviert. Jede Änderung
+liest den Wert zuerst frisch, wird genau einmal gesendet und zurückgelesen;
+nichts wird wiederholt. Erwartet, an keiner echten Anlage getestet.
+
+#### Zonenname
+
+Ein schreibbarer Zonenname (`/zones/zoneN/name`) ist eine Text-Entität
+**Zonenname**. Er wird in der Codierung gelesen und geschrieben, die das
+Gateway mit ihm meldet (`valueConfig`). Ohne eine solche Codierung wird ein
+Name, der erkennbar UTF-16-Text in Base64 ist (wie die Apps ihn codieren),
+so gelesen und geschrieben, mit höchstens 49 Zeichen; ein Name als
+Klartext ohne Codierung bekommt kein Bedienelement. Zu lange Namen und
+Zeichen, die die Codierung nicht fassen kann, werden abgelehnt; ein leerer
+Name wird nicht gesendet.
+
+#### Zonensymbol
+
+Ein schreibbares Symbol einer Zone (`/zones/zoneN/icon`) mit seinen
+angebotenen Werten ist eine Auswahl **Zonensymbol** über genau diese Werte,
+so angezeigt, wie das Gateway sie nennt. Sein Lesewert bekommt den Zusatz
+„(Status)“.
+
+#### Zone eines Funkgeräts
+
+Die Zone, zu der ein Funkgerät gehört (`/devices/deviceN/zoneId`), ist eine
+Auswahl **Zonenzuordnung**. Ihre Optionen sind die aufgeführten Zonen
+(`/zones/list`), benannt als „N: Name“ oder „N“. Eine Zone außerhalb der
+Grenzen, die das Gateway meldet, wird abgelehnt, ebenso eine Änderung, wenn
+die App die Zone inzwischen geändert hat; dann wird nichts gesendet. Nach
+dem bestätigten Schreiben wird der Heizkreis des Geräts (`assignedHC`)
+erneut gelesen. Der Name eines Funkgeräts bleibt nur lesbar, wie das Gateway
+ihn meldet.
+
+#### Angemeldete Funkgeräte
+
+Die Anmeldeliste (`/devices/inclusionWhitelist`) hat einen Eintrag je Art
+von Funk-Raumgerät (zum Beispiel `IUFH_24V`). Jeder Eintrag bekommt zwei
+Diagnosesensoren, standardmäßig deaktiviert: **Einzelraumgeräte angemeldet**
+und **Einzelraumgeräte maximal**, benannt nach den Gerätearten des Eintrags
+(oder nach seinem Heizkreis, wenn er keine nennt). Die Gerätemuster werden
+nie angezeigt.
+
+#### Aktionen für Zonen und Funkgeräte
+
+Drei Aktionen wirken auf das Gerät eines K30/K40-Gateways, das seine Zonen
+aufführt, nur über den Cloud-Zugang und nur mit eingeschaltetem
+**Bestätigen** (ohne das wird nichts gelesen oder gesendet):
+
+- `bosch_buderus_heating.create_room_zone`: eine neue Zone mit einem Namen und
+  optional einem der Symbole, die das Gateway für seine Zonen anbietet. Der
+  Name wird wie die Zonennamen des Gateways codiert. Die Antwort nennt die
+  Nummer der neuen Zone.
+- `bosch_buderus_heating.delete_room_zone`: löscht eine aufgeführte Zone (ihre
+  Nummer, 1 bis 99) mit ihren Einstellungen und ihrem Zeitprogramm,
+  endgültig.
+- `bosch_buderus_heating.remove_room_device`: entfernt ein aufgeführtes
+  Funkgerät (`deviceN` oder seine Nummer N, wie in seinen Entitäts-IDs) aus
+  der Einzelraumregelung; erneutes Anlernen geht nur in der App.
+
+Jede Aktion liest ihre Liste frisch (`/zones/list` oder `/devices`), lehnt
+eine nicht aufgeführte Zone oder ein nicht aufgeführtes Gerät ab, sendet
+genau eine Anfrage (`POST /zones`, `DELETE /zones/zoneN`,
+`DELETE /devices/deviceN`) und liest die Liste zurück, bis sie die Änderung
+zeigt. Es wird nichts erneut gesendet, auch nicht nach einer Anfrage ohne
+Antwort: nur das Lesen entscheidet. Ein offener Ausgang sperrt dieselbe
+Aktion, bis ein Lesewert ihn zeigt oder einige Minuten vergangen sind. Eine
+Ablehnung des Gateways (HTTP 4xx) wird gemeldet und nicht zurückgelesen.
+Nach einer Änderung wird die Anlage erneut durchsucht, sodass eine neue Zone
+ihre Entitäten bekommt.
+
+```yaml
+action: bosch_buderus_heating.create_room_zone
+data:
+  device_id: <Gerät des Gateways>
+  name: Büro
+  confirm: true
+```
+
+Neue Funkgeräte anlernen bleibt in der App: Dazu braucht es den
+Geräteschlüssel.
 
 ### Discovery auf großen Zonenreglern
 

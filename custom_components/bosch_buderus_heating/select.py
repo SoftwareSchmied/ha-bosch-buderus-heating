@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import partial
 
 from homeassistant.components.select import SelectEntity, SelectEntityDescription
 from homeassistant.const import EntityCategory, Platform
@@ -20,6 +21,7 @@ from . import (
     rrc_contracts,
     rrc_platforms,
     variable_tariff_controls,
+    zone_settings,
 )
 from .aircon_entities import track_aircon_selects
 from .bacon.purifier_entities import (
@@ -65,6 +67,7 @@ from .legacy_bus_controls import (
 )
 from .platform_scope import PlatformScope, setup_platform
 from .pointt import Resource
+from .program_names import k30_k40_gateway
 from .resource_catalog import resource_name
 from .rrc_select import RrcProgramSelect
 from .rrc_select import descriptions as rrc_descriptions
@@ -93,6 +96,8 @@ from .writes import (
     enum_policy_for_resource,
     is_switch_policy,
 )
+from .zone_device_assignment import ZoneAssignmentSelect
+from .zone_device_assignment import descriptions as zone_assignment_descriptions
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -148,6 +153,17 @@ def _setup_entities(
             async_add_entities,
             lambda resources, _context: rrc_descriptions(resources),
             RrcProgramSelect,
+        )
+        # L-19: the zone of a radio device of a K30/K40 zone controller.
+        track_control_entities(
+            entry,
+            coordinator,
+            async_add_entities,
+            partial(
+                zone_assignment_descriptions,
+                k30_k40=k30_k40_gateway(coordinator.gateway.device_type),
+            ),
+            ZoneAssignmentSelect,
         )
         # Z1: the active weekly program, only with every program readable.
         track_control_entities(
@@ -229,6 +245,9 @@ def build_select_descriptions(
             translation_key = system_key
         elif (tariff_key := variable_tariff_controls.selection_key(policy)) is not None:
             translation_key = tariff_key
+        elif policy is zone_settings.ZONE_ICON_POLICY:
+            # L-20: the symbol of a zone; its codes are shown as advertised.
+            translation_key = zone_settings.ICON_KEY
         else:
             translation_key = ""
         options = tuple(_option_map(resource, translation_key, policy, context))

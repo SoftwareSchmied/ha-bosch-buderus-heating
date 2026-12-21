@@ -4,9 +4,11 @@ Weekly program names (A and B) only where the gateway reports the name
 writable with a known coding (``valueConfig``), and never on an iCom gateway
 (names are not written there). P06.8: on a K30/K40 gateway (not a room
 controller) also the names of the heating and hot water circuits, by the
-same rules. The program names are enabled by default (X67); the circuit
-names stay disabled, a name shown on the control unit itself. Changing a
-name has not been confirmed on a real installation. The display name of a
+same rules. L-20, N-19: so are the names of the zones of a ConnectKey zone
+controller, coded as the device reports (``program_names.name_config``).
+The program names are enabled by default (X67); the circuit and zone names
+stay disabled, a name shown on the control unit itself. Changing a name has
+not been confirmed on a real installation. The display name of a
 wallbox comes from the wallbox entities (disabled by default).
 """
 
@@ -46,8 +48,9 @@ from .program_names import (
     decoded_name,
     is_circuit_name_path,
     is_name_path,
+    is_zone_name_path,
     k30_k40_gateway,
-    value_config,
+    name_config,
 )
 from .resource_catalog import resource_name
 from .wallbox_entities import track_wallbox_entities
@@ -105,15 +108,20 @@ def descriptions(
     *,
     circuit_names: bool = False,
 ) -> tuple[ProgramNameDescription, ...]:
-    """A name control per writable name with a known coding; circuit names
-    only where ``circuit_names`` allows them and not on a room controller."""
+    """A name control per writable name with a known coding; circuit and
+    zone names only where ``circuit_names`` allows them (a K30/K40) and not
+    on a room controller."""
     circuits = circuit_names and not (context is not None and context.rrc_plant)
     return tuple(
         ProgramNameDescription(
             key=path.strip("/").replace("/", ":"),
             resource_path=path,
             translation_key=(
-                "switch_program_name" if is_name_path(path) else "circuit_name"
+                "switch_program_name"
+                if is_name_path(path)
+                else "zone_name"
+                if is_zone_name_path(path)
+                else "circuit_name"
             ),
             entity_category=EntityCategory.CONFIG,
             # X67: the program names A and B are enabled by default, the
@@ -124,10 +132,13 @@ def descriptions(
             native_max=max(1, config.max_length),
         )
         for path, resource in resources.items()
-        if (is_name_path(path) or (circuits and is_circuit_name_path(path)))
+        if (
+            is_name_path(path)
+            or (circuits and (is_circuit_name_path(path) or is_zone_name_path(path)))
+        )
         and resource.metadata.writable
         and config_issue(resource) is None
-        and (config := value_config(resource)) is not None
+        and (config := name_config(resource)) is not None
     )
 
 
@@ -189,7 +200,7 @@ class ProgramNameText(
     def native_max(self) -> int:
         """The advertised maximum length; a longer name the gateway reports
         is still shown (the write keeps the advertised maximum)."""
-        config = value_config(self._reading())
+        config = name_config(self._reading())
         if config is None:
             return super().native_max
         return max(1, config.max_length, len(self.native_value or ""))
@@ -205,7 +216,7 @@ class ProgramNameText(
         try:
             await self.coordinator.async_write_program_name(resource, value)
         except ContractRejected as err:
-            config = value_config(resource)
+            config = name_config(resource)
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key=err.reason,

@@ -2730,6 +2730,39 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "Påminnelsedatumet måste vara i morgon eller senare. Inget ändrades."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "Värmesystemet godtar inte den här zonen för enheten (utanför de rapporterade gränserna). Inget skickades."
+    },
+    "isrc_one_gateway": {
+      "message": "Välj exakt en gatewayenhet. Inget skickades."
+    },
+    "isrc_no_target": {
+      "message": "Välj enheten för en K30/K40-gateway i den här integrationen."
+    },
+    "isrc_not_supported": {
+      "message": "Den här gatewayen rapporterar ingen enrumsreglering som kan ändras här. Inget skickades."
+    },
+    "isrc_confirm_required": {
+      "message": "Slå på Bekräfta för att göra den här ändringen. Inget skickades."
+    },
+    "isrc_zone_not_listed": {
+      "message": "Värmesystemet listar inte (längre) den här zonen. Inget skickades."
+    },
+    "isrc_device_not_listed": {
+      "message": "Värmesystemet listar inte (längre) den här radioenheten. Inget skickades."
+    },
+    "isrc_device_unknown": {
+      "message": "Ange radioenheten som deviceN eller med dess nummer N (1 till 999). Inget skickades."
+    },
+    "isrc_icon_unknown": {
+      "message": "Värmesystemet erbjuder inte den här symbolen för sina zoner. Inget skickades."
+    },
+    "isrc_list_unreadable": {
+      "message": "Listan för enrumsregleringen kunde inte läsas. Inget skickades."
+    },
+    "isrc_change_pending": {
+      "message": "En tidigare ändring av enrumsregleringen skickades men är inte bekräftad ännu. Inget skickades; försök igen när den syns eller om några minuter."
     }
   },
   "selector": {
@@ -3626,6 +3659,12 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Aktivt varmvattenprogram"
+      },
+      "zone_icon": {
+        "name": "Zonsymbol"
+      },
+      "zone_assignment": {
+        "name": "Zontilldelning"
       }
     },
     "switch": {
@@ -5434,6 +5473,9 @@
           "not_processed": "Inte behandlad",
           "unknown": "Okänd"
         }
+      },
+      "gateway_part_number": {
+        "name": "Gatewayns artikelnummer"
       }
     },
     "binary_sensor": {
@@ -6054,6 +6096,9 @@
       },
       "wallbox_label": {
         "name": "Visningsnamn"
+      },
+      "zone_name": {
+        "name": "Zonnamn"
       }
     },
     "date": {
@@ -6173,6 +6218,64 @@
         "active": {
           "name": "Semester på",
           "description": "På ställer in perioden och slår på semestern; av avslutar semestern och behåller perioden."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Skapa enrumszon",
+      "description": "Skapar en ny zon i enrumsregleringen på en K30/K40-gateway (till exempel med en MX400). Zonlistan läses först på nytt; zonen skapas med exakt en begäran och bekräftas när listan visar den; inget skickas igen. Namnet kodas så som gatewayen rapporterar det för sina zoner. Radioenheter paras i appen. Förväntas fungera, ej testat på en riktig anläggning.",
+      "fields": {
+        "device_id": {
+          "name": "Enhet",
+          "description": "Gatewayens enhet."
+        },
+        "name": {
+          "name": "Namn",
+          "description": "Namnet på den nya zonen."
+        },
+        "icon": {
+          "name": "Symbol",
+          "description": "Valfritt: en av symbolerna som gatewayen erbjuder för sina zoner."
+        },
+        "confirm": {
+          "name": "Bekräfta",
+          "description": "Måste vara på: zonen skapas i värmesystemet."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Ta bort enrumszon",
+      "description": "Tar bort en zon i enrumsregleringen på en K30/K40-gateway med dess inställningar och tidsprogram; det kan inte ångras från Home Assistant. Zonlistan läses först på nytt och en zon som inte finns i listan avvisas. Begäran skickas en gång och bekräftas när listan inte längre visar zonen; inget skickas igen. Förväntas fungera, ej testat på en riktig anläggning.",
+      "fields": {
+        "device_id": {
+          "name": "Enhet",
+          "description": "Gatewayens enhet."
+        },
+        "zone": {
+          "name": "Zon",
+          "description": "Zonens nummer som i zonlistan, till exempel 3."
+        },
+        "confirm": {
+          "name": "Bekräfta",
+          "description": "Måste vara på: zonen och dess inställningar tas bort för gott."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Ta bort radio-rumsenhet",
+      "description": "Tar bort en radio-rumsenhet (till exempel en termostat) från enrumsregleringen på en K30/K40-gateway; ny parkoppling kräver appen. Enhetslistan läses först på nytt och en enhet som inte finns i listan avvisas. Begäran skickas en gång och bekräftas när listan inte längre visar enheten; inget skickas igen. Förväntas fungera, ej testat på en riktig anläggning.",
+      "fields": {
+        "device_id": {
+          "name": "Enhet",
+          "description": "Gatewayens enhet."
+        },
+        "radio_device": {
+          "name": "Radioenhet",
+          "description": "Enheten som deviceN eller med dess nummer N, som i dess entitets-ID:n."
+        },
+        "confirm": {
+          "name": "Bekräfta",
+          "description": "Måste vara på: enheten tas bort från enrumsregleringen."
         }
       }
     }

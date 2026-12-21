@@ -99,7 +99,13 @@ verweist auf seine Einzelheiten.
 
 - **Koppeln, Passwörter und Nutzungsbedingungen:** ein Gateway zum Konto
   hinzufügen, seine Passwörter festlegen und die Nutzungsbedingungen
-  annehmen ([Einrichtung](setup.de.md#voraussetzungen)).
+  annehmen ([Einrichtung](setup.de.md#voraussetzungen)). Die Teilenummer, die
+  die Cloud für das Gateway führt, wird als deaktivierter Diagnosesensor
+  angezeigt ([Gateway und System](entities.de.md#gateway-und-system)).
+- **Funk-Raumgeräte eines K30/K40-Zonenreglers anlernen:** Dazu braucht es den
+  Geräteschlüssel. Zonen anlegen und löschen, ihre Namen und Symbole, die Zone
+  eines Funkgeräts und ein Funkgerät entfernen gehen in Home Assistant
+  ([Zonenbedienung](zone-controls.md#namen-symbole-und-funkgeräte-der-zonen)).
 - **Privates Passwort eines iCom-Gateways:** es festlegen oder ändern
   ([lokaler Zugang für iCom-Gateways](icom-local-access.de.md#nicht-enthalten)).
 - **Ein Firmware-Update installieren:** Home Assistant zeigt ein angebotenes

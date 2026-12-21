@@ -1010,6 +1010,9 @@
     "Heat pump country": "Lämpöpumpun maa",
     "(low/neutral/high)": "(matala/neutraali/korkea)",
     "SmartGrid switched off": "SmartGrid kytketty pois",
-    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (tariffioptimointi) kytkettiin pois päältä uuden toimintatilan vuoksi, kuten sovelluskin tekee. Kytke se uudelleen päälle, jos haluat jatkaa sen käyttöä."
+    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (tariffioptimointi) kytkettiin pois päältä uuden toimintatilan vuoksi, kuten sovelluskin tekee. Kytke se uudelleen päälle, jos haluat jatkaa sen käyttöä.",
+    "Single-room control: message (code {code})": "Huonekohtainen säätö: ilmoitus (koodi {code})",
+    "Single-room devices registered": "Rekisteröidyt huonekohtaiset laitteet",
+    "Single-room devices maximum": "Huonekohtaisten laitteiden enimmäismäärä"
   }
 }

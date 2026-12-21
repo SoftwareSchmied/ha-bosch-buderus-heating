@@ -1157,18 +1157,40 @@ def test_single_room_groups_are_warnings_with_a_summary(
     assert fault_code_search_url(fault) == FAULT_CODE_SEARCH_URL
 
 
-@pytest.mark.parametrize("code", [1299, 1305, 1310, 1315, 1325, 1345, 1355])
-def test_codes_between_the_single_room_groups_keep_their_class(code) -> None:
-    fault = _one({"ccd": code, "fc": "3"})
+@pytest.mark.parametrize("code", [1305, 1310, 1315, 1320, 1325, 1335, 1345, 1350])
+@pytest.mark.parametrize("fc", ["3", "15", "21", None])
+def test_codes_between_the_single_room_groups_are_warnings_on_a_k40(code, fc) -> None:
+    """S-32: on the HomeCom family the whole range 1300-1354 is a warning;
+    a code between the groups has a summary without a text of its own."""
+    fault = _one({"ccd": code, **({"fc": fc} if fc else {})})
+    assert fault.severity is FaultSeverity.WARNING
+    assert fault_summary(fault, "en") == f"Single-room control: message (code {code})"
+    assert fault_summary(fault, "de") == f"Einzelraumregelung: Meldung (Code {code})"
+    assert fault_summary(fault, "cs").endswith(f"{code})")
+    assert fault_summary(fault, "cs") != fault_summary(fault, "en")
+
+
+@pytest.mark.parametrize("code", [1305, 1310, 1315, 1325, 1345])
+def test_codes_between_the_single_room_groups_keep_their_class_on_icom(code) -> None:
+    fault = _one({"ccd": code, "fc": "3"}, FaultFamily.ICOM)
+    assert fault.severity is FaultSeverity.FAULT
+    assert fault_summary(fault, "en") == f"Unknown fault (code {code})"
+
+
+@pytest.mark.parametrize("code", [1299, 1355, 13050])
+@pytest.mark.parametrize("family", [FaultFamily.HOMECOM, FaultFamily.ICOM])
+def test_codes_outside_the_single_room_range_keep_their_class(code, family) -> None:
+    fault = _one({"ccd": code, "fc": "3"}, family)
     assert fault.severity is FaultSeverity.FAULT
     assert fault_summary(fault, "en") == f"Unknown fault (code {code})"
 
 
 def test_single_room_groups_only_on_heating_gateways() -> None:
     for family in (FaultFamily.ROOM_CONTROLLER, FaultFamily.WATER_HEATER):
-        fault = _one({"ccd": 1351, "fc": "3", "dlv": "8"}, family)
-        assert fault.severity is FaultSeverity.FAULT
-        assert "Single-room" not in fault_summary(fault, "en")
+        for code in (1351, 1310):
+            fault = _one({"ccd": code, "fc": "3", "dlv": "8"}, family)
+            assert fault.severity is FaultSeverity.FAULT
+            assert "Single-room" not in fault_summary(fault, "en")
 
 
 @pytest.mark.parametrize("display", sorted(fault_texts.WATER_SOFTENER))

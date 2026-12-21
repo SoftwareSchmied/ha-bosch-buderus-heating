@@ -187,6 +187,9 @@ HINT_JOIN: Final = "; "
 
 # P01.4, U-04: single-room control on the gateways of the HomeCom family and
 # iCom gateways; always a warning. Codes between the groups have no text.
+# S-32: on a gateway of the HomeCom family (K30/K40) the codes between the
+# groups are warnings as well, the whole range as the apps read it.
+SINGLE_ROOM_RANGE: Final = (1300, 1354)
 SINGLE_ROOM: Final[tuple[tuple[int, int, Texts], ...]] = (
     (
         1300,
@@ -473,6 +476,18 @@ SUMMARY_ALARM: Final = _texts(
     "Summary alarm of the system: the details are on the controller's display",
     "Sammelalarm der Anlage: die Details zeigt das Display des Reglers",
 )
+
+
+def single_room_range(code: str | None) -> bool:
+    """S-32: a cause code of the whole single-room control range (1300 to
+    1354), its named groups and the codes between them."""
+    if code is None or not code.isdecimal():
+        return False
+    try:
+        number = int(code)
+    except ValueError:  # P84: more digits than int() reads
+        return False
+    return SINGLE_ROOM_RANGE[0] <= number <= SINGLE_ROOM_RANGE[1]
 
 
 def single_room(code: str | None) -> Texts | None:

@@ -2730,6 +2730,39 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "Muistutuspäivän on oltava huomenna tai myöhemmin. Mitään ei muutettu."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "Lämmitysjärjestelmä ei hyväksy tätä vyöhykettä laitteelle (ilmoitettujen rajojen ulkopuolella). Mitään ei lähetetty."
+    },
+    "isrc_one_gateway": {
+      "message": "Valitse täsmälleen yksi yhdyskäytävälaite. Mitään ei lähetetty."
+    },
+    "isrc_no_target": {
+      "message": "Valitse tämän integraation K30/K40-yhdyskäytävän laite."
+    },
+    "isrc_not_supported": {
+      "message": "Tämä yhdyskäytävä ei ilmoita huonekohtaista säätöä, jota voisi muuttaa täällä. Mitään ei lähetetty."
+    },
+    "isrc_confirm_required": {
+      "message": "Ota Vahvista käyttöön tehdäksesi tämän muutoksen. Mitään ei lähetetty."
+    },
+    "isrc_zone_not_listed": {
+      "message": "Lämmitysjärjestelmä ei (enää) luettele tätä vyöhykettä. Mitään ei lähetetty."
+    },
+    "isrc_device_not_listed": {
+      "message": "Lämmitysjärjestelmä ei (enää) luettele tätä radiolaitetta. Mitään ei lähetetty."
+    },
+    "isrc_device_unknown": {
+      "message": "Anna radiolaite muodossa deviceN tai sen numerona N (1–999). Mitään ei lähetetty."
+    },
+    "isrc_icon_unknown": {
+      "message": "Lämmitysjärjestelmä ei tarjoa tätä symbolia vyöhykkeilleen. Mitään ei lähetetty."
+    },
+    "isrc_list_unreadable": {
+      "message": "Huonekohtaisen säädön luetteloa ei voitu lukea. Mitään ei lähetetty."
+    },
+    "isrc_change_pending": {
+      "message": "Aiempi huonekohtaisen säädön muutos lähetettiin, mutta sitä ei ole vielä vahvistettu. Mitään ei lähetetty; yritä uudelleen, kun se näkyy, tai muutaman minuutin kuluttua."
     }
   },
   "selector": {
@@ -3626,6 +3659,12 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Aktiivinen lämpimän käyttöveden ohjelma"
+      },
+      "zone_icon": {
+        "name": "Vyöhykkeen symboli"
+      },
+      "zone_assignment": {
+        "name": "Vyöhykkeen liitos"
       }
     },
     "switch": {
@@ -5434,6 +5473,9 @@
           "not_processed": "Ei käsitelty",
           "unknown": "Tuntematon"
         }
+      },
+      "gateway_part_number": {
+        "name": "Yhdyskäytävän osanumero"
       }
     },
     "binary_sensor": {
@@ -6054,6 +6096,9 @@
       },
       "wallbox_label": {
         "name": "Näyttönimi"
+      },
+      "zone_name": {
+        "name": "Vyöhykkeen nimi"
       }
     },
     "date": {
@@ -6173,6 +6218,64 @@
         "active": {
           "name": "Loma päällä",
           "description": "Päällä asettaa jakson ja kytkee loman päälle; pois lopettaa loman ja säilyttää jakson."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Luo huonekohtaisen säädön vyöhyke",
+      "description": "Luo uuden vyöhykkeen K30/K40-yhdyskäytävän huonekohtaiseen säätöön (esimerkiksi MX400:lla). Vyöhykeluettelo luetaan ensin uudelleen; vyöhyke luodaan täsmälleen yhdellä pyynnöllä ja vahvistetaan, kun luettelo näyttää sen; mitään ei lähetetä uudelleen. Nimi koodataan niin kuin yhdyskäytävä sen vyöhykkeilleen ilmoittaa. Radiolaitteet paritetaan sovelluksessa. Odotetaan toimivan, ei testattu oikeassa asennuksessa.",
+      "fields": {
+        "device_id": {
+          "name": "Laite",
+          "description": "Yhdyskäytävän laite."
+        },
+        "name": {
+          "name": "Nimi",
+          "description": "Uuden vyöhykkeen nimi."
+        },
+        "icon": {
+          "name": "Symboli",
+          "description": "Valinnainen: jokin symboleista, joita yhdyskäytävä tarjoaa vyöhykkeilleen."
+        },
+        "confirm": {
+          "name": "Vahvista",
+          "description": "Oltava päällä: vyöhyke luodaan lämmitysjärjestelmään."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Poista huonekohtaisen säädön vyöhyke",
+      "description": "Poistaa yhden vyöhykkeen K30/K40-yhdyskäytävän huonekohtaisesta säädöstä asetuksineen ja aikaohjelmineen; tätä ei voi perua Home Assistantissa. Vyöhykeluettelo luetaan ensin uudelleen, ja vyöhyke, jota luettelossa ei ole, hylätään. Pyyntö lähetetään kerran ja vahvistetaan, kun luettelo ei enää näytä vyöhykettä; mitään ei lähetetä uudelleen. Odotetaan toimivan, ei testattu oikeassa asennuksessa.",
+      "fields": {
+        "device_id": {
+          "name": "Laite",
+          "description": "Yhdyskäytävän laite."
+        },
+        "zone": {
+          "name": "Vyöhyke",
+          "description": "Vyöhykkeen numero kuten vyöhykeluettelossa, esimerkiksi 3."
+        },
+        "confirm": {
+          "name": "Vahvista",
+          "description": "Oltava päällä: vyöhyke ja sen asetukset poistetaan pysyvästi."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Poista huonekohtainen radiolaite",
+      "description": "Poistaa yhden huonekohtaisen radiolaitteen (esimerkiksi termostaatin) K30/K40-yhdyskäytävän huonekohtaisesta säädöstä; uusi paritus vaatii sovelluksen. Laiteluettelo luetaan ensin uudelleen, ja laite, jota luettelossa ei ole, hylätään. Pyyntö lähetetään kerran ja vahvistetaan, kun luettelo ei enää näytä laitetta; mitään ei lähetetä uudelleen. Odotetaan toimivan, ei testattu oikeassa asennuksessa.",
+      "fields": {
+        "device_id": {
+          "name": "Laite",
+          "description": "Yhdyskäytävän laite."
+        },
+        "radio_device": {
+          "name": "Radiolaite",
+          "description": "Laite muodossa deviceN tai sen numerona N, kuten sen entiteettitunnuksissa."
+        },
+        "confirm": {
+          "name": "Vahvista",
+          "description": "Oltava päällä: laite poistetaan huonekohtaisesta säädöstä."
         }
       }
     }
