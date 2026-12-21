@@ -2987,6 +2987,9 @@
       "ventilation_summer_bypass_duration": {
         "name": "Czas trwania obejścia letniego"
       },
+      "ventilation_level_air_flow": {
+        "name": "Przepływ powietrza stopnia wentylacji"
+      },
       "heating_temperature": {
         "name": "Temperatura grzania"
       },
@@ -3365,6 +3368,12 @@
           "fall_asleep": "Zasypianie",
           "freefct": "Funkcja dowolna"
         }
+      },
+      "ventilation_demand_air_quality": {
+        "name": "Zapotrzebowanie wg jakości powietrza"
+      },
+      "ventilation_demand_humidity": {
+        "name": "Zapotrzebowanie wg wilgotności"
       },
       "summer_winter_switching": {
         "name": "Przełączanie lato/zima",
@@ -3902,6 +3911,23 @@
           "defrosting": "Odszranianie",
           "idle": "Bezczynny",
           "off": "Wyłączony"
+        }
+      },
+      "calculated_air_quality_level": {
+        "name": "Poziom jakości powietrza (obliczony)",
+        "state": {
+          "good": "Dobra",
+          "moderate": "Umiarkowana",
+          "poor": "Zła"
+        }
+      },
+      "calculated_solar_state": {
+        "name": "Stan instalacji solarnej (obliczony)",
+        "state": {
+          "tank_maximum_reached": "Osiągnięto maksymalną temperaturę zasobnika",
+          "hot_water_ready_heating_up": "Ciepła woda gotowa, zasobnik się dogrzewa",
+          "heating_up": "Nagrzewa",
+          "hot_water_ready": "Ciepła woda gotowa"
         }
       },
       "calculated_last_defrost": {

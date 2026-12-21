@@ -44,6 +44,9 @@ from custom_components.bosch_buderus_heating.recordings.measures import (
     RECORDING,
 )
 from custom_components.bosch_buderus_heating.recordings.parse import Rate
+from custom_components.bosch_buderus_heating.recordings.periods import (
+    STANDARD_PERIODS,
+)
 from custom_components.bosch_buderus_heating.recordings.series import (
     BY_KEY,
     BY_PATH,
@@ -441,7 +444,7 @@ async def test_entities_default_and_comparison_methods(hass: HomeAssistant) -> N
     assert enabled == sorted(
         key(measure, period)
         for measure in ("total_heat", "total_electricity")
-        for period in Period
+        for period in STANDARD_PERIODS
     )
     # Not the parts of the electricity, not a mode, not a comparison copy.
     assert key("total_compressor", Period.CURRENT_MONTH) not in enabled

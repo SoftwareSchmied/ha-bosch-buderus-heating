@@ -277,6 +277,34 @@ Die Diagnose zeigt den Typ und seine Belege (`heat_source_type`,
 `heat_source_type_evidence`) und unter `unnamed_modules` die Modulzeilen
 ohne Produktnamen, gezählt nach Hardwaretyp, nie mit Seriennummern.
 
+## Luftqualitätsstufe und Solarzustand
+
+**Luftqualität (Stufe, berechnet)** (standardmäßig deaktiviert) bewertet das
+Kohlendioxid einer Lüftungszone (`/ventilation/{zone}/maxIndoorAirQuality`,
+ppm) bis 1100 ppm als *Gut*, bis 1700 ppm als *Mittel* und darüber als
+*Schlecht*. Der Platzhalter einer fehlenden Messung (65535) und ein Wert
+unter 0 ergeben keine Stufe. Der Sensor ist verfügbar, solange der Messwert
+aktuell ist.
+
+**Solarzustand (berechnet)** (standardmäßig deaktiviert) jedes Solarkreises,
+der seine Pumpenmodulation meldet (`/solarCircuits/{sc}/pumpModulation`),
+sagt, was der Kreis für den Warmwasserspeicher tut:
+
+1. der Kreis meldet, dass der Speicher seine Maximaltemperatur erreicht hat
+   (`maxTemperatureReached` `yes`): *Speicher-Maximaltemperatur erreicht*;
+2. mit der Speichertemperatur unten (`dhwTankBottomTemperature`) und dem
+   Sollwert des ersten Warmwasserkreises
+   (`/dhwCircuits/dhw1/currentSetpoint`, 0, solange seine Betriebsart `off`
+   ist) über 0: Das Warmwasser ist bereit, wenn die Temperatur unten den
+   Sollwert erreicht. Pumpe läuft und bereit: *Warmwasser bereit, Speicher
+   heizt nach*; Pumpe läuft: *Heizt auf*; bereit: *Warmwasser bereit*; sonst
+   kein Zustand;
+3. ohne diese Werte: Läuft die Pumpe, *Heizt auf*, sonst kein Zustand.
+
+Der Sensor ist verfügbar, solange die Pumpenmodulation oder das Kennzeichen
+der Maximaltemperatur aktuell ist. Beide Sensoren sind nur mit
+automatisierten Tests geprüft.
+
 ## Aktuelle Leistungszahl, Arbeitszahlen und Spreizungen
 
 | Entität | Inhalt | Standard |

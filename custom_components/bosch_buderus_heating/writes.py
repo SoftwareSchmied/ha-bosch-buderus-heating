@@ -51,7 +51,9 @@ from .pointt.models import JsonScalar
 from .rrc_contracts import ContractConflict
 from .switch_program_selection import ACTIVE_SWITCH_PROGRAM_POLICY
 from .unit_contracts import DURATION_UNITS, TEMPERATURE_UNITS, canonical_unit
+from .ventilation_controls import ENUM_POLICIES as VENTILATION_ENUM_POLICIES
 from .ventilation_controls import FILTER_RUN_TIME_POLICY as FILTER_RUN_TIME_POLICY
+from .ventilation_controls import NUMBER_POLICIES as VENTILATION_NUMBER_POLICIES
 from .ventilation_controls import (
     SUMMER_BYPASS_DURATION_POLICY,
     SUMMER_BYPASS_ENABLE_POLICY,
@@ -255,9 +257,10 @@ STRING_SWITCH_POLICIES = (
         frozenset({"on", "off"}),
     ),
 )
-# The pool target follows the advertised limits and step of each gateway.
+# The pool target follows the advertised limits and step of each gateway;
+# without a reported step it moves in steps of 0.5 (S-46).
 POOL_SETPOINT_POLICY = NumberWritePolicy(
-    r"^/pool/setpointTemp$", "C", 1.0, live_step=True
+    r"^/pool/setpointTemp$", "C", 0.5, live_step=True
 )
 # The value that ends a temporary setpoint of a heating circuit.
 TEMPORARY_SETPOINT_CLEAR_VALUE = -1.0
@@ -476,6 +479,8 @@ NUMBER_WRITE_POLICIES = (
     FILTER_RUN_TIME_POLICY,
     # P22.2: how long a summer bypass release of a ventilation unit lasts.
     SUMMER_BYPASS_DURATION_POLICY,
+    # R-28: the air flow of each level of a ventilation unit.
+    *VENTILATION_NUMBER_POLICIES,
     # Hybrid plants: the energy prices.
     hybrid_controls.PRICE_POLICY,
     # R-03: the bivalence point of a hybrid plant.
@@ -1564,6 +1569,8 @@ _ENUM_POLICIES = (
     VENTILATION_OPERATION_MODE_POLICY,
     # P22.2: the summer bypass release of a ventilation unit.
     SUMMER_BYPASS_ENABLE_POLICY,
+    # R-28: the demand sensitivity of a ventilation unit.
+    *VENTILATION_ENUM_POLICIES,
     SOFTENER_REGENERATION_POLICY,
     # Z1: the active weekly program of a heating circuit (A/B).
     ACTIVE_SWITCH_PROGRAM_POLICY,

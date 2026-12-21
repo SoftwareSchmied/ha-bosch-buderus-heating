@@ -127,6 +127,15 @@ its details.
   ([energy history](room-controllers.md#energy-history)).
 - **Currency of a wallbox's electricity price**
   ([wallbox controls](pointt-wallboxes.md#controls-and-additional-readings)).
+- **Opening the pairing window for radio devices**
+  (`/devices/inclusionTime`): an open window lets new radio devices into the
+  system, so the integration never opens it
+  ([sensitive diagnostic values](entities.md#sensitive-diagnostic-values)).
+- **Sharing additional cloud devices** with other accounts and accepting
+  devices shared by others ([setup and separation](bacon-connection.md#setup-and-separation)).
+- **Approvals of service companies:** granting, declining or revoking a
+  company's access; Home Assistant shows whether installer access is on or
+  off ([gateway and system](entities.md#gateway-and-system)).
 
 **Deliberate differences from the app:**
 
@@ -153,6 +162,25 @@ its details.
   ([hot water week program](rrc-zones-and-schedules.md#hot-water-week-program)).
 - **No fixed CO2 factor per heat source**
   ([starts per day and CO2](entities.md#starts-per-day-and-co2-with-home-assistants-own-tools)).
+- **Starts and run times** are read every 15 minutes (30 in the
+  cloud-friendly profile), all the time; the app refreshes them every minute,
+  but only while its view is open
+  ([normal polling](request-behavior.md#normal-polling-and-request-savings)).
+- **Room and device lists** of the gateway are read hourly: new rooms or
+  radio devices can show up to an hour later than in the app
+  ([normal polling](request-behavior.md#normal-polling-and-request-savings)).
+- **iCom gateways are read all the time**, live values every two minutes at
+  the earliest; the app reads every 15 seconds, but only while its page is
+  shown ([gentle access](icom-local-access.md#gentle-access)).
+- **No lock during a holiday or extra hot water:** the controls stay usable;
+  a change can take effect only after the holiday
+  ([holiday periods](holiday-periods.md#limitations-and-troubleshooting)).
+- **Holidays with an HMI800 HP Light** change the dates only, the most
+  cautious form where the apps differ
+  ([older holiday formats](legacy-holidays.md#rules-from-the-component-list-expected-untested)).
+- **Silent mode in Germany, Austria, Switzerland and Luxembourg:** the app
+  hides it there; the integration offers it wherever the gateway reports it
+  ([silent mode](heating-controls.md#silent-mode-low-noise-operation-and-pool)).
 
 <!-- site:end -->
 

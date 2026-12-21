@@ -73,7 +73,11 @@ from .system_controls_extra import icon as system_icon
 from .system_controls_extra import number_identity as system_number_identity
 from .unit_contracts import DURATION_UNITS, TEMPERATURE_UNITS
 from .variable_tariff_numbers import track_variable_tariff_numbers
-from .ventilation_controls import SUMMER_BYPASS_DURATION_POLICY
+from .ventilation_controls import (
+    SUMMER_BYPASS_DURATION_POLICY,
+    VENTILATION_LEVEL_POLICY,
+    level_unit,
+)
 from .ventilation_controls import number_identity as ventilation_number_identity
 from .wallbox_entities import track_wallbox_entities
 from .writes import (
@@ -254,6 +258,9 @@ def _policy_unit(policy: NumberWritePolicy, unit: str | None) -> str | None:
     if policy is ROOM_INFLUENCE_POLICY:
         # P90: a temperature difference, K also for a Celsius spelling.
         return room_influence_unit(unit)
+    if policy is VENTILATION_LEVEL_POLICY:
+        # R-28: the air flow of a level in % or m³/h, as reported.
+        return level_unit(unit)
     if policy.free_unit:
         # A price: the unit the plant reports, none when it reports none.
         return hybrid_controls.display_unit(unit)

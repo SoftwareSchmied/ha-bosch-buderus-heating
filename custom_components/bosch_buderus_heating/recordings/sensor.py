@@ -1,7 +1,8 @@
 """Sensors of the periods of the plant's recordings.
 
 One sensor per measure, period and method. Its value is the last one the
-manager published: a past period (yesterday, previous month, previous year)
+manager published; today (the solar yield only) is the day still running.
+A past period (yesterday, previous month, previous year)
 changes only once the new period is final, so for a while after midnight or
 the first of a month the attributes ``period_start``/``period_end`` still
 name the period before. The values are no counters (no state class): the

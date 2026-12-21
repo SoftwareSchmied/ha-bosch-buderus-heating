@@ -1,5 +1,5 @@
-"""Controls of a ventilation unit: operating mode, filter run time and the
-summer bypass.
+"""Controls of a ventilation unit: operating mode, filter run time, the
+summer bypass, the air flow of each level and the demand sensitivity.
 
 The operating mode is written as one
 string on ``/ventilation/<zone>/operationMode``, chosen from the values the
@@ -89,6 +89,53 @@ SUMMER_BYPASS_SWITCH_KEY: Final = "ventilation_summer_bypass"
 SUMMER_BYPASS_DURATION_KEY: Final = "ventilation_summer_bypass_duration"
 
 
+# R-28: the air flow of each ventilation level (``ventilationLevels/max``,
+# ``min``, ``red`` and the others) as a number, within the limits and in the
+# step the unit reports (else whole steps), in the unit it reports (%, on
+# some units m³/h, or none). Only a level the gateway reports writable with
+# both limits; disabled by default. The readings stay sensors.
+VENTILATION_LEVEL_PATTERN: Final = r"^/ventilation/zone[^/]+/ventilationLevels/[^/]+$"
+_AIR_FLOW_UNITS: Final = frozenset({"%", "m3/h", "m³/h", ""})
+VENTILATION_LEVEL_POLICY: Final = NumberWritePolicy(
+    VENTILATION_LEVEL_PATTERN,
+    "%",
+    1.0,
+    enabled_by_default=False,
+    live_step=True,
+    accepted_units=_AIR_FLOW_UNITS,
+    resource_types=frozenset({"floatValue", "integerValue"}),
+)
+VENTILATION_LEVEL_KEY: Final = "ventilation_level_air_flow"
+
+# R-28: how sensitively the demand ventilation reacts to the air quality and
+# to the humidity (``demand/indoorAirQuality``, ``demand/relativeHumidity``):
+# a selection over the values the unit advertises, whatever their codes (at
+# least two, the current one among them). Disabled by default.
+DEMAND_AIR_QUALITY_PATTERN: Final = r"^/ventilation/zone[^/]+/demand/indoorAirQuality$"
+DEMAND_HUMIDITY_PATTERN: Final = r"^/ventilation/zone[^/]+/demand/relativeHumidity$"
+
+
+def _demand(pattern: str) -> EnumWritePolicy:
+    return EnumWritePolicy(
+        pattern,
+        frozenset({"stringValue"}),
+        frozenset(),
+        enabled_by_default=False,
+        min_options=2,
+        current_required=True,
+    )
+
+
+DEMAND_AIR_QUALITY_POLICY: Final = _demand(DEMAND_AIR_QUALITY_PATTERN)
+DEMAND_HUMIDITY_POLICY: Final = _demand(DEMAND_HUMIDITY_PATTERN)
+ENUM_POLICIES: Final = (DEMAND_AIR_QUALITY_POLICY, DEMAND_HUMIDITY_POLICY)
+NUMBER_POLICIES: Final = (VENTILATION_LEVEL_POLICY,)
+_SELECTIONS: Final = (
+    (DEMAND_AIR_QUALITY_POLICY, "ventilation_demand_air_quality"),
+    (DEMAND_HUMIDITY_POLICY, "ventilation_demand_humidity"),
+)
+
+
 def switch_key(policy: object) -> str | None:
     """The translation key of the summer bypass switch, else None."""
     return SUMMER_BYPASS_SWITCH_KEY if policy is SUMMER_BYPASS_ENABLE_POLICY else None
@@ -96,20 +143,44 @@ def switch_key(policy: object) -> str | None:
 
 def number_identity(path: str) -> tuple[str, str] | None:
     """The translation key and the German name of the summer bypass
-    duration, else None."""
+    duration or of the air flow of a level, else None."""
     if re.fullmatch(SUMMER_BYPASS_DURATION_POLICY.path_pattern, path):
         return SUMMER_BYPASS_DURATION_KEY, "Dauer Sommer-Bypass"
+    if re.fullmatch(VENTILATION_LEVEL_PATTERN, path):
+        return VENTILATION_LEVEL_KEY, "Lüftungsstufe"
     return None
+
+
+def selection_key(policy: object) -> str | None:
+    """The translation key of a demand selection, else None."""
+    return next((key for item, key in _SELECTIONS if item is policy), None)
+
+
+def is_selection_path(path: str) -> bool:
+    """Whether a path is one of the demand selections."""
+    return any(
+        re.fullmatch(pattern, path)
+        for pattern in (DEMAND_AIR_QUALITY_PATTERN, DEMAND_HUMIDITY_PATTERN)
+    )
+
+
+def level_unit(unit: str | None) -> str | None:
+    """The unit the air flow of a level shows: %, m³/h or none."""
+    text = (unit or "").strip()
+    if text == "%":
+        return "%"
+    return "m³/h" if text in {"m3/h", "m³/h"} else None
 
 
 # P17.6 (B-24): a ventilation unit on an iCom gateway or on a ModBus bus is
 # read only, like the app shows it: its readings stay, but no mode
-# selection, no filter run time, no summer bypass (P22.2) and no schedule
-# editing is offered.
+# selection, no filter run time, no summer bypass (P22.2), no level air flow
+# or demand sensitivity (R-28) and no schedule editing is offered.
 VENTILATION_READ_ONLY: Final = "icom_ventilation_read_only"
 _VENTILATION_CONTROLS: Final = re.compile(
     r"/ventilation/zone[^/]+/"
-    r"(?:operationMode|filter/maxRunTime|summerBypass/(?:enable|duration))"
+    r"(?:operationMode|filter/maxRunTime|summerBypass/(?:enable|duration)"
+    r"|ventilationLevels/[^/]+|demand/(?:indoorAirQuality|relativeHumidity))"
 )
 
 

@@ -366,7 +366,7 @@ async def test_pool_target_rejects_off_grid_and_out_of_range_values(
     client.put_resource_value.assert_not_awaited()
 
 
-async def test_pool_target_without_step_uses_whole_degrees(
+async def test_pool_target_without_step_uses_half_degrees(
     hass,
     environment,  # noqa: F811
 ):
@@ -374,7 +374,8 @@ async def test_pool_target_without_step_uses_whole_degrees(
     current = pool(step=None)
     coordinator.data = snapshots(current)
     (number,) = await added_entities(hass, entry, setup_numbers)
-    assert number.native_step == 1.0
+    # S-46: without a reported step the target moves in steps of 0.5.
+    assert number.native_step == 0.5
     client.get_resource.side_effect = [current, replace(current, value=27.5)]
     # Without an advertised step only the limits apply.
     await number.async_set_native_value(27.5)

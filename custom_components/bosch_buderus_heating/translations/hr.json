@@ -2987,6 +2987,9 @@
       "ventilation_summer_bypass_duration": {
         "name": "Trajanje ljetne premosnice"
       },
+      "ventilation_level_air_flow": {
+        "name": "Protok zraka stupnja ventilacije"
+      },
       "heating_temperature": {
         "name": "Temperatura grijanja"
       },
@@ -3365,6 +3368,12 @@
           "fall_asleep": "Uspavljivanje",
           "freefct": "Slobodna funkcija"
         }
+      },
+      "ventilation_demand_air_quality": {
+        "name": "Potreba prema kvaliteti zraka"
+      },
+      "ventilation_demand_humidity": {
+        "name": "Potreba prema vlažnosti"
       },
       "summer_winter_switching": {
         "name": "Ljetno/zimsko prebacivanje",
@@ -3902,6 +3911,23 @@
           "defrosting": "Odmrzavanje",
           "idle": "Neaktivno",
           "off": "Isključeno"
+        }
+      },
+      "calculated_air_quality_level": {
+        "name": "Razina kvalitete zraka (izračunato)",
+        "state": {
+          "good": "Dobra",
+          "moderate": "Umjerena",
+          "poor": "Loša"
+        }
+      },
+      "calculated_solar_state": {
+        "name": "Stanje solarnog sustava (izračunato)",
+        "state": {
+          "tank_maximum_reached": "Dosegnuta maksimalna temperatura spremnika",
+          "hot_water_ready_heating_up": "Topla voda spremna, spremnik se dogrijava",
+          "heating_up": "Zagrijava",
+          "hot_water_ready": "Topla voda spremna"
         }
       },
       "calculated_last_defrost": {

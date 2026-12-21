@@ -2987,6 +2987,9 @@
       "ventilation_summer_bypass_duration": {
         "name": "Kesäohituksen kesto"
       },
+      "ventilation_level_air_flow": {
+        "name": "Ilmanvaihtotason ilmamäärä"
+      },
       "heating_temperature": {
         "name": "Lämmityslämpötila"
       },
@@ -3365,6 +3368,12 @@
           "fall_asleep": "Nukahtaminen",
           "freefct": "Vapaa toiminto"
         }
+      },
+      "ventilation_demand_air_quality": {
+        "name": "Tarve ilmanlaadun mukaan"
+      },
+      "ventilation_demand_humidity": {
+        "name": "Tarve kosteuden mukaan"
       },
       "summer_winter_switching": {
         "name": "Kesä-/talvivaihto",
@@ -3902,6 +3911,23 @@
           "defrosting": "Sulatus",
           "idle": "Lepotila",
           "off": "Pois"
+        }
+      },
+      "calculated_air_quality_level": {
+        "name": "Ilmanlaadun taso (laskettu)",
+        "state": {
+          "good": "Hyvä",
+          "moderate": "Kohtalainen",
+          "poor": "Huono"
+        }
+      },
+      "calculated_solar_state": {
+        "name": "Aurinkolämmön tila (laskettu)",
+        "state": {
+          "tank_maximum_reached": "Varaajan maksimilämpötila saavutettu",
+          "hot_water_ready_heating_up": "Lämmin vesi valmis, varaaja lämpenee",
+          "heating_up": "Lämpenee",
+          "hot_water_ready": "Lämmin vesi valmis"
         }
       },
       "calculated_last_defrost": {

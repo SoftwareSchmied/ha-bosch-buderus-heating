@@ -1,4 +1,4 @@
-"""The values of a series for yesterday, a month and a year.
+"""The values of a series for today, yesterday, a month and a year.
 
 The periods follow the days of the plant. A finished month of energy is
 the plant's own month value once it is confirmed (P77: the plant leaves
@@ -15,6 +15,9 @@ of the finished month.
 ``c = 0`` is a gap, never a zero (rule 7): a day without data is no day of
 a month's sum (the plant's month value is used instead), a period that is
 a gap has no value, and a month that is a gap adds nothing to its year.
+
+L-42: "today" is the day still running as the plant recorded it so far (its
+day value, never final); only the solar yield has it (``measures``).
 """
 
 from __future__ import annotations
@@ -39,6 +42,8 @@ class Period(StrEnum):
     PREVIOUS_YEAR = "previous_year"
     CURRENT_MONTH = "current_month"
     CURRENT_YEAR = "current_year"
+    # L-42: the day still running (the solar yield only).
+    TODAY = "today"
 
     @property
     def past(self) -> bool:
@@ -47,6 +52,14 @@ class Period(StrEnum):
 
 _PAST: Final = frozenset(
     {Period.YESTERDAY, Period.PREVIOUS_MONTH, Period.PREVIOUS_YEAR}
+)
+# The periods every measure has; "today" only some (``measures``).
+STANDARD_PERIODS: Final = (
+    Period.YESTERDAY,
+    Period.PREVIOUS_MONTH,
+    Period.PREVIOUS_YEAR,
+    Period.CURRENT_MONTH,
+    Period.CURRENT_YEAR,
 )
 # Coarser resolution wins when parts are combined.
 _RESOLUTIONS: Final = ("hourly", "daily", "monthly")
@@ -85,6 +98,8 @@ class PeriodValue:
 
 def bounds(period: Period, today: date) -> tuple[date, date]:
     """First day and the day after the last day of a period."""
+    if period is Period.TODAY:
+        return today, today + timedelta(days=1)
     if period is Period.YESTERDAY:
         return today - timedelta(days=1), today
     if period is Period.CURRENT_MONTH:
@@ -333,7 +348,7 @@ def period_value(
 ) -> PeriodValue | None:
     """The value of ``period`` as the plant recorded it, or None."""
     start, _ = bounds(period, today)
-    if period is Period.YESTERDAY:
+    if period in (Period.YESTERDAY, Period.TODAY):
         return _day(ledger, start)
     if period in (Period.CURRENT_MONTH, Period.PREVIOUS_MONTH):
         return month_value(ledger, start, today, complete)

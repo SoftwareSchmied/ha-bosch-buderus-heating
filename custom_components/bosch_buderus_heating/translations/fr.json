@@ -2987,6 +2987,9 @@
       "ventilation_summer_bypass_duration": {
         "name": "Durée du bypass d'été"
       },
+      "ventilation_level_air_flow": {
+        "name": "Débit d'air du niveau de ventilation"
+      },
       "heating_temperature": {
         "name": "Température de chauffage"
       },
@@ -3365,6 +3368,12 @@
           "fall_asleep": "Endormissement",
           "freefct": "Fonction libre"
         }
+      },
+      "ventilation_demand_air_quality": {
+        "name": "Demande selon la qualité de l'air"
+      },
+      "ventilation_demand_humidity": {
+        "name": "Demande selon l'humidité"
       },
       "summer_winter_switching": {
         "name": "Commutation été/hiver",
@@ -3902,6 +3911,23 @@
           "defrosting": "Dégivrage",
           "idle": "Inactif",
           "off": "Arrêt"
+        }
+      },
+      "calculated_air_quality_level": {
+        "name": "Niveau de qualité de l'air (calculé)",
+        "state": {
+          "good": "Bonne",
+          "moderate": "Moyenne",
+          "poor": "Mauvaise"
+        }
+      },
+      "calculated_solar_state": {
+        "name": "État solaire (calculé)",
+        "state": {
+          "tank_maximum_reached": "Température maximale du ballon atteinte",
+          "hot_water_ready_heating_up": "Eau chaude prête, le ballon continue de chauffer",
+          "heating_up": "Chauffe",
+          "hot_water_ready": "Eau chaude prête"
         }
       },
       "calculated_last_defrost": {

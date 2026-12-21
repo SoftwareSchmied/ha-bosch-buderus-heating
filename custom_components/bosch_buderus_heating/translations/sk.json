@@ -2987,6 +2987,9 @@
       "ventilation_summer_bypass_duration": {
         "name": "Trvanie letného obtoku"
       },
+      "ventilation_level_air_flow": {
+        "name": "Prietok vzduchu stupňa vetrania"
+      },
       "heating_temperature": {
         "name": "Teplota vykurovania"
       },
@@ -3365,6 +3368,12 @@
           "fall_asleep": "Zaspávanie",
           "freefct": "Voľná funkcia"
         }
+      },
+      "ventilation_demand_air_quality": {
+        "name": "Potreba podľa kvality vzduchu"
+      },
+      "ventilation_demand_humidity": {
+        "name": "Potreba podľa vlhkosti"
       },
       "summer_winter_switching": {
         "name": "Prepínanie leto/zima",
@@ -3902,6 +3911,23 @@
           "defrosting": "Odmrazovanie",
           "idle": "Nečinný",
           "off": "Vypnuté"
+        }
+      },
+      "calculated_air_quality_level": {
+        "name": "Úroveň kvality vzduchu (vypočítaná)",
+        "state": {
+          "good": "Dobrá",
+          "moderate": "Stredná",
+          "poor": "Zlá"
+        }
+      },
+      "calculated_solar_state": {
+        "name": "Stav solárneho systému (vypočítaný)",
+        "state": {
+          "tank_maximum_reached": "Dosiahnutá maximálna teplota zásobníka",
+          "hot_water_ready_heating_up": "Teplá voda pripravená, zásobník sa dohrieva",
+          "heating_up": "Ohrieva",
+          "hot_water_ready": "Teplá voda pripravená"
         }
       },
       "calculated_last_defrost": {

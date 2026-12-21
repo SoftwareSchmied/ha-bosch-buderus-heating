@@ -89,9 +89,10 @@ LOW_NOISE_DURATION_POLICY: Final = NumberWritePolicy(
     resource_types=_NUMBER_TYPES,
 )
 
-# The pool target follows the advertised limits and step of the gateway.
+# The pool target follows the advertised limits and step of the gateway;
+# without a reported step it moves in steps of 0.5 (S-46).
 POOL_SETPOINT_POLICY: Final = NumberWritePolicy(
-    POOL_SETPOINT_PATTERN, "C", 1.0, live_step=True
+    POOL_SETPOINT_PATTERN, "C", 0.5, live_step=True
 )
 
 

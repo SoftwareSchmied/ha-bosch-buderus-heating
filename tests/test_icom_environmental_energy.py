@@ -23,6 +23,9 @@ from custom_components.bosch_buderus_heating.recordings.measures import (
     entity_specs,
     measures,
 )
+from custom_components.bosch_buderus_heating.recordings.periods import (
+    STANDARD_PERIODS,
+)
 from custom_components.bosch_buderus_heating.recordings.sensor import (
     RecordingPeriodSensor,
 )
@@ -61,9 +64,9 @@ def test_the_entities_of_the_environmental_energy() -> None:
     )
     assert environmental.counter is None and environmental.primary == CALCULATED
     specs = [spec for spec in entity_specs((environmental,))]
-    assert {spec.period for spec in specs} == set(Period)
+    assert {spec.period for spec in specs} == set(STANDARD_PERIODS)
     assert {spec.key for spec in specs} == {
-        KEY.format(period=period.value) for period in Period
+        KEY.format(period=period.value) for period in STANDARD_PERIODS
     }
     # X113 (decision B): the primary entities are enabled by default.
     assert all(spec.enabled_default for spec in specs)
