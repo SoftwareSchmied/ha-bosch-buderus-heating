@@ -3407,6 +3407,9 @@
       },
       "rrc_energy_correction_factor": {
         "name": "Korrekturfaktor Kesselwerte"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "LED-Abschaltzeit"
       }
     },
     "select": {
@@ -3802,6 +3805,9 @@
       },
       "rrc_building_heatup": {
         "name": "Aufheizgeschwindigkeit"
+      },
+      "gateway_time_zone": {
+        "name": "Zeitzone"
       }
     },
     "switch": {
@@ -4017,6 +4023,9 @@
       },
       "rrc_heat_source_connected": {
         "name": "Wärmeerzeuger verbunden"
+      },
+      "firmware_auto_update": {
+        "name": "Automatische Gateway-Updates"
       }
     },
     "sensor": {
@@ -6018,6 +6027,9 @@
       },
       "variable_tariff_sign_off": {
         "name": "Variablen Tarif abmelden"
+      },
+      "gateway_update_start": {
+        "name": "Gateway-Update starten"
       }
     },
     "water_heater": {

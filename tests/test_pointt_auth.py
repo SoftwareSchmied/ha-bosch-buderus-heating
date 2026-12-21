@@ -200,8 +200,6 @@ async def test_oauth_client_maps_http_errors(
     [
         [],
         {},
-        {"access_token": "token", "expires_in": True},
-        {"access_token": "token", "expires_in": float("inf")},
         {"access_token": "token", "expires_in": 10, "refresh_token": 3},
         {"access_token": "token", "expires_in": 10, "token_type": 3},
         {"access_token": "token", "expires_in": 10, "scope": ["ok", 3]},

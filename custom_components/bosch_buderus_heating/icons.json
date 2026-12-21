@@ -86,6 +86,9 @@
       },
       "aircon_end_temporary": {
         "default": "mdi:calendar-remove"
+      },
+      "gateway_update_start": {
+        "default": "mdi:update"
       }
     },
     "calendar": {
@@ -215,6 +218,9 @@
       },
       "ventilation_level_air_flow": {
         "default": "mdi:fan"
+      },
+      "gateway_led_switch_off_time": {
+        "default": "mdi:led-off"
       }
     },
     "select": {
@@ -329,6 +335,9 @@
       },
       "pool_additional_heater_mode": {
         "default": "mdi:pool"
+      },
+      "gateway_time_zone": {
+        "default": "mdi:map-clock-outline"
       }
     },
     "sensor": {
@@ -657,6 +666,9 @@
       },
       "heating_circuit_window_detection": {
         "default": "mdi:window-open"
+      },
+      "firmware_auto_update": {
+        "default": "mdi:autorenew"
       }
     },
     "text": {

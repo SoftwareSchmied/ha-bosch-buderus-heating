@@ -1022,6 +1022,15 @@
     "Heat generator connected": "Zdroj tepla připojen",
     "Presence sensor": "Senzor přítomnosti",
     "Room icon": "Ikona místnosti",
-    "Room name": "Název místnosti"
+    "Room name": "Název místnosti",
+    "General message (code {code})": "Obecné hlášení (kód {code})",
+    "General message": "Obecné hlášení",
+    "Wi-Fi signal strength": "Síla signálu Wi-Fi",
+    "Wi-Fi IPv4 address": "Adresa IPv4 Wi-Fi",
+    "Wi-Fi IPv6 address": "Adresa IPv6 Wi-Fi",
+    "Wi-Fi MAC address": "Adresa MAC Wi-Fi",
+    "Terms of use accepted": "Podmínky použití přijaty",
+    "System time": "Systémový čas",
+    "Completed setup steps": "Dokončené kroky nastavení"
   }
 }

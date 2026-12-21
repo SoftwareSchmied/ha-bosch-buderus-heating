@@ -17,6 +17,8 @@ from . import rrc, rrc_contract_dhw, rrc_contracts
 from .circuit_watch import CIRCUIT_LIST_PATHS
 from .dhw_safety import assess_dhw_safety, is_dhw_safety_path
 from .energy_contracts import assess_energy, is_energy_collection
+from .gateway_admin import OPT_IN_PATHS as GATEWAY_ADMIN_PATHS
+from .gateway_admin import WIZARD_STEPS_PATH
 from .heat_source_lists import ENTRY_LIST_PATTERN
 from .i18n import localize
 from .legacy_bus_controls import (
@@ -204,6 +206,9 @@ _NEVER_READ_PATTERNS = tuple(
     for pattern in (
         r"^/devices/dev[0-9]+(?:/.*)?$",
         r"^/devices/productLookup.*$",
+        # N-23: the test resource of a gateway; what reading it does is not
+        # known, and no known value lives below it.
+        r"^/gateway/test(?:/.*)?$",
         r"^/devices/[^/]+/homematicip(?:/.*)?$",
         r"^/gateway/(?:user|installer)(?:/.*)?$",
         r"^/system/location(?:/.*)?$",
@@ -217,6 +222,9 @@ _OPT_IN_DIAGNOSTIC_PATHS = frozenset(
         "/gateway/uuid",
         "/system/country",
         "/system/info",
+        # R-39: the Wi-Fi signal and addresses, the acceptance of the terms
+        # of use and the system time (``gateway_admin``).
+        *GATEWAY_ADMIN_PATHS,
     }
 )
 
@@ -931,8 +939,9 @@ _UNDERSTOOD_PATHS = frozenset(
         "/gateway/brand",
         "/gateway/dateTime",
         "/gateway/dataProcessing/status",
-        # G1: the switch-off time of the gateway's LEDs (0: off), in no
-        # established unit; shown as reported.
+        # The switch-off time of the gateway's LEDs (0: off), in no
+        # established unit; shown as reported and, where the gateway reports
+        # it writable, a number as well (R-35, ``gateway_settings``).
         "/gateway/leds/inactivityTimeout",
         "/gateway/serialId",
         "/gateway/swPrefix",
@@ -951,6 +960,8 @@ _UNDERSTOOD_PATHS = frozenset(
         "/system/update/status",
         "/system/update/report",
         "/gateway/versionHardware",
+        # L-46: the completed setup wizard steps, a text (``gateway_admin``).
+        WIZARD_STEPS_PATH,
         "/heatSources",
         "/heatSources/additionalHeater/operationMode",
         "/heatSources/additionalHeater/primary/type",
@@ -1870,6 +1881,20 @@ _APP_PATH_NAMES = {
         "LED-Abschaltzeit",
         "LED switch-off time",
     ),
+    # R-39, L-46 (``gateway_admin``).
+    "/gateway/wifi/rssi": ("WLAN-Signalstärke", "Wi-Fi signal strength"),
+    "/gateway/wifi/ip/ipv4": ("WLAN-IPv4-Adresse", "Wi-Fi IPv4 address"),
+    "/gateway/wifi/ip/ipv6": ("WLAN-IPv6-Adresse", "Wi-Fi IPv6 address"),
+    "/gateway/wifi/mac": ("WLAN-MAC-Adresse", "Wi-Fi MAC address"),
+    "/gateway/tosAccepted": (
+        "Nutzungsbedingungen akzeptiert",
+        "Terms of use accepted",
+    ),
+    "/system/dateTime": ("Systemzeit", "System time"),
+    "/gateway/wizardStepsDone": (
+        "Abgeschlossene Einrichtungsschritte",
+        "Completed setup steps",
+    ),
     "/system/seasonOptimizer/coolingThreshold": (
         "Kühlbeginn Außentemperatur",
         "Cooling start outdoor temperature",
@@ -2775,24 +2800,26 @@ _SLOW_SETTLED_PATHS = frozenset(
         "/gateway/update/lastCheck",
         "/gateway/update/lastUpdate",
         # GA96 (Q2): the installer access and the consent to the logging of
-        # the gateway are shown only (``/gateway`` is never written), every
+        # the gateway are shown only (never written), every
         # 15 minutes, also where the gateway reports them writable.
         "/gateway/instAccess",
         "/gateway/instWriteAccess",
         "/gateway/logging/userAcceptance",
+        # L-46: the completed setup steps change with a setup in the app.
+        WIZARD_STEPS_PATH,
     }
 )
 # X79: a circuit name the gateway reports writable is read again like the
 # program names, so a name changed in the app shows and a change made here
 # compares with the current one.
 _WRITABLE_CIRCUIT_NAME = re.compile(r"/(?:heatingCircuits|dhwCircuits)/[^/]+/name")
-# G1 (GA095): settings that change only by hand on the appliance: the day
-# and start time of the thermal disinfection, the switch-off time of the
-# gateway's LEDs and the air flow of each ventilation level (not the list of
-# the levels, which the editor of the ventilation program reads). They change
-# rarely, so an hourly read is enough, also where the gateway reports them
-# writable (R-28: a writable level air flow is a number, confirmed by its
-# own read-back).
+# G1 (GA095): settings that change rarely: the day and start time of the
+# thermal disinfection, the switch-off time of the gateway's LEDs and the
+# air flow of each ventilation level (not the list of the levels, which the
+# editor of the ventilation program reads). An hourly read is enough, also
+# where the gateway reports them writable: a change made here is read back
+# (R-28: a writable level air flow is a number; R-35: so is the LED
+# switch-off time).
 _HOURLY_SETTING_PATTERN = re.compile(
     r"/dhwCircuits/[^/]+/(?:tddayTime|tdweekDay)"
     r"|/gateway/leds/inactivityTimeout"

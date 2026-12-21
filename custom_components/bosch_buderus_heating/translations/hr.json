@@ -3407,6 +3407,9 @@
       },
       "rrc_energy_correction_factor": {
         "name": "Faktor korekcije vrijednosti kotla"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "Vrijeme isključivanja LED-ova"
       }
     },
     "select": {
@@ -3802,6 +3805,9 @@
       },
       "rrc_building_heatup": {
         "name": "Brzina zagrijavanja"
+      },
+      "gateway_time_zone": {
+        "name": "Vremenska zona"
       }
     },
     "switch": {
@@ -4017,6 +4023,9 @@
       },
       "rrc_heat_source_connected": {
         "name": "Izvor topline priključen"
+      },
+      "firmware_auto_update": {
+        "name": "Automatska ažuriranja pristupnika"
       }
     },
     "sensor": {
@@ -6018,6 +6027,9 @@
       },
       "variable_tariff_sign_off": {
         "name": "Odjavi promjenjivu tarifu"
+      },
+      "gateway_update_start": {
+        "name": "Pokreni ažuriranje pristupnika"
       }
     },
     "water_heater": {

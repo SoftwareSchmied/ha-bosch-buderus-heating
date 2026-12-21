@@ -66,7 +66,7 @@ nach Art des Gateways gelesen:
 | 7–12 | Störung (`blocking`) | Störung auf Anzeigeebene 8 |
 | 13–16 | Warnung | Störung auf Anzeigeebene 8 |
 | 17–20 | Wartungsmeldung | 18 und 20 Wartung; 17 und 19 eine Störung auf Anzeigeebene 8 |
-| 21 und höher | Störung (`generic_error`) | Störung auf Anzeigeebene 8 |
+| 21 und höher | allgemeine Meldung (`generic_error`), eine Warnung | Störung auf Anzeigeebene 8 |
 | fehlt, keine Zahl, 0 oder kleiner | Warnung, markiert mit `class_unknown` | Störung auf Anzeigeebene 8, sonst Information |
 
 Bei jedem Gateway außer einem Raumregler ändert die Anzeigeebene die Klasse
@@ -78,6 +78,16 @@ wird in **Aktive Meldungen** aufgeführt und löst ein Ereignis mit der Schwere
 (Code …)“, und sie behält den Link zur Codesuche. Meldungen, die eine frühere
 Version gespeichert hat, übernehmen ihre neue Klasse mit der ersten
 vollständigen Abfrage, ohne neues Ereignis.
+
+Eine allgemeine Meldung (Klasse 21 und höher oder der Name `GENERIC_ERROR`)
+ist wie in der App eine Warnung: Sie wird in **Aktive Meldungen** aufgeführt,
+löst ein Ereignis mit der Schwere `warning` aus und schaltet Anlagenstörung
+nicht ein. Ihre Zusammenfassung lautet „Allgemeine Meldung (Code …)“. Bei
+einem Klimagerät bleiben die Klassen 19 und 20 eine Störung (das WLAN-Modul,
+siehe unten); 21 und höher ist auch dort eine allgemeine Meldung. Eine
+allgemeine Meldung, die eine frühere Version als Störung gespeichert hat,
+übernimmt die Warnung mit der ersten vollständigen Abfrage, ohne neues
+Ereignis.
 
 ### Aktuelle Einträge und Verlaufseinträge
 

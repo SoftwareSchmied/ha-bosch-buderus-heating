@@ -1022,6 +1022,15 @@
     "Heat generator connected": "Gerador de calor ligado",
     "Presence sensor": "Sensor de presença",
     "Room icon": "Ícone da divisão",
-    "Room name": "Nome da divisão"
+    "Room name": "Nome da divisão",
+    "General message (code {code})": "Mensagem geral (código {code})",
+    "General message": "Mensagem geral",
+    "Wi-Fi signal strength": "Intensidade do sinal Wi-Fi",
+    "Wi-Fi IPv4 address": "Endereço IPv4 Wi-Fi",
+    "Wi-Fi IPv6 address": "Endereço IPv6 Wi-Fi",
+    "Wi-Fi MAC address": "Endereço MAC Wi-Fi",
+    "Terms of use accepted": "Termos de utilização aceites",
+    "System time": "Hora do sistema",
+    "Completed setup steps": "Passos de configuração concluídos"
   }
 }

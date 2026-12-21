@@ -42,6 +42,7 @@ from .exceptions import (
     UnexpectedHttpStatus,
 )
 from .models import AuthTokens, Brand
+from .oidc_discovery import sign_in_address
 from .redaction import safe_error_text
 from .retry_after import parse_retry_after
 
@@ -82,7 +83,9 @@ def create_pkce_context(*, now: float | None = None) -> PKCEContext:
     )
 
 
-def build_authorization_url(brand: Brand, context: PKCEContext) -> str:
+def build_authorization_url(
+    brand: Brand, context: PKCEContext, authorize_url: str = OAUTH_AUTHORIZE_URL
+) -> str:
     """Build a brand-specific SingleKey ID authorization URL."""
     query = urlencode(
         {
@@ -98,7 +101,7 @@ def build_authorization_url(brand: Brand, context: PKCEContext) -> str:
             "style_id": brand.style_id,
         }
     )
-    return f"{OAUTH_AUTHORIZE_URL}?{query}"
+    return f"{authorize_url}?{query}"
 
 
 def _split_redirect(redirect_url: str) -> ParseResult:
@@ -225,17 +228,29 @@ class OAuthFlow:
     brand: Brand
     context: PKCEContext
     max_age: float = 600.0
+    # L-49: the authorization address of this sign-in (discovered or fixed).
+    authorize_url: str = OAUTH_AUTHORIZE_URL
     _consumed: bool = field(default=False, init=False, repr=False)
 
     @classmethod
-    def create(cls, brand: Brand, *, now: float | None = None) -> OAuthFlow:
+    def create(
+        cls,
+        brand: Brand,
+        *,
+        now: float | None = None,
+        authorize_url: str = OAUTH_AUTHORIZE_URL,
+    ) -> OAuthFlow:
         """Create a fresh flow for one brand."""
-        return cls(brand=brand, context=create_pkce_context(now=now))
+        return cls(
+            brand=brand,
+            context=create_pkce_context(now=now),
+            authorize_url=authorize_url,
+        )
 
     @property
     def authorization_url(self) -> str:
         """Return the URL the user should open."""
-        return build_authorization_url(self.brand, self.context)
+        return build_authorization_url(self.brand, self.context, self.authorize_url)
 
     def consume_redirect(
         self, redirect_url: str, *, now: float | None = None
@@ -293,28 +308,54 @@ class OAuthClient:
         )
 
     async def refresh(
-        self, refresh_token: str, *, answer_timeout: float | None = None
+        self,
+        refresh_token: str,
+        *,
+        answer_timeout: float | None = None,
+        token_url: str | None = None,
     ) -> AuthTokens:
         """Rotate a refresh token and return the new token set.
 
         ``answer_timeout`` replaces the total time for the answer of this request;
         the time to establish the connection stays the same (X39).
+        ``token_url``: the token address stored with the sign-in (L-49). Where
+        it answers that it does not exist (404 or 405), nothing was taken, so
+        the request goes once to the fixed address instead.
         """
+        data = {
+            "grant_type": "refresh_token",
+            "client_id": OAUTH_CLIENT_ID,
+            "refresh_token": refresh_token,
+        }
+        timeout = (
+            self._timeout
+            if answer_timeout is None
+            else aiohttp.ClientTimeout(
+                connect=DEFAULT_CONNECT_TIMEOUT, total=answer_timeout
+            )
+        )
+        stored = sign_in_address(token_url)
+        try:
+            return await self._token_request(
+                data,
+                refresh_request=True,
+                fallback_refresh_token=refresh_token,
+                client_timeout=timeout,
+                token_url=stored,
+            )
+        except UnexpectedHttpStatus as err:
+            if (
+                stored is None
+                or stored == OAUTH_TOKEN_URL
+                or err.status not in (404, 405)
+            ):
+                raise
         return await self._token_request(
-            {
-                "grant_type": "refresh_token",
-                "client_id": OAUTH_CLIENT_ID,
-                "refresh_token": refresh_token,
-            },
+            data,
             refresh_request=True,
             fallback_refresh_token=refresh_token,
-            client_timeout=(
-                self._timeout
-                if answer_timeout is None
-                else aiohttp.ClientTimeout(
-                    connect=DEFAULT_CONNECT_TIMEOUT, total=answer_timeout
-                )
-            ),
+            client_timeout=timeout,
+            token_url=OAUTH_TOKEN_URL,
         )
 
     async def _token_request(
@@ -324,14 +365,16 @@ class OAuthClient:
         refresh_request: bool,
         fallback_refresh_token: str | None,
         client_timeout: aiohttp.ClientTimeout | None = None,
+        token_url: str | None = None,
     ) -> AuthTokens:
+        url = self._token_url if token_url is None else token_url
         headers = {
             "Accept": "application/json",
             "User-Agent": self._user_agent,
         }
         try:
             async with self._session.post(
-                self._token_url,
+                url,
                 data=data,
                 headers=headers,
                 timeout=self._timeout if client_timeout is None else client_timeout,
@@ -387,16 +430,14 @@ class OAuthClient:
             not isinstance(refresh_token, str) or not refresh_token.strip()
         ):
             raise InvalidPayload("OAuth refresh token must be a non-empty string")
-        expires_in = payload.get("expires_in")
-        if isinstance(expires_in, bool) or not isinstance(expires_in, (int, float)):
-            raise InvalidPayload("OAuth token response did not contain expires_in")
-        if not math.isfinite(float(expires_in)):
-            raise InvalidPayload("OAuth token expiry must be finite")
-        # D15: a lifetime of 0 or less is kept as an access token that is
-        # expired on arrival. The answer may still rotate the refresh token,
-        # so it is not rejected; the token manager refreshes again within its
-        # retry limits.
-        lifetime = max(0.0, float(expires_in))
+        issued_at = self._clock()
+        # S-48: like the app, an answer without a usable lifetime is taken;
+        # its expiry comes from expires_at, the access token or a short
+        # default. D15: a lifetime of 0 or less is kept as an access token
+        # that is expired on arrival. The answer may still rotate the refresh
+        # token, so it is not rejected; the token manager refreshes again
+        # within its retry limits.
+        lifetime, expiry_source = token_lifetime(payload, access_token, issued_at)
         token_type = payload.get("token_type", "Bearer")
         if not isinstance(token_type, str):
             raise InvalidPayload("OAuth token type must be a string")
@@ -409,7 +450,6 @@ class OAuthClient:
             scope = tuple(scope_value)
         else:
             raise InvalidPayload("OAuth scope must be a string or string array")
-        issued_at = self._clock()
         return AuthTokens(
             access_token=access_token,
             refresh_token=refresh_token,
@@ -419,6 +459,10 @@ class OAuthClient:
             issued_at=issued_at,
             refresh_expires_in=_optional_duration(payload.get("refresh_expires_in")),
             refresh_token_returned="refresh_token" in payload,
+            expiry_source=expiry_source,
+            # L-49: a token address other than the fixed one goes with the
+            # tokens, so the renewal uses it again.
+            token_url=url if url != OAUTH_TOKEN_URL and sign_in_address(url) else None,
         )
 
 
@@ -497,6 +541,78 @@ def _safe_description(value: object) -> str | None:
     network addresses, identifiers with digits and opaque runs never stay.
     """
     return safe_error_text(value)
+
+
+# S-48: the lifetime of an access token whose answer names none it can use,
+# renewed early (at half of it) and at once when the cloud rejects the token.
+DEFAULT_TOKEN_LIFETIME = 900.0
+# An absolute expiry above this is in milliseconds (the year 5138 in seconds).
+_MILLISECONDS_FROM = 1e11
+_MAX_ACCESS_TOKEN = 16 * 1024
+_NUMBER_TEXT = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)")
+
+
+def _number(value: object) -> float | None:
+    """A finite number, also written as text ("3600"); else None."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, str):
+        value = value.strip()
+        if not _NUMBER_TEXT.fullmatch(value):
+            return None
+    elif not isinstance(value, (int, float)):
+        return None
+    try:
+        number = float(value)
+    except OverflowError, ValueError:
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _absolute_seconds(value: object) -> float | None:
+    """An absolute time in Unix seconds (milliseconds are converted)."""
+    number = _number(value)
+    if number is None or number <= 0:
+        return None
+    return number / 1000 if number > _MILLISECONDS_FROM else number
+
+
+def _jwt_expiry(access_token: str) -> float | None:
+    """The ``exp`` claim of an access token that is a JWT, unverified.
+
+    Only for the renewal time: the token is never trusted for anything else.
+    """
+    if len(access_token) > _MAX_ACCESS_TOKEN:
+        return None
+    parts = access_token.split(".")
+    if len(parts) != 3 or not parts[1]:
+        return None
+    try:
+        padded = parts[1] + "=" * (-len(parts[1]) % 4)
+        claims = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")))
+    except ValueError, UnicodeError:
+        return None
+    if not isinstance(claims, dict):
+        return None
+    return _absolute_seconds(claims.get("exp"))
+
+
+def token_lifetime(
+    payload: Mapping[str, object], access_token: str, now: float
+) -> tuple[float, str]:
+    """The access token's lifetime in seconds and where it came from.
+
+    ``expires_in`` (a number, also as text), else ``expires_at``, else the
+    ``exp`` claim of the access token, else ``DEFAULT_TOKEN_LIFETIME``.
+    Never below 0 (D15); a missing or unusable value is never an error.
+    """
+    if (seconds := _number(payload.get("expires_in"))) is not None:
+        return max(0.0, seconds), "expires_in"
+    if (at := _absolute_seconds(payload.get("expires_at"))) is not None:
+        return max(0.0, at - now), "expires_at"
+    if (exp := _jwt_expiry(access_token)) is not None:
+        return max(0.0, exp - now), "access_token"
+    return DEFAULT_TOKEN_LIFETIME, "default"
 
 
 def _optional_duration(value: object) -> float | None:

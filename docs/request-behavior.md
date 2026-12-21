@@ -30,7 +30,8 @@ request cost, 404 and 403 handling, and remaining limitations.
 | `/gateway/thirdPartyLicenseInformation` | This exact endpoint is never requested. If encountered, diagnostics record that it was omitted. Other `/gateway` paths are unaffected. |
 | `/devices/{reported-id}/productName` | Read in the supplementary phase. After a valid read-only scalar response, keep the value until the integration is loaded again. Retain existing sensor IDs and user preferences. |
 | `/heatSources/numberOfRefrigerantCircuitsInstalled` | The same successful-once policy as for the product name, with validation of type, unit and a finite whole-number count from 0 through 65535. |
-| `/gateway/tosAccepted`, `/system/dateTime`, `/gateway/wifi/mac`, `/devices/{reported-id}/inclusionTime`, `/devices/{reported-id}/sgtin` | Defer these reviewed leaves until functional discovery finishes. Cache valid read-only scalar responses for this load. Do not create entities from these administrative values. |
+| `/gateway/tosAccepted`, `/system/dateTime`, `/gateway/wifi/mac`, `/devices/{reported-id}/inclusionTime`, `/devices/{reported-id}/sgtin` | Defer these reviewed leaves until functional discovery finishes. Cache valid read-only scalar responses for this load. The first three are diagnostic entities disabled by default, never written; the device values create no entity. No value is exported or stored. |
+| `/gateway/test` | Never requested. |
 | Other static resources, such as firmware and manufacturer information | Read through ordinary discovery, without periodic polling when classified static. The supplementary retry policy applies only to the reviewed paths above and bounded children actually referenced by their responses. |
 | Functional values and controls | Discover supported resources, then poll their assigned groups with their write contracts and read-back checks. Supplementary reads cannot turn a failed functional cycle into a successful one. |
 

@@ -3407,6 +3407,9 @@
       },
       "rrc_energy_correction_factor": {
         "name": "Boiler values correction factor"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "LED switch-off time"
       }
     },
     "select": {
@@ -3802,6 +3805,9 @@
       },
       "rrc_building_heatup": {
         "name": "Heat-up speed"
+      },
+      "gateway_time_zone": {
+        "name": "Time zone"
       }
     },
     "switch": {
@@ -4017,6 +4023,9 @@
       },
       "rrc_heat_source_connected": {
         "name": "Heat generator connected"
+      },
+      "firmware_auto_update": {
+        "name": "Automatic gateway updates"
       }
     },
     "sensor": {
@@ -6018,6 +6027,9 @@
       },
       "variable_tariff_sign_off": {
         "name": "Sign off variable tariff"
+      },
+      "gateway_update_start": {
+        "name": "Start gateway update"
       }
     },
     "water_heater": {

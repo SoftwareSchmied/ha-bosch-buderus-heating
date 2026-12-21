@@ -122,6 +122,7 @@ Some resources are never requested at all, on any gateway: the radio device
 arrays `/devices/devN` of room controllers (they carry the radio key `dlk` and
 the radio identifier `sgtin`), `/devices/productLookup`, every `homematicip`
 subtree, `/gateway/userPassword`, `/gateway/user/*`, `/gateway/installer/*`,
+`/gateway/test` and everything below it,
 `/system/location/*` and `/system/autoAway/users/*` (the list and the
 user entries, whose `name` holds a first name), except each user's away
 status `/system/autoAway/users/usN/awayStatus`: it is read for the binary

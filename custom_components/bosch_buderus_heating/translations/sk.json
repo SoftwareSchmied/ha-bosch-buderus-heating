@@ -3407,6 +3407,9 @@
       },
       "rrc_energy_correction_factor": {
         "name": "Korekčný faktor hodnôt kotla"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "Čas vypnutia LED"
       }
     },
     "select": {
@@ -3802,6 +3805,9 @@
       },
       "rrc_building_heatup": {
         "name": "Rýchlosť ohrevu"
+      },
+      "gateway_time_zone": {
+        "name": "Časové pásmo"
       }
     },
     "switch": {
@@ -4017,6 +4023,9 @@
       },
       "rrc_heat_source_connected": {
         "name": "Zdroj tepla pripojený"
+      },
+      "firmware_auto_update": {
+        "name": "Automatické aktualizácie brány"
       }
     },
     "sensor": {
@@ -6018,6 +6027,9 @@
       },
       "variable_tariff_sign_off": {
         "name": "Odhlásiť variabilnú tarifu"
+      },
+      "gateway_update_start": {
+        "name": "Spustiť aktualizáciu brány"
       }
     },
     "water_heater": {

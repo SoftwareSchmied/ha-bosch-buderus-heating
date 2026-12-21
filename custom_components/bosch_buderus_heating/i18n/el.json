@@ -1022,6 +1022,15 @@
     "Heat generator connected": "Πηγή θερμότητας συνδεδεμένη",
     "Presence sensor": "Αισθητήρας παρουσίας",
     "Room icon": "Εικονίδιο χώρου",
-    "Room name": "Όνομα χώρου"
+    "Room name": "Όνομα χώρου",
+    "General message (code {code})": "Γενικό μήνυμα (κωδικός {code})",
+    "General message": "Γενικό μήνυμα",
+    "Wi-Fi signal strength": "Ισχύς σήματος Wi-Fi",
+    "Wi-Fi IPv4 address": "Διεύθυνση IPv4 Wi-Fi",
+    "Wi-Fi IPv6 address": "Διεύθυνση IPv6 Wi-Fi",
+    "Wi-Fi MAC address": "Διεύθυνση MAC Wi-Fi",
+    "Terms of use accepted": "Αποδοχή όρων χρήσης",
+    "System time": "Ώρα συστήματος",
+    "Completed setup steps": "Ολοκληρωμένα βήματα ρύθμισης"
   }
 }

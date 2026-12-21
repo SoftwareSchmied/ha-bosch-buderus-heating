@@ -19,6 +19,7 @@ from .bacon.purifier_entities import track_entities as track_purifier_entities
 from .control import async_set_control, track_control_entities
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource, grouped_entity_name
+from .firmware_controls import track_firmware_controls
 from .heating_climate import track_temporary_clear_buttons
 from .i18n import localize
 from .platform_scope import PlatformScope, setup_platform
@@ -102,6 +103,8 @@ def _setup_entities(
             sign_off_descriptions,
             VariableTariffSignOff,
         )
+        # R-38: start an offered gateway update (disabled by default).
+        track_firmware_controls(entry, coordinator, async_add_entities, Platform.BUTTON)
 
 
 def build_button_descriptions(

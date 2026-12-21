@@ -1022,6 +1022,15 @@
     "Heat generator connected": "Źródło ciepła połączone",
     "Presence sensor": "Czujnik obecności",
     "Room icon": "Ikona pomieszczenia",
-    "Room name": "Nazwa pomieszczenia"
+    "Room name": "Nazwa pomieszczenia",
+    "General message (code {code})": "Komunikat ogólny (kod {code})",
+    "General message": "Komunikat ogólny",
+    "Wi-Fi signal strength": "Siła sygnału Wi-Fi",
+    "Wi-Fi IPv4 address": "Adres IPv4 Wi-Fi",
+    "Wi-Fi IPv6 address": "Adres IPv6 Wi-Fi",
+    "Wi-Fi MAC address": "Adres MAC Wi-Fi",
+    "Terms of use accepted": "Warunki użytkowania zaakceptowane",
+    "System time": "Czas systemowy",
+    "Completed setup steps": "Ukończone kroki konfiguracji"
   }
 }

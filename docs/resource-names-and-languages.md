@@ -167,6 +167,13 @@ Namen N ist.
 | `/gateway/update/lastCheck` | Letzte Update-Prüfung | Last update check |
 | `/gateway/update/lastUpdate` | Letztes Update | Last update |
 | `/gateway/leds/inactivityTimeout` | LED-Abschaltzeit | LED switch-off time |
+| `/gateway/wifi/rssi` | WLAN-Signalstärke | Wi-Fi signal strength |
+| `/gateway/wifi/ip/ipv4` | WLAN-IPv4-Adresse | Wi-Fi IPv4 address |
+| `/gateway/wifi/ip/ipv6` | WLAN-IPv6-Adresse | Wi-Fi IPv6 address |
+| `/gateway/wifi/mac` | WLAN-MAC-Adresse | Wi-Fi MAC address |
+| `/gateway/tosAccepted` | Nutzungsbedingungen akzeptiert | Terms of use accepted |
+| `/system/dateTime` | Systemzeit | System time |
+| `/gateway/wizardStepsDone` | Abgeschlossene Einrichtungsschritte | Completed setup steps |
 | `/heatSources/*/refrigerant/compressorActualSpeed` | Kompressor-Istdrehzahl | Compressor speed |
 | `/heatSources/*/refrigerant/status` | Kältekreis-Status | Refrigerant circuit status |
 | `/heatSources/additionalHeater/flowTemp` | Vorlauftemperatur primär (TC1) | Primary supply temperature (TC1) |

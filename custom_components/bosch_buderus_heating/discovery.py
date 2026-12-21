@@ -491,7 +491,8 @@ _NOT_READ_POLICIES = frozenset(
 # every listed path is a known public resource and remains optional when a
 # particular installation does not provide it.
 OPAQUE_CONTAINER_CHILDREN: dict[str, tuple[str, ...]] = {
-    # The LED switch-off time is read only (a reading of the gateway).
+    # The LED switch-off time: a reading, and a number where the gateway
+    # reports it writable (R-35).
     "/gateway": ("/gateway/dataProcessing/status", "/gateway/leds/inactivityTimeout"),
     "/system": (
         "/system/appliance/enabled",

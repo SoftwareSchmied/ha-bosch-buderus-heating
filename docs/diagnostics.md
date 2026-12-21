@@ -1056,7 +1056,9 @@ cloud request, so it does not depend on a working sign-in. It contains:
   whether the stored refresh token is the newest known one. Renewals record
   their trigger (`expiry` or `access_token_rejected`), duration and outcome,
   and on success the reported access and refresh lifetimes, whether a new
-  refresh token was issued and whether it was saved;
+  refresh token was issued and whether it was saved; where the answer named
+  no usable lifetime, `access_token_expiry_source` says where it came from
+  (`expires_at`, `access_token` or `default`);
 - for a rejected renewal: HTTP status, OAuth error code, a sanitized
   description of at most 120 characters, body format and content type. The
   same fields appear for a renewal that was refused without a definite OAuth

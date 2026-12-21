@@ -3407,6 +3407,9 @@
       },
       "rrc_energy_correction_factor": {
         "name": "Współczynnik korekty wartości kotła"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "Czas wyłączenia diod LED"
       }
     },
     "select": {
@@ -3802,6 +3805,9 @@
       },
       "rrc_building_heatup": {
         "name": "Prędkość nagrzewania"
+      },
+      "gateway_time_zone": {
+        "name": "Strefa czasowa"
       }
     },
     "switch": {
@@ -4017,6 +4023,9 @@
       },
       "rrc_heat_source_connected": {
         "name": "Źródło ciepła podłączone"
+      },
+      "firmware_auto_update": {
+        "name": "Automatyczne aktualizacje bramki"
       }
     },
     "sensor": {
@@ -6018,6 +6027,9 @@
       },
       "variable_tariff_sign_off": {
         "name": "Wyrejestruj taryfę zmienną"
+      },
+      "gateway_update_start": {
+        "name": "Uruchom aktualizację bramki"
       }
     },
     "water_heater": {

@@ -1965,7 +1965,7 @@ async def test_platform_adds_every_discovered_safe_scalar(
     hass: HomeAssistant,
 ) -> None:
     safe = Resource(path="/system/brand", value="Buderus", has_value=True)
-    private = Resource(path="/gateway/wifi/mac", value="secret", has_value=True)
+    private = Resource(path="/gateway/wifi/ssid", value="secret", has_value=True)
     sensor = _sensor(hass, safe)
     sensor.coordinator.resources = {safe.path: safe, private.path: private}
     entry = SimpleNamespace(

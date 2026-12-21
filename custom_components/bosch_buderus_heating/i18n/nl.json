@@ -1022,6 +1022,15 @@
     "Heat generator connected": "Warmteopwekker verbonden",
     "Presence sensor": "Aanwezigheidssensor",
     "Room icon": "Ruimtepictogram",
-    "Room name": "Naam van de ruimte"
+    "Room name": "Naam van de ruimte",
+    "General message (code {code})": "Algemene melding (code {code})",
+    "General message": "Algemene melding",
+    "Wi-Fi signal strength": "Wifi-signaalsterkte",
+    "Wi-Fi IPv4 address": "Wifi-IPv4-adres",
+    "Wi-Fi IPv6 address": "Wifi-IPv6-adres",
+    "Wi-Fi MAC address": "Wifi-MAC-adres",
+    "Terms of use accepted": "Gebruiksvoorwaarden geaccepteerd",
+    "System time": "Systeemtijd",
+    "Completed setup steps": "Voltooide installatiestappen"
   }
 }

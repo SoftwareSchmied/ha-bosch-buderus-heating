@@ -413,7 +413,7 @@ async def test_a_failed_read_keeps_the_dismissal(hass: HomeAssistant, bell) -> N
         ({"fc": "4", "dlv": "x"}, FaultSeverity.INFO, FaultSeverity.FAULT),
         # P01.1: every class but 18 and 20 below the user's level.
         ({"fc": "19", "dlv": "2"}, FaultSeverity.INFO, FaultSeverity.MAINTENANCE),
-        ({"fc": "21", "dlv": "4"}, FaultSeverity.INFO, FaultSeverity.FAULT),
+        ({"fc": "21", "dlv": "4"}, FaultSeverity.INFO, FaultSeverity.WARNING),
         # Class 12 is a number like the others on a room controller; on
         # other gateways it stays a fault (6249 came with dlv 4 on a K40).
         ({"fc": "12", "dlv": "4"}, FaultSeverity.INFO, FaultSeverity.FAULT),

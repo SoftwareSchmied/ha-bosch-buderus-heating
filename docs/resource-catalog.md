@@ -338,7 +338,7 @@ Derived total values:
 | `/system/brand` | System brand | R | Diagnostic |
 | `/system/bus` | System bus | R | Diagnostic |
 | `/system/country` | System country | R | Diagnostic entity, disabled by default |
-| `/system/dateTime` | System time | R/W, or R (K30/K40 with firmware 16.00.01) | Do not expose as a control; never written |
+| `/system/dateTime` | System time | R/W, or R (K30/K40 with firmware 16.00.01) | Diagnostic entity, disabled by default; never a control, never written |
 | `/system/seasonOptimizer/mode` | Season switching | R/W when advertised | Select with individually advertised options; known codes: `off`, `automatic`, `forcedHeat`, `forcedCool` |
 | `/system/globalSeasonOptimizer/currentMode` | Current heating/cooling status | R | Actual status: `off`, `heating`, `cooling`; legacy mode codes remain recognized; disabled by default |
 | `/system/iSRC/supportStatus` | iSRC support | R | Static diagnostic status, disabled by default |
@@ -396,8 +396,9 @@ Reviewed supplemental metadata is read after functional discovery. Device
 sensor identities but leave periodic polling after a valid read-only response.
 The reviewed administrative leaves `/gateway/tosAccepted`, `/system/dateTime`,
 `/gateway/wifi/mac`, and device `inclusionTime`/`sgtin` also use this bounded
-startup phase. They do not gain entities, and their personal values are not
-exported. Temporary failures recover automatically; see the
+startup phase. The first three, the Wi-Fi signal strength and the IP addresses
+are diagnostic entities disabled by default; the device values gain no
+entity. Their personal values are not exported and not stored. Temporary failures recover automatically; see the
 [startup recovery rules](architecture.md#nonessential-startup-reads).
 
 | PointT path | User-facing name | Access | HA mapping / note |
@@ -411,10 +412,15 @@ exported. Temporary failures recover automatically; see the
 | `/gateway/serialId` | Serial number | R | Device information and diagnostic entity disabled by default |
 | `/gateway/swPrefix` | Software family | R | Diagnostic |
 | `/gateway/thirdPartyLicenseInformation` | License information | R | Omitted entirely; advertised presence remains in diagnostics |
-| `/gateway/tosAccepted` | Acceptance of terms of service | R/W | Administrative value; never offer as a control |
+| `/gateway/tosAccepted` | Acceptance of terms of service | R/W | Diagnostic entity, disabled by default; never a control, never written |
 | `/gateway/tzInfo` | Time-zone information | R | Internal: discovery |
-| `/gateway/tzInfo/timeZone` | Time zone | R/W | Diagnostic; never write from Home Assistant |
+| `/gateway/tzInfo/timeZone` | Time zone | R/W | Diagnostic; where reported writable also a selection, disabled by default, written once as a text and read back (cloud only) |
 | `/gateway/update` | Update information | R | Internal: discovery |
+| `/gateway/update/triggerRequest` | Start an offered update | W | Button **Start gateway update**, disabled by default, available only while the firmware update list offers an update; one request per press, never repeated |
+| `/gateway/update/enabled` | Automatic updates | R/W | Diagnostic, disabled by default; never written (the automatic updates are switched through the firmware update service) |
+| `/gateway/leds/inactivityTimeout` | LED switch-off time | R/W | Diagnostic, disabled by default; where reported writable also a number within the reported limits and step, disabled by default |
+| `/gateway/wizardStepsDone` | Completed setup steps | R/W | Diagnostic text, disabled by default; never written |
+| `/gateway/test` | Test resource | – | Never read |
 | `/gateway/update/status` | Gateway update status | R | Diagnostic |
 | `/gateway/uuid` | Gateway UUID | R | Diagnostic entity, disabled by default |
 | `/gateway/versionFirmware` | Firmware version | R | Device information and diagnostic entity |
@@ -425,14 +431,18 @@ exported. Temporary failures recover automatically; see the
 | `/gateway/hmip/versionOS` | HmIP operating system version | R | Since 0.9.3-beta.7 a diagnostic entity, disabled by default; read on room controllers also when not listed |
 | `/gateway/hmip/versionApplication` | HmIP application version | R | Since 0.9.3-beta.7 a diagnostic entity, disabled by default |
 | `/gateway/wifi/ip` | IP information | R | Do not expose |
-| `/gateway/wifi/ip/ipv4` | IPv4 address | R | Do not expose |
-| `/gateway/wifi/mac` | MAC address | R | Do not expose |
+| `/gateway/wifi/rssi` | Wi-Fi signal strength | R | Diagnostic entity, disabled by default; signal strength in dB or dBm as reported |
+| `/gateway/wifi/ip/ipv4` | IPv4 address | R | Diagnostic entity, disabled by default |
+| `/gateway/wifi/ip/ipv6` | IPv6 address | R | Diagnostic entity, disabled by default |
+| `/gateway/wifi/mac` | MAC address | R | Diagnostic entity, disabled by default |
 | `/gateway/wifi/ssid` | Wi-Fi networks/SSID | R | Do not expose |
 
-Only the two exact version paths below `/gateway/wifi` are shown; the network
-name, addresses, the MAC address, access point lists, the pairing state and
-every other value of that branch stay private (no entity, no diagnostics
-value, no stored value).
+Below `/gateway/wifi` only the two version paths, the signal strength, the
+IPv4 and IPv6 addresses and the MAC address are shown, each as a diagnostic
+entity disabled by default; the addresses are not exported in the
+diagnostics and not stored. The network name, access point lists, the pairing
+state and every other value of that branch stay private (no entity, no
+diagnostics value, no stored value).
 
 ## Write release policy
 

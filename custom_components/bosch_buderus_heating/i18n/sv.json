@@ -1022,6 +1022,15 @@
     "Heat generator connected": "Värmekälla ansluten",
     "Presence sensor": "Närvarosensor",
     "Room icon": "Rumsikon",
-    "Room name": "Rumsnamn"
+    "Room name": "Rumsnamn",
+    "General message (code {code})": "Allmänt meddelande (kod {code})",
+    "General message": "Allmänt meddelande",
+    "Wi-Fi signal strength": "Wi-Fi-signalstyrka",
+    "Wi-Fi IPv4 address": "Wi-Fi-IPv4-adress",
+    "Wi-Fi IPv6 address": "Wi-Fi-IPv6-adress",
+    "Wi-Fi MAC address": "Wi-Fi-MAC-adress",
+    "Terms of use accepted": "Användarvillkor godkända",
+    "System time": "Systemtid",
+    "Completed setup steps": "Slutförda installationssteg"
   }
 }

@@ -3407,6 +3407,9 @@
       },
       "rrc_energy_correction_factor": {
         "name": "Kattila-arvojen korjauskerroin"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "LEDien sammutusaika"
       }
     },
     "select": {
@@ -3802,6 +3805,9 @@
       },
       "rrc_building_heatup": {
         "name": "Lämmitysnopeus"
+      },
+      "gateway_time_zone": {
+        "name": "Aikavyöhyke"
       }
     },
     "switch": {
@@ -4017,6 +4023,9 @@
       },
       "rrc_heat_source_connected": {
         "name": "Lämmönlähde liitetty"
+      },
+      "firmware_auto_update": {
+        "name": "Yhdyskäytävän automaattiset päivitykset"
       }
     },
     "sensor": {
@@ -6018,6 +6027,9 @@
       },
       "variable_tariff_sign_off": {
         "name": "Peru muuttuva tariffi"
+      },
+      "gateway_update_start": {
+        "name": "Käynnistä yhdyskäytävän päivitys"
       }
     },
     "water_heater": {

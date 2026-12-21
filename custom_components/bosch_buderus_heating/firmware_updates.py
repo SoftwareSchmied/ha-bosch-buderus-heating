@@ -6,8 +6,10 @@ after the start (staggered per gateway), then every six hours. A refusing
 endpoint (403/404/405) or a list without the gateway falls back to one read a
 day. There is no retry of its own: a failed read waits for the next round,
 and the account pause (429/Retry-After) holds the read like any other
-request. Nothing is ever sent to confirm an update or to change the gateway's
-automatic update setting.
+request. The tracker itself never sends anything to confirm an update or to
+change the gateway's automatic update setting; the two disabled controls of
+``firmware_controls`` do so only when pressed or switched, and read the list
+again afterwards (``async_read_after_change``).
 
 The update entity keeps the last answer across a restart and hands it back
 with ``restore``; it is shown until the first new read, within the same
@@ -295,6 +297,16 @@ class FirmwareUpdateTracker:
             self._finish(Outcome.OK, updates)
         else:  # never shown without the parsed contract
             self._finish(Outcome.SCHEMA_ISSUE, None)
+
+    async def async_read_after_change(self) -> FirmwareUpdates | None:
+        """One read right after a change made here (R-36, R-38).
+
+        A round like any other (it is held back the same way, and the next
+        one follows the usual interval); the answer it gives, or None when
+        it was held or failed.
+        """
+        await self.async_read()
+        return self.updates if self.outcome is Outcome.OK else None
 
     def _finish(self, outcome: Outcome, updates: FirmwareUpdates | None) -> None:
         self.outcome = outcome

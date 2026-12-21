@@ -509,6 +509,7 @@ class BoschBuderusConfigFlow(
             self._brand = Brand(user_input[CONF_BRAND])
             # P13.2: a first setup runs before the integration started.
             await async_setup_sign_in_sketches(self.hass)
+            await self._async_prepare_sign_in()  # L-49
             return self._start_authorization()
         return self.async_show_form(step_id="cloud", data_schema=BRAND_SCHEMA)
 
@@ -540,6 +541,7 @@ class BoschBuderusConfigFlow(
     ) -> ConfigFlowResult:
         """Confirm that the user wants to sign in again."""
         if user_input is not None:
+            await self._async_prepare_sign_in()  # L-49
             return self._start_authorization()
         return self.async_show_form(step_id="reauth_confirm")
 
@@ -582,6 +584,7 @@ class BoschBuderusConfigFlow(
         self._pending_polling_profile = PollingProfile(user_input[CONF_POLLING_PROFILE])
         if brand is not self._brand:
             self._brand = brand
+            await self._async_prepare_sign_in()  # L-49
             return self._start_authorization()
 
         return self._finish_reconfigure(selected)
@@ -632,6 +635,7 @@ class BoschBuderusConfigFlow(
         if self._auth_retry_at > monotonic():
             return self._show_auth_wait()
         self._auth_retry_at = 0.0
+        await self._async_prepare_sign_in()  # L-49
         return self._start_authorization()
 
     async def async_step_retry(
