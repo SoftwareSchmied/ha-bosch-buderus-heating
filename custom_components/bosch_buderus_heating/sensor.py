@@ -67,6 +67,7 @@ from .aircon_program_sensor import track_aircon_program_sensors
 from .bacon import purifier
 from .bacon.dry_entities import track_entities as track_dry_entities
 from .bacon.history import track as track_bacon_history
+from .bacon.platforms import track_more as track_bacon_more
 from .bacon.purifier_entities import (
     BaconPurifierSensor,
 )
@@ -157,6 +158,7 @@ from .local_only_sensor import (
     track_local_only_sensors,
 )
 from .observations import Observation
+from .operation_setpoints import is_operation_setpoints, setpoints
 from .outdoor_unit_software import track_outdoor_unit_software_sensor
 from .performance import COLLECTIONS as _GATEWAY_COLLECTIONS
 from .performance import (
@@ -234,6 +236,9 @@ from .wallbox_history_sensor import track_wallbox_history_sensors
 from .wallbox_sensor import DESCRIPTIONS as WALLBOX_DESCRIPTIONS
 from .wallbox_sensor import WallboxSensor
 from .water_softener import PHASES, softener_capability, softener_unit, softener_value
+from .water_softener_capacity import (
+    track_capacity_sensor as track_softener_capacity,
+)
 from .water_softener_history import track_softener_history_sensors
 from .write_policies import context_of, rrc_kwargs
 from .zone_radio_devices import (
@@ -707,6 +712,7 @@ def _setup_entities(
             sensor=True,
         )
         track_softener_entities(entry, account, async_add_entities, "sensor")
+        track_bacon_more(entry, account, async_add_entities, "sensor")
         # P18.3: daily and monthly electricity use as statistics, no entities.
         track_bacon_history(entry, account)
     track_wallbox_entities(Platform.SENSOR, entry, async_add_entities)
@@ -749,6 +755,7 @@ def _setup_entities(
         track_local_only_sensors(entry, coordinator, async_add_entities)
         track_recording_sensors(entry, coordinator, async_add_entities)
         track_softener_history_sensors(entry, coordinator, async_add_entities)
+        track_softener_capacity(entry, coordinator, async_add_entities)  # L-39
         track_performance_sensors(entry, coordinator, async_add_entities)
         # The plant model (no entity of its own): its stored row is read
         # before its first result.
@@ -1434,6 +1441,12 @@ def build_sensor_descriptions(
                 descriptions.extend(_energy_descriptions(resource, resources))
             continue
 
+        if is_operation_setpoints(resource.path):
+            # F-05: one temperature per use, in either form of the list.
+            descriptions.extend(
+                _description(resource, key, "nested") for key in setpoints(resource)
+            )
+            continue
         known_keys = _known_value_keys(resource.path)
         nested_keys = _nested_scalar_keys(resource.value, include_booleans=False)
         if not nested_keys and resource.values:
@@ -2555,6 +2568,8 @@ class BoschBuderusSensor(
             value = (
                 _energy_values(resource).get(description.value_key)
                 if "/emon/" in resource.path
+                else setpoints(resource).get(description.value_key)
+                if is_operation_setpoints(resource.path)
                 else _nested_value(resource, description.value_key)
             )
         else:
@@ -3344,9 +3359,12 @@ def _measurement_attributes(
 ) -> tuple[str | None, SensorDeviceClass | None, SensorStateClass | None, float]:
     path = resource.path
     unit = implied_unit(path, resource.metadata.unit, icom=icom)
+    if is_operation_setpoints(path):
+        # F-05: degrees Celsius per use, a setting without statistics.
+        return UnitOfTemperature.CELSIUS, SensorDeviceClass.TEMPERATURE, None, 1.0
     if (softener := softener_capability(path)) is not None:
         unit = softener_unit(resource)
-        if softener.suffix == "sensor/availableWater":
+        if softener.suffix == "sensor/availableWater" and unit is not None:
             return (
                 UnitOfVolume.CUBIC_METERS
                 if unit in {"m3", "m³"}

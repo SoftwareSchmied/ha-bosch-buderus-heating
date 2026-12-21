@@ -96,6 +96,19 @@ command, field value or confirmation field to send. I therefore do not offer
 holiday, boost or disinfection controls; I will add them if a device shows a
 complete command.
 
+Further reported fields are shown read only, each once the device declares it
+in its state metadata (expected, untested on a real device):
+
+| Entity | State field | Shown as |
+| --- | --- | --- |
+| Holiday start, Holiday end | `vacationOnTimestamp`, `vacationOffTimestamp` | Time from seconds since 1970; 0 or a time outside 2000 to 2100 is none |
+| Boost (running) | `boostFunction` | On or off (boolean, 0/1, `true`/`false`, `on`/`off`) |
+| Manual thermal disinfection (diagnostic, disabled) | `manualThermalDisinfectionEnabled` | On or off |
+| Thermal disinfection temperature (diagnostic, disabled) | `thermalDisinfectionTemp` | °C; a missing unit counts as Celsius, another unit stays unknown, within the 0..100 °C guard and the declared limits |
+
+The fault sensor and the version fields are described with the
+[connection](bacon-connection.md#information-fields).
+
 ## Daily statistics (expected, untested on a real device)
 
 The electricity use per day is imported from the history service of the
@@ -277,6 +290,20 @@ Verlaufsexport an. Urlaub, thermische Desinfektion und Boost gibt es nur als
 Status, ohne Befehl, Feldwert oder Bestätigungsfeld zum Senden. Deshalb biete
 ich keine Urlaubs-, Boost- oder Desinfektionssteuerung an; ich ergänze sie,
 sobald ein Gerät einen vollständigen Befehl zeigt.
+
+Weitere gemeldete Felder werden nur lesend gezeigt, jedes, sobald das Gerät es
+in seinen Zustandsmetadaten deklariert (erwartet, an keinem echten Gerät
+getestet):
+
+| Entität | Zustandsfeld | Anzeige |
+| --- | --- | --- |
+| Urlaubsbeginn, Urlaubsende | `vacationOnTimestamp`, `vacationOffTimestamp` | Zeitpunkt aus Sekunden seit 1970; 0 oder ein Zeitpunkt außerhalb 2000 bis 2100 ist keiner |
+| Boost (läuft) | `boostFunction` | An oder aus (Wahrheitswert, 0/1, `true`/`false`, `on`/`off`) |
+| Manuelle thermische Desinfektion (Diagnose, deaktiviert) | `manualThermalDisinfectionEnabled` | An oder aus |
+| Temperatur der thermischen Desinfektion (Diagnose, deaktiviert) | `thermalDisinfectionTemp` | °C; eine fehlende Einheit gilt als Celsius, eine andere Einheit bleibt unbekannt, innerhalb des Schutzbereichs 0..100 °C und der deklarierten Grenzen |
+
+Störungssensor und Versionsfelder sind bei der
+[Verbindung](bacon-connection.md#information-fields) beschrieben.
 
 ### Tagesstatistiken (erwartet, an keinem echten Gerät getestet)
 

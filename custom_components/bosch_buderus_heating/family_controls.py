@@ -27,9 +27,12 @@ from .wddw2_controls import (
     WDDW2_MANUAL_SETPOINT_POLICY,
     WDDW2_OPERATION_MODE_POLICY,
     WDDW2_RECIRCULATION_POLICY,
+    WDDW2_RECIRCULATION_START_POLICY,
     WDDW2_SAFETY_TEMPERATURE_POLICY,
     WDDW2_SYSTEM_OF_UNITS_POLICY,
     boost_offered,
+    recirculation_start,
+    recirculation_switch,
 )
 from .write_policies import ControlContext, EnumWritePolicy, NumberWritePolicy
 
@@ -96,7 +99,8 @@ RULES: Final[tuple[FamilyRule, ...]] = (
     FamilyRule(WDDW2_MANUAL_SETPOINT_POLICY, _WDDW2),
     FamilyRule(WDDW2_BOOST_POLICY, _WDDW2, when=boost_offered),
     FamilyRule(WDDW2_APPLIANCE_POWER_POLICY, _WDDW2),
-    FamilyRule(WDDW2_RECIRCULATION_POLICY, _WDDW2),
+    FamilyRule(WDDW2_RECIRCULATION_POLICY, _WDDW2, when=recirculation_switch),
+    FamilyRule(WDDW2_RECIRCULATION_START_POLICY, _WDDW2, when=recirculation_start),
     FamilyRule(WDDW2_SAFETY_TEMPERATURE_POLICY, _WDDW2),
     FamilyRule(WDDW2_SYSTEM_OF_UNITS_POLICY, _WDDW2),
     # P17.2: an iCom system on an EMS1 or CAN bus.
@@ -157,18 +161,27 @@ def policy_for(
     """The family policy of a reading in this context, or None."""
     if context is None or (context.family is None and context.bus is None):
         return None
-    rule = _rule_for(resource.path, context.family, context.bus)
-    if rule is None or (rule.when is not None and not rule.when(resource)):
-        return None
-    return rule.policy
+    # The first rule of the path whose condition the reading meets (S-16:
+    # the recirculation switch or its start button).
+    return next(
+        (
+            rule.policy
+            for rule in _rules_for(resource.path, context.family, context.bus)
+            if rule.when is None or rule.when(resource)
+        ),
+        None,
+    )
 
 
 @lru_cache(maxsize=4096)
-def _rule_for(path: str, family: str | None, bus: str | None) -> FamilyRule | None:
-    for rule in RULES:
-        if rule.applies(family, bus) and re.fullmatch(rule.policy.path_pattern, path):
-            return rule
-    return None
+def _rules_for(
+    path: str, family: str | None, bus: str | None
+) -> tuple[FamilyRule, ...]:
+    return tuple(
+        rule
+        for rule in RULES
+        if rule.applies(family, bus) and re.fullmatch(rule.policy.path_pattern, path)
+    )
 
 
 def owns(policy: object) -> bool:

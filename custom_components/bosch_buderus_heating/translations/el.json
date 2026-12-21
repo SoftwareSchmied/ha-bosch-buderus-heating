@@ -2666,6 +2666,9 @@
     },
     "legacy_bus_holiday_not_activated": {
       "message": "Η περίοδος διακοπών ορίστηκε, αλλά οι διακοπές δεν μπόρεσαν να ενεργοποιηθούν. Ενεργοποιήστε τις ξανά ή ελέγξτε τις στην εφαρμογή."
+    },
+    "bacon_softener_regeneration_running": {
+      "message": "Εκτελείται αναγέννηση. Η λειτουργία διακοπών και μια νέα αναγέννηση μπορούν να αλλάξουν μετά το τέλος της."
     }
   },
   "selector": {
@@ -3165,6 +3168,27 @@
       },
       "legacy_bus_extra_dhw_hours": {
         "name": "Έξτρα ζεστό νερό (ώρες)"
+      },
+      "bacon_purifier_switch_on_in": {
+        "name": "Ενεργοποίηση σε"
+      },
+      "bacon_purifier_switch_off_in": {
+        "name": "Απενεργοποίηση σε"
+      },
+      "bacon_dry_switch_on_in": {
+        "name": "Ενεργοποίηση σε"
+      },
+      "bacon_dry_switch_off_in": {
+        "name": "Απενεργοποίηση σε"
+      },
+      "bacon_dry_laundry_end_in": {
+        "name": "Η λειτουργία ρούχων λήγει σε"
+      },
+      "bacon_softener_salt_alarm_threshold": {
+        "name": "Όριο ειδοποίησης αλατιού"
+      },
+      "bacon_softener_scheduled_regeneration": {
+        "name": "Προγραμματισμός αναγέννησης"
       }
     },
     "select": {
@@ -3684,6 +3708,9 @@
       },
       "wddw2_safety_temperature": {
         "name": "Θερμοκρασία ασφαλείας"
+      },
+      "bacon_softener_holiday_mode": {
+        "name": "Λειτουργία διακοπών"
       }
     },
     "sensor": {
@@ -4380,7 +4407,7 @@
         "name": "Ημέρες έως την προγραμματισμένη αναγέννηση"
       },
       "bacon_softener_regeneration_enabled": {
-        "name": "Αναγέννηση (ακατέργαστη τιμή)"
+        "name": "Αναγέννηση ενεργή (ακατέργαστη τιμή)"
       },
       "bacon_purifier_filter_life": {
         "name": "Υπολειπόμενη διάρκεια ζωής φίλτρου"
@@ -5138,6 +5165,42 @@
       },
       "legacy_bus_dhw_switch_program": {
         "name": "Χρονοπρόγραμμα ζεστού νερού (δίαυλος CAN)"
+      },
+      "bacon_gateway_firmware": {
+        "name": "Υλικολογισμικό μονάδας ασυρμάτου"
+      },
+      "bacon_signal_strength": {
+        "name": "Ισχύς σήματος"
+      },
+      "bacon_signal_quality": {
+        "name": "Ποιότητα σήματος"
+      },
+      "bacon_dhw_vacation_start": {
+        "name": "Έναρξη διακοπών"
+      },
+      "bacon_dhw_vacation_end": {
+        "name": "Λήξη διακοπών"
+      },
+      "bacon_dhw_disinfection_temperature": {
+        "name": "Θερμοκρασία θερμικής απολύμανσης"
+      },
+      "bacon_purifier_switch_on_time": {
+        "name": "Ώρα ενεργοποίησης"
+      },
+      "bacon_purifier_switch_off_time": {
+        "name": "Ώρα απενεργοποίησης"
+      },
+      "bacon_dry_switch_on_time": {
+        "name": "Ώρα ενεργοποίησης"
+      },
+      "bacon_dry_switch_off_time": {
+        "name": "Ώρα απενεργοποίησης"
+      },
+      "bacon_dry_laundry_end": {
+        "name": "Λήξη λειτουργίας ρούχων"
+      },
+      "softener_capacity": {
+        "name": "Χωρητικότητα"
       }
     },
     "binary_sensor": {
@@ -5260,7 +5323,25 @@
         "name": "Κατάσταση αδράνειας"
       },
       "bacon_dry_device_error": {
-        "name": "Αναφερόμενο σφάλμα συσκευής"
+        "name": "Αναφερόμενο σφάλμα συσκευής",
+        "state_attributes": {
+          "display_code": {
+            "name": "Κωδικός οθόνης"
+          },
+          "cause_code": {
+            "name": "Κωδικός αιτίας"
+          },
+          "severity": {
+            "name": "Σοβαρότητα",
+            "state": {
+              "locking": "Κλειδώνουσα",
+              "blocking": "Αποκλείουσα",
+              "warning": "Προειδοποίηση",
+              "maintenance": "Συντήρηση",
+              "general": "Γενική βλάβη"
+            }
+          }
+        }
       },
       "rrc_window_open": {
         "name": "Ανοιχτό παράθυρο"
@@ -5330,6 +5411,47 @@
       },
       "aircon_solar_operation": {
         "name": "Ηλιακή λειτουργία"
+      },
+      "bacon_fault": {
+        "name": "Βλάβη",
+        "state_attributes": {
+          "display_code": {
+            "name": "Κωδικός οθόνης"
+          },
+          "cause_code": {
+            "name": "Κωδικός αιτίας"
+          },
+          "severity": {
+            "name": "Σοβαρότητα",
+            "state": {
+              "locking": "Κλειδώνουσα",
+              "blocking": "Αποκλείουσα",
+              "warning": "Προειδοποίηση",
+              "maintenance": "Συντήρηση",
+              "general": "Γενική βλάβη"
+            }
+          }
+        }
+      },
+      "bacon_softener_regeneration_enabled": {
+        "name": "Αναγέννηση ενεργή"
+      },
+      "bacon_dhw_boost": {
+        "name": "Ενίσχυση ενεργή"
+      },
+      "bacon_dhw_manual_disinfection": {
+        "name": "Χειροκίνητη θερμική απολύμανση"
+      },
+      "bacon_purifier_schedule": {
+        "name": "Χρονοπρόγραμμα",
+        "state_attributes": {
+          "active_schedule": {
+            "name": "Ενεργό χρονοπρόγραμμα"
+          },
+          "schedules": {
+            "name": "Χρονοπρογράμματα"
+          }
+        }
       }
     },
     "calendar": {
@@ -5422,6 +5544,12 @@
             "name": "Έλεγχος βαθμονόμησης στις"
           }
         }
+      },
+      "bacon_softener_forced_regeneration": {
+        "name": "Έναρξη αναγέννησης"
+      },
+      "wddw2_recirculation_start": {
+        "name": "Έναρξη ανακυκλοφορίας"
       }
     },
     "water_heater": {

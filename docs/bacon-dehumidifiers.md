@@ -42,10 +42,20 @@ promise continuous operation or reset the deadline. The HA humidifier platform
 does not provide a feature flag to disable just the target control; requests
 are still checked and rejected when target editing is unavailable.
 
-Laundry timer changes, on/off scheduling, fan and pump commands are not
-offered. A writable field alone does not establish the complete action
-contract. Timer lifecycle and user-facing constraints need further work.
-There is no generic write service that bypasses these restrictions.
+Fan and pump commands are not offered. A writable field alone does not
+establish the complete action contract. There is no generic write service that
+bypasses these restrictions.
+
+### Switching times and laundry end
+
+| Entity | State field | Rules |
+| --- | --- | --- |
+| Switch-on time, Switch-off time, Laundry end (sensors) | `onTimestamp`, `offTimestamp`, `laundryModeTimestamp` | The time the unit reports, from whole seconds since 1970; 0 is none; created once declared |
+| Switch on in, Switch off in, Laundry end in (numbers, configuration) | the same fields | Minutes from now (0 to 1440, the laundry end at least 1); sent as a time on a full minute, at least 10 seconds ahead; 0 clears a switch-on or switch-off time; never the same minute as the other switching time |
+
+A number exists only where the unit declares the field writable with a valid
+value and no step other than 60 seconds. Like every write it reads fresh
+state first and needs the unit's report of the new time.
 
 ## Readings and operating state
 
@@ -57,7 +67,7 @@ There is no generic write service that bypasses these restrictions.
 | Defrosting | Sensor `defrostingActive` | Explicit boolean |
 | Condensate pump running | Sensor `condensatePumpRunning` | Explicit boolean, observation only |
 | Idle state | Sensor `idleState` | Explicit boolean, no humidity comparison |
-| Reported device error | Information `error` | Object means reported error; explicit null means none |
+| Reported device error | Information `errorInfo` (or `error`) | Object means reported error, with its display code, cause code and severity as attributes; explicit null or no field means none |
 
 Temperature accepts `C`, `degC`, `Celsius`, `°C`, `ºC`, `degF`, `°F`, `ºF` and
 `Fahrenheit`, also in another letter case (`celsius`); a bare `F` stays unknown.
@@ -77,8 +87,11 @@ I never infer operation or reaching the target from humidity alone.
 Blocked or unknown states have no normal HA action. When power is explicitly
 off, HA action is `off`; the separate status and binary sensors can still
 show a full tank or reported error. Unknown error codes are not silently
-classified as harmless. Only error presence is stored, not codes or text.
-Missing or malformed error information remains unknown. The stored
+classified as harmless. The codes of a fault (display code, cause code and
+the severity from its class: locking, blocking, warning, maintenance or
+general) are attributes of the error sensor and of the
+[fault sensor](bacon-connection.md#information-fields); no text is stored.
+Malformed error information remains unknown. The stored
 information the cloud redelivers after a restart counts: it is the
 last one the unit sent, so status and fault are shown at once instead of only
 after the unit's next message. An explicit null there means no fault, but it
@@ -179,11 +192,21 @@ Luftbefeuchter-Plattform von Home Assistant hat keine Funktionskennung, mit der
 sich nur das Sollwert-Bedienelement abschalten ließe; Anfragen werden trotzdem
 geprüft und abgelehnt, wenn die Sollwertänderung nicht verfügbar ist.
 
-Änderungen des Wäsche-Timers, zeitgesteuertes Ein- und Ausschalten sowie
 Lüfter- und Pumpenbefehle werden nicht angeboten. Ein beschreibbares Feld
-allein belegt noch nicht den vollständigen Vertrag einer Aktion. Ablauf der
-Timer und Einschränkungen für die Bedienung brauchen weitere Arbeit. Es gibt
+allein belegt noch nicht den vollständigen Vertrag einer Aktion. Es gibt
 keinen allgemeinen Schreibdienst, der diese Einschränkungen umgeht.
+
+#### Schaltzeiten und Ende der Wäschetrocknung
+
+| Entität | Zustandsfeld | Regeln |
+| --- | --- | --- |
+| Einschaltzeit, Ausschaltzeit, Ende Wäschetrocknung (Sensoren) | `onTimestamp`, `offTimestamp`, `laundryModeTimestamp` | Der Zeitpunkt, den das Gerät meldet, aus ganzen Sekunden seit 1970; 0 ist keiner; entsteht, sobald deklariert |
+| Einschalten in, Ausschalten in, Wäschetrocknung endet in (Zahlen, Konfiguration) | dieselben Felder | Minuten ab jetzt (0 bis 1440, das Ende der Wäschetrocknung mindestens 1); gesendet als Zeitpunkt auf einer vollen Minute, mindestens 10 Sekunden voraus; 0 löscht eine Ein- oder Ausschaltzeit; nie dieselbe Minute wie die andere Schaltzeit |
+
+Eine Zahl gibt es nur, wo das Gerät das Feld als schreibbar mit gültigem Wert
+und ohne andere Schrittweite als 60 Sekunden deklariert. Wie jeder
+Schreibzugriff liest sie zuerst den Zustand frisch und braucht die Meldung des
+neuen Zeitpunkts durch das Gerät.
 
 ### Messwerte und Betriebszustand
 
@@ -195,7 +218,7 @@ keinen allgemeinen Schreibdienst, der diese Einschränkungen umgeht.
 | Abtauen | Sensor `defrostingActive` | Ausdrücklicher Ein/Aus-Wert |
 | Kondensatpumpe läuft | Sensor `condensatePumpRunning` | Ausdrücklicher Ein/Aus-Wert, nur Beobachtung |
 | Ruhezustand | Sensor `idleState` | Ausdrücklicher Ein/Aus-Wert, kein Vergleich der Luftfeuchte |
-| Gemeldeter Gerätefehler | Information `error` | Ein Objekt bedeutet gemeldeter Fehler; ausdrücklich null bedeutet keiner |
+| Gemeldeter Gerätefehler | Information `errorInfo` (oder `error`) | Ein Objekt bedeutet gemeldeter Fehler, mit Anzeigecode, Ursachencode und Schweregrad als Attributen; ausdrücklich null oder kein Feld bedeutet keiner |
 
 Die Temperatur akzeptiert `C`, `degC`, `Celsius`, `°C`, `ºC`, `degF`, `°F`,
 `ºF` und `Fahrenheit`, auch in anderer Groß-/Kleinschreibung (`celsius`); ein
@@ -221,9 +244,11 @@ Blockierte oder unbekannte Zustände haben keine normale Aktion in Home
 Assistant. Ist das Gerät ausdrücklich ausgeschaltet, ist die Aktion `off`; die
 getrennten Status- und Binärsensoren können trotzdem einen vollen Behälter oder
 einen gemeldeten Fehler zeigen. Unbekannte Fehlercodes werden nicht
-stillschweigend als harmlos eingestuft. Gespeichert wird nur, ob ein Fehler
-vorliegt, nicht Codes oder Texte. Fehlende oder fehlerhafte Fehlerangaben
-bleiben unbekannt. Die gespeicherte Informationsmeldung, die die Cloud nach
+stillschweigend als harmlos eingestuft. Die Codes einer Störung (Anzeigecode,
+Ursachencode und der Schweregrad aus ihrer Klasse: verriegelnd, blockierend,
+Warnung, Wartung oder allgemein) sind Attribute des Fehlersensors und des
+[Störungssensors](bacon-connection.md#information-fields); Texte werden nicht
+gespeichert. Fehlerhafte Fehlerangaben bleiben unbekannt. Die gespeicherte Informationsmeldung, die die Cloud nach
 einem Neustart erneut zustellt, zählt: Sie ist die letzte, die das Gerät
 gesendet hat, sodass Status und Fehler sofort erscheinen statt erst nach der
 nächsten Meldung des Geräts. Ein ausdrückliches null darin bedeutet kein Fehler,

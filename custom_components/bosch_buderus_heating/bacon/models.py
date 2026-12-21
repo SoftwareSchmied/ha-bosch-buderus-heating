@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ..json_answer import load_answer
+from .info import Fault
 
 # The device list of every region, on the claiming service without a region.
 CLAIM_V2_URL = "https://claiming.bacon.bosch-tt-cw.com/v2/users/self/devices"
@@ -227,6 +228,17 @@ class Device:
     # Last answer to our own state read (never a sign of life); diagnostics only.
     state_answered_at: float | None = None
     model: str | None = None
+    # F-06: the reported fault (``errorInfo``); see ``info.Fault``.
+    fault: Fault | None = field(default=None, repr=False)
+    # L-36: versions and radio signal of the information message, as sent.
+    firmware_version: str | None = None
+    hardware_version: str | None = None
+    gateway_firmware: str | None = None
+    signal_strength: int | float | str | None = None
+    signal_quality: int | float | str | None = None
+    # L-35: the reported schedule configuration (``shadows/schedule``).
+    schedule: dict[str, Any] | None = field(default=None, repr=False)
+    schedule_generation: int = 0
     state: Shadow | None = field(default=None, repr=False)
     metadata: dict[str, Any] = field(default_factory=dict, repr=False)
     sensor: dict[str, Any] = field(default_factory=dict, repr=False)

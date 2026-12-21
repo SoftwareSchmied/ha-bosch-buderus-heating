@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.const import EntityCategory
+from homeassistant.core import callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 
@@ -78,6 +80,11 @@ class BaconEntity(Entity):
             # X97: the appliance type the unit reports (never the user's
             # title), so that several units can be told apart.
             fields["model"] = self.device.model
+        # L-36: the unit's firmware and the radio module's hardware version.
+        if self.device.firmware_version is not None:
+            fields["sw_version"] = self.device.firmware_version
+        if self.device.hardware_version is not None:
+            fields["hw_version"] = self.device.hardware_version
         if self.hass is None or not registered_device(self.hass, self._identity):
             # C8: a new device is named without the brand.
             fields["name"] = f"Appliance (…{self.serial[-6:]})"
@@ -99,3 +106,25 @@ class BaconConnectivity(BaconEntity, BinarySensorEntity):
     @property
     def is_on(self) -> bool | None:
         return self.device.online if self.available else None
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self.async_on_remove(self.account.add_listener(self._sync_versions))
+        self._sync_versions()
+
+    @callback
+    def _sync_versions(self) -> None:
+        """L-36: a version the unit reports later updates its device; one it
+        no longer sends stays as it was."""
+        entry = self.registry_entry
+        if self.hass is None or entry is None or entry.device_id is None:
+            return
+        registry = dr.async_get(self.hass)
+        device = registry.async_get(entry.device_id)
+        if device is None:
+            return
+        firmware, hardware = self.device.firmware_version, self.device.hardware_version
+        if firmware is not None and getattr(device, "sw_version", None) != firmware:
+            registry.async_update_device(device.id, sw_version=firmware)
+        if hardware is not None and getattr(device, "hw_version", None) != hardware:
+            registry.async_update_device(device.id, hw_version=hardware)

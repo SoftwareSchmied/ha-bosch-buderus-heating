@@ -237,7 +237,11 @@ def test_operating_state_uses_reports_not_humidity_comparison(
 @pytest.mark.parametrize(
     "info,expected",
     [
-        ({}, None),
+        # F-06: no fault field is no fault, as the vendor's app shows it.
+        ({}, False),
+        ({"errorInfo": None}, False),
+        ({"errorInfo": {"displayCode": "private unknown"}}, True),
+        ({"errorInfo": "unknown"}, None),
         ({"error": None}, False),
         ({"error": {}}, True),
         (
