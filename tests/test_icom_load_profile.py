@@ -34,6 +34,9 @@ from custom_components.bosch_buderus_heating.pointt import (
 )
 from custom_components.bosch_buderus_heating.pointt.metrics import RequestMetrics
 from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
+from custom_components.bosch_buderus_heating.write_policies import (
+    CONNECTKEY_READ_BACK_DELAYS,
+)
 from custom_components.bosch_buderus_heating.writes import WriteService
 from tests.ha_test_helpers import MockConfigEntry
 from tests.test_cloud_setup import backend as backend
@@ -231,7 +234,8 @@ async def test_breaker_pause_grows_during_an_outage_only_on_icom(
     ("device_type", "delays"),
     [
         ("icom", ICOM_READ_BACK_DELAYS),
-        ("MX300", (0.5, 1.0, 2.0)),
+        # S-08: a K30/K40 gateway reads back longer, like the app.
+        ("MX300", CONNECTKEY_READ_BACK_DELAYS),
         (None, (0.5, 1.0, 2.0)),
     ],
 )
@@ -247,7 +251,8 @@ async def test_read_back_schedule_follows_the_device_type(
 
 @pytest.mark.parametrize(
     ("device_type", "single", "holiday"),
-    [("icom", 60, 200), ("MX300", 60, 180), (None, 60, 180)],
+    # S-08: five read-backs of 0.5 + 1 + 2 + 3 + 4 s on a K30/K40 gateway.
+    [("icom", 60, 200), ("MX300", 60, 202.5), (None, 60, 180)],
 )
 async def test_the_write_deadline_follows_the_icom_read_back(
     hass: HomeAssistant, device_type, single, holiday
