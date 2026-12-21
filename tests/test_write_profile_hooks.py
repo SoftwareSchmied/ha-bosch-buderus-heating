@@ -40,10 +40,15 @@ DHW_MODE = "/dhwCircuits/dhw1/operationMode"
 TOKEN = "hmi800_hp_light_profile"
 
 
+def _token(item: str) -> str:
+    """S-21: the HMI800 HP Light (type 240) carries the token 9."""
+    return "9" if item == "240" else "1"
+
+
 def system_info(*ids: str) -> Resource:
     return Resource(
         SYSTEM_INFO,
-        values=tuple({"Id": item, "Tok": "1"} for item in ids),
+        values=tuple({"Id": item, "Tok": _token(item)} for item in ids),
         has_values=True,
         metadata=ResourceMetadata(resource_type="systeminfo"),
     )

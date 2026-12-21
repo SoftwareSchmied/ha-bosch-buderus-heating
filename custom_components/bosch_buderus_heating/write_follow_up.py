@@ -9,8 +9,9 @@ in use, a new mode other than manual heating and a tariff status other than
 off, they are read exactly once more about ten seconds after that first
 reading came in, when Home Assistant allows the next requested refresh. A
 planned regeneration of a water softener reads the time until the next one
-again. Only discovered paths are read; pure logic without Home Assistant
-imports.
+again. A changed release of time program B (L-12) reads the circuit's
+active program again. Only discovered paths are read; pure logic without
+Home Assistant imports.
 """
 
 from __future__ import annotations
@@ -49,6 +50,8 @@ TARIFF_ID_PATH: Final = "/system/variableTariff/tariffId"
 TARIFF_STATUS_PATH: Final = "/system/variableTariff/ch/status"
 TARIFF_OPTIMIZATION_PATH: Final = "/system/variableTariff/ch/optimization"
 _SOFTENER_PLAN = re.compile(r"^(/swCircuits/[^/]+/regeneration)/singleRegAppoint$")
+# L-12: the release of time program B may change the active program.
+_PROGRAM_B_RELEASE = re.compile(r"^(/heatingCircuits/hc[0-9]+)/switchPrograms/enableB$")
 
 
 def after_write_paths(path: str) -> tuple[str, ...]:
@@ -63,6 +66,8 @@ def after_write_paths(path: str) -> tuple[str, ...]:
         )
     if (match := _SOFTENER_PLAN.fullmatch(path)) is not None:
         return (f"{match.group(1)}/timeUntilNext",)
+    if (match := _PROGRAM_B_RELEASE.fullmatch(path)) is not None:
+        return (f"{match.group(1)}/activeSwitchProgram",)
     return ()
 
 

@@ -21,6 +21,7 @@ from .holiday_writes import (
     HolidayCircuitsNotConfirmed,
     HolidayDeleteFreeSlotUnread,
     HolidayDeleteNeedsFreeSlot,
+    HolidayFirstDayError,
     HolidayWriteNotConfirmed,
     validate_holiday_values,
 )
@@ -29,6 +30,7 @@ from .legacy_holidays import (
     HMI800_WRITABLE_FIELDS,
     ICOM_EMPTY_PERIODS,
     ICOM_FIELDS,
+    ICOM_SHARED_DHW_MODES_PATH,
     SYSTEM_INFO_PATH,
     icom_components,
     icom_dates,
@@ -55,6 +57,9 @@ from .write_window import ensure_send_window
 
 # X57.2: the field names a trace may name; any other leaf is "other".
 _TRACED_FIELDS = (*ICOM_FIELDS, "delete")
+# N-08: the first day a holiday of an EMS2 system is written for, like the
+# app; reading keeps the years from 2000 on.
+ICOM_FIRST_DATE = date(2009, 1, 1)
 
 
 class IcomHolidayWriteService:
@@ -176,10 +181,20 @@ class IcomHolidayWriteService:
         system_info = resources.get(SYSTEM_INFO_PATH)
         components = icom_components(system_info)
 
+        # S-15: the hot water options of the first slot, which a slot without
+        # its own takes, come from the same last reading; a fresh reading of
+        # the slot itself wins.
+        shared = resources.get(ICOM_SHARED_DHW_MODES_PATH)
+
         def with_components(read: Mapping[str, Resource]) -> Mapping[str, Resource]:
-            if system_info is None:
+            if system_info is None and shared is None:
                 return read
-            return {**read, SYSTEM_INFO_PATH: system_info}
+            extra: dict[str, Resource] = {}
+            if shared is not None:
+                extra[ICOM_SHARED_DHW_MODES_PATH] = shared
+            if system_info is not None:
+                extra[SYSTEM_INFO_PATH] = system_info
+            return {**extra, **read}
 
         configuration = icom_write_configuration(
             with_components(current), source_path, delete_missing=delete_missing
@@ -760,11 +775,14 @@ class IcomHolidayWriteService:
         if (
             start.isoformat() != values.start_date
             or end.isoformat() != values.end_date
-            or not 2000 <= start.year <= end.year <= 2100
+            or start.year < 2000
+            or end.year > 2100
             or end < start
             or f"{values.start_date}/{values.end_date}" in ICOM_EMPTY_PERIODS
         ):
             raise WriteValidationError("Invalid legacy holiday date range")
+        if start < ICOM_FIRST_DATE:
+            raise HolidayFirstDayError
 
 
 def _result_code(error: BaseException) -> str:

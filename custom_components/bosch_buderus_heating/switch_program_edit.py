@@ -27,6 +27,14 @@ value as the one before is left out, and when the first and the last point
 of the week have the same value, the first one is left out. The limits
 count for the normalized week.
 
+S-06: a heating circuit whose program type reads empty or unknown has a
+level program, like the app; S-09: an empty program of a circuit in
+``absolute`` mode is changed as an absolute program.
+
+R-06: the hot water program of a CAN system is written like the app: two
+points a day (start and end of one segment), a day as read stays as read,
+no normalization, only the level names it already uses (expected, untested).
+
 An air conditioner's program (``aircon_program_rules``) is changed only with
 a readable program configuration: its modes, temperature ranges and fan
 speeds, and the limits of the program. The WDDW2 hot water program is
@@ -58,8 +66,10 @@ from .switch_programs import (
     is_dhw_switch_program_path,
     is_level_key,
     is_switch_program_path,
+    merge_repeated_levels,
     program_circuit,
     program_kind,
+    segment_day,
 )
 from .ventilation_controls import VENTILATION_READ_ONLY, read_only_ventilation
 from .write_policies import ControlContext
@@ -105,8 +115,11 @@ LEVEL_MODES = frozenset({"level", "levels"})
 ABSOLUTE_MODES = frozenset({"absolute"})
 # The program kinds whose weeks are normalized when written (P06.5).
 NORMALIZED_KINDS = frozenset({"heating", "dhw"})
-# P17b (P17.2 j): why the hot water program of a CAN system is not edited.
-LEGACY_BUS_PROGRAM_READ_ONLY = "legacy_bus_program_read_only"
+# R-06: the hot water program of a CAN system, written like the app (two
+# points a day, one segment, no normalization; expected, untested).
+SEGMENT_KIND = "legacy_bus_dhw"
+# A day of it as it runs holds at most three points (00:00, start, end).
+SEGMENT_POINTS_PER_DAY = 3
 # The setpoint "off" of an absolute program: always offered in a heating
 # circuit's program (P06.3, like the app), elsewhere only where the reading
 # has it.
@@ -141,19 +154,33 @@ def program_mode_path(path: str) -> str | None:
 def program_mode_issue(
     path: str, program_mode: Resource | None, value_type: ValueType | None = "level"
 ) -> str | None:
-    """Why the program type of a current reading refuses a change, or ``None``."""
+    """Why the program type of a current reading refuses a change, or ``None``.
+
+    S-06: a reading with an empty or unknown text (or no value) counts as a
+    level program, like the app; without a current reading, or with a value
+    of another shape, the program type is unknown and nothing is changed.
+    """
     if program_mode is None or program_mode.path != program_mode_path(path):
         return "program_mode_unknown"
-    value = program_mode.value if program_mode.has_value else None
-    if not isinstance(value, str):
-        # A value of another shape (a list, an object) names no type.
-        value = None
+    if program_mode.has_value and not isinstance(program_mode.value, str | None):
+        # A value of another shape (a list, an object) is no type at all.
+        return "program_mode_unknown"
+    value = mode_text(path, program_mode)
     if value_type == "mixed":
         # P06.5: any known type; that it stays the same is checked on write.
         return None if value in LEVEL_MODES | ABSOLUTE_MODES else "program_mode_unknown"
     if value_type == "absolute":
         return None if value in ABSOLUTE_MODES else "program_mode_not_absolute"
-    return None if value in LEVEL_MODES else "not_level_program"
+    return "not_level_program" if value in ABSOLUTE_MODES else None
+
+
+def mode_text(path: str, program_mode: Resource | None) -> str | None:
+    """The text of a current reading of the program type of ``path``, if
+    any; a value of another shape (a list, an object) names no type."""
+    if program_mode is None or program_mode.path != program_mode_path(path):
+        return None
+    value = program_mode.value if program_mode.has_value else None
+    return value if isinstance(value, str) else None
 
 
 # P06.6: the kind of program a type stands for; a change of type goes to
@@ -240,6 +267,13 @@ class EditableProgram:
     keep_days: frozenset[int] = frozenset()
     # The modes, ranges and fan speeds of an air conditioner's program.
     aircon: AirconRules | None = None
+    # R-06: the points of a CAN hot water program as read (two a day).
+    raw_points: tuple[SwitchPoint, ...] = ()
+
+    @property
+    def segments(self) -> bool:
+        """R-06: one segment a day (the hot water program of a CAN system)."""
+        return self.kind == SEGMENT_KIND
 
     def day(self, day: int) -> tuple[SwitchPoint, ...]:
         return day_points(self.points, day)
@@ -292,7 +326,10 @@ def allowed_levels(
     circuit = circuit_path(path)
     kind = kind_key(path)
     used = frozenset(level for level in assessment.levels if is_level_key(level))
-    if kind == "cooling":
+    if kind == SEGMENT_KIND:
+        # R-06: the level names as read, never another one.
+        allowed = used
+    elif kind == "cooling":
         allowed = (
             COOLING_LEVELS
             if _readable_number(
@@ -416,10 +453,6 @@ def profile_issue(resource: Resource, resources: Mapping[str, Resource]) -> str 
         # P17.6: the ventilation of an iCom gateway or a ModBus bus is read
         # only; its program is shown, not edited.
         return VENTILATION_READ_ONLY
-    if kind is not None and kind.key == "legacy_bus_dhw":
-        # P17b (P17.2 j): the hot water program of a CAN system is shown
-        # only; the form of its setpoints is not known yet.
-        return LEGACY_BUS_PROGRAM_READ_ONLY
     return None
 
 
@@ -442,7 +475,9 @@ def edit_issue(
     if (locked := profile_issue(resource, resources)) is not None:
         # A device profile that keeps this program as it is comes first.
         return locked
-    assessment = assess_switch_program(resource)
+    assessment = assess_switch_program(
+        resource, program_mode=mode_text(resource.path, program_mode)
+    )
     if not assessment.supported:
         return assessment.reason or "unsupported"
     if assessment.read_only is not None:
@@ -661,7 +696,9 @@ def editable_program(
     """The program for the editor, or ``None`` where ``edit_issue`` refuses."""
     if edit_issue(resource, resources, program_mode=program_mode) is not None:
         return None
-    assessment = assess_switch_program(resource)
+    assessment = assess_switch_program(
+        resource, program_mode=mode_text(resource.path, program_mode)
+    )
     kind = program_kind(resource.path)
     if assessment.value_type == "aircon":
         aircon = aircon_program_rules.rules(resource, resources)
@@ -693,6 +730,23 @@ def editable_program(
         assert isinstance(rules, NumericRules)
         minimum, maximum, step = rules.minimum, rules.maximum, rules.step
         off, as_text = rules.off_value, rules.numbers_as_text
+    if assessment.segments:
+        # R-06: the editor shows each day as it runs (up to three points);
+        # every day keeps at least one point and is written as two.
+        return EditableProgram(
+            resource.path,
+            sorted_points(assessment.points),
+            SEGMENT_POINTS_PER_DAY * len(DAYS),
+            SEGMENT_POINTS_PER_DAY,
+            assessment.time_raster,
+            allowed_levels(resource.path, assessment, resources),
+            kind=kind.key,
+            value_type="level",
+            body=kind.body,
+            carry_over=kind.carry_over,
+            keep_days=frozenset(range(len(DAYS))),
+            raw_points=assessment.raw_points,
+        )
     return EditableProgram(
         resource.path,
         sorted_points(assessment.points),
@@ -778,7 +832,18 @@ def week_issue(
         issue = value_issue(point.level, program)
         if issue is not None:
             return issue if program.numeric or program.mixed else "level_not_allowed"
-    written, _merged = normalize_week(program.path, points)
+    if program.segments and any(
+        day_points(points, day) and segment_pair(day, points) is None
+        for day in range(len(DAYS))
+    ):
+        # R-06: a day holds one segment: 00:00 on one level, at most one
+        # stretch on another and back to the first.
+        return "one_segment_per_day"
+    written = (
+        wire_week(program.path, points)
+        if program.segments
+        else normalize_week(program.path, points)[0]
+    )
     per_day = [0] * len(DAYS)
     for point in written:
         per_day[point.day] += 1
@@ -788,6 +853,36 @@ def week_issue(
         return "too_many_in_all"
     if any(not per_day[day] for day in program.keep_days):
         return "day_emptied"
+    return None
+
+
+def segment_pair(
+    day: int,
+    points: Iterable[SwitchPoint],
+    before: Sequence[SwitchPoint] = (),
+) -> tuple[SwitchPoint, SwitchPoint] | None:
+    """R-06: the two points written for one day of a CAN hot water program,
+    or ``None`` for a day that is not one segment.
+
+    ``points`` is the week as it runs, ``before`` the day's two points as
+    read. A day that runs as read is written as read (no normalization); a
+    day on one level keeps the start level as read with both times at 00:00
+    (like deleting the segment in the app); a day that starts at 00:00 on
+    one level and switches once or there and back gets its start and end.
+    """
+    canonical = merge_repeated_levels(list(day_points(points, day)))
+    pair = tuple(before) if len(before) == 2 else None
+    if pair is not None and segment_day(day, pair[0], pair[1]) == canonical:
+        return pair[0], pair[1]
+    if not canonical or canonical[0].minute:
+        return None
+    if len(canonical) == 1:
+        start = pair[0].level if pair is not None else canonical[0].level
+        return SwitchPoint(day, 0, start), SwitchPoint(day, 0, canonical[0].level)
+    if len(canonical) == 2:
+        return canonical[0], canonical[1]
+    if len(canonical) == 3 and canonical[0].level == canonical[2].level:
+        return canonical[1], canonical[2]
     return None
 
 
@@ -867,6 +962,9 @@ def wire_week(path: str, points: Iterable[SwitchPoint]) -> tuple[SwitchPoint, ..
       the program shows it. It counts against the limits like any point.
 
     - Heating and hot water: normalized (``normalize_week``, P06.5).
+    - The hot water program of a CAN system (R-06): each day as it runs,
+      without a point that repeats the level before; it is sent as two
+      points a day (``encode_week``).
 
     Every other program is written as it is.
     """
@@ -874,6 +972,12 @@ def wire_week(path: str, points: Iterable[SwitchPoint]) -> tuple[SwitchPoint, ..
     key = kind_key(path)
     if key in NORMALIZED_KINDS:
         return normalize_week(path, week)[0]
+    if key == SEGMENT_KIND:
+        return tuple(
+            point
+            for day in range(len(DAYS))
+            for point in merge_repeated_levels(list(day_points(week, day)))
+        )
     if key == "wddw2":
         return tuple(
             point for point in week if not (point.minute == 0 and point.level == "off")
@@ -915,6 +1019,24 @@ def encode_week(
         return [
             aircon_program_rules.wire_point(DAYS[point.day], point.minute, point.level)
             for point in sorted_points(points)
+        ]
+    if program is not None and program.segments:
+        # R-06: two points a day, start then end; a day as read stays so.
+        week = tuple(points)
+        wire: list[SwitchPoint] = []
+        for day in range(len(DAYS)):
+            before = [point for point in program.raw_points if point.day == day]
+            pair = segment_pair(day, week, before)
+            if pair is None:
+                raise ValueError("A day of this program holds one segment")
+            wire.extend(pair)
+        return [
+            {
+                "dayOfWeek": DAYS[point.day],
+                "setpoint": point.level,
+                "time": point.minute,
+            }
+            for point in wire
         ]
     return [
         {
@@ -976,6 +1098,8 @@ def fingerprint(resource: Resource) -> tuple[object, ...] | None:
         assessment.maximum,
         assessment.step,
         assessment.numbers_as_text,
+        # R-06: the points as read of a CAN hot water program, in order.
+        assessment.raw_points,
     )
 
 

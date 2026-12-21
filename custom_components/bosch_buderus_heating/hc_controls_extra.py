@@ -25,6 +25,8 @@ policy needs; without that path nothing is created.
 - P90: the control type of a circuit (``controlType``) as a selection over
   the values the gateway advertises, except single room control (``ISRC``),
   which needs a room controller and would lock every circuit setting here.
+- L-12: the release of time program B (``switchPrograms/enableB``) as a
+  selection over the values the gateway advertises, disabled by default.
 
 All of them are created enabled, except the open window detection of a
 circuit, which stays disabled (X67), and the control type, which stays
@@ -65,6 +67,7 @@ HEAT_CURVE_MIN_PATTERN: Final = _CIRCUIT + r"heatCurveMin$"
 HEAT_CURVE_MAX_PATTERN: Final = _CIRCUIT + r"heatCurveMax$"
 ROOM_INFLUENCE_PATTERN: Final = _CIRCUIT + r"roomInfluence$"
 CONTROL_TYPE_PATTERN: Final = _CIRCUIT + r"controlType$"
+PROGRAM_B_RELEASE_PATTERN: Final = _CIRCUIT + r"switchPrograms/enableB$"
 
 # P90: the two points of the heating curve; each is ordered against the other.
 _CURVE_POINTS: Final = {"heatCurveMin": "heatCurveMax", "heatCurveMax": "heatCurveMin"}
@@ -284,12 +287,27 @@ COOLING_MODE_POLICY: Final = EnumWritePolicy(
     value_check=_circuit_guard,
 )
 
+# L-12: the release of a circuit's time program B, a selection over the two
+# (or more) values the gateway advertises, as reported; disabled by default
+# and a configuration entity. The active program is read again afterwards
+# (``write_follow_up``). Expected, untested on a real installation.
+PROGRAM_B_RELEASE_VALUES: Final = ("on", "off", "true", "false")
+PROGRAM_B_RELEASE_POLICY: Final = EnumWritePolicy(
+    PROGRAM_B_RELEASE_PATTERN,
+    _STRING,
+    frozenset(PROGRAM_B_RELEASE_VALUES),
+    enabled_by_default=False,
+    ignored_options=frozenset({""}),
+    min_options=2,
+)
+
 ENUM_POLICIES: Final = (
     BOOST_MODE_POLICY,
     SETPOINT_OPTIMIZATION_POLICY,
     WINDOW_DETECTION_POLICY,
     COOLING_MODE_POLICY,
     CONTROL_TYPE_POLICY,
+    PROGRAM_B_RELEASE_POLICY,
 )
 NUMBER_POLICIES: Final = (
     BOOST_DURATION_POLICY,
@@ -460,6 +478,7 @@ _ICONS: Final = (
     (HEAT_CURVE_MAX_PATTERN, "mdi:chart-bell-curve-cumulative"),
     (ROOM_INFLUENCE_PATTERN, "mdi:home-thermometer-outline"),
     (CONTROL_TYPE_PATTERN, "mdi:tune-variant"),
+    (PROGRAM_B_RELEASE_PATTERN, "mdi:calendar-check-outline"),
 )
 
 
@@ -483,6 +502,7 @@ _FUNCTIONS: Final = (
     ("heat_curve_max", HEAT_CURVE_MAX_PATTERN),
     ("room_influence", ROOM_INFLUENCE_PATTERN),
     ("control_type", CONTROL_TYPE_PATTERN),
+    ("program_b_release", PROGRAM_B_RELEASE_PATTERN),
 )
 
 

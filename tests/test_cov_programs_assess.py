@@ -129,21 +129,19 @@ def test_unusable_limits_of_a_heating_program_leave_it_read_only(fields):
 
 
 @pytest.mark.parametrize(
-    ("fields", "reason"),
-    [
-        ({"maxNbOfSwitchPoints": 1}, "too_many_switch_points"),
-        ({"maxNbOfSwitchPointsPerDay": 1}, "too_many_switch_points"),
-    ],
+    "fields", [{"maxNbOfSwitchPoints": 1}, {"maxNbOfSwitchPointsPerDay": 1}]
 )
-def test_limits_of_a_heating_program_are_enforced_on_reading(fields, reason):
+def test_limits_of_a_heating_program_leave_it_shown_only(fields):
+    """S-31/S-34: more points than reported are shown, never changed."""
     result = assess(
         HEATING,
         [point("Mo", 390, "comfort2"), point("Mo", 1320, "eco")],
         setpointProperty=levels_reference(),
         **fields,
     )
-    assert not result.supported
-    assert result.reason == reason
+    assert result.supported
+    assert result.read_only == "program_over_limit"
+    assert [item.level for item in result.points] == ["comfort2", "eco"]
 
 
 def test_a_heating_program_without_points_is_shown_empty():

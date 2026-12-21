@@ -36,6 +36,7 @@ from custom_components.bosch_buderus_heating.config_flow import (
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.holiday_writes import (
     HolidayDateRangeError,
+    HolidayFirstDayError,
     HolidayTimeError,
     HolidayTimeRangeError,
     create_holiday_values,
@@ -50,6 +51,7 @@ from custom_components.bosch_buderus_heating.holidays import (
     parse_holiday_state,
 )
 from custom_components.bosch_buderus_heating.legacy_holiday_writes import (
+    ICOM_FIRST_DATE,
     IcomHolidayWriteService,
 )
 from custom_components.bosch_buderus_heating.legacy_holidays import (
@@ -413,9 +415,14 @@ def test_icom_slot_keeps_first_and_last_day_from_dialog_to_slot_and_back(
     values = create_holiday_values(
         first, last + timedelta(days=1), "", configuration, UTC
     )
+    # N-08: read from 2000 on, written from 2009 on, like the app.
+    assert icom_dates(_text(stored)) == (first, last)
+    if first < ICOM_FIRST_DATE:
+        with pytest.raises(HolidayFirstDayError):
+            IcomHolidayWriteService._validate_dates(values)
+        return
     IcomHolidayWriteService._validate_dates(values)
     assert f"{values.start_date}/{values.end_date}" == stored
-    assert icom_dates(_text(stored)) == (first, last)
 
 
 @given(

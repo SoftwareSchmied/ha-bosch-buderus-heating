@@ -1545,6 +1545,7 @@
       "holiday_time_nonexistent": "Vybraný čas začiatku alebo konca neexistuje, pretože sa v časovom pásme vykurovacieho systému posúvajú hodiny dopredu. Vyberte iný čas.",
       "holiday_time_ambiguous": "Vybraný čas začiatku alebo konca nastane dvakrát, pretože sa v časovom pásme vykurovacieho systému posúvajú hodiny dozadu. Vyberte jednoznačný čas.",
       "holiday_dates_out_of_range": "Dovolenka musí byť v rozmedzí rokov 2000 až 2100. Nič sa neodoslalo.",
+      "holiday_dates_before_first_day": "V tomto systéme sa dovolenka začína najskôr 1. januára 2009. Nič sa neodoslalo.",
       "write_authentication_failed": "Cloudové prihlásenie už nie je platné. Prihláste sa znova v Konfigurovať → Pripojenia → cloudový prístup → **Prihlásiť sa znova** a potom to skúste ešte raz.",
       "write_failed": "Nastavenia dovolenky sa nepodarilo zmeniť.",
       "write_busy": "Vykurovací systém sa práve číta alebo ešte prebieha iná zmena. Nič sa neodoslalo. Skúste to o chvíľu znova.",
@@ -1682,6 +1683,7 @@
       "connection_remove_unconfirmed": "Zapnite aj prepínač „Odstrániť tento prístup“: token sa odvolá len spolu s odstránením prístupu. Nič sa neodoslalo ani neodstránilo.",
       "switch_program_value": "Zadajte teplotu od {minimum} do {maximum} °C v krokoch po {step} °C.",
       "switch_program_day_emptied": "Deň so spínacími bodmi si ponechá aspoň jeden; čo znamená prázdny deň pre regulátor, nie je známe.",
+      "switch_program_one_segment": "Tento program má jeden úsek za deň: deň začína o 00:00 na jednej úrovni, môže raz prepnúť na inú úroveň a potom späť na prvú.",
       "rrc_point_limit": "Tento deň už má najvyšší povolený počet spínacích bodov ({per_day}).",
       "rrc_point_duplicate": "Tento deň už má spínací bod v tomto čase.",
       "rrc_points_required": "Vyberte aspoň jeden spínací bod.",
@@ -2151,6 +2153,9 @@
     "holiday_dates_out_of_range": {
       "message": "Dovolenka musí byť v rozmedzí rokov 2000 až 2100. Nič sa neodoslalo."
     },
+    "holiday_dates_before_first_day": {
+      "message": "V tomto systéme sa dovolenka začína najskôr 1. januára 2009. Nič sa neodoslalo."
+    },
     "holiday_changes_unavailable": {
       "message": "Tento vykurovací systém momentálne nepovoľuje zmeny dovoleniek."
     },
@@ -2472,6 +2477,9 @@
     "switch_points_too_many_in_all": {
       "message": "Týždeň má viac spínacích bodov, než vykurovací systém dovoľuje ({total})."
     },
+    "switch_points_one_segment": {
+      "message": "Tento program má jeden úsek za deň: každý deň začína o 00:00 na jednej úrovni a môže raz prepnúť na inú úroveň a potom späť na prvú."
+    },
     "switch_points_level_not_allowed": {
       "message": "Použiť možno iba tieto úrovne: {levels}."
     },
@@ -2769,7 +2777,10 @@
         "mixed_setpoints": "teploty sú hlásené ako text aj ako čísla",
         "unsupported_setpoint_property": "program sa neodkazuje na teplotné úrovne svojho okruhu",
         "unsupported_schema": "program hlási formu, ktorá sa tu nemení",
-        "program_over_limit": "program obsahuje viac spínacích bodov, než koľko zmena dodrží"
+        "program_over_limit": "program obsahuje viac spínacích bodov, než koľko zmena dodrží",
+        "dhw_temperature_points": "program teplej vody obsahuje teploty namiesto úrovní",
+        "point_unknown_day": "spínací bod má neznámy deň v týždni",
+        "segment_day_shape": "deň nemá presne jeden začiatok a jeden koniec"
       }
     },
     "switch_program_save_note": {
@@ -3272,6 +3283,15 @@
           "external": "Externá regulácia"
         }
       },
+      "heating_circuit_program_b_release": {
+        "name": "Uvoľnenie časového programu B",
+        "state": {
+          "on": "Uvoľnené",
+          "off": "Neuvoľnené",
+          "true": "Uvoľnené",
+          "false": "Neuvoľnené"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Chladenie: prevádzkový režim",
         "state": {
@@ -3493,6 +3513,9 @@
           "eco": "Eco",
           "comfort": "Komfort"
         }
+      },
+      "legacy_bus_active_dhw_program": {
+        "name": "Aktívny program teplej vody"
       }
     },
     "switch": {

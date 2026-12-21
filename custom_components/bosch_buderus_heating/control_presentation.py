@@ -165,7 +165,14 @@ def control_category(
     if path.startswith("/dhwCircuits/") and path.endswith("/operationMode"):
         return EntityCategory.CONFIG
     if path.startswith("/heatingCircuits/") and path.endswith(
-        ("/suWiSwitchMode", "/boostMode", "/setpointOptimization", "/controlType")
+        (
+            "/suWiSwitchMode",
+            "/boostMode",
+            "/setpointOptimization",
+            "/controlType",
+            # L-12: the release of time program B.
+            "/switchPrograms/enableB",
+        )
     ):
         return EntityCategory.CONFIG
     if path.startswith("/heatingCircuits/") and path.endswith(

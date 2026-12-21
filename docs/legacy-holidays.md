@@ -37,8 +37,9 @@ The unused-slot markers `2009-01-01/2009-01-01`,
 `2016-01-01/2016-01-01` and `2017-01-01/2017-01-01` do not become calendar
 events. Missing, invalid or unavailable dates do not make a slot free. These
 reserved markers cannot be submitted as a new holiday. As in the modern list,
-the days lie between 2000 and 2100; the dialog refuses other days with their
-own message before anything is sent.
+the days are read between 2000 and 2100; a holiday is written from
+1 January 2009 on, like the app, up to 2100. The dialog refuses other days
+with their own message before anything is sent.
 
 A new holiday takes the first slot, in number order, that is unused or whose
 holiday has already ended. A holiday has ended when its last day lies before
@@ -66,7 +67,10 @@ applies to a hot water circuit. Otherwise the slot keeps its values and
 nothing is sent for them.
 
 Each slot supplies its own `assignedTo`, `hcMode`, `dhwMode` and optional
-`fixTemperature`. Assignment lists and offered modes must be valid.
+`fixTemperature`. Assignment lists and offered modes must be valid. A slot
+without hot water modes of its own (or without its current mode among them)
+takes those of the first slot (`hm1`), like the app, where they hold its
+current mode; only a mode of that list is written.
 Every spelling of degrees Celsius (`C`, `°C`, `ºC`, `degC`, `Celsius`) counts
 alike, without scaling. Changes require the
 resource's write permission, current limits and any advertised step.
@@ -243,7 +247,8 @@ I read the component list `/system/info` and apply two rules to holidays. I
 use only the component type (`Id`) and its token (`Tok`) of each entry, never
 a serial number, name or version, and the rules only remove choices:
 
-- **HMI800 HP Light (`Id` 240):** with such a controller only the dates of
+- **HMI800 HP Light (`Id` 240 with the token `Tok` 9, or `Id` 240
+  without a token):** with such a controller only the dates of
   a holiday are changed. The dialog shows start and end only (and the delete
   button where the slot allows it); circuits, heating and hot water modes and
   the fixed temperature stay as the slot has them, also when they cannot be
@@ -328,9 +333,10 @@ Die Leerkennungen unbenutzter Plätze `2009-01-01/2009-01-01`,
 `2016-01-01/2016-01-01` und `2017-01-01/2017-01-01` werden keine
 Kalenderereignisse. Fehlende, ungültige oder nicht verfügbare Tage machen einen
 Platz nicht frei. Diese reservierten Kennungen lassen sich nicht als neuer
-Urlaub senden. Wie in der neuen Urlaubsliste liegen die Tage zwischen 2000 und
-2100; andere Tage lehnt der Dialog mit eigener Meldung ab, bevor etwas gesendet
-wird.
+Urlaub senden. Wie in der neuen Urlaubsliste werden die Tage zwischen 2000 und
+2100 gelesen; geschrieben wird ein Urlaub wie in der App ab dem 1. Januar 2009,
+bis 2100. Andere Tage lehnt der Dialog mit eigener Meldung ab, bevor etwas
+gesendet wird.
 
 Ein neuer Urlaub nimmt den ersten Speicherplatz in Nummernfolge, der unbenutzt
 ist oder dessen Urlaub bereits vorbei ist. Vorbei ist ein Urlaub, wenn sein
@@ -359,7 +365,10 @@ wird nichts gesendet.
 
 Jeder Speicherplatz liefert sein eigenes `assignedTo`, `hcMode`, `dhwMode` und
 optional `fixTemperature`. Zuordnungslisten und angebotene Betriebsarten müssen
-gültig sein. Jede Schreibweise von Grad Celsius (`C`, `°C`, `ºC`, `degC`,
+gültig sein. Ein Platz ohne eigene Warmwasser-Betriebsarten (oder ohne seine
+aktuelle darunter) übernimmt wie die App die des ersten Platzes (`hm1`), wo
+sie seine aktuelle enthalten; geschrieben wird nur eine Betriebsart dieser
+Liste. Jede Schreibweise von Grad Celsius (`C`, `°C`, `ºC`, `degC`,
 `Celsius`) zählt gleich, ohne Skalierung. Änderungen verlangen das Schreibrecht
 der Ressource, die aktuellen Grenzen und eine gegebenenfalls gemeldete
 Schrittweite. Die konstante Temperatur lässt sich nur mit `FIX_TEMP` oder
@@ -550,7 +559,8 @@ an. Ich verwende von jedem Eintrag nur den Komponententyp (`Id`) und sein Token
 (`Tok`), nie eine Seriennummer, einen Namen oder eine Version, und die Regeln
 nehmen nur Auswahlmöglichkeiten weg:
 
-- **HMI800 HP Light (`Id` 240):** Mit einem solchen Regler ändere ich bei einem
+- **HMI800 HP Light (`Id` 240 mit dem Token `Tok` 9, oder `Id` 240 ohne
+  Token):** Mit einem solchen Regler ändere ich bei einem
   Urlaub nur den Zeitraum. Der Dialog zeigt nur Beginn und Ende (und die
   Löschtaste, wo der Platz es erlaubt); Kreise, Heiz- und
   Warmwasser-Betriebsart und die konstante Temperatur bleiben, wie der Platz
