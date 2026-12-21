@@ -7,8 +7,11 @@ without that path nothing is created.
 
 - The silent mode of the heat pump besides its switch: the power reduction
   in percent and the start and end time of the window. The two times are
-  numbers in the unit the gateway reports (minutes); nothing is assumed
-  about the day they count from.
+  numbers in minutes; nothing is assumed about the day they count from.
+  S-02 (premise 3): every spelling of minutes counts, in any letter case and
+  also a missing unit (``time_of_day.UNITS``); another unit (hours) is
+  refused. A limit the gateway does not report counts as 0 or 1425 minutes
+  (23:45), the step is the reported one, else 15 minutes.
 - The low-noise operation: its mode as a selection over the values the
   gateway advertises, and its duration as a number.
 - The pool of the heat source: the target temperature
@@ -27,15 +30,16 @@ import re
 from collections.abc import Mapping
 from typing import Final
 
-from . import setting_tables
+from . import setting_tables, time_of_day
 from .pointt import Resource
 from .write_policies import EnumWritePolicy, NumberWritePolicy
 
 # A whole number the gateway reports as an integer or as a float.
 _NUMBER_TYPES: Final = frozenset({"integerValue", "floatValue"})
 _STRING: Final = frozenset({"stringValue"})
-_MINUTES: Final = frozenset({"mins", "min", "minutes"})
 MINUTES_PER_DAY: Final = 1440.0
+# S-02: the limits of a time of the window the gateway does not report.
+TIME_FALLBACK_BOUNDS: Final = (0.0, 1425.0)
 # The steps when the gateway reports none: 15 minutes for the
 # times of the window, 10 for the power reduction.
 TIME_STEP_MINUTES: Final = 15.0
@@ -70,7 +74,11 @@ def _time(pattern: str) -> NumberWritePolicy:
         TIME_STEP_MINUTES,
         strict_grid=True,
         wire_integer=True,
-        accepted_units=_MINUTES,
+        accepted_units=time_of_day.UNITS,
+        units_any_case=True,
+        # Shown in minutes whatever spelling the gateway reports.
+        ui_unit_override="min",
+        fallback_bounds=TIME_FALLBACK_BOUNDS,
         plausible_range=(0.0, MINUTES_PER_DAY),
         resource_types=_NUMBER_TYPES,
     )

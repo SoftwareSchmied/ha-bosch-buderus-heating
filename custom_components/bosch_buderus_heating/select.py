@@ -15,8 +15,10 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import (
     BoschBuderusConfigEntry,
+    dhw_disinfection,
     family_controls,
     hybrid_controls,
+    low_noise_start,
     rrc_contracts,
     rrc_platforms,
     variable_tariff_controls,
@@ -233,6 +235,9 @@ def build_select_descriptions(
         elif (demand_key := ventilation_selection_key(policy)) is not None:
             # R-28: the demand sensitivity of a ventilation unit.
             translation_key = demand_key
+        elif (td_key := dhw_disinfection.selection_key(policy)) is not None:
+            # L-13: the thermal disinfection mode, disabled by default.
+            translation_key = td_key
         else:
             translation_key = ""
         options = tuple(_option_map(resource, translation_key, policy, context))
@@ -300,6 +305,7 @@ def _option_map(
         "legacy_bus_dhw_operation_mode": (*EMS1_DHW_MODES, *CAN_DHW_MODES),
         "legacy_bus_activated_level": CAN_DHW_ACTIVATED_LEVELS,
         "heating_circuit_program_b_release": PROGRAM_B_RELEASE_VALUES,
+        dhw_disinfection.TRANSLATION_KEY: dhw_disinfection.PREFERRED_OPTIONS,
     }.get(translation_key, ())
     ordered = tuple(value for value in preferred if value in advertised)
     ordered += tuple(value for value in advertised if value not in ordered)
@@ -455,6 +461,8 @@ class BoschBuderusSelect(
             raw,
             self.entity_description.write_policy,
         )
+        # N-04: a start of the low-noise operation writes its duration again.
+        await low_noise_start.async_after_mode(self.coordinator, policy, raw)
 
     @property
     def device_info(self) -> DeviceInfo:

@@ -609,7 +609,9 @@ counters—not holiday dates, names, or raw configuration data.
 | Smart Function enabled (disabled); switch **Automatic absence** (configuration; enabled by default) | Diagnostic sensor or binary sensor, and switch | `/heatSources/smartFunction/enabled` | Capability-dependent | Yes, only as text `on`/`off` with write permission (expected, untested) | 5 min; read back after change |
 | Standby mode | Sensor | `/heatSources/standbyMode` | No | No | 60 s |
 | System pressure | Sensor | `/heatSources/systemPressure` | No | No | 60 s |
-| System pressure status (calculated) | Derived status sensor | System pressure and `/heatSources/systemPressureRange` | No | No | with system pressure |
+| System pressure status (calculated; the three lower limits are enough, the three upper ones count only together; the lower normal limit itself is low; no status while the pressure and its limits report different units) | Derived status sensor | System pressure and `/heatSources/systemPressureRange` | No | No | with system pressure |
+| Power limitation total (calculated) (disabled; on a gateway that reports one of its readings) | Binary sensor; on while the power limitation or the power guard is on or a power constraint limits an auxiliary heater or the refrigerant circuit; on a hybrid system the power limitation alone (see [calculated values](calculated-values.md#power-limitation-and-hot-water-state)) | `/system/powerLimitation/active`, `/system/powerGuard/active`, `/system/powerConstraints/affectedDomain/…` | No | No | as the readings it is calculated from |
+| Hot water state (calculated) (disabled; on a heat pump system with hot water circuits) | Diagnostic sensor, state: `heating_up`, `on`, `off`, `unknown` (see [calculated values](calculated-values.md#power-limitation-and-hot-water-state)) | `/heatSources/compressor/status`, `/heatSources/Source/eHeater/status`, `/dhwCircuits/{dhw}/charge`, `…/currentTemperatureLevel`, `…/currentSetpoint` | No | No | as the readings it is calculated from |
 | Permitted pressure range – high system pressure | Diagnostic sensor | `/heatSources/systemPressureRange` → `highSystemPressure` | No | No | startup only |
 | Permitted pressure range – absolute maximum pressure | Diagnostic sensor | `/heatSources/systemPressureRange` → `absoluteHighPressure` | No | No | startup only |
 | Permitted pressure range – low system pressure | Diagnostic sensor | `/heatSources/systemPressureRange` → `lowSystemPressure` | No | No | startup only |
@@ -1164,6 +1166,7 @@ set (see [PointT hot water](pointt-hot-water.md)).
 | Temperature reduction during fault | Sensor and switch | `/dhwCircuits/{dhw}/reduceTempOnAlarm` | Yes | Yes | 5 min; read back after change |
 | Extra hot water setpoint | Sensor and number control | `/dhwCircuits/{dhw}/singleChargeSetpoint` | Yes | Yes | 5 min; read back after change |
 | Thermal disinfection | Sensor | `/dhwCircuits/{dhw}/tdMode` | No | No | 60 s |
+| Thermal disinfection mode (only where the gateway reports the mode writable with at least two values, the current one among them; disabled; a confirmed switch-off shows the Legionella notice, switching on removes it) | Select | `/dhwCircuits/{dhw}/tdMode` | Yes | Yes | 60 s |
 | Start threshold Eco+ | Sensor and number control | `/dhwCircuits/{dhw}/temperatureLevels/eco` | Yes | Yes | 5 min; read back after change |
 | Start threshold Comfort | Sensor and number control | `/dhwCircuits/{dhw}/temperatureLevels/high` | Yes | Yes | 5 min; read back after change |
 | Start threshold Eco | Sensor and number control | `/dhwCircuits/{dhw}/temperatureLevels/low` | Yes | Yes | 5 min; read back after change |

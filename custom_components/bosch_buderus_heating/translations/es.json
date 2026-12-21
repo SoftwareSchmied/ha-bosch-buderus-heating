@@ -2126,6 +2126,10 @@
       "title": "Se necesita una actualización de la pasarela para los ajustes híbridos",
       "description": "El gestor híbrido (XCU) de esta instalación necesita el firmware de pasarela {minimum} o posterior; la pasarela indica {firmware}. Hasta que se actualice la pasarela, la estrategia de regulación híbrida y los precios de la energía no se pueden cambiar desde Home Assistant, igual que en la aplicación HomeCom Easy. Los valores siguen disponibles. Actualiza la pasarela, por ejemplo en la aplicación HomeCom Easy o MyBuderus."
     },
+    "cooling_gateway_update_required": {
+      "title": "Se necesita una actualización de la pasarela para la refrigeración",
+      "description": "La refrigeración de los circuitos de calefacción {circuits} responde de una forma que indica que el firmware de la pasarela es demasiado antiguo para ella. Hasta que se actualice la pasarela, la refrigeración de estos circuitos no se puede mostrar ni cambiar desde Home Assistant. Los demás valores siguen disponibles. Actualiza la pasarela, por ejemplo en la app HomeCom Easy o MyBuderus. No se ha cambiado nada en la instalación."
+    },
     "entity_ids_renamed": {
       "title": "ID de entidad adaptados a los nombres actuales",
       "description": "{count} ID de entidad aún llevaban los nombres antiguos de sus entidades y ahora corresponden a los nombres actuales, como en una instalación nueva (antiguo → nuevo): {entities}. Los ajustes, el historial y las estadísticas se han movido con ellos. Las automatizaciones, los scripts, los paneles y las plantillas que usan un ID de entidad antiguo necesitan el nuevo. Home Assistant no actualiza el panel de energía: vuelve a seleccionar allí las fuentes de energía y los dispositivos con un ID de entidad cambiado; el historial y las estadísticas se conservan. Los ID de entidad que cambiaste tú mismo se quedan como están. Puedes ignorar este aviso."
@@ -3635,6 +3639,13 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Programa activo del agua caliente"
+      },
+      "hot_water_disinfection_mode": {
+        "name": "Modo de desinfección térmica",
+        "state": {
+          "on": "Encendido",
+          "off": "Apagado"
+        }
       }
     },
     "switch": {
@@ -5458,6 +5469,15 @@
           "missing": "Falta",
           "out_of_range": "Fuera de rango",
           "not_processed": "No procesado",
+          "unknown": "Desconocido"
+        }
+      },
+      "hot_water_state_calculated": {
+        "name": "Estado del agua caliente (calculado)",
+        "state": {
+          "heating_up": "Calentando",
+          "on": "Encendido",
+          "off": "Apagado",
           "unknown": "Desconocido"
         }
       }

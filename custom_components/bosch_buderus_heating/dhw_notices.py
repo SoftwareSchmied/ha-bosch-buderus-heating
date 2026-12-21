@@ -5,14 +5,19 @@ made in Home Assistant was confirmed by reading it back, never for a
 reading alone, a refused or an unconfirmed change, or a change made
 elsewhere:
 
-- Risk of scalding: a hot water temperature above 60 °C was saved (a hot
-  water level, the extra hot water temperature or the current setpoint;
-  on a room controller its hot water temperature). The value is kept as
-  set; the notice only informs. It names the value in the temperature unit
-  of the installation, rounded (0.5 °C, 1 °F).
-- Thermal disinfection switched off (room controllers): the disinfection
-  protects the hot water against germs such as Legionella. Switching it on
-  again removes the notice.
+- Risk of scalding: a hot water temperature above 60 °C was saved. F-02:
+  every writable hot water temperature counts: a hot water level of any
+  name (also the levels "on" and "off" of an EMS1 system and on a room
+  controller its hot water temperature), a hot water level of a CAN system
+  (``dhwSpLevels``), the extra hot water temperature, the current setpoint,
+  the temperature of the manual mode of an electric water heater (WDDW2) and
+  the target of a Bacon water heater. The value is kept as set; the notice
+  only informs. It names the value in the temperature unit of the
+  installation, rounded (0.5 °C, 1 °F).
+- Thermal disinfection switched off (room controllers, and L-13 the
+  disinfection mode ``tdMode`` where the gateway lets it be changed): the
+  disinfection protects the hot water against germs such as Legionella.
+  Switching it on again removes the notice.
 
 Each notice has one ID per config entry and hot water circuit, so a new one
 replaces the last instead of piling up; the ID holds no gateway identifier.
@@ -45,12 +50,14 @@ _LOGGER = logging.getLogger(__name__)
 # P09.9: above this hot water temperature (°C) the notice is shown.
 SCALD_LIMIT_C: Final = 60.0
 _SCALD_PATH: Final = re.compile(
-    r"^/dhwCircuits/(dhw[0-9]+)/(?:temperatureLevels/(?:high|low|eco)"
-    r"|singleChargeSetpoint|currentSetpoint)$"
+    r"^/dhwCircuits/(dhw[0-9]+)/(?:temperatureLevels/[^/]+|dhwSpLevels/[^/]+"
+    r"|singleChargeSetpoint|currentSetpoint|manual[sS]etpoint)$"
 )
 _DISINFECTION_PATH: Final = re.compile(
     r"^/dhwCircuits/(dhw[0-9]+)/thermalDisinfect/state$"
 )
+# L-13: the disinfection mode, on every gateway that lets it be changed.
+_TD_MODE_PATH: Final = re.compile(r"^/dhwCircuits/(dhw[0-9]+)/tdMode$")
 _OFF: Final = "off"
 _ON: Final = "on"
 
@@ -71,6 +78,39 @@ def _shown(hass: HomeAssistant, value: float) -> str:
     step = 1.0 if unit == UnitOfTemperature.FAHRENHEIT else 0.5
     rounded = round(converted / step) * step
     return f"{rounded:g} {unit}"
+
+
+def show_scald_notice(hass: HomeAssistant, celsius: float, notification: str) -> None:
+    """The notice about the risk of scalding after a confirmed change to
+    ``celsius`` (above the limit), under the ID ``notification``."""
+    language = hass.config.language
+    message = localize(
+        language,
+        "Warmwasser über 60 °C kann an der Zapfstelle zu Verbrühungen "
+        "führen. Der Wert {value} wurde gespeichert.",
+        "Hot water above 60 °C can cause scalding at the tap. "
+        "The value {value} has been saved.",
+    )
+    pn.async_create(
+        hass,
+        message.format(value=_shown(hass, celsius)),
+        localize(language, "Verbrühungsgefahr", "Risk of scalding"),
+        notification,
+    )
+
+
+def after_confirmed_appliance_target(
+    hass: HomeAssistant, entry_id: str, appliance: str, celsius: float
+) -> None:
+    """F-02: the notice after a confirmed target of a hot water appliance of
+    its own (a Bacon water heater), in °C; ``appliance`` is a key without
+    an identifier (its entity's key). Never turns the change into a
+    failure."""
+    try:
+        if math.isfinite(celsius) and celsius > SCALD_LIMIT_C:
+            show_scald_notice(hass, celsius, scald_notification_id(entry_id, appliance))
+    except Exception:
+        _LOGGER.debug("A hot water notice could not be shown", exc_info=True)
 
 
 def _celsius(value: object, unit: str | None) -> float | None:
@@ -119,28 +159,23 @@ def _after_confirmed_write(
         celsius = _celsius(requested, confirmed.metadata.unit)
         if celsius is None or celsius <= SCALD_LIMIT_C:
             return
-        message = localize(
-            language,
-            "Warmwasser über 60 °C kann an der Zapfstelle zu Verbrühungen "
-            "führen. Der Wert {value} wurde gespeichert.",
-            "Hot water above 60 °C can cause scalding at the tap. "
-            "The value {value} has been saved.",
-        )
-        pn.async_create(
-            hass,
-            message.format(value=_shown(hass, celsius)),
-            localize(language, "Verbrühungsgefahr", "Risk of scalding"),
-            scald_notification_id(entry.entry_id, match[1]),
+        show_scald_notice(
+            hass, celsius, scald_notification_id(entry.entry_id, match[1])
         )
         return
-    match = _DISINFECTION_PATH.fullmatch(path)
-    if match is None or not coordinator.control_context().rrc_plant:
-        return
+    if (match := _TD_MODE_PATH.fullmatch(path)) is not None:
+        # L-13: a reported code in any letter case.
+        state = requested.strip().casefold() if isinstance(requested, str) else None
+    else:
+        match = _DISINFECTION_PATH.fullmatch(path)
+        if match is None or not coordinator.control_context().rrc_plant:
+            return
+        state = requested if isinstance(requested, str) else None
     notification = disinfection_notification_id(entry.entry_id, match[1])
-    if requested == _ON:
+    if state == _ON:
         pn.async_dismiss(hass, notification)
         return
-    if requested != _OFF:
+    if state != _OFF:
         return
     pn.async_create(
         hass,

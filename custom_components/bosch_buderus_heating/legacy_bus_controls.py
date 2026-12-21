@@ -69,8 +69,11 @@ PRIMARY_READINGS: Final = frozenset({CAN_OUTDOOR_PATH, COMPRESSOR_PATH})
 
 
 def extra_dhw_active(resource: Resource) -> bool | None:
-    """Whether extra hot water runs: "ON" on, "OFF" off (any case, like
-    the app's reading of such states); anything else unknown."""
+    """Whether extra hot water runs: "ON" on, "OFF" off; anything else
+    unknown. N-11: deliberately more tolerant than the app, which takes only
+    the exact upper-case "ON"/"OFF" and reads anything else as off: here any
+    letter case and surrounding spaces count, and an unknown value stays
+    unknown instead of off."""
     value = resource.value if resource.has_value else None
     if not isinstance(value, str):
         return None

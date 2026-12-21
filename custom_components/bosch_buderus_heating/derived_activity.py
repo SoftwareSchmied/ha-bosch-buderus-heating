@@ -6,7 +6,9 @@ actions are used:
 
 * ``off``: the circuit's mode is off, or its heating/cooling status is off
   (summer), or an iCom circuit without the mode off is switched off with the
-  setpoint 0 of its mode (as its climate shows it);
+  setpoint 0 of its mode (as its climate shows it), or (L-05) its setpoint is
+  on the reported "off" marker, the point of its program in effect is "off"
+  or it follows a holiday with the heating mode off (``circuit_off_rules``);
 * ``defrosting``: the heat pump defrosts (``defrost_state``);
 * ``idle``: the heat source does not run, runs for hot water or the pool,
   or the circuit pump is off;
@@ -28,6 +30,7 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+from .circuit_off_rules import circuit_off
 from .derived_inputs import (
     Input,
     Trace,
@@ -536,6 +539,10 @@ def circuit_activity(
     if state(su_wi) == "off":
         return result(OFF)
     season = _season(coordinator, root, su_wi, trace)
+    if circuit_off(
+        coordinator, root, mode_reading.value if mode_reading else None, season, trace
+    ):
+        return result(OFF)
     defrost = defrost_state(coordinator, trace)
     if defrost is None and defrost_capable(coordinator):
         # A defrosting heat pump whose defrost is not readable now: no guess.
