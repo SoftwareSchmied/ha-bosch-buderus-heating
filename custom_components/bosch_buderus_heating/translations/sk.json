@@ -2282,7 +2282,7 @@
       "message": "Zmena sa neodoslala: lokálny prístup brány teraz nemôže zapisovať (pozastavený, ešte nerozpoznaný alebo čaká na nové heslá). Nič sa neodoslalo ani cez cloud."
     },
     "write_refused_precondition": {
-      "message": "Vykurovací systém zmenu odmietol, pretože chýba predpoklad. Pri stratégii riadenia hybridu ide zvyčajne o chýbajúce ceny energie; najprv ich zadajte v aplikácii. Nič sa nezmenilo; naďalej sa zobrazuje aktuálna hodnota."
+      "message": "Vykurovací systém zmenu odmietol, pretože chýba predpoklad. Pri stratégii riadenia hybridu ide zvyčajne o chýbajúce ceny energie; zadajte ich v aplikácii alebo pomocou entít cien energie tejto integrácie (predvolene vypnuté). Nič sa nezmenilo; naďalej sa zobrazuje aktuálna hodnota."
     },
     "command_cloud_auth_required": {
       "message": "Teraz to nie je možné: cloudový prístup vyžaduje nové prihlásenie. Nič sa neodoslalo."
@@ -2651,7 +2651,7 @@
       "message": "Kalibrácia ventilov sa ešte kontroluje (až jednu minútu). Nič sa neodoslalo."
     },
     "tbso_active": {
-      "message": "Tarifa SmartGrid (TBSO) je aktívna. Vypnite ju v časti SmartGrid v aplikácii EasyRemote alebo IVT Anywhere."
+      "message": "Tarifa SmartGrid (TBSO) je aktívna. Vypnite ju v časti SmartGrid v aplikácii EasyRemote alebo IVT Anywhere, alebo prepínačom „SmartGrid: optimalizácia tarify“ tejto integrácie (predvolene vypnutý)."
     },
     "hybrid_gateway_update_required": {
       "message": "Brána potrebuje aktualizáciu firmvéru, aby bolo možné meniť nastavenia hybridu. Nič sa neodoslalo."
@@ -2718,6 +2718,18 @@
     },
     "bacon_softener_regeneration_running": {
       "message": "Prebieha regenerácia. Režim dovolenky a novú regeneráciu možno zmeniť po jej skončení."
+    },
+    "tbso_no_tariff": {
+      "message": "SmartGrid sa dá zapnúť len so zvolenou tarifou. Najprv zvoľte tarifu v aplikácii. Nič sa nezmenilo."
+    },
+    "tbso_circuits_not_manual": {
+      "message": "SmartGrid sa dá zapnúť len vtedy, keď sú všetky vykurovacie okruhy nastavené na manuálny režim. Najprv nastavte vykurovacie okruhy na manuálny režim. Nič sa nezmenilo."
+    },
+    "hybrid_reminder_date_required": {
+      "message": "Pripomienku cien energií možno zapnúť len s dátumom pripomienky najskôr zajtra. Najprv nastavte dátum. Nič sa nezmenilo."
+    },
+    "hybrid_reminder_date_too_early": {
+      "message": "Dátum pripomienky musí byť zajtra alebo neskôr. Nič sa nezmenilo."
     }
   },
   "selector": {
@@ -3256,6 +3268,24 @@
       },
       "bacon_softener_scheduled_regeneration": {
         "name": "Naplánovanie regenerácie"
+      },
+      "hybrid_bivalence_point": {
+        "name": "Bod bivalencie"
+      },
+      "fuel_tank_level": {
+        "name": "Stav nádrže"
+      },
+      "fuel_tank_minimum": {
+        "name": "Minimálny stav nádrže"
+      },
+      "fuel_tank_maximum": {
+        "name": "Maximálny stav nádrže"
+      },
+      "fuel_correction_factor": {
+        "name": "Korekčný faktor"
+      },
+      "fuel_consumption": {
+        "name": "Spotreba (monitorovanie energie)"
       }
     },
     "select": {
@@ -3796,6 +3826,12 @@
       },
       "bacon_softener_holiday_mode": {
         "name": "Režim dovolenky"
+      },
+      "tbso_enable": {
+        "name": "SmartGrid: optimalizácia tarify"
+      },
+      "hybrid_price_reminder": {
+        "name": "Pripomienka cien energií"
       }
     },
     "sensor": {
@@ -4288,7 +4324,10 @@
         "state": {
           "not_supported": "Nepodporované",
           "supported": "Podporované",
-          "active": "Aktívne"
+          "active": "Aktívne",
+          "vta_gateway": "K dispozícii",
+          "blocked": "Blokované",
+          "in_evaluation": "Posudzuje sa"
         }
       },
       "update_status": {
@@ -5366,6 +5405,35 @@
       },
       "softener_capacity": {
         "name": "Kapacita"
+      },
+      "tbso_hour_price": {
+        "name": "SmartGrid: cena aktuálnej hodiny"
+      },
+      "price_level": {
+        "name": "Aktuálna cenová úroveň",
+        "state": {
+          "low": "Nízka",
+          "neutral": "Neutrálna",
+          "high": "Vysoká"
+        }
+      },
+      "price_indication": {
+        "name": "Cenová úroveň",
+        "state": {
+          "low": "Nízka",
+          "neutral": "Neutrálna",
+          "high": "Vysoká"
+        }
+      },
+      "price_status": {
+        "name": "Stav ceny",
+        "state": {
+          "ok": "OK",
+          "missing": "Chýba",
+          "out_of_range": "Mimo rozsahu",
+          "not_processed": "Nespracované",
+          "unknown": "Neznámy"
+        }
       }
     },
     "binary_sensor": {
@@ -5733,6 +5801,9 @@
       },
       "wddw2_recirculation_start": {
         "name": "Spustiť cirkuláciu"
+      },
+      "variable_tariff_sign_off": {
+        "name": "Odhlásiť variabilnú tarifu"
       }
     },
     "water_heater": {
@@ -5983,6 +6054,11 @@
       },
       "wallbox_label": {
         "name": "Zobrazovaný názov"
+      }
+    },
+    "date": {
+      "hybrid_price_reminder_date": {
+        "name": "Dátum pripomienky cien energií"
       }
     }
   },

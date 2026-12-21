@@ -63,6 +63,7 @@ from . import (
     time_of_day,
 )
 from . import legacy_bus_controls as legacy_bus
+from . import variable_tariff_prices as tariff_prices
 from .aircon_program_sensor import track_aircon_program_sensors
 from .aircon_pv_commissioning import track_aircon_pv_commissioning_sensors
 from .bacon import purifier
@@ -269,6 +270,9 @@ type ValueKind = Literal[
     "switch_program",
     "local_state",
     "update_report",
+    # F-07, L-44: the variable tariff of a K30/K40 (``variable_tariff_prices``).
+    "price_info",
+    "price_level",
 ]
 
 _LOGGER = logging.getLogger(__name__)
@@ -572,7 +576,16 @@ _ENUM_OPTIONS: dict[str, tuple[str, ...]] = {
         "error",
     ),
     "outdoor_temperature_source": ("appliance", "internet", "roomcontroller"),
-    "support_status": ("not_supported", "supported", "active"),
+    # L-45: the four values of the gateways; supported and active of earlier
+    # releases stay known.
+    "support_status": (
+        "not_supported",
+        "supported",
+        "active",
+        "vta_gateway",
+        "blocked",
+        "in_evaluation",
+    ),
     "update_status": ("idle", "running", "success", "failed"),
     "pressure_status": _PRESSURE_STATUS_OPTIONS,
     "hybrid_active_heat_source": (
@@ -1436,6 +1449,17 @@ def build_sensor_descriptions(
         if resource.path == "/system/variableTariff/supportStatus":
             descriptions.append(_description(resource, "values", "enum_values"))
             continue
+        if resource.path == tariff_prices.PRICE_INFO_PATH and (
+            resource.has_values or resource.metadata.resource_type == "stringMap"
+        ):
+            # F-07: a list of entries; any other shape stays a plain reading.
+            descriptions.extend(_price_info_descriptions(resource))
+            continue
+        if resource.path == tariff_prices.PRICE_LEVEL_PATH:
+            # L-44: the number keeps its sensor; the level comes next to it.
+            descriptions.append(_description(resource, None, "value"))
+            descriptions.append(_price_level_description(resource))
+            continue
         if resource.path.endswith("/name") and (
             not isinstance(resource.value, str)
             or configured_device_name(resource.value) is None
@@ -2061,6 +2085,68 @@ def _description(
     )
 
 
+def _price_info_descriptions(
+    resource: Resource,
+) -> tuple[BoschBuderusSensorEntityDescription, ...]:
+    """F-07: one sensor per part of the price entry valid now, under the
+    unique IDs of the parts; the current price enabled, the others disabled."""
+    keys = tuple(
+        dict.fromkeys(
+            (
+                *tariff_prices.ENTRY_KEYS,
+                *_values_scalar_keys(resource, include_booleans=False),
+            )
+        )
+    )
+    descriptions: list[BoschBuderusSensorEntityDescription] = []
+    for key in keys:
+        base = _description(resource, key, "nested")
+        unit = device_class = state_class = None
+        options: list[str] | None = None
+        translation_key: str | None = None
+        if key == tariff_prices.PRICE_KEY:
+            unit = hybrid_controls.display_unit(resource.metadata.unit)
+            state_class = SensorStateClass.MEASUREMENT
+        elif key == tariff_prices.INDICATION_KEY:
+            device_class = SensorDeviceClass.ENUM
+            options = list(tariff_prices.LEVELS)
+            translation_key = tariff_prices.INDICATION_TRANSLATION_KEY
+        elif key == tariff_prices.STATUS_KEY:
+            device_class = SensorDeviceClass.ENUM
+            options = list(tariff_prices.STATUSES)
+            translation_key = tariff_prices.STATUS_TRANSLATION_KEY
+        elif key in tariff_prices.TIME_KEYS:
+            device_class = SensorDeviceClass.TIMESTAMP
+        descriptions.append(
+            replace(
+                base,
+                value_kind="price_info",
+                native_unit_of_measurement=unit,
+                device_class=device_class,
+                state_class=state_class,
+                options=options,
+                translation_key=translation_key,
+                value_scale=1.0,
+                # Premise 1: the current price is enabled by default.
+                entity_registry_enabled_default=key == tariff_prices.PRICE_KEY,
+            )
+        )
+    return tuple(descriptions)
+
+
+def _price_level_description(resource: Resource) -> BoschBuderusSensorEntityDescription:
+    """L-44: the current price category as low, neutral or high."""
+    return replace(
+        _description(resource, tariff_prices.LEVEL_SUBKEY, "price_level"),
+        native_unit_of_measurement=None,
+        device_class=SensorDeviceClass.ENUM,
+        state_class=None,
+        options=list(tariff_prices.LEVELS),
+        translation_key=tariff_prices.LEVEL_TRANSLATION_KEY,
+        value_scale=1.0,
+    )
+
+
 def _reserved_by_known(path: str) -> bool:
     """An unknown child whose ID is a part of a known multipart reading
     (for example ``.../numberOfStarts/ch``): it never takes that ID.
@@ -2249,6 +2335,8 @@ class BoschBuderusSensor(
             "calculation_method",
             "magnus_a",
             "magnus_b_c",
+            # F-07: the price list of the day, shown but not recorded.
+            "prices_today",
         }
     )
     # O22: rarely used helpers; an instance sets its own value when needed.
@@ -2398,7 +2486,7 @@ class BoschBuderusSensor(
         )
 
     @property
-    def native_value(self) -> str | int | float | None:
+    def native_value(self) -> str | int | float | datetime | None:
         value = self._native_reading()
         if isinstance(value, str) and len(value) > _MAX_SENSOR_STATE_LENGTH:
             # P85 (P84 #7): Home Assistant shows a longer state as unknown
@@ -2417,7 +2505,7 @@ class BoschBuderusSensor(
         guard = self._exchange_guard
         return guard.last_reset if guard is not None else None
 
-    def _native_reading(self) -> str | int | float | None:
+    def _native_reading(self) -> str | int | float | datetime | None:
         snapshot = self._snapshot
         if snapshot is None:
             return None
@@ -2447,6 +2535,11 @@ class BoschBuderusSensor(
             return power_constraint_states.value(*local)
         if description.value_kind == "update_report":
             return system_update.report_state(resource)
+        if description.value_kind == "price_info":
+            return self._price_part(resource)
+        if description.value_kind == "price_level":
+            level = tariff_prices.level(resource.value)
+            return None if level is None else self._validated_enum_state(level)
         if description.value_kind == "time_of_day":
             start = time_of_day.reading_minutes(
                 resource.path, resource.value, resource.metadata.unit
@@ -2554,6 +2647,14 @@ class BoschBuderusSensor(
         if description.value_kind == "heat_demand":
             return self._validated_enum_state(_heat_demand_state(resource))
         if description.value_kind == "enum_values":
+            if description.translation_key == "support_status":
+                # L-45: every entry counts, in the order of the app.
+                state = tariff_prices.support_state(resource)
+                if state is None:
+                    return None
+                if state not in tariff_prices.SUPPORT_OPTIONS:
+                    state = _enum_state("support_status", state)
+                return self._validated_enum_state(state)
             for item in resource.values:
                 if isinstance(item, str) and item:
                     return self._validated_enum_state(
@@ -2881,10 +2982,52 @@ class BoschBuderusSensor(
                 **(attributes or {}),
                 **system_update.report_attributes(snapshot.resource),
             }
+        if (tariff := self._tariff_attributes()) is not None:
+            attributes = {**(attributes or {}), **tariff}
         source = shown_source(self.coordinator, self.entity_description, self._snapshot)
         if source is None:
             return attributes
         return {**(attributes or {}), "source": source}
+
+    def _price_resource(self, resource: Resource) -> Resource:
+        """F-07: the price list read for today with ``?interval=``, else the
+        regular reading."""
+        day = self.coordinator.price_day.for_day(dt_util.now().date())
+        return day if day is not None else resource
+
+    def _price_part(self, resource: Resource) -> str | float | datetime | None:
+        """F-07: one part of the price entry valid now."""
+        zone = dt_util.get_default_time_zone()
+        items = tariff_prices.entries(self._price_resource(resource))
+        entry = tariff_prices.current_entry(items, dt_util.now(), zone)
+        key = self.entity_description.value_key or ""
+        value = tariff_prices.part_value(entry, key, zone)
+        if isinstance(value, str) and self.entity_description.options is not None:
+            return self._validated_enum_state(value)
+        if isinstance(value, int | float) and not isinstance(value, bool):
+            return value
+        return value
+
+    def _tariff_attributes(self) -> dict[str, object] | None:
+        """F-07: the price list of the day on the price; L-45: whether the
+        variable tariff is offered and its entries on the support status."""
+        snapshot = self._snapshot
+        if snapshot is None or not snapshot.available:
+            return None
+        description = self.entity_description
+        if (
+            description.value_kind == "price_info"
+            and description.value_key == tariff_prices.PRICE_KEY
+        ):
+            items = tariff_prices.entries(self._price_resource(snapshot.resource))
+            return {
+                tariff_prices.DAY_ATTRIBUTE: tariff_prices.day_list(
+                    items, dt_util.get_default_time_zone()
+                )
+            }
+        if description.translation_key == "support_status":
+            return tariff_prices.support_attributes(snapshot.resource)
+        return None
 
     def _reported_off(self, resource: Resource) -> bool:
         """P10.2: the value equals the reported "off" of its state list, or

@@ -2282,7 +2282,7 @@
       "message": "Die Änderung wurde nicht gesendet: Der lokale Zugang des Gateways kann gerade nicht schreiben (pausiert, noch nicht erkannt oder wartet auf neue Passwörter). Auch über die Cloud wurde nichts gesendet."
     },
     "write_refused_precondition": {
-      "message": "Die Heizungsanlage hat die Änderung abgelehnt, weil eine Voraussetzung fehlt. Bei der Hybrid-Regelstrategie fehlen meist die Energiepreise; trage sie zuerst in der App ein. Es wurde nichts geändert; der aktuelle Wert bleibt angezeigt."
+      "message": "Die Heizungsanlage hat die Änderung abgelehnt, weil eine Voraussetzung fehlt. Bei der Hybrid-Regelstrategie fehlen meist die Energiepreise; trage sie in der App oder über die Energiepreis-Entitäten dieser Integration ein (standardmäßig deaktiviert). Es wurde nichts geändert; der aktuelle Wert bleibt angezeigt."
     },
     "command_cloud_auth_required": {
       "message": "Gerade nicht möglich: Der Cloud-Zugang braucht eine neue Anmeldung. Es wurde nichts gesendet."
@@ -2651,7 +2651,7 @@
       "message": "Die Ventilkalibrierung wird noch geprüft (bis zu einer Minute). Es wurde nichts gesendet."
     },
     "tbso_active": {
-      "message": "SmartGrid-Tarif (TBSO) ist aktiv. Bitte in der App EasyRemote bzw. IVT Anywhere unter SmartGrid ausschalten."
+      "message": "SmartGrid-Tarif (TBSO) ist aktiv. Bitte in der App EasyRemote bzw. IVT Anywhere unter SmartGrid ausschalten oder mit dem Schalter „SmartGrid-Tarifoptimierung“ dieser Integration (standardmäßig deaktiviert)."
     },
     "hybrid_gateway_update_required": {
       "message": "Das Gateway braucht ein Firmware-Update, bevor die Hybrid-Einstellungen geändert werden können. Es wurde nichts gesendet."
@@ -2718,6 +2718,18 @@
     },
     "bacon_softener_regeneration_running": {
       "message": "Eine Regeneration läuft. Urlaubsmodus und eine neue Regeneration lassen sich nach ihrem Ende ändern."
+    },
+    "tbso_no_tariff": {
+      "message": "SmartGrid lässt sich nur mit gewähltem Tarif einschalten. Wähle den Tarif zuerst in der App. Es wurde nichts geändert."
+    },
+    "tbso_circuits_not_manual": {
+      "message": "SmartGrid lässt sich nur einschalten, wenn alle Heizkreise auf manuell stehen. Stelle die Heizkreise zuerst auf manuell. Es wurde nichts geändert."
+    },
+    "hybrid_reminder_date_required": {
+      "message": "Die Erinnerung an die Energiepreise lässt sich nur mit einem Erinnerungsdatum ab morgen einschalten. Setze zuerst das Datum. Es wurde nichts geändert."
+    },
+    "hybrid_reminder_date_too_early": {
+      "message": "Das Erinnerungsdatum muss morgen oder später sein. Es wurde nichts geändert."
     }
   },
   "selector": {
@@ -3256,6 +3268,24 @@
       },
       "bacon_softener_scheduled_regeneration": {
         "name": "Regeneration planen"
+      },
+      "hybrid_bivalence_point": {
+        "name": "Bivalenzpunkt"
+      },
+      "fuel_tank_level": {
+        "name": "Tankstand"
+      },
+      "fuel_tank_minimum": {
+        "name": "Minimaler Tankstand"
+      },
+      "fuel_tank_maximum": {
+        "name": "Maximaler Tankstand"
+      },
+      "fuel_correction_factor": {
+        "name": "Korrekturfaktor"
+      },
+      "fuel_consumption": {
+        "name": "Verbrauch Energie-Monitoring"
       }
     },
     "select": {
@@ -3796,6 +3826,12 @@
       },
       "bacon_softener_holiday_mode": {
         "name": "Urlaubsmodus"
+      },
+      "tbso_enable": {
+        "name": "SmartGrid-Tarifoptimierung"
+      },
+      "hybrid_price_reminder": {
+        "name": "Erinnerung Energiepreise"
       }
     },
     "sensor": {
@@ -4288,7 +4324,10 @@
         "state": {
           "not_supported": "Nicht unterstützt",
           "supported": "Unterstützt",
-          "active": "Aktiv"
+          "active": "Aktiv",
+          "vta_gateway": "Verfügbar",
+          "blocked": "Gesperrt",
+          "in_evaluation": "In Prüfung"
         }
       },
       "update_status": {
@@ -5366,6 +5405,35 @@
       },
       "softener_capacity": {
         "name": "Kapazität"
+      },
+      "tbso_hour_price": {
+        "name": "SmartGrid: Preis der aktuellen Stunde"
+      },
+      "price_level": {
+        "name": "Aktuelle Preisstufe",
+        "state": {
+          "low": "Niedrig",
+          "neutral": "Neutral",
+          "high": "Hoch"
+        }
+      },
+      "price_indication": {
+        "name": "Preisstufe",
+        "state": {
+          "low": "Niedrig",
+          "neutral": "Neutral",
+          "high": "Hoch"
+        }
+      },
+      "price_status": {
+        "name": "Preisstatus",
+        "state": {
+          "ok": "OK",
+          "missing": "Fehlt",
+          "out_of_range": "Außerhalb des Bereichs",
+          "not_processed": "Nicht verarbeitet",
+          "unknown": "Unbekannt"
+        }
       }
     },
     "binary_sensor": {
@@ -5733,6 +5801,9 @@
       },
       "wddw2_recirculation_start": {
         "name": "Zirkulation starten"
+      },
+      "variable_tariff_sign_off": {
+        "name": "Variablen Tarif abmelden"
       }
     },
     "water_heater": {
@@ -5983,6 +6054,11 @@
       },
       "wallbox_label": {
         "name": "Anzeigename"
+      }
+    },
+    "date": {
+      "hybrid_price_reminder_date": {
+        "name": "Datum Erinnerung Energiepreise"
       }
     }
   },

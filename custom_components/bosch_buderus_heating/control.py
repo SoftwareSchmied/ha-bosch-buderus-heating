@@ -30,6 +30,7 @@ from .pointt import (
 )
 from .rrc_contract_base import RRC_ID
 from .rrc_write import RrcWritePending
+from .tbso_control import async_write_switching_off
 from .variable_tariff import TARIFF_ACTIVE_KEY, TariffOptimisationActive
 from .writes import (
     ContractRejected,
@@ -341,20 +342,25 @@ async def async_set_control(
 ) -> None:
     """Write a control and expose only translated, value-free HA errors.
 
-    ``expected`` and ``fresh``: see ``async_write_control``.
+    ``expected`` and ``fresh``: see ``async_write_control``. R-30: a new
+    operating mode of a heating circuit switches the tariff optimisation of
+    an iCom gateway off first (``tbso_control``).
     """
     refuse_in_hold(coordinator)
-    try:
+
+    async def write() -> object:
         if fresh:
-            await coordinator.async_write_control(
+            return await coordinator.async_write_control(
                 path, value, policy, expected=expected, fresh=fresh
             )
-        elif expected:
-            await coordinator.async_write_control(
+        if expected:
+            return await coordinator.async_write_control(
                 path, value, policy, expected=expected
             )
-        else:
-            await coordinator.async_write_control(path, value, policy)
+        return await coordinator.async_write_control(path, value, policy)
+
+    try:
+        await async_write_switching_off(coordinator, path, write)
     except ControlUnused as err:
         raise ServiceValidationError(
             translation_domain=DOMAIN,

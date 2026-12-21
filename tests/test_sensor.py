@@ -772,7 +772,15 @@ def test_enum_translates_single_value_list_resource(hass: HomeAssistant) -> None
     assert sensor.native_value == "not_supported"
     assert sensor.entity_description.device_class is SensorDeviceClass.ENUM
     assert sensor.entity_description.translation_key == "support_status"
-    assert sensor.entity_description.options == ["not_supported", "supported", "active"]
+    # L-45: the states of the apps first, the earlier ones kept.
+    assert sensor.entity_description.options == [
+        "not_supported",
+        "supported",
+        "active",
+        "vta_gateway",
+        "blocked",
+        "in_evaluation",
+    ]
 
 
 _DEMAND_ALLOWED = ("", "ch", "dhw", "frost")

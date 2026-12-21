@@ -14,11 +14,13 @@ is synthetic.
 """
 
 from contextlib import ExitStack
+from unittest.mock import patch
 
 import pytest
 from homeassistant.components.climate import HVACMode
 from homeassistant.exceptions import ServiceValidationError
 
+from custom_components.bosch_buderus_heating import heating_climate
 from custom_components.bosch_buderus_heating.coordinator import ResourceSnapshot
 from custom_components.bosch_buderus_heating.heating_climate import (
     HeatingCircuitClimate,
@@ -171,7 +173,9 @@ async def test_a_read_only_tariff_state_is_read_locally_in_the_outage(
     hass, gateway, outage
 ):
     """SmartGrid switched on at the gateway while the cloud is down: the
-    climate shows the lock from the local reading and sends nothing."""
+    climate shows the lock from the local reading (R-30: the setpoint in an
+    hour with a known tariff status) and sends no mode, as the read-only
+    switch cannot be switched off first."""
     coordinator, climate, cycles = outage
     assert "write_lock" not in climate.extra_state_attributes
     gateway.documents[TARIFF_ENABLE_PATH] = document(
@@ -180,8 +184,9 @@ async def test_a_read_only_tariff_state_is_read_locally_in_the_outage(
     await cycles()
     assert coordinator.controls_local() is True
     assert coordinator.local_control_snapshot(TARIFF_ENABLE_PATH) is not None
-    assert climate.extra_state_attributes["write_lock"] == "tbso"
-    assert climate.hvac_modes == [climate.hvac_mode]
+    with patch.object(heating_climate, "tariff_status_known", return_value=True):
+        assert climate.extra_state_attributes["write_lock"] == "tbso"
+    assert "write_lock" not in climate.extra_state_attributes
     start = len(gateway.writes)
     with pytest.raises(ServiceValidationError) as raised:
         await climate.async_set_hvac_mode(HVACMode.HEAT)

@@ -77,8 +77,11 @@ def test_every_k40_tariff_child_is_a_disabled_reading():
     assert len(children) == 15
     sensors = {item.key: item for item in build_sensor_descriptions(resources)}
     keys = {path.strip("/").replace("/", ":") for path in children}
-    # supportStatus is an array: its sensor carries the ":values" suffix.
-    assert {key.removesuffix(":values") for key in sensors} == keys
+    # supportStatus is an array: its sensor carries the ":values" suffix; the
+    # price category has its level next to it (L-44).
+    level = "system:variableTariff:currentPriceCatagorization:price_level"
+    assert level in sensors
+    assert {key.removesuffix(":values") for key in sensors if key != level} == keys
     assert all(not item.entity_registry_enabled_default for item in sensors.values())
     assert all(
         item.entity_category is EntityCategory.DIAGNOSTIC for item in sensors.values()
@@ -111,7 +114,8 @@ def test_every_k40_tariff_child_is_a_disabled_reading():
         "/system/variableTariff/ch/currentSetpoint",
         "/system/variableTariff/ch/status",
         "/system/variableTariff/priceInfo",
-        TARIFF_ENABLE_PATH,
+        # R-29: the switch of the optimisation has a policy of its own
+        # (``test_p9_tarif_tbso.py``).
         TARIFF_ID_PATH,
     ],
 )
@@ -133,7 +137,10 @@ def test_parsing_of_the_tariff_values():
     assert tariff_id(on[TARIFF_ID_PATH]) == 3
     assert tariff_id(off[TARIFF_ID_PATH]) == 0
     assert tariff_id(variant(ICOM, "tariff_5")[TARIFF_ID_PATH]) == 5
-    for broken in (3.5, -1, float("nan"), True, "3"):
+    # S-47: decimals are cut off like the apps do.
+    item = parse_resource({"id": TARIFF_ID_PATH, "type": "floatValue", "value": 1})
+    assert tariff_id(replace(item, value=3.5)) == 3
+    for broken in (-1, float("nan"), True, "3"):
         item = parse_resource({"id": TARIFF_ID_PATH, "type": "floatValue", "value": 1})
         assert tariff_id(replace(item, value=broken)) is None
     assert tariff_enabled(None) is None
@@ -167,7 +174,7 @@ def test_the_tariff_state_ignores_upper_and_lower_case(value, expected):
     [
         ("on", True, 3, True),
         ("off", False, 0, False),
-        ("tariff_5", True, 5, True),
+        ("tariff_5", True, 5, False),
     ],
 )
 async def test_entities_show_state_and_number(hass, key, state, number, chosen):
@@ -184,7 +191,7 @@ async def test_entities_show_state_and_number(hass, key, state, number, chosen):
     assert sensor.unique_id == "gateway:application:tbso:electricity:tariffID"
     assert binary.available and binary.is_on is state
     assert sensor.available and sensor.native_value == number
-    # 0 (the factory setting) means "no tariff"; 5 is an ordinary number.
+    # 0 (the factory setting) and 5 (signed off, F-09) mean "no tariff".
     assert sensor.extra_state_attributes == {"tariff_selected": chosen}
 
 

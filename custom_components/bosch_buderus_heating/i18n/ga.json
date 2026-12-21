@@ -1007,6 +1007,9 @@
     "Capacity": "Toilleadh",
     "Start recirculation": "Tosaigh athchúrsáil",
     "Off during holiday (calculated)": "Múchta le linn saoire (ríofa)",
-    "Heat pump country": "Tír an teaschaidéil"
+    "Heat pump country": "Tír an teaschaidéil",
+    "(low/neutral/high)": "(íseal/neodrach/ard)",
+    "SmartGrid switched off": "Cuireadh SmartGrid as",
+    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "Cuireadh SmartGrid (optamú na taraife) as don mhód oibríochta nua, mar a dhéanann an aip freisin. Cuir ar siúl arís é más mian leat leanúint ar aghaidh á úsáid."
   }
 }

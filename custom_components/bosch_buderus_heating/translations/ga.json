@@ -2282,7 +2282,7 @@
       "message": "Níor seoladh an t-athrú: ní féidir le rochtain áitiúil an gheata scríobh faoi láthair (ar sos, gan aithint fós nó ag fanacht le pasfhocail nua). Níor seoladh aon rud tríd an néal ach oiread."
     },
     "write_refused_precondition": {
-      "message": "Dhiúltaigh an córas téimh don athrú toisc go bhfuil réamhchoinníoll in easnamh. I gcás na straitéise rialaithe hibrideach, is iad na praghsanna fuinnimh atá in easnamh de ghnáth; cuir isteach san aip iad ar dtús. Níor athraíodh aon rud; fanann an luach reatha á thaispeáint."
+      "message": "Dhiúltaigh an córas téimh don athrú toisc go bhfuil réamhchoinníoll in easnamh. I gcás na straitéise rialaithe hibrideach, is iad na praghsanna fuinnimh atá in easnamh de ghnáth; cuir isteach iad san aip nó le haonáin praghsanna fuinnimh an chomhtháthaithe seo (díchumasaithe de réir réamhshocraithe). Níor athraíodh aon rud; fanann an luach reatha á thaispeáint."
     },
     "command_cloud_auth_required": {
       "message": "Ní féidir anois: teastaíonn síniú isteach nua don rochtain néil. Níor seoladh aon rud."
@@ -2651,7 +2651,7 @@
       "message": "Tá calabrú na comhla fós á sheiceáil (suas le nóiméad amháin). Níor seoladh aon rud."
     },
     "tbso_active": {
-      "message": "Tá taraif SmartGrid (TBSO) gníomhach. Cuir as í faoi SmartGrid san aip EasyRemote nó IVT Anywhere."
+      "message": "Tá taraif SmartGrid (TBSO) gníomhach. Cuir as í faoi SmartGrid san aip EasyRemote nó IVT Anywhere, nó leis an lasc \"Optamú taraife SmartGrid\" den chomhtháthú seo (díchumasaithe de réir réamhshocraithe)."
     },
     "hybrid_gateway_update_required": {
       "message": "Teastaíonn nuashonrú dochtearraí ón ngeata sular féidir na socruithe hibrideacha a athrú. Níor seoladh aon rud."
@@ -2718,6 +2718,18 @@
     },
     "bacon_softener_regeneration_running": {
       "message": "Tá athghiniúint ar siúl. Is féidir an mód saoire agus athghiniúint nua a athrú nuair a bheidh sí críochnaithe."
+    },
+    "tbso_no_tariff": {
+      "message": "Ní féidir SmartGrid a chur ar siúl ach nuair atá taraif roghnaithe. Roghnaigh an taraif san aip ar dtús. Níor athraíodh aon rud."
+    },
+    "tbso_circuits_not_manual": {
+      "message": "Ní féidir SmartGrid a chur ar siúl ach nuair atá gach ciorcad téimh socraithe ar láimhe. Socraigh na ciorcaid téimh ar láimhe ar dtús. Níor athraíodh aon rud."
+    },
+    "hybrid_reminder_date_required": {
+      "message": "Ní féidir an meabhrúchán ar phraghsanna fuinnimh a chur ar siúl ach le dáta meabhrúcháin amárach nó níos déanaí. Socraigh an dáta ar dtús. Níor athraíodh aon rud."
+    },
+    "hybrid_reminder_date_too_early": {
+      "message": "Caithfidh dáta an mheabhrúcháin a bheith amárach nó níos déanaí. Níor athraíodh aon rud."
     }
   },
   "selector": {
@@ -3256,6 +3268,24 @@
       },
       "bacon_softener_scheduled_regeneration": {
         "name": "Sceidealaigh athghiniúint"
+      },
+      "hybrid_bivalence_point": {
+        "name": "Pointe débhailíochta"
+      },
+      "fuel_tank_level": {
+        "name": "Leibhéal an umair"
+      },
+      "fuel_tank_minimum": {
+        "name": "Íosleibhéal an umair"
+      },
+      "fuel_tank_maximum": {
+        "name": "Uasleibhéal an umair"
+      },
+      "fuel_correction_factor": {
+        "name": "Fachtóir ceartúcháin"
+      },
+      "fuel_consumption": {
+        "name": "Tomhaltas (monatóireacht fuinnimh)"
       }
     },
     "select": {
@@ -3796,6 +3826,12 @@
       },
       "bacon_softener_holiday_mode": {
         "name": "Mód saoire"
+      },
+      "tbso_enable": {
+        "name": "Optamú taraife SmartGrid"
+      },
+      "hybrid_price_reminder": {
+        "name": "Meabhrúchán ar phraghsanna fuinnimh"
       }
     },
     "sensor": {
@@ -4288,7 +4324,10 @@
         "state": {
           "not_supported": "Gan tacaíocht",
           "supported": "Le tacaíocht",
-          "active": "Gníomhach"
+          "active": "Gníomhach",
+          "vta_gateway": "Ar fáil",
+          "blocked": "Blocáilte",
+          "in_evaluation": "Á mheas"
         }
       },
       "update_status": {
@@ -5366,6 +5405,35 @@
       },
       "softener_capacity": {
         "name": "Toilleadh"
+      },
+      "tbso_hour_price": {
+        "name": "Praghas SmartGrid na huaire reatha"
+      },
+      "price_level": {
+        "name": "Leibhéal praghais reatha",
+        "state": {
+          "low": "Íseal",
+          "neutral": "Neodrach",
+          "high": "Ard"
+        }
+      },
+      "price_indication": {
+        "name": "Leibhéal praghais",
+        "state": {
+          "low": "Íseal",
+          "neutral": "Neodrach",
+          "high": "Ard"
+        }
+      },
+      "price_status": {
+        "name": "Stádas praghais",
+        "state": {
+          "ok": "OK",
+          "missing": "In easnamh",
+          "out_of_range": "As raon",
+          "not_processed": "Gan phróiseáil",
+          "unknown": "Anaithnid"
+        }
       }
     },
     "binary_sensor": {
@@ -5733,6 +5801,9 @@
       },
       "wddw2_recirculation_start": {
         "name": "Tosaigh athchúrsáil"
+      },
+      "variable_tariff_sign_off": {
+        "name": "Díchláraigh an taraif athraitheach"
       }
     },
     "water_heater": {
@@ -5983,6 +6054,11 @@
       },
       "wallbox_label": {
         "name": "Ainm taispeána"
+      }
+    },
+    "date": {
+      "hybrid_price_reminder_date": {
+        "name": "Dáta an mheabhrúcháin ar phraghsanna fuinnimh"
       }
     }
   },

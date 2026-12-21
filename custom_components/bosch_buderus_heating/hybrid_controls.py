@@ -16,17 +16,20 @@ prices are created disabled.
   ``maxRenewableShare`` (0.9.3); a current value that is neither shows as
   unknown. With fewer than two usable advertised values there is no control.
 * The prices are numbers on the grid and within the limits the plant
-  reports. Both limits are required. A value off the grid is refused, not
-  rounded: the plant would store it rounded and the read-back would never
-  confirm it. The unit is the one the plant reports, no unit when it
-  reports none; nothing is converted.
+  reports. A limit the plant does not report counts as 0 (lower) or 1000
+  (upper) (S-01: offered like the app, which takes 0 and no upper limit;
+  1000 is the narrower range). The step is the reported one, else 0.01. A
+  value off the grid is refused, not rounded: the plant would store it
+  rounded and the read-back would never confirm it. The unit is the one
+  the plant reports, no unit when it reports none; nothing is converted.
 * Gas and oil (0.9.3): on a K30/K40 and every other gateway each reported
   price, gas and oil also at the same time. On a room controller the heat
   source type decides: an oil hybrid offers the oil price and no gas price,
   a gas hybrid the gas price and no oil price, as long as its own price is
   reported; without a known fuel both. The feed-in tariff is the PV price
   (``energyTariff/pv``).
-* The bivalence point and the price reminder stay read-only.
+* The bivalence point and the price reminder are settings of their own
+  (``hybrid_settings``).
 * An XCU hybrid manager on a K30/K40 with a gateway firmware older than
   14.00.00 (``hybrid_gateway_update``): the strategy and the prices are not
   offered and not written until the gateway is updated (0.9.3).
@@ -81,7 +84,8 @@ PRICE_KEYS: Final[Mapping[str, str]] = {
     FEED_IN_PATH: "hybrid_feed_in_price",
 }
 
-# Both limits must lie in this range (a price per kWh in any currency).
+# Both limits must lie in this range (a price per kWh in any currency); a
+# limit the plant does not report counts as the end of this range (S-01).
 PRICE_RANGE: Final = (0.0, 1000.0)
 # The step of a price without an advertised one.
 PRICE_STEP: Final = 0.01
@@ -104,6 +108,7 @@ PRICE_POLICY: Final = NumberWritePolicy(
     strict_grid=True,
     free_unit=True,
     plausible_range=PRICE_RANGE,
+    fallback_bounds=PRICE_RANGE,
 )
 
 _SAFE_UNIT = re.compile(r"[\w%./°€$£ -]{1,16}")

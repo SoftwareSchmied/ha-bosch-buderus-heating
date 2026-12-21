@@ -239,6 +239,10 @@ def circuit_control_diagnostics(
         "optimised_hours": coordinator.tbso_hours.diagnostics()
         if is_icom_gateway(coordinator.gateway)
         else None,
+        # F-07: the last request for the price list of the day (no prices).
+        "price_day": coordinator.price_day.diagnostics()
+        if not is_icom_gateway(coordinator.gateway)
+        else None,
         # X142: room setpoints of 0 °C in auto held or shown as off (counts).
         "setpoint_transitions": coordinator.setpoint_transitions.diagnostics()
         if not is_icom_gateway(coordinator.gateway)

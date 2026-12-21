@@ -1959,6 +1959,8 @@ _APP_PATH_NAMES = {
 
 _SUBKEY_NAMES = {
     "absoluteHighPressure": "Absoluter Maximaldruck",
+    # L-44: the current price category as low, neutral or high.
+    "price_level": "(niedrig/neutral/hoch)",
     "boiler_auxiliary_electricity": "Kessel-Hilfsstrom",
     "burner": "Brenner",
     "ch": "Heizung",
@@ -1990,6 +1992,7 @@ _SUBKEY_NAMES = {
 
 _ENGLISH_SUBKEY_NAMES = {
     "absoluteHighPressure": "Absolute maximum pressure",
+    "price_level": "(low/neutral/high)",
     "boiler_auxiliary_electricity": "Boiler auxiliary electricity",
     "burner": "Burner",
     "ch": "Heating",

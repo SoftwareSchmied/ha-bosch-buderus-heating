@@ -2282,7 +2282,7 @@
       "message": "La modification n'a pas été envoyée : l'accès local de la passerelle ne peut pas écrire pour le moment (en pause, pas encore reconnu ou en attente de nouveaux mots de passe). Rien n'a été envoyé non plus via le cloud."
     },
     "write_refused_precondition": {
-      "message": "L'installation de chauffage a refusé la modification parce qu'une condition préalable manque. Pour la stratégie de régulation hybride, il s'agit généralement de prix de l'énergie manquants ; saisissez-les d'abord dans l'application. Rien n'a été modifié ; la valeur actuelle reste affichée."
+      "message": "L'installation de chauffage a refusé la modification parce qu'une condition préalable manque. Pour la stratégie de régulation hybride, il s'agit généralement de prix de l'énergie manquants ; saisissez-les dans l'application ou avec les entités de prix de l'énergie de cette intégration (désactivées par défaut). Rien n'a été modifié ; la valeur actuelle reste affichée."
     },
     "command_cloud_auth_required": {
       "message": "Impossible pour le moment : l'accès cloud nécessite une nouvelle connexion. Rien n'a été envoyé."
@@ -2651,7 +2651,7 @@
       "message": "L'étalonnage des vannes est encore en cours de vérification (jusqu'à une minute). Rien n'a été envoyé."
     },
     "tbso_active": {
-      "message": "Le tarif SmartGrid (TBSO) est actif. Veuillez le désactiver sous SmartGrid dans l'application EasyRemote ou IVT Anywhere."
+      "message": "Le tarif SmartGrid (TBSO) est actif. Veuillez le désactiver sous SmartGrid dans l'application EasyRemote ou IVT Anywhere, ou avec l'interrupteur « Optimisation tarifaire SmartGrid » de cette intégration (désactivé par défaut)."
     },
     "hybrid_gateway_update_required": {
       "message": "La passerelle nécessite une mise à jour du micrologiciel avant que les réglages hybrides puissent être modifiés. Rien n'a été envoyé."
@@ -2718,6 +2718,18 @@
     },
     "bacon_softener_regeneration_running": {
       "message": "Une régénération est en cours. Le mode vacances et une nouvelle régénération peuvent être modifiés une fois qu'elle est terminée."
+    },
+    "tbso_no_tariff": {
+      "message": "SmartGrid ne peut être activé qu'avec un tarif choisi. Choisissez d'abord le tarif dans l'application. Rien n'a été modifié."
+    },
+    "tbso_circuits_not_manual": {
+      "message": "SmartGrid ne peut être activé que si tous les circuits de chauffage sont en mode manuel. Passez d'abord les circuits de chauffage en mode manuel. Rien n'a été modifié."
+    },
+    "hybrid_reminder_date_required": {
+      "message": "Le rappel des prix de l'énergie ne peut être activé qu'avec une date de rappel à partir de demain. Définissez d'abord la date. Rien n'a été modifié."
+    },
+    "hybrid_reminder_date_too_early": {
+      "message": "La date de rappel doit être demain ou plus tard. Rien n'a été modifié."
     }
   },
   "selector": {
@@ -3256,6 +3268,24 @@
       },
       "bacon_softener_scheduled_regeneration": {
         "name": "Programmer la régénération"
+      },
+      "hybrid_bivalence_point": {
+        "name": "Point de bivalence"
+      },
+      "fuel_tank_level": {
+        "name": "Niveau de la cuve"
+      },
+      "fuel_tank_minimum": {
+        "name": "Niveau minimal de la cuve"
+      },
+      "fuel_tank_maximum": {
+        "name": "Niveau maximal de la cuve"
+      },
+      "fuel_correction_factor": {
+        "name": "Facteur de correction"
+      },
+      "fuel_consumption": {
+        "name": "Consommation (suivi énergétique)"
       }
     },
     "select": {
@@ -3796,6 +3826,12 @@
       },
       "bacon_softener_holiday_mode": {
         "name": "Mode vacances"
+      },
+      "tbso_enable": {
+        "name": "Optimisation tarifaire SmartGrid"
+      },
+      "hybrid_price_reminder": {
+        "name": "Rappel des prix de l'énergie"
       }
     },
     "sensor": {
@@ -4288,7 +4324,10 @@
         "state": {
           "not_supported": "Non pris en charge",
           "supported": "Pris en charge",
-          "active": "Actif"
+          "active": "Actif",
+          "vta_gateway": "Disponible",
+          "blocked": "Bloqué",
+          "in_evaluation": "En cours d'évaluation"
         }
       },
       "update_status": {
@@ -5366,6 +5405,35 @@
       },
       "softener_capacity": {
         "name": "Capacité"
+      },
+      "tbso_hour_price": {
+        "name": "Prix SmartGrid de l'heure en cours"
+      },
+      "price_level": {
+        "name": "Niveau de prix actuel",
+        "state": {
+          "low": "Bas",
+          "neutral": "Neutre",
+          "high": "Élevé"
+        }
+      },
+      "price_indication": {
+        "name": "Niveau de prix",
+        "state": {
+          "low": "Bas",
+          "neutral": "Neutre",
+          "high": "Élevé"
+        }
+      },
+      "price_status": {
+        "name": "État du prix",
+        "state": {
+          "ok": "OK",
+          "missing": "Manquant",
+          "out_of_range": "Hors plage",
+          "not_processed": "Non traité",
+          "unknown": "Inconnu"
+        }
       }
     },
     "binary_sensor": {
@@ -5733,6 +5801,9 @@
       },
       "wddw2_recirculation_start": {
         "name": "Démarrer la recirculation"
+      },
+      "variable_tariff_sign_off": {
+        "name": "Résilier le tarif variable"
       }
     },
     "water_heater": {
@@ -5983,6 +6054,11 @@
       },
       "wallbox_label": {
         "name": "Nom affiché"
+      }
+    },
+    "date": {
+      "hybrid_price_reminder_date": {
+        "name": "Date du rappel des prix de l'énergie"
       }
     }
   },

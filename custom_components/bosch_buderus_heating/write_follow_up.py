@@ -11,8 +11,9 @@ reading came in, when Home Assistant allows the next requested refresh. A
 planned regeneration of a water softener reads the time until the next one
 again. A hot water boost reads the thermal disinfection mode again and a new
 hot water mode the learning week (L-33, L-34). A changed release of time
-program B (L-12) reads the circuit's active program again. Only discovered
-paths are read; pure logic without Home Assistant imports.
+program B (L-12) reads the circuit's active program again. R-04: the energy
+price reminder of a hybrid plant reads its date again. Only discovered paths
+are read; pure logic without Home Assistant imports.
 """
 
 from __future__ import annotations
@@ -50,6 +51,8 @@ _CIRCUIT_READINGS: Final = (
 TARIFF_ID_PATH: Final = "/system/variableTariff/tariffId"
 TARIFF_STATUS_PATH: Final = "/system/variableTariff/ch/status"
 TARIFF_OPTIMIZATION_PATH: Final = "/system/variableTariff/ch/optimization"
+_REMINDER_ENABLE: Final = "/heatSources/hybrid/reminderEnable"
+_REMINDER_DATE: Final = "/heatSources/hybrid/reminderDate"
 _SOFTENER_PLAN = re.compile(r"^(/swCircuits/[^/]+/regeneration)/singleRegAppoint$")
 # L-33: a hot water boost (charge) reads the thermal disinfection mode again;
 # L-34: a new hot water mode reads the learning week (of the smart mode).
@@ -75,6 +78,8 @@ def after_write_paths(path: str) -> tuple[str, ...]:
         return (f"{match.group(1)}/{_DHW_READINGS[match.group(2)]}",)
     if (match := _PROGRAM_B_RELEASE.fullmatch(path)) is not None:
         return (f"{match.group(1)}/activeSwitchProgram",)
+    if path == _REMINDER_ENABLE:
+        return (_REMINDER_DATE,)
     return ()
 
 

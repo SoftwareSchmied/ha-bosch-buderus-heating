@@ -3156,6 +3156,44 @@ NAMED_EXCEPTIONS += (
 )
 
 
+# P9 tariff: the switch of the SmartGrid tariff optimisation of an iCom
+# gateway (R-29), the sign-off of the variable tariff and the price level of
+# a K30/K40 (R-32, L-44); all new entities, the switch and the button
+# disabled by default.
+NAMED_EXCEPTIONS += (
+    GoldenException(
+        "P09.29",
+        frozenset({"icom_tbso"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:application:tbso:enable:control",
+                platform="switch",
+            ),
+        ),
+        "The SmartGrid tariff optimisation can be switched (disabled).",
+    ),
+    GoldenException(
+        "P09.32",
+        frozenset({"connectkey_variable_tariff"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:system:variableTariff:tariffId:sign_off",
+                platform="button",
+            ),
+            Allow(
+                "new_entity",
+                r"gateway-one:system:variableTariff:currentPriceCatagorization"
+                r":price_level",
+                platform="sensor",
+            ),
+        ),
+        "The variable tariff can be signed off; the price level is shown.",
+    ),
+)
+
+
 def test_the_fx6_exception_allows_only_the_operation_mode_name() -> None:
     dash = _DASH
     assert _fx6_renamed(

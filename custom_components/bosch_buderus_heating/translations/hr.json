@@ -2282,7 +2282,7 @@
       "message": "Promjena nije poslana: lokalni pristup pristupnika trenutačno ne može zapisivati (pauziran, još nije prepoznat ili čeka nove lozinke). Ništa nije poslano ni putem oblaka."
     },
     "write_refused_precondition": {
-      "message": "Sustav grijanja odbio je promjenu jer nedostaje preduvjet. Kod hibridne strategije regulacije to su obično cijene energije koje nedostaju; najprije ih unesite u aplikaciji. Ništa nije promijenjeno; i dalje se prikazuje trenutačna vrijednost."
+      "message": "Sustav grijanja odbio je promjenu jer nedostaje preduvjet. Kod hibridne strategije regulacije to su obično cijene energije koje nedostaju; unesite ih u aplikaciji ili putem entiteta cijena energije ove integracije (zadano isključeni). Ništa nije promijenjeno; i dalje se prikazuje trenutačna vrijednost."
     },
     "command_cloud_auth_required": {
       "message": "Trenutno nije moguće: pristup putem oblaka treba novu prijavu. Ništa nije poslano."
@@ -2651,7 +2651,7 @@
       "message": "Kalibracija ventila još se provjerava (do jedne minute). Ništa nije poslano."
     },
     "tbso_active": {
-      "message": "Tarifa SmartGrid (TBSO) je aktivna. Isključite je pod SmartGrid u aplikaciji EasyRemote ili IVT Anywhere."
+      "message": "Tarifa SmartGrid (TBSO) je aktivna. Isključite je pod SmartGrid u aplikaciji EasyRemote ili IVT Anywhere ili prekidačem „Optimizacija tarife SmartGrid” ove integracije (zadano isključen)."
     },
     "hybrid_gateway_update_required": {
       "message": "Pristupnik treba ažuriranje firmvera prije nego što se hibridne postavke mogu mijenjati. Ništa nije poslano."
@@ -2718,6 +2718,18 @@
     },
     "bacon_softener_regeneration_running": {
       "message": "Regeneracija je u tijeku. Način odmora i nova regeneracija mogu se promijeniti nakon njezina završetka."
+    },
+    "tbso_no_tariff": {
+      "message": "SmartGrid se može uključiti samo s odabranom tarifom. Najprije odaberite tarifu u aplikaciji. Ništa nije promijenjeno."
+    },
+    "tbso_circuits_not_manual": {
+      "message": "SmartGrid se može uključiti samo kada su svi krugovi grijanja na ručnom načinu. Najprije postavite krugove grijanja na ručni način. Ništa nije promijenjeno."
+    },
+    "hybrid_reminder_date_required": {
+      "message": "Podsjetnik na cijene energije može se uključiti samo s datumom podsjetnika od sutra nadalje. Najprije postavite datum. Ništa nije promijenjeno."
+    },
+    "hybrid_reminder_date_too_early": {
+      "message": "Datum podsjetnika mora biti sutra ili kasnije. Ništa nije promijenjeno."
     }
   },
   "selector": {
@@ -3256,6 +3268,24 @@
       },
       "bacon_softener_scheduled_regeneration": {
         "name": "Zakaži regeneraciju"
+      },
+      "hybrid_bivalence_point": {
+        "name": "Točka bivalentnosti"
+      },
+      "fuel_tank_level": {
+        "name": "Razina u spremniku"
+      },
+      "fuel_tank_minimum": {
+        "name": "Minimalna razina u spremniku"
+      },
+      "fuel_tank_maximum": {
+        "name": "Maksimalna razina u spremniku"
+      },
+      "fuel_correction_factor": {
+        "name": "Korekcijski faktor"
+      },
+      "fuel_consumption": {
+        "name": "Potrošnja (praćenje energije)"
       }
     },
     "select": {
@@ -3796,6 +3826,12 @@
       },
       "bacon_softener_holiday_mode": {
         "name": "Način odmora"
+      },
+      "tbso_enable": {
+        "name": "Optimizacija tarife SmartGrid"
+      },
+      "hybrid_price_reminder": {
+        "name": "Podsjetnik na cijene energije"
       }
     },
     "sensor": {
@@ -4288,7 +4324,10 @@
         "state": {
           "not_supported": "Nije podržano",
           "supported": "Podržano",
-          "active": "Aktivno"
+          "active": "Aktivno",
+          "vta_gateway": "Dostupno",
+          "blocked": "Blokirano",
+          "in_evaluation": "U procjeni"
         }
       },
       "update_status": {
@@ -5366,6 +5405,35 @@
       },
       "softener_capacity": {
         "name": "Kapacitet"
+      },
+      "tbso_hour_price": {
+        "name": "Cijena SmartGrid za trenutačni sat"
+      },
+      "price_level": {
+        "name": "Trenutačna razina cijene",
+        "state": {
+          "low": "Niska",
+          "neutral": "Neutralna",
+          "high": "Visoka"
+        }
+      },
+      "price_indication": {
+        "name": "Razina cijene",
+        "state": {
+          "low": "Niska",
+          "neutral": "Neutralna",
+          "high": "Visoka"
+        }
+      },
+      "price_status": {
+        "name": "Status cijene",
+        "state": {
+          "ok": "OK",
+          "missing": "Nedostaje",
+          "out_of_range": "Izvan raspona",
+          "not_processed": "Nije obrađeno",
+          "unknown": "Nepoznato"
+        }
       }
     },
     "binary_sensor": {
@@ -5733,6 +5801,9 @@
       },
       "wddw2_recirculation_start": {
         "name": "Pokreni recirkulaciju"
+      },
+      "variable_tariff_sign_off": {
+        "name": "Odjavi promjenjivu tarifu"
       }
     },
     "water_heater": {
@@ -5983,6 +6054,11 @@
       },
       "wallbox_label": {
         "name": "Prikazni naziv"
+      }
+    },
+    "date": {
+      "hybrid_price_reminder_date": {
+        "name": "Datum podsjetnika na cijene energije"
       }
     }
   },

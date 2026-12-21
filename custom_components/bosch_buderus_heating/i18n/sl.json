@@ -1007,6 +1007,9 @@
     "Capacity": "Zmogljivost",
     "Start recirculation": "Zaženi recirkulacijo",
     "Off during holiday (calculated)": "Izklopljeno med dopustom (izračunano)",
-    "Heat pump country": "Država toplotne črpalke"
+    "Heat pump country": "Država toplotne črpalke",
+    "(low/neutral/high)": "(nizka/nevtralna/visoka)",
+    "SmartGrid switched off": "SmartGrid izklopljen",
+    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (optimizacija tarife) je bil zaradi novega načina delovanja izklopljen, kot to stori tudi aplikacija. Če ga želite še naprej uporabljati, ga znova vklopite."
   }
 }
