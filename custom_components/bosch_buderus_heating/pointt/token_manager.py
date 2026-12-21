@@ -65,9 +65,15 @@ class OAuthTokenClient(Protocol):
     """Token refresh interface required by TokenManager."""
 
     async def refresh(
-        self, refresh_token: str, *, answer_timeout: float | None = None
+        self,
+        refresh_token: str,
+        *,
+        answer_timeout: float | None = None,
+        token_url: str | None = None,
     ) -> AuthTokens:
-        """Refresh and rotate a token set; ``answer_timeout`` bounds the answer."""
+        """Refresh and rotate a token set; ``answer_timeout`` bounds the answer,
+        ``token_url`` is the token address of the sign-in (passed only where
+        one is stored)."""
         ...
 
 
@@ -445,8 +451,12 @@ class TokenManager:
         try:
             if not refresh_token:
                 raise RefreshTokenRejected("No refresh token is available")
+            # L-49: the token address of the sign-in, only where one is stored.
+            extra = (
+                {"token_url": self._tokens.token_url} if self._tokens.token_url else {}
+            )
             new_tokens = await self._oauth_client.refresh(
-                refresh_token, answer_timeout=timeout
+                refresh_token, answer_timeout=timeout, **extra
             )
             # The old refresh token may already be invalid. Retain the new one
             # in memory even if the persistence callback itself fails.

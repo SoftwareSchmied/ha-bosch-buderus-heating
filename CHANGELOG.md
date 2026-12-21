@@ -78,6 +78,7 @@ Versioning after its first tagged preview.
 - **Energy units written out:** an energy value reported in `KilowattHour` or `WattHour` is shown like one in kWh or Wh; other unknown units are still refused. I tested this with simulated answers.
 - **Gateway test resource:** `/gateway/test` and everything below it is never read. I tested this with simulated answers.
 - **Sign-in answers without a lifetime:** an answer of SingleKey ID without a usable `expires_in` is no longer refused but taken like in the app: the expiry comes from `expires_at`, else from the access token itself, else a short default of 15 minutes; such a token is renewed halfway and at once when the cloud rejects it, and a new refresh token is always kept. A lifetime written as text ("3600") is read as a number. Stored sign-ins keep working unchanged. I tested this with simulated answers, including missing, broken and huge values.
+- **Sign-in addresses from the SingleKey ID configuration:** at a sign-in I read the addresses of the sign-in page and of the token request once from the configuration SingleKey ID publishes, like the app; only addresses on the SingleKey ID host are taken, and any failure keeps the fixed addresses. A token address other than the fixed one is stored with the sign-in and used for the renewals, which never read the configuration; if it answers that it does not exist, that renewal goes once to the fixed address. Stored sign-ins keep working unchanged. I tested this with simulated answers, including failed, redirected, oversized and foreign answers.
 
 ### Fixed
 
