@@ -121,7 +121,8 @@ its details.
 - **PV inverter:** the connection between the gateway and a PV inverter (its
   address and port) is set up in the HomeCom Easy or MyBuderus app; the
   integration only reads the PV status values.
-- **EcoDesign export of a room controller**
+- **Starting the EcoDesign export of a room controller**; its status and
+  coefficient are shown
   ([energy history](room-controllers.md#energy-history)).
 - **Currency of a wallbox's electricity price**
   ([wallbox controls](pointt-wallboxes.md#controls-and-additional-readings)).

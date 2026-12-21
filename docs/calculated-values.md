@@ -644,14 +644,14 @@ only, so there is no value for today. Every name ends with "(calculated)".
   unknown (`reason: too_little_electricity`), above 15 as well (`reason:
   implausible`); a missing electricity value is never taken as 1.
 - **Boiler efficiency** (total enabled, heating and hot water disabled):
-  boiler heat divided by the gas plus the boiler's own electricity, in
-  percent. Solar heat does not count, and a value above 150 % is shown as it
-  is. Without the boiler's electricity it counts as 0 and the attribute
-  `auxiliary_electricity_included` is `false`. With less than 0.1 kWh of gas
-  the value is unknown (`reason: too_little_fuel`). The correction factor
-  for boiler values applies to the boiler heat and the gas, so it changes
-  this value only through the boiler's electricity. The controller's own
-  energy view divides by the gas only.
+  boiler heat divided by the gas, in percent, like the controller's own
+  energy view. The boiler's own electricity is not in the denominator; it
+  stays visible as the attribute `auxiliary_electricity_kwh`, and
+  `auxiliary_electricity_included` is always `false`. Solar heat does not
+  count, and a value above 150 % is shown as it is. With less than 0.1 kWh
+  of gas the value is unknown (`reason: too_little_fuel`). The correction
+  factor for boiler values applies to the boiler heat and the gas alike, so
+  it does not change this value.
 - **Heat pump share of heat** (disabled, only with boiler and heat pump
   values): the heat of the heat pump (heating, hot water and cooling) as a
   share of the boiler heat, the heat of the heat pump and the solar value of

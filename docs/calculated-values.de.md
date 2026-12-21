@@ -700,14 +700,14 @@ Name endet auf „(berechnet)“.
   (`reason: implausible`); ein fehlender Stromwert wird nie als 1
   angenommen.
 - **Kesselwirkungsgrad** (gesamt aktiviert, Heizung und Warmwasser
-  deaktiviert): Kesselwärme geteilt durch Gas plus den eigenen Strom des
-  Kessels, in Prozent. Solarwärme zählt nicht, und ein Wert über 150 % wird
-  angezeigt, wie er ist. Ohne den Strom des Kessels zählt er als 0, und das
-  Attribut `auxiliary_electricity_included` ist `false`. Mit weniger als
+  deaktiviert): Kesselwärme geteilt durch Gas, in Prozent, wie in der eigenen
+  Energieansicht des Reglers. Der eigene Strom des Kessels steht nicht im
+  Nenner; er bleibt als Attribut `auxiliary_electricity_kwh` sichtbar, und
+  `auxiliary_electricity_included` ist immer `false`. Solarwärme zählt
+  nicht, und ein Wert über 150 % wird angezeigt, wie er ist. Mit weniger als
   0,1 kWh Gas ist der Wert unbekannt (`reason: too_little_fuel`). Der
-  Korrekturfaktor für Kesselwerte gilt für die Kesselwärme und das Gas,
-  ändert diesen Wert also nur über den Strom des Kessels. Die eigene
-  Energieansicht des Reglers teilt nur durch das Gas.
+  Korrekturfaktor für Kesselwerte gilt für Kesselwärme und Gas gleichermaßen
+  und ändert diesen Wert daher nicht.
 - **Wärmepumpenanteil an der Wärme** (deaktiviert, nur mit Kessel- und
   Wärmepumpenwerten): die Wärme der Wärmepumpe (Heizen, Warmwasser und
   Kühlen) als Anteil an Kesselwärme, Wärme der Wärmepumpe und dem Solarwert

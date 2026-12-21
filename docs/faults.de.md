@@ -67,7 +67,7 @@ nach Art des Gateways gelesen:
 | 13–16 | Warnung | Störung auf Anzeigeebene 8 |
 | 17–20 | Wartungsmeldung | 18 und 20 Wartung; 17 und 19 eine Störung auf Anzeigeebene 8 |
 | 21 und höher | Störung (`generic_error`) | Störung auf Anzeigeebene 8 |
-| fehlt, keine Zahl, 0 oder kleiner | Warnung, markiert mit `class_unknown` | unbekannt (zählt als Problem) |
+| fehlt, keine Zahl, 0 oder kleiner | Warnung, markiert mit `class_unknown` | Störung auf Anzeigeebene 8, sonst Information |
 
 Bei jedem Gateway außer einem Raumregler ändert die Anzeigeebene die Klasse
 nicht: Die echte Störung 6249 einer K40 kam mit Klasse 12 und Anzeigeebene 4 und
@@ -142,9 +142,11 @@ führen sie weiterhin auf (die Diagnose zählt sie als
 `below_user_display_level`), und Anlagenmeldungen meldet sie, aber sie schaltet
 Anlagenstörung nicht ein, zählt nicht als aktive Störung und erscheint nicht in
 der Glocken-Benachrichtigung. Eine Meldung ohne Anzeigeebene oder mit einer
-anderen zählt weiterhin als Problem. Klasse 12 folgt dieser Regel wie jede
+anderen Ebene als 0, 2, 4 oder 8 ist ebenfalls Information, auch mit Klasse
+18 oder 20. Eine Meldung ohne brauchbare Klasse ist auf Ebene 8 eine Störung
+und auf jeder anderen Ebene Information. Klasse 12 folgt dieser Regel wie jede
 andere Zahl; benannte Klassen behalten ihre Bedeutung, und 18 oder 20 bleiben
-auf jeder Ebene Wartung. Welche Ebenen ein TC100.2 oder ein CT200 sendet, muss
+auf den Ebenen 0, 2, 4 und 8 Wartung. Welche Ebenen ein TC100.2 oder ein CT200 sendet, muss
 an einem echten Regler noch bestätigt werden.
 
 ## Wo finde ich Störungen?
