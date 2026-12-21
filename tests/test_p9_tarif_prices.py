@@ -365,13 +365,38 @@ async def test_a_failed_list_keeps_the_regular_reading(
     assert client.get_price_info.await_count == (2 if retry else 1)
 
 
-@pytest.mark.usefixtures("now")
-async def test_an_empty_list_is_another_form(hass, clock):
+@pytest.mark.parametrize(
+    "answer",
+    [
+        price_list([]),
+        parse_resource({"id": INFO, "type": "stringValue", "value": "constructed"}),
+    ],
+    ids=["empty list", "text"],
+)
+async def test_an_empty_list_or_another_form_is_asked_once_a_day(
+    hass, clock, now, answer
+):
+    """A valid empty list or a text counts as the answer of the day: the
+    regular reading stays, and the list is asked once a day only."""
     coordinator = _k40(hass, {INFO: price_list()})
-    coordinator.client.get_price_info.return_value = price_list([])
+    client = coordinator.client
+    client.get_price_info.return_value = answer
     await _cycle(coordinator)
     report = circuit_control_diagnostics(coordinator)["price_day"]
-    assert report["outcome"] == "unexpected_form"
+    assert report == {"outcome": "unexpected_form", "attempts": 1, "entries": None}
+    assert _entities(hass, coordinator)["price"].native_value == 0.23
+    # Hourly cycles for the rest of the day (both clocks move on).
+    for _ in range(10):
+        clock.now += 3601
+        now.tick(timedelta(hours=1))
+        await _cycle(coordinator)
+    assert dt_util.now().date() == date(2026, 11, 20)
+    assert client.get_price_info.await_count == 1
+    # The next day: asked once again.
+    now.tick(timedelta(days=1))
+    await _cycle(coordinator)
+    await _cycle(coordinator)
+    assert client.get_price_info.await_count == 2
 
 
 @pytest.mark.usefixtures("now")
