@@ -21,10 +21,13 @@ table does.
   switch with exactly "true"/"false", a configuration entity disabled by
   default, read fresh, written once and read back. It acts on every valve.
   Its binary sensor (``rrc_extras_entities``) stays as it is.
-- The coming-home flag and its prediction, the presence sensitivity, the
-  total solar yield and the hot water system are read only. The presence
-  sensitivity is writable on the controller but deliberately offered as a
-  reading only.
+- The coming-home flag and its prediction, the total solar yield and the
+  hot water system are read only.
+- The presence sensor (R-15): a switch like the app, on writes "high", off
+  writes "disable"; a configuration entity disabled by default, only where
+  the controller lists both values or, without a list, reads one of them.
+  It shows on only for "high" (any letter case) and off for every other
+  reading, like the app. Its text sensor (the reading) stays.
 """
 
 from __future__ import annotations
@@ -106,6 +109,29 @@ def _flag(pattern: str, *, enabled: bool = True) -> EnumWritePolicy:
     )
 
 
+# R-15: the values the app writes for the presence sensor.
+PRESENCE_ON: Final = "high"
+PRESENCE_OFF: Final = "disable"
+PRESENCE_PATTERN: Final = rf"^{PRESENCE_SENSITIVITY}$"
+PRESENCE_POLICY: Final = EnumWritePolicy(
+    PRESENCE_PATTERN,
+    frozenset({"stringValue"}),
+    frozenset({PRESENCE_ON, PRESENCE_OFF}),
+    known_only=True,
+    enabled_by_default=False,
+    fallback_options=(PRESENCE_ON, PRESENCE_OFF),
+    on_value=PRESENCE_ON,
+    off_value=PRESENCE_OFF,
+    # Any other level (such as "medium") reads off; the switch stays.
+    fallback_any_current=True,
+    equivalent_reads=MappingProxyType(
+        {
+            PRESENCE_ON: frozenset({"HIGH", "High"}),
+            PRESENCE_OFF: frozenset({"DISABLE", "Disable"}),
+        }
+    ),
+    off_reads_any=True,
+)
 AUTO_AWAY_POLICY: Final = _flag(AUTO_AWAY)
 NOTIFICATION_LIGHT_POLICY: Final = _flag(NOTIFICATION_LIGHT)
 # X67: it acts on every valve; it stays disabled.
@@ -117,14 +143,15 @@ CONTRACT = RrcContract(
         AUTO_AWAY_POLICY,
         NOTIFICATION_LIGHT_POLICY,
         HYDRAULIC_BALANCING_POLICY,
+        PRESENCE_POLICY,
     ),
     poll_groups=MappingProxyType(
         {
             AUTO_AWAY: PollGroup.CONTROL,
             NOTIFICATION_LIGHT: PollGroup.CONTROL,
             HYDRAULIC_BALANCING_PATTERN: PollGroup.CONTROL,
-            # Writable on the controller, shown as a reading only.
-            rf"^{PRESENCE_SENSITIVITY}$": PollGroup.SLOW,
+            # R-15: the switch with the configuration cadence.
+            PRESENCE_PATTERN: PollGroup.CONTROL,
             # B-06: read only, at the pace of the automatic absence.
             AWAY_STATUS: PollGroup.CONTROL,
         }
@@ -137,6 +164,7 @@ CONTRACT = RrcContract(
                 "Hydraulischer Abgleich",
                 "Hydraulic balancing",
             ),
+            PRESENCE_PATTERN: ("Präsenzsensor", "Presence sensor"),
         }
     ),
     entity_keys=MappingProxyType(
@@ -146,6 +174,7 @@ CONTRACT = RrcContract(
             HYDRAULIC_BALANCING_PATTERN: MappingProxyType(
                 {"switch": "rrc_hydraulic_balancing"}
             ),
+            PRESENCE_PATTERN: MappingProxyType({"switch": "rrc_presence_sensor"}),
         }
     ),
     read_only_mirrors=(AUTO_AWAY, NOTIFICATION_LIGHT, HYDRAULIC_BALANCING_PATTERN),
@@ -154,6 +183,7 @@ CONTRACT = RrcContract(
             AUTO_AWAY: "config",
             NOTIFICATION_LIGHT: "config",
             HYDRAULIC_BALANCING_PATTERN: "config",
+            PRESENCE_PATTERN: "config",
         }
     ),
     icons=MappingProxyType(
@@ -161,6 +191,7 @@ CONTRACT = RrcContract(
             AUTO_AWAY: "mdi:map-marker-radius-outline",
             NOTIFICATION_LIGHT: "mdi:led-on",
             HYDRAULIC_BALANCING_PATTERN: "mdi:valve",
+            PRESENCE_PATTERN: "mdi:motion-sensor",
         }
     ),
     # B-06: a known reading also when it reports an object: never taken for

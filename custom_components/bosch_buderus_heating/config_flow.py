@@ -173,6 +173,7 @@ from .recordings_flow import RecordingsOptionsFlow
 from .rrc import GATEWAY_DEVICE_TYPE
 from .rrc_devices import CONTROLLER_TYPE, TYPE_LABELS
 from .rrc_flow import RrcScheduleOptionsFlow
+from .rrc_installer_flow import RrcInstallerOptionsFlow
 from .runtime import BoschBuderusRuntimeData
 from .switch_program_flow import SwitchProgramOptionsFlow
 from .wallbox_flow import WallboxOptionsFlow, wallboxes_of
@@ -1199,6 +1200,7 @@ class BoschBuderusOptionsFlow(
     LocalSetupFlow,
     ControlsOptionsFlow,
     RrcScheduleOptionsFlow,
+    RrcInstallerOptionsFlow,
     SwitchProgramOptionsFlow,
     RecordingsOptionsFlow,
     ComponentDevicesOptionsFlow,
@@ -1301,6 +1303,8 @@ class BoschBuderusOptionsFlow(
                     or self._rrc_admin_choices()
                     else []
                 ),
+                # R-11, L-18: the confirmed installer settings.
+                *(["rrc_installer"] if self._rrc_installer_choices() else []),
                 *(
                     ["recordings"]
                     if managers_of(self.hass, self._entry.entry_id)

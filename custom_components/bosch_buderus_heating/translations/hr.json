@@ -291,6 +291,7 @@
           "notifications": "Obavijesti",
           "holidays": "Upravljanje razdobljima odmora",
           "rrc_programs": "Vremenski programi sobnog regulatora",
+          "rrc_installer": "Instalaterske postavke sobnog regulatora",
           "switch_programs": "Vremenski programi grijanja i tople vode",
           "controls": "Upravljanje uređajem",
           "connections": "Veze",
@@ -1542,6 +1543,54 @@
       "result_rrc_program_copy_partial": {
         "title": "Rezultat",
         "description": "Kopija {name} je poslana, ali nije u potpunosti potvrđena: novi vremenski program grijanja može postojati bez kopiranih točaka uklapanja. Ne briše se niti ponovno šalje; provjerite ga na popisu vremenskih programa."
+      },
+      "rrc_installer": {
+        "title": "Instalaterske postavke",
+        "description": "Ove su postavke namijenjene instalateru. Pogrešna vrijednost može pogoršati rad grijanja. Odaberite postavku; svaka se promjena potvrđuje na zasebnoj stranici i šalje jednom.",
+        "data": {
+          "setting": "Postavka"
+        }
+      },
+      "rrc_installer_value": {
+        "title": "Nova vrijednost",
+        "description": "Trenutačna vrijednost: {current}\n\nTrenutačne vrijednosti krivulje grijanja (promjena vrste sustava grijanja ih vraća na početne):\n{curve}",
+        "data": {
+          "value": "Nova vrijednost",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
+        }
+      },
+      "rrc_installer_confirm_heating_type": {
+        "title": "Promijeniti vrstu sustava grijanja?",
+        "description": "Vrsta sustava grijanja mijenja se iz {current} u {value}. Regulator zatim postavlja nove vrijednosti krivulje grijanja. Zabilježite trenutačne:\n{curve}\n\nNakon promjene sve se vrijednosti krivulje grijanja ponovno čitaju. Mijenjajte je samo ako je promijenjen sam sustav grijanja.",
+        "data": {
+          "confirm": "Promijeni vrstu sustava grijanja",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
+        }
+      },
+      "rrc_installer_confirm_ems_interface": {
+        "title": "Promijeniti EMS sučelje?",
+        "description": "EMS sučelje mijenja se iz {current} u {value}. Kad je isključeno, regulator više ne komunicira s izvorom topline preko EMS sabirnice; grijanje i topla voda mogu se zaustaviti. Mijenjajte ga samo ako to instalacija zahtijeva.",
+        "data": {
+          "confirm": "Promijeni EMS sučelje",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
+        }
+      },
+      "result_rrc_installer_heating_type_changed": {
+        "title": "Rezultat",
+        "description": "Regulator je potvrdio novu vrstu sustava grijanja. Vrijednosti krivulje grijanja ponovno su pročitane; provjerite ih."
+      },
+      "result_rrc_installer_ems_interface_changed": {
+        "title": "Rezultat",
+        "description": "Regulator je potvrdio novu postavku EMS sučelja."
       }
     },
     "error": {
@@ -1725,7 +1774,10 @@
       "rrc_program_name_invalid": "Unesite naziv od ispisivog teksta.",
       "rrc_program_pending": "Raniji novi vremenski program grijanja još nije potvrđen. Ništa nije poslano; pričekajte da se pojavi na popisu ili pokušajte ponovno za deset minuta.",
       "rrc_program_delete_confirm_required": "Uključite prekidač kako biste potvrdili brisanje. Ništa nije poslano.",
-      "rrc_program_last": "Ovo je sada jedini vremenski program grijanja sobnog regulatora. Za njegovo brisanje potrebna je zasebna potvrda: ponovno otvorite brisanje. Ništa nije poslano."
+      "rrc_program_last": "Ovo je sada jedini vremenski program grijanja sobnog regulatora. Za njegovo brisanje potrebna je zasebna potvrda: ponovno otvorite brisanje. Ništa nije poslano.",
+      "rrc_installer_changed": "Postavka se promijenila na regulatoru ili se više ne nudi; ništa nije poslano. Odaberite je ponovno.",
+      "rrc_installer_value_invalid": "Odaberite jednu od ponuđenih vrijednosti.",
+      "rrc_installer_confirm_required": "Potvrdite promjenu da bi se poslala."
     },
     "abort": {
       "no_notification_gateways": "Nije konfiguriran nijedan sustav grijanja.",
@@ -1783,7 +1835,8 @@
       "local_already_connected": "Ovaj sustav već ima lokalni pristup druge vrste.",
       "local_target_unavailable": "Odabrani sustav više nije dostupan.",
       "local_identity_conflict": "Lokalni pristupnik ne odgovara sustavu.",
-      "identity_contract_scope_changed": "Sustav se promijenio dok je dijalog bio otvoren. Zatvorite dijalog i pokušajte ponovno."
+      "identity_contract_scope_changed": "Sustav se promijenio dok je dijalog bio otvoren. Zatvorite dijalog i pokušajte ponovno.",
+      "no_rrc_installer_settings": "Nijedan sobni regulator trenutačno ne nudi instalatersku postavku koja se može promijeniti (mora biti prijavljena kao zapisiva sa svojim vrijednostima; EMS sučelje zahtijeva firmver 1.7.1 ili noviji)."
     },
     "progress": {
       "local_work": "Provjera lokalne veze. Pričekajte."
@@ -2730,6 +2783,12 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "Datum podsjetnika mora biti sutra ili kasnije. Ništa nije promijenjeno."
+    },
+    "rrc_room_name_invalid": {
+      "message": "Naziv prostorije mora imati od 1 do 32 bajta ispisivog teksta (UTF-8)."
+    },
+    "rrc_room_name_changed": {
+      "message": "Naziv prostorije u međuvremenu je promijenjen na regulatoru ili se više ne može zapisati; ništa nije poslano. Provjerite trenutačni naziv i pokušajte ponovno."
     }
   },
   "selector": {
@@ -2967,6 +3026,25 @@
       "options": {
         "empty_day": "Nije potvrđeno što regulator radi na dan bez točaka uklapanja.",
         "heat_pump_setback": "Točka uklapanja razlikuje se od prve točke uklapanja u tjednu za 2 K ili više. Kod dizalice topline velika sniženja mogu smanjiti učinkovitost."
+      }
+    },
+    "rrc_installer_setting": {
+      "options": {
+        "heating_type": "Vrsta sustava grijanja (krug grijanja 1)",
+        "ems_interface": "EMS sučelje"
+      }
+    },
+    "rrc_heating_type": {
+      "options": {
+        "radiator": "Radijatori",
+        "floor": "Podno grijanje",
+        "convector": "Konvektori"
+      }
+    },
+    "rrc_ems_interface": {
+      "options": {
+        "true": "Uključeno",
+        "false": "Isključeno"
       }
     }
   },
@@ -3286,6 +3364,9 @@
       },
       "fuel_consumption": {
         "name": "Potrošnja (praćenje energije)"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Faktor korekcije vrijednosti kotla"
       }
     },
     "select": {
@@ -3626,6 +3707,42 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Aktivni program tople vode"
+      },
+      "rrc_splash_screen": {
+        "name": "Čuvar zaslona",
+        "state": {
+          "off": "Isključeno",
+          "weather": "Vrijeme",
+          "clock": "Sat"
+        }
+      },
+      "rrc_time_zone": {
+        "name": "Vremenska zona"
+      },
+      "rrc_room_icon": {
+        "name": "Ikona prostorije",
+        "state": {
+          "living_room": "Dnevni boravak",
+          "kitchen": "Kuhinja",
+          "dining_room": "Blagovaonica",
+          "storage": "Spremište",
+          "tv_room": "TV soba",
+          "bedroom": "Spavaća soba",
+          "guest_room": "Soba za goste",
+          "kids_room": "Dječja soba",
+          "study": "Radna soba",
+          "bathroom": "Kupaonica",
+          "others": "Ostalo",
+          "library": "Knjižnica",
+          "hobby_room": "Soba za hobi",
+          "laundry": "Praonica"
+        }
+      },
+      "rrc_room_control_type": {
+        "name": "Vrsta regulacije prostorije"
+      },
+      "rrc_building_heatup": {
+        "name": "Brzina zagrijavanja"
       }
     },
     "switch": {
@@ -3832,6 +3949,15 @@
       },
       "hybrid_price_reminder": {
         "name": "Podsjetnik na cijene energije"
+      },
+      "rrc_whisper_mode": {
+        "name": "Tihi rad ventila"
+      },
+      "rrc_presence_sensor": {
+        "name": "Senzor prisutnosti"
+      },
+      "rrc_heat_source_connected": {
+        "name": "Izvor topline priključen"
       }
     },
     "sensor": {
@@ -6054,6 +6180,9 @@
       },
       "wallbox_label": {
         "name": "Prikazni naziv"
+      },
+      "rrc_room_name": {
+        "name": "Naziv prostorije"
       }
     },
     "date": {

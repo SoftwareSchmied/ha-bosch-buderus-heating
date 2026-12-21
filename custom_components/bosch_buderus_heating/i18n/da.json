@@ -1010,6 +1010,10 @@
     "Heat pump country": "Varmepumpens land",
     "(low/neutral/high)": "(lav/neutral/høj)",
     "SmartGrid switched off": "SmartGrid slået fra",
-    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (tarifoptimeringen) blev slået fra for den nye driftsform, sådan som appen også gør. Slå den til igen, hvis du vil blive ved med at bruge den."
+    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (tarifoptimeringen) blev slået fra for den nye driftsform, sådan som appen også gør. Slå den til igen, hvis du vil blive ved med at bruge den.",
+    "Heat generator connected": "Varmekilde tilsluttet",
+    "Presence sensor": "Tilstedeværelsessensor",
+    "Room icon": "Rumikon",
+    "Room name": "Rumnavn"
   }
 }

@@ -291,6 +291,7 @@
           "notifications": "Notificaciones",
           "holidays": "Gestionar períodos de vacaciones",
           "rrc_programs": "Programas horarios del regulador de ambiente",
+          "rrc_installer": "Ajustes de instalador del regulador de ambiente",
           "switch_programs": "Programas horarios de calefacción y agua caliente",
           "controls": "Manejar el equipo",
           "connections": "Conexiones",
@@ -1542,6 +1543,54 @@
       "result_rrc_program_copy_partial": {
         "title": "Resultado",
         "description": "La copia {name} se ha enviado, pero no está totalmente confirmada: el nuevo programa horario de calefacción puede existir sin los puntos de conmutación copiados. No se elimina ni se vuelve a enviar; compruébalo en la lista de programas horarios."
+      },
+      "rrc_installer": {
+        "title": "Ajustes de instalador",
+        "description": "Estos ajustes son para el instalador. Un valor incorrecto puede empeorar el funcionamiento de la calefacción. Elige un ajuste; cada cambio se confirma en una página propia y se envía una sola vez.",
+        "data": {
+          "setting": "Ajuste"
+        }
+      },
+      "rrc_installer_value": {
+        "title": "Nuevo valor",
+        "description": "Valor actual: {current}\n\nValores actuales de la curva de calefacción (un cambio del tipo de sistema de calefacción los restablece):\n{curve}",
+        "data": {
+          "value": "Nuevo valor",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
+        }
+      },
+      "rrc_installer_confirm_heating_type": {
+        "title": "¿Cambiar el tipo de sistema de calefacción?",
+        "description": "El tipo de sistema de calefacción cambia de {current} a {value}. Después, el regulador establece nuevos valores de la curva de calefacción. Anota los actuales:\n{curve}\n\nTras el cambio se vuelven a leer todos los valores de la curva de calefacción. Cámbialo solo si se ha cambiado el propio sistema de calefacción.",
+        "data": {
+          "confirm": "Cambiar el tipo de sistema de calefacción",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
+        }
+      },
+      "rrc_installer_confirm_ems_interface": {
+        "title": "¿Cambiar la interfaz EMS?",
+        "description": "La interfaz EMS cambia de {current} a {value}. Desactivada, el regulador deja de comunicarse con el generador de calor por el bus EMS; la calefacción y el agua caliente pueden detenerse. Cámbiala solo si la instalación lo requiere.",
+        "data": {
+          "confirm": "Cambiar la interfaz EMS",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
+        }
+      },
+      "result_rrc_installer_heating_type_changed": {
+        "title": "Resultado",
+        "description": "El regulador ha confirmado el nuevo tipo de sistema de calefacción. Los valores de la curva de calefacción se han vuelto a leer; revísalos."
+      },
+      "result_rrc_installer_ems_interface_changed": {
+        "title": "Resultado",
+        "description": "El regulador ha confirmado el nuevo ajuste de la interfaz EMS."
       }
     },
     "error": {
@@ -1725,7 +1774,10 @@
       "rrc_program_name_invalid": "Introduce un nombre de texto imprimible.",
       "rrc_program_pending": "Un nuevo programa horario de calefacción anterior aún no está confirmado. No se envió nada; espera a que aparezca en la lista o inténtalo de nuevo en diez minutos.",
       "rrc_program_delete_confirm_required": "Activa el interruptor para confirmar la eliminación. No se envió nada.",
-      "rrc_program_last": "Este es ahora el único programa horario de calefacción del regulador de ambiente. Eliminarlo requiere una confirmación propia: abra de nuevo la eliminación. No se ha enviado nada."
+      "rrc_program_last": "Este es ahora el único programa horario de calefacción del regulador de ambiente. Eliminarlo requiere una confirmación propia: abra de nuevo la eliminación. No se ha enviado nada.",
+      "rrc_installer_changed": "El ajuste ha cambiado en el regulador o ya no se ofrece; no se ha enviado nada. Elígelo de nuevo.",
+      "rrc_installer_value_invalid": "Elige uno de los valores ofrecidos.",
+      "rrc_installer_confirm_required": "Confirma el cambio para enviarlo."
     },
     "abort": {
       "no_notification_gateways": "No hay ninguna instalación de calefacción configurada.",
@@ -1783,7 +1835,8 @@
       "local_already_connected": "Esta instalación ya tiene un acceso local de otro tipo.",
       "local_target_unavailable": "La instalación seleccionada ya no está disponible.",
       "local_identity_conflict": "La pasarela local no coincide con la instalación.",
-      "identity_contract_scope_changed": "La instalación cambió mientras el cuadro de diálogo estaba abierto. Ciérralo e inténtalo de nuevo."
+      "identity_contract_scope_changed": "La instalación cambió mientras el cuadro de diálogo estaba abierto. Ciérralo e inténtalo de nuevo.",
+      "no_rrc_installer_settings": "Ningún regulador de ambiente ofrece ahora un ajuste de instalador modificable (debe notificarse como modificable con sus valores; la interfaz EMS requiere el firmware 1.7.1 o posterior)."
     },
     "progress": {
       "local_work": "Comprobando la conexión local. Espera, por favor."
@@ -2730,6 +2783,12 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "La fecha del recordatorio debe ser mañana o posterior. No se cambió nada."
+    },
+    "rrc_room_name_invalid": {
+      "message": "El nombre de la estancia debe tener de 1 a 32 bytes de texto imprimible (UTF-8)."
+    },
+    "rrc_room_name_changed": {
+      "message": "El nombre de la estancia se ha cambiado entretanto en el regulador o ya no se puede escribir; no se ha enviado nada. Comprueba el nombre actual e inténtalo de nuevo."
     }
   },
   "selector": {
@@ -2967,6 +3026,25 @@
       "options": {
         "empty_day": "No está confirmado qué hace el regulador en un día sin puntos de conmutación.",
         "heat_pump_setback": "Un punto de conmutación difiere en 2 K o más del primer punto de conmutación de la semana. Con una bomba de calor, las reducciones grandes pueden restar eficiencia."
+      }
+    },
+    "rrc_installer_setting": {
+      "options": {
+        "heating_type": "Tipo de sistema de calefacción (circuito de calefacción 1)",
+        "ems_interface": "Interfaz EMS"
+      }
+    },
+    "rrc_heating_type": {
+      "options": {
+        "radiator": "Radiadores",
+        "floor": "Suelo radiante",
+        "convector": "Convectores"
+      }
+    },
+    "rrc_ems_interface": {
+      "options": {
+        "true": "Encendido",
+        "false": "Apagado"
       }
     }
   },
@@ -3286,6 +3364,9 @@
       },
       "fuel_consumption": {
         "name": "Consumo (monitorización de energía)"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Factor de corrección de los valores de la caldera"
       }
     },
     "select": {
@@ -3626,6 +3707,42 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Programa activo del agua caliente"
+      },
+      "rrc_splash_screen": {
+        "name": "Salvapantallas",
+        "state": {
+          "off": "Desactivado",
+          "weather": "Tiempo",
+          "clock": "Reloj"
+        }
+      },
+      "rrc_time_zone": {
+        "name": "Zona horaria"
+      },
+      "rrc_room_icon": {
+        "name": "Icono de la estancia",
+        "state": {
+          "living_room": "Salón",
+          "kitchen": "Cocina",
+          "dining_room": "Comedor",
+          "storage": "Trastero",
+          "tv_room": "Sala de TV",
+          "bedroom": "Dormitorio",
+          "guest_room": "Habitación de invitados",
+          "kids_room": "Habitación infantil",
+          "study": "Despacho",
+          "bathroom": "Baño",
+          "others": "Otros",
+          "library": "Biblioteca",
+          "hobby_room": "Sala de hobbies",
+          "laundry": "Lavadero"
+        }
+      },
+      "rrc_room_control_type": {
+        "name": "Tipo de regulación ambiente"
+      },
+      "rrc_building_heatup": {
+        "name": "Velocidad de calentamiento"
       }
     },
     "switch": {
@@ -3832,6 +3949,15 @@
       },
       "hybrid_price_reminder": {
         "name": "Recordatorio de precios de energía"
+      },
+      "rrc_whisper_mode": {
+        "name": "Funcionamiento silencioso de la válvula"
+      },
+      "rrc_presence_sensor": {
+        "name": "Sensor de presencia"
+      },
+      "rrc_heat_source_connected": {
+        "name": "Generador de calor conectado"
       }
     },
     "sensor": {
@@ -6054,6 +6180,9 @@
       },
       "wallbox_label": {
         "name": "Nombre mostrado"
+      },
+      "rrc_room_name": {
+        "name": "Nombre de la estancia"
       }
     },
     "date": {

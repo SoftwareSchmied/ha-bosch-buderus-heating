@@ -9,8 +9,8 @@ Dialog verhält.
 - Jedes Menü unterhalb des Hauptmenüs endet mit **← Zurück**. Jedes
   Auswahlformular unter dem Hauptmenü (Urlaubszeiten und die Anlage für einen
   neuen Urlaub, Zeitprogramme, Zeitprogramme der Raumregler und die
-  Schaltpunkte ihrer Tage, die Bedienung der Anlage, die Token-Liste eines
-  Gateways) bietet **← Zurück** als erste Auswahl an, sodass nicht der
+  Schaltpunkte ihrer Tage, die Installateureinstellungen der Raumregler, die
+  Bedienung der Anlage, die Token-Liste eines Gateways) bietet **← Zurück** als erste Auswahl an, sodass nicht der
   ganze Dialog mit X geschlossen werden muss.
 - Jedes Einstellungsformular, das aus einem Menü geöffnet wird (zum Beispiel
   **Verbindungen →** ein Zugang **→ Schnell lesen (10 s)**,
@@ -28,7 +28,8 @@ Dialog verhält.
   Raumreglers unter **Zeitprogramme Heizung und Warmwasser**; die Woche
   eines Programms, ein Schaltpunkt, das Kopieren eines Tages, ein neues,
   umbenanntes, kopiertes oder gelöschtes Programm und ein Sondertag unter
-  **Zeitprogramme Raumregler**;
+  **Zeitprogramme Raumregler**; der neue Wert unter
+  **Installateureinstellungen Raumregler**;
   und **Anlage bedienen**. Eingeschaltet führt die Schaltfläche zurück zu der
   Auswahl, aus der das Formular kam (von einem Schaltpunkt zu seinem Tag,
   vom Kopieren eines Tages oder einer Programmaktion zur Woche), und nichts
@@ -45,7 +46,7 @@ Dialog verhält.
 - Eine Seite, die eine Änderung vor dem Senden zeigt (ein Zeitprogramm, ein
   Schaltpunkt eines Raumreglers, kopierte Tage oder ein Sondertag vorher und
   nachher, die Art des Zeitprogramms, das Löschen der importierten
-  Statistiken), endet mit demselben Schalter. Eingeschaltet führt die
+  Statistiken, eine Installateureinstellung eines Raumreglers), endet mit demselben Schalter. Eingeschaltet führt die
   Schaltfläche zurück zu dem Formular, in dem die Änderung eingegeben wurde,
   weiterhin mit dieser Änderung ausgefüllt, sodass sie sich korrigieren
   lässt; nichts wird gesendet. Das Löschen eines Urlaubs und Schnell lesen

@@ -78,7 +78,7 @@ from .write_policies import context_of as context_of
 from .zone_controls import (
     ZONE_MANUAL_PATTERN,
     ZONE_MODE_PATTERN,
-    ZONE_MODES,
+    ZONE_MODE_SPELLINGS,
     ZONE_TEMPORARY_PATTERN,
     is_zone_control,
     zone_control_issue,
@@ -143,13 +143,28 @@ class ControlUnused(ControlLocked):
 
 # The zone controls keep entity rules of their own (``zone_control_issue``);
 # their flags decide about each write, on the reading of its own request.
+# S-29: read in any letter case; a current mode that is not offered is shown
+# (choosing it sends nothing), only offered modes are written; without any
+# list the three known modes, as for the room controller's mode.
 ZONE_OPERATION_MODE_POLICY = EnumWritePolicy(
     ZONE_MODE_PATTERN,
     frozenset({"stringValue"}),
-    ZONE_MODES,
+    ZONE_MODE_SPELLINGS,
     known_only=True,
+    fallback_options=("off", "manual", "auto"),
+    equivalent_reads=MappingProxyType(
+        {
+            spelling: frozenset(
+                other
+                for other in ZONE_MODE_SPELLINGS
+                if other != spelling and other.casefold() == spelling.casefold()
+            )
+            for spelling in ZONE_MODE_SPELLINGS
+        }
+    ),
     honor_flags=False,
     write_flags=True,
+    show_current=True,
 )
 # #113: the TC100.2 advertises no allowedValues for userMode; the controller
 # has exactly the two fallback modes.
@@ -426,6 +441,8 @@ NUMBER_WRITE_POLICIES = (
         rrc.MANUAL_PATTERN,
         "C",
         0.5,
+        # S-27: without reported limits those of the app (5 to 30 °C).
+        fallback_bounds=rrc_contract_zone.SETPOINT_FALLBACK_BOUNDS,
         value_check=rrc_contract_zone.manual_value_check,
         honor_flags=False,
     ),
@@ -1070,7 +1087,9 @@ def _validate_number(
         and (minimum is not None or policy.strict_grid)
     ):
         ticks = (request.value - (minimum or 0.0)) / step
-        if not math.isclose(ticks, round(ticks), abs_tol=1e-7):
+        if not math.isclose(
+            ticks, round(ticks), abs_tol=1e-7
+        ) and not _on_grid_from_maximum(resource, policy, request.value, step):
             raise WriteValidationError("Requested value is outside the step size")
     if rrc.is_control(resource.path):
         if rrc.control_issue(replace(resource, value=request.value, has_value=True)):
@@ -1092,6 +1111,18 @@ def _validate_number(
                     "Requested RRC temperature is outside the step size"
                 )
     _run_value_check(policy, resource, request.value, related)
+
+
+def _on_grid_from_maximum(
+    resource: Resource, policy: NumberWritePolicy, value: float, step: float
+) -> bool:
+    """S-25: a value on the step counted from ``maxValue``, for a policy
+    that accepts that grid as well (the app counts its picker from there)."""
+    maximum = resource.metadata.maximum
+    if not policy.grid_from_maximum or maximum is None:
+        return False
+    ticks = (maximum - value) / step
+    return math.isclose(ticks, round(ticks), abs_tol=1e-7)
 
 
 def _sentinel_outside_limits(
@@ -1373,6 +1404,14 @@ def _enum_current_value_issue(
         return "missing_value"
     if not isinstance(resource.value, str):
         return "invalid_value_type"
+    if (
+        (policy.off_reads_any or policy.show_current)
+        and resource.value.strip()
+        and resource.value.isprintable()
+    ):
+        # R-15: every other reading shows off; S-29, R-16: an unknown current
+        # value is shown as it is. The control stays usable either way.
+        return None
     if not any(
         isinstance(option, str) and policy.confirms(resource.value, option)
         for option in advertised_options(resource, policy, context)

@@ -3194,6 +3194,91 @@ NAMED_EXCEPTIONS += (
 )
 
 
+# P9 room controller writes (p9-rrcwrite).
+def _offers_no_program(names: Any) -> bool:
+    return isinstance(names, dict) and "0" not in names
+
+
+def _offers_detach(names: Any) -> bool:
+    return isinstance(names, dict) and "0" in names
+
+
+NAMED_EXCEPTIONS += (
+    # R-14: the whisper mode becomes a disabled switch; its reading beside
+    # the switch shows "(state)" after its name.
+    GoldenException(
+        "R-14",
+        frozenset({"rrc_ct200", "rrc_device_settings"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:devices:device\d+:etrv:whisperMode:enabled:control",
+                platform="switch",
+            ),
+            Allow(
+                "changed_entity",
+                r"gateway-one:devices:device\d+:etrv:whisperMode:enabled",
+                "original_name",
+                "Whisper mode",
+                "Whisper mode (state)",
+                platform="sensor",
+            ),
+        ),
+        "The whisper mode can be switched (disabled).",
+    ),
+    # R-16: the room name as a disabled text entity.
+    GoldenException(
+        "R-16",
+        frozenset({"rrc_device_settings", "rrc_zone_climate"}),
+        (
+            Allow(
+                "new_entity", r"gateway-one:zones:zn\d+:name:control", platform="text"
+            ),
+        ),
+        "The room name can be changed (disabled).",
+    ),
+    # R-16: on this plant also the room icon, a disabled selection with its
+    # disabled reading.
+    GoldenException(
+        "R-16",
+        frozenset({"rrc_ct200"}),
+        (
+            Allow(
+                "new_entity", r"gateway-one:zones:zn\d+:name:control", platform="text"
+            ),
+            Allow(
+                "new_entity", r"gateway-one:zones:zn\d+:icon:control", platform="select"
+            ),
+            Allow("new_entity", r"gateway-one:zones:zn\d+:icon", platform="sensor"),
+        ),
+        "The room name can be changed and the room icon chosen (disabled).",
+    ),
+    # S-26: a writable program selection without a minimum offers 0 (no
+    # program) like the app.
+    GoldenException(
+        "S-26",
+        frozenset({"rrc_zones_programs"}),
+        (
+            Allow(
+                "changed_attribute",
+                r"gateway-one:zones:zn[25]:clockProgram:control",
+                "options",
+                ["3", "7"],
+                ["3", "7", "0"],
+            ),
+            Allow(
+                "changed_attribute",
+                r"gateway-one:zones:zn[25]:clockProgram:control",
+                "program_names",
+                _offers_no_program,
+                _offers_detach,
+            ),
+        ),
+        "Without a reported minimum the selection offers no program.",
+    ),
+)
+
+
 def test_the_fx6_exception_allows_only_the_operation_mode_name() -> None:
     dash = _DASH
     assert _fx6_renamed(

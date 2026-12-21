@@ -19,7 +19,8 @@ installation:
 - The electricity of the last 24 hours and the daily average of the last
   30 days, and the correction factor of the boiler values, are disabled
   sensors (``rrc_energy_entities``). Which device the electricity values
-  measure is not known.
+  measure is not known. L-02: the correction factor is also a number where
+  the controller reports it writable.
 - The gas unit and gas type are selections over the values the controller
   lists, the currency a selection over its list as well (sent and listed
   Base64 encoded, shown decoded); without a list it stays a sensor.
@@ -269,6 +270,20 @@ ANNUAL_GOAL_POLICY: Final = NumberWritePolicy(
     strict_grid=True,
     free_unit=True,
 )
+# L-02: the correction factor of the boiler values as a number within the
+# reported limits and on the reported step (else whole percent), only where
+# the controller reports it writable; a configuration entity, disabled. A
+# changed factor rebuilds the imported statistics (``rebuild_reason``
+# "offset"). A reading of 0 is never written back as 100.
+OFFSET_POLICY: Final = NumberWritePolicy(
+    OFFSET_PATTERN,
+    "%",
+    1.0,
+    enabled_by_default=False,
+    strict_grid=True,
+    accepted_units=frozenset({"%", ""}),
+    plausible_range=(0.0, 1000.0),
+)
 # Written by the time entities of ``rrc_energy_entities``, not as numbers.
 NIGHT_TIME_POLICY: Final = NumberWritePolicy(
     NIGHT_TIME_PATTERN,
@@ -340,6 +355,7 @@ ENTITY_KEYS: Final = MappingProxyType(
             {"time": "rrc_energy_night_tariff_start"}
         ),
         NIGHT_END_PATTERN: MappingProxyType({"time": "rrc_energy_night_tariff_end"}),
+        OFFSET_PATTERN: MappingProxyType({"number": "rrc_energy_correction_factor"}),
     }
 )
 # Option keys of the selections (lower case for the translation files).
@@ -371,7 +387,7 @@ _SENSOR_PATTERNS: Final = (
     EXPORT_COEFFICIENT_PATTERN,
 )
 _CATEGORIES: Final[Mapping[str, Category]] = MappingProxyType(
-    dict.fromkeys(_CONTROL_PATTERNS, "config")
+    dict.fromkeys((*_CONTROL_PATTERNS, OFFSET_PATTERN), "config")
 )
 ICONS: Final = MappingProxyType(
     {
@@ -462,6 +478,7 @@ CONTRACT = RrcContract(
         NIGHT_PRICE_POLICY,
         ANNUAL_GOAL_POLICY,
         NIGHT_TIME_POLICY,
+        OFFSET_POLICY,
     ),
     poll_groups=MappingProxyType(
         {ENERGY_LEAVES: PollGroup.SLOW, NIGHT_LEAVES: PollGroup.SLOW}

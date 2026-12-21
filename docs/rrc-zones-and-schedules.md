@@ -18,8 +18,9 @@ I obtain IDs from reported references or the `value` array of a validated
 `zoneArray` at `/zones/list`. Only then do I probe `/programs` and
 `/programs/list`. Program IDs come from references or the reported
 `programArray`. I do not scan a range of guessed device or program IDs.
-Rooms are created, renamed and deleted in the EasyControl or MyMode app or on
-the controller; new rooms appear after the next discovery, for example after
+Rooms are created and deleted in the EasyControl or MyMode app or on the
+controller (a room name can also be changed here, see
+[room controllers](room-controllers.md#zones)); new rooms appear after the next discovery, for example after
 a reload of the integration.
 
 Known zone fields and the weekly resource of each reported program are
@@ -79,7 +80,8 @@ A zone can be detached from its heating schedule with the option 0 (no
 schedule), like the app; a zone that already reports 0 shows this option
 instead of an unknown state (expected, untested). The option is offered when
 the controller reports the selection as writable with a `minValue` of 0, as a
-TC100.2 and a CT200 do, or when the zone reads 0; it is sent as `0.0` and
+TC100.2 and a CT200 do, or without any `minValue` (only an explicit
+`minValue` above 0 leaves it out), or when the zone reads 0; it is sent as `0.0` and
 read back. What the controller then does with the zone is not confirmed. A
 zone that runs manually (`used` false) keeps showing its program.
 On room controllers of the RRC 2.0 platform the zone climate also sets and
@@ -378,7 +380,8 @@ eines geprüften `zoneArray` unter `/zones/list`. Erst danach frage ich
 `/programs` und `/programs/list` ab. Programm-IDs stammen aus Referenzen oder
 dem gemeldeten `programArray`. Ich durchsuche keinen Bereich geratener
 Geräte- oder Programm-IDs. Räume werden in der App EasyControl oder MyMode
-oder am Regler angelegt, umbenannt und gelöscht; neue Räume erscheinen nach
+oder am Regler angelegt und gelöscht (ein Raumname lässt sich auch hier
+ändern, siehe [Raumregler](room-controllers.md#zonen)); neue Räume erscheinen nach
 der nächsten Discovery, zum Beispiel nach dem Neuladen der Integration.
 
 Bekannte Zonenfelder und die Wochenressource jedes gemeldeten Programms werden
@@ -443,8 +446,9 @@ Option 0 (kein Zeitprogramm) lässt sich eine Zone von ihrem Heizprogramm
 lösen, wie in der App; eine Zone, die schon 0 meldet, zeigt diese
 Option statt eines unbekannten Zustands (erwartet, ungetestet). Angeboten
 wird die Option, wenn der Regler die Auswahl als schreibbar mit einem
-`minValue` von 0 meldet, wie es ein TC100.2 und ein CT200 tun, oder wenn die
-Zone 0 liest; gesendet wird sie als `0.0` und danach zurückgelesen. Was der
+`minValue` von 0 meldet, wie es ein TC100.2 und ein CT200 tun, oder ganz ohne
+`minValue` (nur ein ausdrücklicher `minValue` über 0 lässt sie weg), oder
+wenn die Zone 0 liest; gesendet wird sie als `0.0` und danach zurückgelesen. Was der
 Regler dann mit der Zone macht, ist nicht bestätigt. Eine Zone im manuellen
 Betrieb (`used` falsch) zeigt weiter ihr Programm. Auf Raumreglern der
 Plattform RRC 2.0 setzt und hebt das Zonen-Klima außerdem einen

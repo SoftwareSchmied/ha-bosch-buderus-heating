@@ -291,6 +291,7 @@
           "notifications": "Upozornenia",
           "holidays": "Správa období dovolenky",
           "rrc_programs": "Časové programy izbového regulátora",
+          "rrc_installer": "Inštalačné nastavenia izbového regulátora",
           "switch_programs": "Časové programy vykurovania a teplej vody",
           "controls": "Obsluha zariadenia",
           "connections": "Pripojenia",
@@ -1542,6 +1543,54 @@
       "result_rrc_program_copy_partial": {
         "title": "Výsledok",
         "description": "Kópia {name} bola odoslaná, ale nie je úplne potvrdená: nový vykurovací časový program môže existovať bez skopírovaných spínacích bodov. Nevymaže sa ani znova neodošle; skontrolujte ho v zozname časových programov."
+      },
+      "rrc_installer": {
+        "title": "Inštalačné nastavenia",
+        "description": "Tieto nastavenia sú určené pre inštalatéra. Chybná hodnota môže zhoršiť chod kúrenia. Vyberte nastavenie; každá zmena sa potvrdzuje na samostatnej stránke a odosiela sa raz.",
+        "data": {
+          "setting": "Nastavenie"
+        }
+      },
+      "rrc_installer_value": {
+        "title": "Nová hodnota",
+        "description": "Aktuálna hodnota: {current}\n\nAktuálne hodnoty vykurovacej krivky (zmena typu vykurovacej sústavy ich resetuje):\n{curve}",
+        "data": {
+          "value": "Nová hodnota",
+          "back": "← Späť bez uloženia"
+        },
+        "data_description": {
+          "back": "Zapnite a stlačte tlačidlo dole: dialóg sa vráti o krok späť a nič nezmení."
+        }
+      },
+      "rrc_installer_confirm_heating_type": {
+        "title": "Zmeniť typ vykurovacej sústavy?",
+        "description": "Typ vykurovacej sústavy sa zmení z {current} na {value}. Regulátor potom nastaví nové hodnoty vykurovacej krivky. Poznačte si aktuálne:\n{curve}\n\nPo zmene sa všetky hodnoty vykurovacej krivky načítajú znova. Meňte ho len vtedy, keď bola zmenená samotná vykurovacia sústava.",
+        "data": {
+          "confirm": "Zmeniť typ vykurovacej sústavy",
+          "back": "← Späť bez uloženia"
+        },
+        "data_description": {
+          "back": "Zapnite a stlačte tlačidlo dole: dialóg sa vráti o krok späť a nič nezmení."
+        }
+      },
+      "rrc_installer_confirm_ems_interface": {
+        "title": "Zmeniť rozhranie EMS?",
+        "description": "Rozhranie EMS sa zmení z {current} na {value}. Po vypnutí regulátor cez zbernicu EMS nekomunikuje so zdrojom tepla; kúrenie aj teplá voda môžu prestať fungovať. Meňte ho len vtedy, keď to inštalácia vyžaduje.",
+        "data": {
+          "confirm": "Zmeniť rozhranie EMS",
+          "back": "← Späť bez uloženia"
+        },
+        "data_description": {
+          "back": "Zapnite a stlačte tlačidlo dole: dialóg sa vráti o krok späť a nič nezmení."
+        }
+      },
+      "result_rrc_installer_heating_type_changed": {
+        "title": "Výsledok",
+        "description": "Regulátor potvrdil nový typ vykurovacej sústavy. Hodnoty vykurovacej krivky boli načítané znova; skontrolujte ich, prosím."
+      },
+      "result_rrc_installer_ems_interface_changed": {
+        "title": "Výsledok",
+        "description": "Regulátor potvrdil nové nastavenie rozhrania EMS."
       }
     },
     "error": {
@@ -1725,7 +1774,10 @@
       "rrc_program_name_invalid": "Zadajte názov z tlačiteľného textu.",
       "rrc_program_pending": "Predchádzajúci nový vykurovací časový program ešte nie je potvrdený. Nič nebolo odoslané; počkajte, kým sa zobrazí v zozname, alebo to skúste znova o desať minút.",
       "rrc_program_delete_confirm_required": "Na potvrdenie vymazania zapnite prepínač. Nič sa neodoslalo.",
-      "rrc_program_last": "Toto je teraz jediný vykurovací časový program izbového regulátora. Jeho vymazanie vyžaduje samostatné potvrdenie: otvorte vymazanie znova. Nič nebolo odoslané."
+      "rrc_program_last": "Toto je teraz jediný vykurovací časový program izbového regulátora. Jeho vymazanie vyžaduje samostatné potvrdenie: otvorte vymazanie znova. Nič nebolo odoslané.",
+      "rrc_installer_changed": "Nastavenie sa na regulátore zmenilo alebo už nie je ponúkané; nič nebolo odoslané. Vyberte ho znova.",
+      "rrc_installer_value_invalid": "Vyberte jednu z ponúkaných hodnôt.",
+      "rrc_installer_confirm_required": "Potvrďte zmenu, aby sa odoslala."
     },
     "abort": {
       "no_notification_gateways": "Nie je nakonfigurovaný žiadny vykurovací systém.",
@@ -1783,7 +1835,8 @@
       "local_already_connected": "Táto sústava už má miestny prístup iného druhu.",
       "local_target_unavailable": "Vybraná sústava už nie je k dispozícii.",
       "local_identity_conflict": "Miestna brána nezodpovedá sústave.",
-      "identity_contract_scope_changed": "Sústava sa zmenila, keď bolo okno otvorené. Zatvorte okno a skúste to znova."
+      "identity_contract_scope_changed": "Sústava sa zmenila, keď bolo okno otvorené. Zatvorte okno a skúste to znova.",
+      "no_rrc_installer_settings": "Žiadny izbový regulátor teraz neponúka meniteľné inštalačné nastavenie (musí byť hlásené ako zapisovateľné aj s hodnotami; rozhranie EMS vyžaduje firmvér 1.7.1 alebo novší)."
     },
     "progress": {
       "local_work": "Kontroluje sa lokálne pripojenie. Čakajte, prosím."
@@ -2730,6 +2783,12 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "Dátum pripomienky musí byť zajtra alebo neskôr. Nič sa nezmenilo."
+    },
+    "rrc_room_name_invalid": {
+      "message": "Názov miestnosti musí mať 1 až 32 bajtov tlačiteľného textu (UTF-8)."
+    },
+    "rrc_room_name_changed": {
+      "message": "Názov miestnosti bol medzitým na regulátore zmenený alebo už nie je zapisovateľný; nič nebolo odoslané. Skontrolujte aktuálny názov a skúste to znova."
     }
   },
   "selector": {
@@ -2967,6 +3026,25 @@
       "options": {
         "empty_day": "Čo regulátor robí v deň bez spínacích bodov, nie je potvrdené.",
         "heat_pump_setback": "Spínací bod sa od prvého spínacieho bodu týždňa líši o 2 K alebo viac. Pri tepelnom čerpadle môžu veľké útlmy znížiť účinnosť."
+      }
+    },
+    "rrc_installer_setting": {
+      "options": {
+        "heating_type": "Typ vykurovacej sústavy (vykurovací okruh 1)",
+        "ems_interface": "Rozhranie EMS"
+      }
+    },
+    "rrc_heating_type": {
+      "options": {
+        "radiator": "Radiátory",
+        "floor": "Podlahové kúrenie",
+        "convector": "Konvektory"
+      }
+    },
+    "rrc_ems_interface": {
+      "options": {
+        "true": "Zapnuté",
+        "false": "Vypnuté"
       }
     }
   },
@@ -3286,6 +3364,9 @@
       },
       "fuel_consumption": {
         "name": "Spotreba (monitorovanie energie)"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Korekčný faktor hodnôt kotla"
       }
     },
     "select": {
@@ -3626,6 +3707,42 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Aktívny program teplej vody"
+      },
+      "rrc_splash_screen": {
+        "name": "Šetrič obrazovky",
+        "state": {
+          "off": "Vypnuté",
+          "weather": "Počasie",
+          "clock": "Hodiny"
+        }
+      },
+      "rrc_time_zone": {
+        "name": "Časové pásmo"
+      },
+      "rrc_room_icon": {
+        "name": "Ikona miestnosti",
+        "state": {
+          "living_room": "Obývacia izba",
+          "kitchen": "Kuchyňa",
+          "dining_room": "Jedáleň",
+          "storage": "Komora",
+          "tv_room": "Izba s televízorom",
+          "bedroom": "Spálňa",
+          "guest_room": "Izba pre hostí",
+          "kids_room": "Detská izba",
+          "study": "Pracovňa",
+          "bathroom": "Kúpeľňa",
+          "others": "Ostatné",
+          "library": "Knižnica",
+          "hobby_room": "Hobby miestnosť",
+          "laundry": "Práčovňa"
+        }
+      },
+      "rrc_room_control_type": {
+        "name": "Typ regulácie podľa miestnosti"
+      },
+      "rrc_building_heatup": {
+        "name": "Rýchlosť ohrevu"
       }
     },
     "switch": {
@@ -3832,6 +3949,15 @@
       },
       "hybrid_price_reminder": {
         "name": "Pripomienka cien energií"
+      },
+      "rrc_whisper_mode": {
+        "name": "Tichý chod ventilu"
+      },
+      "rrc_presence_sensor": {
+        "name": "Senzor prítomnosti"
+      },
+      "rrc_heat_source_connected": {
+        "name": "Zdroj tepla pripojený"
       }
     },
     "sensor": {
@@ -6054,6 +6180,9 @@
       },
       "wallbox_label": {
         "name": "Zobrazovaný názov"
+      },
+      "rrc_room_name": {
+        "name": "Názov miestnosti"
       }
     },
     "date": {

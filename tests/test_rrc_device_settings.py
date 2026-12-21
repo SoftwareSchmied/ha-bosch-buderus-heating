@@ -46,6 +46,9 @@ from custom_components.bosch_buderus_heating.pointt import (
     WriteValidationError,
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
+from custom_components.bosch_buderus_heating.rrc_contract_devices import (
+    WHISPER_MODE_POLICY,
+)
 from custom_components.bosch_buderus_heating.rrc_device_settings import (
     DEVICE_LEAVES,
     offered,
@@ -435,16 +438,22 @@ def test_child_lock_needs_exactly_the_two_strings(fields: dict[str, object]) -> 
     assert not (assessment.eligible and assessment.supports_switch)
 
 
-def test_whisper_mode_is_never_written() -> None:
-    """W6-E2: refused on every gateway, whatever the metadata. The valve
-    calibration (P12.1) has its own button and no generic control."""
+def test_whisper_mode_is_a_switch_like_the_child_lock() -> None:
+    """R-14: exactly "true"/"false" on a room controller, disabled by
+    default; another value format or another gateway gets no switch. The
+    valve calibration (P12.1) has its own button and no generic control."""
     path = "/devices/device2/etrv/whisperMode/enabled"
     resource = wire(path, type="stringValue", value="false")
-    for context in (RRC_CONTEXT, GENERIC_CONTEXT):
-        assert (
-            assess_control(resource, context).rejection_reason
-            == "rrc_whisper_mode_read_only"
-        )
+    assessment = assess_control(resource, RRC_CONTEXT)
+    assert assessment.policy is WHISPER_MODE_POLICY
+    assert assessment.supports_switch
+    assert WHISPER_MODE_POLICY.enabled_by_default is False
+    assert assess_control(resource, GENERIC_CONTEXT).policy is None
+    for other in ("on", "1", "TRUE"):
+        odd = wire(path, type="stringValue", value=other)
+        assert not assess_control(odd, RRC_CONTEXT).supports_switch, other
+    listed = wire(path, type="stringValue", value="false", allowedValues=["on", "off"])
+    assert not assess_control(listed, RRC_CONTEXT).supports_switch
     calibration = wire(
         "/devices/device2/etrv/valveCalibration", type="stringValue", value="false"
     )
