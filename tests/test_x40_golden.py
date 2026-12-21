@@ -3194,6 +3194,54 @@ NAMED_EXCEPTIONS += (
 )
 
 
+# P9 gateway: the time zone of a gateway that reports it writable is a
+# select (R-34, disabled by default), its reading next to it is named as its
+# state (K-E3); the Wi-Fi address a gateway reports is a disabled diagnostic
+# sensor (R-39).
+NAMED_EXCEPTIONS += (
+    GoldenException(
+        "R-34",
+        frozenset({"k40_cloud", "k40_cloud_local", "k40_own_cloud"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:gateway:tzInfo:timeZone:control",
+                platform="select",
+            ),
+            Allow(
+                "changed_entity",
+                r"gateway-one:gateway:tzInfo:timeZone",
+                "original_name",
+                _plain_name,
+                _state_name,
+                platform="sensor",
+                pair=_with_state,
+            ),
+        ),
+        "The time zone of the gateway can be selected (disabled).",
+    ),
+    GoldenException(
+        "R-39",
+        frozenset(
+            {
+                "connectkey_zone_climate",
+                "k40_cloud",
+                "k40_cloud_local",
+                "k40_own_cloud",
+            }
+        ),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:gateway:wifi:ip:ipv4",
+                platform="sensor",
+            ),
+        ),
+        "The Wi-Fi address of the gateway is a disabled diagnostic sensor.",
+    ),
+)
+
+
 def test_the_fx6_exception_allows_only_the_operation_mode_name() -> None:
     dash = _DASH
     assert _fx6_renamed(

@@ -3286,6 +3286,9 @@
       },
       "fuel_consumption": {
         "name": "Potrošnja (praćenje energije)"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "Vrijeme isključivanja LED-ova"
       }
     },
     "select": {
@@ -3626,6 +3629,9 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Aktivni program tople vode"
+      },
+      "gateway_time_zone": {
+        "name": "Vremenska zona"
       }
     },
     "switch": {
@@ -3832,6 +3838,9 @@
       },
       "hybrid_price_reminder": {
         "name": "Podsjetnik na cijene energije"
+      },
+      "firmware_auto_update": {
+        "name": "Automatska ažuriranja pristupnika"
       }
     },
     "sensor": {
@@ -5804,6 +5813,9 @@
       },
       "variable_tariff_sign_off": {
         "name": "Odjavi promjenjivu tarifu"
+      },
+      "gateway_update_start": {
+        "name": "Pokreni ažuriranje pristupnika"
       }
     },
     "water_heater": {

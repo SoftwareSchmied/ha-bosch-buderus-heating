@@ -1010,6 +1010,15 @@
     "Heat pump country": "Χώρα της αντλίας θερμότητας",
     "(low/neutral/high)": "(χαμηλό/ουδέτερο/υψηλό)",
     "SmartGrid switched off": "Το SmartGrid απενεργοποιήθηκε",
-    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "Το SmartGrid (η βελτιστοποίηση τιμολογίου) απενεργοποιήθηκε για τη νέα λειτουργία, όπως κάνει και η εφαρμογή. Ενεργοποιήστε το ξανά αν θέλετε να συνεχίσετε να το χρησιμοποιείτε."
+    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "Το SmartGrid (η βελτιστοποίηση τιμολογίου) απενεργοποιήθηκε για τη νέα λειτουργία, όπως κάνει και η εφαρμογή. Ενεργοποιήστε το ξανά αν θέλετε να συνεχίσετε να το χρησιμοποιείτε.",
+    "General message (code {code})": "Γενικό μήνυμα (κωδικός {code})",
+    "General message": "Γενικό μήνυμα",
+    "Wi-Fi signal strength": "Ισχύς σήματος Wi-Fi",
+    "Wi-Fi IPv4 address": "Διεύθυνση IPv4 Wi-Fi",
+    "Wi-Fi IPv6 address": "Διεύθυνση IPv6 Wi-Fi",
+    "Wi-Fi MAC address": "Διεύθυνση MAC Wi-Fi",
+    "Terms of use accepted": "Αποδοχή όρων χρήσης",
+    "System time": "Ώρα συστήματος",
+    "Completed setup steps": "Ολοκληρωμένα βήματα ρύθμισης"
   }
 }

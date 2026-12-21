@@ -3286,6 +3286,9 @@
       },
       "fuel_consumption": {
         "name": "Kulutus (energianseuranta)"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "LEDien sammutusaika"
       }
     },
     "select": {
@@ -3626,6 +3629,9 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Aktiivinen lämpimän käyttöveden ohjelma"
+      },
+      "gateway_time_zone": {
+        "name": "Aikavyöhyke"
       }
     },
     "switch": {
@@ -3832,6 +3838,9 @@
       },
       "hybrid_price_reminder": {
         "name": "Energian hintojen muistutus"
+      },
+      "firmware_auto_update": {
+        "name": "Yhdyskäytävän automaattiset päivitykset"
       }
     },
     "sensor": {
@@ -5804,6 +5813,9 @@
       },
       "variable_tariff_sign_off": {
         "name": "Peru muuttuva tariffi"
+      },
+      "gateway_update_start": {
+        "name": "Käynnistä yhdyskäytävän päivitys"
       }
     },
     "water_heater": {

@@ -292,7 +292,7 @@ Default activation is defined explicitly:
   as `authState`, `simMode` or `productName`), keeps its sensor. The
   gateway clock and the holiday periods have functions of their own and get no
   such sensor; on an iCom gateway such text gets no entity.
-- **No entity:** Wi-Fi and network data, identifiers, license text,
+- **No entity:** Wi-Fi network names and lists, identifiers, license text,
   credentials, names, lists, structures and configuration that feed other
   features.
 
@@ -561,8 +561,14 @@ counters—not holiday dates, names, or raw configuration data.
 | Software family | Diagnostic sensor | `/gateway/swPrefix` | No | No | startup only |
 | Data processing status (disabled) | Diagnostic sensor | `/gateway/dataProcessing/status` | No | No | startup only |
 | Time zone | Diagnostic sensor | `/gateway/tzInfo/timeZone` | Yes | No | 5 min |
+| Time zone (selection; disabled; only where the gateway reports the time zone writable; its reading beside it is then named *Time zone (state)*): the values the gateway lists, otherwise the time zone names Home Assistant knows. A choice writes the name once and reads it back; the holidays and time programs then read their times in the new zone. Expected, untested | Select, configuration | `/gateway/tzInfo/timeZone` | Yes | Yes | 5 min |
 | Automatic updates, Last update check, Last update (disabled) | Diagnostic sensors | `/gateway/update/enabled`, `lastCheck`, `lastUpdate` | No | No | 15 min |
-| LED switch-off time (disabled; only on gateways that report it) | Diagnostic sensor | `/gateway/leds/inactivityTimeout` | No | No | 1 h |
+| Automatic gateway updates (switch; disabled; only where the firmware update list reports the setting changeable; see [firmware update](#firmware-update)) | Switch, configuration | the firmware update list of the cloud, no resource path | — | Yes | with the firmware update list |
+| Start gateway update (button; disabled; available only while an update is offered; see [firmware update](#firmware-update)) | Button, configuration | `/gateway/update/triggerRequest` | — | Yes | — |
+| LED switch-off time (disabled; only on gateways that report it). Where the gateway reports it writable, also a number (*Configuration*, disabled) within the limits and step it reports, without limits 0 to 180; the unit only as reported. Expected, untested | Diagnostic sensor; number | `/gateway/leds/inactivityTimeout` | Where reported | Where writable | 1 h |
+| Wi-Fi signal strength, Wi-Fi IPv4 address, Wi-Fi IPv6 address, Wi-Fi MAC address (disabled; the signal strength in dB or dBm as reported) | Diagnostic sensors | `/gateway/wifi/rssi`, `/gateway/wifi/ip/ipv4`, `/gateway/wifi/ip/ipv6`, `/gateway/wifi/mac` | No | No | startup only |
+| Terms of use accepted, System time (disabled; shown only, never written) | Diagnostic sensors | `/gateway/tosAccepted`, `/system/dateTime` | Yes | No | startup only |
+| Completed setup steps (disabled; the steps as one text, separated by commas; shown only, never written) | Diagnostic sensor | `/gateway/wizardStepsDone` | Yes | No | 15 min |
 | Gateway clock deviation (calculated; disabled) | Diagnostic sensor, seconds | `/gateway/DateTime` against the time of Home Assistant | No | No | 15 min |
 | Heat pump country (iCom gateway with a heat pump; disabled) | Diagnostic sensor, text | the bus request `/system/busReq?emsData=0804840401` of the gateway, through the cloud; a short text or whole number, otherwise nothing; never in the diagnostics (expected, untested) | No | No | when enabled, then once a day; not while the cloud is paused |
 | Software update – current progress | Diagnostic sensor | `/gateway/update/status` → `progress.cur_percent` | No | No | 15 min |
@@ -963,12 +969,25 @@ Each cloud gateway gets an update entity **Firmware**, read-only. It shows the
 installed gateway firmware and, when the cloud offers an update, its version
 and a link to the release notes (`release_url`, in the language of Home
 Assistant, else English, else the first link). The integration never fetches
-the release notes and never installs: the entity has no install function, and
-no request confirms an update or changes the gateway's automatic update
-setting. Installing stays in the Bosch or Buderus app: an update interrupts
+the release notes and never installs: the entity has no install function.
+Installing normally stays in the Bosch or Buderus app: an update interrupts
 the gateway and the heating system for a while, can change what the local
 access offers, and an install action in Home Assistant could be started by an
-automation. The attributes are `auto_update_enabled` and
+automation. Two separate controls, both disabled by default (*Configuration*),
+do what the app's menu does, only when you use them (expected, untested on a
+real device):
+
+- **Start gateway update** (button) starts the offered update with one
+  request. It is available only while an update is offered (`waiting` or
+  `denied`); a refusal is reported and nothing is repeated. After a press it
+  stays unavailable for that version until the next regular read of the list.
+  Home Assistant never starts an update by itself.
+- **Automatic gateway updates** (switch) switches the gateway's automatic
+  updates through the cloud's firmware update service, never through
+  `/gateway/update/enabled`. It exists only where the list reports the
+  setting as changeable. Switching sends one request and reads the list again
+  (after 2, 4 and 8 seconds) until it shows the new setting; otherwise it
+  reports that the change was not confirmed. The attributes are `auto_update_enabled` and
 `auto_update_changeable` (the gateway's own automatic update) and
 `update_state`, the state the cloud reports for the update (`waiting`,
 `denied`, `approved`, `none`, `unknown`, or another reported value as it
@@ -2161,8 +2180,12 @@ diagnostic entities disabled by default. They appear only when the
 user deliberately enables them. The System information entity never
 includes the place fields (`Tok`) of `/system/info`; the place and type
 number of each component appear only in the attribute `components` of the
-heat generator sensor. Wi-Fi data, SSIDs, IP and MAC addresses, license text,
-terms of use, and additional administrative data remain completely excluded.
+heat generator sensor. The Wi-Fi signal strength, IP and MAC addresses, the
+acceptance of the terms of use, the system time and the completed setup steps
+are disabled diagnostic sensors as well; their values are kept out of the
+diagnostics and of the stored list of discovered readings. Wi-Fi network names
+and lists, license text, radio identifiers, keys and additional administrative
+data remain completely excluded.
 Container resources are used only for dynamic discovery.
 
 The **System information** state is a short text made from the product or

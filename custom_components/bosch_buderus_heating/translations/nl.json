@@ -3286,6 +3286,9 @@
       },
       "fuel_consumption": {
         "name": "Verbruik (energiebewaking)"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "LED-uitschakeltijd"
       }
     },
     "select": {
@@ -3626,6 +3629,9 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Actief warmwaterprogramma"
+      },
+      "gateway_time_zone": {
+        "name": "Tijdzone"
       }
     },
     "switch": {
@@ -3832,6 +3838,9 @@
       },
       "hybrid_price_reminder": {
         "name": "Herinnering energieprijzen"
+      },
+      "firmware_auto_update": {
+        "name": "Automatische gateway-updates"
       }
     },
     "sensor": {
@@ -5804,6 +5813,9 @@
       },
       "variable_tariff_sign_off": {
         "name": "Variabel tarief afmelden"
+      },
+      "gateway_update_start": {
+        "name": "Gateway-update starten"
       }
     },
     "water_heater": {

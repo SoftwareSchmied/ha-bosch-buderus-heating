@@ -46,6 +46,8 @@ from .device import device_info_for_resource
 from .entity_keys import semantic_key as _semantic_key
 from .entity_resources import fresh_resource
 from .enum_translation import writable_enum_options
+from .gateway_time_zone import GatewayTimeZoneSelect
+from .gateway_time_zone import descriptions as time_zone_descriptions
 from .hc_controls_extra import (
     CONTROL_TYPE_POLICY,
     COOLING_MODE_POLICY,
@@ -156,6 +158,14 @@ def _setup_entities(
             async_add_entities,
             switch_program_descriptions,
             SwitchProgramSelect,
+        )
+        # R-34: the time zone of a cloud gateway (disabled by default).
+        track_control_entities(
+            entry,
+            coordinator,
+            async_add_entities,
+            time_zone_descriptions,
+            GatewayTimeZoneSelect,
         )
         rrc_platforms.track(Platform.SELECT, entry, coordinator, async_add_entities)
 

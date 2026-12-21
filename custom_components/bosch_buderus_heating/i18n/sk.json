@@ -1010,6 +1010,15 @@
     "Heat pump country": "Krajina tepelného čerpadla",
     "(low/neutral/high)": "(nízka/neutrálna/vysoká)",
     "SmartGrid switched off": "SmartGrid vypnutý",
-    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "Pre nový prevádzkový režim bol SmartGrid (optimalizácia tarify) vypnutý, rovnako ako to robí aplikácia. Ak ho chcete ďalej používať, znova ho zapnite."
+    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "Pre nový prevádzkový režim bol SmartGrid (optimalizácia tarify) vypnutý, rovnako ako to robí aplikácia. Ak ho chcete ďalej používať, znova ho zapnite.",
+    "General message (code {code})": "Všeobecné hlásenie (kód {code})",
+    "General message": "Všeobecné hlásenie",
+    "Wi-Fi signal strength": "Sila signálu Wi-Fi",
+    "Wi-Fi IPv4 address": "Adresa IPv4 Wi-Fi",
+    "Wi-Fi IPv6 address": "Adresa IPv6 Wi-Fi",
+    "Wi-Fi MAC address": "Adresa MAC Wi-Fi",
+    "Terms of use accepted": "Podmienky používania prijaté",
+    "System time": "Systémový čas",
+    "Completed setup steps": "Dokončené kroky nastavenia"
   }
 }

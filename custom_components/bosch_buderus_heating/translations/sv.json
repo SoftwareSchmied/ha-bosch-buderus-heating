@@ -3286,6 +3286,9 @@
       },
       "fuel_consumption": {
         "name": "Förbrukning (energiövervakning)"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "LED-avstängningstid"
       }
     },
     "select": {
@@ -3626,6 +3629,9 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Aktivt varmvattenprogram"
+      },
+      "gateway_time_zone": {
+        "name": "Tidszon"
       }
     },
     "switch": {
@@ -3832,6 +3838,9 @@
       },
       "hybrid_price_reminder": {
         "name": "Påminnelse om energipriser"
+      },
+      "firmware_auto_update": {
+        "name": "Automatiska gateway-uppdateringar"
       }
     },
     "sensor": {
@@ -5804,6 +5813,9 @@
       },
       "variable_tariff_sign_off": {
         "name": "Avregistrera rörlig tariff"
+      },
+      "gateway_update_start": {
+        "name": "Starta gateway-uppdatering"
       }
     },
     "water_heater": {

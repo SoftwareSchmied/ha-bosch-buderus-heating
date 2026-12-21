@@ -3286,6 +3286,9 @@
       },
       "fuel_consumption": {
         "name": "Consommation (suivi énergétique)"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "Temporisation d'extinction des LED"
       }
     },
     "select": {
@@ -3626,6 +3629,9 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Programme d'eau chaude actif"
+      },
+      "gateway_time_zone": {
+        "name": "Fuseau horaire"
       }
     },
     "switch": {
@@ -3832,6 +3838,9 @@
       },
       "hybrid_price_reminder": {
         "name": "Rappel des prix de l'énergie"
+      },
+      "firmware_auto_update": {
+        "name": "Mises à jour automatiques de la passerelle"
       }
     },
     "sensor": {
@@ -5804,6 +5813,9 @@
       },
       "variable_tariff_sign_off": {
         "name": "Résilier le tarif variable"
+      },
+      "gateway_update_start": {
+        "name": "Lancer la mise à jour de la passerelle"
       }
     },
     "water_heater": {

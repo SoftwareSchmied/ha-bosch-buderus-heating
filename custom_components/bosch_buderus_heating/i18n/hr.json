@@ -1010,6 +1010,15 @@
     "Heat pump country": "Zemlja dizalice topline",
     "(low/neutral/high)": "(niska/neutralna/visoka)",
     "SmartGrid switched off": "SmartGrid isključen",
-    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (optimizacija tarife) isključen je zbog novog načina rada, kao što to čini i aplikacija. Ponovno ga uključite ako ga želite i dalje koristiti."
+    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (optimizacija tarife) isključen je zbog novog načina rada, kao što to čini i aplikacija. Ponovno ga uključite ako ga želite i dalje koristiti.",
+    "General message (code {code})": "Opća poruka (kôd {code})",
+    "General message": "Opća poruka",
+    "Wi-Fi signal strength": "Jačina Wi-Fi signala",
+    "Wi-Fi IPv4 address": "Wi-Fi IPv4 adresa",
+    "Wi-Fi IPv6 address": "Wi-Fi IPv6 adresa",
+    "Wi-Fi MAC address": "Wi-Fi MAC adresa",
+    "Terms of use accepted": "Uvjeti korištenja prihvaćeni",
+    "System time": "Vrijeme sustava",
+    "Completed setup steps": "Dovršeni koraci postavljanja"
   }
 }

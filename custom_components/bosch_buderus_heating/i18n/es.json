@@ -1010,6 +1010,15 @@
     "Heat pump country": "País de la bomba de calor",
     "(low/neutral/high)": "(bajo/neutro/alto)",
     "SmartGrid switched off": "SmartGrid desactivado",
-    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (la optimización de tarifa) se desactivó para el nuevo modo de funcionamiento, como hace también la aplicación. Vuelve a activarlo si quieres seguir usándolo."
+    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (la optimización de tarifa) se desactivó para el nuevo modo de funcionamiento, como hace también la aplicación. Vuelve a activarlo si quieres seguir usándolo.",
+    "General message (code {code})": "Mensaje general (código {code})",
+    "General message": "Mensaje general",
+    "Wi-Fi signal strength": "Intensidad de la señal Wi-Fi",
+    "Wi-Fi IPv4 address": "Dirección IPv4 Wi-Fi",
+    "Wi-Fi IPv6 address": "Dirección IPv6 Wi-Fi",
+    "Wi-Fi MAC address": "Dirección MAC Wi-Fi",
+    "Terms of use accepted": "Condiciones de uso aceptadas",
+    "System time": "Hora del sistema",
+    "Completed setup steps": "Pasos de configuración completados"
   }
 }

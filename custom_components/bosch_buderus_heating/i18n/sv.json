@@ -1010,6 +1010,15 @@
     "Heat pump country": "Värmepumpens land",
     "(low/neutral/high)": "(låg/neutral/hög)",
     "SmartGrid switched off": "SmartGrid avstängt",
-    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (tariffoptimeringen) stängdes av för det nya driftläget, precis som appen gör. Slå på det igen om du vill fortsätta använda det."
+    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (tariffoptimeringen) stängdes av för det nya driftläget, precis som appen gör. Slå på det igen om du vill fortsätta använda det.",
+    "General message (code {code})": "Allmänt meddelande (kod {code})",
+    "General message": "Allmänt meddelande",
+    "Wi-Fi signal strength": "Wi-Fi-signalstyrka",
+    "Wi-Fi IPv4 address": "Wi-Fi-IPv4-adress",
+    "Wi-Fi IPv6 address": "Wi-Fi-IPv6-adress",
+    "Wi-Fi MAC address": "Wi-Fi-MAC-adress",
+    "Terms of use accepted": "Användarvillkor godkända",
+    "System time": "Systemtid",
+    "Completed setup steps": "Slutförda installationssteg"
   }
 }

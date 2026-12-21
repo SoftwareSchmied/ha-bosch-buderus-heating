@@ -3286,6 +3286,9 @@
       },
       "fuel_consumption": {
         "name": "Κατανάλωση (παρακολούθηση ενέργειας)"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "Χρόνος απενεργοποίησης LED"
       }
     },
     "select": {
@@ -3626,6 +3629,9 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Ενεργό πρόγραμμα ζεστού νερού"
+      },
+      "gateway_time_zone": {
+        "name": "Ζώνη ώρας"
       }
     },
     "switch": {
@@ -3832,6 +3838,9 @@
       },
       "hybrid_price_reminder": {
         "name": "Υπενθύμιση τιμών ενέργειας"
+      },
+      "firmware_auto_update": {
+        "name": "Αυτόματες ενημερώσεις πύλης"
       }
     },
     "sensor": {
@@ -5804,6 +5813,9 @@
       },
       "variable_tariff_sign_off": {
         "name": "Αποσύνδεση μεταβλητού τιμολογίου"
+      },
+      "gateway_update_start": {
+        "name": "Έναρξη ενημέρωσης πύλης"
       }
     },
     "water_heater": {

@@ -107,8 +107,10 @@ its details.
   ([setup](setup.md#requirements)).
 - **Private password of an iCom gateway:** setting or changing it
   ([iCom local access](icom-local-access.md#not-included)).
-- **Installing a firmware update:** Home Assistant shows an offered update but
-  never installs it ([firmware update](entities.md#firmware-update)).
+- **Installing a firmware update by itself:** Home Assistant shows an offered
+  update and never installs it on its own; a disabled button can start an
+  offered update when you press it
+  ([firmware update](entities.md#firmware-update)).
 - **Choosing a tariff:** on iCom gateways in the EasyRemote or IVT
   Anywhere app; on a K30/K40 setting up the variable tariff again after
   signing it off, in the HomeCom Easy app

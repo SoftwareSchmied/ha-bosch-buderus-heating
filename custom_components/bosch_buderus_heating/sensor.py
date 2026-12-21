@@ -126,6 +126,12 @@ from .faults import (
     fault_summary,
     no_active_faults_label,
 )
+from .gateway_admin import (
+    SIGNAL_UNITS,
+    WIFI_SIGNAL_PATH,
+    WIZARD_STEPS_PATH,
+    wizard_steps_text,
+)
 from .gateway_clock import track_clock_deviation_sensor
 from .given_entity_ids import move_given_entity_ids, reading_name
 from .heat_generator_sensor import track_heat_generator_sensor
@@ -273,6 +279,8 @@ type ValueKind = Literal[
     # F-07, L-44: the variable tariff of a K30/K40 (``variable_tariff_prices``).
     "price_info",
     "price_level",
+    # L-46: the completed setup steps of a gateway (``gateway_admin``).
+    "wizard_steps",
 ]
 
 _LOGGER = logging.getLogger(__name__)
@@ -1434,6 +1442,10 @@ def build_sensor_descriptions(
             continue
         if resource.path == "/system/info":
             descriptions.append(_description(resource, None, "system_info"))
+            continue
+        if resource.path == WIZARD_STEPS_PATH:
+            # L-46: the completed setup steps as one text (disabled).
+            descriptions.append(_description(resource, None, "wizard_steps"))
             continue
         if resource.path == "/heatSources/actualHeatDemand":
             # A list of demands is one state; a number (a percentage) is a
@@ -2668,6 +2680,8 @@ class BoschBuderusSensor(
             return ", ".join(labels) if labels else None
         if description.value_kind == "system_info":
             return _system_info_summary(resource)
+        if description.value_kind == "wizard_steps":
+            return wizard_steps_text(resource)
         if not _rrc_unit_fits(self.coordinator, resource):
             return None  # L-26, L-31: never shown in another unit
         if description.value_kind == "nested" and description.value_key is not None:
@@ -3638,6 +3652,14 @@ def _measurement_attributes(
         return (
             UnitOfVolumeFlowRate.LITERS_PER_MINUTE,
             SensorDeviceClass.VOLUME_FLOW_RATE,
+            SensorStateClass.MEASUREMENT,
+            1.0,
+        )
+    if path == WIFI_SIGNAL_PATH and unit in SIGNAL_UNITS:
+        # R-39: the Wi-Fi signal of a gateway, in the unit it reports.
+        return (
+            unit,
+            SensorDeviceClass.SIGNAL_STRENGTH,
             SensorStateClass.MEASUREMENT,
             1.0,
         )

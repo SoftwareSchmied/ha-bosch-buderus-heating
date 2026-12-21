@@ -6,8 +6,9 @@ the gateway's own automatic update setting. The update's ``state`` decides
 what is shown: ``WAITING`` and ``DENIED`` offer an update and ``APPROVED``
 means it is being installed, each only with a version other than the installed
 one. ``NONE``, ``UNKNOWN``, no state or any other value keep the gateway
-current; the state is then only shown as reported. The integration never
-confirms an update or changes the automatic setting.
+current; the state is then only shown as reported. Reading only: the two
+controls of ``firmware_controls`` start an offered update or switch the
+automatic updates when they are used.
 """
 
 from __future__ import annotations
