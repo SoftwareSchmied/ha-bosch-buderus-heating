@@ -64,6 +64,10 @@ class CoordinatorView(Protocol):
 
     displayed_cloud_snapshot: Callable[[str], ResourceSnapshot | None]
     local_control_snapshot: Callable[[str], ResourceSnapshot | None]
+    # L-05: the holidays shown and the gateway's time, read by
+    # ``circuit_off_rules`` for a holiday that switches a circuit off.
+    displayed_holiday_resources: Callable[[], dict[str, Resource]]
+    holiday_now: Callable[..., datetime]
     # X120: the cloud coordinators; read by ``update_gate.follow_clock``.
     async_add_clock_listener: Callable[[Callable[[], None]], Callable[[], None]]
 
