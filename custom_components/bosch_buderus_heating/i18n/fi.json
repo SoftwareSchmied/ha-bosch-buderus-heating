@@ -1018,6 +1018,8 @@
     "Hot water state (calculated)": "Lämpimän veden tila (laskettu)",
     "Single-room control: message (code {code})": "Huonekohtainen säätö: ilmoitus (koodi {code})",
     "Single-room devices registered": "Rekisteröidyt huonekohtaiset laitteet",
-    "Single-room devices maximum": "Huonekohtaisten laitteiden enimmäismäärä"
+    "Single-room devices maximum": "Huonekohtaisten laitteiden enimmäismäärä",
+    "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Hiljainen käyttö on päällä. Sen kestoa ei voitu tallentaa uudelleen sen jälkeen; tarkista kesto ja aseta se tarvittaessa uudelleen.",
+    "Low-noise operation: duration not saved": "Hiljainen käyttö: kestoa ei tallennettu"
   }
 }

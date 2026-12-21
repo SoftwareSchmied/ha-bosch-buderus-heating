@@ -1018,6 +1018,8 @@
     "Hot water state (calculated)": "Staid an uisce te (ríofa)",
     "Single-room control: message (code {code})": "Rialú seomra aonair: teachtaireacht (cód {code})",
     "Single-room devices registered": "Gléasanna seomra aonair cláraithe",
-    "Single-room devices maximum": "Uasmhéid gléasanna seomra aonair"
+    "Single-room devices maximum": "Uasmhéid gléasanna seomra aonair",
+    "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Tá an t-oibriú ísealtorainn ar siúl. Níorbh fhéidir a fhad a shábháil arís ina dhiaidh sin; seiceáil an fad agus socraigh arís é más gá.",
+    "Low-noise operation: duration not saved": "Oibriú ísealtorainn: níor sábháladh an fad"
   }
 }

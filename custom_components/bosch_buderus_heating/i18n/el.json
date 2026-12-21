@@ -1018,6 +1018,8 @@
     "Hot water state (calculated)": "Κατάσταση ζεστού νερού (υπολογισμένη)",
     "Single-room control: message (code {code})": "Ρύθμιση ανά χώρο: μήνυμα (κωδικός {code})",
     "Single-room devices registered": "Καταχωρημένες συσκευές ανά χώρο",
-    "Single-room devices maximum": "Μέγιστος αριθμός συσκευών ανά χώρο"
+    "Single-room devices maximum": "Μέγιστος αριθμός συσκευών ανά χώρο",
+    "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Η λειτουργία χαμηλού θορύβου είναι ενεργή. Η διάρκειά της δεν μπόρεσε να αποθηκευτεί ξανά στη συνέχεια· ελέγξτε τη διάρκεια και ορίστε την ξανά αν χρειάζεται.",
+    "Low-noise operation: duration not saved": "Λειτουργία χαμηλού θορύβου: η διάρκεια δεν αποθηκεύτηκε"
   }
 }

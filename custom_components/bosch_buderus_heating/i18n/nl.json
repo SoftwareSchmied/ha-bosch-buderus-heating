@@ -1018,6 +1018,8 @@
     "Hot water state (calculated)": "Warmwaterstatus (berekend)",
     "Single-room control: message (code {code})": "Individuele kamerregeling: melding (code {code})",
     "Single-room devices registered": "Geregistreerde apparaten per kamer",
-    "Single-room devices maximum": "Maximum aantal apparaten per kamer"
+    "Single-room devices maximum": "Maximum aantal apparaten per kamer",
+    "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "De geluidsarme werking is ingeschakeld. De duur kon daarna niet opnieuw worden opgeslagen; controleer de duur en stel deze zo nodig opnieuw in.",
+    "Low-noise operation: duration not saved": "Geluidsarme werking: duur niet opgeslagen"
   }
 }

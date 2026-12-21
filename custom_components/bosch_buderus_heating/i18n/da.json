@@ -1018,6 +1018,8 @@
     "Hot water state (calculated)": "Varmtvandstilstand (beregnet)",
     "Single-room control: message (code {code})": "Enkeltrumsregulering: meddelelse (kode {code})",
     "Single-room devices registered": "Tilmeldte enkeltrumsenheder",
-    "Single-room devices maximum": "Maks. antal enkeltrumsenheder"
+    "Single-room devices maximum": "Maks. antal enkeltrumsenheder",
+    "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Støjreduceret drift er slået til. Varigheden kunne ikke gemmes igen bagefter; kontrollér varigheden, og indstil den igen om nødvendigt.",
+    "Low-noise operation: duration not saved": "Støjreduceret drift: varighed ikke gemt"
   }
 }

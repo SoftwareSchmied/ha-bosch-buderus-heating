@@ -1018,6 +1018,8 @@
     "Hot water state (calculated)": "Stato dell’acqua calda (calcolato)",
     "Single-room control: message (code {code})": "Regolazione singolo ambiente: messaggio (codice {code})",
     "Single-room devices registered": "Dispositivi per singolo ambiente registrati",
-    "Single-room devices maximum": "Numero massimo di dispositivi per singolo ambiente"
+    "Single-room devices maximum": "Numero massimo di dispositivi per singolo ambiente",
+    "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Il funzionamento a basso rumore è attivo. In seguito non è stato possibile salvare di nuovo la sua durata; controlla la durata e reimpostala se necessario.",
+    "Low-noise operation: duration not saved": "Funzionamento a basso rumore: durata non salvata"
   }
 }

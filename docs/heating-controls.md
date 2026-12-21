@@ -451,9 +451,11 @@ whose mode offers no "off", and on again (see
   controller (`Id` 158) a cooling circuit without a reported cooling mode
   cools in the mode manual: the thermostat shows the cooling side with the
   cooling setpoint as its target and writes only that setpoint, never a
-  mode. An idling circuit of such a system that supports cooling only
-  (`heatCoolMode` `cool`) also shows its cooling side. Expected, untested:
-  no such system has been observed.
+  mode. A cooling mode the gateway reports that is only not current at the
+  moment (a failed read) is not treated as missing: the cooling side stays
+  locked until it is read again. An idling circuit of such a system that
+  supports cooling only (`heatCoolMode` `cool`) also shows its cooling
+  side. Expected, untested: no such system has been observed.
 - **K30/K40 gateways, cooling without a cooling mode.** The heating side
   stays controllable (mode and manual setpoint), with the attribute
   `season: cooling` as a hint; a temporary setpoint in automatic mode is not
@@ -748,9 +750,11 @@ heating switch is an ordinary control.
   the unit the gateway reports (seconds, minutes or hours) with its limits.
   The values of the mode are shown as the gateway names them. Like the app, a
   start of the low-noise operation (any confirmed mode other than `inactive`)
-  writes the duration shown once more right after the mode, so the set
-  duration applies; the duration is read fresh first, sent once and read
-  back. Stopping (`inactive`) writes only the mode.
+  writes the duration shown before the change once more right after the
+  confirmed mode, so the set duration applies also when the gateway resets
+  it with the new mode; the duration is sent once and read back. If it
+  cannot be saved, the mode stays set and a notification says so (check the
+  duration then). Stopping (`inactive`) writes only the mode.
 - **Pool target temperature** of the heat source
   (`/heatSources/poolSetpointTemperature`), with the limits and step the
   gateway reports (without a reported step in steps of 0.5 °C, like the pool
@@ -2144,8 +2148,11 @@ Betriebsart aus- und wieder einzuschalten (siehe
   MID-Regler nennt (`Id` 158), kühlt ein kühlender Kreis ohne gemeldete
   Kühl-Betriebsart in der Betriebsart manuell: Das Thermostat zeigt die
   Kühlseite mit dem Kühl-Sollwert als Ziel und schreibt nur diesen Sollwert,
-  nie eine Betriebsart. Ein ruhender Kreis einer solchen Anlage, der nur
-  Kühlen kann (`heatCoolMode` `cool`), zeigt ebenfalls seine Kühlseite.
+  nie eine Betriebsart. Eine gemeldete Kühl-Betriebsart, die nur gerade nicht
+  aktuell ist (ein fehlgeschlagenes Lesen), gilt nicht als fehlend: Die
+  Kühlseite bleibt gesperrt, bis sie wieder gelesen wird. Ein ruhender Kreis
+  einer solchen Anlage, der nur Kühlen kann (`heatCoolMode` `cool`), zeigt
+  ebenfalls seine Kühlseite.
   Erwartet, ungetestet: Eine solche Anlage wurde noch nicht beobachtet.
 - **K30/K40-Gateways, Kühlen ohne Kühl-Betriebsart.** Die Heizseite bleibt
   bedienbar (Betriebsart und manueller Sollwert), mit dem Attribut
@@ -2454,9 +2461,12 @@ Schalter für die Poolheizung ist ein gewöhnliches Bedienelement.
   Stunden), mit ihren Grenzen. Die Werte der Betriebsart werden so gezeigt,
   wie das Gateway sie benennt. Wie in der App schreibt ein Start des leisen
   Betriebs (jede bestätigte Betriebsart außer `inactive`) direkt nach der
-  Betriebsart die angezeigte Dauer noch einmal, damit die eingestellte Dauer
-  gilt; die Dauer wird vorher frisch gelesen, einmal gesendet und
-  zurückgelesen. Beenden (`inactive`) schreibt nur die Betriebsart.
+  bestätigten Betriebsart die vor der Änderung angezeigte Dauer noch einmal,
+  damit die eingestellte Dauer gilt, auch wenn das Gateway sie mit der neuen
+  Betriebsart zurücksetzt; die Dauer wird einmal gesendet und zurückgelesen.
+  Lässt sie sich nicht speichern, bleibt die Betriebsart gesetzt und eine
+  Benachrichtigung weist darauf hin (dann die Dauer prüfen). Beenden
+  (`inactive`) schreibt nur die Betriebsart.
 - **Pool-Solltemperatur** der Wärmequelle
   (`/heatSources/poolSetpointTemperature`) mit den Grenzen und der Schrittweite,
   die das Gateway meldet (ohne gemeldete Schrittweite in Schritten von 0,5 °C,
