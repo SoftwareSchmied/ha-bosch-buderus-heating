@@ -67,6 +67,8 @@ PLATFORMS: Final = (
     Platform.BUTTON,
     Platform.CALENDAR,
     Platform.CLIMATE,
+    # R-04: the energy price reminder date of a hybrid plant (disabled).
+    Platform.DATE,
     Platform.EVENT,
     Platform.FAN,
     Platform.HUMIDIFIER,

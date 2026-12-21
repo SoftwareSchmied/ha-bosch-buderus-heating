@@ -231,6 +231,9 @@ class NumberWritePolicy:
     free_unit: bool = False
     # Both limits must lie within (low, high), whatever the unit.
     plausible_range: tuple[float, float] | None = None
+    # S-01: the limits that stand in for a limit the resource does not
+    # report (premise 3: offered like the app); None requires both.
+    fallback_bounds: tuple[float, float] | None = None
     # S4: values must lie on the grid of the advertised step (or ``step``
     # without one), counted from ``minValue``; others are refused, not rounded.
     strict_grid: bool = False

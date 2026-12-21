@@ -6,6 +6,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import replace
 from datetime import datetime
+from functools import partial
 from typing import Any, override
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
@@ -61,6 +62,7 @@ from .rrc_contract_circuit import (
     weather_control_off,
 )
 from .switch_program_selection import is_active_program_path
+from .tbso_control import async_write_switching_off
 from .unit_contracts import DURATION_UNITS, TEMPERATURE_UNITS
 from .variable_tariff import TariffOptimisationActive
 from .wddw2_controls import WDDW2_MANUAL_SETPOINT_POLICY, WDDW2_OPERATION_MODE_POLICY
@@ -672,11 +674,18 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                                 )
                                 if lead.path in self._control_displayed:
                                     self._control_displayed[lead.path] = led
-                            confirmed = await coordinator.async_write_control(
+                            # R-30: a new operating mode switches the
+                            # tariff optimisation off first.
+                            confirmed = await async_write_switching_off(
+                                coordinator,
                                 path,
-                                value,
-                                policy,
-                                expected=(before, *guards),
+                                partial(
+                                    coordinator.async_write_control,
+                                    path,
+                                    value,
+                                    policy,
+                                    expected=(before, *guards),
+                                ),
                             )
                         except AuthenticationError:
                             errors["base"] = "controls_auth"

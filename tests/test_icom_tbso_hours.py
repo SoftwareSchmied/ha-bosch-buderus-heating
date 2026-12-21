@@ -100,6 +100,8 @@ def _plant(hass, resources=None, *, device_type: str = "icom"):
         if path in readings
     )
     client.get_tariff_hours.return_value = HOURS["answer"]
+    # F-08: the bridge way is refused here, so the resource way answers.
+    client.get_tariff_bridge.side_effect = ResourceNotFound("/hcRetroBridge", 404)
     return coordinator
 
 
@@ -327,12 +329,14 @@ async def test_a_failed_request_gives_no_value_and_its_code(
     sensor = _sensor(hass, coordinator)
     assert not sensor.available and sensor.is_on is None
     report = circuit_control_diagnostics(coordinator)["optimised_hours"]
-    assert report == {
+    assert {key: report[key] for key in ("outcome", "status", "hours", "attempts")} == {
         "outcome": outcome,
         "status": status,
         "hours": None,
         "attempts": 1,
     }
+    assert report["routes"]["bridge"] == {"outcome": "refused", "status": 404}
+    assert report["routes"]["resource"] == {"outcome": outcome, "status": status}
     # Within the hour: nothing more.
     clock.now += 3599
     await _cycle(coordinator)
@@ -520,6 +524,18 @@ async def test_the_entity_and_its_diagnostics(hass, freezer, clock, monkeypatch)
         "status": None,
         "hours": 24,
         "attempts": 1,
+        "route": "resource",
+        "routes": {
+            "bridge": {"outcome": "refused", "status": 404},
+            "resource": {"outcome": "ok", "status": None},
+        },
+        "prices": {
+            "wanted": False,
+            "outcome": None,
+            "status": None,
+            "count": None,
+            "attempts": 0,
+        },
     }
     # No values, no tariff number, no prices.
     text = json.dumps(report["optimised_hours"])

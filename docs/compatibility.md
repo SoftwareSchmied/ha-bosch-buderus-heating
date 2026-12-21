@@ -109,9 +109,10 @@ its details.
   ([iCom local access](icom-local-access.md#not-included)).
 - **Installing a firmware update:** Home Assistant shows an offered update but
   never installs it ([firmware update](entities.md#firmware-update)).
-- **SmartGrid and tariff choice on iCom gateways:** switching the tariff
-  optimisation on or off and choosing a tariff, in the EasyRemote or IVT
-  Anywhere app ([variable electricity tariff](heating-controls.md#variable-electricity-tariff)).
+- **Choosing a tariff:** on iCom gateways in the EasyRemote or IVT
+  Anywhere app; on a K30/K40 setting up the variable tariff again after
+  signing it off, in the HomeCom Easy app
+  ([variable electricity tariff](heating-controls.md#variable-electricity-tariff)).
 - **Heating system type of a room controller:** changing it resets the
   heating curve settings ([heating circuit](room-controllers.md#heating-circuit)).
 - **Rooms and radio devices of a room controller:** creating, renaming and
@@ -132,11 +133,6 @@ its details.
 - **Every notification is listed** with its display level, also one below
   the user's level, and a fault at another level still counts
   ([current and history entries](faults.md#current-and-history-entries)).
-- **SmartGrid lock on iCom gateways:** while the tariff optimisation is on,
-  a heating circuit's mode and setpoint are not changed at any hour, also
-  when no optimised hours are known, and a mode change is refused instead of
-  switching SmartGrid off first; the cooling side stays free
-  ([variable electricity tariff](heating-controls.md#variable-electricity-tariff)).
 - **Hot water of a room controller:** each hot water entity follows the flags
   of its own value; the reported hot water system hides nothing
   ([hot water](room-controllers.md#hot-water)).

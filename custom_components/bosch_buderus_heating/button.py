@@ -24,6 +24,8 @@ from .i18n import localize
 from .platform_scope import PlatformScope, setup_platform
 from .pointt import Resource
 from .pointt_water_heater import track_setpoint_reset_buttons
+from .variable_tariff_signoff import VariableTariffSignOff
+from .variable_tariff_signoff import descriptions as sign_off_descriptions
 from .wallbox_entities import track_wallbox_entities
 from .wddw2_controls import WDDW2_RECIRCULATION_START_POLICY
 from .writes import (
@@ -92,6 +94,14 @@ def _setup_entities(
         # P09.1: the reset of a writable current hot water setpoint.
         track_setpoint_reset_buttons(entry, coordinator, async_add_entities)
         rrc_platforms.track(Platform.BUTTON, entry, coordinator, async_add_entities)
+        # R-32: the sign-off of the variable tariff (disabled by default).
+        track_control_entities(
+            entry,
+            coordinator,
+            async_add_entities,
+            sign_off_descriptions,
+            VariableTariffSignOff,
+        )
 
 
 def build_button_descriptions(

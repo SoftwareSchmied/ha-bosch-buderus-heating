@@ -96,6 +96,8 @@ from .numbers import snap_to_grid
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource
 from .pointt.models import JsonScalar
+from .tbso_hours import status_known as tariff_status_known
+from .tbso_policy import switches_off_first
 from .unit_contracts import TEMPERATURE_UNITS, canonical_unit
 from .variable_tariff import (
     TARIFF_ACTIVE_KEY,
@@ -401,21 +403,33 @@ class HeatingCircuitClimate(
         while the season is unclear, or while an iCom circuit cools (its
         changes stay with the controller); ``mode`` while the mode of the side
         shown cannot be changed (not writable, not advertised, not known);
-        ``tbso`` while the tariff optimisation of an iCom gateway is on and
-        locks a write of the side shown (P11.1: the same rule as for the
-        single controls, ``tariff_locks_write``; the heating side with
-        the off with 0, never the cooling side); None when changes are
-        possible. Further reasons go here."""
+        None when changes are possible. Further reasons go here. The tariff
+        optimisation locks only the setpoint (``_setpoint_lock``): a new
+        operating mode switches it off first (R-30)."""
         if view.lock is not None:
             return view.lock
-        if self._tariff_locks(view.side) and self._tariff_optimisation_on():
+        return None
+
+    def _setpoint_lock(self, view: CircuitView) -> str | None:
+        """R-30: ``tbso`` while the tariff optimisation of an iCom gateway is
+        on and the current hour has a known tariff status
+        (``tbso_hours.status_known``, like the older apps), for a side whose
+        setpoint writes it locks (``tariff_locks_write``: the heating side,
+        never the cooling side); else None."""
+        if (
+            self._tariff_locks(view.side)
+            and self._tariff_optimisation_on()
+            and tariff_status_known(self.coordinator)
+        ):
             return TARIFF_LOCK
         return None
 
     def _tariff_locks(self, side: str) -> bool:
-        """P11.1: whether the tariff optimisation locks a write of this side."""
+        """P11.1: whether the tariff optimisation locks a setpoint write of
+        this side (an operating mode switches it off first instead)."""
         return any(
-            tariff_locks_write(f"{self.root}/{suffix}") for suffix in _SIDE_WRITES[side]
+            tariff_locks_write(path) and not switches_off_first(path)
+            for path in (f"{self.root}/{suffix}" for suffix in _SIDE_WRITES[side])
         )
 
     def _tariff_optimisation_on(self) -> bool:
@@ -910,8 +924,10 @@ class HeatingCircuitClimate(
                 and self.hvac_mode == HVACMode.AUTO
                 and temporary.active
             )
-        if self.available and (lock := self._lock_reason(view)) is not None:
-            # Shown only: why no change is offered now.
+        if self.available and (
+            lock := self._lock_reason(view) or self._setpoint_lock(view)
+        ):
+            # Shown only: why no change (or no setpoint) is offered now.
             attributes["write_lock"] = lock
         if self.available and view.side == COOL_SIDE:
             attributes["circuit_side"] = COOL_SIDE
@@ -993,6 +1009,9 @@ class HeatingCircuitClimate(
             if any(mode != HVACMode.OFF for mode in modes):
                 # X94: on again in the mode it had (``async_turn_on``).
                 features |= Feature.TURN_ON
+        if self._setpoint_lock(view) is not None:
+            # R-30: the modes stay; the setpoint waits for the tariff hour.
+            features &= ~Feature.TARGET_TEMPERATURE
         return features
 
     async def async_turn_off(self) -> None:
@@ -1331,10 +1350,6 @@ class HeatingCircuitClimate(
         lock = self._lock_reason(view)
         if lock == "season":
             raise _season_locked()
-        if lock == TARIFF_LOCK:
-            raise ServiceValidationError(
-                translation_domain=DOMAIN, translation_key=TARIFF_ACTIVE_KEY
-            )
         if view.side != self._view(strict=False).side:
             raise _invalid()
         return view
@@ -1606,6 +1621,10 @@ class HeatingCircuitClimate(
         ):
             raise _invalid()
         view = self._command_view()
+        if self._setpoint_lock(view) is not None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key=TARIFF_ACTIVE_KEY
+            )
         if (
             isinstance(value, bool)
             or not isinstance(value, (int, float))

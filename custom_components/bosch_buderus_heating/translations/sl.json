@@ -2282,7 +2282,7 @@
       "message": "Sprememba ni bila poslana: lokalni dostop prehoda trenutno ne more pisati (v premoru, še ni prepoznan ali čaka na nova gesla). Prav tako ni bilo nič poslano prek oblaka."
     },
     "write_refused_precondition": {
-      "message": "Ogrevalni sistem je spremembo zavrnil, ker manjka predpogoj. Pri strategiji hibridne regulacije so to običajno manjkajoče cene energije; najprej jih vnesite v aplikaciji. Nič ni bilo spremenjeno; trenutna vrednost ostane prikazana."
+      "message": "Ogrevalni sistem je spremembo zavrnil, ker manjka predpogoj. Pri strategiji hibridne regulacije so to običajno manjkajoče cene energije; vnesite jih v aplikaciji ali z entitetami cen energije te integracije (privzeto onemogočene). Nič ni bilo spremenjeno; trenutna vrednost ostane prikazana."
     },
     "command_cloud_auth_required": {
       "message": "Trenutno ni mogoče: dostop prek oblaka potrebuje novo prijavo. Nič ni bilo poslano."
@@ -2651,7 +2651,7 @@
       "message": "Umerjanje ventila se še preverja (do ene minute). Nič ni bilo poslano."
     },
     "tbso_active": {
-      "message": "Tarifa SmartGrid (TBSO) je aktivna. Izklopite jo v razdelku SmartGrid v aplikaciji EasyRemote ali IVT Anywhere."
+      "message": "Tarifa SmartGrid (TBSO) je aktivna. Izklopite jo v razdelku SmartGrid v aplikaciji EasyRemote ali IVT Anywhere ali s stikalom »Optimizacija tarife SmartGrid« te integracije (privzeto onemogočeno)."
     },
     "hybrid_gateway_update_required": {
       "message": "Prehod potrebuje posodobitev vdelane programske opreme, preden je mogoče spremeniti hibridne nastavitve. Nič ni bilo poslano."
@@ -2718,6 +2718,18 @@
     },
     "bacon_softener_regeneration_running": {
       "message": "Regeneracija poteka. Način počitnic in novo regeneracijo je mogoče spremeniti po njenem koncu."
+    },
+    "tbso_no_tariff": {
+      "message": "SmartGrid je mogoče vklopiti samo z izbrano tarifo. Najprej izberite tarifo v aplikaciji. Nič ni bilo spremenjeno."
+    },
+    "tbso_circuits_not_manual": {
+      "message": "SmartGrid je mogoče vklopiti samo, ko so vsi ogrevalni krogi nastavljeni na ročno. Najprej nastavite ogrevalne kroge na ročno. Nič ni bilo spremenjeno."
+    },
+    "hybrid_reminder_date_required": {
+      "message": "Opomnik za cene energije je mogoče vklopiti samo z datumom opomnika od jutri naprej. Najprej nastavite datum. Nič ni bilo spremenjeno."
+    },
+    "hybrid_reminder_date_too_early": {
+      "message": "Datum opomnika mora biti jutri ali pozneje. Nič ni bilo spremenjeno."
     }
   },
   "selector": {
@@ -3256,6 +3268,24 @@
       },
       "bacon_softener_scheduled_regeneration": {
         "name": "Regeneracija po časovnem programu"
+      },
+      "hybrid_bivalence_point": {
+        "name": "Točka bivalence"
+      },
+      "fuel_tank_level": {
+        "name": "Raven v rezervoarju"
+      },
+      "fuel_tank_minimum": {
+        "name": "Najmanjša raven v rezervoarju"
+      },
+      "fuel_tank_maximum": {
+        "name": "Največja raven v rezervoarju"
+      },
+      "fuel_correction_factor": {
+        "name": "Korekcijski faktor"
+      },
+      "fuel_consumption": {
+        "name": "Poraba (spremljanje energije)"
       }
     },
     "select": {
@@ -3796,6 +3826,12 @@
       },
       "bacon_softener_holiday_mode": {
         "name": "Način počitnic"
+      },
+      "tbso_enable": {
+        "name": "Optimizacija tarife SmartGrid"
+      },
+      "hybrid_price_reminder": {
+        "name": "Opomnik za cene energije"
       }
     },
     "sensor": {
@@ -4288,7 +4324,10 @@
         "state": {
           "not_supported": "Ni podprto",
           "supported": "Podprto",
-          "active": "Aktivno"
+          "active": "Aktivno",
+          "vta_gateway": "Na voljo",
+          "blocked": "Blokirano",
+          "in_evaluation": "V ocenjevanju"
         }
       },
       "update_status": {
@@ -5366,6 +5405,35 @@
       },
       "softener_capacity": {
         "name": "Zmogljivost"
+      },
+      "tbso_hour_price": {
+        "name": "Cena SmartGrid za trenutno uro"
+      },
+      "price_level": {
+        "name": "Trenutna raven cene",
+        "state": {
+          "low": "Nizka",
+          "neutral": "Nevtralna",
+          "high": "Visoka"
+        }
+      },
+      "price_indication": {
+        "name": "Raven cene",
+        "state": {
+          "low": "Nizka",
+          "neutral": "Nevtralna",
+          "high": "Visoka"
+        }
+      },
+      "price_status": {
+        "name": "Stanje cene",
+        "state": {
+          "ok": "OK",
+          "missing": "Manjka",
+          "out_of_range": "Izven obsega",
+          "not_processed": "Ni obdelano",
+          "unknown": "Neznano"
+        }
       }
     },
     "binary_sensor": {
@@ -5733,6 +5801,9 @@
       },
       "wddw2_recirculation_start": {
         "name": "Zaženi recirkulacijo"
+      },
+      "variable_tariff_sign_off": {
+        "name": "Odjava spremenljive tarife"
       }
     },
     "water_heater": {
@@ -5983,6 +6054,11 @@
       },
       "wallbox_label": {
         "name": "Prikazno ime"
+      }
+    },
+    "date": {
+      "hybrid_price_reminder_date": {
+        "name": "Datum opomnika za cene energije"
       }
     }
   },

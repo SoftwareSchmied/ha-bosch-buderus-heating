@@ -1007,6 +1007,9 @@
     "Capacity": "Capacité",
     "Start recirculation": "Démarrer la recirculation",
     "Off during holiday (calculated)": "Arrêté pendant les vacances (calculé)",
-    "Heat pump country": "Pays de la pompe à chaleur"
+    "Heat pump country": "Pays de la pompe à chaleur",
+    "(low/neutral/high)": "(bas/neutre/élevé)",
+    "SmartGrid switched off": "SmartGrid désactivé",
+    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (l'optimisation tarifaire) a été désactivé pour le nouveau mode de fonctionnement, comme le fait aussi l'application. Réactivez-le si vous souhaitez continuer à l'utiliser."
   }
 }

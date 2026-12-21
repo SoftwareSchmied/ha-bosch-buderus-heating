@@ -2282,7 +2282,7 @@
       "message": "Muutosta ei lähetetty: yhdyskäytävän paikallinen yhteys ei voi kirjoittaa nyt (keskeytetty, ei vielä tunnistettu tai odottaa uusia salasanoja). Mitään ei lähetetty myöskään pilven kautta."
     },
     "write_refused_precondition": {
-      "message": "Lämmitysjärjestelmä hylkäsi muutoksen, koska jokin edellytys puuttuu. Hybridisäätöstrategian kohdalla syynä ovat yleensä puuttuvat energian hinnat; syötä ne ensin sovelluksessa. Mitään ei muutettu; nykyinen arvo pysyy näkyvissä."
+      "message": "Lämmitysjärjestelmä hylkäsi muutoksen, koska jokin edellytys puuttuu. Hybridisäätöstrategian kohdalla syynä ovat yleensä puuttuvat energian hinnat; syötä ne sovelluksessa tai tämän integraation energian hintojen entiteeteillä (oletuksena pois käytöstä). Mitään ei muutettu; nykyinen arvo pysyy näkyvissä."
     },
     "command_cloud_auth_required": {
       "message": "Ei mahdollista juuri nyt: pilviyhteys tarvitsee uuden kirjautumisen. Mitään ei lähetetty."
@@ -2651,7 +2651,7 @@
       "message": "Venttiilin kalibrointia tarkistetaan vielä (enintään minuutin ajan). Mitään ei lähetetty."
     },
     "tbso_active": {
-      "message": "SmartGrid-tariffi (TBSO) on käytössä. Kytke se pois päältä EasyRemote- tai IVT Anywhere -sovelluksen kohdassa SmartGrid."
+      "message": "SmartGrid-tariffi (TBSO) on käytössä. Kytke se pois päältä EasyRemote- tai IVT Anywhere -sovelluksen kohdassa SmartGrid tai tämän integraation kytkimellä ”SmartGrid-tariffioptimointi” (oletuksena pois käytöstä)."
     },
     "hybrid_gateway_update_required": {
       "message": "Yhdyskäytävä tarvitsee laiteohjelmistopäivityksen, ennen kuin hybridiasetuksia voi muuttaa. Mitään ei lähetetty."
@@ -2718,6 +2718,18 @@
     },
     "bacon_softener_regeneration_running": {
       "message": "Regenerointi on käynnissä. Lomatilaa ja uutta regenerointia voi muuttaa, kun se on päättynyt."
+    },
+    "tbso_no_tariff": {
+      "message": "SmartGridin voi kytkeä päälle vain, kun tariffi on valittu. Valitse tariffi ensin sovelluksessa. Mitään ei muutettu."
+    },
+    "tbso_circuits_not_manual": {
+      "message": "SmartGridin voi kytkeä päälle vain, kun kaikki lämmityspiirit ovat käsikäytöllä. Aseta lämmityspiirit ensin käsikäytölle. Mitään ei muutettu."
+    },
+    "hybrid_reminder_date_required": {
+      "message": "Energian hintojen muistutuksen voi kytkeä päälle vain, kun muistutuspäivä on aikaisintaan huomenna. Aseta päivämäärä ensin. Mitään ei muutettu."
+    },
+    "hybrid_reminder_date_too_early": {
+      "message": "Muistutuspäivän on oltava huomenna tai myöhemmin. Mitään ei muutettu."
     }
   },
   "selector": {
@@ -3256,6 +3268,24 @@
       },
       "bacon_softener_scheduled_regeneration": {
         "name": "Ajasta regenerointi"
+      },
+      "hybrid_bivalence_point": {
+        "name": "Bivalenssipiste"
+      },
+      "fuel_tank_level": {
+        "name": "Säiliön täyttöaste"
+      },
+      "fuel_tank_minimum": {
+        "name": "Säiliön vähimmäistaso"
+      },
+      "fuel_tank_maximum": {
+        "name": "Säiliön enimmäistaso"
+      },
+      "fuel_correction_factor": {
+        "name": "Korjauskerroin"
+      },
+      "fuel_consumption": {
+        "name": "Kulutus (energianseuranta)"
       }
     },
     "select": {
@@ -3796,6 +3826,12 @@
       },
       "bacon_softener_holiday_mode": {
         "name": "Lomatila"
+      },
+      "tbso_enable": {
+        "name": "SmartGrid-tariffioptimointi"
+      },
+      "hybrid_price_reminder": {
+        "name": "Energian hintojen muistutus"
       }
     },
     "sensor": {
@@ -4288,7 +4324,10 @@
         "state": {
           "not_supported": "Ei tuettu",
           "supported": "Tuettu",
-          "active": "Aktiivinen"
+          "active": "Aktiivinen",
+          "vta_gateway": "Käytettävissä",
+          "blocked": "Estetty",
+          "in_evaluation": "Arvioitavana"
         }
       },
       "update_status": {
@@ -5366,6 +5405,35 @@
       },
       "softener_capacity": {
         "name": "Kapasiteetti"
+      },
+      "tbso_hour_price": {
+        "name": "SmartGrid-hinta kuluvalla tunnilla"
+      },
+      "price_level": {
+        "name": "Nykyinen hintataso",
+        "state": {
+          "low": "Matala",
+          "neutral": "Neutraali",
+          "high": "Korkea"
+        }
+      },
+      "price_indication": {
+        "name": "Hintataso",
+        "state": {
+          "low": "Matala",
+          "neutral": "Neutraali",
+          "high": "Korkea"
+        }
+      },
+      "price_status": {
+        "name": "Hinnan tila",
+        "state": {
+          "ok": "OK",
+          "missing": "Puuttuu",
+          "out_of_range": "Alueen ulkopuolella",
+          "not_processed": "Ei käsitelty",
+          "unknown": "Tuntematon"
+        }
       }
     },
     "binary_sensor": {
@@ -5733,6 +5801,9 @@
       },
       "wddw2_recirculation_start": {
         "name": "Käynnistä käyttövesikierto"
+      },
+      "variable_tariff_sign_off": {
+        "name": "Peru muuttuva tariffi"
       }
     },
     "water_heater": {
@@ -5983,6 +6054,11 @@
       },
       "wallbox_label": {
         "name": "Näyttönimi"
+      }
+    },
+    "date": {
+      "hybrid_price_reminder_date": {
+        "name": "Energian hintojen muistutuksen päivämäärä"
       }
     }
   },
