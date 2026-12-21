@@ -292,6 +292,8 @@ from .switch_program_service import (
 from .switch_programs import SwitchPoint, is_switch_program_path
 from .system_notice import NOTICES, WATCHED_PATHS, SystemState, system_state
 from .tbso_hours import OptimisedHours
+from .tbso_hours import status_known as tariff_status_known
+from .tbso_policy import switches_off_first
 from .update_gate import PassMemo, per_pass
 from .update_load import update_load
 from .variable_tariff import (
@@ -300,6 +302,7 @@ from .variable_tariff import (
     tariff_enabled,
     tariff_locks_write,
 )
+from .variable_tariff_day import PriceDay, async_read_price_day
 from .write_attempts import (
     _cloud_only_write,
     _guard_changed,
@@ -1089,6 +1092,7 @@ class BoschBuderusDataUpdateCoordinator(
         self._hybrid_update_state: tuple[bool, str | None] | None = None
         # P11.5: the optimised hours of the tariff optimisation (iCom).
         self.tbso_hours = OptimisedHours()
+        self.price_day = PriceDay()
         # X142: a room setpoint of 0 °C at a switch point of the program.
         self.setpoint_transitions = SetpointTransitions()
         # X143: the controller signals the cloud lists (diagnostics only).
@@ -2152,16 +2156,23 @@ class BoschBuderusDataUpdateCoordinator(
                 if any(live.get(before.path, before) != before for before in reads):
                     # The setting itself changed: shown at once, checked below.
                     self._publish_write_data(changed, local)
-            if tariff is not None and tariff_enabled(
-                live.get(TARIFF_ENABLE_PATH)
-                # Review 6, S1: the local access may not offer the reading;
-                # then its last known cloud value decides, so a change the
-                # cloud would refuse is not sent locally either.
-                if local is None or TARIFF_ENABLE_PATH in live
-                else tariff
-            ):
+            if (
+                tariff is not None
+                and tariff_enabled(
+                    live.get(TARIFF_ENABLE_PATH)
+                    # Review 6, S1: the local access may not offer the reading;
+                    # then its last known cloud value decides, so a change the
+                    # cloud would refuse is not sent locally either.
+                    if local is None or TARIFF_ENABLE_PATH in live
+                    else tariff
+                )
                 # The live value counts (also On/ON); missing (404) or unknown
-                # values do not lock on the cloud way, like the app.
+                # values do not lock on the cloud way, like the app. R-30: an
+                # operating mode is refused here and switches the optimisation
+                # off first (``tbso_control``); a setpoint only in an hour
+                # whose tariff status is known, like the older apps.
+                and (switches_off_first(path) or tariff_status_known(self))
+            ):
                 raise TariffOptimisationActive("The tariff optimisation is on")
             related: dict[str, Resource] = {}
             if (
@@ -6831,6 +6842,13 @@ class BoschBuderusDataUpdateCoordinator(
         await self.tbso_hours.async_refresh(
             self,
             snapshots,
+            on_rate_limit=lambda error: self._activate_rate_limit_backoff(
+                error, monotonic()
+            ),
+        )
+        # F-07: the price list of the current day of a K30/K40, once a day.
+        await async_read_price_day(
+            self,
             on_rate_limit=lambda error: self._activate_rate_limit_backoff(
                 error, monotonic()
             ),

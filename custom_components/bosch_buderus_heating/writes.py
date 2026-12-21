@@ -16,10 +16,13 @@ from . import (
     family_controls,
     hc_controls_extra,
     hybrid_controls,
+    hybrid_settings,
     rrc,
     rrc_contract_zone,
     rrc_contracts,
     system_controls_extra,
+    tank_controls,
+    tbso_policy,
     variable_tariff_controls,
     zone_child_lock,
 )
@@ -475,6 +478,10 @@ NUMBER_WRITE_POLICIES = (
     SUMMER_BYPASS_DURATION_POLICY,
     # Hybrid plants: the energy prices.
     hybrid_controls.PRICE_POLICY,
+    # R-03: the bivalence point of a hybrid plant.
+    *hybrid_settings.NUMBER_POLICIES,
+    # L-43: the fuel tank of an appliance.
+    *tank_controls.NUMBER_POLICIES,
     # Heating circuit settings besides the climate entity (0.9.2).
     *circuit_controls.NUMBER_POLICIES,
     # Boost, season thresholds and further circuit settings (0.9.2).
@@ -1006,6 +1013,8 @@ def _validate_number(
     ):
         raise WriteValidationError("Resource path is not approved for this write")
     assessment = assess_control(resource, context)
+    # S-01: a missing limit counts as the policy's fallback.
+    resource = with_fallback_bounds(resource, policy)
     if not assessment.eligible or assessment.policy != (policy.command_of or policy):
         raise WriteValidationError(
             "Resource does not advertise a numeric write contract"
@@ -1113,6 +1122,26 @@ def _zone_readback_valid(resource: Resource) -> bool:
     return zone_control_issue(resource) is None and (
         resource.path.endswith("/operationMode")
         or _number_value_rejection_reason(resource, resource.value) is None
+    )
+
+
+def with_fallback_bounds(resource: Resource, policy: NumberWritePolicy) -> Resource:
+    """S-01: the resource with the policy's fallback for a limit it does not
+    report (both, or the missing one); unchanged without a fallback or with
+    both limits."""
+    fallback = policy.fallback_bounds
+    metadata = resource.metadata
+    if fallback is None or (
+        metadata.minimum is not None and metadata.maximum is not None
+    ):
+        return resource
+    return replace(
+        resource,
+        metadata=replace(
+            metadata,
+            minimum=fallback[0] if metadata.minimum is None else metadata.minimum,
+            maximum=fallback[1] if metadata.maximum is None else metadata.maximum,
+        ),
     )
 
 
@@ -1452,6 +1481,8 @@ def assess_control(
         )
     if isinstance(policy, NumberWritePolicy):
         number_policy = policy
+        # S-01: a missing limit counts as the policy's fallback.
+        resource = with_fallback_bounds(resource, number_policy)
         if number_policy is CHARGE_DURATION_POLICY and (
             hours := _full_hour_assessment(resource, context)
         ):
@@ -1547,6 +1578,10 @@ _ENUM_POLICIES = (
     *system_controls_extra.ENUM_POLICIES,
     # The variable tariff of a K30/K40: switches and the tariff (P11.6).
     *variable_tariff_controls.ENUM_POLICIES,
+    # R-29: the SmartGrid tariff optimisation of an iCom gateway.
+    *tbso_policy.ENUM_POLICIES,
+    # R-04: the energy price reminder of a hybrid plant.
+    *hybrid_settings.ENUM_POLICIES,
     # Air conditioners on a PointT gateway (``/airConditioning``).
     *AIRCON_ENUM_POLICIES,
 )

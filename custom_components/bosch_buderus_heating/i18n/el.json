@@ -1000,6 +1000,9 @@
     "Eco item 2": "Στοιχείο Eco 2",
     "EMS interface enabled": "Διεπαφή EMS ενεργή",
     "Temperature gradient": "Βαθμίδα θερμοκρασίας",
-    "Radio protocol": "Ραδιοπρωτόκολλο"
+    "Radio protocol": "Ραδιοπρωτόκολλο",
+    "(low/neutral/high)": "(χαμηλό/ουδέτερο/υψηλό)",
+    "SmartGrid switched off": "Το SmartGrid απενεργοποιήθηκε",
+    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "Το SmartGrid (η βελτιστοποίηση τιμολογίου) απενεργοποιήθηκε για τη νέα λειτουργία, όπως κάνει και η εφαρμογή. Ενεργοποιήστε το ξανά αν θέλετε να συνεχίσετε να το χρησιμοποιείτε."
   }
 }

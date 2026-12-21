@@ -2,9 +2,10 @@
 
 Diagnostic; they show what the regular cycle read (every hour) and never send
 a request. Whether the tariff optimisation is on and the number of the chosen
-tariff are enabled by default; the optimised hour (P11.5), disabled by
-default, shows what the coordinator read from the tariff service once a day
-(``tbso_hours``).
+tariff are enabled by default; the optimised hour (P11.5) and the price of the
+current hour (R-31), both disabled by default, show what the coordinator read
+from the tariff service once a day (``tbso_hours``). The prices are read only
+while the price entity is enabled.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from functools import partial
 from typing import TYPE_CHECKING
 
 from homeassistant.components.binary_sensor import BinarySensorEntity
-from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.const import EntityCategory
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -23,14 +24,20 @@ from .const import DOMAIN
 from .control import track_entity_once
 from .coordinator import Freshness
 from .device import device_info_for_resource
-from .tbso_hours import gateway_time, optimised_at, optimised_hours, shown_tariff
+from .tbso_hours import (
+    gateway_time,
+    optimised_at,
+    optimised_hours,
+    shown_tariff,
+    value_at,
+)
 from .update_gate import follow_clock
 from .variable_tariff import (
-    NO_TARIFF_ID,
     TARIFF_ENABLE_PATH,
     TARIFF_ID_PATH,
     tariff_enabled,
     tariff_id,
+    tariff_selected,
 )
 
 if TYPE_CHECKING:
@@ -114,10 +121,10 @@ class TariffIdSensor(_TariffEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, object] | None:
-        value = self.native_value
-        if value is None:
+        selected = tariff_selected(_current(self.coordinator, self._path))
+        if selected is None:
             return None
-        return {"tariff_selected": value != NO_TARIFF_ID}
+        return {"tariff_selected": selected}
 
 
 def _track(
@@ -163,10 +170,12 @@ def track_tariff_sensor(
     coordinator: BoschBuderusDataUpdateCoordinator,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Add the sensor once the gateway reported the path."""
+    """Add the sensor once the gateway reported the path, and the price of
+    the current hour like the optimised hour."""
     _track(
         entry, coordinator, async_add_entities, "sensor", TARIFF_ID_PATH, TariffIdSensor
     )
+    track_hour_price_sensor(entry, coordinator, async_add_entities)
 
 
 # P11.5: the optimised hour of the tariff optimisation.
@@ -261,4 +270,100 @@ def track_optimised_hour_sensor(
         async_add_entities,
         ready,
         partial(OptimisedHourBinarySensor, coordinator),
+    )
+
+
+# R-31: the price of the current hour of the tariff optimisation.
+HOUR_PRICE_SUFFIX = "tbso:hour_price"
+
+
+class TariffHourPriceSensor(
+    CoordinatorEntity["BoschBuderusDataUpdateCoordinator"], SensorEntity
+):
+    """The price of the current hour of the tariff (iCom heat pump with the
+    tariff optimisation on); the prices of the day as an attribute. The
+    prices are asked for only while this entity is enabled; no value without
+    an answer for today."""
+
+    _attr_has_entity_name = True
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
+    _attr_translation_key = "tbso_hour_price"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    # The list of the day changes once a day: shown, not recorded.
+    _unrecorded_attributes = frozenset({"hourly_prices"})
+
+    def __init__(self, coordinator: BoschBuderusDataUpdateCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.gateway.gateway_id}:{HOUR_PRICE_SUFFIX}"
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        return device_info_for_resource(self.coordinator, TARIFF_ENABLE_PATH)
+
+    async def async_update(self) -> None:
+        """Read by the coordinator; never a request of its own."""
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        hours = self.coordinator.tbso_hours
+        hours.prices_wanted += 1
+
+        def release() -> None:
+            hours.prices_wanted = max(0, hours.prices_wanted - 1)
+
+        self.async_on_remove(release)
+        # The hour changes with the clock, without new readings.
+        self.async_on_remove(
+            follow_clock(self.coordinator, self._handle_coordinator_update)
+        )
+
+    def _prices(self, day: date) -> tuple[float | None, ...] | None:
+        tariff = shown_tariff(self.coordinator)
+        if tariff is None:
+            return None
+        return self.coordinator.tbso_hours.prices_for(tariff, day)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.native_value is not None
+
+    @property
+    def native_value(self) -> float | None:
+        day = dt_util.now().date()
+        prices = self._prices(day)
+        if prices is None:
+            return None
+        moment = gateway_time(self.coordinator, dt_util.now())
+        return value_at(prices, day, moment, dt_util.get_default_time_zone())
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object] | None:
+        prices = self._prices(dt_util.now().date())
+        if prices is None:
+            return None
+        return {"hourly_prices": list(prices)}
+
+
+def track_hour_price_sensor(
+    entry: DiscoveryLifecycle,
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Add the price sensor where the optimised hour is added."""
+    registry = er.async_get(coordinator.hass)
+    unique_id = f"{coordinator.gateway.gateway_id}:{HOUR_PRICE_SUFFIX}"
+
+    def ready() -> bool:
+        return (
+            shown_tariff(coordinator) is not None
+            or registry.async_get_entity_id("sensor", DOMAIN, unique_id) is not None
+        )
+
+    track_entity_once(
+        entry,
+        coordinator,
+        async_add_entities,
+        ready,
+        partial(TariffHourPriceSensor, coordinator),
     )

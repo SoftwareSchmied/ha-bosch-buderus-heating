@@ -104,8 +104,9 @@ verweist auf seine Einzelheiten.
   ([lokaler Zugang für iCom-Gateways](icom-local-access.de.md#nicht-enthalten)).
 - **Ein Firmware-Update installieren:** Home Assistant zeigt ein angebotenes
   Update, installiert es aber nie ([Firmware-Update](entities.de.md#firmware-update)).
-- **SmartGrid und Tarifwahl an iCom-Gateways:** die Tarifoptimierung ein- oder
-  ausschalten und einen Tarif wählen, in der App EasyRemote bzw. IVT Anywhere
+- **Einen Tarif wählen:** an iCom-Gateways in der App EasyRemote bzw. IVT
+  Anywhere; an einer K30/K40 den variablen Tarif nach dem Abmelden wieder
+  einrichten, in der App HomeCom Easy
   ([variabler Stromtarif](heating-controls.md#variabler-stromtarif)).
 - **Heizsystemart eines Raumreglers:** Eine Änderung setzt die Einstellungen
   der Heizkurve zurück ([Heizkreis](room-controllers.md#heizkreis)).
@@ -127,12 +128,6 @@ verweist auf seine Einzelheiten.
 - **Jede Meldung wird aufgeführt**, mit ihrer Anzeigestufe, auch eine
   unterhalb der Stufe des Nutzers, und eine Störung auf einer anderen Stufe
   zählt trotzdem ([aktuelle Einträge und Verlauf](faults.de.md#aktuelle-einträge-und-verlaufseinträge)).
-- **SmartGrid-Sperre an iCom-Gateways:** Solange die Tarifoptimierung an ist,
-  werden Betriebsart und Sollwert eines Heizkreises zu keiner Stunde geändert,
-  auch wenn keine optimierten Stunden bekannt sind, und ein Wechsel der
-  Betriebsart wird abgelehnt, statt zuerst SmartGrid auszuschalten; die
-  Kühlseite bleibt frei
-  ([variabler Stromtarif](heating-controls.md#variabler-stromtarif)).
 - **Warmwasser eines Raumreglers:** Jede Warmwasser-Entität folgt den
   Kennzeichen ihres eigenen Werts; das gemeldete Warmwassersystem blendet
   nichts aus ([Warmwasser](room-controllers.md#warmwasser)).

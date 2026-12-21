@@ -5,6 +5,21 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Added
+
+- **SmartGrid switch for iCom gateways:** where an iCom gateway reports its tariff optimisation as writable, I added the switch **SmartGrid tariff optimization** (disabled by default). Switching off is always possible; switching on works only with a tariff chosen and while every heating circuit is set to manual, like the older apps, and the switch never changes a heating circuit or the tariff number. I tested this with simulated answers.
+- **Price of the current SmartGrid hour:** on an iCom heat pump with the tariff optimisation on, the sensor **SmartGrid price of the current hour** (disabled by default) shows the tariff price of the current hour with the prices of the day as an attribute. The prices are read once a day and only while the sensor is enabled. I tested this with simulated answers.
+- **K30/K40 variable tariff:** the price list now shows the entry that is valid now, one sensor per part (the price enabled with the prices of the day as an attribute, level, status, start and end disabled), and the list of the day is read once a day like the app. The current price category also shows as **Current price level** (low, neutral or high), and the button **Sign off variable tariff** (disabled by default) signs the tariff off once; setting it up again stays in the app. I tested this with simulated answers.
+- **Hybrid bivalence point and energy price reminder:** where a hybrid system reports them as writable, the bivalence point is a number, and the energy price reminder is a switch with a reminder date; the date is at the earliest tomorrow and the reminder is switched on only with such a date set. All are disabled by default. I tested this with simulated answers.
+- **Fuel tank settings:** where an appliance reports its tank level, minimum and maximum tank level, consumption recording or correction factor as writable, I offer them as numbers (disabled by default), for example to set the tank level after refuelling. I tested this with simulated answers.
+
+### Changed
+
+- **SmartGrid on iCom gateways:** a new operating mode of a heating circuit now switches SmartGrid off first, like the apps, and a notice says so; when it cannot be switched off, the mode stays. The room setpoint is locked only while the current hour has a known tariff status, and the climate entity then shows `write_lock: tbso`. I tested this with simulated answers.
+- **Optimised SmartGrid hours:** I now ask the tariff service first the way the HomeCom Easy app does and fall back to the earlier way when it does not answer; the diagnostics show the result of each way. That is one request a day, two while the first way does not answer. I tested this with simulated answers.
+- **Tariff number and support status:** the tariff number 5 (a signed-off tariff) and a number outside the reported limits now count as "no tariff chosen", and a number with decimals shows without them. The variable tariff support status knows the states `vta_gateway`, `blocked` and `in_evaluation` and shows whether the tariff is offered. I tested this with simulated answers.
+- **Energy price without limits:** a hybrid energy price whose limits the system does not report now takes the documented range instead of disappearing, and the message of a missing precondition (HTTP 412) also points to the energy price entities. I tested this with simulated answers.
+
 ## [0.9.5] - 2026-12-20
 
 0.9.5 makes your heating feel more live and easier to handle: values every 10 seconds on a K40/MX400 local access, a way back in every settings form, clear names for many readings and a set of new sensors. Air conditioners that refused single readings now show up in full, the local connection is steadier, and many fixes come from your reports.

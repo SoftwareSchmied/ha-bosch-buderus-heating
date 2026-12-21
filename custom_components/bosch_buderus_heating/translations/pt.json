@@ -2239,7 +2239,7 @@
       "message": "A alteração não foi enviada: o acesso local do gateway não pode escrever neste momento (em pausa, ainda não reconhecido ou a aguardar novas palavras-passe). Também nada foi enviado através da cloud."
     },
     "write_refused_precondition": {
-      "message": "O sistema de aquecimento recusou a alteração porque falta uma condição prévia. Para a estratégia de regulação híbrida, trata-se normalmente da falta de preços da energia; introduza-os primeiro na aplicação. Nada foi alterado; o valor atual continua a ser apresentado."
+      "message": "O sistema de aquecimento recusou a alteração porque falta uma condição prévia. Para a estratégia de regulação híbrida, trata-se normalmente da falta de preços da energia; introduza-os na aplicação ou com as entidades de preços de energia desta integração (desativadas por predefinição). Nada foi alterado; o valor atual continua a ser apresentado."
     },
     "command_cloud_auth_required": {
       "message": "Não é possível agora: o acesso à cloud necessita de um novo início de sessão. Nada foi enviado."
@@ -2602,7 +2602,7 @@
       "message": "A calibração da válvula ainda está a ser verificada (até um minuto). Nada foi enviado."
     },
     "tbso_active": {
-      "message": "A tarifa SmartGrid (TBSO) está ativa. Desative-a em SmartGrid na aplicação EasyRemote ou IVT Anywhere."
+      "message": "A tarifa SmartGrid (TBSO) está ativa. Desative-a em SmartGrid na aplicação EasyRemote ou IVT Anywhere, ou com o interruptor «Otimização de tarifa SmartGrid» desta integração (desativado por predefinição)."
     },
     "hybrid_gateway_update_required": {
       "message": "O gateway precisa de uma atualização de firmware antes de as definições híbridas poderem ser alteradas. Nada foi enviado."
@@ -2666,6 +2666,18 @@
     },
     "legacy_bus_holiday_not_activated": {
       "message": "O período de férias está definido, mas não foi possível ativar as férias. Ative-as novamente ou verifique-as na aplicação."
+    },
+    "tbso_no_tariff": {
+      "message": "O SmartGrid só pode ser ligado com uma tarifa escolhida. Escolha primeiro a tarifa na aplicação. Nada foi alterado."
+    },
+    "tbso_circuits_not_manual": {
+      "message": "O SmartGrid só pode ser ligado quando todos os circuitos de aquecimento estão em manual. Coloque primeiro os circuitos de aquecimento em manual. Nada foi alterado."
+    },
+    "hybrid_reminder_date_required": {
+      "message": "O lembrete de preços de energia só pode ser ligado com uma data de lembrete a partir de amanhã. Defina primeiro a data. Nada foi alterado."
+    },
+    "hybrid_reminder_date_too_early": {
+      "message": "A data do lembrete tem de ser amanhã ou mais tarde. Nada foi alterado."
     }
   },
   "selector": {
@@ -3165,6 +3177,24 @@
       },
       "legacy_bus_extra_dhw_hours": {
         "name": "Água quente extra (horas)"
+      },
+      "hybrid_bivalence_point": {
+        "name": "Ponto de bivalência"
+      },
+      "fuel_tank_level": {
+        "name": "Nível do depósito"
+      },
+      "fuel_tank_minimum": {
+        "name": "Nível mínimo do depósito"
+      },
+      "fuel_tank_maximum": {
+        "name": "Nível máximo do depósito"
+      },
+      "fuel_correction_factor": {
+        "name": "Fator de correção"
+      },
+      "fuel_consumption": {
+        "name": "Consumo (monitorização de energia)"
       }
     },
     "select": {
@@ -3684,6 +3714,12 @@
       },
       "wddw2_safety_temperature": {
         "name": "Temperatura de segurança"
+      },
+      "tbso_enable": {
+        "name": "Otimização de tarifa SmartGrid"
+      },
+      "hybrid_price_reminder": {
+        "name": "Lembrete de preços de energia"
       }
     },
     "sensor": {
@@ -4176,7 +4212,10 @@
         "state": {
           "not_supported": "Não suportado",
           "supported": "Suportado",
-          "active": "Ativo"
+          "active": "Ativo",
+          "vta_gateway": "Disponível",
+          "blocked": "Bloqueado",
+          "in_evaluation": "Em avaliação"
         }
       },
       "update_status": {
@@ -5138,6 +5177,35 @@
       },
       "legacy_bus_dhw_switch_program": {
         "name": "Programa horário da água quente (barramento CAN)"
+      },
+      "tbso_hour_price": {
+        "name": "Preço SmartGrid da hora atual"
+      },
+      "price_level": {
+        "name": "Nível de preço atual",
+        "state": {
+          "low": "Baixo",
+          "neutral": "Neutro",
+          "high": "Alto"
+        }
+      },
+      "price_indication": {
+        "name": "Nível de preço",
+        "state": {
+          "low": "Baixo",
+          "neutral": "Neutro",
+          "high": "Alto"
+        }
+      },
+      "price_status": {
+        "name": "Estado do preço",
+        "state": {
+          "ok": "OK",
+          "missing": "Em falta",
+          "out_of_range": "Fora do intervalo",
+          "not_processed": "Não processado",
+          "unknown": "Desconhecido"
+        }
       }
     },
     "binary_sensor": {
@@ -5422,6 +5490,9 @@
             "name": "Calibração verificada às"
           }
         }
+      },
+      "variable_tariff_sign_off": {
+        "name": "Cancelar a tarifa variável"
       }
     },
     "water_heater": {
@@ -5672,6 +5743,11 @@
       },
       "wallbox_label": {
         "name": "Nome apresentado"
+      }
+    },
+    "date": {
+      "hybrid_price_reminder_date": {
+        "name": "Data do lembrete de preços de energia"
       }
     }
   },

@@ -9,6 +9,7 @@ in use, a new mode other than manual heating and a tariff status other than
 off, they are read exactly once more about ten seconds after that first
 reading came in, when Home Assistant allows the next requested refresh. A
 planned regeneration of a water softener reads the time until the next one
+again. R-04: the energy price reminder of a hybrid plant reads its date
 again. Only discovered paths are read; pure logic without Home Assistant
 imports.
 """
@@ -48,6 +49,8 @@ _CIRCUIT_READINGS: Final = (
 TARIFF_ID_PATH: Final = "/system/variableTariff/tariffId"
 TARIFF_STATUS_PATH: Final = "/system/variableTariff/ch/status"
 TARIFF_OPTIMIZATION_PATH: Final = "/system/variableTariff/ch/optimization"
+_REMINDER_ENABLE: Final = "/heatSources/hybrid/reminderEnable"
+_REMINDER_DATE: Final = "/heatSources/hybrid/reminderDate"
 _SOFTENER_PLAN = re.compile(r"^(/swCircuits/[^/]+/regeneration)/singleRegAppoint$")
 
 
@@ -63,6 +66,8 @@ def after_write_paths(path: str) -> tuple[str, ...]:
         )
     if (match := _SOFTENER_PLAN.fullmatch(path)) is not None:
         return (f"{match.group(1)}/timeUntilNext",)
+    if path == _REMINDER_ENABLE:
+        return (_REMINDER_DATE,)
     return ()
 
 

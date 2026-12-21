@@ -478,6 +478,95 @@ class PointTClient:
             resource_path=normalized,
         )
 
+    async def get_price_info(self, gateway_id: str, day: date) -> Resource:
+        """Read the price list of the variable tariff for one day like the
+        app (F-07): ``/system/variableTariff/priceInfo?interval={day}``.
+        Errors, metrics and logs name the path without its query. Expected,
+        untested on a real installation.
+        """
+        if not isinstance(day, date) or isinstance(day, datetime):
+            raise ValueError("Invalid price day")
+        path = "/system/variableTariff/priceInfo"
+        gateway = self._encode_gateway(gateway_id)
+        payload = await self._request(
+            "GET",
+            f"gateways/{gateway}/resource/{_encode_path(path)}"
+            f"?{urlencode({'interval': day.isoformat()})}",
+            retryable=True,
+            resource_path=path,
+        )
+        return parse_resource(payload, path=path)
+
+    async def get_tariff_bridge(
+        self,
+        gateway_id: str,
+        tariff_id: int,
+        recording_type: Literal["average", "actual"],
+    ) -> JsonValue:
+        """Read the relative prices of a tariff the way the HomeCom Easy app
+        does (F-08, R-31): ``tariff/gateways/{gateway}/hcRetroBridge/
+        gservice_tariff/relativePrice/{tariff}?recording-type=...``, without a
+        day. ``average`` gives the price levels the optimised hours come
+        from, ``actual`` the prices. The answer is returned as read (a
+        ``recording`` list like a recording). Errors, metrics and logs name
+        the path without the gateway and the query. Expected, untested on a
+        real installation.
+        """
+        if (
+            isinstance(tariff_id, bool)
+            or not isinstance(tariff_id, int)
+            or tariff_id < 1
+        ):
+            raise ValueError("Invalid tariff number")
+        if recording_type not in ("average", "actual"):
+            raise ValueError("Invalid recording type")
+        gateway = self._encode_gateway(gateway_id)
+        return await self._request(
+            "GET",
+            f"tariff/gateways/{gateway}/hcRetroBridge/gservice_tariff/"
+            f"relativePrice/{tariff_id}"
+            f"?{urlencode({'recording-type': recording_type})}",
+            retryable=True,
+            resource_path=f"/hcRetroBridge/gservice_tariff/relativePrice/{tariff_id}",
+        )
+
+    async def get_tariff_prices(
+        self, gateway_id: str, tariff_id: int, day: date
+    ) -> JsonValue:
+        """Read the prices of each hour of one day over the resources of the
+        gateway (R-31): ``/gservice_tariff/relativePrice/{tariff}`` with the
+        hours of the day as the interval, ``sample-rate=P1H`` and
+        ``recording-type=actual``. Errors, metrics and logs name the path
+        without its query. Expected, untested on a real installation.
+        """
+        if (
+            isinstance(tariff_id, bool)
+            or not isinstance(tariff_id, int)
+            or tariff_id < 1
+        ):
+            raise ValueError("Invalid tariff number")
+        if not isinstance(day, date) or isinstance(day, datetime):
+            raise ValueError("Invalid tariff day")
+        normalized = normalize_resource_path(
+            f"/gservice_tariff/relativePrice/{tariff_id}"
+        )
+        gateway = self._encode_gateway(gateway_id)
+        text = day.isoformat()
+        query = urlencode(
+            {
+                "interval": f"{text}T00:00:00/{text}T23:59:59",
+                "sample-rate": "P1H",
+                "recording-type": "actual",
+            },
+            safe=":/",
+        )
+        return await self._request(
+            "GET",
+            f"gateways/{gateway}/resource/{_encode_path(normalized)}?{query}",
+            retryable=True,
+            resource_path=normalized,
+        )
+
     async def put_icom_holiday_assignments(
         self, gateway_id: str, slot: int, circuits: tuple[str, ...]
     ) -> None:

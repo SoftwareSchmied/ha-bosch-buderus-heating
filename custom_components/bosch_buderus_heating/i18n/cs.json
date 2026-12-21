@@ -1000,6 +1000,9 @@
     "Eco item 2": "Eco položka 2",
     "EMS interface enabled": "Rozhraní EMS zapnuto",
     "Temperature gradient": "Teplotní gradient",
-    "Radio protocol": "Rádiový protokol"
+    "Radio protocol": "Rádiový protokol",
+    "(low/neutral/high)": "(nízká/neutrální/vysoká)",
+    "SmartGrid switched off": "SmartGrid vypnut",
+    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "Kvůli novému provoznímu režimu byl SmartGrid (optimalizace tarifu) vypnut, stejně jako to dělá aplikace. Pokud ho chcete dál používat, znovu ho zapněte."
   }
 }
