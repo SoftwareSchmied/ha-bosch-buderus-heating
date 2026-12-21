@@ -76,15 +76,40 @@ expected, untested on a real installation.
 
 ### Risk of scalding
 
-After a hot water temperature above 60 °C has been confirmed (a level, the extra
-hot water temperature or the current setpoint, set through an entity, the water
-heater or **Operate appliance**; on a room controller its hot water setpoint),
+After a hot water temperature above 60 °C has been confirmed (any writable hot
+water temperature: a level of any name, also the levels *on* and *off* of an
+EMS1 system and the levels of a CAN system, the extra hot water temperature,
+the current setpoint, the temperature of the manual mode of an electric water
+heater and the target of a water heater of the additional cloud; set through
+an entity, the water heater or **Operate appliance**; on a room controller its
+hot water setpoint),
 Home Assistant shows a persistent notice about the risk of scalding at the tap.
 The value stays as set. The notice names it in the temperature unit of your
 installation, rounded to half degrees Celsius or whole degrees Fahrenheit
 (145 °F is shown as 63 °C). A new notice of the same circuit replaces the last one; a
 reading alone, a refused or unconfirmed change and changes made elsewhere show
 none.
+
+### Thermal disinfection mode
+
+Where the gateway reports the thermal disinfection mode of a hot water circuit
+(`/dhwCircuits/{dhw}/tdMode`) as writable with at least two values, the
+current one among them, the select **Thermal disinfection mode** joins its
+reading, **disabled by default**. It offers exactly the listed values. Each
+change is read fresh, sent once and read back. After a confirmed switch-off
+Home Assistant shows a notice that the disinfection protects the hot water
+against germs such as Legionella; switching it on again removes the notice.
+Expected, untested on a real installation.
+
+### Readings after a change
+
+A confirmed change of a hot water circuit's mode, temperature level, extra hot
+water, its temperature or its duration reads the values derived from it once
+about five seconds later: the active level, the current setpoint, the
+remaining extra hot water time and, with a variable tariff, its hot water
+status. With a variable tariff in use and its hot water status not off, they
+are read once more about ten seconds after that. Only readings the gateway
+reports are read.
 
 ### Display
 
@@ -256,10 +281,14 @@ echten Anlage getestet.
 
 ### Verbrühungsgefahr
 
-Nachdem eine Warmwassertemperatur über 60 °C bestätigt wurde (eine Stufe, die
-Extra-Warmwasser-Temperatur oder der aktuelle Sollwert, gesetzt über eine
-Entität, den Warmwasserbereiter oder **Anlage bedienen**; bei einem
-Raumregler sein Warmwasser-Sollwert), zeigt Home Assistant eine dauerhafte
+Nachdem eine Warmwassertemperatur über 60 °C bestätigt wurde (jede schreibbare
+Warmwassertemperatur: eine Stufe beliebigen Namens, auch die Stufen *on* und
+*off* einer EMS1-Anlage und die Stufen einer CAN-Anlage, die
+Extra-Warmwasser-Temperatur, der aktuelle Sollwert, die Temperatur des
+manuellen Betriebs eines elektrischen Warmwasserbereiters und das Ziel eines
+Warmwasserbereiters der Zusatz-Cloud; gesetzt über eine Entität, den
+Warmwasserbereiter oder **Anlage bedienen**; bei einem Raumregler sein
+Warmwasser-Sollwert), zeigt Home Assistant eine dauerhafte
 Meldung zur Verbrühungsgefahr an der Zapfstelle. Der Wert bleibt wie
 eingestellt. Die Meldung nennt ihn in der Temperatureinheit
 deiner Installation, auf halbe Grad Celsius bzw. ganze Grad Fahrenheit
@@ -267,6 +296,28 @@ gerundet (145 °F erscheinen als 63 °C). Eine neue
 Meldung desselben Kreises ersetzt die letzte; eine
 reine Lesung, eine abgelehnte oder unbestätigte Änderung und Änderungen an
 anderer Stelle lösen keine aus.
+
+### Betriebsart der thermischen Desinfektion
+
+Meldet das Gateway die Betriebsart der thermischen Desinfektion eines
+Warmwasserkreises (`/dhwCircuits/{dhw}/tdMode`) als schreibbar mit mindestens
+zwei Werten, der aktuelle darunter, kommt zur Anzeige das Auswahlfeld
+**Modus thermische Desinfektion** hinzu, **standardmäßig deaktiviert**.
+Es bietet genau die gemeldeten Werte an. Jede Änderung wird frisch gelesen,
+einmal gesendet und zurückgelesen. Nach einem bestätigten Ausschalten zeigt
+Home Assistant einen Hinweis, dass die Desinfektion das Warmwasser vor Keimen
+wie Legionellen schützt; erneutes Einschalten entfernt den Hinweis. Erwartet,
+an keiner echten Anlage getestet.
+
+### Werte nach einer Änderung
+
+Eine bestätigte Änderung der Betriebsart, einer Temperaturstufe, des
+Extra-Warmwassers, seiner Temperatur oder seiner Dauer eines Warmwasserkreises
+liest die davon abhängigen Werte etwa fünf Sekunden später einmal: die aktive
+Stufe, den aktuellen Sollwert, die Restzeit des Extra-Warmwassers und bei
+einem variablen Tarif dessen Warmwasser-Status. Ist ein variabler Tarif in
+Gebrauch und sein Warmwasser-Status nicht aus, werden sie etwa zehn Sekunden
+danach noch einmal gelesen. Gelesen wird nur, was das Gateway meldet.
 
 ### Anzeige
 

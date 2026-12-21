@@ -2126,6 +2126,10 @@
       "title": "Za hibridne postavke potrebno je ažuriranje pristupnika",
       "description": "Hibridni upravitelj (XCU) ovog sustava zahtijeva firmver pristupnika {minimum} ili noviji; pristupnik javlja {firmware}. Dok se pristupnik ne ažurira, hibridna strategija regulacije i cijene energije ne mogu se mijenjati iz Home Assistanta, kao ni u aplikaciji HomeCom Easy. Vrijednosti ostaju dostupne. Ažurirajte pristupnik, na primjer u aplikaciji HomeCom Easy ili MyBuderus."
     },
+    "cooling_gateway_update_required": {
+      "title": "Za hlađenje potrebno je ažuriranje pristupnika",
+      "description": "Hlađenje krugova grijanja {circuits} odgovara na način koji pokazuje da je firmver pristupnika za njega prestar. Dok se pristupnik ne ažurira, hlađenje tih krugova ne može se prikazati ni mijenjati iz Home Assistanta. Ostale vrijednosti ostaju dostupne. Ažurirajte pristupnik, primjerice u aplikaciji HomeCom Easy ili MyBuderus. Na sustavu ništa nije promijenjeno."
+    },
     "entity_ids_renamed": {
       "title": "ID-ovi entiteta prilagođeni trenutačnim nazivima",
       "description": "{count} ID-ova entiteta još je nosilo stare nazive svojih entiteta i sada odgovara trenutačnim nazivima, kao kod nove instalacije (stari → novi): {entities}. Postavke, povijest i statistika premješteni su s njima. Automatizacije, skripte, nadzorne ploče i predlošci koji koriste stari ID entiteta trebaju novi. Home Assistant ne ažurira nadzornu ploču za energiju: ondje ponovno odaberite izvore energije i uređaje s promijenjenim ID-om entiteta; povijest i statistika ostaju sačuvani. ID-ovi entiteta koje ste sami promijenili ostaju kakvi jesu. Ovu obavijest možete zanemariti."
@@ -3635,6 +3639,13 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Aktivni program tople vode"
+      },
+      "hot_water_disinfection_mode": {
+        "name": "Način toplinske dezinfekcije",
+        "state": {
+          "on": "Uključeno",
+          "off": "Isključeno"
+        }
       }
     },
     "switch": {
@@ -5458,6 +5469,15 @@
           "missing": "Nedostaje",
           "out_of_range": "Izvan raspona",
           "not_processed": "Nije obrađeno",
+          "unknown": "Nepoznato"
+        }
+      },
+      "hot_water_state_calculated": {
+        "name": "Stanje tople vode (izračunato)",
+        "state": {
+          "heating_up": "Zagrijavanje",
+          "on": "Uključeno",
+          "off": "Isključeno",
           "unknown": "Nepoznato"
         }
       }

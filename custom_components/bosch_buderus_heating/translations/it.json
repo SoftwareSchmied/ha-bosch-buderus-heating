@@ -2126,6 +2126,10 @@
       "title": "Aggiornamento del gateway necessario per le impostazioni ibride",
       "description": "Il gestore ibrido (XCU) di questo impianto richiede il firmware del gateway {minimum} o più recente; il gateway segnala {firmware}. Finché il gateway non viene aggiornato, la strategia di regolazione ibrida e i prezzi dell'energia non possono essere modificati da Home Assistant, come nell'app HomeCom Easy. I valori restano disponibili. Aggiorna il gateway, ad esempio nell'app HomeCom Easy o MyBuderus."
     },
+    "cooling_gateway_update_required": {
+      "title": "Aggiornamento del gateway necessario per il raffrescamento",
+      "description": "Il raffrescamento dei circuiti di riscaldamento {circuits} risponde in un modo che indica che il firmware del gateway è troppo vecchio. Finché il gateway non viene aggiornato, il raffrescamento di questi circuiti non può essere mostrato né modificato da Home Assistant. Gli altri valori restano disponibili. Aggiorna il gateway, ad esempio nell’app HomeCom Easy o MyBuderus. Sull’impianto non è stato modificato nulla."
+    },
     "entity_ids_renamed": {
       "title": "ID entità adattati ai nomi attuali",
       "description": "{count} ID entità riportavano ancora i vecchi nomi delle loro entità e ora corrispondono ai nomi attuali, come in una nuova installazione (vecchio → nuovo): {entities}. Impostazioni, cronologia e statistiche li hanno seguiti. Automazioni, script, dashboard e template che usano un vecchio ID entità hanno bisogno di quello nuovo. Home Assistant non aggiorna la dashboard Energia: seleziona di nuovo lì le fonti di energia e i dispositivi con un ID entità cambiato; cronologia e statistiche restano. Gli ID entità che hai cambiato tu restano come sono. Puoi ignorare questo avviso."
@@ -3635,6 +3639,13 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Programma acqua calda attivo"
+      },
+      "hot_water_disinfection_mode": {
+        "name": "Modalità disinfezione termica",
+        "state": {
+          "on": "Acceso",
+          "off": "Spento"
+        }
       }
     },
     "switch": {
@@ -5458,6 +5469,15 @@
           "missing": "Mancante",
           "out_of_range": "Fuori intervallo",
           "not_processed": "Non elaborato",
+          "unknown": "Sconosciuto"
+        }
+      },
+      "hot_water_state_calculated": {
+        "name": "Stato dell’acqua calda (calcolato)",
+        "state": {
+          "heating_up": "In riscaldamento",
+          "on": "Acceso",
+          "off": "Spento",
           "unknown": "Sconosciuto"
         }
       }

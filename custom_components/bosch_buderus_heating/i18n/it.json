@@ -1013,6 +1013,8 @@
     "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (l'ottimizzazione della tariffa) è stato disattivato per la nuova modalità di funzionamento, come fa anche l'app. Riattivalo se vuoi continuare a usarlo.",
     "{name} today (system recording)": "{name} oggi (registrazione dell'impianto)",
     "Air quality level (calculated)": "Livello di qualità dell'aria (calcolato)",
-    "Solar state (calculated)": "Stato solare (calcolato)"
+    "Solar state (calculated)": "Stato solare (calcolato)",
+    "Power limitation total (calculated)": "Limitazione di potenza totale (calcolata)",
+    "Hot water state (calculated)": "Stato dell’acqua calda (calcolato)"
   }
 }

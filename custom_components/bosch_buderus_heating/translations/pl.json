@@ -2126,6 +2126,10 @@
       "title": "Wymagana aktualizacja bramki dla ustawień hybrydowych",
       "description": "Menedżer hybrydowy (XCU) tej instalacji wymaga oprogramowania układowego bramki w wersji {minimum} lub nowszej; bramka zgłasza {firmware}. Dopóki bramka nie zostanie zaktualizowana, strategii regulacji hybrydowej i cen energii nie można zmieniać z poziomu Home Assistant, tak jak w aplikacji HomeCom Easy. Odczyty pozostają dostępne. Zaktualizuj bramkę, na przykład w aplikacji HomeCom Easy lub MyBuderus."
     },
+    "cooling_gateway_update_required": {
+      "title": "Wymagana aktualizacja bramki dla chłodzenia",
+      "description": "Chłodzenie obiegów grzewczych {circuits} odpowiada w sposób wskazujący, że oprogramowanie bramki jest dla niego za stare. Dopóki bramka nie zostanie zaktualizowana, chłodzenia tych obiegów nie można wyświetlić ani zmienić w Home Assistant. Pozostałe wartości pozostają dostępne. Zaktualizuj bramkę, na przykład w aplikacji HomeCom Easy lub MyBuderus. W instalacji nic nie zostało zmienione."
+    },
     "entity_ids_renamed": {
       "title": "Identyfikatory encji dopasowane do obecnych nazw",
       "description": "{count} identyfikatorów encji nadal zawierało stare nazwy swoich encji, a teraz odpowiada obecnym nazwom, jak przy nowej instalacji (stary → nowy): {entities}. Ustawienia, historia i statystyki zostały przeniesione razem z nimi. Automatyzacje, skrypty, pulpity i szablony, które używają starego identyfikatora encji, potrzebują nowego. Home Assistant nie aktualizuje pulpitu energii: wybierz tam ponownie źródła energii i urządzenia ze zmienionym identyfikatorem encji; historia i statystyki zostają zachowane. Identyfikatory encji zmienione przez Ciebie pozostają bez zmian. Możesz zignorować to powiadomienie."
@@ -3635,6 +3639,13 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Aktywny program ciepłej wody użytkowej"
+      },
+      "hot_water_disinfection_mode": {
+        "name": "Tryb dezynfekcji termicznej",
+        "state": {
+          "on": "Włączony",
+          "off": "Wyłączony"
+        }
       }
     },
     "switch": {
@@ -5458,6 +5469,15 @@
           "missing": "Brak",
           "out_of_range": "Poza zakresem",
           "not_processed": "Nieprzetworzone",
+          "unknown": "Nieznany"
+        }
+      },
+      "hot_water_state_calculated": {
+        "name": "Stan ciepłej wody (obliczony)",
+        "state": {
+          "heating_up": "Nagrzewanie",
+          "on": "Włączony",
+          "off": "Wyłączony",
           "unknown": "Nieznany"
         }
       }

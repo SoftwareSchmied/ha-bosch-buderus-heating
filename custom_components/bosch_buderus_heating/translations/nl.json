@@ -2126,6 +2126,10 @@
       "title": "Gateway-update nodig voor de hybride instellingen",
       "description": "De hybride manager (XCU) van deze installatie heeft gatewayfirmware {minimum} of nieuwer nodig; de gateway meldt {firmware}. Totdat de gateway is bijgewerkt, kunnen de hybride regelstrategie en de energieprijzen niet vanuit Home Assistant worden gewijzigd, net als in de app HomeCom Easy. De meetwaarden blijven beschikbaar. Werk de gateway bij, bijvoorbeeld in de app HomeCom Easy of MyBuderus."
     },
+    "cooling_gateway_update_required": {
+      "title": "Gateway-update nodig voor koeling",
+      "description": "De koeling van de verwarmingscircuits {circuits} antwoordt op een manier die laat zien dat de gatewayfirmware er te oud voor is. Tot de gateway is bijgewerkt, kan de koeling van deze circuits niet vanuit Home Assistant worden getoond of gewijzigd. De overige waarden blijven beschikbaar. Werk de gateway bij, bijvoorbeeld in de app HomeCom Easy of MyBuderus. Er is niets aan de installatie veranderd."
+    },
     "entity_ids_renamed": {
       "title": "Entiteits-ID's aangepast aan de huidige namen",
       "description": "{count} entiteits-ID's droegen nog de oude namen van hun entiteiten en passen nu bij de huidige namen, zoals bij een nieuwe installatie (oud → nieuw): {entities}. Instellingen, geschiedenis en statistieken zijn meeverhuisd. Automatiseringen, scripts, dashboards en sjablonen die een oud entiteits-ID gebruiken, hebben het nieuwe nodig. Home Assistant past het energiedashboard niet aan: selecteer daar de energiebronnen en apparaten met een gewijzigd entiteits-ID opnieuw; geschiedenis en statistieken blijven behouden. Entiteits-ID's die je zelf hebt gewijzigd, blijven zoals ze zijn. Je kunt deze melding negeren."
@@ -3635,6 +3639,13 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Actief warmwaterprogramma"
+      },
+      "hot_water_disinfection_mode": {
+        "name": "Modus thermische desinfectie",
+        "state": {
+          "on": "Aan",
+          "off": "Uit"
+        }
       }
     },
     "switch": {
@@ -5458,6 +5469,15 @@
           "missing": "Ontbreekt",
           "out_of_range": "Buiten bereik",
           "not_processed": "Niet verwerkt",
+          "unknown": "Onbekend"
+        }
+      },
+      "hot_water_state_calculated": {
+        "name": "Warmwaterstatus (berekend)",
+        "state": {
+          "heating_up": "Opwarmen",
+          "on": "Aan",
+          "off": "Uit",
           "unknown": "Onbekend"
         }
       }

@@ -2126,6 +2126,10 @@
       "title": "Gateway-Update für die Hybrid-Einstellungen nötig",
       "description": "Der Hybridmanager (XCU) dieser Anlage braucht die Gateway-Firmware {minimum} oder neuer; das Gateway meldet {firmware}. Bis das Gateway aktualisiert ist, lassen sich die Hybrid-Regelstrategie und die Energiepreise wie in der App HomeCom Easy nicht aus Home Assistant ändern. Die Messwerte bleiben verfügbar. Bitte das Gateway aktualisieren, zum Beispiel in der App HomeCom Easy bzw. MyBuderus."
     },
+    "cooling_gateway_update_required": {
+      "title": "Gateway-Update für die Kühlung nötig",
+      "description": "Die Kühlung der Heizkreise {circuits} antwortet so, dass die Gateway-Firmware dafür zu alt ist. Bis das Gateway aktualisiert ist, lässt sich die Kühlung dieser Heizkreise in Home Assistant weder anzeigen noch ändern. Die übrigen Messwerte bleiben verfügbar. Bitte das Gateway aktualisieren, zum Beispiel in der App HomeCom Easy bzw. MyBuderus. An der Anlage wurde nichts geändert."
+    },
     "entity_ids_renamed": {
       "title": "Entity-IDs an die aktuellen Namen angepasst",
       "description": "{count} Entity-IDs trugen noch die alten Namen ihrer Entitäten und passen jetzt zu den aktuellen Namen, wie bei einer Neuinstallation (alt → neu): {entities}. Einstellungen, Verlauf und Statistiken sind mitgezogen. Automationen, Skripte, Dashboards und Vorlagen, die eine alte Entity-ID nutzen, brauchen die neue. Das Energie-Dashboard passt Home Assistant nicht an: Wähle dort die Energiequellen und Geräte mit geänderter Entity-ID neu aus; Verlauf und Statistik bleiben erhalten. Selbst geänderte Entity-IDs bleiben, wie sie sind. Du kannst diesen Hinweis ignorieren."
@@ -3635,6 +3639,13 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Aktives Warmwasserprogramm"
+      },
+      "hot_water_disinfection_mode": {
+        "name": "Modus thermische Desinfektion",
+        "state": {
+          "on": "Ein",
+          "off": "Aus"
+        }
       }
     },
     "switch": {
@@ -5458,6 +5469,15 @@
           "missing": "Fehlt",
           "out_of_range": "Außerhalb des Bereichs",
           "not_processed": "Nicht verarbeitet",
+          "unknown": "Unbekannt"
+        }
+      },
+      "hot_water_state_calculated": {
+        "name": "Warmwasser-Zustand (berechnet)",
+        "state": {
+          "heating_up": "Aufheizen",
+          "on": "Ein",
+          "off": "Aus",
           "unknown": "Unbekannt"
         }
       }

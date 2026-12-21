@@ -62,6 +62,7 @@ from .legacy_holidays import reported_holiday
 from .operation_setpoints import is_operation_setpoints
 from .platform_scope import DiscoveryLifecycle, PlatformScope, setup_platform
 from .pointt import Resource
+from .power_limitation_total import track_power_limitation_sensor
 from .resource_catalog import (
     HOLIDAY_REPORTED_PATTERN,
     CapabilityMaturity,
@@ -150,6 +151,8 @@ def _setup_entities(
         _track_reported_holidays(entry, coordinator, async_add_entities)
         # L-24: whether a circuit is off during its holiday (calculated).
         track_holiday_off_sensors(entry, coordinator, async_add_entities)
+        # L-01: whether the power is limited at all (calculated).
+        track_power_limitation_sensor(entry, coordinator, async_add_entities)
     async_add_entities(entities)
     if account is not None:
         track_status(entry, account, async_add_entities)

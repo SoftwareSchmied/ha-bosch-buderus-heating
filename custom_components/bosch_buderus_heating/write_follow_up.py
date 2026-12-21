@@ -10,7 +10,12 @@ off, they are read exactly once more about ten seconds after that first
 reading came in, when Home Assistant allows the next requested refresh. A
 planned regeneration of a water softener reads the time until the next one
 again. A hot water boost reads the thermal disinfection mode again and a new
-hot water mode the learning week (L-33, L-34). A changed release of time
+hot water mode the learning week (L-33, L-34). L-15: a confirmed change of a
+hot water circuit's mode, temperature level, boost, boost temperature or
+boost duration reads the readings derived from it once (the active level,
+the current setpoint, the remaining boost time and the hot water status of
+a variable tariff); with a variable tariff in use and its hot water status
+not off, once more like a heating circuit's mode. A changed release of time
 program B (L-12) reads the circuit's active program again. R-04: the energy
 price reminder of a hybrid plant reads its date again. Only discovered paths
 are read; pure logic without Home Assistant imports.
@@ -56,8 +61,19 @@ _REMINDER_DATE: Final = "/heatSources/hybrid/reminderDate"
 _SOFTENER_PLAN = re.compile(r"^(/swCircuits/[^/]+/regeneration)/singleRegAppoint$")
 # L-33: a hot water boost (charge) reads the thermal disinfection mode again;
 # L-34: a new hot water mode reads the learning week (of the smart mode).
-_DHW_CHANGE = re.compile(r"^(/dhwCircuits/dhw[0-9]+)/(charge|operationMode)$")
+_DHW_CHANGE = re.compile(
+    r"^(/dhwCircuits/dhw[0-9]+)/"
+    r"(charge|operationMode|temperatureLevels/[^/]+|singleChargeSetpoint"
+    r"|chargeDuration)$"
+)
 _DHW_READINGS: Final = {"charge": "tdMode", "operationMode": "learningWeek"}
+# L-15: the readings of the circuit that follow every hot water change.
+_DHW_DERIVED: Final = (
+    "currentTemperatureLevel",
+    "currentSetpoint",
+    "chargeRemainingTime",
+)
+DHW_TARIFF_STATUS_PATH: Final = "/system/variableTariff/dhw/status"
 # L-12: the release of time program B may change the active program.
 _PROGRAM_B_RELEASE = re.compile(r"^(/heatingCircuits/hc[0-9]+)/switchPrograms/enableB$")
 
@@ -75,7 +91,13 @@ def after_write_paths(path: str) -> tuple[str, ...]:
     if (match := _SOFTENER_PLAN.fullmatch(path)) is not None:
         return (f"{match.group(1)}/timeUntilNext",)
     if (match := _DHW_CHANGE.fullmatch(path)) is not None:
-        return (f"{match.group(1)}/{_DHW_READINGS[match.group(2)]}",)
+        root, leaf = match.group(1), match.group(2)
+        own = _DHW_READINGS.get(leaf)
+        return (
+            *((f"{root}/{own}",) if own is not None else ()),
+            *(f"{root}/{item}" for item in _DHW_DERIVED),
+            DHW_TARIFF_STATUS_PATH,
+        )
     if (match := _PROGRAM_B_RELEASE.fullmatch(path)) is not None:
         return (f"{match.group(1)}/activeSwitchProgram",)
     if path == _REMINDER_ENABLE:
@@ -85,18 +107,32 @@ def after_write_paths(path: str) -> tuple[str, ...]:
 
 def second_pass_candidate(path: str, value: object) -> bool:
     """A mode change that may need the second reading: any new mode of a
-    circuit except manual heating (manual cooling counts)."""
+    circuit except manual heating (manual cooling counts); L-15 every hot
+    water change of ``after_write_paths``."""
+    if _DHW_CHANGE.fullmatch(path) is not None:
+        return True
     match = _CIRCUIT_CHANGE.fullmatch(path)
     if match is None or not match.group(2).endswith("operationMode"):
         return False
     return match.group(2) == "cooling/operationMode" or value != "manual"
 
 
-def second_pass_due(readings: Mapping[str, Resource | None]) -> bool:
-    """A variable tariff is in use (a tariff ID) and its heating circuit
-    status is reported and not off."""
+def second_pass_status_path(path: str) -> str:
+    """The tariff status that decides about the second reading of a change:
+    the hot water one for a hot water change (L-15), else the heating
+    circuit one."""
+    if _DHW_CHANGE.fullmatch(path) is not None:
+        return DHW_TARIFF_STATUS_PATH
+    return TARIFF_STATUS_PATH
+
+
+def second_pass_due(
+    readings: Mapping[str, Resource | None], status_path: str = TARIFF_STATUS_PATH
+) -> bool:
+    """A variable tariff is in use (a tariff ID) and its status (of the
+    heating circuits, or ``status_path``) is reported and not off."""
     tariff = readings.get(TARIFF_ID_PATH)
-    status = readings.get(TARIFF_STATUS_PATH)
+    status = readings.get(status_path)
     return (
         tariff is not None
         and isinstance(tariff.value, str)
@@ -115,3 +151,5 @@ class SecondPass:
     paths: tuple[str, ...]
     # The first reading was requested (its timer fired).
     armed: bool = False
+    # L-15: the tariff status that decides about it.
+    status_path: str = TARIFF_STATUS_PATH

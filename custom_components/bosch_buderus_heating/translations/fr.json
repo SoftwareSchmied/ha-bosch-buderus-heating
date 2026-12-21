@@ -2126,6 +2126,10 @@
       "title": "Mise à jour de la passerelle nécessaire pour les réglages hybrides",
       "description": "Le gestionnaire hybride (XCU) de cette installation nécessite le micrologiciel de passerelle {minimum} ou plus récent ; la passerelle indique {firmware}. Tant que la passerelle n'est pas mise à jour, la stratégie de régulation hybride et les prix de l'énergie ne peuvent pas être modifiés depuis Home Assistant, comme dans l'application HomeCom Easy. Les valeurs restent disponibles. Veuillez mettre à jour la passerelle, par exemple dans l'application HomeCom Easy ou MyBuderus."
     },
+    "cooling_gateway_update_required": {
+      "title": "Mise à jour de la passerelle nécessaire pour le rafraîchissement",
+      "description": "Le rafraîchissement des circuits de chauffage {circuits} répond d’une manière qui montre que le micrologiciel de la passerelle est trop ancien pour lui. Tant que la passerelle n’est pas mise à jour, le rafraîchissement de ces circuits ne peut être ni affiché ni modifié depuis Home Assistant. Les autres valeurs restent disponibles. Veuillez mettre à jour la passerelle, par exemple dans l’app HomeCom Easy ou MyBuderus. Rien n’a été modifié sur l’installation."
+    },
     "entity_ids_renamed": {
       "title": "Identifiants d'entité adaptés aux noms actuels",
       "description": "{count} identifiants d'entité portaient encore les anciens noms de leurs entités et correspondent désormais aux noms actuels, comme lors d'une nouvelle installation (ancien → nouveau) : {entities}. Les réglages, l'historique et les statistiques les ont suivis. Les automatisations, scripts, tableaux de bord et modèles qui utilisent un ancien identifiant d'entité ont besoin du nouveau. Home Assistant ne met pas à jour le tableau de bord Énergie : sélectionnez-y à nouveau les sources d'énergie et les appareils dont l'identifiant d'entité a changé ; l'historique et les statistiques sont conservés. Les identifiants d'entité que vous avez modifiés vous-même restent inchangés. Vous pouvez ignorer cet avis."
@@ -3635,6 +3639,13 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Programme d'eau chaude actif"
+      },
+      "hot_water_disinfection_mode": {
+        "name": "Mode de désinfection thermique",
+        "state": {
+          "on": "Activé",
+          "off": "Désactivé"
+        }
       }
     },
     "switch": {
@@ -5458,6 +5469,15 @@
           "missing": "Manquant",
           "out_of_range": "Hors plage",
           "not_processed": "Non traité",
+          "unknown": "Inconnu"
+        }
+      },
+      "hot_water_state_calculated": {
+        "name": "État de l’eau chaude (calculé)",
+        "state": {
+          "heating_up": "En chauffe",
+          "on": "Activé",
+          "off": "Désactivé",
           "unknown": "Inconnu"
         }
       }

@@ -368,6 +368,12 @@ Schema 48 adds, again without readings, names or identifiers:
   heat source and pool mode) four counts: `present`, `writable`,
   `with_options` and `with_limits` (no paths, no values; see
   [heating controls](heating-controls.md#silent-mode-low-noise-operation-and-pool)).
+- `gateways[].cooling_gateway_update`: `update_required` and `circuits`
+  (the heating circuits such as `hc1` whose cooling control type answered
+  404 while their cooling mode answered 500 in the discovery: the gateway
+  firmware is too old for their cooling). Then a repair notice asks for a
+  gateway update; nothing is written and no update is started. A 404 of the
+  control type alone stays silent.
 - In `gateways[].switch_program_writes`: per program also `kind`
   (`heating`, `dhw`, `cooling`, `zone`, `ventilation`, `wddw2`),
   `value_type` (`level`, `absolute` or `degrees`), `notes` (form tokens

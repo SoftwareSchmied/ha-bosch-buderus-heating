@@ -2126,6 +2126,10 @@
       "title": "Nuashonrú geata ag teastáil do na socruithe hibrideacha",
       "description": "Teastaíonn dochtearraí geata {minimum} nó níos nuaí ó bhainisteoir hibrideach (XCU) an chórais seo; tuairiscíonn an geata {firmware}. Go dtí go nuashonraítear an geata, ní féidir an straitéis rialaithe hibrideach ná na praghsanna fuinnimh a athrú ó Home Assistant, mar atá san aip HomeCom Easy. Fanann na léamha ar fáil. Nuashonraigh an geata, le do thoil, mar shampla san aip HomeCom Easy nó MyBuderus."
     },
+    "cooling_gateway_update_required": {
+      "title": "Nuashonrú geata ag teastáil don fhuarú",
+      "description": "Freagraíonn fuarú na gciorcad téimh {circuits} ar bhealach a léiríonn go bhfuil dochtearraí an gheata róshean dó. Go dtí go nuashonrófar an geata, ní féidir fuarú na gciorcad seo a thaispeáint ná a athrú ó Home Assistant. Fanann na luachanna eile ar fáil. Nuashonraigh an geata, mar shampla san aip HomeCom Easy nó MyBuderus. Níor athraíodh aon rud ar an gcóras."
+    },
     "entity_ids_renamed": {
       "title": "Aitheantais eintitis curtha in oiriúint do na hainmneacha reatha",
       "description": "Bhí seanainmneacha a n-eintiteas fós ar {count} aitheantas eintitis agus tagann siad leis na hainmneacha reatha anois, mar a bheadh ar shuiteáil nua (sean → nua): {entities}. Bhog na socruithe, an stair agus na staitisticí leo. Teastaíonn an t-aitheantas nua ó uathoibrithe, scripteanna, deaiseanna agus teimpléid a úsáideann sean-aitheantas eintitis. Ní nuashonraíonn Home Assistant an deais fuinnimh: roghnaigh arís ansin na foinsí fuinnimh agus na gléasanna a bhfuil aitheantas eintitis athraithe acu; fanann an stair agus na staitisticí. Fanann aitheantais eintitis a d'athraigh tú féin mar atá siad. Is féidir leat neamhaird a dhéanamh den fhógra seo."
@@ -3635,6 +3639,13 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Clár gníomhach an uisce te"
+      },
+      "hot_water_disinfection_mode": {
+        "name": "Mód díghalrú teirmeach",
+        "state": {
+          "on": "Ar siúl",
+          "off": "As"
+        }
       }
     },
     "switch": {
@@ -5458,6 +5469,15 @@
           "missing": "In easnamh",
           "out_of_range": "As raon",
           "not_processed": "Gan phróiseáil",
+          "unknown": "Anaithnid"
+        }
+      },
+      "hot_water_state_calculated": {
+        "name": "Staid an uisce te (ríofa)",
+        "state": {
+          "heating_up": "Ag téamh",
+          "on": "Ar siúl",
+          "off": "As",
           "unknown": "Anaithnid"
         }
       }

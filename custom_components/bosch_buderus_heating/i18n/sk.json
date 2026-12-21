@@ -1013,6 +1013,8 @@
     "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "Pre nový prevádzkový režim bol SmartGrid (optimalizácia tarify) vypnutý, rovnako ako to robí aplikácia. Ak ho chcete ďalej používať, znova ho zapnite.",
     "{name} today (system recording)": "{name} dnes (záznam systému)",
     "Air quality level (calculated)": "Úroveň kvality vzduchu (vypočítaná)",
-    "Solar state (calculated)": "Stav solárneho systému (vypočítaný)"
+    "Solar state (calculated)": "Stav solárneho systému (vypočítaný)",
+    "Power limitation total (calculated)": "Obmedzenie výkonu celkovo (vypočítané)",
+    "Hot water state (calculated)": "Stav teplej vody (vypočítaný)"
   }
 }

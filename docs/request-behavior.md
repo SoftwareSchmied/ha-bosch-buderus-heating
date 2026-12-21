@@ -542,7 +542,10 @@ that has started also has an overall deadline of 60 seconds (180 seconds for a
 holiday change, which may send up to five values) for its fresh reads, its
 requests and the read-backs. A gateway that is read back more slowly gets
 correspondingly longer, at least its read-back waits plus 30 seconds per step,
-so a healthy change is never cut short. Overlapping changes are not
+so a healthy change is never cut short. Like the app, a K30/K40 gateway (by
+its reported type) reads a write back after 0.5, 1, 2, 3 and 4 seconds
+(10.5 seconds in all) instead of 0.5, 1 and 2 seconds; the change is still
+sent once. Overlapping changes are not
 refused but run one after the other: a scene that sets three controls sends
 them in turn, unless a change has waited the full 75 seconds, which reports it
 as busy. One change can therefore hold its service call for at most the
@@ -1086,7 +1089,10 @@ und sendet sonst nichts. Ein begonnener Schreibvorgang hat außerdem eine
 Gesamtfrist von 60 Sekunden (Urlaubsänderungen mit bis zu fünf Werten 180
 Sekunden) für die frische Prüfung, die Anfragen und das Zurücklesen. Bei einem
 Gateway mit längeren Rücklesezeiten verlängert sie sich auf mindestens diese
-Wartezeiten plus 30 Sekunden je Schritt. Direkt vor jeder Anfrage prüft die
+Wartezeiten plus 30 Sekunden je Schritt. Wie die App liest ein K30/K40-Gateway
+(nach seinem gemeldeten Typ) einen Schreibvorgang nach 0,5, 1, 2, 3 und 4
+Sekunden zurück (10,5 Sekunden insgesamt) statt nach 0,5, 1 und 2 Sekunden;
+die Änderung wird weiterhin einmal gesendet. Direkt vor jeder Anfrage prüft die
 Integration die verbleibende Zeit: Reicht sie nicht mehr für die Anfragezeit
 (30 Sekunden) und das Zurücklesen, wird nichts gesendet und der Vorgang als
 belegt gemeldet, er kann also einfach wiederholt werden. Ein Abbruch vor der

@@ -451,12 +451,13 @@ def test_no_capacity_sensor_on_other_gateways(hass):
 
 
 def test_follow_up_paths():
-    assert after_write_paths(CHARGE) == (ROOT + "/tdMode",)
-    assert after_write_paths(MODE) == (ROOT + "/learningWeek",)
-    assert after_write_paths("/dhwCircuits/dhw12/charge") == (
-        "/dhwCircuits/dhw12/tdMode",
+    # L-15 adds the readings derived from every hot water change after these.
+    assert after_write_paths(CHARGE)[0] == ROOT + "/tdMode"
+    assert after_write_paths(MODE)[0] == ROOT + "/learningWeek"
+    assert after_write_paths("/dhwCircuits/dhw12/charge")[0] == (
+        "/dhwCircuits/dhw12/tdMode"
     )
-    assert after_write_paths("/dhwCircuits/dhw1/chargeDuration") == ()
+    assert ROOT + "/tdMode" not in after_write_paths(ROOT + "/chargeDuration")
     assert after_write_paths("/dhwCircuits/dhwA/charge") == ()
 
 
@@ -498,4 +499,4 @@ async def test_a_refused_boost_reads_nothing_again(hass):
 def test_the_generic_boost_also_reads_the_disinfection_mode():
     resource = text(CHARGE, "stop", ("start", "stop"))
     assert assess_control(resource, None).eligible
-    assert after_write_paths(resource.path) == (ROOT + "/tdMode",)
+    assert after_write_paths(resource.path)[0] == ROOT + "/tdMode"

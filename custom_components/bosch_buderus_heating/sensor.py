@@ -99,6 +99,7 @@ from .derived import (
 )
 from .derived_sensors import track_calculated_sensors
 from .device import device_info_for_resource, grouped_entity_name
+from .dhw_heat_pump_state import track_dhw_state_sensor
 from .dhw_instant import is_instant_zero
 from .dhw_safety import is_dhw_safety_path
 from .energy_contracts import (
@@ -611,13 +612,14 @@ class _PressureLimits:
     technical_minimum: float
     shutdown_pressure: float
     normal_minimum: float
-    normal_maximum: float
-    upper_pressure_limit: float
-    absolute_maximum: float
+    # S-03: None when the gateway reports only the three lower limits.
+    normal_maximum: float | None = None
+    upper_pressure_limit: float | None = None
+    absolute_maximum: float | None = None
 
     def as_attributes(self) -> dict[str, str | float]:
         """Return stable numeric attributes for Home Assistant automations."""
-        return {
+        attributes = {
             "technical_minimum_bar": self.technical_minimum,
             "shutdown_pressure_bar": self.shutdown_pressure,
             "normal_minimum_bar": self.normal_minimum,
@@ -625,6 +627,7 @@ class _PressureLimits:
             "upper_pressure_limit_bar": self.upper_pressure_limit,
             "absolute_maximum_bar": self.absolute_maximum,
         }
+        return {key: value for key, value in attributes.items() if value is not None}
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -785,6 +788,8 @@ def _setup_entities(
         track_clock_deviation_sensor(entry, coordinator, async_add_entities)
         # L-25: the country of an iCom heat pump (private, disabled).
         track_icom_country_sensor(entry, coordinator, async_add_entities)
+        # L-06: the hot water state of a heat pump system (calculated).
+        track_dhw_state_sensor(entry, coordinator, async_add_entities)
         track_local_load_sensors(entry, coordinator, async_add_entities)
         track_radio_devices(entry, coordinator, async_add_entities, RadioSignalSensor)
         track_zone_radio_devices(
@@ -1499,6 +1504,7 @@ def build_sensor_descriptions(
         and _pressure_number(pressure.value) is not None
         and pressure_range is not None
         and _pressure_limits(pressure_range) is not None
+        and _pressure_units_agree(pressure, pressure_range)
     ):
         descriptions.append(_pressure_status_description())
     descriptions.extend(_dew_point_descriptions(resources))
@@ -2598,7 +2604,12 @@ class BoschBuderusSensor(
                 if range_snapshot is not None and range_snapshot.available
                 else None
             )
-            if pressure is None or limits is None:
+            if (
+                pressure is None
+                or limits is None
+                or range_snapshot is None
+                or not _pressure_units_agree(resource, range_snapshot.resource)
+            ):
                 return None
             return _pressure_status(pressure, limits)
         if description.value_kind == "total_electricity":
@@ -3385,45 +3396,72 @@ def _pressure_number(value: JsonValue) -> float | None:
 
 
 def _pressure_limits(resource: Resource) -> _PressureLimits | None:
-    """Return limits only when all six PointT values form a plausible range."""
-    keys = (
-        "lowSystemPressure",
-        "shutOfPressureThreshold",
-        "lowPressureThreshold",
-        "highSystemPressure",
-        "highPressureThreshold",
-        "absoluteHighPressure",
+    """Return limits when the three lower PointT values are in order.
+
+    S-03 (like the app): the three lower limits are enough for a status
+    (critical low, low and normal). The three upper ones count only all
+    together: in a plausible order above the lower ones they add the upper
+    levels; all three reported out of order give no limits at all.
+    """
+    lower = tuple(
+        _pressure_number(_nested_value(resource, key))
+        for key in (
+            "lowSystemPressure",
+            "shutOfPressureThreshold",
+            "lowPressureThreshold",
+        )
     )
-    values = tuple(_pressure_number(_nested_value(resource, key)) for key in keys)
-    if any(value is None for value in values):
+    upper = tuple(
+        _pressure_number(_nested_value(resource, key))
+        for key in (
+            "highSystemPressure",
+            "highPressureThreshold",
+            "absoluteHighPressure",
+        )
+    )
+    technical, shutdown, normal_minimum = lower
+    if technical is None or shutdown is None or normal_minimum is None:
         return None
-    technical, shutdown, normal_minimum, normal_maximum, upper, absolute = values
-    assert technical is not None
-    assert shutdown is not None
-    assert normal_minimum is not None
-    assert normal_maximum is not None
-    assert upper is not None
-    assert absolute is not None
-    if not (
-        technical <= shutdown <= normal_minimum < normal_maximum <= upper <= absolute
-    ):
+    if not technical <= shutdown <= normal_minimum:
+        return None
+    normal_maximum, upper_limit, absolute = upper
+    if normal_maximum is None or upper_limit is None or absolute is None:
+        return _PressureLimits(technical, shutdown, normal_minimum)
+    if not normal_minimum < normal_maximum <= upper_limit <= absolute:
         return None
     return _PressureLimits(
         technical,
         shutdown,
         normal_minimum,
         normal_maximum,
-        upper,
+        upper_limit,
         absolute,
     )
 
 
+def _pressure_units_agree(pressure: Resource, limits: Resource) -> bool:
+    """S-03: False only when the pressure and its limits both report a unit
+    and the units differ (any spelling of one unit counts as the same); a
+    missing unit is tolerated."""
+    units = [
+        PRESSURE_UNITS.get(unit) or unit.strip().casefold()
+        for unit in (pressure.metadata.unit, limits.metadata.unit)
+        if unit and unit.strip()
+    ]
+    return len(units) < 2 or units[0] == units[1]
+
+
 def _pressure_status(pressure: float, limits: _PressureLimits) -> str:
-    """Classify current pressure while giving safety limits precedence."""
+    """Classify current pressure while giving safety limits precedence.
+
+    S-03: "low" up to and including the lower normal limit, like the app; a
+    pressure below the technical minimum stays "critical_low"."""
     if pressure <= limits.shutdown_pressure:
         return "critical_low"
-    if pressure < limits.normal_minimum:
+    if pressure <= limits.normal_minimum:
         return "low"
+    if limits.normal_maximum is None or limits.upper_pressure_limit is None:
+        return "normal"
     if pressure < limits.normal_maximum:
         return "normal"
     if pressure < limits.upper_pressure_limit:

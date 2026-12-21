@@ -1013,6 +1013,8 @@
     "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (tariffioptimointi) kytkettiin pois päältä uuden toimintatilan vuoksi, kuten sovelluskin tekee. Kytke se uudelleen päälle, jos haluat jatkaa sen käyttöä.",
     "{name} today (system recording)": "{name} tänään (järjestelmän tallenne)",
     "Air quality level (calculated)": "Ilmanlaadun taso (laskettu)",
-    "Solar state (calculated)": "Aurinkolämmön tila (laskettu)"
+    "Solar state (calculated)": "Aurinkolämmön tila (laskettu)",
+    "Power limitation total (calculated)": "Tehonrajoitus yhteensä (laskettu)",
+    "Hot water state (calculated)": "Lämpimän veden tila (laskettu)"
   }
 }
