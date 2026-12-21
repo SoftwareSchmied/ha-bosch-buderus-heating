@@ -989,10 +989,15 @@ each further failure in a row; a rate limit (HTTP 429) or a server error can
 grow to 600 seconds. When a pause ends, a single read checks the gateway. Only
 when the gateway answers it does the access count as available again (log
 line *The local access is available again after N s*, **Gateway reachable**
-on), and both read tracks read as usual. A successful read counts, and so
-does another HTTP answer such as 404 for a path the gateway does not have;
-no answer in time, a server error, 429, 401 and 403 do not. Values stay valid for three intervals, so a short
-pause shows no gap.
+on). A successful read counts, and so does another HTTP answer such as 404
+for a path the gateway does not have; no answer in time, a server error, 429,
+401 and 403 do not. The access then starts slowly: three more reads run one
+at a time, over the connection of the check where it is still open, and only
+then do both read tracks read as usual. The pauses start again at 60 seconds
+only after ten working reads in a row, at least a minute after the check, so
+a link that answers for a few seconds between two failures keeps the longer
+pause. A new connection has 6 seconds and a read 10 seconds in all, like the
+apps. Values stay valid for three intervals, so a short pause shows no gap.
 
 Frequent pauses with `connection` as the reason (attribute
 `local_pause_reason` of **Gateway reachable**) mostly come from the network

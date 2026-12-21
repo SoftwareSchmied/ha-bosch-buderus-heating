@@ -184,19 +184,31 @@ class ReadProblem(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class LocalReadLimits:
-    """Transport bounds, separate from future polling and history policies."""
+    """Transport bounds, separate from future polling and history policies.
 
-    timeout: float = 5.0
+    #186: like the vendor apps, a read has ``timeout`` seconds in all (10)
+    and a new connection, its TCP connection and TLS handshake, ``connect``
+    seconds of them (6); formerly 5 seconds in all, which a slow handshake
+    on a weak Wi-Fi link exceeded. A separate certificate inspection has the
+    time of a new connection.
+    """
+
+    timeout: float = 10.0
     json: JsonLimits = DEFAULT_LIMITS
+    connect: float = 6.0
 
     def __post_init__(self) -> None:
-        if (
-            type(self.timeout) not in {int, float}
-            or not math.isfinite(self.timeout)
-            or self.timeout <= 0
-            or not isinstance(self.json, JsonLimits)
-        ):
+        values = (self.timeout, self.connect)
+        if any(
+            type(value) not in {int, float} or not math.isfinite(value) or value <= 0
+            for value in values
+        ) or not isinstance(self.json, JsonLimits):
             raise ValueError("invalid_local_read_limits")
+
+    @property
+    def connect_seconds(self) -> float:
+        """The time of a new connection, never more than that of the read."""
+        return min(self.connect, self.timeout)
 
 
 DEFAULT_READ_LIMITS = LocalReadLimits()
@@ -729,10 +741,10 @@ class LocalReadClient:
             self._peer = None
             self._resolved = None
         self._count(tls_inspections=1)
-        # #186: the inspection has the time of a read (formerly two seconds,
-        # which a slow handshake on a weak link exceeded); the request after
-        # it then has the full time of a read again.
-        self._extend(attempt, INSPECTION_MARGIN)
+        # #186: the inspection has the time of a new connection (formerly two
+        # seconds, which a slow handshake on a weak link exceeded); the
+        # request after it then has the full time of a read again.
+        self._extend(attempt, INSPECTION_MARGIN, self._limits.connect_seconds)
         attempt.inspecting = FailureStage.TCP_CONNECT
 
         def step(stage: FailureStage) -> None:
@@ -745,7 +757,7 @@ class LocalReadClient:
             self._binding.sha256,
             budget=self._budget,
             lease=attempt.lease,
-            shared_seconds=self._limits.timeout,
+            shared_seconds=self._limits.connect_seconds,
             stage=step,
         )
         attempt.inspecting = None
@@ -755,11 +767,16 @@ class LocalReadClient:
         attempt.sole_peer = observation.peers == (observation.peer,)
         return observation.peer
 
-    def _extend(self, attempt: _Attempt, margin: float = 0.0) -> None:
-        """Give the read the time of a read (and ``margin``) from now on."""
+    def _extend(
+        self, attempt: _Attempt, margin: float = 0.0, seconds: float | None = None
+    ) -> None:
+        """Give the read ``seconds`` (by default the time of a read) and
+        ``margin`` from now on."""
         if attempt.limit is not None:
             attempt.limit.reschedule(
-                asyncio.get_running_loop().time() + self._limits.timeout + margin
+                asyncio.get_running_loop().time()
+                + (self._limits.timeout if seconds is None else seconds)
+                + margin
             )
 
     async def _resolve(self) -> tuple[str, ...]:
@@ -789,7 +806,10 @@ class LocalReadClient:
             },
             server_hostname=self._context.endpoint.host.partition("%")[0],
             allow_redirects=False,
-            timeout=aiohttp.ClientTimeout(total=self._limits.timeout),
+            # #186: a new connection (TCP and TLS) has its own, shorter time.
+            timeout=aiohttp.ClientTimeout(
+                total=self._limits.timeout, connect=self._limits.connect_seconds
+            ),
             middlewares=(
                 transport.single_attempt(
                     lambda: not self._closed and self._is_current()
@@ -1097,6 +1117,13 @@ class LocalReadClient:
         """
         found = _stage(attempt, problem, stage)
         self._stages[found.value] += 1
+        if (
+            found in {FailureStage.TCP_CONNECT, FailureStage.TLS_HANDSHAKE}
+            and problem in {TransportFailure.TIMEOUT, TransportFailure.CONNECT}
+            and attempt.connection is not ConnectionKind.REUSED
+        ):
+            # #186: a new connection failed: a weak link, not keep-alive.
+            self._reuse.link_failed()
         elapsed = asyncio.get_running_loop().time() - attempt.begun
         case: dict[str, object] = {
             "at": datetime.now(UTC).isoformat(timespec="seconds"),

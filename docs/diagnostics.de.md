@@ -51,6 +51,19 @@ selben Platz verschiedene melden), `reported` (jetzt aufgeführt) und
 Datenschutz-Block `contains_raw_resource_values: true` mit
 `raw_resource_values_scope: allowlisted_technical_metadata`.
 
+### Anlauf nach einer Pause
+
+Jeder lokale Zugang unter `connections[].local[]` (K40/MX400) meldet auch
+`recovery`, den Anlauf nach einer Pause (#186): `stage` (`probe`, solange
+der einzelne Prüf-Lesevorgang nach einer Pause fällig ist oder läuft,
+`ramp_up`, solange die nächsten Lesevorgänge noch einzeln nacheinander
+laufen, sonst `normal`), `ramp_up_reads_left`, `successes_in_row`,
+`pause_step` (die Fehlschläge in Folge, nach denen sich die nächste Pause
+richtet; er geht erst nach zehn gelungenen Lesevorgängen in Folge, frühestens
+eine Minute nach dem Prüf-Lesevorgang, auf 0 zurück), `ramp_ups` und
+`ramp_ups_interrupted` (Anläufe, die eine neue Pause abbrach). Nur feste
+Codes und Zahlen; `null`, solange der Zugang nicht läuft.
+
 ### Was Schema 56 ergänzt
 
 Schema 56 ergänzt die Lesestatistik jedes lokalen Zugangs unter
