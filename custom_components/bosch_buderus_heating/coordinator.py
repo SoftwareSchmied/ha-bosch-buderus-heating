@@ -95,6 +95,10 @@ from .const import (
     PollingProfile,
 )
 from .control_gaps import gaps_from, is_side_mode, setpoint_gap_explanations
+from .cooling_gateway_update import ISSUE_KEY as COOLING_UPDATE_ISSUE_KEY
+from .cooling_gateway_update import (
+    circuits_needing_update as circuits_needing_cooling_update,
+)
 from .coordinator_figures import (
     _energy_decreases,
     _percentage,
@@ -223,7 +227,12 @@ from .pointt.redaction import resource_path_template
 from .pointt.retry_after import MAX_CLOUD_PAUSE_SECONDS
 from .poll_slots import plan_poll_slots
 from .poll_yield import CycleWrites, PollYield, changed_paths
-from .program_names import ProgramNameService, is_writable_name_path, name_shows
+from .program_names import (
+    ProgramNameService,
+    is_writable_name_path,
+    k30_k40_gateway,
+    name_shows,
+)
 from .refresh_outage import RefreshOutageLog
 from .refusal_wave import MIN_WAVE_ITEMS, NOT_FOUND, without_waves
 from .repair_scope import repair_data, repair_id
@@ -313,13 +322,18 @@ from .write_attempts import (
 from .write_follow_up import (
     SECOND_PASS_DELAY,
     TARIFF_ID_PATH,
-    TARIFF_STATUS_PATH,
     SecondPass,
     after_write_paths,
     second_pass_candidate,
     second_pass_due,
+    second_pass_status_path,
 )
-from .write_policies import RRC_HEAT_PUMP_CONTEXT, UNCHECKED_CONTEXT, rrc_kwargs
+from .write_policies import (
+    CONNECTKEY_READ_BACK_DELAYS,
+    RRC_HEAT_PUMP_CONTEXT,
+    UNCHECKED_CONTEXT,
+    rrc_kwargs,
+)
 from .write_trace import (
     KIND_HOLIDAY,
     KIND_OPERATION,
@@ -768,6 +782,19 @@ class CapabilityMetrics:
         }
 
 
+def write_read_back_schedule(
+    gateway: Gateway, *, icom: bool
+) -> tuple[float, ...] | None:
+    """The fixed read-back schedule of a gateway's writes: the slower one of
+    an iCom gateway (I1), S-08 the longer one of a K30/K40 gateway by its
+    reported type; None keeps the default one (0.5, 1 and 2 seconds)."""
+    if icom:
+        return ICOM_READ_BACK_DELAYS
+    if k30_k40_gateway(gateway.device_type):
+        return CONNECTKEY_READ_BACK_DELAYS
+    return None
+
+
 class BoschBuderusDataUpdateCoordinator(
     DataUpdateCoordinator[dict[str, ResourceSnapshot]]
 ):
@@ -1076,7 +1103,7 @@ class BoschBuderusDataUpdateCoordinator(
         self._assume_stored = False
         self._inventory_confirmed_at: float | None = None
         self._write_service = WriteService(
-            client, read_back_schedule=ICOM_READ_BACK_DELAYS if icom else None
+            client, read_back_schedule=write_read_back_schedule(gateway, icom=icom)
         )
         # P16c.3: the controls' readings through the local access of an iCom
         # gateway while its cloud cannot be used.
@@ -1093,6 +1120,8 @@ class BoschBuderusDataUpdateCoordinator(
         self.last_write_put_timed_out = False
         # P11.9: the last state of the hybrid update notice (None: not set).
         self._hybrid_update_state: tuple[bool, str | None] | None = None
+        # L-10: the circuits of the last cooling update notice (None: not set).
+        self._cooling_update_state: tuple[str, ...] | None = None
         # P11.5: the optimised hours of the tariff optimisation (iCom).
         self.tbso_hours = OptimisedHours()
         self.price_day = PriceDay()
@@ -2415,7 +2444,9 @@ class BoschBuderusDataUpdateCoordinator(
         in use, once more about ten seconds after they came in."""
         paths = tuple(item for item in candidates if item in self.resources)
         self._second_pass = (
-            SecondPass(paths) if paths and second_pass_candidate(path, value) else None
+            SecondPass(paths, status_path=second_pass_status_path(path))
+            if paths and second_pass_candidate(path, value)
+            else None
         )
         self._follow_up_reads(paths)
 
@@ -2431,10 +2462,10 @@ class BoschBuderusDataUpdateCoordinator(
         self._second_pass = None
         readings = {
             path: snapshot.resource
-            for path in (TARIFF_ID_PATH, TARIFF_STATUS_PATH)
+            for path in (TARIFF_ID_PATH, second.status_path)
             if (snapshot := snapshots.get(path)) is not None and snapshot.available
         }
-        if second_pass_due(readings):
+        if second_pass_due(readings, second.status_path):
             self._follow_up_reads(second.paths, delay=SECOND_PASS_DELAY)
 
     def _follow_up_reads(
@@ -3635,6 +3666,7 @@ class BoschBuderusDataUpdateCoordinator(
                 self._confirm_inventory(snapshots)
                 self._update_system_notice(snapshots)
                 self._update_hybrid_update_notice()
+                self._update_cooling_update_notice()
                 await self._async_read_tariff_hours(snapshots)
                 await self._async_read_cloud_signals()
                 if (
@@ -6986,6 +7018,34 @@ class BoschBuderusDataUpdateCoordinator(
                 "firmware": firmware or "",
                 "minimum": HYBRID_UPDATE_MINIMUM,
             },
+        )
+
+    def _update_cooling_update_notice(self) -> None:
+        """L-10: the repair notice of a heating circuit whose cooling needs a
+        newer gateway firmware (``cooling_gateway_update``); removed once
+        the pattern is gone after a discovery."""
+        circuits = circuits_needing_cooling_update(self.discovery_diagnostics.paths)
+        if circuits == self._cooling_update_state:
+            return
+        self._cooling_update_state = circuits
+        issue_id = repair_id(
+            COOLING_UPDATE_ISSUE_KEY + "_",
+            self._config_entry,
+            self.connection_id or "",
+            self.gateway.gateway_id,
+        )
+        if not circuits:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            data=repair_data(self._config_entry, self.connection_id or ""),
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=COOLING_UPDATE_ISSUE_KEY,
+            translation_placeholders={"circuits": ", ".join(circuits)},
         )
 
     async def _async_probe_leaves(self, refusal: int) -> dict[str, Resource]:

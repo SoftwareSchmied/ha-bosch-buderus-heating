@@ -45,7 +45,7 @@ Wärmepumpe der Anlage abtaut. Es werden nur die Standardaktionen verwendet:
 
 | Aktivität | Wann |
 |---|---|
-| `off` | Die Betriebsart des Kreises ist aus, oder sein Heiz-/Kühlstatus (`currentSuWiMode`) ist aus (Sommer). Auch ein iCom-Kreis ohne die Betriebsart aus, der mit dem Sollwert 0 seiner Betriebsart ausgeschaltet ist, wie ihn sein Thermostat zeigt. |
+| `off` | Die Betriebsart des Kreises ist aus, oder sein Heiz-/Kühlstatus (`currentSuWiMode`) ist aus (Sommer). Auch ein iCom-Kreis ohne die Betriebsart aus, der mit dem Sollwert 0 seiner Betriebsart ausgeschaltet ist, wie ihn sein Thermostat zeigt. Wie in der App außerdem, solange der Kreis heizt (nicht, solange er ruht) und sein manueller Sollwert (in Automatik sein vorübergehender Sollwert) auf dem vom Gateway dafür gemeldeten Eintrag „aus“ steht oder in Automatik der jetzt gültige Punkt seines aktiven Wochenprogramms „aus“ ist (nach der Uhr des Gateways), und solange er einem Urlaub folgt, dessen Heizbetrieb „aus“ ist (ein Urlaubsplatz eines iCom-Gateways oder ein Zeitraum der Urlaubsliste; auch beim Kühlen). |
 | `defrosting` | Die Wärmepumpe taut ab (siehe unten); nur an einer Anlage, die überhaupt abtaut. |
 | `idle` | Die Wärmequelle läuft nicht, läuft für Warmwasser oder den Pool, oder die Heizkreispumpe ist aus. |
 | `heating` | Die Wärmequelle läuft für die Heizungsseite und die Heizkreispumpe läuft. |
@@ -724,3 +724,28 @@ Name endet auf „(berechnet)“.
   mit `reason: history_loading`. Sie werden nach jedem Import-Lauf und kurz
   nach Mitternacht erneut gelesen. `days` und `missing_days` zählen die Tage,
   die der Import abdeckt.
+
+## Leistungsbegrenzung und Warmwasser-Zustand
+
+- **Leistungsbegrenzung gesamt (berechnet)**
+  (`<gateway>:system:power_limitation_total`, Binärsensor, standardmäßig
+  deaktiviert): wie in der App an, solange die Leistungsbegrenzung
+  (`/system/powerLimitation/active`) oder der Leistungswächter
+  (`/system/powerGuard/active`) „on“ meldet oder eine Leistungsbeschränkung
+  den Zuheizer der Heizung, des Warmwasserspeichers oder des Primärkreises
+  oder den Kältekreis begrenzt (`powerElecLimitation`, `powerGuard` oder
+  `powerPeakShaving` unter `/system/powerConstraints/affectedDomain/`). An
+  einer Hybridanlage zählt nur die Leistungsbegrenzung. Aus, solange einer
+  dieser Werte aktuell ist und keiner begrenzt; ohne jeden nicht verfügbar.
+- **Warmwasser-Zustand (berechnet)**
+  (`<gateway>:heatSources:hot_water_state_calculated`, diagnostischer
+  Enum-Sensor, standardmäßig deaktiviert; an einer Wärmepumpenanlage, die
+  ihren Verdichterstatus und Warmwasserkreise meldet): `heating_up`, solange
+  der Verdichter oder der elektrische Zuheizer für Warmwasser läuft; `off`,
+  solange jeder Warmwasserkreis sein Extra-Warmwasser als gestoppt und seine
+  aktive Stufe als `off` meldet; `unknown` ohne diese Werte; sonst `on`.
+  An einer Anlage mit MID-Regler (Komponente 158) tritt der aktuelle Sollwert
+  an die Stelle der aktiven Stufe: unter 30 °C zählt als aus.
+
+Beide werden aus Werten berechnet, die die Integration ohnehin zeigt, und sind
+erwartet, an keiner echten Anlage getestet.

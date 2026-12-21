@@ -198,7 +198,9 @@ def test_the_write_check_refuses_a_value_off_the_quarter_hours() -> None:
     odd = _duration(10, 240)
     assert duration_grid_check(odd, 25, {}) is None
     assert duration_grid_check(odd, 30, {}) is None
-    assert duration_grid_check(odd, 20, {}) == "write_validation_failed"
+    # S-13: the minute grid of the shortest duration (h·60 + k·10) as well.
+    assert duration_grid_check(odd, 20, {}) is None
+    assert duration_grid_check(odd, 52, {}) == "write_validation_failed"
     # An unclear scale without a full hour within the limits, other units.
     assert duration_grid_check(_duration(125, 170), 130, {}) is None
     assert duration_grid_check(_duration(1, 48, "h"), 2, {}) is None

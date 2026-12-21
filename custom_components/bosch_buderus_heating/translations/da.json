@@ -2126,6 +2126,10 @@
       "title": "Gatewayopdatering nødvendig for hybridindstillingerne",
       "description": "Dette anlægs hybridmanager (XCU) kræver gatewayfirmware {minimum} eller nyere; gatewayen melder {firmware}. Indtil gatewayen er opdateret, kan den hybride reguleringsstrategi og energipriserne ikke ændres fra Home Assistant, ligesom i HomeCom Easy-appen. Måleværdierne er fortsat tilgængelige. Opdatér gatewayen, for eksempel i HomeCom Easy- eller MyBuderus-appen."
     },
+    "cooling_gateway_update_required": {
+      "title": "Gatewayopdatering nødvendig for køling",
+      "description": "Kølingen af varmekredsene {circuits} svarer på en måde, der viser, at gatewayens firmware er for gammel til den. Indtil gatewayen er opdateret, kan kølingen af disse kredse ikke vises eller ændres fra Home Assistant. De øvrige værdier forbliver tilgængelige. Opdater venligst gatewayen, for eksempel i appen HomeCom Easy eller MyBuderus. Intet blev ændret på anlægget."
+    },
     "entity_ids_renamed": {
       "title": "Enheds-id'er tilpasset de aktuelle navne",
       "description": "{count} enheds-id'er bar stadig de gamle navne på deres enheder og passer nu til de aktuelle navne, som ved en ny installation (gammel → ny): {entities}. Indstillinger, historik og statistik fulgte med. Automatiseringer, scripts, dashboards og skabeloner, der bruger et gammelt enheds-id, skal bruge det nye. Home Assistant opdaterer ikke energi-dashboardet: Vælg energikilder og enheder med et ændret enheds-id igen dér; historik og statistik bevares. Enheds-id'er, du selv har ændret, forbliver som de er. Du kan ignorere denne meddelelse."
@@ -3626,6 +3630,13 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Aktivt program for varmt brugsvand"
+      },
+      "hot_water_disinfection_mode": {
+        "name": "Termisk desinfektion, tilstand",
+        "state": {
+          "on": "Til",
+          "off": "Fra"
+        }
       }
     },
     "switch": {
@@ -5432,6 +5443,15 @@
           "missing": "Mangler",
           "out_of_range": "Uden for området",
           "not_processed": "Ikke behandlet",
+          "unknown": "Ukendt"
+        }
+      },
+      "hot_water_state_calculated": {
+        "name": "Varmtvandstilstand (beregnet)",
+        "state": {
+          "heating_up": "Opvarmer",
+          "on": "Til",
+          "off": "Fra",
           "unknown": "Ukendt"
         }
       }

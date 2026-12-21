@@ -70,6 +70,8 @@ HMI800_HP_LIGHT_ID = "240"
 # S-21: the token of that controller, like the app; a component that reports
 # no token is still read by its type alone.
 HMI800_HP_LIGHT_TOKEN = "9"
+# L-11: the MID controller (component type 158).
+MID_ID = "158"
 # With token 16, the heating circuits of the tokens 24-27 are expected not
 # to be available for a holiday (expected, untested).
 CIRCUIT_REMOVAL_TOKEN = "16"
@@ -99,6 +101,11 @@ class IcomComponents:
             item == HMI800_HP_LIGHT_ID and token in (None, HMI800_HP_LIGHT_TOKEN)
             for item, token in self.items
         )
+
+    @property
+    def mid(self) -> bool:
+        """L-11: the component list names a MID controller (type 158)."""
+        return any(item == MID_ID for item, _token in self.items)
 
     @property
     def hidden_circuits(self) -> frozenset[str]:

@@ -2126,6 +2126,10 @@
       "title": "Gatewayuppdatering krävs för hybridinställningarna",
       "description": "Hybridstyrningen (XCU) i den här anläggningen kräver gatewayfirmware {minimum} eller nyare; gatewayen rapporterar {firmware}. Tills gatewayen har uppdaterats kan hybridregleringsstrategin och energipriserna inte ändras från Home Assistant, precis som i appen HomeCom Easy. Mätvärdena förblir tillgängliga. Uppdatera gatewayen, till exempel i appen HomeCom Easy eller MyBuderus."
     },
+    "cooling_gateway_update_required": {
+      "title": "Gatewayuppdatering krävs för kylning",
+      "description": "Kylningen av värmekretsarna {circuits} svarar på ett sätt som visar att gatewayens firmware är för gammal för den. Tills gatewayen har uppdaterats kan kylningen av dessa kretsar inte visas eller ändras från Home Assistant. Övriga värden är fortfarande tillgängliga. Uppdatera gatewayen, till exempel i appen HomeCom Easy eller MyBuderus. Ingenting ändrades i anläggningen."
+    },
     "entity_ids_renamed": {
       "title": "Entitets-ID:n anpassade till de aktuella namnen",
       "description": "{count} entitets-ID:n bar fortfarande de gamla namnen på sina entiteter och stämmer nu med de aktuella namnen, som vid en ny installation (gammal → ny): {entities}. Inställningar, historik och statistik följde med. Automationer, skript, instrumentpaneler och mallar som använder ett gammalt entitets-ID behöver det nya. Home Assistant uppdaterar inte energipanelen: välj där om energikällorna och enheterna med ändrat entitets-ID; historik och statistik finns kvar. Entitets-ID:n som du själv har ändrat förblir som de är. Du kan ignorera det här meddelandet."
@@ -3626,6 +3630,13 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Aktivt varmvattenprogram"
+      },
+      "hot_water_disinfection_mode": {
+        "name": "Termisk desinfektion, läge",
+        "state": {
+          "on": "På",
+          "off": "Av"
+        }
       }
     },
     "switch": {
@@ -5432,6 +5443,15 @@
           "missing": "Saknas",
           "out_of_range": "Utanför intervallet",
           "not_processed": "Inte behandlad",
+          "unknown": "Okänd"
+        }
+      },
+      "hot_water_state_calculated": {
+        "name": "Varmvattenstatus (beräknad)",
+        "state": {
+          "heating_up": "Värmer upp",
+          "on": "På",
+          "off": "Av",
           "unknown": "Okänd"
         }
       }

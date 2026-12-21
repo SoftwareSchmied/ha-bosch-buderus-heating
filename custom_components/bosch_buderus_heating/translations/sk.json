@@ -2126,6 +2126,10 @@
       "title": "Na nastavenia hybridu je potrebná aktualizácia brány",
       "description": "Hybridný manažér (XCU) tohto systému potrebuje firmvér brány {minimum} alebo novší; brána hlási {firmware}. Kým sa brána neaktualizuje, stratégiu riadenia hybridu a ceny energie nemožno meniť z Home Assistant, rovnako ako v aplikácii HomeCom Easy. Hodnoty zostávajú dostupné. Aktualizujte bránu, napríklad v aplikácii HomeCom Easy alebo MyBuderus."
     },
+    "cooling_gateway_update_required": {
+      "title": "Na chladenie je potrebná aktualizácia brány",
+      "description": "Chladenie vykurovacích okruhov {circuits} odpovedá tak, že firmvér brány je preň príliš starý. Kým sa brána neaktualizuje, chladenie týchto okruhov nemožno v Home Assistante zobraziť ani meniť. Ostatné hodnoty zostávajú dostupné. Aktualizujte prosím bránu, napríklad v aplikácii HomeCom Easy alebo MyBuderus. Na sústave sa nič nezmenilo."
+    },
     "entity_ids_renamed": {
       "title": "ID entít upravené podľa aktuálnych názvov",
       "description": "{count} ID entít ešte nieslo staré názvy svojich entít a teraz zodpovedá aktuálnym názvom, ako pri novej inštalácii (staré → nové): {entities}. Nastavenia, história a štatistiky sa presunuli s nimi. Automatizácie, skripty, dashboardy a šablóny, ktoré používajú staré ID entity, potrebujú nové. Home Assistant neupraví energetický panel: energetické zdroje a zariadenia so zmeneným ID entity tam vyberte znova; história a štatistiky zostanú zachované. ID entít, ktoré ste zmenili sami, zostávajú bez zmeny. Toto upozornenie môžete ignorovať."
@@ -3626,6 +3630,13 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Aktívny program teplej vody"
+      },
+      "hot_water_disinfection_mode": {
+        "name": "Režim tepelnej dezinfekcie",
+        "state": {
+          "on": "Zapnuté",
+          "off": "Vypnuté"
+        }
       }
     },
     "switch": {
@@ -5432,6 +5443,15 @@
           "missing": "Chýba",
           "out_of_range": "Mimo rozsahu",
           "not_processed": "Nespracované",
+          "unknown": "Neznámy"
+        }
+      },
+      "hot_water_state_calculated": {
+        "name": "Stav teplej vody (vypočítaný)",
+        "state": {
+          "heating_up": "Ohrev",
+          "on": "Zapnuté",
+          "off": "Vypnuté",
           "unknown": "Neznámy"
         }
       }

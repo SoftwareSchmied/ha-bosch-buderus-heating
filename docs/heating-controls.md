@@ -427,8 +427,8 @@ whose mode offers no "off", and on again (see
   off, cool (`manual`) and auto, as offered. In cool mode the target is the
   cooling setpoint (`cooling/roomTempSetpoint`, with its reported limits;
   the lowest target lies above its "off" value 0), unless the circuit cools
-  without room temperature control (`cooling/controlType` `constant`,
-  then no target). In auto mode the target is the cooling level
+  without room temperature control (`cooling/controlType` `constant` in any
+  letter case, then no target). In auto mode the target is the cooling level
   (`cooling/temperatureLevels/on`) while it is writable, else it is only
   shown. There is no temporary cooling target. Heat mode is refused on the
   cooling side, so an automation that sets `hvac_mode: heat` in summer gets
@@ -438,6 +438,22 @@ whose mode offers no "off", and on again (see
   request and confirms it by reading it back; if the side changed since it
   was shown, nothing is sent. Writing the cooling side is expected, untested
   on a real system.
+- **Gateway update needed for cooling.** When the discovery of a K30/K40
+  gateway gets 404 for a circuit's cooling control type
+  (`cooling/controlType`) and 500 for its cooling mode
+  (`cooling/operationMode`), the gateway firmware is too old for the cooling
+  of that circuit: like the app, a repair notice names the circuits and asks
+  for a gateway update, and the diagnostics show them
+  (`cooling_gateway_update`). Nothing is written and no update is started;
+  the notice goes away after a discovery without this answer. Expected,
+  untested on a real installation.
+- **MID controller, cooling.** On a system whose component list names a MID
+  controller (`Id` 158) a cooling circuit without a reported cooling mode
+  cools in the mode manual: the thermostat shows the cooling side with the
+  cooling setpoint as its target and writes only that setpoint, never a
+  mode. An idling circuit of such a system that supports cooling only
+  (`heatCoolMode` `cool`) also shows its cooling side. Expected, untested:
+  no such system has been observed.
 - **K30/K40 gateways, cooling without a cooling mode.** The heating side
   stays controllable (mode and manual setpoint), with the attribute
   `season: cooling` as a hint; a temporary setpoint in automatic mode is not
@@ -547,6 +563,10 @@ Reports are welcome.
 - **Steps:** the step the circuit reports, else 1.0 for the thresholds and
   0.5 for the temperatures, counted from the reported minimum. A value off
   the grid or outside the limits is refused, not rounded.
+- **Units:** a temperature setting (the heating limit, the cooling setpoint
+  and threshold, the heating, setback, away and cooling levels) that reports
+  no unit or an empty one counts in °C; another unit than °C or °F gets no
+  control.
 - **Write rules:** each change reads the circuit's control type, the setting
   itself and the settings it depends on again on the appliance, in one
   request, right before its one write: the summer/winter switching for the
@@ -566,7 +586,10 @@ Reports are welcome.
   (`activeSwitchProgram`), no controls for its heating and setback levels
   (`comfort2`, `eco`) and no editing of its week programs, also not through
   the action `set_switch_points`. Their readings stay. The hot water levels
-  and programs remain changeable. Expected, untested on a real installation.
+  and programs remain changeable. As in the app, a hot water circuit does not
+  offer its mode `ownprogram` and a heating circuit not its mode `auto` (in
+  the selection and in the thermostat); a mode that is the current one stays
+  shown. Expected, untested on a real installation.
 - **Room controllers:** the circuits of a TC100.2 or CT200 keep their own
   settings (see [room controllers](room-controllers.md)); none of these
   entities is created for them.
@@ -705,8 +728,11 @@ heating switch is an ordinary control.
   *Automatic* and *On*) is a separate entity.
 - **Silent mode: start time** and **Silent mode: stop time**
   (`/system/silentMode/startTime` and `stopTime`), numbers in minutes with the
-  limits the gateway reports (within one day). The control shows and writes
-  the minutes as the gateway reports them. Without a step reported by the gateway
+  limits the gateway reports (within one day); without reported limits from 0
+  to 1425 (23:45), like the app. Every spelling of minutes counts, in any
+  letter case and also without a unit; another unit (for example hours) gets
+  no control. The control shows and writes the minutes as the gateway reports
+  them. Without a step reported by the gateway
   the times move in steps of 15 minutes. There is deliberately
   no time entity. Their read-only sensors (disabled by default), like the one
   of the start time of the thermal disinfection
@@ -718,7 +744,11 @@ heating switch is an ordinary control.
   values the gateway lists (at least two, the current one among them), and
   **Low-noise operation: duration** (`/system/lowNoise/duration`), a number in
   the unit the gateway reports (seconds, minutes or hours) with its limits.
-  The values of the mode are shown as the gateway names them.
+  The values of the mode are shown as the gateway names them. Like the app, a
+  start of the low-noise operation (any confirmed mode other than `inactive`)
+  writes the duration shown once more right after the mode, so the set
+  duration applies; the duration is read fresh first, sent once and read
+  back. Stopping (`inactive`) writes only the mode.
 - **Pool target temperature** of the heat source
   (`/heatSources/poolSetpointTemperature`), with the limits and step the
   gateway reports, and **Pool mode** (`/pool/additionalHeater/poolMode`), a
@@ -2068,7 +2098,8 @@ Betriebsart aus- und wieder einzuschalten (siehe
   angeboten. Im Kühlbetrieb ist das Ziel der Kühl-Sollwert
   (`cooling/roomTempSetpoint`, mit seinen gemeldeten Grenzen; das kleinste
   Ziel liegt über seinem Aus-Wert 0), außer der Kreis kühlt ohne
-  Raumtemperaturregelung (`cooling/controlType` `constant`, dann kein Ziel).
+  Raumtemperaturregelung (`cooling/controlType` `constant` in beliebiger
+  Schreibweise, dann kein Ziel).
   Im Automatikbetrieb ist das Ziel die Kühlstufe
   (`cooling/temperatureLevels/on`), solange sie schreibbar ist, sonst wird sie
   nur angezeigt. Ein vorübergehendes Kühlziel gibt es nicht. Heizbetrieb wird
@@ -2080,6 +2111,22 @@ Betriebsart aus- und wieder einzuschalten (siehe
   Anfrage und bestätigt sie durch Rücklesen; hat sich die Seite seit der
   Anzeige geändert, wird nichts gesendet. Das Schreiben der Kühlseite ist
   erwartet, an keiner echten Anlage getestet.
+- **Gateway-Update für das Kühlen nötig.** Bekommt die Erkennung eines
+  K30/K40-Gateways für die Kühl-Regelungsart eines Kreises
+  (`cooling/controlType`) 404 und für seine Kühl-Betriebsart
+  (`cooling/operationMode`) 500, ist die Gateway-Firmware für das Kühlen
+  dieses Kreises zu alt: Wie die App nennt eine Reparaturmeldung die Kreise
+  und bittet um ein Gateway-Update, die Diagnosedaten zeigen sie
+  (`cooling_gateway_update`). Es wird nichts geschrieben und kein Update
+  gestartet; die Meldung verschwindet nach einer Erkennung ohne diese
+  Antwort. Erwartet, an keiner echten Anlage getestet.
+- **MID-Regler, Kühlen.** An einer Anlage, deren Komponentenliste einen
+  MID-Regler nennt (`Id` 158), kühlt ein kühlender Kreis ohne gemeldete
+  Kühl-Betriebsart in der Betriebsart manuell: Das Thermostat zeigt die
+  Kühlseite mit dem Kühl-Sollwert als Ziel und schreibt nur diesen Sollwert,
+  nie eine Betriebsart. Ein ruhender Kreis einer solchen Anlage, der nur
+  Kühlen kann (`heatCoolMode` `cool`), zeigt ebenfalls seine Kühlseite.
+  Erwartet, ungetestet: Eine solche Anlage wurde noch nicht beobachtet.
 - **K30/K40-Gateways, Kühlen ohne Kühl-Betriebsart.** Die Heizseite bleibt
   bedienbar (Betriebsart und manueller Sollwert), mit dem Attribut
   `season: cooling` als Hinweis; ein vorübergehender Sollwert im
@@ -2193,6 +2240,10 @@ aber an einer echten Anlage ungetestet**. Rückmeldungen sind willkommen.
   und 0,5 für die Temperaturen, gezählt ab dem gemeldeten Minimum. Ein Wert
   neben dem Raster oder außerhalb der Grenzen wird abgelehnt, nicht
   gerundet.
+- **Einheiten:** Eine Temperatureinstellung (Heizgrenze, Kühl-Sollwert und
+  Kühlschwelle, Heiz-, Absenk-, Abwesenheits- und Kühlstufe) ohne oder mit
+  leerer Einheit zählt in °C; eine andere Einheit als °C oder °F erhält keine
+  Steuerung.
 - **Schreibregeln:** Jede Änderung liest die Regelungsart des Kreises, die
   Einstellung selbst und die Einstellungen, von denen sie abhängt, in einer
   Anfrage direkt vor dem einen Schreiben erneut an der Anlage: die
@@ -2213,7 +2264,10 @@ aber an einer echten Anlage ungetestet**. Rückmeldungen sind willkommen.
   (`activeSwitchProgram`), keine Steuerung seiner Heiz- und Absenkstufe
   (`comfort2`, `eco`) und kein Bearbeiten seiner Wochenprogramme an, auch
   nicht über die Aktion `set_switch_points`. Die Anzeigen bleiben.
-  Warmwasser-Stufen und -Programme bleiben änderbar. Erwartet, an keiner
+  Warmwasser-Stufen und -Programme bleiben änderbar. Wie in der App bietet ein
+  Warmwasserkreis seine Betriebsart `ownprogram` und ein Heizkreis seine
+  Betriebsart `auto` nicht an (im Auswahlfeld und im Thermostat); eine
+  Betriebsart, die gerade aktiv ist, bleibt sichtbar. Erwartet, an keiner
   echten Anlage getestet.
 - **Raumregler:** Die Kreise eines TC100.2 oder CT200 behalten ihre eigenen
   Einstellungen (siehe [Raumregler](room-controllers.md)); für sie entsteht
@@ -2358,7 +2412,10 @@ Schalter für die Poolheizung ist ein gewöhnliches Bedienelement.
   eine Auswahl aus *Aus*, *Automatisch* und *Ein*) ist eine eigene Entität.
 - **Flüstermodus: Startzeit** und **Flüstermodus: Endzeit**
   (`/system/silentMode/startTime` und `stopTime`), Zahlen in Minuten mit den
-  Grenzen, die das Gateway meldet (innerhalb eines Tages). Die Steuerung
+  Grenzen, die das Gateway meldet (innerhalb eines Tages); ohne gemeldete
+  Grenzen von 0 bis 1425 (23:45), wie die App. Jede Schreibweise von Minuten
+  zählt, in beliebiger Groß- und Kleinschreibung und auch ohne Einheit; eine
+  andere Einheit (zum Beispiel Stunden) erhält keine Steuerung. Die Steuerung
   zeigt und schreibt die Minuten so, wie das Gateway sie meldet. Ohne eine vom Gateway
   gemeldete Schrittweite gehen die Zeiten in Schritten von 15 Minuten.
   Eine Zeit-Entität gibt es bewusst nicht. Ihre nur lesenden Sensoren
@@ -2372,7 +2429,11 @@ Schalter für die Poolheizung ist ein gewöhnliches Bedienelement.
   darunter), und **Leiser Betrieb: Dauer** (`/system/lowNoise/duration`), eine
   Zahl in der Einheit, die das Gateway meldet (Sekunden, Minuten oder
   Stunden), mit ihren Grenzen. Die Werte der Betriebsart werden so gezeigt,
-  wie das Gateway sie benennt.
+  wie das Gateway sie benennt. Wie in der App schreibt ein Start des leisen
+  Betriebs (jede bestätigte Betriebsart außer `inactive`) direkt nach der
+  Betriebsart die angezeigte Dauer noch einmal, damit die eingestellte Dauer
+  gilt; die Dauer wird vorher frisch gelesen, einmal gesendet und
+  zurückgelesen. Beenden (`inactive`) schreibt nur die Betriebsart.
 - **Pool-Solltemperatur** der Wärmequelle
   (`/heatSources/poolSetpointTemperature`) mit den Grenzen und der Schrittweite,
   die das Gateway meldet, und **Pool-Betriebsart**
