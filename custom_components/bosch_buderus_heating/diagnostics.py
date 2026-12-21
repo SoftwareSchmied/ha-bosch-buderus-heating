@@ -16,6 +16,7 @@ from homeassistant.util import dt as dt_util
 
 from . import (
     BoschBuderusConfigEntry,
+    cooling_gateway_update,
     hc_controls_extra,
     hybrid_controls,
     recordings,
@@ -1005,6 +1006,11 @@ def _gateway_diagnostics(
         "circuit_controls": circuit_control_diagnostics(coordinator),
         # Silent mode window, low-noise operation, pool: counts only.
         "system_controls": system_controls_extra.diagnostics(coordinator.resources),
+        # L-10: whether the cooling needs a gateway update, and for which
+        # heating circuits (hc1 …); no values.
+        "cooling_gateway_update": cooling_gateway_update.diagnostics(
+            coordinator.discovery_diagnostics.paths
+        ),
         # The performance factors' history: counts and states, no values.
         "performance": performance_diagnostics(coordinator),
         "startup_inventory": coordinator.startup_inventory_diagnostics(monotonic()),

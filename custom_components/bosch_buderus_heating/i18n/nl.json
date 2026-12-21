@@ -1010,6 +1010,8 @@
     "Heat pump country": "Land van de warmtepomp",
     "(low/neutral/high)": "(laag/neutraal/hoog)",
     "SmartGrid switched off": "SmartGrid uitgeschakeld",
-    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (de tariefoptimalisatie) is voor de nieuwe bedrijfsmodus uitgeschakeld, zoals de app dat ook doet. Schakel het weer in als je het wilt blijven gebruiken."
+    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (de tariefoptimalisatie) is voor de nieuwe bedrijfsmodus uitgeschakeld, zoals de app dat ook doet. Schakel het weer in als je het wilt blijven gebruiken.",
+    "Power limitation total (calculated)": "Vermogensbegrenzing totaal (berekend)",
+    "Hot water state (calculated)": "Warmwaterstatus (berekend)"
   }
 }

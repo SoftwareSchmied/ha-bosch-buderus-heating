@@ -210,12 +210,11 @@ def test_window_times_are_numbers_in_the_reported_unit_not_durations():
         _time(START, unitOfMeasure="h", minValue=0, maxValue=23),
         _time(START, unitOfMeasure="s", minValue=0, maxValue=86340),
         _time(START, unitOfMeasure="C"),
-        _time(START, unitOfMeasure=None),
+        # S-02: a missing unit and missing limits are offered now
+        # (tests/test_p9_hkww_controls.py).
         _time(START, maxValue=2359),
         _time(START, minValue=-5),
         _time(START, writeable=0),
-        _time(START, minValue=None),
-        _time(START, maxValue=None),
     ],
 )
 def test_window_time_gate(item):

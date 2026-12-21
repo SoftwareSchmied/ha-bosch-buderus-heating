@@ -29,6 +29,7 @@ from .pointt import (
     WriteValidationError,
 )
 from .pointt.exceptions import UnexpectedHttpStatus, refusal_from
+from .pointt.models import JsonScalar
 from .rrc_write import RrcStructWrite, RrcWritePending
 from .write_policies import ContractRejected
 from .writes import WriteBusy
@@ -43,7 +44,7 @@ CHANGED_KEY = "write_validation_failed"
 async def async_write_single_value(
     coordinator: BoschBuderusDataUpdateCoordinator,
     expected: Resource,
-    wire: str,
+    wire: JsonScalar,
     shows: Callable[[Resource], bool],
     *,
     accept_conflict: bool = False,

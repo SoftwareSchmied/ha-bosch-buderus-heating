@@ -2126,6 +2126,10 @@
       "title": "Gateway update needed for the hybrid settings",
       "description": "The hybrid manager (XCU) of this system needs gateway firmware {minimum} or newer; the gateway reports {firmware}. Until the gateway is updated, the hybrid control strategy and the energy prices cannot be changed from Home Assistant, like in the HomeCom Easy app. The readings stay available. Please update the gateway, for example in the HomeCom Easy or MyBuderus app."
     },
+    "cooling_gateway_update_required": {
+      "title": "Gateway update needed for cooling",
+      "description": "The cooling of the heating circuits {circuits} answers in a way that shows the gateway firmware is too old for it. Until the gateway is updated, the cooling of these circuits cannot be shown or changed from Home Assistant. The other readings stay available. Please update the gateway, for example in the HomeCom Easy or MyBuderus app. Nothing was changed on the system."
+    },
     "entity_ids_renamed": {
       "title": "Entity IDs changed to the current names",
       "description": "{count} entity IDs still had the old names of their entities and now match the current names, as on a new installation (old → new): {entities}. Settings, history and statistics moved with them. Automations, scripts, dashboards and templates that use an old entity ID need the new one. Home Assistant does not update the Energy dashboard: choose the energy sources and devices with a changed entity ID there again; their history and statistics stay. Entity IDs you changed yourself stay as they are. You can ignore this notice."
@@ -3626,6 +3630,13 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Active hot water program"
+      },
+      "hot_water_disinfection_mode": {
+        "name": "Thermal disinfection mode",
+        "state": {
+          "on": "On",
+          "off": "Off"
+        }
       }
     },
     "switch": {
@@ -5432,6 +5443,15 @@
           "missing": "Missing",
           "out_of_range": "Out of range",
           "not_processed": "Not processed",
+          "unknown": "Unknown"
+        }
+      },
+      "hot_water_state_calculated": {
+        "name": "Hot water state (calculated)",
+        "state": {
+          "heating_up": "Heating up",
+          "on": "On",
+          "off": "Off",
           "unknown": "Unknown"
         }
       }

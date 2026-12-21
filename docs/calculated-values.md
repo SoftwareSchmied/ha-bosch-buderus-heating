@@ -41,7 +41,7 @@ defrosts. Only the standard actions are used:
 
 | Activity | When |
 |---|---|
-| `off` | The circuit's mode is off, or its heating/cooling status (`currentSuWiMode`) is off (summer). Also an iCom circuit without the mode off that is switched off with the setpoint 0 of its mode, as its thermostat shows it. |
+| `off` | The circuit's mode is off, or its heating/cooling status (`currentSuWiMode`) is off (summer). Also an iCom circuit without the mode off that is switched off with the setpoint 0 of its mode, as its thermostat shows it. Like the app, also while the circuit heats (not while it idles) and its manual setpoint (in auto its temporary setpoint) stands on the "off" entry the gateway reports for it, or in auto the point of its active week program in effect now is "off" (on the gateway's clock), and while it follows a holiday whose heating mode is "off" (a holiday slot of an iCom gateway or a period of the holiday list; also while it cools). |
 | `defrosting` | The heat pump defrosts (see below); only on a plant that defrosts at all. |
 | `idle` | The heat source does not run, runs for hot water or the pool, or the circuit pump is off. |
 | `heating` | The heat source runs for the heating side and the circuit pump runs. |
@@ -668,3 +668,26 @@ only, so there is no value for today. Every name ends with "(calculated)".
   with `reason: history_loading`. They are read again after every import
   run and shortly after midnight. `days` and `missing_days` count the days
   the import covers.
+
+## Power limitation and hot water state
+
+- **Power limitation total (calculated)** (`<gateway>:system:power_limitation_total`,
+  binary sensor, disabled by default): like the app, on while the power
+  limitation (`/system/powerLimitation/active`) or the power guard
+  (`/system/powerGuard/active`) reads "on", or a power constraint limits the
+  auxiliary heater of the heating, of the hot water tank or of the primary
+  circuit, or the refrigerant circuit (`powerElecLimitation`, `powerGuard`
+  or `powerPeakShaving` below `/system/powerConstraints/affectedDomain/`).
+  On a hybrid system only the power limitation counts. Off while one of
+  these readings is current and none limits; unavailable without any.
+- **Hot water state (calculated)** (`<gateway>:heatSources:hot_water_state_calculated`,
+  diagnostic enum sensor, disabled by default; on a heat pump system that
+  reports its compressor status and hot water circuits): `heating_up` while
+  the compressor or the electric heater runs for hot water; `off` while
+  every hot water circuit reports its extra hot water stopped and its active
+  level `off`; `unknown` without these readings; `on` otherwise. On a
+  system with a MID controller (component 158) the current setpoint takes
+  the place of the active level: below 30 °C counts as off.
+
+Both are calculated from readings the integration already shows and are
+expected, untested on a real installation.

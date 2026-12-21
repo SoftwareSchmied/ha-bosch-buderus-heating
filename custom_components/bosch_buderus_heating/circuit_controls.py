@@ -19,7 +19,9 @@ the climate entity). The cooling threshold exists only on a circuit whose
 summer/winter switching offers cooling. A cooling setpoint of 0 means "off"
 and is never a target. The values lie within the limits the
 gateway reports and on its step (1.0 for the thresholds and 0.5 for the
-temperatures without one), counted from the minimum.
+temperatures without one), counted from the minimum. S-07: a temperature
+setting reported without a unit (or with an empty one) counts as °C, like
+the app; a reported unit that is no temperature leaves no control.
 
 Every write reads the circuit's control type, the setting itself and the
 settings it depends on again right before its one request; a change since
@@ -308,6 +310,7 @@ SUMMER_WINTER_THRESHOLD_POLICY: Final = NumberWritePolicy(
     "C",
     1.0,
     strict_grid=True,
+    missing_unit_celsius=True,
     value_check=_circuit_check,
 )
 # The cooling setpoint and threshold (cooling only).
@@ -316,6 +319,7 @@ COOLING_SETPOINT_POLICY: Final = NumberWritePolicy(
     "C",
     0.5,
     strict_grid=True,
+    missing_unit_celsius=True,
     value_check=_cooling_setpoint_check,
 )
 COOLING_THRESHOLD_POLICY: Final = NumberWritePolicy(
@@ -323,6 +327,7 @@ COOLING_THRESHOLD_POLICY: Final = NumberWritePolicy(
     "C",
     1.0,
     strict_grid=True,
+    missing_unit_celsius=True,
     value_check=_cooling_threshold_check,
 )
 # The heating and setback levels (0.9.0) with the level rules.
@@ -331,6 +336,7 @@ HEATING_LEVEL_POLICY: Final = NumberWritePolicy(
     "C",
     0.5,
     write_grid=True,
+    missing_unit_celsius=True,
     value_check=_level_check,
 )
 # The away temperature: the advertised step, else 0.5.
@@ -339,6 +345,7 @@ AWAY_TEMPERATURE_POLICY: Final = NumberWritePolicy(
     "C",
     0.5,
     strict_grid=True,
+    missing_unit_celsius=True,
     value_check=_level_check,
 )
 # The cooling level (cooling only).
@@ -347,6 +354,7 @@ COOLING_LEVEL_POLICY: Final = NumberWritePolicy(
     "C",
     0.5,
     strict_grid=True,
+    missing_unit_celsius=True,
     value_check=_level_check,
 )
 

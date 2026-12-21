@@ -92,9 +92,10 @@ from .hc_controls_extra import (
 )
 from .held_readings import local_control_snapshot
 from .i18n import localize
+from .legacy_holidays import SYSTEM_INFO_PATH, icom_components
 from .numbers import snap_to_grid
 from .platform_scope import DiscoveryLifecycle
-from .pointt import Resource
+from .pointt import Resource, ResourceMetadata
 from .pointt.models import JsonScalar
 from .tbso_hours import status_known as tariff_status_known
 from .tbso_policy import switches_off_first
@@ -513,6 +514,9 @@ class HeatingCircuitClimate(
             reported = self.root + "/cooling/operationMode" in (
                 self.coordinator.data or {}
             )
+            if self._mid_manual(strict=strict):
+                # L-11: a MID controller cools in the mode manual.
+                return CircuitView(season, guards, COOL_SIDE, None)
             if cooling is not None or reported:
                 lock = (
                     "season"
@@ -524,12 +528,62 @@ class HeatingCircuitClimate(
                 return CircuitView(season, guards, COOL_SIDE, lock)
             if self._icom:
                 return CircuitView(season, guards, HEAT_SIDE, "season")
+        if season == IDLE_SEASON and self._mid_idle_cooling(strict=strict):
+            # L-11: an idle MID circuit that supports cooling only.
+            if self._mid_manual(strict=strict):
+                return CircuitView(season, guards, COOL_SIDE, None)
+            cooling = self._cooling_mode(strict=strict)
+            lock = (
+                None
+                if cooling is not None and self._cooling_mode_writable(cooling)
+                else "mode"
+            )
+            return CircuitView(season, guards, COOL_SIDE, lock)
         lock = None if self._checked_mode(strict=strict) is not None else "mode"
         return CircuitView(season, guards, HEAT_SIDE, lock)
 
     # The cooling side (P10.1) ---------------------------------------------
 
+    def _mid(self) -> bool:
+        """L-11: the system's component list names a MID controller (158).
+
+        The list (a reading with values) counts while it is shown, like the
+        controller profile of the write context."""
+        shown = self.coordinator.display_snapshot(SYSTEM_INFO_PATH)
+        resource = shown.resource if shown is not None and shown.available else None
+        return icom_components(resource).mid
+
+    def _mid_manual(self, *, strict: bool) -> bool:
+        """L-11 (expected, untested): on a MID system a missing or invalid
+        cooling mode counts as manual; the cooling setpoint is then the
+        target, and the mode itself is not written."""
+        return self._mid() and self._cooling_mode_reading(strict=strict) is None
+
+    def _mid_idle_cooling(self, *, strict: bool) -> bool:
+        """L-11: an idle MID circuit shows its cooling side while it supports
+        cooling only (``heatCoolMode`` cool); heat or heat and cool keep the
+        heating side."""
+        if not self._mid():
+            return False
+        support = self._resource("heatCoolMode", strict=strict)
+        value = support.value if support is not None else None
+        return isinstance(value, str) and value.strip().casefold() == "cool"
+
     def _cooling_mode(self, *, strict: bool) -> Resource | None:
+        """A valid reading of the cooling mode with a known value; L-11 on a
+        MID system without one, the mode manual (a reading of its own,
+        never written)."""
+        found = self._cooling_mode_reading(strict=strict)
+        if found is None and self._mid():
+            return Resource(
+                path=self.root + "/cooling/operationMode",
+                value="manual",
+                has_value=True,
+                metadata=ResourceMetadata(resource_type="stringValue"),
+            )
+        return found
+
+    def _cooling_mode_reading(self, *, strict: bool) -> Resource | None:
         """A valid reading of the cooling mode with a known value."""
         resource = self._resource("cooling/operationMode", strict=strict)
         if (
@@ -553,9 +607,14 @@ class HeatingCircuitClimate(
 
     def _cooling_constant(self, *, strict: bool) -> bool:
         """``cooling/controlType`` ``constant``: cooling without room temperature
-        control, no target. Any other or no value counts as with it."""
+        control, no target. Any other or no value counts as with it. S-04: in
+        any letter case and without surrounding spaces, like the app."""
         resource = self._resource("cooling/controlType", strict=strict)
-        return resource is not None and resource.value == _COOLING_CONSTANT
+        return (
+            resource is not None
+            and isinstance(resource.value, str)
+            and resource.value.strip().casefold() == _COOLING_CONSTANT
+        )
 
     def _cooling_target(
         self, *, strict: bool
@@ -750,6 +809,9 @@ class HeatingCircuitClimate(
             current = self.hvac_mode
             return [current] if current is not None else []
         if view.side == COOL_SIDE:
+            if self._mid_manual(strict=False):
+                # L-11: the mode manual of a MID system, not switched here.
+                return [HVACMode.COOL]
             cooling = self._cooling_mode(strict=False)
             options = (
                 assess_control(cooling, context_of(self.coordinator)).options
@@ -1709,12 +1771,14 @@ class HeatingCircuitClimate(
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="hc_climate_cooling_command"
             )
+        # L-11: the mode manual of a MID system is no reading to check.
+        mode_guard = () if self._mid_manual(strict=True) else (cooling,)
         await async_set_control(
             self.coordinator,
             resource.path,
             self._native_value(value, resource, policy),
             policy,
-            expected=(cooling, *view.guards, *guard, *cooling_guard),
+            expected=(*mode_guard, *view.guards, *guard, *cooling_guard),
             fresh=(resource,),
         )
 

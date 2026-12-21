@@ -13,6 +13,7 @@ from types import MappingProxyType
 from . import (
     charge_duration,
     circuit_controls,
+    dhw_disinfection,
     family_controls,
     hc_controls_extra,
     hybrid_controls,
@@ -1128,7 +1129,10 @@ def _zone_readback_valid(resource: Resource) -> bool:
 def with_fallback_bounds(resource: Resource, policy: NumberWritePolicy) -> Resource:
     """S-01: the resource with the policy's fallback for a limit it does not
     report (both, or the missing one); unchanged without a fallback or with
-    both limits."""
+    both limits. S-07: a missing or empty unit counts as °C where the policy
+    says so (``missing_unit_celsius``)."""
+    if policy.missing_unit_celsius and not (resource.metadata.unit or "").strip():
+        resource = replace(resource, metadata=replace(resource.metadata, unit="C"))
     fallback = policy.fallback_bounds
     metadata = resource.metadata
     if fallback is None or (
@@ -1157,7 +1161,10 @@ def _number_rejection_reason(
     if policy.free_unit:
         pass
     elif policy.accepted_units is not None:
-        if not _unit_accepted(metadata.unit or "", policy.accepted_units):
+        unit = metadata.unit or ""
+        if policy.units_any_case:
+            unit = unit.strip().casefold()
+        if not _unit_accepted(unit, policy.accepted_units):
             return "unsupported_unit"
     elif policy.unit in {"%", "d"}:
         supported_units = {"%"} if policy.unit == "%" else {"d", "days"}
@@ -1268,7 +1275,44 @@ def _number_value_rejection_reason(resource: Resource, value: object) -> str | N
     return None
 
 
+# R-09: with an HMI800 HP Light the hot water mode "ownprogram" and the
+# heating circuit mode "auto" are not offered (the readings stay).
+_HMI800_HIDDEN = (
+    (re.compile(r"/dhwCircuits/dhw[1-9][0-9]*/operationMode"), "ownprogram"),
+    (re.compile(r"/heatingCircuits/hc[1-9][0-9]*/operationMode"), "auto"),
+)
+
+
 def advertised_options(
+    resource: Resource,
+    policy: EnumWritePolicy,
+    context: ControlContext | None = None,
+) -> tuple[JsonScalar, ...]:
+    """The options offered (``_reported_options``); R-09: without the
+    modes an HMI800 HP Light does not offer. A hidden mode that is the
+    current reading stays, so the value stays readable (choosing it again
+    changes nothing). Expected, untested: no such controller has been
+    observed."""
+    options = _reported_options(resource, policy, context)
+    if context is None or not context.hmi800_hp_light:
+        return options
+    hidden = {
+        value for pattern, value in _HMI800_HIDDEN if pattern.fullmatch(resource.path)
+    }
+    current = resource.value if resource.has_value else None
+    return tuple(
+        value
+        for value in options
+        if value not in hidden
+        or (
+            isinstance(current, str)
+            and isinstance(value, str)
+            and policy.confirms(current, value)
+        )
+    )
+
+
+def _reported_options(
     resource: Resource,
     policy: EnumWritePolicy,
     context: ControlContext | None = None,
@@ -1578,6 +1622,8 @@ _ENUM_POLICIES = (
     *zone_child_lock.ENUM_POLICIES,
     # Low-noise operation mode and the pool mode of the auxiliary heater.
     *system_controls_extra.ENUM_POLICIES,
+    # L-13: the thermal disinfection mode of a hot water circuit.
+    *dhw_disinfection.ENUM_POLICIES,
     # The variable tariff of a K30/K40: switches and the tariff (P11.6).
     *variable_tariff_controls.ENUM_POLICIES,
     # R-29: the SmartGrid tariff optimisation of an iCom gateway.

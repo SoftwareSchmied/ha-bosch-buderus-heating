@@ -3194,6 +3194,81 @@ NAMED_EXCEPTIONS += (
 )
 
 
+# Phase 9, package p9-hkww (cards L-01, L-06, L-13).
+NAMED_EXCEPTIONS += (
+    # L-13: a thermal disinfection mode the gateway declares writable is a
+    # selection of its own (disabled by default); the sensor keeps its unique
+    # ID and entity ID and is named as the reading of that selection.
+    GoldenException(
+        "L-13",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+            }
+        ),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:dhwCircuits:dhw1:tdMode:control",
+                platform="select",
+            ),
+            Allow(
+                "changed_entity",
+                r"gateway-one:dhwCircuits:dhw1:tdMode",
+                "original_name",
+                f"Hot water 1{_DASH}Thermal disinfection",
+                lambda value: str(value).startswith(
+                    f"Hot water 1{_DASH}Thermal disinfection"
+                ),
+                platform="sensor",
+            ),
+            Allow(
+                "changed_attribute",
+                r"gateway-one:dhwCircuits:dhw1:tdMode",
+                "friendly_name",
+                f"icom Hot water 1{_DASH}Thermal disinfection",
+                lambda value: str(value).startswith(
+                    f"icom Hot water 1{_DASH}Thermal disinfection"
+                ),
+                platform="sensor",
+            ),
+        ),
+        "A writable thermal disinfection mode can be switched.",
+    ),
+    # L-01: the calculated total power limitation (disabled by default)
+    # wherever the plant reads a power limitation.
+    GoldenException(
+        "L-01",
+        frozenset({"k40_cloud", "k40_cloud_local", "k40_local_view", "k40_own_cloud"}),
+        (
+            Allow(
+                "new_entity",
+                r"(?:gateway-one|000123):system:power_limitation_total",
+                platform="binary_sensor",
+            ),
+        ),
+        "Whether any power limitation is active, as one calculated value.",
+    ),
+    # L-06: the calculated hot water state of a heat pump (diagnostic,
+    # disabled by default) where the compressor status and a hot water
+    # circuit are read.
+    GoldenException(
+        "L-06",
+        frozenset({"k40_cloud", "k40_cloud_local", "k40_own_cloud"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:heatSources:hot_water_state_calculated",
+                platform="sensor",
+            ),
+        ),
+        "The hot water state of a heat pump, as one calculated value.",
+    ),
+)
+
+
 def test_the_fx6_exception_allows_only_the_operation_mode_name() -> None:
     dash = _DASH
     assert _fx6_renamed(

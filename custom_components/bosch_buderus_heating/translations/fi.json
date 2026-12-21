@@ -2126,6 +2126,10 @@
       "title": "Hybridiasetukset vaativat yhdyskäytävän päivityksen",
       "description": "Tämän järjestelmän hybridiohjain (XCU) vaatii yhdyskäytävän laiteohjelmiston {minimum} tai uudemman; yhdyskäytävä ilmoittaa {firmware}. Kunnes yhdyskäytävä päivitetään, hybridisäätöstrategiaa ja energian hintoja ei voi muuttaa Home Assistantista, kuten ei myöskään HomeCom Easy -sovelluksessa. Mittausarvot pysyvät käytettävissä. Päivitä yhdyskäytävä esimerkiksi HomeCom Easy- tai MyBuderus-sovelluksessa."
     },
+    "cooling_gateway_update_required": {
+      "title": "Jäähdytys vaatii yhdyskäytävän päivityksen",
+      "description": "Lämmityspiirien {circuits} jäähdytys vastaa tavalla, joka osoittaa yhdyskäytävän laiteohjelmiston olevan sille liian vanha. Kunnes yhdyskäytävä päivitetään, näiden piirien jäähdytystä ei voi näyttää eikä muuttaa Home Assistantista. Muut arvot pysyvät käytettävissä. Päivitä yhdyskäytävä esimerkiksi HomeCom Easy- tai MyBuderus-sovelluksessa. Järjestelmään ei muutettu mitään."
+    },
     "entity_ids_renamed": {
       "title": "Entiteettitunnukset vastaavat nyt nykyisiä nimiä",
       "description": "{count} entiteettitunnusta sisälsi vielä entiteettiensä vanhat nimet ja vastaa nyt nykyisiä nimiä kuten uudessa asennuksessa (vanha → uusi): {entities}. Asetukset, historia ja tilastot siirtyivät mukana. Vanhaa entiteettitunnusta käyttävät automaatiot, skriptit, kojelaudat ja mallit tarvitsevat uuden. Home Assistant ei päivitä energiakojelautaa: valitse siellä uudelleen energialähteet ja laitteet, joiden entiteettitunnus muuttui; historia ja tilastot säilyvät. Itse muuttamasi entiteettitunnukset pysyvät ennallaan. Voit ohittaa tämän ilmoituksen."
@@ -3626,6 +3630,13 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Aktiivinen lämpimän käyttöveden ohjelma"
+      },
+      "hot_water_disinfection_mode": {
+        "name": "Lämpödesinfioinnin tila",
+        "state": {
+          "on": "Päällä",
+          "off": "Pois"
+        }
       }
     },
     "switch": {
@@ -5432,6 +5443,15 @@
           "missing": "Puuttuu",
           "out_of_range": "Alueen ulkopuolella",
           "not_processed": "Ei käsitelty",
+          "unknown": "Tuntematon"
+        }
+      },
+      "hot_water_state_calculated": {
+        "name": "Lämpimän veden tila (laskettu)",
+        "state": {
+          "heating_up": "Lämpenee",
+          "on": "Päällä",
+          "off": "Pois",
           "unknown": "Tuntematon"
         }
       }

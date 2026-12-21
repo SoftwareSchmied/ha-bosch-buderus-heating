@@ -24,6 +24,10 @@ RRC_READ_BACK_DELAYS: Final[tuple[float, ...]] = (1.0, 2.0, 4.0, 8.0)
 # The schedule of every other gateway: 0.5, 1 and 2 seconds.
 DEFAULT_READ_BACK_DELAY: Final = 0.5
 DEFAULT_READ_BACK_ATTEMPTS: Final = 3
+# S-08: a K30/K40 gateway may show a change only after several seconds (the
+# app checks for about 10 s): read back after 0.5, 1, 2, 3 and 4 seconds
+# (10.5 s in all), never write twice.
+CONNECTKEY_READ_BACK_DELAYS: Final[tuple[float, ...]] = (0.5, 1.0, 2.0, 3.0, 4.0)
 # P03.4: a water softener confirms a command late: read back after 2, 4 and
 # 8 seconds (14 s in all), never write twice.
 SOFTENER_READ_BACK_DELAYS: Final[tuple[float, ...]] = (2.0, 4.0, 8.0)
@@ -226,6 +230,12 @@ class NumberWritePolicy:
     # The metadata units accepted instead of the family of ``unit`` (for
     # example {"", "other"} for a dimensionless setting).
     accepted_units: frozenset[str] | None = None
+    # S-02: the reported unit is compared with ``accepted_units`` without
+    # surrounding spaces and in any letter case (the list in lower case).
+    units_any_case: bool = False
+    # S-07: a missing or empty unit counts as °C (like the app); a reported
+    # unit that is no temperature is still refused.
+    missing_unit_celsius: bool = False
     # Any unit the resource reports is accepted (a price in the currency of
     # the plant); the number shows it as reported, see ``hybrid_controls``.
     free_unit: bool = False
