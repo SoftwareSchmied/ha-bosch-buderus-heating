@@ -30,8 +30,10 @@ from custom_components.bosch_buderus_heating.circuit_control_writes import (
     circuit_control_diagnostics,
 )
 from custom_components.bosch_buderus_heating.pointt import (
+    AccessTokenRejected,
     PointTClient,
     RateLimited,
+    RequestTimeout,
     ResourceNotFound,
     ServiceUnavailable,
 )
@@ -357,6 +359,149 @@ async def test_a_refused_bridge_falls_back_for_the_day(
     await _cycle(coordinator)
     assert client.get_tariff_bridge.await_count == 1
     assert client.get_tariff_hours.await_count == 2
+
+
+async def test_a_bridge_asking_for_a_sign_in_falls_back_for_the_day(
+    hass, freezer, clock, monkeypatch
+):
+    """A 401 of the bridge way refuses that way for the day only: the
+    resource way is still asked and its hours count."""
+    freezer.move_to(dt_util.as_utc(NOW.replace(tzinfo=dt_util.get_default_time_zone())))
+    _heat_pump(monkeypatch)
+    coordinator = _plant(hass)
+    client = coordinator.client
+    client.get_tariff_bridge.side_effect = AccessTokenRejected("rejected")
+    await _cycle(coordinator)
+    assert client.get_tariff_bridge.await_count == 1
+    assert client.get_tariff_hours.await_count == 1
+    assert tbso_hours.status_known(coordinator)
+    report = circuit_control_diagnostics(coordinator)["optimised_hours"]
+    assert report["outcome"] == "ok" and report["route"] == "resource"
+    assert report["routes"]["bridge"] == {"outcome": "sign_in_required", "status": 401}
+    # Within the day nothing more; the next day only the way that answered.
+    clock.now += 7200
+    await _cycle(coordinator)
+    freezer.tick(timedelta(days=1))
+    await _cycle(coordinator)
+    assert client.get_tariff_bridge.await_count == 1
+    assert client.get_tariff_hours.await_count == 2
+
+
+async def test_a_sign_in_of_the_last_way_ends_the_day(
+    hass, freezer, clock, monkeypatch
+):
+    freezer.move_to(dt_util.as_utc(NOW.replace(tzinfo=dt_util.get_default_time_zone())))
+    _heat_pump(monkeypatch)
+    coordinator = _plant(hass)
+    client = coordinator.client
+    client.get_tariff_bridge.side_effect = AccessTokenRejected("rejected")
+    client.get_tariff_hours.side_effect = AccessTokenRejected("rejected")
+    await _cycle(coordinator)
+    report = circuit_control_diagnostics(coordinator)["optimised_hours"]
+    assert report["outcome"] == "sign_in_required" and report["status"] == 401
+    assert not tbso_hours.status_known(coordinator)
+    # Not again on the same day, on the next day once per way.
+    clock.now += 7200
+    await _cycle(coordinator)
+    assert (client.get_tariff_bridge.await_count, client.get_tariff_hours.await_count) == (
+        1,
+        1,
+    )
+    freezer.tick(timedelta(days=1))
+    await _cycle(coordinator)
+    assert (client.get_tariff_bridge.await_count, client.get_tariff_hours.await_count) == (
+        2,
+        2,
+    )
+
+
+async def test_after_a_bridge_sign_in_the_resource_way_comes_first(
+    hass, freezer, clock, monkeypatch
+):
+    """While no way answered, the way that asked for a sign-in is asked
+    last: the bridge does not force a new token every day."""
+    freezer.move_to(dt_util.as_utc(NOW.replace(tzinfo=dt_util.get_default_time_zone())))
+    _heat_pump(monkeypatch)
+    coordinator = _plant(hass)
+    client = coordinator.client
+    client.get_tariff_bridge.side_effect = AccessTokenRejected("rejected")
+    client.get_tariff_hours.side_effect = RequestTimeout("PointT request timed out")
+    await _cycle(coordinator)
+    report = circuit_control_diagnostics(coordinator)["optimised_hours"]
+    assert report["outcome"] == "no_answer" and report["route"] is None
+    # After an hour: only the resource way (the bridge is out for the day).
+    clock.now += 3601
+    await _cycle(coordinator)
+    assert (client.get_tariff_bridge.await_count, client.get_tariff_hours.await_count) == (
+        1,
+        2,
+    )
+    # The next day: the resource way first; it answers, the bridge is not asked.
+    client.get_tariff_hours.side_effect = None
+    freezer.tick(timedelta(days=1))
+    await _cycle(coordinator)
+    assert (client.get_tariff_bridge.await_count, client.get_tariff_hours.await_count) == (
+        1,
+        3,
+    )
+    assert tbso_hours.status_known(coordinator)
+
+
+class _Tokens:
+    """A token provider that counts the forced refreshes."""
+
+    def __init__(self) -> None:
+        self.forced = 0
+
+    async def get_access_token(
+        self, *, force_refresh: bool = False, rejected_token: str | None = None
+    ) -> str:
+        if force_refresh:
+            self.forced += 1
+        return f"token-{self.forced}"
+
+
+@pytest.mark.usefixtures("socket_enabled")
+async def test_a_bridge_answering_401_on_the_wire_falls_back_to_the_resource_way(
+    hass, freezer, clock, monkeypatch
+):
+    """The real client over HTTP: the bridge answers 401 also with the new
+    token, the resource way answers the hours. One forced token refresh on
+    the first day, none on the next."""
+    freezer.move_to(dt_util.as_utc(NOW.replace(tzinfo=dt_util.get_default_time_zone())))
+    _heat_pump(monkeypatch)
+    coordinator = _plant(hass)
+    seen: list[str] = []
+
+    async def bridge(request: web.Request) -> web.Response:
+        seen.append("bridge")
+        return web.json_response({"error": "unauthorized"}, status=401)
+
+    async def resource(request: web.Request) -> web.Response:
+        seen.append("resource")
+        return web.json_response(HOURS["answer"])
+
+    routes = [
+        ("GET", "/tariff/gateways/{id}/{tail:.*}", bridge),
+        ("GET", "/gateways/{id}/resource/{tail:.*}", resource),
+    ]
+    tokens = _Tokens()
+    async with serve(routes) as url, aiohttp.ClientSession() as session:
+        real = PointTClient(session, tokens, base_url=url)
+        client = coordinator.client
+        client.get_tariff_bridge.side_effect = real.get_tariff_bridge
+        client.get_tariff_hours.side_effect = real.get_tariff_hours
+        await _cycle(coordinator)
+        assert seen == ["bridge", "bridge", "resource"]
+        assert tokens.forced == 1
+        assert tbso_hours.status_known(coordinator)
+        report = circuit_control_diagnostics(coordinator)["optimised_hours"]
+        assert report["route"] == "resource"
+        assert report["routes"]["bridge"]["outcome"] == "sign_in_required"
+        freezer.tick(timedelta(days=1))
+        await _cycle(coordinator)
+    assert seen == ["bridge", "bridge", "resource", "resource"]
+    assert tokens.forced == 1
 
 
 async def test_a_bridge_server_error_falls_back_and_retries_hourly(
