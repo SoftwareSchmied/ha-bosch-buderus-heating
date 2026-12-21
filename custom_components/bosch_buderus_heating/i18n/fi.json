@@ -1003,6 +1003,8 @@
     "Temperature gradient": "Lämpötilagradientti",
     "Radio protocol": "Radioprotokolla",
     "Capacity": "Kapasiteetti",
-    "Start recirculation": "Käynnistä käyttövesikierto"
+    "Start recirculation": "Käynnistä käyttövesikierto",
+    "Off during holiday (calculated)": "Pois lomalla (laskettu)",
+    "Heat pump country": "Lämpöpumpun maa"
   }
 }

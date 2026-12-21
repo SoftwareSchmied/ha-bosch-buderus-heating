@@ -1951,6 +1951,33 @@
         }
       }
     },
+    "icom_private_password_reset": {
+      "title": "Aseta uusi yksityinen salasana iCom-yhdyskäytävään",
+      "fix_flow": {
+        "step": {
+          "password": {
+            "title": "Aseta yksityinen salasana",
+            "description": "iCom-yhdyskäytävä vastaa kuin yhdyskäytävä, jonka yksityinen salasana on nollattu, joten paikallinen yhteys ei voi lukea. Tässä voit asettaa yhdyskäytävään uuden yksityisen salasanan: 4–16 merkkiä (kirjaimia, numeroita ja tavallisia erikoismerkkejä, ei ä-, ö- tai å-kirjaimia); isot ja pienet kirjaimet erotetaan.\n\nJuuri ennen lähettämistä yhdyskäytävä tarkistetaan vielä kerran; mitään ei lähetetä, jos se ei enää ole nollatussa tilassa. Asetettua yksityistä salasanaa ei koskaan muuteta täällä. Pyyntö lähetetään kerran; luku uudella salasanalla vahvistaa sen, ja vasta sitten se tallennetaan paikallista yhteyttä varten. Muut sovellukset, jotka käyttävät yhdyskäytävää paikallisesti, tarvitsevat myös uuden salasanan.\n\nTämä noudattaa yhdyskäytävän protokollaa, mutta sitä ei ole kokeiltu jokaisella yhdyskäytävällä. Jos et halua tätä, sulje ikkuna; voit myös asettaa salasanan laitesovelluksessa ja syöttää sen kohdassa ”Muuta iCom-käyttötietoja”.",
+            "data": {
+              "new_password": "Uusi yksityinen salasana",
+              "repeat_password": "Toista uusi yksityinen salasana"
+            }
+          }
+        },
+        "error": {
+          "icom_password_invalid": "Käytä 4–16 tulostettavaa merkkiä ilman ä-, ö- tai å-kirjaimia.",
+          "icom_password_mismatch": "Syötteet eroavat toisistaan."
+        },
+        "abort": {
+          "entry_not_found": "Tämän integraation kyseistä merkintää ei ole enää olemassa.",
+          "icom_password_not_reset": "Yhdyskäytävä ei ole enää nollatussa tilassa (tai paikallinen yhteys ei ole käynnissä). Mitään ei lähetetty.",
+          "icom_password_unreachable": "Yhdyskäytävä ei vastannut. Mitään ei muutettu; avaa korjaus myöhemmin uudelleen.",
+          "icom_password_refused": "Yhdyskäytävä hylkäsi uuden salasanan. Mitään ei muutettu.",
+          "icom_password_not_confirmed": "Pyyntö lähetettiin, mutta uutta salasanaa ei voitu vahvistaa lukemalla. Se voi olla asetettu yhdyskäytävään: suorita yhteystesti tai syötä uusi salasana kohdassa ”Muuta iCom-käyttötietoja”.",
+          "icom_password_set_not_saved": "Uusi salasana on asetettu yhdyskäytävään, mutta yhteys on muuttunut sillä välin eikä salasanaa voitu tallentaa. Syötä se kohdassa ”Muuta iCom-käyttötietoja”."
+        }
+      }
+    },
     "icom_address_refused": {
       "title": "iCom-yhdyskäytävä ei vastaa osoitteessaan odotetusti",
       "description": "Osoitteessa {address} oleva laite on hylännyt paikallisen iCom-yhteyden pyynnöt useita kertoja peräkkäin (HTTP-virhe, kuten 400 tai 410), joten yhdyskäytävää ei voida tunnistaa siinä osoitteessa. Ehkä toisella laitteella on nyt tämä osoite, tai osoite ei kuulu yhdyskäytävälle. Paikallinen yhteys pitää tauon ja yrittää itse uudelleen; tämä ilmoitus katoaa heti, kun yhdyskäytävä vastaa taas. Tämä ei vaikuta pilviyhteyteen.\n\nJos haluat tarkistaa osoitteen tai salasanat, avaa integraatiossa **Määritä → Yhteydet**, valitse iCom-yhteys ja valitse ”Muuta iCom-käyttötietoja”. Yhdyskäytävälle suositellaan kiinteää osoitetta (varaus reitittimessä)."
@@ -3177,8 +3204,23 @@
       "legacy_bus_level_exception": {
         "name": "Poikkeuslämpötila"
       },
+      "legacy_bus_level_frost": {
+        "name": "Jäätymisenestolämpötila"
+      },
+      "legacy_bus_level_low": {
+        "name": "Laskettu lämpötila"
+      },
+      "legacy_bus_level_high": {
+        "name": "Mukavuuslämpötila"
+      },
       "legacy_bus_dhw_level": {
         "name": "Lämpimän käyttöveden taso"
+      },
+      "legacy_bus_dhw_level_on": {
+        "name": "Käyttöveden lämpötila (päällä)"
+      },
+      "legacy_bus_dhw_level_off": {
+        "name": "Käyttöveden lämpötila (pois)"
       },
       "legacy_bus_extra_dhw_hours": {
         "name": "Lisälämmin käyttövesi (tunnit)"

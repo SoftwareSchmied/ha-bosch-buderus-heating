@@ -47,6 +47,7 @@ from .faults import (
 )
 from .flow_range import track_flow_range_sensors
 from .gateway_reachable import GatewayReachableBinarySensor
+from .holiday_off import track_holiday_off_sensors
 from .holidays import (
     CircuitHoliday,
     HolidayState,
@@ -147,6 +148,8 @@ def _setup_entities(
         )
         _track_circuit_holidays(entry, coordinator, async_add_entities)
         _track_reported_holidays(entry, coordinator, async_add_entities)
+        # L-24: whether a circuit is off during its holiday (calculated).
+        track_holiday_off_sensors(entry, coordinator, async_add_entities)
     async_add_entities(entities)
     if account is not None:
         track_status(entry, account, async_add_entities)

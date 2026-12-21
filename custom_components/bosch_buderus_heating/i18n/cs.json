@@ -1003,6 +1003,8 @@
     "Temperature gradient": "Teplotní gradient",
     "Radio protocol": "Rádiový protokol",
     "Capacity": "Kapacita",
-    "Start recirculation": "Spustit cirkulaci"
+    "Start recirculation": "Spustit cirkulaci",
+    "Off during holiday (calculated)": "Vypnuto během dovolené (vypočteno)",
+    "Heat pump country": "Země tepelného čerpadla"
   }
 }

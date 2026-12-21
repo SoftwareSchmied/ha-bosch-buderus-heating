@@ -1003,6 +1003,8 @@
     "Temperature gradient": "Температурен градиент",
     "Radio protocol": "Радиопротокол",
     "Capacity": "Капацитет",
-    "Start recirculation": "Стартиране на рециркулацията"
+    "Start recirculation": "Стартиране на рециркулацията",
+    "Off during holiday (calculated)": "Изключено по време на отпуска (изчислено)",
+    "Heat pump country": "Държава на термопомпата"
   }
 }

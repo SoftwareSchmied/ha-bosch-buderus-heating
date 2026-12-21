@@ -360,18 +360,23 @@ class IcomClient:
         finally:
             self._turns.lock.release()
 
-    async def write(self, path: str, value: object) -> int:
+    async def write(
+        self, path: str, value: object, *, method: str = WRITE_METHOD
+    ) -> int:
         """Send one value once (P16.2); returns the HTTP status of the answer.
 
         Raises IcomError for a refusal (a status other than 2xx, with the
         status), a timeout or a failed connection; it never sends again.
         Whether the value was applied is only known from a later read.
+        ``method``: PUT only for the new private password (R-12).
         """
         _check_path(path)
+        if method not in (WRITE_METHOD, "PUT"):
+            raise ValueError("invalid_icom_method")
         body = encrypt(self._key, json.dumps({"value": value}).encode())
         await self._writer_turn()
         try:
-            return await self._timed(lambda: self._send(path, body))
+            return await self._timed(lambda: self._send(path, body, method))
         finally:
             self._turns.lock.release()
 
@@ -414,14 +419,14 @@ class IcomClient:
             self._turns.earliest = self._clock() + self._gap
             self.metrics.last_duration_ms = round((self._clock() - started) * 1000)
 
-    async def _send(self, path: str, body: bytes) -> int:
+    async def _send(self, path: str, body: bytes, method: str = WRITE_METHOD) -> int:
         try:
             url = self._url(path)
         except ValueError:
             raise IcomError(IcomProblem.CONNECT, sent=False) from None
         try:
             async with self._session.request(
-                WRITE_METHOD,
+                method,
                 url,
                 data=body,
                 headers={

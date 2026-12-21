@@ -193,25 +193,38 @@ CAN_ACTIVATED_LEVEL_POLICY: Final = _mode(
 )
 
 
-def _level(pattern: str) -> NumberWritePolicy:
+def _level(pattern: str, *, enabled: bool = True) -> NumberWritePolicy:
     """A temperature level in °C with the limits and step the gateway
     reports; changing it changes the stored level."""
     return NumberWritePolicy(
         pattern,
         "C",
         0.5,
+        enabled_by_default=enabled,
         live_step=True,
     )
 
 
+# L-07: the levels of the permanent modes of an EMS1 circuit (frost, low,
+# high), writable like day and night but disabled by default.
+_DISABLED_HC_LEVELS: Final = frozenset({"frost", "low", "high"})
 # The temperature levels of a heating circuit, one policy per level (each
 # has a name of its own).
 HC_LEVEL_POLICIES: Final = {
-    level: _level(rf"^/heatingCircuits/hc[0-9]+/temperatureLevels/{level}$")
-    for level in ("day", "night", "normal", "exception")
+    level: _level(
+        rf"^/heatingCircuits/hc[0-9]+/temperatureLevels/{level}$",
+        enabled=level not in _DISABLED_HC_LEVELS,
+    )
+    for level in ("day", "night", "normal", "exception", "frost", "low", "high")
 }
-EMS1_HC_LEVELS: Final = ("day", "night")
+EMS1_HC_LEVELS: Final = ("day", "night", "frost", "low", "high")
 CAN_HC_LEVELS: Final = ("normal", "exception")
+# L-14: the hot water levels of an EMS1 system ("on" and, where reported,
+# "off"), with the gateway's limits and step, disabled by default.
+EMS1_DHW_LEVEL_POLICIES: Final = {
+    level: _level(rf"^/dhwCircuits/dhw[0-9]+/temperatureLevels/{level}$", enabled=False)
+    for level in ("on", "off")
+}
 # The hot water levels of a CAN system (any level the gateway lists).
 CAN_DHW_LEVEL_POLICY: Final = _level(r"^/dhwCircuits/dhw[0-9]+/dhwSpLevels/[^/]+$")
 # Extra hot water of a CAN system in whole hours; 0 ends it. The state

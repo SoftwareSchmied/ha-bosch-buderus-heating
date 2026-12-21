@@ -33,7 +33,11 @@ und darüber bedient. Englische Fassung: [icom-local-access.md](icom-local-acces
      Gateway; meldet der Dialog weiter, dass keines gespeichert ist, lege es in
      der alten Geräte-App fest.
 
-  Gib dann hier dasselbe ein. Die Integration setzt dieses Passwort nie selbst.
+  Gib dann hier dasselbe ein. Wird ein Gateway zurückgesetzt, nachdem sein
+  lokaler Zugang eingerichtet wurde, gibt es einen dritten Weg (siehe
+  [Nach einem Zurücksetzen des Gateways](#nach-einem-zurücksetzen-des-gateways));
+  sonst setzt die Integration dieses Passwort nie, und ein gesetztes ändert sie
+  nie.
   Die häufigste Ursache für „ließ sich nicht entschlüsseln“ ist ein privates
   Passwort, das vom Passwort des Gateways abweicht: Bist du unsicher, welches
   das ist, lege es auf einem dieser Wege neu fest. Ein am Display des
@@ -489,12 +493,45 @@ Aktionen für Gateway-Uhr und CAN-Urlaub melden, dass sie ein Cloud-Konto
 brauchen (bei ausgeschaltetem Cloud-Zugang: dass er eingeschaltet werden
 muss). Die eigenen
 Einstellungen des Gateways (Passwörter, Firmware, Netzwerk, Uhr) werden nie über
-den lokalen Zugang geschrieben. Die Diagnose zählt die lokalen Schreibvorgänge
+den lokalen Zugang geschrieben; die einzige Ausnahme ist ein neues privates
+Passwort an einem zurückgesetzten Gateway, und nur über seine Reparatur (siehe
+[Nach einem Zurücksetzen des Gateways](#nach-einem-zurücksetzen-des-gateways)). Die Diagnose zählt die lokalen Schreibvorgänge
 (gesendet, bestätigt, nicht bestätigt, abgelehnt), den ersten Weg jeder
 Änderung und warum er gewählt wurde, jede Änderung, die der andere Weg
 übernahm (nach Richtung und Grund), die lokalen Lesungen der Bedienelemente
 während eines Cloud-Ausfalls sowie Wege und Gründe der letzten zehn
 Änderungen; nie einen Wert, Pfad, eine Adresse oder Kennung.
+
+## Nach einem Zurücksetzen des Gateways
+
+Antwortet das Gateway eines schon eingerichteten Zugangs wie eines, dessen
+privates Passwort zurückgesetzt wurde (zum Beispiel nach einem Zurücksetzen am
+Systemregler), hält der lokale Zugang an, und Home Assistant zeigt die
+Reparatur **Neues privates Passwort am iCom-Gateway setzen**. Darin gibst du
+zweimal ein neues privates Passwort ein: 4 bis 16 Zeichen (Buchstaben, Ziffern
+und übliche Sonderzeichen, keine Umlaute); Groß- und Kleinschreibung zählt.
+
+- Unmittelbar vor dem Senden wird das Gateway noch einmal mit dem Schlüssel
+  des zurückgesetzten Zustands gelesen. Gesendet wird nur, wenn sich diese
+  Antwort entschlüsseln lässt; ein gesetztes privates Passwort wird also nie
+  geändert.
+- Das neue Passwort wird einmal gesendet (`PUT /gateway/userpassword`,
+  verschlüsselt mit dem Schlüssel des zurückgesetzten Zustands) und nie von
+  selbst wiederholt. Ein Lesen mit dem neuen Passwort bestätigt es; erst
+  danach wird es für den lokalen Zugang gespeichert, der damit neu startet.
+- Lehnt das Gateway es ab, antwortet es nicht oder bestätigt das Lesen es
+  nicht, sagt die Reparatur das, und nichts wird gespeichert. Eine verlorene
+  Antwort kann das Passwort trotzdem gesetzt haben: Führe den Verbindungstest
+  aus oder trage das neue Passwort über „iCom-Zugangsdaten ändern“ ein.
+- Die Reparatur bleibt über einen Neustart von Home Assistant nicht erhalten;
+  sie kommt wieder, wenn der Zugang den zurückgesetzten Zustand erneut sieht.
+  Ein falsches privates Passwort (kein Zurücksetzen) ergibt keine solche
+  Reparatur.
+- Andere Apps, die das Gateway lokal nutzen, brauchen dann ebenfalls das neue
+  Passwort.
+
+Das folgt dem Protokoll des Gateways; an jedem Gateway erprobt ist es noch
+nicht.
 
 ## Gateway finden
 
@@ -571,7 +608,9 @@ antwortet, zählt sie wieder.
   Seriennummer.
 - Der Zugang schreibt nur Einstellungen der Anlage, wenn eine Änderung den
   lokalen Weg nimmt (siehe [Schreiben](#schreiben)), und nie die eigenen
-  Einstellungen des Gateways (Passwörter, Firmware, Netzwerk, Uhr).
+  Einstellungen des Gateways (Passwörter, Firmware, Netzwerk, Uhr), außer
+  einem neuen privaten Passwort an einem zurückgesetzten Gateway über seine
+  Reparatur.
 
 ## Was Dialog und Status sagen
 
@@ -579,7 +618,7 @@ antwortet, zählt sie wieder.
 |---|---|
 | Das Gateway hat nicht geantwortet | Keine Verbindung in der Zeit, oder das Gerät unter der Adresse hat die Prüfung anders abgelehnt (etwa HTTP 400 oder 410, vielleicht ein anderes Gerät); Adresse und Port 80 prüfen. |
 | Die Antwort ließ sich nicht entschlüsseln | Eines der beiden Passwörter ist falsch oder wurde in der Geräte-App geändert. Meist weicht das private Passwort von dem des Gateways ab; prüfe es in der App, in der du es festgelegt hast, oder lege es wie unter [Voraussetzungen](#voraussetzungen) beschrieben neu fest, am besten in der alten Geräte-App (das Koppeln in der aktuellen App setzt es nicht immer auf dem Gateway). |
-| Kein privates Passwort gespeichert | Das Gateway antwortet wie eines, dessen privates Passwort zurückgesetzt wurde. Lege ein neues fest: Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways danach, oder nutze die alte Geräte-App (Handy im selben WLAN wie das Gateway). Versuche es dann erneut. Auch der Verbindungstest eines bestehenden Zugangs nennt das. |
+| Kein privates Passwort gespeichert | Das Gateway antwortet wie eines, dessen privates Passwort zurückgesetzt wurde. Lege ein neues fest: Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways danach, oder nutze die alte Geräte-App (Handy im selben WLAN wie das Gateway). Versuche es dann erneut. Auch der Verbindungstest eines bestehenden Zugangs nennt das; ein schon eingerichteter Zugang bietet die Reparatur **Neues privates Passwort am iCom-Gateway setzen** an (siehe [Nach einem Zurücksetzen des Gateways](#nach-einem-zurücksetzen-des-gateways)). |
 | Das Gateway ist ausgelastet | Es hat mit einer Überlastungsmeldung geantwortet, sein eigener Kennungspfad lieferte einen Serverfehler, eine Zeitüberschreitung der Anfrage (HTTP 408) oder eine leere Antwort, oder jeder Pfad der Prüfung lieferte einen Serverfehler, eine Zeitüberschreitung der Anfrage oder eine leere Antwort (ein solcher Pfad wiegt schwerer als eine Ablehnung der anderen); später erneut versuchen. |
 | Nicht das Gateway der gewählten Anlage | Die eigene Kennung des Gateways ist nicht die der Cloud, und seine Werte widersprechen den Cloud-Werten eindeutig (andere Version, anderer Typ oder andere Marke oder ein weit abweichender Livewert). Bei einer Anlage ohne Cloud-Konto: Das Gateway unter dieser Adresse meldet eine brauchbare eigene Kennung, die nicht die Gateway-ID der Anlage ist. |
 | Die Kennung ließ sich nicht speichern | Das Gateway wurde erkannt, seine Kennung ließ sich aber nicht in brauchbarer Form speichern. Es wurde nichts geändert; bitte melde das. |
@@ -622,8 +661,11 @@ lokalen Zugang, eine Wahl, Änderungen nur über einen Weg zu senden,
 Aufzeichnungen und die Liste der Firmware-Updates ohne Cloud, die
 Cloud-Verbindung des Gateways (XMPP) und Gateways ohne lokale Schnittstelle.
 
-**Setzen oder Ändern des privaten Gateway-Passworts.** Lege es wie unter
-[Voraussetzungen](#voraussetzungen) beschrieben fest: am besten in der alten
+**Ändern des privaten Gateway-Passworts oder Setzen für einen neuen Zugang.**
+Nur ein zurückgesetztes Gateway eines schon eingerichteten Zugangs bekommt ein
+neues von Home Assistant (siehe
+[Nach einem Zurücksetzen des Gateways](#nach-einem-zurücksetzen-des-gateways)).
+Sonst lege es wie unter [Voraussetzungen](#voraussetzungen) beschrieben fest: am besten in der alten
 Geräte-App (zum Beispiel MyDevice, EasyRemote oder IVT Anywhere) mit dem Handy
 im selben WLAN wie das Gateway, oder beim Koppeln in der aktuellen App, die es
 aber nicht immer auf dem Gateway setzt. Das Passwort nutzen auch die Cloud-Verbindung des Gateways und andere

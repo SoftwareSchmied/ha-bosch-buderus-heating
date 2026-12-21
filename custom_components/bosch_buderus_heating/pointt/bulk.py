@@ -9,8 +9,11 @@ from datetime import date
 from .const import MAX_BULK_PATHS
 
 # W5: the only query keys a resource read may carry, and their values: a
-# record position (``entry``, ``next``) or a day (``date``, yyyy-MM-dd).
-QUERY_KEYS = frozenset({"entry", "date", "next"})
+# record position (``entry``, ``next``), a day (``date``, yyyy-MM-dd) or
+# one of the known bus requests of an iCom gateway (``emsData``, L-25).
+QUERY_KEYS = frozenset({"entry", "date", "next", "emsData"})
+# L-25: the bus requests asked for; nothing else is ever sent.
+EMS_DATA_REQUESTS = frozenset({"0804840401"})
 MAX_QUERY_POSITION = 1_000_000
 _QUERY_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
@@ -52,6 +55,10 @@ def normalize_query(query: Mapping[str, str | int]) -> tuple[tuple[str, str], ..
                 date.fromisoformat(value)
             except ValueError as err:
                 raise ValueError("Invalid PointT resource query") from err
+            items.append((key, value))
+        elif key == "emsData":
+            if not isinstance(value, str) or value not in EMS_DATA_REQUESTS:
+                raise ValueError("Invalid PointT resource query")
             items.append((key, value))
         else:
             if (

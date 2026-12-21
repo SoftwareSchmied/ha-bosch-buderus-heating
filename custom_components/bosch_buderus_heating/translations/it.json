@@ -1951,6 +1951,33 @@
         }
       }
     },
+    "icom_private_password_reset": {
+      "title": "Imposta una nuova password privata sul gateway iCom",
+      "fix_flow": {
+        "step": {
+          "password": {
+            "title": "Imposta la password privata",
+            "description": "Il gateway iCom risponde come un gateway la cui password privata è stata reimpostata, quindi l'accesso locale non può leggere. Qui puoi impostare una nuova password privata sul gateway: da 4 a 16 caratteri (lettere, cifre e caratteri speciali comuni, senza lettere accentate); maiuscole e minuscole contano.\n\nSubito prima dell'invio il gateway viene controllato ancora una volta; non viene inviato nulla se non è più nello stato reimpostato. Una password privata già impostata non viene mai modificata qui. La richiesta viene inviata una sola volta; una lettura con la nuova password la conferma e solo allora viene salvata per l'accesso locale. Anche le altre app che usano il gateway in locale avranno bisogno della nuova password.\n\nQuesto segue il protocollo del gateway, ma non è stato provato su ogni gateway. Se non lo desideri, chiudi la finestra; puoi anche impostare la password nell'app del dispositivo e inserirla tramite «Modifica i dati di accesso iCom».",
+            "data": {
+              "new_password": "Nuova password privata",
+              "repeat_password": "Ripeti la nuova password privata"
+            }
+          }
+        },
+        "error": {
+          "icom_password_invalid": "Usa da 4 a 16 caratteri stampabili senza lettere accentate.",
+          "icom_password_mismatch": "I due inserimenti sono diversi."
+        },
+        "abort": {
+          "entry_not_found": "La voce interessata di questa integrazione non esiste più.",
+          "icom_password_not_reset": "Il gateway non è più nello stato reimpostato (oppure l'accesso locale non è attivo). Non è stato inviato nulla.",
+          "icom_password_unreachable": "Il gateway non ha risposto. Non è stato modificato nulla; riapri la riparazione più tardi.",
+          "icom_password_refused": "Il gateway ha rifiutato la nuova password. Non è stato modificato nulla.",
+          "icom_password_not_confirmed": "La richiesta è stata inviata, ma non è stato possibile confermare la nuova password con una lettura. Potrebbe essere impostata sul gateway: esegui il test di connessione o inserisci la nuova password tramite «Modifica i dati di accesso iCom».",
+          "icom_password_set_not_saved": "La nuova password è impostata sul gateway, ma nel frattempo l'accesso è cambiato e non è stato possibile salvarla. Inseriscila tramite «Modifica i dati di accesso iCom»."
+        }
+      }
+    },
     "icom_address_refused": {
       "title": "Il gateway iCom non risponde come previsto al suo indirizzo",
       "description": "Il dispositivo all'indirizzo {address} ha rifiutato più volte di seguito le richieste dell'accesso locale iCom (un errore HTTP come 400 o 410), quindi lì il gateway non può essere riconosciuto. Forse ora un altro dispositivo ha questo indirizzo, oppure l'indirizzo non è quello del gateway. L'accesso locale si mette in pausa e continua a riprovare da solo; questo avviso scompare non appena il gateway risponde di nuovo. Un accesso cloud non è interessato.\n\nPer controllare l'indirizzo o le password, apri **Configura → Connessioni** per l'integrazione, scegli l'accesso iCom e seleziona \"Modifica i dati di accesso iCom\". Si consiglia un indirizzo fisso per il gateway (una prenotazione nel router)."
@@ -3177,8 +3204,23 @@
       "legacy_bus_level_exception": {
         "name": "Temperatura eccezione"
       },
+      "legacy_bus_level_frost": {
+        "name": "Temperatura antigelo"
+      },
+      "legacy_bus_level_low": {
+        "name": "Temperatura ridotta"
+      },
+      "legacy_bus_level_high": {
+        "name": "Temperatura comfort"
+      },
       "legacy_bus_dhw_level": {
         "name": "Livello acqua calda"
+      },
+      "legacy_bus_dhw_level_on": {
+        "name": "Temperatura acqua calda (acceso)"
+      },
+      "legacy_bus_dhw_level_off": {
+        "name": "Temperatura acqua calda (spento)"
       },
       "legacy_bus_extra_dhw_hours": {
         "name": "Acqua calda extra (ore)"

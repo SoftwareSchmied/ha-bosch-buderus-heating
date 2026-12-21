@@ -16,7 +16,9 @@ On an iCom gateway (KM200, KM100, KM50, MB LAN 2, ...) a reading is also shown
 as unknown outside a plausible range: a temperature outside -100 to 200 °C
 (flue gas, chimney and burner temperatures excepted; a solar collector only
 below -100 °C), a negative percentage and a pressure outside 0 to 20 bar.
-Other gateways keep every other value.
+S-30: a temperature whose answer lists its states (``state``, such as the
+open and short circuit of a sensor) has no range: only those states are no
+reading. Other gateways keep every other value.
 
 Pure logic without Home Assistant imports.
 """
@@ -74,19 +76,32 @@ def is_placeholder(path: str, unit: str | None, value: object) -> bool:
     return False
 
 
-def outside_icom_range(path: str, unit: str | None, value: object) -> bool:
+def has_state_list(metadata: object) -> bool:
+    """S-30: whether the answer of a reading lists numeric states (error
+    markers such as open or short circuit, or an off value)."""
+    return bool(
+        getattr(metadata, "numeric_error_values", ())
+        or getattr(metadata, "off_values", ())
+    )
+
+
+def outside_icom_range(
+    path: str, unit: str | None, value: object, *, states: bool = False
+) -> bool:
     """Whether a reading of an iCom gateway lies outside its plausible range.
 
     ``unit`` is the unit the reading is shown in: °C or °F for a temperature
     (a kelvin value is a difference and has no range here), "%" or a
-    pressure unit (bar, mbar, hPa, kPa, Pa).
+    pressure unit (bar, mbar, hPa, kPa, Pa). ``states``: the answer lists
+    its states (``has_state_list``); a temperature then has no range, its
+    states are left out by the caller (S-30).
     """
     number = _number(value)
     if number is None:
         return False
     temperature = TEMPERATURE_UNITS.get(unit or "")
     if temperature in {"°C", "°F"}:
-        if _HOT_TEMPERATURES.search(path):
+        if states or _HOT_TEMPERATURES.search(path):
             return False
         celsius = (number - 32.0) * 5 / 9 if temperature == "°F" else number
         low, high = ICOM_TEMPERATURE_RANGE_C

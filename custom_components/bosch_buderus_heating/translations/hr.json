@@ -1951,6 +1951,33 @@
         }
       }
     },
+    "icom_private_password_reset": {
+      "title": "Postavi novu privatnu lozinku na iCom pristupniku",
+      "fix_flow": {
+        "step": {
+          "password": {
+            "title": "Postavi privatnu lozinku",
+            "description": "iCom pristupnik odgovara kao pristupnik čija je privatna lozinka resetirana, pa lokalni pristup ne može čitati. Ovdje možete postaviti novu privatnu lozinku na pristupniku: 4 do 16 znakova (slova, brojke i uobičajeni posebni znakovi, bez dijakritičkih znakova); velika i mala slova se razlikuju.\n\nNeposredno prije slanja pristupnik se još jednom provjerava; ništa se ne šalje ako više nije u resetiranom stanju. Postavljena privatna lozinka ovdje se nikada ne mijenja. Zahtjev se šalje jednom; čitanje s novom lozinkom je potvrđuje i tek se tada sprema za lokalni pristup. Ostale aplikacije koje lokalno koriste pristupnik također će trebati novu lozinku.\n\nTo slijedi protokol pristupnika, ali nije isprobano na svakom pristupniku. Ako to ne želite, zatvorite dijalog; lozinku možete postaviti i u aplikaciji uređaja te je unijeti putem „Promijeni podatke za pristup iCom”.",
+            "data": {
+              "new_password": "Nova privatna lozinka",
+              "repeat_password": "Ponovite novu privatnu lozinku"
+            }
+          }
+        },
+        "error": {
+          "icom_password_invalid": "Koristite 4 do 16 ispisivih znakova bez dijakritičkih znakova.",
+          "icom_password_mismatch": "Dva unosa se razlikuju."
+        },
+        "abort": {
+          "entry_not_found": "Pogođeni unos ove integracije više ne postoji.",
+          "icom_password_not_reset": "Pristupnik više nije u resetiranom stanju (ili lokalni pristup ne radi). Ništa nije poslano.",
+          "icom_password_unreachable": "Pristupnik nije odgovorio. Ništa nije promijenjeno; kasnije ponovno otvorite popravak.",
+          "icom_password_refused": "Pristupnik je odbio novu lozinku. Ništa nije promijenjeno.",
+          "icom_password_not_confirmed": "Zahtjev je poslan, ali nova lozinka nije se mogla potvrditi čitanjem. Možda je postavljena na pristupniku: pokrenite test veze ili unesite novu lozinku putem „Promijeni podatke za pristup iCom”.",
+          "icom_password_set_not_saved": "Nova lozinka postavljena je na pristupniku, ali pristup se u međuvremenu promijenio i nije ju bilo moguće spremiti. Unesite je putem „Promijeni podatke za pristup iCom”."
+        }
+      }
+    },
     "icom_address_refused": {
       "title": "iCom pristupnik ne odgovara na svojoj adresi kako se očekuje",
       "description": "Uređaj na adresi {address} nekoliko je puta zaredom odbio zahtjeve lokalnog pristupa iCom (HTTP pogreška kao što je 400 ili 410), pa se pristupnik ondje ne može prepoznati. Možda sada drugi uređaj ima tu adresu ili adresa ne pripada pristupniku. Lokalni pristup pauzira i sam nastavlja pokušavati; ova obavijest nestaje čim pristupnik ponovno odgovori. Pristup putem oblaka nije pogođen.\n\nDa biste provjerili adresu ili lozinke, otvorite **Konfiguriraj → Veze** za integraciju, odaberite pristup iCom i odaberite „Promijeni podatke za pristup iCom”. Preporučuje se fiksna adresa pristupnika (rezervacija u usmjerivaču)."
@@ -3177,8 +3204,23 @@
       "legacy_bus_level_exception": {
         "name": "Temperatura iznimke"
       },
+      "legacy_bus_level_frost": {
+        "name": "Temperatura zaštite od smrzavanja"
+      },
+      "legacy_bus_level_low": {
+        "name": "Snižena temperatura"
+      },
+      "legacy_bus_level_high": {
+        "name": "Komforna temperatura"
+      },
       "legacy_bus_dhw_level": {
         "name": "Razina tople vode"
+      },
+      "legacy_bus_dhw_level_on": {
+        "name": "Temperatura tople vode (uklj.)"
+      },
+      "legacy_bus_dhw_level_off": {
+        "name": "Temperatura tople vode (isklj.)"
       },
       "legacy_bus_extra_dhw_hours": {
         "name": "Dodatna topla voda (sati)"

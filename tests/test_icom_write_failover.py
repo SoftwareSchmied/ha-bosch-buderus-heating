@@ -258,7 +258,7 @@ async def test_a_local_connection_that_cannot_be_made_passes_the_change_on(
     coordinator, cloud = await routed(hass, ready, gateway)
     calls = []
 
-    async def no_connection(self, path, body):
+    async def no_connection(self, path, body, method="POST"):
         calls.append(path)
         raise IcomError(IcomProblem.CONNECT, sent=False)
 

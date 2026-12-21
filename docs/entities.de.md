@@ -573,6 +573,7 @@ von `/system/awayMode/enabled` getrennt.
 | Urlaubsmodus aktiv | Binärsensor | `/holidayMode/activeModes`, mit Rückfall auf geprüfte Zeiträume | Keine Annahme | Nein | 5 min; 10 min mit cloudschonendem Profil |
 | Urlaubsmodus aktiv (je Heiz- und Warmwasserkreis) | Binärsensor | `/heatingCircuits/{hc}/holidayMode/activated`, `/dhwCircuits/{dhw}/holidayMode/activated`, `/holidayMode/activeModes`, Urlaubszeiten und ihre Kreise | Keine Annahme | Nein | 5 min; 10 min mit cloudschonendem Profil |
 | Urlaub aktiv (laut Gerät) (je Heiz- und Warmwasserkreis, deaktiviert) | Diagnose-Binärsensor; an bei `hmN` oder `on`, aus bei leer oder `off`, sonst unbekannt; *Urlaubsmodus aktiv* bleibt die Hauptanzeige | `/heatingCircuits/{hc}/holidayMode/activated`, `/dhwCircuits/{dhw}/holidayMode/activated` | Nein | Nein | wie von der Cloud angeboten; mit lokalem iCom-Zugang 15 min |
+| Im Urlaub aus (berechnet) (je Heiz- und Warmwasserkreis, der seinen Urlaub meldet, deaktiviert) | Diagnose-Binärsensor; an, wenn der Kreis einem Urlaubsplatz folgt, dessen Betriebsart für ihn (`hcMode` oder `dhwMode`) `off` ist, aus außerhalb eines Urlaubs oder bei einer anderen Betriebsart, sonst unbekannt; ein Heizkreis hat das Attribut `cooling_off` (Kühlen ist im Urlaub immer aus) | `/heatingCircuits/{hc}/holidayMode/activated`, `/dhwCircuits/{dhw}/holidayMode/activated`, `/system/holidayModes/hmN/hcMode`, `/system/holidayModes/hmN/dhwMode` | Nein | Nein | wie die Werte, aus denen er berechnet wird |
 | Nächster Urlaub | Zeitstempelsensor | `/holidayMode/list`, `/holidayMode/configuration` | Keine Annahme | Nein | 5 min; 10 min mit cloudschonendem Profil |
 | Urlaubszeiten | Kalender | `/holidayMode/list`, `/holidayMode/configuration`; Schreiben über `/holidayMode[/<id>]` | Abhängig von den Fähigkeiten | Anlegen, Bearbeiten, Löschen, wenn sicher angeboten | 5 min; 10 min mit cloudschonendem Profil; sofortiges Rücklesen nach dem Schreiben |
 
@@ -645,6 +646,7 @@ rohen Konfigurationsdaten.
 | Automatische Updates, Letzte Update-Prüfung, Letztes Update (deaktiviert) | Diagnosesensoren | `/gateway/update/enabled`, `lastCheck`, `lastUpdate` | Nein | Nein | 15 min |
 | LED-Abschaltzeit (deaktiviert; nur bei Gateways, die sie melden) | Diagnosesensor | `/gateway/leds/inactivityTimeout` | Nein | Nein | 1 h |
 | Uhrabweichung des Gateways (berechnet; deaktiviert) | Diagnosesensor, Sekunden | `/gateway/DateTime` gegen die Uhrzeit von Home Assistant | Nein | Nein | 15 min |
+| Land der Wärmepumpe (iCom-Gateway mit Wärmepumpe; deaktiviert) | Diagnosesensor, Text | die Busanfrage `/system/busReq?emsData=0804840401` des Gateways, über die Cloud; ein kurzer Text oder eine ganze Zahl, sonst nichts; nie in der Diagnose (erwartet, ungetestet) | Nein | Nein | beim Aktivieren, dann einmal am Tag; nicht während einer Cloud-Pause |
 | Softwareupdate – Aktueller Update-Fortschritt | Diagnosesensor | `/gateway/update/status` → `progress.cur_percent` | Nein | Nein | 15 min |
 | Softwareupdate – Aktueller Update-Schritt | Diagnosesensor | `/gateway/update/status` → `progress.cur_step` | Nein | Nein | 15 min |
 | Softwareupdate – Update-Schritte gesamt | Diagnosesensor | `/gateway/update/status` → `progress.nsteps` | Nein | Nein | 15 min |
@@ -2398,7 +2400,8 @@ Wunsch in die Langzeitstatistik importiert werden; siehe
 
 <a id="sensitive-diagnostic-values"></a>
 
-Seriennummer, Gateway-UUID, Land und bereinigte Systeminformationen werden als
+Seriennummer, Gateway-UUID, Land (auch das Land der Wärmepumpe an einem
+iCom-Gateway mit Wärmepumpe) und bereinigte Systeminformationen werden als
 standardmäßig deaktivierte Diagnose-Entitäten angelegt. Sie erscheinen nur,
 wenn du sie bewusst aktivierst. Die Entität *Systeminformationen* enthält nie
 die Platzfelder (`Tok`) von `/system/info`; Platz und Typnummer jeder
