@@ -1516,6 +1516,17 @@
           "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
+      "rrc_program_delete_last": {
+        "title": "Brisanje jedinog vremenskog programa grijanja",
+        "description": "**{program}** jedini je vremenski program grijanja sobnog regulatora.\n\nZone koje ga koriste: {zones}\n\nNakon brisanja sobni regulator neće imati vremenski program: te zone tada ne slijede nijedan program, a što regulator s njima radi nije potvrđeno. Novi program može se stvoriti nakon toga. Zahtjev se šalje jednom, a popis programa ponovno se čita.",
+        "data": {
+          "confirm": "Izbriši jedini vremenski program",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
+        }
+      },
       "result_rrc_program_created": {
         "title": "Rezultat",
         "description": "Vremenski program grijanja {name} stvoren je i potvrđen čitanjem popisa vremenskih programa. Slijedi pretraživanje sustava kako bi se program mogao uređivati i odabrati."
@@ -1714,7 +1725,7 @@
       "rrc_program_name_invalid": "Unesite naziv od ispisivog teksta.",
       "rrc_program_pending": "Raniji novi vremenski program grijanja još nije potvrđen. Ništa nije poslano; pričekajte da se pojavi na popisu ili pokušajte ponovno za deset minuta.",
       "rrc_program_delete_confirm_required": "Uključite prekidač kako biste potvrdili brisanje. Ništa nije poslano.",
-      "rrc_program_last": "Ovo je jedini vremenski program grijanja sobnog regulatora i ne može se izbrisati: bez programa ne može se stvoriti novi. Ništa nije poslano."
+      "rrc_program_last": "Ovo je sada jedini vremenski program grijanja sobnog regulatora. Za njegovo brisanje potrebna je zasebna potvrda: ponovno otvorite brisanje. Ništa nije poslano."
     },
     "abort": {
       "no_notification_gateways": "Nije konfiguriran nijedan sustav grijanja.",
@@ -4824,8 +4835,15 @@
         "state": {
           "wired": "Žičano",
           "wireless": "Bežično",
-          "none": "Nema"
+          "none": "Nema",
+          "not_configured": "Još nije postavljeno"
         }
+      },
+      "rrc_heat_source_modulation": {
+        "name": "Modulacija izvora topline"
+      },
+      "rrc_heat_source_eco_value": {
+        "name": "Eco vrijednost izvora topline"
       },
       "rrc_hybrid_compressor_status": {
         "name": "Stanje kompresora (hibrid)",
@@ -5257,6 +5275,12 @@
       "rrc_energy_currency": {
         "name": "Valuta"
       },
+      "rrc_energy_export_status": {
+        "name": "Status izvoza EcoDesign"
+      },
+      "rrc_energy_export_coefficient": {
+        "name": "Koeficijent izvoza EcoDesign"
+      },
       "name_part_energy_history_environmental_energy_heating": {
         "name": "Energija iz okoliša za grijanje (izračunato, kWh, nepotvrđeno)"
       },
@@ -5492,6 +5516,9 @@
       },
       "rrc_coming_home": {
         "name": "Očekuje se povratak kući"
+      },
+      "rrc_user_away": {
+        "name": "Korisnik {user} odsutan"
       },
       "rrc_hydraulic_balancing": {
         "name": "Hidrauličko uravnoteženje"

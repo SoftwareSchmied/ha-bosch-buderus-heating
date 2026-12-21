@@ -63,7 +63,7 @@ read per kind of gateway:
 | 13–16 | warning | fault at display level 8 |
 | 17–20 | maintenance message | 18 and 20 maintenance; 17 and 19 a fault at display level 8 |
 | 21 and above | fault (`generic_error`) | fault at display level 8 |
-| missing, no number, 0 or below | warning, marked `class_unknown` | unknown (counts as a problem) |
+| missing, no number, 0 or below | warning, marked `class_unknown` | fault at display level 8, otherwise information |
 
 On every gateway but a room controller, the display level does not change
 the class: the real fault 6249 of a K40 came with class 12 and display level
@@ -136,9 +136,12 @@ class other than 18 and 20 and an explicit level 0, 2 or 4 counts as
 (the diagnostics count it as `below_user_display_level`), and System
 notifications reports it, but it does not turn on System fault, does not
 count as an active fault and does not show in the bell notification. A
-notification without a display level, or with another one, keeps counting as
-a problem. Class 12 follows this rule like every other number; named classes
-keep their meaning, and 18 or 20 stay maintenance at any level. Which levels a TC100.2 or a CT200 sends still
+notification without a display level, or with a level other than 0, 2, 4
+or 8, is information as well, also with class 18 or 20. A notification
+without a usable class is a fault at level 8 and information at any other
+level. Class 12 follows this rule like every other number; named classes
+keep their meaning, and 18 or 20 stay maintenance at the levels 0, 2, 4
+and 8. Which levels a TC100.2 or a CT200 sends still
 has to be confirmed on a real controller.
 
 ## Where do I find faults?

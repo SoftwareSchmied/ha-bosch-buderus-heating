@@ -2686,8 +2686,11 @@ class BoschBuderusDataUpdateCoordinator(
             late_check=lambda resource: name_of(resource, identifier) == name.text,
         )
 
-    async def async_delete_rrc_program(self, identifier: int) -> None:
-        """P07.6: delete a program once; the zones are not written."""
+    async def async_delete_rrc_program(
+        self, identifier: int, *, last_confirmed: bool = False
+    ) -> None:
+        """P07.6: delete a program once; the zones are not written. S-17:
+        the only program only with ``last_confirmed``."""
         service = self._rrc_program_admin()
 
         def gone(resource: Resource) -> bool:
@@ -2703,7 +2706,10 @@ class BoschBuderusDataUpdateCoordinator(
             await self.async_run_rrc_operation(
                 PROGRAM_LIST,
                 lambda: service.delete(
-                    self.gateway.gateway_id, identifier, on_sent=sent.note
+                    self.gateway.gateway_id,
+                    identifier,
+                    last_confirmed=last_confirmed,
+                    on_sent=sent.note,
                 ),
                 require_snapshot=False,
                 late_check=gone,

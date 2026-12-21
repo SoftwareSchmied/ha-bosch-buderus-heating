@@ -1516,6 +1516,17 @@
           "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
+      "rrc_program_delete_last": {
+        "title": "Scrios an t-aon sceideal téimh",
+        "description": "Is é **{program}** an t-aon sceideal téimh atá ag an rialaitheoir seomra.\n\nCriosanna a úsáideann é: {zones}\n\nTar éis an scriosta ní bheidh aon sceideal téimh ag an rialaitheoir seomra: ní leanfaidh na criosanna seo aon sceideal ansin, agus níl sé deimhnithe cad a dhéanfaidh an rialaitheoir leo. Is féidir sceideal nua a chruthú ina dhiaidh sin. Seoltar an t-iarratas uair amháin agus léitear liosta na sceideal arís.",
+        "data": {
+          "confirm": "Scrios an t-aon sceideal",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
+        }
+      },
       "result_rrc_program_created": {
         "title": "Toradh",
         "description": "Cruthaíodh an sceideal téimh {name} agus deimhníodh é trí liosta na sceideal a léamh. Cuardófar an córas ina dhiaidh seo, ionas gur féidir é a chur in eagar agus a roghnú."
@@ -1714,7 +1725,7 @@
       "rrc_program_name_invalid": "Cuir isteach ainm de théacs inphriontáilte.",
       "rrc_program_pending": "Níl sceideal téimh nua níos luaithe deimhnithe fós. Níor seoladh aon rud; fan go dtaispeánfar sa liosta é nó bain triail eile as i gceann deich nóiméad.",
       "rrc_program_delete_confirm_required": "Cuir an lasc ar siúl chun an scriosadh a dheimhniú. Níor seoladh aon rud.",
-      "rrc_program_last": "Is é seo an t-aon sceideal téimh atá ag an rialaitheoir seomra agus ní féidir é a scriosadh: gan sceideal, ní féidir ceann nua a chruthú. Níor seoladh aon rud."
+      "rrc_program_last": "Is é seo anois an t-aon sceideal téimh atá ag an rialaitheoir seomra. Teastaíonn deimhniú ar leith chun é a scriosadh: oscail an scriosadh arís. Níor seoladh aon rud."
     },
     "abort": {
       "no_notification_gateways": "Níl aon chóras téimh cumraithe.",
@@ -4824,8 +4835,15 @@
         "state": {
           "wired": "Sreangaithe",
           "wireless": "Gan sreang",
-          "none": "Ceann ar bith"
+          "none": "Ceann ar bith",
+          "not_configured": "Gan socrú fós"
         }
+      },
+      "rrc_heat_source_modulation": {
+        "name": "Modhnú na foinse teasa"
+      },
+      "rrc_heat_source_eco_value": {
+        "name": "Luach eco na foinse teasa"
       },
       "rrc_hybrid_compressor_status": {
         "name": "Stádas an chomhbhrúiteora (hibrideach)",
@@ -5257,6 +5275,12 @@
       "rrc_energy_currency": {
         "name": "Airgeadra"
       },
+      "rrc_energy_export_status": {
+        "name": "Stádas easpórtála EcoDesign"
+      },
+      "rrc_energy_export_coefficient": {
+        "name": "Comhéifeacht easpórtála EcoDesign"
+      },
       "name_part_energy_history_environmental_energy_heating": {
         "name": "Fuinneamh comhshaoil – téamh (ríofa, kWh, gan deimhniú)"
       },
@@ -5492,6 +5516,9 @@
       },
       "rrc_coming_home": {
         "name": "Súil le filleadh abhaile"
+      },
+      "rrc_user_away": {
+        "name": "Úsáideoir {user} as láthair"
       },
       "rrc_hydraulic_balancing": {
         "name": "Cothromú hiodrálach"

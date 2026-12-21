@@ -131,23 +131,28 @@ def test_the_cop_limits() -> None:
 
 
 # ---------------------------------------------------------- boiler efficiency
-def test_the_boiler_efficiency_adds_the_auxiliary_electricity() -> None:
+def test_a_room_controllers_efficiency_divides_by_the_fuel_alone() -> None:
+    """R-02: like the controller app; the boiler's electricity is shown."""
     value, attributes = efficiency_values(BOILER, "total")
-    # 90 / (95 + 5) x 100
-    assert value == 90.0
+    # 90 / 95 x 100
+    assert value == round(90 / 95 * 100, 1) == 94.7
     assert attributes == {
         "heat_kwh": 90.0,
         "fuel_kwh": 95.0,
         "auxiliary_electricity_kwh": 5.0,
-        "auxiliary_electricity_included": True,
+        "auxiliary_electricity_included": False,
         "reason": None,
         "derived_from": dict.fromkeys(
             (*metrics.BOILER_HEAT, *metrics.FUEL, *metrics.BOILER_ELECTRICITY),
             "history",
         ),
     }
-    assert efficiency_values(BOILER, "heating")[0] == round(70 / 84 * 100, 1)
-    assert efficiency_values(BOILER, "hot_water")[0] == 125.0
+    assert efficiency_values(BOILER, "heating")[0] == round(70 / 80 * 100, 1)
+    assert efficiency_values(BOILER, "hot_water")[0] == round(20 / 15 * 100, 1)
+    # The K30/K40 counters keep adding it: 90 / (95 + 5) x 100.
+    value, attributes = efficiency_values(BOILER, "total", HEAT_SOURCE_COUNTERS)
+    assert value == 90.0
+    assert attributes["auxiliary_electricity_included"] is True
 
 
 def test_without_auxiliary_electricity_the_fuel_alone_divides() -> None:
@@ -169,8 +174,9 @@ def test_solar_does_not_change_a_room_controllers_efficiency() -> None:
     sums = {**BOILER, "solar_electricity_produced": 80.0}
     assert efficiency_values(sums, "total") == efficiency_values(BOILER, "total")
     result = boiler_efficiency(90.0, 95.0, 5.0, 80.0, family=ROOM_CONTROLLER)
-    assert result.value == 90.0
+    assert result.value == 94.7
     assert result.solar_included is False
+    assert result.auxiliary_included is False
 
 
 @pytest.mark.parametrize(("fuel", "auxiliary"), [(None, 1.0), (0.0, 5.0), (0.09, 1.0)])
@@ -196,9 +202,10 @@ def test_no_boiler_values_at_all_is_no_data() -> None:
         (90.0, 80.0, HEAT_SOURCE_COUNTERS, 150.0, 170.0),
         (95.0, 55.0, HEAT_SOURCE_COUNTERS, 150.0, 150.0),
         (94.0, 55.0, HEAT_SOURCE_COUNTERS, 149.0, 149.0),
-        # The same inputs on a room controller: no solar, no cap.
-        (90.0, 80.0, ROOM_CONTROLLER, 90.0, 90.0),
-        (160.0, 80.0, ROOM_CONTROLLER, 160.0, 160.0),
+        # The same inputs on a room controller: no solar, no cap, the fuel
+        # alone divides (R-02).
+        (90.0, 80.0, ROOM_CONTROLLER, 94.7, 94.7),
+        (160.0, 80.0, ROOM_CONTROLLER, 168.4, 168.4),
         (160.0, 0.0, HEAT_SOURCE_COUNTERS, 150.0, 160.0),
     ],
 )

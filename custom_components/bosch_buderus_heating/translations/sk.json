@@ -1516,6 +1516,17 @@
           "back": "Zapnite a stlačte tlačidlo dole: dialóg sa vráti o krok späť a nič nezmení."
         }
       },
+      "rrc_program_delete_last": {
+        "title": "Vymazanie jediného vykurovacieho časového programu",
+        "description": "**{program}** je jediný vykurovací časový program izbového regulátora.\n\nZóny, ktoré ho používajú: {zones}\n\nPo vymazaní nebude mať izbový regulátor žiadny časový program: tieto zóny potom nebudú riadené žiadnym programom a čo s nimi regulátor urobí, nie je potvrdené. Nový program je možné potom vytvoriť. Požiadavka sa odošle raz a zoznam programov sa spätne načíta.",
+        "data": {
+          "confirm": "Vymazať jediný časový program",
+          "back": "← Späť bez uloženia"
+        },
+        "data_description": {
+          "back": "Zapnite a stlačte tlačidlo dole: dialóg sa vráti o krok späť a nič nezmení."
+        }
+      },
       "result_rrc_program_created": {
         "title": "Výsledok",
         "description": "Vykurovací časový program {name} bol vytvorený a potvrdený načítaním zoznamu časových programov. Nasleduje vyhľadanie systému, aby ho bolo možné upravovať a vyberať."
@@ -1714,7 +1725,7 @@
       "rrc_program_name_invalid": "Zadajte názov z tlačiteľného textu.",
       "rrc_program_pending": "Predchádzajúci nový vykurovací časový program ešte nie je potvrdený. Nič nebolo odoslané; počkajte, kým sa zobrazí v zozname, alebo to skúste znova o desať minút.",
       "rrc_program_delete_confirm_required": "Na potvrdenie vymazania zapnite prepínač. Nič sa neodoslalo.",
-      "rrc_program_last": "Toto je jediný vykurovací časový program izbového regulátora a nedá sa vymazať: bez programu nie je možné vytvoriť nový. Nič nebolo odoslané."
+      "rrc_program_last": "Toto je teraz jediný vykurovací časový program izbového regulátora. Jeho vymazanie vyžaduje samostatné potvrdenie: otvorte vymazanie znova. Nič nebolo odoslané."
     },
     "abort": {
       "no_notification_gateways": "Nie je nakonfigurovaný žiadny vykurovací systém.",
@@ -4824,8 +4835,15 @@
         "state": {
           "wired": "Káblové",
           "wireless": "Bezdrôtové",
-          "none": "Žiadne"
+          "none": "Žiadne",
+          "not_configured": "Zatiaľ nenastavené"
         }
+      },
+      "rrc_heat_source_modulation": {
+        "name": "Modulácia zdroja tepla"
+      },
+      "rrc_heat_source_eco_value": {
+        "name": "Eco hodnota zdroja tepla"
       },
       "rrc_hybrid_compressor_status": {
         "name": "Stav kompresora (hybrid)",
@@ -5257,6 +5275,12 @@
       "rrc_energy_currency": {
         "name": "Mena"
       },
+      "rrc_energy_export_status": {
+        "name": "Stav exportu EcoDesign"
+      },
+      "rrc_energy_export_coefficient": {
+        "name": "Koeficient exportu EcoDesign"
+      },
       "name_part_energy_history_environmental_energy_heating": {
         "name": "Energia z prostredia na vykurovanie (vypočítané, kWh, nepotvrdené)"
       },
@@ -5492,6 +5516,9 @@
       },
       "rrc_coming_home": {
         "name": "Očakáva sa návrat domov"
+      },
+      "rrc_user_away": {
+        "name": "Používateľ {user} neprítomný"
       },
       "rrc_hydraulic_balancing": {
         "name": "Hydraulické vyváženie"

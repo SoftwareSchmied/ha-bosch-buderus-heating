@@ -337,12 +337,15 @@ class BoschBuderusSwitch(
             or not isinstance(snapshot.resource.value, str)
         ):
             return None
-        if snapshot.resource.value not in {
-            self.entity_description.on_value,
-            self.entity_description.off_value,
-        }:
-            return None
-        return snapshot.resource.value == self.entity_description.on_value
+        value = snapshot.resource.value
+        description = self.entity_description
+        # S-20: a reading that confirms a value (such as "true" for "on")
+        # shows that state; any other reading stays unknown.
+        if description.write_policy.confirms(value, description.on_value):
+            return True
+        if description.write_policy.confirms(value, description.off_value):
+            return False
+        return None
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         del kwargs

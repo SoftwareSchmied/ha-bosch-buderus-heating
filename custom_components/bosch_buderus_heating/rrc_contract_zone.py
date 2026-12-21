@@ -384,6 +384,12 @@ OVERRIDE_POLICY: Final = NumberWritePolicy(
     read_back_check=_override_read_back,
 )
 _ON_OFF: Final = frozenset({"on", "off"})
+# S-20: a controller that reports "true"/"false" shows on/off as well, like
+# the controller app; "on"/"off" is still what is written, and a later
+# "true"/"false" confirms it. Any other reading stays unknown.
+_WINDOW_READS: Final = MappingProxyType(
+    {"on": frozenset({"true"}), "off": frozenset({"false"})}
+)
 ZONE_WINDOW_POLICY: Final = EnumWritePolicy(
     _ZONE_WINDOW,
     frozenset({"stringValue"}),
@@ -393,6 +399,7 @@ ZONE_WINDOW_POLICY: Final = EnumWritePolicy(
     fallback_options=("on", "off"),
     on_value="on",
     off_value="off",
+    equivalent_reads=_WINDOW_READS,
     value_check=_zone_window_check,
 )
 SYSTEM_WINDOW_POLICY: Final = EnumWritePolicy(
@@ -404,6 +411,7 @@ SYSTEM_WINDOW_POLICY: Final = EnumWritePolicy(
     fallback_options=("on", "off"),
     on_value="on",
     off_value="off",
+    equivalent_reads=_WINDOW_READS,
 )
 # X67: the open window detection of the system is enabled by default.
 SYSTEM_DURATION_POLICY: Final = NumberWritePolicy(

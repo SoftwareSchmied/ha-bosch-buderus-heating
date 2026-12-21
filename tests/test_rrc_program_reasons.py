@@ -107,9 +107,28 @@ def test_an_editable_program_has_no_reason() -> None:
         (program(value=with_point(1, d="Xx")), ("day_invalid",)),
         (program(DAY, [{"d": "Tu", "t": 0, "Th": 16}]), ("day_mismatch",)),
         (program(value=with_point(1, t="425")), ("minute_invalid",)),
-        (program(value=with_point(1, t=1440)), ("minute_invalid",)),
+        # S-24: a whole minute with a decimal point or outside the day is
+        # read (clamped), the program then read-only.
+        (
+            program(value=with_point(1, t=1440)),
+            ("minute_clamped", "off_grid_minute"),
+        ),
+        (program(value=with_point(1, t=99999)), ("minute_clamped", "off_grid_minute")),
+        (program(value=with_point(1, t=425.0)), ("minute_not_integer",)),
+        (
+            program(value=with_point(1, t=-5.0)),
+            ("minute_not_integer", "minute_clamped", "unsorted"),
+        ),
+        (program(value=with_point(1, t=425.5)), ("minute_invalid",)),
+        (program(value=with_point(1, t=None)), ("minute_invalid",)),
+        (program(value=with_point(1, t=True)), ("minute_invalid",)),
         (program(value=with_point(1, t=...)), ("minute_invalid",)),
-        (program(value=with_point(1, Th=31)), ("temperature_invalid",)),
+        # S-18: any finite temperature is read; editing stays 5 to 30 °C.
+        (program(value=with_point(1, Th=31)), ("temperature_range",)),
+        (program(value=with_point(1, Th=-4)), ("temperature_range",)),
+        (program(value=with_point(1, Th=95.5)), ("temperature_range",)),
+        (program(value=with_point(1, Th=None)), ("temperature_invalid",)),
+        (program(value=with_point(1, Th="21")), ("temperature_invalid",)),
         (program(value=with_point(1, Th=True)), ("temperature_invalid",)),
         (program(value=[*POINTS, "Mo 06:00"]), ("point_not_object",)),
         (
@@ -126,6 +145,33 @@ def test_an_editable_program_has_no_reason() -> None:
 )
 def test_each_reason_names_why(resource: Resource, reasons: tuple[str, ...]) -> None:
     assert schedule_issues(resource) == reasons
+    # The parser agrees: a shape reason rejects, any other keeps it read-only.
+    parsed = parse_schedule(resource)
+    if any(reason in SHAPE_ISSUES for reason in reasons):
+        assert parsed is None
+    else:
+        assert parsed is not None
+        assert parsed.editable is (not reasons)
+
+
+@pytest.mark.parametrize(
+    ("minute", "expected"),
+    [(1440, 1439), (99999, 1439), (-1, 0), (-1e9, 0), (360.0, 360), (0, 0)],
+)
+def test_a_tolerated_minute_is_shown_clamped(minute: object, expected: int) -> None:
+    """S-24: the point stays visible at the clamped minute, read-only."""
+    value = [{"d": "Mo", "t": minute, "Th": 21.5}]
+    parsed = parse_schedule(program(value=value))
+    assert parsed is not None
+    assert parsed.points[0].minute == expected
+    assert parsed.editable is (type(minute) is int and 0 <= minute < 1440)
+
+
+def test_an_outlier_temperature_is_shown_as_read() -> None:
+    """S-18: an outlier no longer hides the whole program."""
+    parsed = parse_schedule(program(value=with_point(1, Th=35.5)))
+    assert parsed is not None and not parsed.editable
+    assert [point.temperature for point in parsed.points] == [16.0, 35.5, 17.0]
 
 
 def _variants() -> list[Resource]:

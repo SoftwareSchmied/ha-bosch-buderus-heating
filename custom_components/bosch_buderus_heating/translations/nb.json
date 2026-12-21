@@ -1516,6 +1516,17 @@
           "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
+      "rrc_program_delete_last": {
+        "title": "Slett det eneste tidsprogrammet for oppvarming",
+        "description": "**{program}** er romregulatorens eneste tidsprogram for oppvarming.\n\nSoner som bruker det: {zones}\n\nEtter slettingen har romregulatoren ikke noe tidsprogram: disse sonene følger da ikke noe program, og hva regulatoren gjør med dem, er ikke bekreftet. Et nytt tidsprogram kan opprettes etterpå. Forespørselen sendes én gang, og listen over tidsprogrammer leses tilbake.",
+        "data": {
+          "confirm": "Slett det eneste tidsprogrammet",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
+        }
+      },
       "result_rrc_program_created": {
         "title": "Resultat",
         "description": "Tidsprogrammet for oppvarming {name} ble opprettet og bekreftet ved å lese listen over tidsprogrammer. Deretter søkes det gjennom anlegget, slik at tidsprogrammet kan redigeres og velges."
@@ -1714,7 +1725,7 @@
       "rrc_program_name_invalid": "Skriv inn et navn med skrivbar tekst.",
       "rrc_program_pending": "Et tidligere nytt tidsprogram for oppvarming er ikke bekreftet ennå. Ingenting ble sendt; vent til det vises i listen, eller prøv igjen om ti minutter.",
       "rrc_program_delete_confirm_required": "Slå på bryteren for å bekrefte slettingen. Ingenting ble sendt.",
-      "rrc_program_last": "Dette er romregulatorens eneste tidsprogram for oppvarming og kan ikke slettes: uten et tidsprogram kan det ikke opprettes et nytt. Ingenting ble sendt."
+      "rrc_program_last": "Dette er nå romregulatorens eneste tidsprogram for oppvarming. Sletting krever en egen bekreftelse: åpne slettingen på nytt. Ingenting ble sendt."
     },
     "abort": {
       "no_notification_gateways": "Ingen varmeanlegg er konfigurert.",
@@ -4824,8 +4835,15 @@
         "state": {
           "wired": "Kablet",
           "wireless": "Trådløs",
-          "none": "Ingen"
+          "none": "Ingen",
+          "not_configured": "Ikke konfigurert ennå"
         }
+      },
+      "rrc_heat_source_modulation": {
+        "name": "Varmekildens modulering"
+      },
+      "rrc_heat_source_eco_value": {
+        "name": "Varmekildens eco-verdi"
       },
       "rrc_hybrid_compressor_status": {
         "name": "Kompressorstatus (hybrid)",
@@ -5257,6 +5275,12 @@
       "rrc_energy_currency": {
         "name": "Valuta"
       },
+      "rrc_energy_export_status": {
+        "name": "EcoDesign-eksportstatus"
+      },
+      "rrc_energy_export_coefficient": {
+        "name": "EcoDesign-eksportkoeffisient"
+      },
       "name_part_energy_history_environmental_energy_heating": {
         "name": "Miljøenergi: oppvarming (beregnet, kWh, ikke bekreftet)"
       },
@@ -5492,6 +5516,9 @@
       },
       "rrc_coming_home": {
         "name": "Hjemkomst forventet"
+      },
+      "rrc_user_away": {
+        "name": "Bruker {user} borte"
       },
       "rrc_hydraulic_balancing": {
         "name": "Hydraulisk innregulering"

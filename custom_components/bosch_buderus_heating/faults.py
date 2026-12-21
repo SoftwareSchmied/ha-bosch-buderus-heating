@@ -170,7 +170,8 @@ RADIO_DISPLAY_CODE = "A84"
 _FAULT_DISPLAY_LEVEL = 8
 _MAINTENANCE_CLASSES = frozenset({18, 20})
 # SYSTEM-08: display levels below the user's (0 not displayed, 2 expert,
-# 4 installer). On a room controller a notification with such a level and a
+# 4 installer). S-23: a missing or other display level is information.
+# On a room controller a notification with such a level and a
 # numeric class other than 18 or 20 is information for the installer: it
 # stays listed, but is no problem. Other gateways keep their classes at every
 # level: the real K40 fault 6249 came with display level 4.
@@ -2503,18 +2504,26 @@ def _classify_room_controller(
 ) -> tuple[str | None, FaultSeverity]:
     """A room controller: 18 and 20 are maintenance; every other numeric
     class is a fault at the user's display level 8 and information for the
-    installer below it (SYSTEM-08). Anything else stays unknown, so it still
-    counts as a problem; a missing display level as well."""
+    installer below it (SYSTEM-08).
+
+    S-23, like the controller app: an entry without a display level or with
+    one other than 0, 2, 4 or 8 is information (listed, no problem). A
+    missing or unreadable class is a fault at display level 8 (the app takes
+    it as a minor fault, class 16) and information at any other level."""
+    level = _whole_number(display_level)
+    if level != _FAULT_DISPLAY_LEVEL and level not in _HIDDEN_DISPLAY_LEVELS:
+        return None, FaultSeverity.INFO
     if number is None:
-        return None, FaultSeverity.UNKNOWN
+        return (
+            ("fault", FaultSeverity.FAULT)
+            if level == _FAULT_DISPLAY_LEVEL
+            else (None, FaultSeverity.INFO)
+        )
     if number in _MAINTENANCE_CLASSES:
         return "maintenance", FaultSeverity.MAINTENANCE
-    level = _whole_number(display_level)
     if level == _FAULT_DISPLAY_LEVEL:
         return "fault", FaultSeverity.FAULT
-    if level in _HIDDEN_DISPLAY_LEVELS:
-        return None, FaultSeverity.INFO
-    return None, FaultSeverity.UNKNOWN
+    return None, FaultSeverity.INFO
 
 
 def _whole_number(value: str | None) -> int | None:

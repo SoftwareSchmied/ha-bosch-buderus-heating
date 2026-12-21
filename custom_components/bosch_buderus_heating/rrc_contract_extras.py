@@ -11,7 +11,12 @@ table does.
   with exactly these wire values, enabled by default (X67). A plant whose
   flag reads differently gets no switch.
 - The list of users of the automatic absence is never requested (it holds
-  personal data, see ``resource_catalog``); nothing here reads it.
+  personal data, see ``resource_catalog``); nothing here reads it, nor a
+  user's name, contact, address or location. B-06: only the away status of
+  each user (``users/usN/awayStatus``) is read, never written: user 1 is
+  probed once per discovery, each further user only after the one before
+  answered (at most ``MAX_AUTO_AWAY_USERS``). It is shown as a disabled
+  binary sensor named by its number ("User 1 absent"), never by a name.
 - The hydraulic balancing (P12.3) is the same kind of string flag: a
   switch with exactly "true"/"false", a configuration entity disabled by
   default, read fresh, written once and read back. It acts on every valve.
@@ -24,6 +29,7 @@ table does.
 
 from __future__ import annotations
 
+import re
 from types import MappingProxyType
 from typing import Final
 
@@ -40,6 +46,49 @@ HYDRAULIC_BALANCING: Final = "/system/hydraulicBalancing/enabled"
 HYDRAULIC_BALANCING_PATTERN: Final = rf"^{HYDRAULIC_BALANCING}$"
 SOLAR_YIELD: Final = rf"^/solarCircuits/sc{RRC_ID}/totalSolarGain$"
 HOT_WATER_SYSTEM: Final = rf"^/dhwCircuits/dhw{RRC_ID}/hotWaterSystem$"
+# B-06: the away status of one user of the automatic absence.
+AUTO_AWAY_USERS: Final = "/system/autoAway/users"
+AWAY_STATUS: Final = r"^/system/autoAway/users/us([1-9][0-9]?)/awayStatus$"
+_AWAY_STATUS: Final = re.compile(AWAY_STATUS)
+MAX_AUTO_AWAY_USERS: Final = 16
+_AWAY: Final = "away"
+
+
+def away_status_path(number: int) -> str:
+    """The away status of user ``number`` (1 based)."""
+    return f"{AUTO_AWAY_USERS}/us{number}/awayStatus"
+
+
+def away_user(path: str) -> int | None:
+    """The number of the user whose away status a path is; None otherwise."""
+    match = _AWAY_STATUS.fullmatch(path)
+    if match is None:
+        return None
+    number = int(match.group(1))
+    return number if number <= MAX_AUTO_AWAY_USERS else None
+
+
+def next_away_status(path: str) -> str | None:
+    """B-06: the next user to probe once a user's away status answered."""
+    number = away_user(path)
+    if number is None or number >= MAX_AUTO_AWAY_USERS:
+        return None
+    return away_status_path(number + 1)
+
+
+def away_status(value: object) -> bool | None:
+    """Whether a user is away: ``true``/``false`` (any case, also a JSON
+    boolean) or an object whose ``away`` field is one; nothing else of the
+    object is looked at. None for any other shape."""
+    if isinstance(value, dict):
+        value = value.get(_AWAY)
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        text = value.strip().casefold()
+        if text in {"true", "false"}:
+            return text == "true"
+    return None
 
 
 def _flag(pattern: str, *, enabled: bool = True) -> EnumWritePolicy:
@@ -76,6 +125,8 @@ CONTRACT = RrcContract(
             HYDRAULIC_BALANCING_PATTERN: PollGroup.CONTROL,
             # Writable on the controller, shown as a reading only.
             rf"^{PRESENCE_SENSITIVITY}$": PollGroup.SLOW,
+            # B-06: read only, at the pace of the automatic absence.
+            AWAY_STATUS: PollGroup.CONTROL,
         }
     ),
     names=MappingProxyType(
@@ -111,5 +162,13 @@ CONTRACT = RrcContract(
             NOTIFICATION_LIGHT: "mdi:led-on",
             HYDRAULIC_BALANCING_PATTERN: "mdi:valve",
         }
+    ),
+    # B-06: a known reading also when it reports an object: never taken for
+    # a structure whose former field entities are removed.
+    understood=(AWAY_STATUS,),
+    # B-06: the first user's away status; the next ones follow in the
+    # discovery while each answers (``next_away_status``).
+    optional_children=MappingProxyType(
+        {r"^/system/autoAway$": ("users/us1/awayStatus",)}
     ),
 )

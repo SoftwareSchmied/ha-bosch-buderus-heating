@@ -565,8 +565,16 @@ def test_unknown_summaries_and_numeric_timestamps() -> None:
     no_code = parsed.faults[2]
     assert fault_summary(no_code, "de") == "Information"
     assert fault_summary(no_code, None) == "Information"
+    # S-23: a room controller entry without a display level is information.
     unknown = parse_fault_resource(
         _notifications({"occurrenceId": "o1"}), observed_at=NOW, room_controller=True
+    ).faults[0]
+    assert fault_summary(unknown, "de") == "Information"
+    assert fault_summary(unknown, None) == "Information"
+    unknown = parse_fault_resource(
+        _notifications({"occurrenceId": "o1", "dlv": 8}),
+        observed_at=NOW,
+        room_controller=True,
     ).faults[0]
     assert fault_summary(unknown, "de") == "Unbekannte Störung"
     assert fault_summary(unknown, None) == "Unknown fault"
@@ -780,14 +788,23 @@ def test_an_unusable_class_is_a_marked_warning(family, item) -> None:
 
 
 @pytest.mark.parametrize("item", [{}, {"fc": "-3"}, {"fc": "abc"}])
-def test_a_room_controller_keeps_an_unusable_class_unknown(item) -> None:
+def test_a_room_controller_reads_an_unusable_class_at_level_8_as_a_fault(
+    item,
+) -> None:
+    """S-23: like the controller app (a missing class is a minor fault)."""
     (fault,) = parse_fault_resource(
         _notifications({"ccd": "4711", "dlv": "8", **item}),
         observed_at=NOW,
         family=FaultFamily.ROOM_CONTROLLER,
     ).faults
-    assert fault.severity is FaultSeverity.UNKNOWN
+    assert fault.severity is FaultSeverity.FAULT
     assert not fault.class_unknown
+    (below,) = parse_fault_resource(
+        _notifications({"ccd": "4711", "dlv": "4", **item}),
+        observed_at=NOW,
+        family=FaultFamily.ROOM_CONTROLLER,
+    ).faults
+    assert below.severity is FaultSeverity.INFO
 
 
 @pytest.mark.parametrize(

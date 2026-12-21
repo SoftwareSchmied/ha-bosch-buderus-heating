@@ -895,6 +895,8 @@
     "Night tariff price": "Cena nočnej tarify",
     "Night tariff start": "Začiatok nočnej tarify",
     "Night tariff end": "Koniec nočnej tarify",
+    "EcoDesign export status": "Stav exportu EcoDesign",
+    "EcoDesign export coefficient": "Koeficient exportu EcoDesign",
     "Boiler auxiliary electricity": "Pomocná elektrina kotla",
     "Burner": "Horák",
     "Room temperature (mean)": "Izbová teplota (priemer)",
