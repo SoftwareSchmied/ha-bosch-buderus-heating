@@ -416,11 +416,15 @@ class LocalSource:
 
     def _probe_wait(self, request: ReadRequest) -> ReadResult | None:
         """#186: while the polling service probes the gateway after a pause,
-        a direct read does not go beside its single probe read: it is busy
-        and looks again shortly. None when it may read now; during the pause
+        a direct read does not go beside its single probe read, nor beside
+        the reads one at a time of the ramp-up after it: it is busy and
+        looks again shortly. None when it may read now; during the pause
         itself the shared budget defers it as before."""
         service = getattr(self, "service", None)
-        if getattr(service, "probing", False) is not True:
+        if (
+            getattr(service, "probing", False) is not True
+            and getattr(service, "ramping", False) is not True
+        ):
             return None
         return ReadResult(
             request,
@@ -428,6 +432,13 @@ class LocalSource:
             problem=ReadProblem.BUSY,
             retry_after_seconds=PROBE_WAIT_SECONDS,
         )
+
+    def _recovery_diagnostics(self) -> dict[str, object] | None:
+        """#186: probe, ramp-up and pause step of the running polling
+        service (fixed codes and counts); None while it does not run."""
+        service = self.service if self.current() else None
+        reader = getattr(service, "recovery_diagnostics", None)
+        return reader() if callable(reader) else None
 
     def current(self) -> bool:
         return (
@@ -623,6 +634,8 @@ class LocalSource:
             "read_load": load.diagnostics() if load is not None else None,
             # LAT01 C: the readings chosen for reads every 10 s.
             "fast_reads": self.fast_diagnostics(),
+            # #186: probe and ramp-up after a pause, and the pause step.
+            "recovery": self._recovery_diagnostics(),
             "discovery_cursor": snapshot.discovery_cursor if snapshot else 0,
             "discovery_complete": snapshot.discovery_exhausted if snapshot else False,
             "discovery_pause_seconds": snapshot.discovery_pause_seconds

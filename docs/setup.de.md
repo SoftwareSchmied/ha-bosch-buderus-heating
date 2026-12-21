@@ -1104,11 +1104,18 @@ Anfragebegrenzung (HTTP 429) oder ein Serverfehler kann bis 600 Sekunden
 wachsen. Endet eine Pause, prüft ein einzelner Lesevorgang das Gateway. Erst
 wenn das Gateway darauf antwortet, gilt der Zugang wieder als verfügbar
 (Protokollzeile *The local access is available again after N s*, **Gateway
-erreichbar** an), und beide Lesespuren lesen wie gewohnt. Es zählt ein
-gelungener Lesevorgang und auch eine andere HTTP-Antwort wie 404 für einen
-Pfad, den das Gateway nicht hat; keine Antwort in der Zeit, ein Serverfehler,
-429, 401 und 403 zählen nicht. Werte bleiben drei Intervalle lang gültig, eine
-kurze Pause zeigt also keine Lücke.
+erreichbar** an). Es zählt ein gelungener Lesevorgang und auch eine andere
+HTTP-Antwort wie 404 für einen Pfad, den das Gateway nicht hat; keine Antwort
+in der Zeit, ein Serverfehler, 429, 401 und 403 zählen nicht. Danach läuft der
+Zugang langsam an: drei weitere Lesevorgänge laufen einzeln nacheinander, über
+die Verbindung der Prüfung, solange sie offen ist, und erst dann lesen beide
+Lesespuren wie gewohnt. Die Pausen beginnen erst nach zehn gelungenen
+Lesevorgängen in Folge, frühestens eine Minute nach der Prüfung, wieder bei
+60 Sekunden; eine Verbindung, die zwischen zwei Fehlschlägen nur wenige
+Sekunden antwortet, behält also die längere Pause. Eine neue Verbindung hat
+6 Sekunden und ein Lesevorgang insgesamt 10 Sekunden; dieselben Zeiten nutzen
+die Apps. Werte
+bleiben drei Intervalle lang gültig, eine kurze Pause zeigt also keine Lücke.
 
 Häufige Pausen mit dem Grund `connection` (Attribut `local_pause_reason` von
 **Gateway erreichbar**) kommen meist vom Netzwerk zwischen Home Assistant und

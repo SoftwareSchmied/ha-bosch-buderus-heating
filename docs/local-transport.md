@@ -45,11 +45,12 @@ It does not change Home Assistant's shared TLS configuration or cloud sessions.
   together. Standalone probes used by isolated callers retain the original
   15-second overall limit. Each candidate peer gets at most two seconds for its
   initial connection and TLS handshake. The [read client](local-read-client.md)
-  of the regular reads works differently: a read without an inspection has
-  five seconds; a read that inspects the certificate first gives the
-  inspection the time of a read plus half a second (5.5 seconds, shared by
-  the peers) and the request after it again five seconds, so such a read
-  takes about 10.5 seconds at most.
+  of the regular reads works differently, with the times of the vendor apps:
+  a read without an inspection has 10 seconds, of which a new connection
+  (TCP and TLS) has 6; a read that inspects the certificate first gives the
+  inspection the time of a new connection plus half a second (6.5 seconds,
+  shared by the peers) and the request after it again 10 seconds, so such a
+  read takes about 16.5 seconds at most.
 - TLS stream cleanup has a separate quarter-second bound and can briefly extend
   cancellation cleanup. Cancelled requests propagate cancellation.
 - At most the first 16 resolver results are considered. Unsafe addresses are
