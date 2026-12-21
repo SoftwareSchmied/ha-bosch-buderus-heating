@@ -35,15 +35,15 @@ from custom_components.bosch_buderus_heating.pointt import (
     ResourceMetadata,
     WriteNotConfirmed,
 )
-from custom_components.bosch_buderus_heating.pointt.parsers import (
-    SOFTENER_PLAN_BOUNDS,
-    parse_resource,
-)
+from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
 from custom_components.bosch_buderus_heating.sensor import (
     BoschBuderusSensor,
     build_sensor_descriptions,
 )
 from custom_components.bosch_buderus_heating.switch import build_switch_descriptions
+from custom_components.bosch_buderus_heating.water_softener import (
+    SOFTENER_PLAN_BOUNDS,
+)
 from custom_components.bosch_buderus_heating.water_softener_capacity import (
     MODEL_PATH,
     SoftenerCapacitySensor,
@@ -304,10 +304,15 @@ def plan_payload(unit=None, **fields):
     return payload
 
 
-@pytest.mark.parametrize("unit", [None, "", "d", "days", "Days", "none"])
+@pytest.mark.parametrize("unit", [None, "", "d", "days", "none"])
 def test_the_planned_regeneration_gets_the_app_limits(unit):
-    metadata = parse_resource(plan_payload(unit)).metadata
-    assert (metadata.minimum, metadata.maximum) == SOFTENER_PLAN_BOUNDS
+    """The reading keeps what the softener reports; the control offers the
+    app's limits."""
+    resource = parse_resource(plan_payload(unit))
+    assert (resource.metadata.minimum, resource.metadata.maximum) == (None, None)
+    assessment = assess_control(resource)
+    assert assessment.eligible
+    assert (assessment.minimum, assessment.maximum) == SOFTENER_PLAN_BOUNDS
 
 
 @pytest.mark.parametrize(
@@ -316,16 +321,61 @@ def test_the_planned_regeneration_gets_the_app_limits(unit):
         (plan_payload(unit="d", minValue=0, maxValue=30), (0, 30)),
         (plan_payload(unit="d", minValue=2), (2, 15)),
         (plan_payload(unit="d", maxValue=9), (1, 9)),
-        (plan_payload(unit="h"), (None, None)),
-        (
-            {**plan_payload(unit="d"), "id": "/swCircuits/sw1/regeneration/other"},
-            (None, None),
-        ),
     ],
 )
 def test_only_missing_limits_of_the_plan_are_filled(payload, expected):
-    metadata = parse_resource(payload).metadata
-    assert (metadata.minimum, metadata.maximum) == expected
+    resource = parse_resource(payload)
+    reported = (payload.get("minValue"), payload.get("maxValue"))
+    assert (resource.metadata.minimum, resource.metadata.maximum) == reported
+    assessment = assess_control(resource)
+    assert (assessment.minimum, assessment.maximum) == expected
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        plan_payload(unit="h"),
+        plan_payload(unit="Days"),
+        {**plan_payload(unit="d"), "id": "/swCircuits/sw1/regeneration/other"},
+    ],
+    ids=["hours", "other spelling", "other path"],
+)
+def test_no_plan_limits_for_another_unit_or_path(payload):
+    resource = parse_resource(payload)
+    assert (resource.metadata.minimum, resource.metadata.maximum) == (None, None)
+    assert not assess_control(resource).eligible
+    assert not [
+        item
+        for item in build_number_descriptions({resource.path: resource})
+        if item.resource_path == resource.path
+    ]
+
+
+def test_a_plan_write_is_checked_against_the_app_limits():
+    from custom_components.bosch_buderus_heating.pointt import WriteValidationError
+    from custom_components.bosch_buderus_heating.writes import validate_control_value
+
+    resource = parse_resource(plan_payload(unit="d"))
+    for value in (1, 15):
+        validate_control_value(resource, value)
+    for value in (0, 16):
+        with pytest.raises(WriteValidationError):
+            validate_control_value(resource, value)
+
+
+def test_the_diagnostics_show_the_reported_limits_of_the_plan():
+    """S-42: the diagnostics keep the softener's own metadata (no limits),
+    while the control stays offered."""
+    from custom_components.bosch_buderus_heating.diagnostics import (
+        _capability_diagnostics,
+    )
+
+    resource = parse_resource(plan_payload(unit="d"))
+    report = _capability_diagnostics(resource, None, {}, 0)
+    assert report["has_minimum"] is False and report["has_maximum"] is False
+    control = report["control"]
+    assert control["eligible"] is True
+    assert control["minimum"] is None and control["maximum"] is None
 
 
 def test_the_planned_regeneration_becomes_a_number(hass):
