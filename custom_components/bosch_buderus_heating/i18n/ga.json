@@ -1031,6 +1031,8 @@
     "Wi-Fi MAC address": "Seoladh MAC Wi-Fi",
     "Terms of use accepted": "Téarmaí úsáide glactha",
     "System time": "Am an chórais",
-    "Completed setup steps": "Céimeanna socraithe críochnaithe"
+    "Completed setup steps": "Céimeanna socraithe críochnaithe",
+    "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Tá an t-oibriú ísealtorainn ar siúl. Níorbh fhéidir a fhad a shábháil arís ina dhiaidh sin; seiceáil an fad agus socraigh arís é más gá.",
+    "Low-noise operation: duration not saved": "Oibriú ísealtorainn: níor sábháladh an fad"
   }
 }

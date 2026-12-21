@@ -1031,6 +1031,8 @@
     "Wi-Fi MAC address": "Διεύθυνση MAC Wi-Fi",
     "Terms of use accepted": "Αποδοχή όρων χρήσης",
     "System time": "Ώρα συστήματος",
-    "Completed setup steps": "Ολοκληρωμένα βήματα ρύθμισης"
+    "Completed setup steps": "Ολοκληρωμένα βήματα ρύθμισης",
+    "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Η λειτουργία χαμηλού θορύβου είναι ενεργή. Η διάρκειά της δεν μπόρεσε να αποθηκευτεί ξανά στη συνέχεια· ελέγξτε τη διάρκεια και ορίστε την ξανά αν χρειάζεται.",
+    "Low-noise operation: duration not saved": "Λειτουργία χαμηλού θορύβου: η διάρκεια δεν αποθηκεύτηκε"
   }
 }

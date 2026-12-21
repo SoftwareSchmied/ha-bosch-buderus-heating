@@ -556,8 +556,16 @@ class HeatingCircuitClimate(
     def _mid_manual(self, *, strict: bool) -> bool:
         """L-11 (expected, untested): on a MID system a missing or invalid
         cooling mode counts as manual; the cooling setpoint is then the
-        target, and the mode itself is not written."""
-        return self._mid() and self._cooling_mode_reading(strict=strict) is None
+        target, and the mode itself is not written. A cooling mode the
+        gateway reports that is only not current now (a failed or paused
+        read) is no missing one: the cooling side stays locked."""
+        if not self._mid() or self._cooling_mode_reading(strict=strict) is not None:
+            return False
+        path = self.root + "/cooling/operationMode"
+        return (
+            path not in (self.coordinator.data or {})
+            or self._resource("cooling/operationMode", strict=strict) is not None
+        )
 
     def _mid_idle_cooling(self, *, strict: bool) -> bool:
         """L-11: an idle MID circuit shows its cooling side while it supports
@@ -574,7 +582,7 @@ class HeatingCircuitClimate(
         MID system without one, the mode manual (a reading of its own,
         never written)."""
         found = self._cooling_mode_reading(strict=strict)
-        if found is None and self._mid():
+        if found is None and self._mid_manual(strict=strict):
             return Resource(
                 path=self.root + "/cooling/operationMode",
                 value="manual",

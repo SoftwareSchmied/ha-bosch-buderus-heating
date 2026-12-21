@@ -1031,6 +1031,8 @@
     "Wi-Fi MAC address": "Wi-Fi-MAC-osoite",
     "Terms of use accepted": "Käyttöehdot hyväksytty",
     "System time": "Järjestelmän aika",
-    "Completed setup steps": "Suoritetut asetusvaiheet"
+    "Completed setup steps": "Suoritetut asetusvaiheet",
+    "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Hiljainen käyttö on päällä. Sen kestoa ei voitu tallentaa uudelleen sen jälkeen; tarkista kesto ja aseta se tarvittaessa uudelleen.",
+    "Low-noise operation: duration not saved": "Hiljainen käyttö: kestoa ei tallennettu"
   }
 }

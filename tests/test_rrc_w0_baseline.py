@@ -115,6 +115,13 @@ build of the controller is read once at setup instead of in every cycle.
 Only the 19 disabled diagnostic sensors of these readings (protocol,
 temperature gradient, firmware build) and these requests were added to the
 CT200 part of the file; the TC100.2 tree and the K40 heat pump stay the same.
+The app parity packages (Phase 9) add disabled entities on purpose, new
+unique IDs only: the gateway part number of every plant (B-08, read by the
+enabled sensor only, so no request here), and for the K40 heat pump the
+registered single-room devices per device kind (L-27) and the calculated
+total power limitation (L-01) and hot water state (L-06), which read only
+values the cycle already has. The file was recorded again after these
+packages were merged; it pins their setup and cycle requests.
 """
 
 from __future__ import annotations

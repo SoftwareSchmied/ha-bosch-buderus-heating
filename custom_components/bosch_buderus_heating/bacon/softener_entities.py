@@ -28,6 +28,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from ..const import DOMAIN
 from ..platform_scope import DiscoveryLifecycle
+from ..state_twins import StateTwinName
 from . import softener
 from .access import BaconAccess
 from .entity import BaconEntity
@@ -71,7 +72,57 @@ class SoftenerEntity(BaconEntity):
         )
 
 
-class BaconSoftenerSensor(SoftenerEntity, SensorEntity):
+# K-E3: a reading next to the control of the same value says "(state)":
+# (platform, reading key) -> the key of its control.
+TWIN_CONTROLS: dict[tuple[str, str], str] = {
+    ("binary_sensor", "holiday"): "holiday_mode",
+    ("sensor", "salt_alarm_level"): "salt_alarm_threshold",
+}
+
+
+class _Twins:
+    """The readings and controls of one account handed to Home Assistant."""
+
+    def __init__(self) -> None:
+        self.controls: set[tuple[str, str]] = set()
+        self.readings: dict[tuple[str, str], tuple[str, StateTwinName]] = {}
+
+
+def _twins(account: BaconAccess) -> _Twins:
+    twins = getattr(account, "_softener_twins", None)
+    if not isinstance(twins, _Twins):
+        twins = _Twins()
+        account._softener_twins = twins  # type: ignore[attr-defined]
+    return twins
+
+
+@callback
+def _note_reading(account: BaconAccess, platform: str, entity: SoftenerEntity) -> None:
+    control = TWIN_CONTROLS.get((platform, entity.key))
+    if control is None or not isinstance(entity, StateTwinName):
+        return
+    twins = _twins(account)
+    pair = (entity.serial, control)
+    twins.readings[pair] = (platform, entity)
+    if pair in twins.controls or softener.control_available(
+        entity.device, CONTROL_FIELDS[control]
+    ):
+        # Its control exists or comes with the same report: named so before
+        # Home Assistant adds it (no second state write).
+        entity.mark_state_twin(platform)
+
+
+@callback
+def _note_control(account: BaconAccess, entity: SoftenerEntity) -> None:
+    twins = _twins(account)
+    pair = (entity.serial, entity.key)
+    twins.controls.add(pair)
+    if (found := twins.readings.get(pair)) is not None:
+        platform, reading = found
+        reading.mark_state_twin(platform)
+
+
+class BaconSoftenerSensor(SoftenerEntity, StateTwinName, SensorEntity):
     def __init__(self, account: BaconAccess, serial: str, key: str) -> None:
         super().__init__(account, serial, key)
         self.field = softener.SENSORS[key]
@@ -129,7 +180,7 @@ class BaconSoftenerSensor(SoftenerEntity, SensorEntity):
         return result[0] if result is not None else None
 
 
-class BaconSoftenerBinarySensor(SoftenerEntity, BinarySensorEntity):
+class BaconSoftenerBinarySensor(SoftenerEntity, StateTwinName, BinarySensorEntity):
     def __init__(self, account: BaconAccess, serial: str, key: str) -> None:
         super().__init__(account, serial, key)
         if key == "low_salt":
@@ -318,7 +369,9 @@ def track_controls(
                 ):
                     continue
                 seen.add((serial, key))
-                additions.append(entity_type(account, serial, key))
+                control = entity_type(account, serial, key)
+                _note_control(account, control)
+                additions.append(control)
         if additions:
             async_add_entities(additions)
 
@@ -354,7 +407,9 @@ def track_entities(
                 if (serial, key) in seen or not softener.declared(device, field):
                     continue
                 seen.add((serial, key))
-                additions.append(entity_type(account, serial, key))
+                reading = entity_type(account, serial, key)
+                _note_reading(account, platform, reading)
+                additions.append(reading)
         if additions:
             async_add_entities(additions)
 

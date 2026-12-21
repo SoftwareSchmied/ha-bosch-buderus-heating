@@ -498,6 +498,9 @@ class BoschBuderusSelect(
                 )
             await async_set_mode(self.coordinator, mode, raw, policy)
             return
+        # N-04: a start of the low-noise operation writes the duration shown
+        # now again once the mode is confirmed.
+        duration = low_noise_start.remembered_duration(self.coordinator, policy, raw)
         # The settings of a heating circuit read their guards again.
         await async_set_guarded(
             self.coordinator,
@@ -505,8 +508,7 @@ class BoschBuderusSelect(
             raw,
             self.entity_description.write_policy,
         )
-        # N-04: a start of the low-noise operation writes its duration again.
-        await low_noise_start.async_after_mode(self.coordinator, policy, raw)
+        await low_noise_start.async_after_mode(self.coordinator, duration)
 
     def _current_not_offered(self, raw: str) -> bool:
         """Whether ``raw`` is the current value and not an offered one."""

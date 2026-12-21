@@ -41,9 +41,9 @@ A custom device name does not count; "Aqua" alone is no water softener.
 | Regeneration phase | `regenerationPhase` (measured value) | One of `normal`, `refill`, `brine_preparation`, `brine_draw`, `backwash`, `rinse`, `end`, in any case; the options are those the device declares |
 | Regeneration progress | `regenerationProgress` (measured value) | % from 0 to 100 |
 | Regeneration end | `regenerationEndTimestamp` (measured value) | Time, from seconds since 1970; 0 or an implausible value is unknown |
-| Holiday mode | `holidayEnabled` (reported state) | On or off |
+| Holiday mode (state) | `holidayEnabled` (reported state) | On or off; named "(state)" while the holiday mode switch exists, the entity ID stays |
 | Regeneration active | `regenerationEnabled` (reported state) | On while a regeneration runs (`true`, `"true"` or 1), off for `false`, `"false"` or 0, unknown otherwise; device class running, enabled |
-| Salt alert threshold (diagnostic) | `lowSaltAlarmLevel` (reported state) | % from 0 to 100 |
+| Salt alert threshold (state) (diagnostic) | `lowSaltAlarmLevel` (reported state) | % from 0 to 100; named "(state)" while the salt alert threshold number exists, the entity ID stays |
 | Regeneration time of day (diagnostic) | `regenerationTimeOfDay` (reported state) | The number with the unit the device declares, not converted |
 | Days until scheduled regeneration (diagnostic) | `daysUntilSingleRegeneration` (reported state) | Duration in days |
 | Regeneration active (raw value) (diagnostic, disabled) | `regenerationEnabled` (reported state) | The value as sent (`true`, `false` or a number) |
@@ -141,9 +141,9 @@ Ein eigener Gerätename zählt nicht; „Aqua“ allein ist kein Wasserenthärte
 | Regenerationsphase | `regenerationPhase` (Messwert) | Einer von `normal`, `refill`, `brine_preparation`, `brine_draw`, `backwash`, `rinse`, `end`, in beliebiger Schreibweise; angeboten werden die Optionen, die das Gerät deklariert |
 | Regenerationsfortschritt | `regenerationProgress` (Messwert) | % von 0 bis 100 |
 | Ende der Regeneration | `regenerationEndTimestamp` (Messwert) | Zeitpunkt, aus Sekunden seit 1970; 0 oder ein unplausibler Wert ist unbekannt |
-| Urlaubsmodus | `holidayEnabled` (gemeldeter Zustand) | An oder aus |
+| Urlaubsmodus (Status) | `holidayEnabled` (gemeldeter Zustand) | An oder aus; mit „(Status)“ im Namen, solange es den Schalter Urlaubsmodus gibt, die Entitäts-ID bleibt |
 | Regeneration aktiv | `regenerationEnabled` (gemeldeter Zustand) | An, solange eine Regeneration läuft (`true`, `"true"` oder 1), aus bei `false`, `"false"` oder 0, sonst unbekannt; Geräteklasse „läuft“, aktiviert |
-| Salz-Warnschwelle (Diagnose) | `lowSaltAlarmLevel` (gemeldeter Zustand) | % von 0 bis 100 |
+| Salz-Warnschwelle (Status) (Diagnose) | `lowSaltAlarmLevel` (gemeldeter Zustand) | % von 0 bis 100; mit „(Status)“ im Namen, solange es die Zahl Salz-Warnschwelle gibt, die Entitäts-ID bleibt |
 | Uhrzeit der Regeneration (Diagnose) | `regenerationTimeOfDay` (gemeldeter Zustand) | Die Zahl mit der Einheit, die das Gerät deklariert, nicht umgerechnet |
 | Tage bis zur geplanten Regeneration (Diagnose) | `daysUntilSingleRegeneration` (gemeldeter Zustand) | Dauer in Tagen |
 | Regeneration aktiv (Rohwert) (Diagnose, deaktiviert) | `regenerationEnabled` (gemeldeter Zustand) | Der Wert wie gesendet (`true`, `false` oder eine Zahl) |

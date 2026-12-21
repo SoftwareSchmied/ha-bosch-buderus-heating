@@ -131,6 +131,8 @@ class PowerLimitationTotalBinarySensor(
 
     def __init__(self, coordinator: BoschBuderusDataUpdateCoordinator) -> None:
         super().__init__(coordinator)
+        # Its inputs stay read as usual while it is shown (O51).
+        self.extra_resource_paths: tuple[str, ...] = INPUT_PATHS
         self._attr_unique_id = f"{coordinator.gateway.gateway_id}:system:{KEY}"
         self._attr_name = grouped_entity_name(
             coordinator,

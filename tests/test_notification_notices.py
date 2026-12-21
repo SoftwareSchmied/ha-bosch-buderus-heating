@@ -62,11 +62,17 @@ async def test_classes_18_and_20_are_maintenance_on_every_gateway(
     event._trigger_event = Mock()  # type: ignore[method-assign]
     event.async_write_ha_state = Mock()  # type: ignore[method-assign]
     _apply(coordinator.faults)
+    entries = (SERVICE, INSPECTION)
+    if device_type == "rrc2":
+        # S-23: a room controller lists an entry without the user's display
+        # level as information; at display level 8 classes 18 and 20 are
+        # maintenance there as well.
+        entries = tuple({**item, "dlv": 8} for item in entries)
     lifecycle = coordinator.faults.process_resources(
         {
             "/notifications": Resource(
                 path="/notifications",
-                values=(SERVICE, INSPECTION),
+                values=entries,
                 has_values=True,
             )
         },

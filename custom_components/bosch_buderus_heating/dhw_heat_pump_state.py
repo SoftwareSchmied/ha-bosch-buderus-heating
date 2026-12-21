@@ -170,6 +170,18 @@ class DhwHeatPumpStateSensor(
         """The reading this entity follows (``entity_use``)."""
         return COMPRESSOR_PATH
 
+    @property
+    def extra_resource_paths(self) -> tuple[str, ...]:
+        """The readings it combines, read as usual while it is shown (O51)."""
+        return (
+            EHEATER_PATH,
+            *(
+                f"{root}/{name}"
+                for root in self._roots()
+                for name in ("charge", "currentTemperatureLevel", "currentSetpoint")
+            ),
+        )
+
     def _read(self, path: str) -> Resource | None:
         snapshot = self.coordinator.display_snapshot(path)
         if (

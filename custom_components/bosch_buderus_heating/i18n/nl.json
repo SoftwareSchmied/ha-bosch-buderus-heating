@@ -1031,6 +1031,8 @@
     "Wi-Fi MAC address": "Wifi-MAC-adres",
     "Terms of use accepted": "Gebruiksvoorwaarden geaccepteerd",
     "System time": "Systeemtijd",
-    "Completed setup steps": "Voltooide installatiestappen"
+    "Completed setup steps": "Voltooide installatiestappen",
+    "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "De geluidsarme werking is ingeschakeld. De duur kon daarna niet opnieuw worden opgeslagen; controleer de duur en stel deze zo nodig opnieuw in.",
+    "Low-noise operation: duration not saved": "Geluidsarme werking: duur niet opgeslagen"
   }
 }

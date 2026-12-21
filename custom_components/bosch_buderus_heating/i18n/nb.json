@@ -1031,6 +1031,8 @@
     "Wi-Fi MAC address": "Wi-Fi-MAC-adresse",
     "Terms of use accepted": "Bruksvilkår godtatt",
     "System time": "Systemtid",
-    "Completed setup steps": "Fullførte oppsettstrinn"
+    "Completed setup steps": "Fullførte oppsettstrinn",
+    "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Lavstøydrift er slått på. Varigheten kunne ikke lagres på nytt etterpå; kontroller varigheten og still den inn på nytt ved behov.",
+    "Low-noise operation: duration not saved": "Lavstøydrift: varighet ikke lagret"
   }
 }

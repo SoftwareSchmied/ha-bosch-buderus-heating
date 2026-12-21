@@ -2638,6 +2638,48 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "The softener controls and whether a regeneration runs.",
     ),
+    # P9 (R-26, K-E3): the reading of holiday mode and of the salt alert
+    # threshold next to their new controls say "(state)"; unique IDs and
+    # entity IDs stay.
+    GoldenException(
+        "R-26",
+        frozenset({"bacon_softener_aq_4000i", "bacon_softener_we_800i"}),
+        (
+            Allow(
+                "changed_entity",
+                r"bacon:[0-9a-f]{64}:softener_holiday",
+                "original_name",
+                "Holiday mode",
+                "Holiday mode (state)",
+                platform="binary_sensor",
+            ),
+            Allow(
+                "changed_entity",
+                r"bacon:[0-9a-f]{64}:softener_salt_alarm_level",
+                "original_name",
+                "Salt alert threshold",
+                "Salt alert threshold (state)",
+                platform="sensor",
+            ),
+            Allow(
+                "changed_attribute",
+                r"bacon:[0-9a-f]{64}:softener_holiday",
+                "friendly_name",
+                lambda value: value.endswith(" Holiday mode"),
+                lambda value: value.endswith(" Holiday mode (state)"),
+                platform="binary_sensor",
+            ),
+            Allow(
+                "changed_attribute",
+                r"bacon:[0-9a-f]{64}:softener_salt_alarm_level",
+                "friendly_name",
+                lambda value: value.endswith(" Salt alert threshold"),
+                lambda value: value.endswith(" Salt alert threshold (state)"),
+                platform="sensor",
+            ),
+        ),
+        "A softener reading next to its control says (state).",
+    ),
     # P9 (L-38): a dehumidifier that declares its laundry end writable shows
     # it and sets it in minutes from now.
     GoldenException(

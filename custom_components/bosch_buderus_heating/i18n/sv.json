@@ -1031,6 +1031,8 @@
     "Wi-Fi MAC address": "Wi-Fi-MAC-adress",
     "Terms of use accepted": "Användarvillkor godkända",
     "System time": "Systemtid",
-    "Completed setup steps": "Slutförda installationssteg"
+    "Completed setup steps": "Slutförda installationssteg",
+    "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Tyst drift är på. Dess varaktighet kunde inte sparas igen efteråt; kontrollera varaktigheten och ställ in den igen vid behov.",
+    "Low-noise operation: duration not saved": "Tyst drift: varaktigheten sparades inte"
   }
 }

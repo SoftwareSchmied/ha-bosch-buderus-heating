@@ -20,6 +20,7 @@ from custom_components.bosch_buderus_heating.bacon.softener_entities import (
     BaconSoftenerHoliday,
     BaconSoftenerNumber,
     track_controls,
+    track_entities,
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from tests.test_bacon_dhw import responding
@@ -345,3 +346,43 @@ async def test_softener_controls_in_home_assistant(hass):
         assert len(writes) == 3
         assert await hass.config_entries.async_unload(config.entry_id)
         await hass.async_block_till_done()
+
+
+# ------------------------------------------------------------ K-E3
+
+
+def _track(account, platforms):
+    added = {platform: [] for platform in platforms}
+    for platform, items in added.items():
+        if platform in ("sensor", "binary_sensor"):
+            track_entities(scope(), account, items.extend, platform)
+        else:
+            track_controls(scope(), account, items.extend, platform)
+    return {(e.key, platform): e for platform, items in added.items() for e in items}
+
+
+@pytest.mark.parametrize("controls_first", [False, True])
+def test_a_reading_next_to_its_control_says_state(controls_first):
+    """Holiday mode and the salt alert threshold are a control and a reading
+    of the same value: the reading's name gets "(state)", in either order of
+    the platforms; its unique ID stays."""
+    account, _entity, _data = configured("we_800i")
+    readings, controls = ("sensor", "binary_sensor"), ("switch", "number")
+    first, second = (controls, readings) if controls_first else (readings, controls)
+    found = {**_track(account, first), **_track(account, second)}
+    holiday = found["holiday", "binary_sensor"]
+    level = found["salt_alarm_level", "sensor"]
+    assert holiday._state_twin and level._state_twin
+    assert holiday.unique_id.endswith(":softener_holiday")
+    assert level.unique_id.endswith(":softener_salt_alarm_level")
+    # Readings without a control of their value keep their name.
+    assert not found["salt_level", "sensor"]._state_twin
+    assert not found["low_salt", "binary_sensor"]._state_twin
+
+
+def test_a_reading_without_a_writable_field_keeps_its_name():
+    account, _entity, data = configured("we_800i")
+    declare(account, data, "state", "holidayEnabled", {"ro": True})
+    found = _track(account, ("binary_sensor", "switch"))
+    assert ("holiday_mode", "switch") not in found
+    assert not found["holiday", "binary_sensor"]._state_twin

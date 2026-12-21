@@ -1031,6 +1031,8 @@
     "Wi-Fi MAC address": "Wi-Fi MAC adresa",
     "Terms of use accepted": "Uvjeti korištenja prihvaćeni",
     "System time": "Vrijeme sustava",
-    "Completed setup steps": "Dovršeni koraci postavljanja"
+    "Completed setup steps": "Dovršeni koraci postavljanja",
+    "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Tihi rad je uključen. Njegovo trajanje nakon toga nije bilo moguće ponovno spremiti; provjerite trajanje i po potrebi ga ponovno postavite.",
+    "Low-noise operation: duration not saved": "Tihi rad: trajanje nije spremljeno"
   }
 }

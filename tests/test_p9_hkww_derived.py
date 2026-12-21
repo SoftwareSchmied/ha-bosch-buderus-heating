@@ -9,16 +9,19 @@ Every value is synthetic; expected, untested on a real installation.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import UTC, datetime
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.climate.const import ClimateEntityFeature, HVACMode
 from homeassistant.const import EntityCategory
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating import (
     cooling_gateway_update,
@@ -31,7 +34,9 @@ from custom_components.bosch_buderus_heating.circuit_off_rules import (
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.coordinator import (
+    KNOWN_READING_PAUSE,
     BoschBuderusDataUpdateCoordinator,
+    Freshness,
     ResourceSnapshot,
 )
 from custom_components.bosch_buderus_heating.derived_activity import (
@@ -53,6 +58,7 @@ from custom_components.bosch_buderus_heating.heating_climate import (
     HeatingCircuitClimate,
 )
 from custom_components.bosch_buderus_heating.pointt import (
+    BatchItemResult,
     Gateway,
     Resource,
     ResourceMetadata,
@@ -71,7 +77,11 @@ from custom_components.bosch_buderus_heating.sensor import (
     build_sensor_descriptions,
 )
 from tests.ha_test_helpers import MockConfigEntry
-from tests.helpers.write_contract import ContractGateway, contract_coordinator
+from tests.helpers.write_contract import (
+    ContractGateway,
+    contract_coordinator,
+    write_error,
+)
 from tests.test_heating_climate_cooling import (
     COOLING_MODE,
     COOLING_SETPOINT,
@@ -794,6 +804,73 @@ async def test_l10_the_repair_notice_comes_and_goes(hass):
     await coordinator.async_shutdown()
 
 
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_l10_the_notice_through_a_real_discovery(
+    hass, freezer: FrozenDateTimeFactory
+):
+    """A K40 entry set up through Home Assistant: the discovery itself
+    records the 404 of the cooling control type and the server error of the
+    cooling mode, the notice comes; a later discovery that reads the mode
+    removes it."""
+    from homeassistant.config_entries import ConfigEntryState
+
+    from custom_components.bosch_buderus_heating.diagnostics import (
+        _gateway_diagnostics,
+    )
+    from tests.helpers.managed_runtime import wait_for_sources
+    from tests.helpers.rrc_cloud import Clock, RrcCloud, cloud_patches
+    from tests.test_x40_golden import (
+        GATEWAY_ID,
+        k40_tree,
+        managed_entry,
+        source_of,
+    )
+
+    control, mode = f"{ROOT}/cooling/controlType", f"{ROOT}/cooling/operationMode"
+    tree = k40_tree()
+    assert control not in tree and mode not in tree
+    cloud = RrcCloud(tree, forbidden=set(), missing_as_500=False)
+    cloud.down[mode] = 500
+    clock = Clock()
+    gateway = Gateway(GATEWAY_ID, device_type="k40")
+    entry = managed_entry(hass, gateway)
+    with cloud_patches(cloud, clock, gateway):
+        try:
+            assert await hass.config_entries.async_setup(entry.entry_id)
+            await wait_for_sources(hass, entry, 1)
+            await hass.async_block_till_done()
+            coordinator = source_of(entry)
+            report = coordinator.discovery_diagnostics
+            assert report.completed
+            assert report.paths[control].bulk_result == "http_404"
+            assert "http_500" in (
+                report.paths[mode].bulk_result,
+                report.paths[mode].fallback_result,
+            )
+            (issue,) = _issues(hass)
+            assert issue.translation_placeholders == {"circuits": "hc1"}
+            assert GATEWAY_ID not in repr(issue.translation_placeholders)
+            assert _gateway_diagnostics(1, coordinator)["cooling_gateway_update"] == {
+                "update_required": True,
+                "circuits": ["hc1"],
+            }
+            # The gateway answers the mode again; the next discovery reads it.
+            del cloud.down[mode]
+            cloud.tree[mode] = _text(mode, "off", writable=True)
+            assert coordinator.request_rescan() == "planned"
+            for _ in range(2):
+                clock.now += 60
+                freezer.tick(timedelta(seconds=60))
+                await coordinator.async_refresh()
+                await hass.async_block_till_done()
+            assert coordinator.discovery_diagnostics.paths[mode].discovered
+            assert _issues(hass) == []
+        finally:
+            if entry.state is ConfigEntryState.LOADED:
+                assert await hass.config_entries.async_unload(entry.entry_id)
+                await hass.async_block_till_done()
+
+
 # ------------------------------------------------------------------ L-11
 
 
@@ -835,6 +912,46 @@ async def test_l11_a_reported_cooling_mode_wins_on_a_mid_system(hass):
     )
     assert entity.hvac_mode == HVACMode.AUTO
     assert entity.native_target_temperature == 25
+
+
+async def test_l11_an_invalid_cooling_mode_counts_as_manual(hass):
+    gateway, _coordinator, entity = _mid_climate(
+        hass,
+        *readings(cooling="nonsense", cooling_options=("nonsense",)),
+        _system_info(158),
+    )
+    assert entity.hvac_mode == HVACMode.COOL
+    assert entity.native_target_temperature == 24
+    await entity.async_set_temperature(temperature=22.5)
+    assert [(item.path, item.value) for item in gateway.sent] == [
+        (COOLING_SETPOINT, 22.5)
+    ]
+
+
+@pytest.mark.parametrize("category", ["write_not_confirmed", "http_403"])
+async def test_l11_a_reported_cooling_mode_that_is_not_current_keeps_the_lock(
+    hass, category
+):
+    """A cooling mode the gateway reports, only not current now, is no
+    missing mode: no cooling target, nothing is written."""
+    gateway, coordinator, entity = _mid_climate(
+        hass, *readings(cooling="auto"), _system_info(158)
+    )
+    assert entity.native_target_temperature == 25
+    snapshot = coordinator.data[COOLING_MODE]
+    coordinator.data[COOLING_MODE] = replace(
+        snapshot,
+        available=False,
+        freshness=Freshness.STALE,
+        last_error_category=category,
+        ended=True,
+    )
+    assert entity.native_target_temperature is None
+    assert not entity.supported_features & FEATURE.TARGET_TEMPERATURE
+    assert entity.extra_state_attributes.get("circuit_side") == "cooling"
+    with pytest.raises(HomeAssistantError):
+        await entity.async_set_temperature(temperature=22.5)
+    assert gateway.sent == []
 
 
 @pytest.mark.parametrize(
@@ -885,4 +1002,223 @@ async def test_l01_without_a_plant_kind_the_heat_pump_rule(hass, monkeypatch):
     entity = PowerLimitationTotalBinarySensor(coordinator)
     entity.hass = hass
     assert entity.is_on is True
+    await coordinator.async_shutdown()
+
+
+# ------------------------------------------- outages through real cycles
+
+
+async def _real_cycle(coordinator: Any, freezer: FrozenDateTimeFactory) -> None:
+    """One coordinator cycle a minute later, every reading due."""
+    freezer.tick(timedelta(minutes=1))
+    coordinator._next_update = {}
+    await coordinator.async_refresh()
+
+
+def _items_fail(gateway: ContractGateway, *paths: str) -> None:
+    """These readings answer with a server error from now on (in the bulk
+    request and alone); every other reading answers as usual."""
+    bulk, single = gateway._bulk, gateway._single
+    failing = set(paths)
+
+    async def bulk_read(gateway_id: str, requested, **kwargs: Any):
+        results = await bulk(gateway_id, requested, **kwargs)
+        return tuple(
+            BatchItemResult(
+                gateway_id, item.path, 500, error=write_error(500, item.path)
+            )
+            if item.path in failing
+            else item
+            for item in results
+        )
+
+    async def single_read(gateway_id: str, path: str, **kwargs: Any):
+        if path in failing:
+            raise write_error(500, path)
+        return await single(gateway_id, path, **kwargs)
+
+    gateway.client.get_resources_bulk.side_effect = bulk_read
+    gateway.client.get_resource.side_effect = single_read
+
+
+async def _cycles_for(
+    coordinator: Any, freezer: FrozenDateTimeFactory, span: timedelta
+) -> None:
+    """Cycles every five minutes over ``span``."""
+    end = dt_util.utcnow() + span
+    while dt_util.utcnow() < end:
+        freezer.tick(timedelta(minutes=4))
+        await _real_cycle(coordinator, freezer)
+
+
+async def _until_expired(
+    coordinator: Any, freezer: FrozenDateTimeFactory, *paths: str
+) -> None:
+    """Cycles until the last good readings of ``paths``, held over their
+    failures, are past their validity limit."""
+    for path in paths:
+        snapshot = coordinator.data[path]
+        while True:
+            limit = coordinator.validity_limit(snapshot)
+            assert limit is not None
+            if dt_util.utcnow() - snapshot.last_success > limit:
+                break
+            await _cycles_for(coordinator, freezer, timedelta(minutes=5))
+
+
+async def _answers_again(
+    coordinator: Any, gateway: ContractGateway, freezer: FrozenDateTimeFactory
+) -> None:
+    """The failed readings answer again; a reading paused after its server
+    errors is read again after its pause."""
+    gateway.client.get_resources_bulk.side_effect = gateway._bulk
+    gateway.client.get_resource.side_effect = gateway._single
+    await _cycles_for(coordinator, freezer, KNOWN_READING_PAUSE + timedelta(minutes=10))
+
+
+async def _cloud_down(coordinator: Any, gateway: ContractGateway, freezer) -> None:
+    """The cloud stops answering for half an hour of cycles."""
+    gateway.client.get_resources_bulk.side_effect = TimeoutError("no answer")
+    gateway.client.get_resource.side_effect = TimeoutError("no answer")
+    await _cycles_for(coordinator, freezer, timedelta(minutes=30))
+
+
+def _cycling(hass, *items: Resource):
+    gateway = ContractGateway(*items)
+    coordinator = contract_coordinator(hass, gateway, device_type="K40")
+    coordinator._rebuild_poll_groups()
+    return gateway, coordinator
+
+
+async def test_l01_through_real_coordinator_cycles(
+    hass, freezer: FrozenDateTimeFactory
+):
+    gateway, coordinator = _cycling(
+        hass,
+        _text(LIMITATION_PATH, "off"),
+        _text(GUARD_PATH, "off"),
+        _text(DOMAIN_PATHS[3], "none"),
+    )
+    entity = PowerLimitationTotalBinarySensor(coordinator)
+    entity.hass = hass
+    await _real_cycle(coordinator, freezer)
+    assert entity.available and entity.is_on is False
+    gateway.state[GUARD_PATH] = _text(GUARD_PATH, "on")
+    await _real_cycle(coordinator, freezer)
+    assert entity.is_on is True
+    # Only the power guard fails while the cycles succeed: its last "on"
+    # stays shown within its validity, then it is no current reading any
+    # more and the other readings decide.
+    _items_fail(gateway, GUARD_PATH)
+    await _real_cycle(coordinator, freezer)
+    assert entity.is_on is True
+    await _until_expired(coordinator, freezer, GUARD_PATH)
+    assert coordinator.last_update_success
+    assert entity.available and entity.is_on is False
+    # The other readings fail as well: no current reading, unavailable.
+    _items_fail(gateway, GUARD_PATH, LIMITATION_PATH, DOMAIN_PATHS[3])
+    await _until_expired(coordinator, freezer, LIMITATION_PATH, DOMAIN_PATHS[3])
+    assert not entity.available and entity.is_on is None
+    # The readings answer again.
+    await _answers_again(coordinator, gateway, freezer)
+    assert entity.available and entity.is_on is True
+    # The cloud stops answering: unavailable.
+    await _cloud_down(coordinator, gateway, freezer)
+    assert not entity.available
+    await coordinator.async_shutdown()
+
+
+async def test_l06_through_real_coordinator_cycles(
+    hass, freezer: FrozenDateTimeFactory
+):
+    gateway, coordinator = _cycling(
+        hass,
+        _text(COMPRESSOR_PATH, "dhw"),
+        _text(f"{DHW}/charge", "stop"),
+        _text(f"{DHW}/currentTemperatureLevel", "off"),
+    )
+    entity = DhwHeatPumpStateSensor(coordinator)
+    entity.hass = hass
+    await _real_cycle(coordinator, freezer)
+    assert entity.native_value == "heating_up"
+    # Only the compressor status fails while the cycles succeed: its last
+    # "dhw" stays shown within its validity, then the circuit decides.
+    _items_fail(gateway, COMPRESSOR_PATH)
+    await _real_cycle(coordinator, freezer)
+    assert entity.native_value == "heating_up"
+    await _until_expired(coordinator, freezer, COMPRESSOR_PATH)
+    assert coordinator.last_update_success
+    assert entity.native_value == "off"
+    # The level fails as well: unknown.
+    _items_fail(gateway, COMPRESSOR_PATH, f"{DHW}/currentTemperatureLevel")
+    await _until_expired(coordinator, freezer, f"{DHW}/currentTemperatureLevel")
+    assert coordinator.last_update_success
+    assert entity.native_value == "unknown"
+    await _answers_again(coordinator, gateway, freezer)
+    assert entity.native_value == "heating_up"
+    # The cloud stops answering: unavailable.
+    await _cloud_down(coordinator, gateway, freezer)
+    assert not entity.available
+    await coordinator.async_shutdown()
+
+
+# ------------------------------------------- inputs of the calculated values
+
+
+@pytest.mark.parametrize("kind", ["l01", "l06"])
+async def test_the_inputs_stay_read_while_the_calculated_value_is_shown(hass, kind):
+    """O51: a reading only disabled entities show is read less often; the
+    inputs of an enabled calculated value are not."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.bosch_buderus_heating import entity_use as use_module
+    from custom_components.bosch_buderus_heating.entity_use import entity_use
+    from tests.test_entity_use import later
+
+    if kind == "l01":
+        items = (_text(LIMITATION_PATH, "off"), _text(GUARD_PATH, "off"))
+        single, domain = GUARD_PATH, "binary_sensor"
+    else:
+        items = (
+            _text(COMPRESSOR_PATH, "off"),
+            _text(f"{DHW}/charge", "stop"),
+            _text(f"{DHW}/currentTemperatureLevel", "off"),
+        )
+        single, domain = f"{DHW}/charge", "sensor"
+    coordinator, _client = _polling(hass, *items)
+    entry = coordinator.config_entry
+    calculated = (
+        PowerLimitationTotalBinarySensor(coordinator)
+        if kind == "l01"
+        else DhwHeatPumpStateSensor(coordinator)
+    )
+    assert single in use_module.entity_paths(calculated)
+    reading = SimpleNamespace(
+        unique_id=f"gateway-one:single:{kind}",
+        coordinator=coordinator,
+        entity_description=None,
+        resource_path=single,
+    )
+    use = entity_use(hass, entry)
+    use.note(domain, calculated)
+    use.note("sensor", reading)
+    registry = er.async_get(hass)
+    shown = registry.async_get_or_create(
+        domain, DOMAIN, calculated.unique_id, config_entry=entry
+    )
+    registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        reading.unique_id,
+        config_entry=entry,
+        disabled_by=er.RegistryEntryDisabler.INTEGRATION,
+    )
+    await later(hass)
+    assert single not in use.disabled_paths("gateway-one")
+    # Disabled like by default: its inputs count as unused again.
+    registry.async_update_entity(
+        shown.entity_id, disabled_by=er.RegistryEntryDisabler.INTEGRATION
+    )
+    await later(hass)
+    assert single in use.disabled_paths("gateway-one")
     await coordinator.async_shutdown()
