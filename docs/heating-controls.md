@@ -973,7 +973,7 @@ untested on a real installation):
   by default.
 - EMS1 only: the **hot water levels** (`temperatureLevels/on` and, where
   the gateway reports it, `off`) with the gateway's limits and step,
-  disabled by default.
+  enabled like day and night.
 - **Hot water mode**: EMS1 `off`, `on`, `auto`; CAN `Always_Off`,
   `Always_On`, `Automatic`. The water heater shows them as off, on and
   automatic.
@@ -2560,7 +2560,7 @@ echten Anlage getestet):
   `high`) Zahlen, standardmäßig deaktiviert.
 - Nur EMS1: die **Warmwasserstufen** (`temperatureLevels/on` und, wenn das
   Gateway sie meldet, `off`) mit Grenzen und Schritt des Gateways,
-  standardmäßig deaktiviert.
+  standardmäßig aktiviert wie Tag und Nacht.
 - **Warmwasser-Betriebsart**: EMS1 `off`, `on`, `auto`; CAN `Always_Off`,
   `Always_On`, `Automatic`. Der Warmwasserbereiter zeigt sie als Aus, Ein
   und Automatik.

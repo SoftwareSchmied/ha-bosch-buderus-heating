@@ -5,7 +5,8 @@ L-07: the levels of the permanent modes of a heating circuit (``frost``,
 L-14: the hot water levels (``temperatureLevels/on`` and, where reported,
 ``off``) are writable as well. Each only on an iCom gateway on the EMS1
 bus, only where the gateway reports the path as writable with its limits,
-with the limits and step it reports, and disabled by default. A change is
+with the limits and step it reports. The levels of the permanent modes are
+disabled by default, the hot water levels enabled like day and night. A change is
 read fresh, sent once and read back on the iCom schedule. Synthetic values;
 expected, untested on a real installation.
 """
@@ -62,7 +63,7 @@ def _all() -> dict[str, Resource]:
     return {item.path: item for item in items}
 
 
-def test_the_ems1_levels_are_disabled_numbers() -> None:
+def test_the_ems1_levels_are_numbers_with_their_default() -> None:
     numbers = by_path(build_number_descriptions(_all(), EMS1))
     assert set(numbers) == set(_all())
     for name in ("frost", "low", "high"):
@@ -74,7 +75,7 @@ def test_the_ems1_levels_are_disabled_numbers() -> None:
         description = numbers[f"{DHW}{name}"]
         assert description.translation_key == f"legacy_bus_dhw_level_{name}"
         assert description.write_policy is legacy.EMS1_DHW_LEVEL_POLICIES[name]
-        assert description.entity_registry_enabled_default is False
+        assert description.entity_registry_enabled_default is True
     # Day and night stay enabled.
     assert numbers[f"{HC}day"].entity_registry_enabled_default is True
     assert numbers[f"{HC}night"].entity_registry_enabled_default is True
