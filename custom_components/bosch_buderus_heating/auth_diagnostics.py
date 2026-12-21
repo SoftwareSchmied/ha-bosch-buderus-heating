@@ -247,6 +247,9 @@ class AuthDiagnostics:
                 event["refresh_token_lifetime_s"] = _seconds(
                     new_tokens.refresh_expires_in
                 )
+            # S-48: where the lifetime came from when the answer named none.
+            if new_tokens.expiry_source not in (None, "expires_in"):
+                event["access_token_expiry_source"] = _safe(new_tokens.expiry_source)
             self._set_accepted(attempt.presented_refresh_token, True)
             if rotated and new_tokens.refresh_token:
                 self._register(new_tokens.refresh_token, "refresh", now)

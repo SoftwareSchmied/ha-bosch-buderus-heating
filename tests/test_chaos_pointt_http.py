@@ -375,13 +375,15 @@ async def test_any_answer_of_the_sign_in_is_tokens_or_a_pointt_error(
 
 
 @pytest.mark.parametrize("lifetime", [10**400, -(10**400)])
-async def test_a_token_lifetime_beyond_the_float_range_is_an_invalid_answer(
+async def test_a_token_lifetime_beyond_the_float_range_falls_back_to_the_default(
     lifetime: int,
 ) -> None:
+    """S-48: an unusable lifetime is no error; the short default applies."""
     async with answer_server() as server, aiohttp.ClientSession() as session:
         server.answer = Answer(body=json_text({**TOKEN, "expires_in": lifetime}))
-        with pytest.raises(InvalidPayload):
-            await OAuthClient(session, token_url=server.url).refresh("synthetic")
+        tokens = await OAuthClient(session, token_url=server.url).refresh("synthetic")
+    assert tokens.expiry_source == "default"
+    assert tokens.refresh_token == TOKEN["refresh_token"]
 
 
 async def test_a_refresh_lifetime_beyond_the_float_range_is_not_reported() -> None:
