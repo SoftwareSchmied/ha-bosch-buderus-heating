@@ -46,9 +46,12 @@ from custom_components.bosch_buderus_heating.resource_catalog import (
 from custom_components.bosch_buderus_heating.rrc_contract_zone import OVERRIDE_POLICY
 from custom_components.bosch_buderus_heating.rrc_programs import (
     RrcProgramService,
+    copy_day,
+    day_body,
     edit_point,
     parse_schedule,
     selection_options,
+    week_body,
 )
 from custom_components.bosch_buderus_heating.rrc_select import (
     RrcProgramSelect,
@@ -592,16 +595,40 @@ def test_parser_roundtrips_even_noneditable_programs_without_data_loss(mutation)
     [
         {"d": "Monday", "t": 0, "Th": 20},
         {"d": "Mo", "t": True, "Th": 20},
-        {"d": "Mo", "t": 1440, "Th": 20},
-        {"d": "Mo", "t": -1, "Th": 20},
         {"d": "Mo", "t": 0, "Th": float("nan")},
-        {"d": "Mo", "t": 0, "Th": 31},
         {"d": "Mo", "t": 0, "Th": True},
         None,
     ],
 )
 def test_malformed_program_has_no_editable_interpretation(item):
     assert parse_schedule(replace(RESOURCES[WEEK], value=[item])) is None
+
+
+@pytest.mark.parametrize(
+    ("item", "minute", "temperature"),
+    [
+        ({"d": "Mo", "t": 1440, "Th": 20}, 1439, 20.0),
+        ({"d": "Mo", "t": -1, "Th": 20}, 0, 20.0),
+        ({"d": "Mo", "t": 0, "Th": 31}, 0, 31.0),
+    ],
+)
+def test_an_outlying_point_is_read_but_never_written(item, minute, temperature):
+    """S-18, S-24: a minute outside the day is clamped and a temperature
+    outside 5 to 30 °C is shown, like the app; the program stays read-only
+    and no edit builds a value to send."""
+    schedule = parse_schedule(replace(RESOURCES[WEEK], value=[item]))
+    assert schedule is not None and not schedule.editable
+    (point,) = schedule.points
+    assert (point.minute, point.temperature) == (minute, temperature)
+    assert schedule.encode() == [item]
+    for change in (
+        lambda: edit_point(schedule, 0, 5, 20),
+        lambda: day_body(schedule, "Mo", [(360, 20.0)]),
+        lambda: copy_day(schedule, "Mo", ["Tu"]),
+        lambda: week_body(schedule, schedule.points),
+    ):
+        with pytest.raises(WriteValidationError):
+            change()
 
 
 async def test_day_edit_preserves_other_days_and_reconciles_week(environment):
