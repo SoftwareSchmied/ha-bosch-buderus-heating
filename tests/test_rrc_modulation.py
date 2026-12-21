@@ -62,9 +62,7 @@ def modulation(value: object = None, **fields: object) -> Resource:
 
 def descriptions():
     return {
-        item.key: item
-        for item in SERVICE_SENSORS
-        if item.resource_path == MODULATION
+        item.key: item for item in SERVICE_SENSORS if item.resource_path == MODULATION
     }
 
 

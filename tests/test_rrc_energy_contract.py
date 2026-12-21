@@ -864,9 +864,7 @@ async def test_the_export_values_are_read_never_written(hass: HomeAssistant) -> 
     unavailable value turns its sensor unavailable in the next slow cycle,
     and nothing of the export is ever written or started."""
     cloud, clock = RrcCloud(tree()), Clock()
-    enable = tuple(
-        ("sensor", uid(path, "sensor")) for path in EXPORT_PATHS
-    )
+    enable = tuple(("sensor", uid(path, "sensor")) for path in EXPORT_PATHS)
     entry, coordinator, _sleeps, stack = await _setup(hass, cloud, clock, enable=enable)
     try:
         status = _entity_id(hass, "sensor", uid(energy.EXPORT_STATUS, "sensor"))

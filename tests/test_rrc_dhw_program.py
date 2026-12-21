@@ -119,7 +119,8 @@ async def test_a_week_read_out_of_order_is_changed_sorted(gateway):
     ((path, body),) = gateway.value_puts
     assert path == PATH and len(body) == len(shuffled)
     assert body[0] == {"d": "Mo", "t": 330, "dhw": "off"}
-    order = [(["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].index(i["d"]), i["t"]) for i in body]
+    days = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+    order = [(days.index(i["d"]), i["t"]) for i in body]
     assert order == sorted(order)
 
 

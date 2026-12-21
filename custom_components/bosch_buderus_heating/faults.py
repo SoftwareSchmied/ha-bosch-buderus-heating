@@ -170,7 +170,8 @@ RADIO_DISPLAY_CODE = "A84"
 _FAULT_DISPLAY_LEVEL = 8
 _MAINTENANCE_CLASSES = frozenset({18, 20})
 # SYSTEM-08: display levels below the user's (0 not displayed, 2 expert,
-# 4 installer). S-23: a missing or other display level is information. On a room controller a notification with such a level and a
+# 4 installer). S-23: a missing or other display level is information.
+# On a room controller a notification with such a level and a
 # numeric class other than 18 or 20 is information for the installer: it
 # stays listed, but is no problem. Other gateways keep their classes at every
 # level: the real K40 fault 6249 came with display level 4.

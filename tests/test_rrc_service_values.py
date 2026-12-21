@@ -221,9 +221,7 @@ def test_only_the_maximum_supply_temperature_takes_a_missing_unit() -> None:
 
     assert sensor_value(PRESSURE, number(PRESSURE.resource_path, 1.5)) is None
     assert sensor_value(PRESSURE, number(PRESSURE.resource_path, 1.5, "")) is None
-    optional = [
-        item.key for item in (*SENSORS, *SERVICE_SENSORS) if item.unit_optional
-    ]
+    optional = [item.key for item in (*SENSORS, *SERVICE_SENSORS) if item.unit_optional]
     assert optional == ["rrc_hybrid_max_supply_temperature"]
 
 
