@@ -1018,6 +1018,8 @@
     "Hot water state (calculated)": "Stanje tople vode (izračunano)",
     "Single-room control: message (code {code})": "Regulacija posameznih prostorov: sporočilo (koda {code})",
     "Single-room devices registered": "Registrirane naprave posameznih prostorov",
-    "Single-room devices maximum": "Največje število naprav posameznih prostorov"
+    "Single-room devices maximum": "Največje število naprav posameznih prostorov",
+    "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Tiho delovanje je vklopljeno. Njegovega trajanja pozneje ni bilo mogoče znova shraniti; preverite trajanje in ga po potrebi znova nastavite.",
+    "Low-noise operation: duration not saved": "Tiho delovanje: trajanje ni shranjeno"
   }
 }

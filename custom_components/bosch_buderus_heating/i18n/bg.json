@@ -1018,6 +1018,8 @@
     "Hot water state (calculated)": "Състояние на топлата вода (изчислено)",
     "Single-room control: message (code {code})": "Управление по помещения: съобщение (код {code})",
     "Single-room devices registered": "Регистрирани устройства за отделни помещения",
-    "Single-room devices maximum": "Максимален брой устройства за отделни помещения"
+    "Single-room devices maximum": "Максимален брой устройства за отделни помещения",
+    "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Тихата работа е включена. След това продължителността ѝ не можа да бъде запазена отново; проверете продължителността и я задайте отново при нужда.",
+    "Low-noise operation: duration not saved": "Тиха работа: продължителността не е запазена"
   }
 }

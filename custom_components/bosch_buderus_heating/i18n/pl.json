@@ -1018,6 +1018,8 @@
     "Hot water state (calculated)": "Stan ciepłej wody (obliczony)",
     "Single-room control: message (code {code})": "Regulacja indywidualna pomieszczeń: komunikat (kod {code})",
     "Single-room devices registered": "Zarejestrowane urządzenia pomieszczeń",
-    "Single-room devices maximum": "Maksymalna liczba urządzeń pomieszczeń"
+    "Single-room devices maximum": "Maksymalna liczba urządzeń pomieszczeń",
+    "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Praca niskohałasowa jest włączona. Jej czasu trwania nie udało się potem ponownie zapisać; sprawdź czas trwania i w razie potrzeby ustaw go ponownie.",
+    "Low-noise operation: duration not saved": "Praca niskohałasowa: czas trwania nie został zapisany"
   }
 }

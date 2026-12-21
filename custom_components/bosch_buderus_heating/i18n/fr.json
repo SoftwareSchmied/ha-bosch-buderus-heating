@@ -1018,6 +1018,8 @@
     "Hot water state (calculated)": "État de l’eau chaude (calculé)",
     "Single-room control: message (code {code})": "Régulation pièce par pièce : message (code {code})",
     "Single-room devices registered": "Appareils pièce par pièce enregistrés",
-    "Single-room devices maximum": "Nombre maximal d'appareils pièce par pièce"
+    "Single-room devices maximum": "Nombre maximal d'appareils pièce par pièce",
+    "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Le fonctionnement à faible bruit est activé. Sa durée n'a pas pu être enregistrée à nouveau ensuite ; vérifiez la durée et réglez-la à nouveau si nécessaire.",
+    "Low-noise operation: duration not saved": "Fonctionnement à faible bruit : durée non enregistrée"
   }
 }

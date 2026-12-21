@@ -1018,6 +1018,8 @@
     "Hot water state (calculated)": "Varmvattenstatus (beräknad)",
     "Single-room control: message (code {code})": "Enrumsreglering: meddelande (kod {code})",
     "Single-room devices registered": "Registrerade enrumsenheter",
-    "Single-room devices maximum": "Max antal enrumsenheter"
+    "Single-room devices maximum": "Max antal enrumsenheter",
+    "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Tyst drift är på. Dess varaktighet kunde inte sparas igen efteråt; kontrollera varaktigheten och ställ in den igen vid behov.",
+    "Low-noise operation: duration not saved": "Tyst drift: varaktigheten sparades inte"
   }
 }

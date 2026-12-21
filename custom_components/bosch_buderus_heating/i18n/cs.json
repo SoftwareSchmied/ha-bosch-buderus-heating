@@ -1018,6 +1018,8 @@
     "Hot water state (calculated)": "Stav teplé vody (vypočteno)",
     "Single-room control: message (code {code})": "Regulace jednotlivých místností: hlášení (kód {code})",
     "Single-room devices registered": "Registrovaná zařízení jednotlivých místností",
-    "Single-room devices maximum": "Maximum zařízení jednotlivých místností"
+    "Single-room devices maximum": "Maximum zařízení jednotlivých místností",
+    "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Tichý provoz je zapnutý. Jeho dobu trvání se poté nepodařilo znovu uložit; zkontrolujte dobu trvání a v případě potřeby ji nastavte znovu.",
+    "Low-noise operation: duration not saved": "Tichý provoz: doba trvání nebyla uložena"
   }
 }

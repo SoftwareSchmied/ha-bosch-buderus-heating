@@ -65,6 +65,14 @@ from tests.helpers.write_contract import (
 )
 from tests.test_derived_values import Plant, _entry
 from tests.test_icom_heat_pump_recordings import NOW, plant, recording, recordings
+from tests.test_p9_hkww_derived import (
+    _answers_again,
+    _cloud_down,
+    _cycling,
+    _items_fail,
+    _real_cycle,
+    _until_expired,
+)
 from tests.test_recordings_cloud_extra import SOLAR, show
 from tests.test_recordings_manager import Clock
 
@@ -294,6 +302,65 @@ async def test_the_solar_state_follows_each_cycle_and_the_outage(
     sensor._refresh()
     assert sensor.available is False
     assert sensor.native_value is None
+
+
+async def test_the_solar_state_through_real_coordinator_cycles(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    def reading(path: str, value: Any, unit: str | None = None) -> Resource:
+        return Resource(
+            path,
+            value=value,
+            has_value=True,
+            metadata=ResourceMetadata(
+                resource_type="floatValue"
+                if isinstance(value, float)
+                else "stringValue",
+                unit=unit,
+            ),
+        )
+
+    gateway, coordinator = _cycling(
+        hass,
+        reading(PUMP, 60.0, "%"),
+        reading(REACHED, "no"),
+        reading(BOTTOM, 41.0, "C"),
+        reading(DHW_SETPOINT, 50.0, "C"),
+        reading(DHW_MODE, "manual"),
+    )
+    sensor = SolarStateSensor(coordinator, SC1)
+    await _real_cycle(coordinator, freezer)
+    sensor._refresh()
+    assert (sensor.available, sensor.native_value) == (True, "heating_up")
+    gateway.state[REACHED] = reading(REACHED, "yes")
+    await _real_cycle(coordinator, freezer)
+    sensor._refresh()
+    assert sensor.native_value == "tank_maximum_reached"
+    # Only the flag fails while the cycles succeed: its last "yes" stays
+    # shown within its validity, then the pump decides.
+    _items_fail(gateway, REACHED)
+    await _real_cycle(coordinator, freezer)
+    sensor._refresh()
+    assert sensor.native_value == "tank_maximum_reached"
+    await _until_expired(coordinator, freezer, REACHED)
+    assert coordinator.last_update_success
+    sensor._refresh()
+    assert (sensor.available, sensor.native_value) == (True, "heating_up")
+    # The pump fails as well: no current pump or flag, unavailable.
+    _items_fail(gateway, REACHED, PUMP)
+    await _until_expired(coordinator, freezer, PUMP)
+    assert coordinator.last_update_success
+    sensor._refresh()
+    assert sensor.available is False
+    assert sensor.native_value is None
+    await _answers_again(coordinator, gateway, freezer)
+    sensor._refresh()
+    assert sensor.native_value == "tank_maximum_reached"
+    # The cloud stops answering: unavailable.
+    await _cloud_down(coordinator, gateway, freezer)
+    sensor._refresh()
+    assert sensor.available is False
+    await coordinator.async_shutdown()
 
 
 async def test_the_solar_state_from_the_pump_alone(
