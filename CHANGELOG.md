@@ -77,6 +77,7 @@ Versioning after its first tagged preview.
 - **General messages are warnings:** a notification of class 21 and above, or named `GENERIC_ERROR`, is now a general message with the severity warning, like in the app: it stays listed and raises its event, but no longer turns on System fault. Its summary reads "General message (code …)". On an air conditioner, classes 19 and 20 stay a fault of the Wi-Fi module. A general message stored as a fault takes the warning with the next complete read, without a new event. I tested this with simulated answers.
 - **Energy units written out:** an energy value reported in `KilowattHour` or `WattHour` is shown like one in kWh or Wh; other unknown units are still refused. I tested this with simulated answers.
 - **Gateway test resource:** `/gateway/test` and everything below it is never read. I tested this with simulated answers.
+- **Sign-in answers without a lifetime:** an answer of SingleKey ID without a usable `expires_in` is no longer refused but taken like in the app: the expiry comes from `expires_at`, else from the access token itself, else a short default of 15 minutes; such a token is renewed halfway and at once when the cloud rejects it, and a new refresh token is always kept. A lifetime written as text ("3600") is read as a number. Stored sign-ins keep working unchanged. I tested this with simulated answers, including missing, broken and huge values.
 
 ### Fixed
 
