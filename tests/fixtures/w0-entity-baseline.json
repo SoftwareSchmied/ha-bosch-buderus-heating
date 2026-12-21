@@ -6164,6 +6164,18 @@
     },
     {
      "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "binary_sensor",
+     "entity_category": null,
+     "original_icon": "mdi:transmission-tower-off",
+     "original_name": "System \u2013 Power limitation total (calculated)",
+     "translation_key": null,
+     "unique_id": "gateway-one:system:power_limitation_total",
+     "unit": null
+    },
+    {
+     "capabilities": null,
      "device_class": "problem",
      "disabled_by": null,
      "domain": "binary_sensor",
@@ -8003,6 +8015,25 @@
      "original_name": "Heat pump \u2013 Heat source active",
      "translation_key": "on_off_state",
      "unique_id": "gateway-one:heatSources:flameStatus",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "options": [
+       "heating_up",
+       "on",
+       "off",
+       "unknown"
+      ]
+     },
+     "device_class": "enum",
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:water-boiler",
+     "original_name": "Heat pump \u2013 Hot water state (calculated)",
+     "translation_key": "hot_water_state_calculated",
+     "unique_id": "gateway-one:heatSources:hot_water_state_calculated",
      "unit": null
     },
     {
