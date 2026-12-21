@@ -60,6 +60,7 @@ from .circuit_temporary_lookup import (
     lookup_budget,
     target_mode,
 )
+from .circuit_watch import CircuitWatch, circuit_entries
 from .cloud_hold import GRACE_CYCLES, CloudHold, LastFailedRefresh
 from .cloud_results import (
     NO_ANSWER_PREFIX,
@@ -1044,6 +1045,8 @@ class BoschBuderusDataUpdateCoordinator(
         self._fault_candidate_failures = 0
         # P22: firmware versions seen and the discovery a change triggers.
         self.firmware = FirmwareWatch()
+        # L-26: circuits fitted while running plan one bounded search.
+        self.circuit_watch = CircuitWatch()
         self._discovery_cycle_failed = False
         # A first discovery shows its partial result after a time limit; the
         # start of the period since the last partial result (None: not now).
@@ -3550,6 +3553,7 @@ class BoschBuderusDataUpdateCoordinator(
                 # P07.6: the search a program change asked for while another
                 # one ran or a pause held starts now, once.
                 self._request_program_search()
+                discovery_cycle = False
                 # P01-F1: on single readings, the hourly check of the roots;
                 # when they answer, the discovery below runs in this cycle.
                 await self._async_check_roots()
@@ -3562,6 +3566,7 @@ class BoschBuderusDataUpdateCoordinator(
                 ):
                     # After a start with the inventory: this cycle discovers
                     # instead of polling, so each reading is processed once.
+                    discovery_cycle = True
                     snapshots = await self._async_reconcile()
                 elif (
                     self.firmware.due is not None
@@ -3570,6 +3575,7 @@ class BoschBuderusDataUpdateCoordinator(
                     and monotonic() >= self._cloud_backoff_until
                     and monotonic() >= self._circuit_open_until
                 ):
+                    discovery_cycle = True
                     snapshots = await self._async_firmware_discovery()
                 elif (
                     self._rescan_due is not None
@@ -3578,9 +3584,11 @@ class BoschBuderusDataUpdateCoordinator(
                     and monotonic() >= self._cloud_backoff_until
                     and monotonic() >= self._circuit_open_until
                 ):
+                    discovery_cycle = True
                     snapshots = await self._async_rescan()
                 else:
                     snapshots = await self._async_update_data_locked()
+                self._watch_circuits(snapshots, discovery_cycle=discovery_cycle)
                 self.firmware.observe(
                     firmware_values(
                         {
@@ -5844,6 +5852,36 @@ class BoschBuderusDataUpdateCoordinator(
             recovery.initially_missing = len(recovery.missing)
             if recovery.state == "pending" and not recovery.missing:
                 recovery.state, recovery._next_due = "complete", None
+
+    def _watch_circuits(
+        self, snapshots: Mapping[str, ResourceSnapshot], *, discovery_cycle: bool
+    ) -> None:
+        """L-26: a circuit list read now with a new entry plans one search.
+
+        A discovery cycle only remembers the entries it read. The search
+        waits for the spacing of the watch and for every pause (A6).
+        """
+        current = circuit_entries(
+            {
+                path: item.resource
+                for path, item in snapshots.items()
+                if item.available and item.freshness is Freshness.FRESH
+            }
+        )
+        watch = self.circuit_watch
+        if discovery_cycle:
+            watch.remember(current)
+        else:
+            watch.observe(current)
+        now = monotonic()
+        if not watch.may_plan(now):
+            return
+        state = self.request_rescan()
+        if state == "planned":
+            watch.planned(now)
+        elif state == "running":
+            # A discovery is already on its way; it reads the lists itself.
+            watch.pending = False
 
     def rescan_state(self) -> str:
         """A6: whether a requested discovery can be planned now.

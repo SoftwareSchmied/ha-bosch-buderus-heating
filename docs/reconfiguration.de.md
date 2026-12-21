@@ -81,6 +81,12 @@ nachdem die Cloud um eine Pause gebeten hat oder während das lokale Lesebudget
 pausiert), während bereits eine Suche läuft oder wenn kein Zugang bereit ist,
 sagt der Dialog das und startet nichts.
 
+Ein später eingebauter Heizkreis, Warmwasserkreis oder Solarkreis wird auch
+ohne diese Aktion gefunden: Die Listen dieser Kreise werden einmal pro Stunde
+gelesen, und ein neuer Eintrag in einer von ihnen plant dieselbe Suche von
+selbst, in denselben Grenzen. Zwischen zwei solchen Suchen liegen mindestens
+sechs Stunden; ein Kreis, der aus seiner Liste verschwindet, startet nichts.
+
 ## Abfrageprofile
 
 | Profil | Betriebswerte | Bedienung und Energie | Langsame Zähler |

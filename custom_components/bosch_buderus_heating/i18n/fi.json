@@ -1000,6 +1000,8 @@
     "Eco item 2": "Eco-kohde 2",
     "EMS interface enabled": "EMS-liitäntä käytössä",
     "Temperature gradient": "Lämpötilagradientti",
-    "Radio protocol": "Radioprotokolla"
+    "Radio protocol": "Radioprotokolla",
+    "Off during holiday (calculated)": "Pois lomalla (laskettu)",
+    "Heat pump country": "Lämpöpumpun maa"
   }
 }

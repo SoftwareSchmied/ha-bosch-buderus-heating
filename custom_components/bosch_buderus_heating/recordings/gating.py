@@ -15,6 +15,9 @@ what it belongs to, so that no other plant collects refusals for it:
   of the energy monitoring (``icom_heat_pump_too``) for an iCom gateway whose
   plant kind (``plant_inputs.current_plant``) is ``heat_pump``; without a
   plant kind the boiler series are read as before;
+- the outdoor temperature of an iCom system on the CAN bus for an iCom
+  gateway that shows its CAN reading (``/system/sensors/outdoorTemperatures/
+  t1``, L-09);
 - the solar yield of the first solar circuit for every iCom gateway. The
   series of the heat pump itself are read as well for an iCom hybrid system
   whose heat pump is reported (a heat pump type next to a boiler type,
@@ -39,12 +42,14 @@ from typing import TYPE_CHECKING, Final
 
 from .anchor import _ANCHOR, _known
 from .series import (
+    CAN_OUTDOOR_SERIES,
     CIRCUIT_SERIES,
     CLOUD_ONLY,
     HEAT_SOURCE_IDS,
     HEAT_SOURCE_SERIES,
     REQUIRES_BOILER,
     REQUIRES_ICOM,
+    REQUIRES_ICOM_CAN,
     REQUIRES_ICOM_HEAT_PUMP,
     REQUIRES_SOFTENER,
     REQUIRES_WDDW2,
@@ -127,7 +132,19 @@ def allowed(
         return present and anchored
     if series.requires == REQUIRES_ICOM:
         return (icom or icom_heat_pump) and anchored
+    if series.requires == REQUIRES_ICOM_CAN:
+        # L-09: the reading the recording belongs to is its anchor.
+        return (icom or icom_heat_pump) and reading_path(series) in found
     return False
+
+
+def icom_can_outdoor(coordinator: BoschBuderusDataUpdateCoordinator | None) -> bool:
+    """L-09: an iCom gateway that shows the outdoor temperature of a CAN
+    system; its recording is read also without another reading a
+    recording belongs to."""
+    if coordinator is None or not _icom(coordinator):
+        return False
+    return reading_path(CAN_OUTDOOR_SERIES) in frozenset(_known(coordinator))
 
 
 def icom_gateway(coordinator: BoschBuderusDataUpdateCoordinator | None) -> bool:

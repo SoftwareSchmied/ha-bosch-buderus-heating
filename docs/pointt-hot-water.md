@@ -19,7 +19,8 @@ hot-water target, an Eco/Comfort start temperature or another circuit's reading.
 Reported Celsius, Fahrenheit and Kelvin values are converted to Home Assistant's
 display unit. The current temperature follows the rules of the temperature
 sensors: a placeholder value is unknown on every gateway, and on an iCom gateway
-a value outside -100 to 200 °C is unknown as well.
+a value outside -100 to 200 °C is unknown as well (unless the answer lists its
+states).
 
 The readings follow the kind of hot water, named in the
 attribute `hot_water_type` (`cylinder`, `friwa` or `combi`). The first
@@ -196,7 +197,8 @@ Extra-Warmwasser-Sollwert, Starttemperaturen und Werte anderer Kreise dienen
 nicht als Ersatz. Gemeldete Werte in Celsius, Fahrenheit und Kelvin werden in
 die Anzeigeeinheit von Home Assistant umgerechnet. Für die Isttemperatur gelten
 die Regeln der Temperatursensoren: Ein Platzhalterwert ist auf jedem Gateway
-unbekannt, auf einem iCom-Gateway auch ein Wert außerhalb von -100 bis 200 °C.
+unbekannt, auf einem iCom-Gateway auch ein Wert außerhalb von -100 bis 200 °C
+(außer die Antwort nennt ihre Zustände).
 
 Die Werte richten sich nach der Art der Warmwasserbereitung, die das Attribut
 `hot_water_type` nennt (`cylinder`, `friwa` oder `combi`). Der erste Kreis

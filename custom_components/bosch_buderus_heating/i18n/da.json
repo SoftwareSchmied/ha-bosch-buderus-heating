@@ -1000,6 +1000,8 @@
     "Eco item 2": "Eco-element 2",
     "EMS interface enabled": "EMS-interface aktiveret",
     "Temperature gradient": "Temperaturgradient",
-    "Radio protocol": "Radioprotokol"
+    "Radio protocol": "Radioprotokol",
+    "Off during holiday (calculated)": "Slukket under ferie (beregnet)",
+    "Heat pump country": "Varmepumpens land"
   }
 }

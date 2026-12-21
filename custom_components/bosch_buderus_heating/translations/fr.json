@@ -1949,6 +1949,33 @@
         }
       }
     },
+    "icom_private_password_reset": {
+      "title": "Définir un nouveau mot de passe privé sur la passerelle iCom",
+      "fix_flow": {
+        "step": {
+          "password": {
+            "title": "Définir le mot de passe privé",
+            "description": "La passerelle iCom répond comme une passerelle dont le mot de passe privé a été réinitialisé ; l'accès local ne peut donc pas lire. Vous pouvez définir ici un nouveau mot de passe privé sur la passerelle : 4 à 16 caractères (lettres, chiffres et caractères spéciaux courants, sans accents) ; les majuscules et minuscules comptent.\n\nJuste avant l'envoi, la passerelle est vérifiée une nouvelle fois ; rien n'est envoyé si elle n'est plus dans l'état réinitialisé. Un mot de passe privé déjà défini n'est jamais modifié ici. La demande est envoyée une seule fois ; une lecture avec le nouveau mot de passe le confirme, et ce n'est qu'alors qu'il est enregistré pour l'accès local. Les autres applications qui utilisent la passerelle en local auront aussi besoin du nouveau mot de passe.\n\nCela suit le protocole de la passerelle, mais n'a pas été essayé sur chaque passerelle. Si vous ne le souhaitez pas, fermez la boîte de dialogue ; vous pouvez aussi définir le mot de passe dans l'application de l'appareil et le saisir via « Modifier les données d'accès iCom ».",
+            "data": {
+              "new_password": "Nouveau mot de passe privé",
+              "repeat_password": "Répéter le nouveau mot de passe privé"
+            }
+          }
+        },
+        "error": {
+          "icom_password_invalid": "Utilisez 4 à 16 caractères imprimables sans accents.",
+          "icom_password_mismatch": "Les deux saisies diffèrent."
+        },
+        "abort": {
+          "entry_not_found": "L'entrée concernée de cette intégration n'existe plus.",
+          "icom_password_not_reset": "La passerelle n'est plus dans l'état réinitialisé (ou l'accès local ne fonctionne pas). Rien n'a été envoyé.",
+          "icom_password_unreachable": "La passerelle n'a pas répondu. Rien n'a été modifié ; rouvrez la réparation plus tard.",
+          "icom_password_refused": "La passerelle a refusé le nouveau mot de passe. Rien n'a été modifié.",
+          "icom_password_not_confirmed": "La demande a été envoyée, mais le nouveau mot de passe n'a pas pu être confirmé par une lecture. Il est peut-être défini sur la passerelle : lancez le test de connexion ou saisissez le nouveau mot de passe via « Modifier les données d'accès iCom ».",
+          "icom_password_set_not_saved": "Le nouveau mot de passe est défini sur la passerelle, mais l'accès a changé entre-temps et il n'a pas pu être enregistré. Saisissez-le via « Modifier les données d'accès iCom »."
+        }
+      }
+    },
     "icom_address_refused": {
       "title": "La passerelle iCom ne répond pas comme prévu à son adresse",
       "description": "L'appareil à l'adresse {address} a refusé plusieurs fois de suite les requêtes de l'accès local iCom (une erreur HTTP comme 400 ou 410) ; la passerelle ne peut donc pas y être reconnue. Peut-être un autre appareil a-t-il maintenant cette adresse, ou l'adresse n'est pas celle de la passerelle. L'accès local fait une pause et réessaie de lui-même ; cette notification disparaît dès que la passerelle répond à nouveau. Un accès cloud n'est pas concerné.\n\nPour vérifier l'adresse ou les mots de passe, ouvrez **Configurer → Connexions** pour l'intégration, choisissez l'accès iCom et sélectionnez « Modifier les données d'accès iCom ». Une adresse fixe pour la passerelle (une réservation dans le routeur) est recommandée."
@@ -3160,8 +3187,23 @@
       "legacy_bus_level_exception": {
         "name": "Température d'exception"
       },
+      "legacy_bus_level_frost": {
+        "name": "Température hors gel"
+      },
+      "legacy_bus_level_low": {
+        "name": "Température réduite"
+      },
+      "legacy_bus_level_high": {
+        "name": "Température de confort"
+      },
       "legacy_bus_dhw_level": {
         "name": "Niveau d'eau chaude"
+      },
+      "legacy_bus_dhw_level_on": {
+        "name": "Température de l'eau chaude (marche)"
+      },
+      "legacy_bus_dhw_level_off": {
+        "name": "Température de l'eau chaude (arrêt)"
       },
       "legacy_bus_extra_dhw_hours": {
         "name": "Eau chaude supplémentaire (heures)"

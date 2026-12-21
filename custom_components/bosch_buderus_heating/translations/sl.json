@@ -1949,6 +1949,33 @@
         }
       }
     },
+    "icom_private_password_reset": {
+      "title": "Nastavi novo zasebno geslo na prehodu iCom",
+      "fix_flow": {
+        "step": {
+          "password": {
+            "title": "Nastavi zasebno geslo",
+            "description": "Prehod iCom odgovarja kot prehod, katerega zasebno geslo je bilo ponastavljeno, zato lokalni dostop ne more brati. Tukaj lahko na prehodu nastavite novo zasebno geslo: od 4 do 16 znakov (črke, številke in običajni posebni znaki, brez šumnikov); velike in male črke se razlikujejo.\n\nTik pred pošiljanjem se prehod še enkrat preveri; nič se ne pošlje, če ni več v ponastavljenem stanju. Nastavljeno zasebno geslo se tukaj nikoli ne spremeni. Zahteva se pošlje enkrat; branje z novim geslom ga potrdi in šele nato se shrani za lokalni dostop. Druge aplikacije, ki prehod uporabljajo lokalno, bodo prav tako potrebovale novo geslo.\n\nTo sledi protokolu prehoda, vendar ni bilo preizkušeno na vsakem prehodu. Če tega ne želite, zaprite pogovorno okno; geslo lahko nastavite tudi v aplikaciji naprave in ga vnesete prek »Spremeni podatke za dostop iCom«.",
+            "data": {
+              "new_password": "Novo zasebno geslo",
+              "repeat_password": "Ponovite novo zasebno geslo"
+            }
+          }
+        },
+        "error": {
+          "icom_password_invalid": "Uporabite od 4 do 16 natisljivih znakov brez šumnikov.",
+          "icom_password_mismatch": "Vnosa se razlikujeta."
+        },
+        "abort": {
+          "entry_not_found": "Zadevni vnos te integracije ne obstaja več.",
+          "icom_password_not_reset": "Prehod ni več v ponastavljenem stanju (ali lokalni dostop ne deluje). Nič ni bilo poslano.",
+          "icom_password_unreachable": "Prehod se ni odzval. Nič ni bilo spremenjeno; popravilo znova odprite pozneje.",
+          "icom_password_refused": "Prehod je zavrnil novo geslo. Nič ni bilo spremenjeno.",
+          "icom_password_not_confirmed": "Zahteva je bila poslana, vendar novega gesla ni bilo mogoče potrditi z branjem. Morda je nastavljeno na prehodu: zaženite preizkus povezave ali vnesite novo geslo prek »Spremeni podatke za dostop iCom«.",
+          "icom_password_set_not_saved": "Novo geslo je nastavljeno na prehodu, vendar se je dostop medtem spremenil in ga ni bilo mogoče shraniti. Vnesite ga prek »Spremeni podatke za dostop iCom«."
+        }
+      }
+    },
     "icom_address_refused": {
       "title": "Prehod iCom na svojem naslovu ne odgovarja, kot je pričakovano",
       "description": "Naprava na naslovu {address} je večkrat zapored zavrnila zahteve lokalnega dostopa iCom (napaka HTTP, kot je 400 ali 410), zato prehoda tam ni mogoče prepoznati. Morda ima ta naslov zdaj druga naprava ali pa naslov ne pripada prehodu. Lokalni dostop se začasno ustavi in sam poskuša znova; to obvestilo izgine, takoj ko prehod spet odgovori. Dostop prek oblaka ni prizadet.\n\nČe želite preveriti naslov ali gesli, pri integraciji odprite **Konfiguriraj → Povezave**, izberite dostop iCom in izberite »Spremeni podatke za dostop iCom«. Priporočamo stalen naslov prehoda (rezervacijo v usmerjevalniku)."
@@ -3160,8 +3187,23 @@
       "legacy_bus_level_exception": {
         "name": "Temperatura izjeme"
       },
+      "legacy_bus_level_frost": {
+        "name": "Temperatura zaščite pred zmrzaljo"
+      },
+      "legacy_bus_level_low": {
+        "name": "Znižana temperatura"
+      },
+      "legacy_bus_level_high": {
+        "name": "Udobna temperatura"
+      },
       "legacy_bus_dhw_level": {
         "name": "Stopnja tople vode"
+      },
+      "legacy_bus_dhw_level_on": {
+        "name": "Temperatura tople vode (vklop)"
+      },
+      "legacy_bus_dhw_level_off": {
+        "name": "Temperatura tople vode (izklop)"
       },
       "legacy_bus_extra_dhw_hours": {
         "name": "Dodatna topla voda (ure)"

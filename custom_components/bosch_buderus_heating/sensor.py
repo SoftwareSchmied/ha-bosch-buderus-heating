@@ -137,6 +137,7 @@ from .holidays import (
 )
 from .humidity_reading import is_humidity_path, is_placeholder, plausible_humidity
 from .i18n import localize
+from .icom_country import track_icom_country_sensor
 from .icom_profile import is_icom_gateway
 from .local_load_sensors import track_local_load_sensors
 from .local_only import (
@@ -760,6 +761,8 @@ def _setup_entities(
         track_tariff_sensor(entry, coordinator, async_add_entities)
         track_heat_source_list_sensors(entry, coordinator, async_add_entities)
         track_clock_deviation_sensor(entry, coordinator, async_add_entities)
+        # L-25: the country of an iCom heat pump (private, disabled).
+        track_icom_country_sensor(entry, coordinator, async_add_entities)
         track_local_load_sensors(entry, coordinator, async_add_entities)
         track_radio_devices(entry, coordinator, async_add_entities, RadioSignalSensor)
         track_zone_radio_devices(
@@ -2618,7 +2621,10 @@ class BoschBuderusSensor(
             ):
                 return None
             if self._icom and reading_placeholders.outside_icom_range(
-                resource.path, unit, scalar
+                resource.path,
+                unit,
+                scalar,
+                states=reading_placeholders.has_state_list(resource.metadata),
             ):
                 return None  # L-28: outside the plausible range of an iCom gateway
             return scalar * scale if scale != 1.0 else scalar

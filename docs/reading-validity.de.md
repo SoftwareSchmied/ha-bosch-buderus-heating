@@ -350,7 +350,10 @@ nicht. Ältere Ausreißer in der Statistik bleiben, wie sie sind.
     zuerst umgerechnet). Abgas-, Schornstein- und Brennertemperaturen sind
     ausgenommen; sie können höher liegen. Eine Temperatur eines Solarkollektors
     (`collector` im Pfad) behält nur die untere Grenze, da ein Kollektor im
-    Stillstand weit über 200 °C liegen kann;
+    Stillstand weit über 200 °C liegen kann. Eine Temperatur, deren Antwort
+    ihre Zustände nennt (`state`, zum Beispiel Unterbrechung und Kurzschluss
+    ihres Fühlers oder einen Wert für „aus“), hat keinen Bereich: dort sind
+    nur diese Zustände unbekannt;
   - ein Prozentwert unter 0;
   - ein Druck außerhalb von 0 bis 20 bar (mbar, hPa, kPa und Pa werden
     umgerechnet).

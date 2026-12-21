@@ -102,8 +102,9 @@ blanks only) is taken as kWh and shows `unit_assumed: kWh` in the
 diagnostics; a recording an earlier version left out for a missing unit is
 asked again once. The [plausibility bound](#plausibility-bound) still
 discards a recording in Wh sent without a unit. The gas of a WDDW2 water
-heater and the solar yield of an iCom gateway are never taken without a
-unit. A recording whose reads fail (another error, an answer that is no
+heater is never taken without a unit; the solar yield of an iCom gateway
+without a unit is taken as W (a thousandth of kW), within the same
+plausibility bound. A recording whose reads fail (another error, an answer that is no
 recording, a server error of the local data port) is tried again once a day
 (locally after two failures in a row when it answered before; what was read
 stays) and never holds up the others; a cloud recording that fails while
@@ -261,7 +262,8 @@ the exception (see [the next section](#the-heat-pump-behind-an-icom-gateway)).
 | `/recordings/heatSources/actualDHWPower` | as above | as above | *Hot water – Boiler energy* |
 | `/recordings/heatSources/total/energyMonitoring/consumedEnergy` | as above, and a heat pump behind an iCom gateway | as above; kW behind an iCom gateway only | *Total – Energy consumed* |
 | `/recordings/heatSources/actualPower` | as the boiler's heating energy | as above | *Total – Boiler energy* (heating and hot water together: do not add it to the two in the energy dashboard) |
-| `/recordings/solarCircuits/sc1/solarYield` | every iCom gateway | kWh, Wh, MWh, kBtu, kW and W (a thousandth of kW); no answer without a unit | *Solar yield*, on the solar circuit's device |
+| `/recordings/system/sensors/outdoorTemperatures/t1` | an iCom gateway that shows the outdoor temperature of a CAN system (`/system/sensors/outdoorTemperatures/t1`) | °C, °F (a mean, like the other outdoor temperature) | *Outdoor temperature*, on the device of that reading |
+| `/recordings/solarCircuits/sc1/solarYield` | every iCom gateway | kWh, Wh, MWh, kBtu, kW and W (a thousandth of kW); an answer without a unit as W | *Solar yield*, on the solar circuit's device |
 | `/recordings/heatSources/hs1/sensor/electricity` | a WDDW2 water heater (it shows `/heatSources/hs1/sensor/electricity` or `/heatSources/hs1/sensor/gas`) | kWh, Wh, MWh, kBtu | *Electricity consumption* |
 | `/recordings/heatSources/hs1/sensor/gas` | as above | as energy kWh, Wh, MWh, kBtu (shown in kWh), or by volume m³, ft³ (shown in m³); no answer without a unit | *Gas consumption* |
 | `/recordings/dhwCircuits/dhw1/sensor/water` | as above | L, m³, US gallons (shown in L) | *Water consumption* |

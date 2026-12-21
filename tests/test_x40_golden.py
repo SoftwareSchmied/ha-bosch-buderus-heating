@@ -440,12 +440,13 @@ ALLOW_KINDS: dict[str, frozenset[str]] = {
     "changed_device": frozenset({"device_changed"}),
 }
 # A work item (P09.2, P16e), an entry of a review fix round (K-E3, Z2-F5,
-# Z2-F6, Z3-F1, Z3-F2, Z4-H1, RV1-R9), a backlog entry (X97, X112.B) or the
-# fix of an issue (I187).
+# Z2-F6, Z3-F1, Z3-F2, Z4-H1, RV1-R9), a backlog entry (X97, X112.B), the
+# fix of an issue (I187) or a card of the device class comparison (L-26,
+# S-45, R-12).
 WORK_ITEM = (
     r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z\d-[A-Z]\d+|RV\d-R\d+"
     r"|X\d+(?:\.[A-Za-z0-9]+)?|GA\d+(?:\.[A-Za-z0-9]+)?"
-    r"|FX\d+(?:\.[A-Za-z0-9]+)?|I\d+"
+    r"|FX\d+(?:\.[A-Za-z0-9]+)?|I\d+|[LRS]-\d\d"
 )
 # P08.9 (U-18 a): the one plant that may lose entities, and only these
 # controls of its heating circuit (HMI800 HP Light).
@@ -2935,6 +2936,64 @@ NAMED_EXCEPTIONS += (
             ),
         ),
         "The auxiliary heater selection says that it sets the operation mode.",
+    ),
+)
+
+
+# S-45: the total solar gain of a solar circuit is asked for directly in
+# the discovery, also where the circuit does not list it.
+NAMED_EXCEPTIONS += (
+    GoldenException(
+        "S-45",
+        frozenset({"k40_cloud", "k40_cloud_local", "k40_own_cloud"}),
+        (Allow("requests", r"/solarCircuits/sc1/totalSolarGain"),),
+        "The discovery asks the solar circuit for its total solar gain.",
+    ),
+    # L-26: the circuit lists are read once an hour, so a circuit fitted
+    # while running plans one search of the system.
+    GoldenException(
+        "L-26",
+        frozenset(
+            {
+                "connectkey_cooling_programs",
+                "connectkey_programs_ab",
+                "connectkey_programs_absolute",
+                "connectkey_readings",
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+                "icom_readings",
+                "icom_season_circuit",
+                "icom_temperature_levels",
+                "k40_cloud",
+                "k40_cloud_local",
+                "k40_own_cloud",
+                "rrc_absence",
+                "rrc_circuit",
+                "rrc_ct200",
+                "rrc_dhw",
+                "rrc_dhw_week_program",
+                "rrc_extras",
+                "rrc_readings",
+                "wddw2_readings",
+                "wddw2_switch_program",
+            }
+        ),
+        (Allow("requests", r"/(?:heatingCircuits|dhwCircuits|solarCircuits)"),),
+        "The circuit lists are read once an hour.",
+    ),
+    # L-26: on this plant the added list moves the heat source info to the
+    # next bulk request of the same cycle.
+    GoldenException(
+        "L-26",
+        frozenset({"connectkey_zone_climate"}),
+        (
+            Allow(
+                "requests",
+                r"/(?:heatingCircuits|dhwCircuits|solarCircuits)|/heatSources/info",
+            ),
+        ),
+        "The circuit lists are read once an hour.",
     ),
 )
 
