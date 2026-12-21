@@ -310,16 +310,23 @@ and then a day. These retries still need a discovery slot. Access failures use
 60, 120, 300 and then 600 seconds through the shared persistent budget, also
 after a 429; a connection failure or a timeout before an answer (reason
 `connection`) stays at 300 seconds from its third step on (#186). When a pause
-ends, a single read probes the gateway, whatever the track; both tracks read
-again only after the gateway answered a read, and until then the access still
-reports `paused` (with the reason of the pause that ended), so the recovery,
-its log line and *Gateway reachable* follow an answer, not the end of a pause.
-An answer is a successful read or any other HTTP answer over the pinned
-connection (for example 404 for a path being searched, or 400); it does not
-reset the growing pause, only a successful read does. No answer in time (also
-408), an answer that broke off, a server error, 429, 401 and 403 do not end
-the probe. While the probe runs, the reads the recordings and the system
-information request directly wait for it like for a busy access.
+ends, a single read probes the gateway, whatever the track; until the gateway
+answered it the access still reports `paused` (with the reason of the pause
+that ended), so the recovery, its log line and *Gateway reachable* follow an
+answer, not the end of a pause. An answer is a successful read or any other
+HTTP answer over the pinned connection (for example 404 for a path being
+searched, or 400). No answer in time (also 408), an answer that broke off, a
+server error, 429, 401 and 403 do not end the probe. After the probe the reads
+ramp up (#186): three more reads run one at a time, so that the probe's kept
+connection serves them instead of two new connections at once, and only then
+do both tracks read again. A request without an answer in time (also 408) or
+an answer that broke off during the ramp-up starts it again from its first
+read; a failure that pauses the access ends it. The growing pause starts again
+from 60 seconds only after ten successful reads in a row, the last at least
+60 seconds after the probe; a single answer, also a successful read, does not
+reset it. While the probe or a read of the ramp-up runs, the reads the
+recordings and the system information request directly wait for it like for a
+busy access.
 The same holds after a pause another reader of the gateway started. When no
 read is due as such a pause ends, the reading due next is read at once as that
 single read, under the usual spacing of its track; the access does not
@@ -329,9 +336,9 @@ growing pause. When both running reads fail together (an
 unreachable gateway), the read that started before the pause counts as the
 same failure. An unexpected problem of the local reads pauses them for 60 to
 900 seconds; the same problem is logged as a warning at most once an hour.
-A deliberate identity confirmation or the next
-successful read resets the access failure counter without clearing a gateway
-pause.
+A deliberate identity confirmation resets the access failure counter without
+clearing a gateway pause; otherwise only the run of successful reads above
+does.
 
 Learned pauses of paths that never answered successfully are forgotten when the
 access gets a new sign-in or changed settings, and when the gateway reports

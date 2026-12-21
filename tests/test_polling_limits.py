@@ -311,13 +311,20 @@ def test_an_empty_signal_list_after_a_restart_is_no_removal():
     assert record.signal_misses == 0
 
 
-async def test_a_working_read_resets_the_service_backoff(setup) -> None:  # noqa: F811
+async def test_a_run_of_working_reads_resets_the_service_backoff(
+    setup,  # noqa: F811
+) -> None:
+    """#186: a single working read no longer resets the pause steps; a run
+    of STEADY_READS working reads, the last a minute after the probe, does."""
+    from custom_components.bosch_buderus_heating.local_polling.service import (
+        STEADY_READS,
+    )
     from custom_components.bosch_buderus_heating.local_read import (
         ReadProblem,
         ReadResult,
         ReadState,
     )
-    from tests.test_local_polling_service import REQUEST, settle
+    from tests.test_local_polling_service import REQUEST, advance, settle
     from tests.test_local_probe import CONTEXT
 
     service, clock, client, _ = setup
@@ -331,7 +338,12 @@ async def test_a_working_read_resets_the_service_backoff(setup) -> None:  # noqa
     service._failures = 3  # as after three errors in a running service
     await service.start()
     await settle()
-    assert client.calls and service._failures == 0
+    assert len(client.calls) == 1 and service._failures == 3
+    while len(client.calls) < STEADY_READS - 1:
+        await advance(service, clock, 61)
+    assert service._failures == 3
+    await advance(service, clock, 61)
+    assert len(client.calls) == STEADY_READS and service._failures == 0
 
 
 # ----------------------------------------------------------- recorder load
