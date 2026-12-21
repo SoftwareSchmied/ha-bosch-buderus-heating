@@ -64,16 +64,17 @@ TEMPERATURE_GRADIENT: Final = rf"^{_DEVICE}/{TEMPERATURE_GRADIENT_LEAF}$"
 PROTOCOL: Final = rf"^{_DEVICE}/{PROTOCOL_LEAF}$"
 
 # The texts of a room controller another entity or function shows: they get
-# no generic text sensor. The clock (its deviation), the time zone (the
-# calendars), the product type (the device model), the icon of a zone, the
-# hot water system, the presence sensitivity, the coming-home flag and the
-# heat source flag. Texts with a write policy, a mirror or an entity key of
-# a contract are found through the contracts (``sensor``).
+# no generic text sensor. The clock (its deviation), the time zone offset
+# (the calendars), the product type (the device model), the hot water
+# system, the presence sensitivity, the coming-home flag and the heat source
+# flag. The time zone and the icon of a zone (L-21, R-16) have selections
+# and keep a disabled reading (``rrc_contract_settings``). Texts with a
+# write policy, a mirror or an entity key of a contract are found through
+# the contracts (``sensor``).
 OWN_READINGS: Final = (
     r"^/gateway/(?:DateTime|dateTime)$",
-    r"^/gateway/time/(?:current|timeZone|timeZoneUtcOffset)$",
+    r"^/gateway/time/(?:current|timeZoneUtcOffset)$",
     r"^/gateway/productType$",
-    rf"^{_ZONE}/icon$",
     rf"^{_DHW}/hotWaterSystem$",
     r"^/gateway/pirSensitivity$",
     r"^/system/autoAway/comingHome/(?:active|prediction)$",
@@ -108,6 +109,10 @@ NAMES: Final = MappingProxyType(
         PROTOCOL: ("Funkprotokoll", "Radio protocol"),
     }
 )
+
+# L-21, R-08: the readings that another contract offers as a selection
+# (``rrc_contract_settings``, ``rrc_contract_circuit``).
+CONTROLLED: Final = (SPLASH_SCREEN, ROOM_CONTROL_TYPE)
 
 # Settings of the installer and properties of the hardware change rarely:
 # read once per discovery. The other readings with the slow group; the
@@ -160,9 +165,16 @@ CONTRACT = RrcContract(
     ),
     names=NAMES,
     # Read only and disabled by default, like every reading without a
-    # meaning from a specification.
+    # meaning from a specification. A reading with a control of another
+    # contract (``CONTROLLED``) is a configuration entity there; its
+    # reading stays a disabled diagnostic mirror.
     default_enabled=MappingProxyType(dict.fromkeys(NAMES, False)),
-    categories=MappingProxyType(dict.fromkeys(NAMES, "diagnostic")),
+    categories=MappingProxyType(
+        {
+            pattern: "config" if pattern in CONTROLLED else "diagnostic"
+            for pattern in NAMES
+        }
+    ),
     # After the leaves of the device contract, so a discovery limit drops
     # these first.
     device_leaves=MappingProxyType(

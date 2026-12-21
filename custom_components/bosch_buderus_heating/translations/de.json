@@ -291,6 +291,7 @@
           "notifications": "Benachrichtigungen",
           "holidays": "Urlaubszeiten verwalten",
           "rrc_programs": "Zeitprogramme Raumregler",
+          "rrc_installer": "Installateureinstellungen Raumregler",
           "switch_programs": "Zeitprogramme Heizung und Warmwasser",
           "controls": "Anlage bedienen",
           "connections": "Verbindungen",
@@ -1542,6 +1543,54 @@
       "result_rrc_program_copy_partial": {
         "title": "Ergebnis",
         "description": "Die Kopie {name} wurde gesendet, ist aber nicht vollständig bestätigt: Das neue Zeitprogramm kann ohne die kopierten Schaltpunkte angelegt sein. Es wird nicht gelöscht oder erneut gesendet; prüfe es in der Programmliste."
+      },
+      "rrc_installer": {
+        "title": "Installateureinstellungen",
+        "description": "Diese Einstellungen sind für den Installateur. Ein falscher Wert kann die Heizung schlecht arbeiten lassen. Wähle eine Einstellung; jede Änderung wird auf einer eigenen Seite bestätigt und einmal gesendet.",
+        "data": {
+          "setting": "Einstellung"
+        }
+      },
+      "rrc_installer_value": {
+        "title": "Neuer Wert",
+        "description": "Aktueller Wert: {current}\n\nAktuelle Heizkurvenwerte (eine Änderung des Heizsystem-Typs setzt sie zurück):\n{curve}",
+        "data": {
+          "value": "Neuer Wert",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
+      },
+      "rrc_installer_confirm_heating_type": {
+        "title": "Heizsystem-Typ ändern?",
+        "description": "Der Heizsystem-Typ wechselt von {current} zu {value}. Der Regler setzt danach neue Heizkurvenwerte. Notiere die aktuellen:\n{curve}\n\nNach der Änderung werden alle Heizkurvenwerte neu gelesen. Ändere ihn nur, wenn das Heizsystem selbst geändert wurde.",
+        "data": {
+          "confirm": "Heizsystem-Typ ändern",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
+      },
+      "rrc_installer_confirm_ems_interface": {
+        "title": "EMS-Schnittstelle ändern?",
+        "description": "Die EMS-Schnittstelle wechselt von {current} zu {value}. Ausgeschaltet spricht der Regler über den EMS-Bus nicht mehr mit dem Wärmeerzeuger; Heizung und Warmwasser können ausfallen. Ändere sie nur, wenn die Anlage es erfordert.",
+        "data": {
+          "confirm": "EMS-Schnittstelle ändern",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
+      },
+      "result_rrc_installer_heating_type_changed": {
+        "title": "Ergebnis",
+        "description": "Der Regler hat den neuen Heizsystem-Typ bestätigt. Die Heizkurvenwerte wurden neu gelesen; bitte prüfe sie."
+      },
+      "result_rrc_installer_ems_interface_changed": {
+        "title": "Ergebnis",
+        "description": "Der Regler hat die neue Einstellung der EMS-Schnittstelle bestätigt."
       }
     },
     "error": {
@@ -1725,7 +1774,10 @@
       "rrc_program_name_invalid": "Gib einen Namen aus druckbarem Text ein.",
       "rrc_program_pending": "Ein zuvor angelegtes Zeitprogramm ist noch nicht bestätigt. Es wurde nichts gesendet; warte, bis es in der Liste erscheint, oder versuche es in zehn Minuten erneut.",
       "rrc_program_delete_confirm_required": "Schalte den Schalter ein, um das Löschen zu bestätigen. Es wurde nichts gesendet.",
-      "rrc_program_last": "Das ist jetzt das einzige Zeitprogramm des Raumreglers. Zum Löschen ist eine eigene Bestätigung nötig: Bitte das Löschen erneut öffnen. Es wurde nichts gesendet."
+      "rrc_program_last": "Das ist jetzt das einzige Zeitprogramm des Raumreglers. Zum Löschen ist eine eigene Bestätigung nötig: Bitte das Löschen erneut öffnen. Es wurde nichts gesendet.",
+      "rrc_installer_changed": "Die Einstellung wurde am Regler geändert oder wird nicht mehr angeboten; es wurde nichts gesendet. Wähle sie erneut.",
+      "rrc_installer_value_invalid": "Wähle einen der angebotenen Werte.",
+      "rrc_installer_confirm_required": "Bestätige die Änderung, um sie zu senden."
     },
     "abort": {
       "no_notification_gateways": "Es ist keine Anlage konfiguriert.",
@@ -1783,7 +1835,8 @@
       "local_already_connected": "Diese Anlage hat bereits einen lokalen Zugang anderer Art.",
       "local_target_unavailable": "Die gewählte Anlage ist nicht mehr verfügbar.",
       "local_identity_conflict": "Das lokale Gateway passt nicht zur Anlage.",
-      "identity_contract_scope_changed": "Die Anlage hat sich geändert, während dieser Dialog offen war. Schließe den Dialog und versuche es erneut."
+      "identity_contract_scope_changed": "Die Anlage hat sich geändert, während dieser Dialog offen war. Schließe den Dialog und versuche es erneut.",
+      "no_rrc_installer_settings": "Kein Raumregler bietet gerade eine änderbare Installateureinstellung an (sie muss als schreibbar mit ihren Werten gemeldet sein; die EMS-Schnittstelle braucht Firmware 1.7.1 oder neuer)."
     },
     "progress": {
       "local_work": "Die lokale Verbindung wird geprüft. Bitte warte einen Moment."
@@ -2767,6 +2820,12 @@
     },
     "isrc_change_pending": {
       "message": "Eine frühere Änderung der Einzelraumregelung wurde gesendet, ist aber noch nicht bestätigt. Es wurde nichts gesendet; versuche es erneut, sobald sie sichtbar ist, oder in einigen Minuten."
+    },
+    "rrc_room_name_invalid": {
+      "message": "Der Raumname muss 1 bis 32 Byte druckbarer Text (UTF-8) sein."
+    },
+    "rrc_room_name_changed": {
+      "message": "Der Raumname wurde inzwischen am Regler geändert oder ist nicht mehr schreibbar; es wurde nichts gesendet. Prüfe den aktuellen Namen und versuche es erneut."
     }
   },
   "selector": {
@@ -3004,6 +3063,25 @@
       "options": {
         "empty_day": "Was der Regler an einem Tag ohne Schaltpunkte tut, ist nicht bestätigt.",
         "heat_pump_setback": "Ein Schaltpunkt weicht um 2 K oder mehr vom ersten Schaltpunkt der Woche ab. Bei einer Wärmepumpe können große Absenkungen Effizienz kosten."
+      }
+    },
+    "rrc_installer_setting": {
+      "options": {
+        "heating_type": "Heizsystem-Typ (Heizkreis 1)",
+        "ems_interface": "EMS-Schnittstelle"
+      }
+    },
+    "rrc_heating_type": {
+      "options": {
+        "radiator": "Heizkörper",
+        "floor": "Fußbodenheizung",
+        "convector": "Konvektoren"
+      }
+    },
+    "rrc_ems_interface": {
+      "options": {
+        "true": "Ein",
+        "false": "Aus"
       }
     }
   },
@@ -3326,6 +3404,9 @@
       },
       "fuel_consumption": {
         "name": "Verbrauch Energie-Monitoring"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Korrekturfaktor Kesselwerte"
       }
     },
     "select": {
@@ -3685,6 +3766,42 @@
       },
       "zone_assignment": {
         "name": "Zonenzuordnung"
+      },
+      "rrc_splash_screen": {
+        "name": "Ruhebildschirm",
+        "state": {
+          "off": "Aus",
+          "weather": "Wetter",
+          "clock": "Uhr"
+        }
+      },
+      "rrc_time_zone": {
+        "name": "Zeitzone"
+      },
+      "rrc_room_icon": {
+        "name": "Raumsymbol",
+        "state": {
+          "living_room": "Wohnzimmer",
+          "kitchen": "Küche",
+          "dining_room": "Esszimmer",
+          "storage": "Abstellraum",
+          "tv_room": "Fernsehzimmer",
+          "bedroom": "Schlafzimmer",
+          "guest_room": "Gästezimmer",
+          "kids_room": "Kinderzimmer",
+          "study": "Arbeitszimmer",
+          "bathroom": "Badezimmer",
+          "others": "Sonstiges",
+          "library": "Bibliothek",
+          "hobby_room": "Hobbyraum",
+          "laundry": "Waschküche"
+        }
+      },
+      "rrc_room_control_type": {
+        "name": "Art der Raumregelung"
+      },
+      "rrc_building_heatup": {
+        "name": "Aufheizgeschwindigkeit"
       }
     },
     "switch": {
@@ -3891,6 +4008,15 @@
       },
       "hybrid_price_reminder": {
         "name": "Erinnerung Energiepreise"
+      },
+      "rrc_whisper_mode": {
+        "name": "Flüstermodus"
+      },
+      "rrc_presence_sensor": {
+        "name": "Präsenzsensor"
+      },
+      "rrc_heat_source_connected": {
+        "name": "Wärmeerzeuger verbunden"
       }
     },
     "sensor": {
@@ -6145,6 +6271,9 @@
       },
       "zone_name": {
         "name": "Zonenname"
+      },
+      "rrc_room_name": {
+        "name": "Raumname"
       }
     },
     "date": {

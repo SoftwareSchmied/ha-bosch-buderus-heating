@@ -179,6 +179,9 @@ SENSITIVITY_LEVELS: Final[Mapping[str, float]] = MappingProxyType(
 MIN_SENSITIVITY_OPTIONS: Final = 2
 # The contract's step when the reading advertises none (``SENSITIVITY_POLICY``).
 DEFAULT_SENSITIVITY_STEP: Final = 0.5
+# S-19: the limits taken for a limit the reading does not report, like the
+# app (0.5 to 2.5); a reported limit keeps priority.
+FALLBACK_SENSITIVITY_BOUNDS: Final = (0.5, 2.5)
 
 
 def sensitivity_options(
@@ -211,12 +214,21 @@ def sensitivity_options(
 
 
 def resource_sensitivity_options(resource: Resource) -> tuple[str, ...]:
-    """The offered levels of one sensitivity reading, by its metadata."""
+    """The offered levels of one sensitivity reading, by its metadata.
+
+    S-19: a missing limit counts as the app's (0.5 or 2.5), so a reading
+    without limits offers the three levels; reported limits keep priority.
+    """
     metadata = resource.metadata
     step = metadata.step_size
     if step is None or not math.isfinite(step) or step <= 0:
         step = DEFAULT_SENSITIVITY_STEP
-    return sensitivity_options(metadata.minimum, metadata.maximum, step)
+    low, high = FALLBACK_SENSITIVITY_BOUNDS
+    return sensitivity_options(
+        low if metadata.minimum is None else metadata.minimum,
+        high if metadata.maximum is None else metadata.maximum,
+        step,
+    )
 
 
 def sensitivity_level(resource: Resource | None) -> str | None:

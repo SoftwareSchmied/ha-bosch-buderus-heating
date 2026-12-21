@@ -291,6 +291,7 @@
           "notifications": "Fógraí",
           "holidays": "Bainistigh tréimhsí saoire",
           "rrc_programs": "Sceidil rialaitheora seomra",
+          "rrc_installer": "Socruithe suiteálaí an rialaitheora seomra",
           "switch_programs": "Sceidil téimh agus uisce te",
           "controls": "Oibrigh an trealamh",
           "connections": "Naisc",
@@ -1542,6 +1543,54 @@
       "result_rrc_program_copy_partial": {
         "title": "Toradh",
         "description": "Seoladh an chóip {name}, ach níl sí deimhnithe go hiomlán: d'fhéadfadh an sceideal téimh nua a bheith ann gan na pointí lasctha cóipeáilte. Ní scriostar é agus ní sheoltar arís é; seiceáil é i liosta na sceideal."
+      },
+      "rrc_installer": {
+        "title": "Socruithe suiteálaí",
+        "description": "Is don suiteálaí na socruithe seo. Is féidir le luach mícheart drochobair a chur ar an téamh. Roghnaigh socrú; deimhnítear gach athrú ar a leathanach féin agus seoltar uair amháin é.",
+        "data": {
+          "setting": "Socrú"
+        }
+      },
+      "rrc_installer_value": {
+        "title": "Luach nua",
+        "description": "Luach reatha: {current}\n\nLuachanna reatha an chuair téimh (athshocraíonn athrú ar chineál an chórais téimh iad):\n{curve}",
+        "data": {
+          "value": "Luach nua",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
+        }
+      },
+      "rrc_installer_confirm_heating_type": {
+        "title": "Athraigh cineál an chórais téimh?",
+        "description": "Athraíonn cineál an chórais téimh ó {current} go {value}. Socraíonn an rialaitheoir luachanna nua don chuar téimh ansin. Breac síos na luachanna reatha:\n{curve}\n\nTar éis an athraithe léitear luachanna uile an chuair téimh arís. Ná hathraigh é ach amháin má athraíodh an córas téimh féin.",
+        "data": {
+          "confirm": "Athraigh cineál an chórais téimh",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
+        }
+      },
+      "rrc_installer_confirm_ems_interface": {
+        "title": "Athraigh an comhéadan EMS?",
+        "description": "Athraíonn an comhéadan EMS ó {current} go {value}. Nuair atá sé múchta, ní dhéanann an rialaitheoir cumarsáid leis an bhfoinse teasa thar an mbus EMS a thuilleadh; d'fhéadfadh an téamh agus an t-uisce te stopadh. Ná hathraigh é ach amháin má éilíonn an suiteáil é.",
+        "data": {
+          "confirm": "Athraigh an comhéadan EMS",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
+        }
+      },
+      "result_rrc_installer_heating_type_changed": {
+        "title": "Toradh",
+        "description": "Dheimhnigh an rialaitheoir cineál nua an chórais téimh. Léadh luachanna an chuair téimh arís; seiceáil iad."
+      },
+      "result_rrc_installer_ems_interface_changed": {
+        "title": "Toradh",
+        "description": "Dheimhnigh an rialaitheoir socrú nua an chomhéadain EMS."
       }
     },
     "error": {
@@ -1725,7 +1774,10 @@
       "rrc_program_name_invalid": "Cuir isteach ainm de théacs inphriontáilte.",
       "rrc_program_pending": "Níl sceideal téimh nua níos luaithe deimhnithe fós. Níor seoladh aon rud; fan go dtaispeánfar sa liosta é nó bain triail eile as i gceann deich nóiméad.",
       "rrc_program_delete_confirm_required": "Cuir an lasc ar siúl chun an scriosadh a dheimhniú. Níor seoladh aon rud.",
-      "rrc_program_last": "Is é seo anois an t-aon sceideal téimh atá ag an rialaitheoir seomra. Teastaíonn deimhniú ar leith chun é a scriosadh: oscail an scriosadh arís. Níor seoladh aon rud."
+      "rrc_program_last": "Is é seo anois an t-aon sceideal téimh atá ag an rialaitheoir seomra. Teastaíonn deimhniú ar leith chun é a scriosadh: oscail an scriosadh arís. Níor seoladh aon rud.",
+      "rrc_installer_changed": "Athraíodh an socrú ar an rialaitheoir nó ní thairgtear é a thuilleadh; níor seoladh aon rud. Roghnaigh arís é.",
+      "rrc_installer_value_invalid": "Roghnaigh ceann de na luachanna a thairgtear.",
+      "rrc_installer_confirm_required": "Deimhnigh an t-athrú chun é a sheoladh."
     },
     "abort": {
       "no_notification_gateways": "Níl aon chóras téimh cumraithe.",
@@ -1783,7 +1835,8 @@
       "local_already_connected": "Tá rochtain áitiúil de chineál eile ag an gcóras seo cheana.",
       "local_target_unavailable": "Níl an córas roghnaithe ar fáil a thuilleadh.",
       "local_identity_conflict": "Ní mheaitseálann an geata áitiúil leis an gcóras.",
-      "identity_contract_scope_changed": "Athraíodh an córas cé go raibh an dialóg seo oscailte. Dún an dialóg agus déan iarracht arís."
+      "identity_contract_scope_changed": "Athraíodh an córas cé go raibh an dialóg seo oscailte. Dún an dialóg agus déan iarracht arís.",
+      "no_rrc_installer_settings": "Níl aon rialaitheoir seomra ag tairiscint socrú suiteálaí is féidir a athrú faoi láthair (caithfear é a thuairisciú mar inscríofa lena luachanna; teastaíonn dochtearraí 1.7.1 nó níos nuaí ón gcomhéadan EMS)."
     },
     "progress": {
       "local_work": "Ag seiceáil an naisc áitiúil. Fan, le do thoil."
@@ -2767,6 +2820,12 @@
     },
     "isrc_change_pending": {
       "message": "Seoladh athrú níos luaithe ar an rialú seomra aonair ach níl sé deimhnithe fós. Níor seoladh aon rud; bain triail eile as nuair a thaispeántar é nó i gceann cúpla nóiméad."
+    },
+    "rrc_room_name_invalid": {
+      "message": "Caithfidh ainm an tseomra a bheith idir 1 agus 32 beart de théacs inphriontáilte (UTF-8)."
+    },
+    "rrc_room_name_changed": {
+      "message": "Athraíodh ainm an tseomra ar an rialaitheoir idir an dá linn nó ní féidir é a scríobh a thuilleadh; níor seoladh aon rud. Seiceáil an t-ainm reatha agus bain triail eile as."
     }
   },
   "selector": {
@@ -3004,6 +3063,25 @@
       "options": {
         "empty_day": "Ní dheimhnítear cad a dhéanann an rialaitheoir ar lá gan phointí lasctha.",
         "heat_pump_setback": "Tá difríocht 2 K nó níos mó idir pointe lasctha agus an chéad phointe lasctha den tseachtain. Le caidéal teasa, féadfaidh íslithe móra éifeachtúlacht a chostas."
+      }
+    },
+    "rrc_installer_setting": {
+      "options": {
+        "heating_type": "Cineál an chórais téimh (ciorcad téimh 1)",
+        "ems_interface": "Comhéadan EMS"
+      }
+    },
+    "rrc_heating_type": {
+      "options": {
+        "radiator": "Radaitheoirí",
+        "floor": "Téamh urláir",
+        "convector": "Comhiompróirí"
+      }
+    },
+    "rrc_ems_interface": {
+      "options": {
+        "true": "Ar siúl",
+        "false": "As"
       }
     }
   },
@@ -3326,6 +3404,9 @@
       },
       "fuel_consumption": {
         "name": "Tomhaltas (monatóireacht fuinnimh)"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Fachtóir ceartúcháin luachanna an choire"
       }
     },
     "select": {
@@ -3685,6 +3766,42 @@
       },
       "zone_assignment": {
         "name": "Sannadh criosa"
+      },
+      "rrc_splash_screen": {
+        "name": "Spárálaí scáileáin",
+        "state": {
+          "off": "As",
+          "weather": "Aimsir",
+          "clock": "Clog"
+        }
+      },
+      "rrc_time_zone": {
+        "name": "Crios ama"
+      },
+      "rrc_room_icon": {
+        "name": "Deilbhín an tseomra",
+        "state": {
+          "living_room": "Seomra suí",
+          "kitchen": "Cistin",
+          "dining_room": "Seomra bia",
+          "storage": "Stóras",
+          "tv_room": "Seomra teilifíse",
+          "bedroom": "Seomra leapa",
+          "guest_room": "Seomra aíochta",
+          "kids_room": "Seomra leanaí",
+          "study": "Staidéar",
+          "bathroom": "Seomra folctha",
+          "others": "Eile",
+          "library": "Leabharlann",
+          "hobby_room": "Seomra caitheamh aimsire",
+          "laundry": "Seomra níocháin"
+        }
+      },
+      "rrc_room_control_type": {
+        "name": "Cineál rialaithe seomra"
+      },
+      "rrc_building_heatup": {
+        "name": "Luas teasaithe"
       }
     },
     "switch": {
@@ -3891,6 +4008,15 @@
       },
       "hybrid_price_reminder": {
         "name": "Meabhrúchán ar phraghsanna fuinnimh"
+      },
+      "rrc_whisper_mode": {
+        "name": "Oibriú ciúin na comhla"
+      },
+      "rrc_presence_sensor": {
+        "name": "Braiteoir láithreachta"
+      },
+      "rrc_heat_source_connected": {
+        "name": "Foinse teasa ceangailte"
       }
     },
     "sensor": {
@@ -6145,6 +6271,9 @@
       },
       "zone_name": {
         "name": "Ainm an chriosa"
+      },
+      "rrc_room_name": {
+        "name": "Ainm an tseomra"
       }
     },
     "date": {

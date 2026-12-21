@@ -291,6 +291,7 @@
           "notifications": "Notifications",
           "holidays": "Gérer les périodes de vacances",
           "rrc_programs": "Programmes horaires du régulateur d'ambiance",
+          "rrc_installer": "Réglages installateur du régulateur d'ambiance",
           "switch_programs": "Programmes horaires du chauffage et de l'eau chaude",
           "controls": "Commander l'appareil",
           "connections": "Connexions",
@@ -1542,6 +1543,54 @@
       "result_rrc_program_copy_partial": {
         "title": "Résultat",
         "description": "La copie {name} a été envoyée, mais elle n'est pas entièrement confirmée : le nouveau programme de chauffage peut exister sans les points de commutation copiés. Il n'est ni supprimé ni renvoyé ; vérifiez-le dans la liste des programmes."
+      },
+      "rrc_installer": {
+        "title": "Réglages installateur",
+        "description": "Ces réglages sont destinés à l'installateur. Une valeur erronée peut dégrader le fonctionnement du chauffage. Choisissez un réglage ; chaque modification est confirmée sur une page dédiée et envoyée une seule fois.",
+        "data": {
+          "setting": "Réglage"
+        }
+      },
+      "rrc_installer_value": {
+        "title": "Nouvelle valeur",
+        "description": "Valeur actuelle : {current}\n\nValeurs actuelles de la courbe de chauffe (un changement du type d'installation de chauffage les réinitialise) :\n{curve}",
+        "data": {
+          "value": "Nouvelle valeur",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
+        }
+      },
+      "rrc_installer_confirm_heating_type": {
+        "title": "Changer le type d'installation de chauffage ?",
+        "description": "Le type d'installation de chauffage passe de {current} à {value}. Le régulateur définit ensuite de nouvelles valeurs de courbe de chauffe. Notez les valeurs actuelles :\n{curve}\n\nAprès la modification, toutes les valeurs de la courbe de chauffe sont relues. Ne le changez que si l'installation de chauffage elle-même a été modifiée.",
+        "data": {
+          "confirm": "Changer le type d'installation de chauffage",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
+        }
+      },
+      "rrc_installer_confirm_ems_interface": {
+        "title": "Changer l'interface EMS ?",
+        "description": "L'interface EMS passe de {current} à {value}. Désactivée, le régulateur ne communique plus avec le générateur de chaleur via le bus EMS ; le chauffage et l'eau chaude peuvent s'arrêter. Ne la changez que si l'installation l'exige.",
+        "data": {
+          "confirm": "Changer l'interface EMS",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
+        }
+      },
+      "result_rrc_installer_heating_type_changed": {
+        "title": "Résultat",
+        "description": "Le régulateur a confirmé le nouveau type d'installation de chauffage. Les valeurs de la courbe de chauffe ont été relues ; vérifiez-les."
+      },
+      "result_rrc_installer_ems_interface_changed": {
+        "title": "Résultat",
+        "description": "Le régulateur a confirmé le nouveau réglage de l'interface EMS."
       }
     },
     "error": {
@@ -1725,7 +1774,10 @@
       "rrc_program_name_invalid": "Saisissez un nom en texte imprimable.",
       "rrc_program_pending": "Un nouveau programme de chauffage créé précédemment n'est pas encore confirmé. Rien n'a été envoyé ; attendez qu'il apparaisse dans la liste ou réessayez dans dix minutes.",
       "rrc_program_delete_confirm_required": "Activez l'interrupteur pour confirmer la suppression. Rien n'a été envoyé.",
-      "rrc_program_last": "C'est désormais le seul programme de chauffage du régulateur d'ambiance. Sa suppression nécessite une confirmation distincte : rouvrez la suppression. Rien n'a été envoyé."
+      "rrc_program_last": "C'est désormais le seul programme de chauffage du régulateur d'ambiance. Sa suppression nécessite une confirmation distincte : rouvrez la suppression. Rien n'a été envoyé.",
+      "rrc_installer_changed": "Le réglage a changé sur le régulateur ou n'est plus proposé ; rien n'a été envoyé. Choisissez-le à nouveau.",
+      "rrc_installer_value_invalid": "Choisissez l'une des valeurs proposées.",
+      "rrc_installer_confirm_required": "Confirmez la modification pour l'envoyer."
     },
     "abort": {
       "no_notification_gateways": "Aucune installation de chauffage n'est configurée.",
@@ -1783,7 +1835,8 @@
       "local_already_connected": "Cette installation possède déjà un accès local d'un autre type.",
       "local_target_unavailable": "L'installation sélectionnée n'est plus disponible.",
       "local_identity_conflict": "La passerelle locale ne correspond pas à l'installation.",
-      "identity_contract_scope_changed": "L'installation a changé pendant que cette boîte de dialogue était ouverte. Fermez-la et réessayez."
+      "identity_contract_scope_changed": "L'installation a changé pendant que cette boîte de dialogue était ouverte. Fermez-la et réessayez.",
+      "no_rrc_installer_settings": "Aucun régulateur d'ambiance ne propose actuellement de réglage installateur modifiable (il doit être signalé comme modifiable avec ses valeurs ; l'interface EMS nécessite le firmware 1.7.1 ou plus récent)."
     },
     "progress": {
       "local_work": "Vérification de la connexion locale. Veuillez patienter."
@@ -2767,6 +2820,12 @@
     },
     "isrc_change_pending": {
       "message": "Une modification précédente de la régulation pièce par pièce a été envoyée mais n'est pas encore confirmée. Rien n'a été envoyé ; réessayez lorsqu'elle apparaît ou dans quelques minutes."
+    },
+    "rrc_room_name_invalid": {
+      "message": "Le nom de la pièce doit comporter de 1 à 32 octets de texte imprimable (UTF-8)."
+    },
+    "rrc_room_name_changed": {
+      "message": "Le nom de la pièce a été modifié entre-temps sur le régulateur ou n'est plus modifiable ; rien n'a été envoyé. Vérifiez le nom actuel et réessayez."
     }
   },
   "selector": {
@@ -3004,6 +3063,25 @@
       "options": {
         "empty_day": "Ce que fait le régulateur un jour sans point de commutation n'est pas confirmé.",
         "heat_pump_setback": "Un point de commutation diffère de 2 K ou plus du premier point de commutation de la semaine. Avec une pompe à chaleur, des abaissements importants peuvent réduire l'efficacité."
+      }
+    },
+    "rrc_installer_setting": {
+      "options": {
+        "heating_type": "Type d'installation de chauffage (circuit de chauffage 1)",
+        "ems_interface": "Interface EMS"
+      }
+    },
+    "rrc_heating_type": {
+      "options": {
+        "radiator": "Radiateurs",
+        "floor": "Plancher chauffant",
+        "convector": "Convecteurs"
+      }
+    },
+    "rrc_ems_interface": {
+      "options": {
+        "true": "Marche",
+        "false": "Arrêt"
       }
     }
   },
@@ -3326,6 +3404,9 @@
       },
       "fuel_consumption": {
         "name": "Consommation (suivi énergétique)"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Facteur de correction des valeurs de la chaudière"
       }
     },
     "select": {
@@ -3685,6 +3766,42 @@
       },
       "zone_assignment": {
         "name": "Affectation de la zone"
+      },
+      "rrc_splash_screen": {
+        "name": "Écran de veille",
+        "state": {
+          "off": "Désactivé",
+          "weather": "Météo",
+          "clock": "Horloge"
+        }
+      },
+      "rrc_time_zone": {
+        "name": "Fuseau horaire"
+      },
+      "rrc_room_icon": {
+        "name": "Icône de la pièce",
+        "state": {
+          "living_room": "Salon",
+          "kitchen": "Cuisine",
+          "dining_room": "Salle à manger",
+          "storage": "Débarras",
+          "tv_room": "Salle TV",
+          "bedroom": "Chambre",
+          "guest_room": "Chambre d'amis",
+          "kids_room": "Chambre d'enfant",
+          "study": "Bureau",
+          "bathroom": "Salle de bain",
+          "others": "Autres",
+          "library": "Bibliothèque",
+          "hobby_room": "Salle de loisirs",
+          "laundry": "Buanderie"
+        }
+      },
+      "rrc_room_control_type": {
+        "name": "Type de régulation d'ambiance"
+      },
+      "rrc_building_heatup": {
+        "name": "Vitesse de chauffe"
       }
     },
     "switch": {
@@ -3891,6 +4008,15 @@
       },
       "hybrid_price_reminder": {
         "name": "Rappel des prix de l'énergie"
+      },
+      "rrc_whisper_mode": {
+        "name": "Fonctionnement silencieux de la vanne"
+      },
+      "rrc_presence_sensor": {
+        "name": "Capteur de présence"
+      },
+      "rrc_heat_source_connected": {
+        "name": "Générateur de chaleur connecté"
       }
     },
     "sensor": {
@@ -6145,6 +6271,9 @@
       },
       "zone_name": {
         "name": "Nom de la zone"
+      },
+      "rrc_room_name": {
+        "name": "Nom de la pièce"
       }
     },
     "date": {

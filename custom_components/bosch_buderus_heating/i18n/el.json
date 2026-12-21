@@ -1018,6 +1018,10 @@
     "Hot water state (calculated)": "Κατάσταση ζεστού νερού (υπολογισμένη)",
     "Single-room control: message (code {code})": "Ρύθμιση ανά χώρο: μήνυμα (κωδικός {code})",
     "Single-room devices registered": "Καταχωρημένες συσκευές ανά χώρο",
-    "Single-room devices maximum": "Μέγιστος αριθμός συσκευών ανά χώρο"
+    "Single-room devices maximum": "Μέγιστος αριθμός συσκευών ανά χώρο",
+    "Heat generator connected": "Πηγή θερμότητας συνδεδεμένη",
+    "Presence sensor": "Αισθητήρας παρουσίας",
+    "Room icon": "Εικονίδιο χώρου",
+    "Room name": "Όνομα χώρου"
   }
 }

@@ -1018,6 +1018,10 @@
     "Hot water state (calculated)": "Varmtvannstilstand (beregnet)",
     "Single-room control: message (code {code})": "Enkeltromsregulering: melding (kode {code})",
     "Single-room devices registered": "Registrerte enkeltromsenheter",
-    "Single-room devices maximum": "Maks. antall enkeltromsenheter"
+    "Single-room devices maximum": "Maks. antall enkeltromsenheter",
+    "Heat generator connected": "Varmekilde tilkoblet",
+    "Presence sensor": "Tilstedeværelsessensor",
+    "Room icon": "Romikon",
+    "Room name": "Romnavn"
   }
 }

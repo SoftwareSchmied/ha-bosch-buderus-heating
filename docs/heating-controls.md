@@ -795,13 +795,17 @@ of the gateway under **Device** and turn on **Confirm**. The action is
 expected to work, but it is untested on a real installation. It sends nothing
 in these cases:
 
-- the system is a room controller (its clock carries an offset and a weekday;
-  set it at the controller or in the app);
 - the gateway does not report its clock (`/gateway/DateTime` or
-  `/gateway/dateTime`) as writable;
+  `/gateway/dateTime`, on a room controller also `/gateway/time/current`)
+  as writable;
 - a fresh reading right before the change is not exactly date and time
   without a time zone, such as `2026-11-24T10:00:00` (an offset such as
-  `+01:00` or an added weekday is refused);
+  `+01:00` or an added weekday is refused). A room controller is the
+  exception (*expected, untested on a real installation*): its clock is
+  written exactly in the form it was read, with its offset and its weekday
+  where the reading has them (such as `2026-11-24T10:00:00+01:00 Tu`); a
+  weekday that does not match the date or any other form is refused. Its
+  `DateTime` leaf is used before `/gateway/time/current`;
 - the clock deviates by nearly whole hours (at least 59 minutes and at most
   2 minutes from a full hour): the gateway then probably keeps another time
   convention, and a wrong one would shift every time program by hours;
@@ -2503,13 +2507,17 @@ wird die Uhr nie gestellt. Unter **Gerät** wählst du das Gerät des Gateways,
 **Bestätigen** muss eingeschaltet sein. Die Aktion ist erwartet, an keiner echten Anlage
 getestet. Sie sendet nichts, wenn
 
-- die Anlage ein Raumregler ist (seine Uhr trägt einen Versatz und einen
-  Wochentag; stelle sie am Regler oder in der App);
-- das Gateway seine Uhr (`/gateway/DateTime` oder `/gateway/dateTime`) nicht
-  als beschreibbar meldet;
+- das Gateway seine Uhr (`/gateway/DateTime` oder `/gateway/dateTime`, an
+  einem Raumregler auch `/gateway/time/current`) nicht als beschreibbar
+  meldet;
 - eine frische Lesung direkt vor der Änderung nicht genau Datum und Uhrzeit
   ohne Zeitzone ist, etwa `2026-11-24T10:00:00` (ein Versatz wie `+01:00`
-  oder ein angehängter Wochentag wird abgelehnt);
+  oder ein angehängter Wochentag wird abgelehnt). Ein Raumregler ist die
+  Ausnahme (*erwartet, an keiner echten Anlage getestet*): Seine Uhr wird
+  genau in der Form geschrieben, in der sie gelesen wurde, mit Versatz und
+  Wochentag, wo die Lesung sie hat (etwa `2026-11-24T10:00:00+01:00 Tu`); ein
+  Wochentag, der nicht zum Datum passt, oder jede andere Form wird abgelehnt.
+  Sein Blatt `DateTime` wird vor `/gateway/time/current` verwendet;
 - die Uhr um fast genau ganze Stunden abweicht (mindestens 59 Minuten und
   höchstens 2 Minuten von einer vollen Stunde entfernt): Das Gateway nutzt dann
   vermutlich eine andere Zeitkonvention, und eine falsche würde alle

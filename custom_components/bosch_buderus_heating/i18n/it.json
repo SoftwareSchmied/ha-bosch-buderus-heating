@@ -1018,6 +1018,10 @@
     "Hot water state (calculated)": "Stato dell’acqua calda (calcolato)",
     "Single-room control: message (code {code})": "Regolazione singolo ambiente: messaggio (codice {code})",
     "Single-room devices registered": "Dispositivi per singolo ambiente registrati",
-    "Single-room devices maximum": "Numero massimo di dispositivi per singolo ambiente"
+    "Single-room devices maximum": "Numero massimo di dispositivi per singolo ambiente",
+    "Heat generator connected": "Generatore di calore collegato",
+    "Presence sensor": "Sensore di presenza",
+    "Room icon": "Icona della stanza",
+    "Room name": "Nome della stanza"
   }
 }

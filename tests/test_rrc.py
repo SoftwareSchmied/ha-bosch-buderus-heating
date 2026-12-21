@@ -382,7 +382,6 @@ def test_mode_fallback_rejects_a_current_value_outside_manual_and_clock(value):
     "path",
     [
         "/heatingCircuits/hc1/operationMode",
-        "/zones/zone1/heating/operationMode",
         "/zones/zn1/clockProgram",
     ],
 )
@@ -394,6 +393,20 @@ def test_mode_fallback_is_limited_to_rrc_user_mode(path):
     assert rrc.allowed_values(resource) == ()
     assert assess_control(resource).options == ()
     assert not assess_control(resource).eligible
+
+
+def test_a_zone_mode_without_a_list_offers_the_three_known_modes():
+    """S-29: a ConnectKey zone without a list gets off, manual and auto."""
+    resource = parse_resource(
+        {
+            "id": "/zones/zone1/heating/operationMode",
+            "type": "stringValue",
+            "writeable": 1,
+            "value": "manual",
+        }
+    )
+    assert rrc.allowed_values(resource) == ()
+    assert assess_control(resource).options == ("off", "manual", "auto")
 
 
 def locked(path="/zones/zn1/userMode", **flags):
@@ -696,7 +709,8 @@ async def test_numeric_program_selection_uses_current_list_and_never_guesses(
     coordinator, client, _ = environment
     state = wire(environment)
     entity = RrcProgramSelect(coordinator, descriptions(state)[0])
-    assert entity.options == ["3", "7"] and entity.current_option == "3"
+    # S-26: 0 (no program) as well, the selection reports no minimum.
+    assert entity.options == ["3", "7", "0"] and entity.current_option == "3"
     await entity.async_select_option("7")
     assert entity.current_option == "7"
     client.put_resource_value.assert_awaited_once_with(

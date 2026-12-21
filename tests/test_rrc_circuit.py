@@ -203,9 +203,9 @@ def test_settings_become_controls_only_on_an_rrc_plant(
         (f"{HC2}/maxSupply", "missing_bounds"),
         # P41: unavailable without used, or malformed flags.
         (f"{HC2}/minSupply", "rrc_unavailable"),
-        # CIRCUIT-01: switched off by the manufacturer, never a control.
-        (HEATUP, "no_scalar_control_policy"),
-        (f"{HC2}/buildingHeatup", "no_scalar_control_policy"),
+        # R-08: a selection only over a list the controller sends.
+        (HEATUP, "missing_options"),
+        (f"{HC2}/buildingHeatup", "rrc_unavailable"),
         # An advertised empty list keeps the strict rules (no fallback).
         (f"{HC2}/nightSwitchMode", "missing_options"),
         # S1: only writeable settings.
@@ -214,7 +214,7 @@ def test_settings_become_controls_only_on_an_rrc_plant(
         (f"{HC2}/nightThreshold", "invalid_step"),
         # Installer settings and readings: never a control.
         (f"{HC1}/type", "no_scalar_control_policy"),
-        (f"{HC1}/typeRoomControl", "no_scalar_control_policy"),
+        (f"{HC1}/typeRoomControl", "missing_options"),
         (SEASON, "no_scalar_control_policy"),
         (f"{HC1}/supplyTemperatureSetpoint", "no_scalar_control_policy"),
         (f"{HC1}/minOutdoorTemp", "no_scalar_control_policy"),
@@ -580,8 +580,8 @@ def test_translation_keys_exist_for_every_entity_and_option() -> None:
         "controls_rejected",
     ):
         assert strings["options"]["error"][key]
-    # CIRCUIT-01: the heat-up speed has no selection any more.
-    assert "rrc_building_heatup" not in strings["entity"]["select"]
+    # R-08: the heat-up speed is a selection again (over a reported list).
+    assert strings["entity"]["select"]["rrc_building_heatup"]["name"]
 
 
 def test_diagnostics_are_value_free() -> None:
@@ -1551,18 +1551,48 @@ def test_generic_number_builder_leaves_the_circuit_numbers_out() -> None:
     assert rrc_circuit_entities.build_number_descriptions(tree, GENERIC_CONTEXT) == ()
 
 
-@pytest.mark.parametrize(
-    "name",
-    [
-        *rrc_contract_circuit.INSTALLER_SETTINGS,
-        *rrc_contract_circuit.READ_ONLY_SETTINGS,
-    ],
-)
+@pytest.mark.parametrize("name", rrc_contract_circuit.INSTALLER_SETTINGS)
 def test_installer_settings_have_no_policy(name: str) -> None:
-    """Also the heat-up speed (CIRCUIT-01), switched off by the maker."""
+    """R-11: the heating system type only through its confirmed dialog."""
     resource = circuit_tree()[f"{HC1}/{name}"]
     assert resource.metadata.writable  # writeable on the wire, still refused
     assert assess_control(resource, RRC_CONTEXT).policy is None
+
+
+@pytest.mark.parametrize("name", rrc_contract_circuit.LISTED_SETTINGS)
+def test_listed_settings_are_selections_of_the_listed_values_only(name: str) -> None:
+    """R-08: a selection only over the values the controller lists, at least
+    two; without a list the reading stays."""
+    resource = circuit_tree()[f"{HC1}/{name}"]
+    listed = replace(
+        resource,
+        metadata=replace(
+            resource.metadata,
+            allowed_values=(str(resource.value), "other"),
+            allowed_values_missing=False,
+        ),
+    )
+    assessment = assess_control(listed, RRC_CONTEXT)
+    assert assessment.policy is not None
+    assert assessment.policy.enabled_by_default is False
+    assert set(assessment.options) == {str(resource.value), "other"}
+    bare = replace(
+        resource,
+        metadata=replace(
+            resource.metadata, allowed_values=(), allowed_values_missing=True
+        ),
+    )
+    assert not assess_control(bare, RRC_CONTEXT).eligible
+    single = replace(
+        resource,
+        metadata=replace(
+            resource.metadata,
+            allowed_values=(str(resource.value),),
+            allowed_values_missing=False,
+        ),
+    )
+    assert not assess_control(single, RRC_CONTEXT).eligible
+    assert assess_control(listed, GENERIC_CONTEXT).policy is None
 
 
 @pytest.mark.parametrize(

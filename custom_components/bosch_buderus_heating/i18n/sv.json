@@ -1018,6 +1018,10 @@
     "Hot water state (calculated)": "Varmvattenstatus (beräknad)",
     "Single-room control: message (code {code})": "Enrumsreglering: meddelande (kod {code})",
     "Single-room devices registered": "Registrerade enrumsenheter",
-    "Single-room devices maximum": "Max antal enrumsenheter"
+    "Single-room devices maximum": "Max antal enrumsenheter",
+    "Heat generator connected": "Värmekälla ansluten",
+    "Presence sensor": "Närvarosensor",
+    "Room icon": "Rumsikon",
+    "Room name": "Rumsnamn"
   }
 }

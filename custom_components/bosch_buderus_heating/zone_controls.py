@@ -16,6 +16,13 @@ ZONE_TEMPORARY_PATTERN = (
 )
 _ZONE_TEMPORARY = re.compile(ZONE_TEMPORARY_PATTERN)
 ZONE_MODES = frozenset({"off", "manual", "auto"})
+# S-29: the modes in the letter cases a zone may report them in; read like
+# the lower case ones, and written only as offered.
+ZONE_MODE_SPELLINGS = frozenset(
+    spelling
+    for mode in ZONE_MODES
+    for spelling in (mode, mode.upper(), mode.capitalize())
+)
 _ZONE_CONTROLS = (re.compile(ZONE_MODE_PATTERN), re.compile(ZONE_MANUAL_PATTERN))
 
 
@@ -30,17 +37,29 @@ def is_zone_temporary(path: str) -> bool:
     return _ZONE_TEMPORARY.fullmatch(path) is not None
 
 
+def zone_mode(value: object) -> str | None:
+    """S-29: a zone mode in any letter case as "off", "manual" or "auto";
+    None for any other value."""
+    if not isinstance(value, str):
+        return None
+    mode = value.strip().casefold()
+    return mode if mode in ZONE_MODES else None
+
+
 def zone_control_issue(resource: Resource) -> str | None:
-    """Validate each response using the same scalar rules as its sensor."""
+    """Validate each response using the same scalar rules as its sensor.
+
+    S-29: a mode is read in any letter case, and a mode the zone does not
+    offer now is still a valid reading (it is shown; only offered modes are
+    written).
+    """
     if resource.has_values:
         return "unsupported_schema"
     if additional_app_value(resource) is None:
         return "invalid_zone_reading"
     if resource.path.endswith("/operationMode"):
-        if resource.value not in ZONE_MODES:
+        if zone_mode(resource.value) is None:
             return "unknown_zone_mode"
-        if resource.value not in resource.metadata.allowed_values:
-            return "current_option_not_advertised"
     elif not resource.metadata.step_size_valid or (
         resource.metadata.step_size is not None
         and (

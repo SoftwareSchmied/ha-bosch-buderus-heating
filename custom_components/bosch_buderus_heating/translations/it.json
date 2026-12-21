@@ -291,6 +291,7 @@
           "notifications": "Notifiche",
           "holidays": "Gestisci i periodi di vacanza",
           "rrc_programs": "Programmi orari del regolatore ambiente",
+          "rrc_installer": "Impostazioni installatore del regolatore ambiente",
           "switch_programs": "Programmi orari di riscaldamento e acqua calda",
           "controls": "Comanda l'apparecchio",
           "connections": "Connessioni",
@@ -1542,6 +1543,54 @@
       "result_rrc_program_copy_partial": {
         "title": "Risultato",
         "description": "La copia {name} è stata inviata, ma non è confermata del tutto: il nuovo programma di riscaldamento potrebbe esistere senza i punti di commutazione copiati. Non viene eliminato né inviato di nuovo; controllalo nell'elenco dei programmi."
+      },
+      "rrc_installer": {
+        "title": "Impostazioni installatore",
+        "description": "Queste impostazioni sono per l'installatore. Un valore errato può peggiorare il funzionamento del riscaldamento. Scegli un'impostazione; ogni modifica viene confermata in una pagina propria e inviata una sola volta.",
+        "data": {
+          "setting": "Impostazione"
+        }
+      },
+      "rrc_installer_value": {
+        "title": "Nuovo valore",
+        "description": "Valore attuale: {current}\n\nValori attuali della curva di riscaldamento (una modifica del tipo di impianto di riscaldamento li reimposta):\n{curve}",
+        "data": {
+          "value": "Nuovo valore",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
+        }
+      },
+      "rrc_installer_confirm_heating_type": {
+        "title": "Cambiare il tipo di impianto di riscaldamento?",
+        "description": "Il tipo di impianto di riscaldamento passa da {current} a {value}. Il regolatore imposta poi nuovi valori della curva di riscaldamento. Annota quelli attuali:\n{curve}\n\nDopo la modifica tutti i valori della curva di riscaldamento vengono riletti. Cambialo solo se è stato cambiato l'impianto di riscaldamento stesso.",
+        "data": {
+          "confirm": "Cambia il tipo di impianto di riscaldamento",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
+        }
+      },
+      "rrc_installer_confirm_ems_interface": {
+        "title": "Cambiare l'interfaccia EMS?",
+        "description": "L'interfaccia EMS passa da {current} a {value}. Se disattivata, il regolatore non comunica più con il generatore di calore tramite il bus EMS; riscaldamento e acqua calda possono fermarsi. Cambiala solo se l'impianto lo richiede.",
+        "data": {
+          "confirm": "Cambia l'interfaccia EMS",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
+        }
+      },
+      "result_rrc_installer_heating_type_changed": {
+        "title": "Risultato",
+        "description": "Il regolatore ha confermato il nuovo tipo di impianto di riscaldamento. I valori della curva di riscaldamento sono stati riletti; controllali."
+      },
+      "result_rrc_installer_ems_interface_changed": {
+        "title": "Risultato",
+        "description": "Il regolatore ha confermato la nuova impostazione dell'interfaccia EMS."
       }
     },
     "error": {
@@ -1725,7 +1774,10 @@
       "rrc_program_name_invalid": "Inserisci un nome composto da testo stampabile.",
       "rrc_program_pending": "Un nuovo programma di riscaldamento creato in precedenza non è ancora confermato. Non è stato inviato nulla; attendi che compaia nell'elenco o riprova tra dieci minuti.",
       "rrc_program_delete_confirm_required": "Attiva l'interruttore per confermare l'eliminazione. Non è stato inviato nulla.",
-      "rrc_program_last": "Questo è ora l'unico programma di riscaldamento del regolatore ambiente. Per eliminarlo serve una conferma a parte: riaprire l'eliminazione. Non è stato inviato nulla."
+      "rrc_program_last": "Questo è ora l'unico programma di riscaldamento del regolatore ambiente. Per eliminarlo serve una conferma a parte: riaprire l'eliminazione. Non è stato inviato nulla.",
+      "rrc_installer_changed": "L'impostazione è cambiata sul regolatore o non è più offerta; non è stato inviato nulla. Sceglila di nuovo.",
+      "rrc_installer_value_invalid": "Scegli uno dei valori offerti.",
+      "rrc_installer_confirm_required": "Conferma la modifica per inviarla."
     },
     "abort": {
       "no_notification_gateways": "Nessun impianto di riscaldamento configurato.",
@@ -1783,7 +1835,8 @@
       "local_already_connected": "Questo impianto ha già un accesso locale di altro tipo.",
       "local_target_unavailable": "L'impianto selezionato non è più disponibile.",
       "local_identity_conflict": "Il gateway locale non corrisponde all'impianto.",
-      "identity_contract_scope_changed": "L'impianto è cambiato mentre la finestra di dialogo era aperta. Chiudila e riprova."
+      "identity_contract_scope_changed": "L'impianto è cambiato mentre la finestra di dialogo era aperta. Chiudila e riprova.",
+      "no_rrc_installer_settings": "Nessun regolatore ambiente offre al momento un'impostazione installatore modificabile (deve essere segnalata come scrivibile con i suoi valori; l'interfaccia EMS richiede il firmware 1.7.1 o successivo)."
     },
     "progress": {
       "local_work": "Verifica della connessione locale in corso. Attendi."
@@ -2767,6 +2820,12 @@
     },
     "isrc_change_pending": {
       "message": "Una modifica precedente della regolazione per singolo ambiente è stata inviata ma non è ancora confermata. Non è stato inviato nulla; riprova quando compare o tra qualche minuto."
+    },
+    "rrc_room_name_invalid": {
+      "message": "Il nome della stanza deve avere da 1 a 32 byte di testo stampabile (UTF-8)."
+    },
+    "rrc_room_name_changed": {
+      "message": "Il nome della stanza è stato nel frattempo modificato sul regolatore o non è più scrivibile; non è stato inviato nulla. Controlla il nome attuale e riprova."
     }
   },
   "selector": {
@@ -3004,6 +3063,25 @@
       "options": {
         "empty_day": "Cosa fa il regolatore in un giorno senza punti di commutazione non è confermato.",
         "heat_pump_setback": "Un punto di commutazione differisce di 2 K o più dal primo punto di commutazione della settimana. Con una pompa di calore, abbassamenti elevati possono ridurre l'efficienza."
+      }
+    },
+    "rrc_installer_setting": {
+      "options": {
+        "heating_type": "Tipo di impianto di riscaldamento (circuito di riscaldamento 1)",
+        "ems_interface": "Interfaccia EMS"
+      }
+    },
+    "rrc_heating_type": {
+      "options": {
+        "radiator": "Radiatori",
+        "floor": "Riscaldamento a pavimento",
+        "convector": "Convettori"
+      }
+    },
+    "rrc_ems_interface": {
+      "options": {
+        "true": "Acceso",
+        "false": "Spento"
       }
     }
   },
@@ -3326,6 +3404,9 @@
       },
       "fuel_consumption": {
         "name": "Consumo (monitoraggio energia)"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Fattore di correzione valori caldaia"
       }
     },
     "select": {
@@ -3685,6 +3766,42 @@
       },
       "zone_assignment": {
         "name": "Assegnazione della zona"
+      },
+      "rrc_splash_screen": {
+        "name": "Salvaschermo",
+        "state": {
+          "off": "Disattivato",
+          "weather": "Meteo",
+          "clock": "Orologio"
+        }
+      },
+      "rrc_time_zone": {
+        "name": "Fuso orario"
+      },
+      "rrc_room_icon": {
+        "name": "Icona della stanza",
+        "state": {
+          "living_room": "Soggiorno",
+          "kitchen": "Cucina",
+          "dining_room": "Sala da pranzo",
+          "storage": "Ripostiglio",
+          "tv_room": "Sala TV",
+          "bedroom": "Camera da letto",
+          "guest_room": "Camera degli ospiti",
+          "kids_room": "Cameretta",
+          "study": "Studio",
+          "bathroom": "Bagno",
+          "others": "Altro",
+          "library": "Biblioteca",
+          "hobby_room": "Stanza hobby",
+          "laundry": "Lavanderia"
+        }
+      },
+      "rrc_room_control_type": {
+        "name": "Tipo di regolazione ambiente"
+      },
+      "rrc_building_heatup": {
+        "name": "Velocità di riscaldamento"
       }
     },
     "switch": {
@@ -3891,6 +4008,15 @@
       },
       "hybrid_price_reminder": {
         "name": "Promemoria prezzi dell'energia"
+      },
+      "rrc_whisper_mode": {
+        "name": "Funzionamento silenzioso della valvola"
+      },
+      "rrc_presence_sensor": {
+        "name": "Sensore di presenza"
+      },
+      "rrc_heat_source_connected": {
+        "name": "Generatore di calore collegato"
       }
     },
     "sensor": {
@@ -6145,6 +6271,9 @@
       },
       "zone_name": {
         "name": "Nome della zona"
+      },
+      "rrc_room_name": {
+        "name": "Nome della stanza"
       }
     },
     "date": {
