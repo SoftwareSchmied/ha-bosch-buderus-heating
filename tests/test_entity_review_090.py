@@ -413,20 +413,24 @@ def _circuit() -> dict[str, Resource]:
 
 
 @pytest.mark.parametrize(
-    ("path", "enabled"),
+    ("path", "enabled", "without_control"),
     [
         # A single offered season mode (#122) and a setting that is not
         # writable: the sensor is the only place the value is shown.
-        ("/heatingCircuits/hc2/seasonOptMode", True),
-        ("/heatingCircuits/hc2/suWiThreshold", True),
+        ("/heatingCircuits/hc2/seasonOptMode", True, True),
+        ("/heatingCircuits/hc2/suWiThreshold", True, True),
         # A control exists: its read-only mirror stays disabled.
-        ("/heatingCircuits/hc1/seasonOptMode", False),
-        ("/heatingCircuits/hc1/suWiThreshold", False),
-        # Never a control (switched off by the manufacturer): unchanged.
-        ("/heatingCircuits/hc1/buildingHeatup", False),
+        ("/heatingCircuits/hc1/seasonOptMode", False, False),
+        ("/heatingCircuits/hc1/suWiThreshold", False, False),
+        # R-08: a selection only over a list the controller reports; this
+        # one reports none, so there is no control, and the installer value
+        # stays disabled by default as before.
+        ("/heatingCircuits/hc1/buildingHeatup", False, True),
     ],
 )
-def test_a_setting_without_a_control_shows_its_sensor(path, enabled) -> None:
+def test_a_setting_without_a_control_shows_its_sensor(
+    path, enabled, without_control
+) -> None:
     resources = _circuit()
     shown = {
         item.resource_path: item
@@ -435,7 +439,7 @@ def test_a_setting_without_a_control_shows_its_sensor(path, enabled) -> None:
     description = shown[path]
     assert description.entity_registry_enabled_default is enabled
     assert description.entity_category is EntityCategory.DIAGNOSTIC
-    assert setting_without_control(resources[path]) is enabled
+    assert setting_without_control(resources[path]) is without_control
 
 
 def test_a_control_with_an_odd_current_value_keeps_its_mirror_disabled() -> None:

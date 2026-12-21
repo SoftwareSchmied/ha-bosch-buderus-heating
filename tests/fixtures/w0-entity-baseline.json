@@ -1527,6 +1527,35 @@
     {
      "capabilities": {
       "options": [
+       "living_room",
+       "kitchen",
+       "dining_room",
+       "storage",
+       "tv_room",
+       "bedroom",
+       "guest_room",
+       "kids_room",
+       "study",
+       "bathroom",
+       "others",
+       "library",
+       "hobby_room",
+       "laundry"
+      ]
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "select",
+     "entity_category": "config",
+     "original_icon": "mdi:home-floor-0",
+     "original_name": "Raum 10 \u2013 Room icon",
+     "translation_key": "rrc_room_icon",
+     "unique_id": "gateway-one:zones:zn10:icon:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "options": [
        "manual",
        "clock"
       ]
@@ -1579,6 +1608,35 @@
      "original_name": "Raum 11 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn11:clockProgram:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "options": [
+       "living_room",
+       "kitchen",
+       "dining_room",
+       "storage",
+       "tv_room",
+       "bedroom",
+       "guest_room",
+       "kids_room",
+       "study",
+       "bathroom",
+       "others",
+       "library",
+       "hobby_room",
+       "laundry"
+      ]
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "select",
+     "entity_category": "config",
+     "original_icon": "mdi:home-floor-0",
+     "original_name": "Raum 11 \u2013 Room icon",
+     "translation_key": "rrc_room_icon",
+     "unique_id": "gateway-one:zones:zn11:icon:control",
      "unit": null
     },
     {
@@ -1641,6 +1699,35 @@
     {
      "capabilities": {
       "options": [
+       "living_room",
+       "kitchen",
+       "dining_room",
+       "storage",
+       "tv_room",
+       "bedroom",
+       "guest_room",
+       "kids_room",
+       "study",
+       "bathroom",
+       "others",
+       "library",
+       "hobby_room",
+       "laundry"
+      ]
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "select",
+     "entity_category": "config",
+     "original_icon": "mdi:home-floor-0",
+     "original_name": "Raum 1 \u2013 Room icon",
+     "translation_key": "rrc_room_icon",
+     "unique_id": "gateway-one:zones:zn1:icon:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "options": [
        "manual",
        "clock"
       ]
@@ -1693,6 +1780,35 @@
      "original_name": "Raum 2 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn2:clockProgram:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "options": [
+       "living_room",
+       "kitchen",
+       "dining_room",
+       "storage",
+       "tv_room",
+       "bedroom",
+       "guest_room",
+       "kids_room",
+       "study",
+       "bathroom",
+       "others",
+       "library",
+       "hobby_room",
+       "laundry"
+      ]
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "select",
+     "entity_category": "config",
+     "original_icon": "mdi:home-floor-0",
+     "original_name": "Raum 2 \u2013 Room icon",
+     "translation_key": "rrc_room_icon",
+     "unique_id": "gateway-one:zones:zn2:icon:control",
      "unit": null
     },
     {
@@ -1755,6 +1871,35 @@
     {
      "capabilities": {
       "options": [
+       "living_room",
+       "kitchen",
+       "dining_room",
+       "storage",
+       "tv_room",
+       "bedroom",
+       "guest_room",
+       "kids_room",
+       "study",
+       "bathroom",
+       "others",
+       "library",
+       "hobby_room",
+       "laundry"
+      ]
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "select",
+     "entity_category": "config",
+     "original_icon": "mdi:home-floor-0",
+     "original_name": "Raum 3 \u2013 Room icon",
+     "translation_key": "rrc_room_icon",
+     "unique_id": "gateway-one:zones:zn3:icon:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "options": [
        "manual",
        "clock"
       ]
@@ -1807,6 +1952,35 @@
      "original_name": "Raum 4 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn4:clockProgram:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "options": [
+       "living_room",
+       "kitchen",
+       "dining_room",
+       "storage",
+       "tv_room",
+       "bedroom",
+       "guest_room",
+       "kids_room",
+       "study",
+       "bathroom",
+       "others",
+       "library",
+       "hobby_room",
+       "laundry"
+      ]
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "select",
+     "entity_category": "config",
+     "original_icon": "mdi:home-floor-0",
+     "original_name": "Raum 4 \u2013 Room icon",
+     "translation_key": "rrc_room_icon",
+     "unique_id": "gateway-one:zones:zn4:icon:control",
      "unit": null
     },
     {
@@ -1869,6 +2043,35 @@
     {
      "capabilities": {
       "options": [
+       "living_room",
+       "kitchen",
+       "dining_room",
+       "storage",
+       "tv_room",
+       "bedroom",
+       "guest_room",
+       "kids_room",
+       "study",
+       "bathroom",
+       "others",
+       "library",
+       "hobby_room",
+       "laundry"
+      ]
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "select",
+     "entity_category": "config",
+     "original_icon": "mdi:home-floor-0",
+     "original_name": "Raum 5 \u2013 Room icon",
+     "translation_key": "rrc_room_icon",
+     "unique_id": "gateway-one:zones:zn5:icon:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "options": [
        "manual",
        "clock"
       ]
@@ -1921,6 +2124,35 @@
      "original_name": "Raum 6 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn6:clockProgram:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "options": [
+       "living_room",
+       "kitchen",
+       "dining_room",
+       "storage",
+       "tv_room",
+       "bedroom",
+       "guest_room",
+       "kids_room",
+       "study",
+       "bathroom",
+       "others",
+       "library",
+       "hobby_room",
+       "laundry"
+      ]
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "select",
+     "entity_category": "config",
+     "original_icon": "mdi:home-floor-0",
+     "original_name": "Raum 6 \u2013 Room icon",
+     "translation_key": "rrc_room_icon",
+     "unique_id": "gateway-one:zones:zn6:icon:control",
      "unit": null
     },
     {
@@ -1983,6 +2215,35 @@
     {
      "capabilities": {
       "options": [
+       "living_room",
+       "kitchen",
+       "dining_room",
+       "storage",
+       "tv_room",
+       "bedroom",
+       "guest_room",
+       "kids_room",
+       "study",
+       "bathroom",
+       "others",
+       "library",
+       "hobby_room",
+       "laundry"
+      ]
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "select",
+     "entity_category": "config",
+     "original_icon": "mdi:home-floor-0",
+     "original_name": "Raum 7 \u2013 Room icon",
+     "translation_key": "rrc_room_icon",
+     "unique_id": "gateway-one:zones:zn7:icon:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "options": [
        "manual",
        "clock"
       ]
@@ -2040,6 +2301,35 @@
     {
      "capabilities": {
       "options": [
+       "living_room",
+       "kitchen",
+       "dining_room",
+       "storage",
+       "tv_room",
+       "bedroom",
+       "guest_room",
+       "kids_room",
+       "study",
+       "bathroom",
+       "others",
+       "library",
+       "hobby_room",
+       "laundry"
+      ]
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "select",
+     "entity_category": "config",
+     "original_icon": "mdi:home-floor-0",
+     "original_name": "Raum 8 \u2013 Room icon",
+     "translation_key": "rrc_room_icon",
+     "unique_id": "gateway-one:zones:zn8:icon:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "options": [
        "manual",
        "clock"
       ]
@@ -2092,6 +2382,35 @@
      "original_name": "Raum 9 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn9:clockProgram:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "options": [
+       "living_room",
+       "kitchen",
+       "dining_room",
+       "storage",
+       "tv_room",
+       "bedroom",
+       "guest_room",
+       "kids_room",
+       "study",
+       "bathroom",
+       "others",
+       "library",
+       "hobby_room",
+       "laundry"
+      ]
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "select",
+     "entity_category": "config",
+     "original_icon": "mdi:home-floor-0",
+     "original_name": "Raum 9 \u2013 Room icon",
+     "translation_key": "rrc_room_icon",
+     "unique_id": "gateway-one:zones:zn9:icon:control",
      "unit": null
     },
     {
@@ -2474,7 +2793,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:volume-low",
-     "original_name": "Whisper mode",
+     "original_name": "Whisper mode (state)",
      "translation_key": "rrc_whisper_mode",
      "unique_id": "gateway-one:devices:device2:etrv:whisperMode:enabled",
      "unit": null
@@ -2640,7 +2959,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:volume-low",
-     "original_name": "Whisper mode",
+     "original_name": "Whisper mode (state)",
      "translation_key": "rrc_whisper_mode",
      "unique_id": "gateway-one:devices:device3:etrv:whisperMode:enabled",
      "unit": null
@@ -2806,7 +3125,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:volume-low",
-     "original_name": "Whisper mode",
+     "original_name": "Whisper mode (state)",
      "translation_key": "rrc_whisper_mode",
      "unique_id": "gateway-one:devices:device4:etrv:whisperMode:enabled",
      "unit": null
@@ -2972,7 +3291,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:volume-low",
-     "original_name": "Whisper mode",
+     "original_name": "Whisper mode (state)",
      "translation_key": "rrc_whisper_mode",
      "unique_id": "gateway-one:devices:device5:etrv:whisperMode:enabled",
      "unit": null
@@ -3138,7 +3457,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:volume-low",
-     "original_name": "Whisper mode",
+     "original_name": "Whisper mode (state)",
      "translation_key": "rrc_whisper_mode",
      "unique_id": "gateway-one:devices:device6:etrv:whisperMode:enabled",
      "unit": null
@@ -3304,7 +3623,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:volume-low",
-     "original_name": "Whisper mode",
+     "original_name": "Whisper mode (state)",
      "translation_key": "rrc_whisper_mode",
      "unique_id": "gateway-one:devices:device7:etrv:whisperMode:enabled",
      "unit": null
@@ -3470,7 +3789,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:volume-low",
-     "original_name": "Whisper mode",
+     "original_name": "Whisper mode (state)",
      "translation_key": "rrc_whisper_mode",
      "unique_id": "gateway-one:devices:device8:etrv:whisperMode:enabled",
      "unit": null
@@ -3812,6 +4131,18 @@
      "unit": null
     },
     {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:home-floor-0",
+     "original_name": "Raum 10 \u2013 Room icon (state)",
+     "translation_key": null,
+     "unique_id": "gateway-one:zones:zn10:icon",
+     "unit": null
+    },
+    {
      "capabilities": {
       "state_class": "measurement"
      },
@@ -3931,6 +4262,18 @@
      "original_name": "Raum 11 \u2013 Selected heating schedule (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn11:clockProgram",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:home-floor-0",
+     "original_name": "Raum 11 \u2013 Room icon (state)",
+     "translation_key": null,
+     "unique_id": "gateway-one:zones:zn11:icon",
      "unit": null
     },
     {
@@ -4056,6 +4399,18 @@
      "unit": null
     },
     {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:home-floor-0",
+     "original_name": "Raum 1 \u2013 Room icon (state)",
+     "translation_key": null,
+     "unique_id": "gateway-one:zones:zn1:icon",
+     "unit": null
+    },
+    {
      "capabilities": {
       "state_class": "measurement"
      },
@@ -4175,6 +4530,18 @@
      "original_name": "Raum 2 \u2013 Selected heating schedule (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn2:clockProgram",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:home-floor-0",
+     "original_name": "Raum 2 \u2013 Room icon (state)",
+     "translation_key": null,
+     "unique_id": "gateway-one:zones:zn2:icon",
      "unit": null
     },
     {
@@ -4300,6 +4667,18 @@
      "unit": null
     },
     {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:home-floor-0",
+     "original_name": "Raum 3 \u2013 Room icon (state)",
+     "translation_key": null,
+     "unique_id": "gateway-one:zones:zn3:icon",
+     "unit": null
+    },
+    {
      "capabilities": {
       "state_class": "measurement"
      },
@@ -4419,6 +4798,18 @@
      "original_name": "Raum 4 \u2013 Selected heating schedule (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn4:clockProgram",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:home-floor-0",
+     "original_name": "Raum 4 \u2013 Room icon (state)",
+     "translation_key": null,
+     "unique_id": "gateway-one:zones:zn4:icon",
      "unit": null
     },
     {
@@ -4544,6 +4935,18 @@
      "unit": null
     },
     {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:home-floor-0",
+     "original_name": "Raum 5 \u2013 Room icon (state)",
+     "translation_key": null,
+     "unique_id": "gateway-one:zones:zn5:icon",
+     "unit": null
+    },
+    {
      "capabilities": {
       "state_class": "measurement"
      },
@@ -4663,6 +5066,18 @@
      "original_name": "Raum 6 \u2013 Selected heating schedule (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn6:clockProgram",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:home-floor-0",
+     "original_name": "Raum 6 \u2013 Room icon (state)",
+     "translation_key": null,
+     "unique_id": "gateway-one:zones:zn6:icon",
      "unit": null
     },
     {
@@ -4788,6 +5203,18 @@
      "unit": null
     },
     {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:home-floor-0",
+     "original_name": "Raum 7 \u2013 Room icon (state)",
+     "translation_key": null,
+     "unique_id": "gateway-one:zones:zn7:icon",
+     "unit": null
+    },
+    {
      "capabilities": {
       "state_class": "measurement"
      },
@@ -4910,6 +5337,18 @@
      "unit": null
     },
     {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:home-floor-0",
+     "original_name": "Raum 8 \u2013 Room icon (state)",
+     "translation_key": null,
+     "unique_id": "gateway-one:zones:zn8:icon",
+     "unit": null
+    },
+    {
      "capabilities": {
       "state_class": "measurement"
      },
@@ -5029,6 +5468,18 @@
      "original_name": "Raum 9 \u2013 Selected heating schedule (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn9:clockProgram",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:home-floor-0",
+     "original_name": "Raum 9 \u2013 Room icon (state)",
+     "translation_key": null,
+     "unique_id": "gateway-one:zones:zn9:icon",
      "unit": null
     },
     {
@@ -5164,6 +5615,18 @@
     {
      "capabilities": null,
      "device_class": null,
+     "disabled_by": "integration",
+     "domain": "switch",
+     "entity_category": "config",
+     "original_icon": "mdi:volume-low",
+     "original_name": "Whisper mode",
+     "translation_key": "rrc_whisper_mode",
+     "unique_id": "gateway-one:devices:device2:etrv:whisperMode:enabled:control",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
      "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
@@ -5171,6 +5634,18 @@
      "original_name": "Child lock",
      "translation_key": "rrc_child_lock",
      "unique_id": "gateway-one:devices:device3:etrv:childLock:enabled:control",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "switch",
+     "entity_category": "config",
+     "original_icon": "mdi:volume-low",
+     "original_name": "Whisper mode",
+     "translation_key": "rrc_whisper_mode",
+     "unique_id": "gateway-one:devices:device3:etrv:whisperMode:enabled:control",
      "unit": null
     },
     {
@@ -5188,6 +5663,18 @@
     {
      "capabilities": null,
      "device_class": null,
+     "disabled_by": "integration",
+     "domain": "switch",
+     "entity_category": "config",
+     "original_icon": "mdi:volume-low",
+     "original_name": "Whisper mode",
+     "translation_key": "rrc_whisper_mode",
+     "unique_id": "gateway-one:devices:device4:etrv:whisperMode:enabled:control",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
      "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
@@ -5195,6 +5682,18 @@
      "original_name": "Child lock",
      "translation_key": "rrc_child_lock",
      "unique_id": "gateway-one:devices:device5:etrv:childLock:enabled:control",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "switch",
+     "entity_category": "config",
+     "original_icon": "mdi:volume-low",
+     "original_name": "Whisper mode",
+     "translation_key": "rrc_whisper_mode",
+     "unique_id": "gateway-one:devices:device5:etrv:whisperMode:enabled:control",
      "unit": null
     },
     {
@@ -5212,6 +5711,18 @@
     {
      "capabilities": null,
      "device_class": null,
+     "disabled_by": "integration",
+     "domain": "switch",
+     "entity_category": "config",
+     "original_icon": "mdi:volume-low",
+     "original_name": "Whisper mode",
+     "translation_key": "rrc_whisper_mode",
+     "unique_id": "gateway-one:devices:device6:etrv:whisperMode:enabled:control",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
      "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
@@ -5224,6 +5735,18 @@
     {
      "capabilities": null,
      "device_class": null,
+     "disabled_by": "integration",
+     "domain": "switch",
+     "entity_category": "config",
+     "original_icon": "mdi:volume-low",
+     "original_name": "Whisper mode",
+     "translation_key": "rrc_whisper_mode",
+     "unique_id": "gateway-one:devices:device7:etrv:whisperMode:enabled:control",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
      "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
@@ -5231,6 +5754,18 @@
      "original_name": "Child lock",
      "translation_key": "rrc_child_lock",
      "unique_id": "gateway-one:devices:device8:etrv:childLock:enabled:control",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "switch",
+     "entity_category": "config",
+     "original_icon": "mdi:volume-low",
+     "original_name": "Whisper mode",
+     "translation_key": "rrc_whisper_mode",
+     "unique_id": "gateway-one:devices:device8:etrv:whisperMode:enabled:control",
      "unit": null
     },
     {
@@ -5399,6 +5934,193 @@
      "original_name": "Raum 9 \u2013 Open window detection",
      "translation_key": "rrc_window_detection",
      "unique_id": "gateway-one:zones:zn9:openWindowDetection:enabled:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "max": 32,
+      "min": 1,
+      "mode": "text",
+      "pattern": null
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "text",
+     "entity_category": "config",
+     "original_icon": "mdi:form-textbox",
+     "original_name": "Raum 10 \u2013 Room name",
+     "translation_key": "rrc_room_name",
+     "unique_id": "gateway-one:zones:zn10:name:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "max": 32,
+      "min": 1,
+      "mode": "text",
+      "pattern": null
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "text",
+     "entity_category": "config",
+     "original_icon": "mdi:form-textbox",
+     "original_name": "Raum 11 \u2013 Room name",
+     "translation_key": "rrc_room_name",
+     "unique_id": "gateway-one:zones:zn11:name:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "max": 32,
+      "min": 1,
+      "mode": "text",
+      "pattern": null
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "text",
+     "entity_category": "config",
+     "original_icon": "mdi:form-textbox",
+     "original_name": "Raum 1 \u2013 Room name",
+     "translation_key": "rrc_room_name",
+     "unique_id": "gateway-one:zones:zn1:name:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "max": 32,
+      "min": 1,
+      "mode": "text",
+      "pattern": null
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "text",
+     "entity_category": "config",
+     "original_icon": "mdi:form-textbox",
+     "original_name": "Raum 2 \u2013 Room name",
+     "translation_key": "rrc_room_name",
+     "unique_id": "gateway-one:zones:zn2:name:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "max": 32,
+      "min": 1,
+      "mode": "text",
+      "pattern": null
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "text",
+     "entity_category": "config",
+     "original_icon": "mdi:form-textbox",
+     "original_name": "Raum 3 \u2013 Room name",
+     "translation_key": "rrc_room_name",
+     "unique_id": "gateway-one:zones:zn3:name:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "max": 32,
+      "min": 1,
+      "mode": "text",
+      "pattern": null
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "text",
+     "entity_category": "config",
+     "original_icon": "mdi:form-textbox",
+     "original_name": "Raum 4 \u2013 Room name",
+     "translation_key": "rrc_room_name",
+     "unique_id": "gateway-one:zones:zn4:name:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "max": 32,
+      "min": 1,
+      "mode": "text",
+      "pattern": null
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "text",
+     "entity_category": "config",
+     "original_icon": "mdi:form-textbox",
+     "original_name": "Raum 5 \u2013 Room name",
+     "translation_key": "rrc_room_name",
+     "unique_id": "gateway-one:zones:zn5:name:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "max": 32,
+      "min": 1,
+      "mode": "text",
+      "pattern": null
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "text",
+     "entity_category": "config",
+     "original_icon": "mdi:form-textbox",
+     "original_name": "Raum 6 \u2013 Room name",
+     "translation_key": "rrc_room_name",
+     "unique_id": "gateway-one:zones:zn6:name:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "max": 32,
+      "min": 1,
+      "mode": "text",
+      "pattern": null
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "text",
+     "entity_category": "config",
+     "original_icon": "mdi:form-textbox",
+     "original_name": "Raum 7 \u2013 Room name",
+     "translation_key": "rrc_room_name",
+     "unique_id": "gateway-one:zones:zn7:name:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "max": 32,
+      "min": 1,
+      "mode": "text",
+      "pattern": null
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "text",
+     "entity_category": "config",
+     "original_icon": "mdi:form-textbox",
+     "original_name": "Raum 8 \u2013 Room name",
+     "translation_key": "rrc_room_name",
+     "unique_id": "gateway-one:zones:zn8:name:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "max": 32,
+      "min": 1,
+      "mode": "text",
+      "pattern": null
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "text",
+     "entity_category": "config",
+     "original_icon": "mdi:form-textbox",
+     "original_name": "Raum 9 \u2013 Room name",
+     "translation_key": "rrc_room_name",
+     "unique_id": "gateway-one:zones:zn9:name:control",
      "unit": null
     },
     {
@@ -6464,6 +7186,20 @@
     },
     {
      "capabilities": {
+      "options": []
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "select",
+     "entity_category": "config",
+     "original_icon": null,
+     "original_name": "Time zone",
+     "translation_key": "gateway_time_zone",
+     "unique_id": "gateway-one:gateway:tzInfo:timeZone:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
       "options": [
        "off",
        "manual",
@@ -7225,7 +7961,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "Gateway \u2013 Time zone",
+     "original_name": "Gateway \u2013 Time zone (state)",
      "translation_key": null,
      "unique_id": "gateway-one:gateway:tzInfo:timeZone",
      "unit": null
