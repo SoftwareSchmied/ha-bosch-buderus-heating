@@ -12,6 +12,7 @@ import re
 import struct
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Final
 
 from .name_match import same_name
 from .pointt import Gateway, Resource
@@ -157,6 +158,13 @@ def is_water_softener(
         and (same_name(value, "watersoftener") or _PROFILE_MODELS.search(value))
         for value in values
     )
+
+
+# S-42: the days until a planned regeneration. Without a reported limit the
+# vendor's app offers 1 and 15 days (each limit on its own); the write policy
+# takes them for a missing limit (``fallback_bounds``), the reading keeps
+# what the softener reports.
+SOFTENER_PLAN_BOUNDS: Final = (1.0, 15.0)
 
 
 def softener_capability(path: str) -> SoftenerCapability | None:

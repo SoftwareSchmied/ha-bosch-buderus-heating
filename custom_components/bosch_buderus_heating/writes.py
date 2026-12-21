@@ -60,7 +60,12 @@ from .ventilation_controls import (
 from .ventilation_controls import (
     VENTILATION_OPERATION_MODE_POLICY as VENTILATION_OPERATION_MODE_POLICY,
 )
-from .water_softener import softener_capability, softener_schema_issue, softener_unit
+from .water_softener import (
+    SOFTENER_PLAN_BOUNDS,
+    softener_capability,
+    softener_schema_issue,
+    softener_unit,
+)
 from .write_policies import DEFAULT_READ_BACK_ATTEMPTS as DEFAULT_READ_BACK_ATTEMPTS
 from .write_policies import DEFAULT_READ_BACK_DELAY as DEFAULT_READ_BACK_DELAY
 from .write_policies import GENERIC_CONTEXT as GENERIC_CONTEXT
@@ -442,7 +447,8 @@ NUMBER_WRITE_POLICIES = (
     ),
     ZONE_TEMPORARY_SETPOINT_POLICY,
     # X93: the salt alert threshold and the days until a planned
-    # regeneration are whole numbers.
+    # regeneration are whole numbers. S-42: a missing limit of the planned
+    # regeneration counts as the app's 1 or 15 days.
     NumberWritePolicy(
         r"^/swCircuits/[^/]+/sensor/saltLevelAlarm$",
         "%",
@@ -456,6 +462,7 @@ NUMBER_WRITE_POLICIES = (
         enabled_by_default=False,
         read_back_delays=SOFTENER_READ_BACK_DELAYS,
         value_check=_whole_number_check,
+        fallback_bounds=SOFTENER_PLAN_BOUNDS,
     ),
     circuit_controls.MANUAL_SETPOINT_POLICY,
     HEATING_CIRCUIT_TEMPORARY_SETPOINT_POLICY,

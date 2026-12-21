@@ -531,31 +531,6 @@ def _aircon_configuration(path: str, data: Mapping[str, object]) -> bool:
 # L-50: the state text of an operation mode is kept when it is short; a
 # longer one (a sentence) is dropped.
 MAX_INFO_TEXT = 16
-# S-42: the days until a planned regeneration of a water softener. Without a
-# reported limit the vendor's app offers 1 and 15 days (each limit on its
-# own), so the integration does the same, in days or without a unit only.
-_SOFTENER_PLAN = re.compile(r"^/swCircuits/[^/]+/regeneration/singleRegAppoint$")
-SOFTENER_PLAN_BOUNDS = (1.0, 15.0)
-_DAY_UNITS = frozenset({"", "none", "d", "days"})
-
-
-def _fallback_bounds(
-    path: str, unit: str | None, minimum: float | None, maximum: float | None
-) -> tuple[float | None, float | None]:
-    """The app's limits where the resource reports none."""
-    if (
-        (minimum is not None and maximum is not None)
-        or not _SOFTENER_PLAN.fullmatch(path)
-        or (unit or "").strip().casefold() not in _DAY_UNITS
-    ):
-        return minimum, maximum
-    low, high = SOFTENER_PLAN_BOUNDS
-    return (
-        low if minimum is None else minimum,
-        high if maximum is None else maximum,
-    )
-
-
 def _info_text(path: str, value: object) -> str | None:
     """The ``infoText`` of an operation mode: a short printable text."""
     if not path.endswith("/operationMode") or not isinstance(value, str):
@@ -607,7 +582,6 @@ def parse_resource(payload: object, *, path: str | None = None) -> Resource:
     unit = _metadata_unit(data, metadata_issues)
     minimum = _metadata_number(data, "minValue", metadata_issues)
     maximum = _metadata_number(data, "maxValue", metadata_issues)
-    minimum, maximum = _fallback_bounds(resource_path, unit, minimum, maximum)
 
     error_keys = (
         (*NUMERIC_ERROR_STATES, NOT_AVAILABLE_STATE)
