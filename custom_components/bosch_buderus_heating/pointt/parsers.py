@@ -531,6 +531,8 @@ def _aircon_configuration(path: str, data: Mapping[str, object]) -> bool:
 # L-50: the state text of an operation mode is kept when it is short; a
 # longer one (a sentence) is dropped.
 MAX_INFO_TEXT = 16
+
+
 def _info_text(path: str, value: object) -> str | None:
     """The ``infoText`` of an operation mode: a short printable text."""
     if not path.endswith("/operationMode") or not isinstance(value, str):

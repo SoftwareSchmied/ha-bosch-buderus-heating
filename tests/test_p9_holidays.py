@@ -790,4 +790,3 @@ async def test_the_release_is_not_written_while_a_room_controller_runs_the_circu
     with pytest.raises((HomeAssistantError, ServiceValidationError)):
         await entity.async_select_option("on")
     assert cloud.puts == []
-
