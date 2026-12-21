@@ -34,6 +34,9 @@ from custom_components.bosch_buderus_heating.local_polling import (
 from custom_components.bosch_buderus_heating.local_polling.service import (
     ACCESS_BACKOFF,
     CONNECTION_BACKOFF,
+    RAMP_UP_READS,
+    STEADY_READS,
+    STEADY_SECONDS,
 )
 from custom_components.bosch_buderus_heating.local_probe import (
     LocalEndpoint,
@@ -310,18 +313,43 @@ async def test_after_a_pause_only_one_probe_read_until_one_succeeds(
                 assert front.attempts(since) == 1
         front.set("up")
         reads.reset()
+        failures = service._failures
+        starts: list[tuple[str, int]] = []
+        counted = client.read
+
+        async def staged(*args, **kwargs):
+            # The recovery stage and the reads already running at each start.
+            starts.append((service.recovery_diagnostics()["stage"], reads.now))
+            return await counted(*args, **kwargs)
+
+        client.read = staged
         before = len(gateway.reads[LIVE[0].path]) + len(gateway.reads[SIGNAL.path])
         await run.run(service.budget.pause_seconds + 0.01)
-        # The probe read succeeded; then both slots read again.
+        # The probe read succeeded; the reads go on one at a time (p9-i186).
         assert reads.most == 1 and not service._probing
+        assert starts[0] == ("probe", 0)
         assert len(gateway.reads[LIVE[0].path]) + len(gateway.reads[SIGNAL.path]) > (
             before
         )
+        service.request((*LIVE, SIGNAL))
+        await run.run(5)
+        # The ramp-up: RAMP_UP_READS further reads, each alone.
+        ramp = [start for start in starts if start[0] == "ramp_up"]
+        assert ramp == [("ramp_up", 0)] * RAMP_UP_READS, starts
+        assert not service.ramping
+        assert service.recovery_diagnostics()["stage"] == "normal"
+        # Then both slots read again.
+        reads.reset()
         reads.pair()
         service.request((*LIVE, SIGNAL))
         await run.run(5)
         assert reads.most == 2
         assert service.condition is LocalCondition.READY
+        # The pause steps start again from the first only after a run of
+        # working reads a minute after the probe, not after one read.
+        assert service._failures == failures > 0
+        await run.run(STEADY_SECONDS + 10)
+        assert service.recovery_diagnostics()["successes_in_row"] >= STEADY_READS
         assert service._failures == 0
     finally:
         await service.close()
@@ -857,6 +885,14 @@ async def test_a_direct_read_waits_for_the_probe_read(
         await run.run(service.budget.pause_seconds + 0.01)
         assert service.condition is LocalCondition.READY
         assert not service.probing and source.pause_reason is None
+        # p9-i186: during the ramp-up after the probe a direct read still
+        # waits; the reads go one at a time.
+        if service.ramping:
+            busy = source._probe_wait(LIVE[0])
+            assert busy is not None and busy.problem == ReadProblem.BUSY
+        service.request(LIVE)
+        await run.run(10)
+        assert service.recovery_diagnostics()["stage"] == "normal"
         assert source._probe_wait(LIVE[0]) is None
     finally:
         await service.close()
