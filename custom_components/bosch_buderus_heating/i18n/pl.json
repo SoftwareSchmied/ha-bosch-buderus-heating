@@ -1000,6 +1000,9 @@
     "Eco item 2": "Element Eco 2",
     "EMS interface enabled": "Interfejs EMS włączony",
     "Temperature gradient": "Gradient temperatury",
-    "Radio protocol": "Protokół radiowy"
+    "Radio protocol": "Protokół radiowy",
+    "(low/neutral/high)": "(niski/neutralny/wysoki)",
+    "SmartGrid switched off": "SmartGrid wyłączony",
+    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (optymalizacja taryfy) został wyłączony ze względu na nowy tryb pracy, tak jak robi to również aplikacja. Włącz go ponownie, jeśli chcesz dalej z niego korzystać."
   }
 }

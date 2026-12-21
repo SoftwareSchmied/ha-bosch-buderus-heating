@@ -2239,7 +2239,7 @@
       "message": "Endringen ble ikke sendt: den lokale tilgangen til gatewayen kan ikke skrive nå (satt på pause, ikke gjenkjent ennå eller venter på nye passord). Ingenting ble heller sendt via skyen."
     },
     "write_refused_precondition": {
-      "message": "Varmeanlegget avviste endringen fordi en forutsetning mangler. For den hybride reguleringsstrategien er det vanligvis energipriser som mangler; legg dem inn i appen først. Ingenting ble endret; den gjeldende verdien vises fortsatt."
+      "message": "Varmeanlegget avviste endringen fordi en forutsetning mangler. For den hybride reguleringsstrategien er det vanligvis energipriser som mangler; legg dem inn i appen eller med energipris-entitetene til denne integrasjonen (deaktivert som standard). Ingenting ble endret; den gjeldende verdien vises fortsatt."
     },
     "command_cloud_auth_required": {
       "message": "Ikke mulig akkurat nå: skytilgangen trenger en ny pålogging. Ingenting ble sendt."
@@ -2602,7 +2602,7 @@
       "message": "Ventilkalibreringen kontrolleres fortsatt (opptil ett minutt). Ingenting ble sendt."
     },
     "tbso_active": {
-      "message": "SmartGrid-tariffen (TBSO) er aktiv. Slå den av under SmartGrid i appen EasyRemote eller IVT Anywhere."
+      "message": "SmartGrid-tariffen (TBSO) er aktiv. Slå den av under SmartGrid i appen EasyRemote eller IVT Anywhere, eller med bryteren «SmartGrid-tariffoptimalisering» i denne integrasjonen (deaktivert som standard)."
     },
     "hybrid_gateway_update_required": {
       "message": "Gatewayen trenger en fastvareoppdatering før hybridinnstillingene kan endres. Ingenting ble sendt."
@@ -2666,6 +2666,18 @@
     },
     "legacy_bus_holiday_not_activated": {
       "message": "Ferieperioden er satt, men ferien kunne ikke slås på. Slå den på igjen, eller kontroller den i appen."
+    },
+    "tbso_no_tariff": {
+      "message": "SmartGrid kan bare slås på når en tariff er valgt. Velg tariffen i appen først. Ingenting ble endret."
+    },
+    "tbso_circuits_not_manual": {
+      "message": "SmartGrid kan bare slås på når alle varmekretser står på manuell. Sett varmekretsene på manuell først. Ingenting ble endret."
+    },
+    "hybrid_reminder_date_required": {
+      "message": "Påminnelsen om energipriser kan bare slås på med en påminnelsesdato fra i morgen av. Angi datoen først. Ingenting ble endret."
+    },
+    "hybrid_reminder_date_too_early": {
+      "message": "Påminnelsesdatoen må være i morgen eller senere. Ingenting ble endret."
     }
   },
   "selector": {
@@ -3165,6 +3177,24 @@
       },
       "legacy_bus_extra_dhw_hours": {
         "name": "Ekstra varmtvann (timer)"
+      },
+      "hybrid_bivalence_point": {
+        "name": "Bivalenspunkt"
+      },
+      "fuel_tank_level": {
+        "name": "Tanknivå"
+      },
+      "fuel_tank_minimum": {
+        "name": "Minimalt tanknivå"
+      },
+      "fuel_tank_maximum": {
+        "name": "Maksimalt tanknivå"
+      },
+      "fuel_correction_factor": {
+        "name": "Korreksjonsfaktor"
+      },
+      "fuel_consumption": {
+        "name": "Forbruk (energiovervåking)"
       }
     },
     "select": {
@@ -3684,6 +3714,12 @@
       },
       "wddw2_safety_temperature": {
         "name": "Sikkerhetstemperatur"
+      },
+      "tbso_enable": {
+        "name": "SmartGrid-tariffoptimalisering"
+      },
+      "hybrid_price_reminder": {
+        "name": "Påminnelse om energipriser"
       }
     },
     "sensor": {
@@ -4176,7 +4212,10 @@
         "state": {
           "not_supported": "Støttes ikke",
           "supported": "Støttes",
-          "active": "Aktiv"
+          "active": "Aktiv",
+          "vta_gateway": "Tilgjengelig",
+          "blocked": "Blokkert",
+          "in_evaluation": "Under vurdering"
         }
       },
       "update_status": {
@@ -5138,6 +5177,35 @@
       },
       "legacy_bus_dhw_switch_program": {
         "name": "Tidsprogram for varmtvann (CAN-buss)"
+      },
+      "tbso_hour_price": {
+        "name": "SmartGrid-pris for inneværende time"
+      },
+      "price_level": {
+        "name": "Gjeldende prisnivå",
+        "state": {
+          "low": "Lav",
+          "neutral": "Nøytral",
+          "high": "Høy"
+        }
+      },
+      "price_indication": {
+        "name": "Prisnivå",
+        "state": {
+          "low": "Lav",
+          "neutral": "Nøytral",
+          "high": "Høy"
+        }
+      },
+      "price_status": {
+        "name": "Prisstatus",
+        "state": {
+          "ok": "OK",
+          "missing": "Mangler",
+          "out_of_range": "Utenfor området",
+          "not_processed": "Ikke behandlet",
+          "unknown": "Ukjent"
+        }
       }
     },
     "binary_sensor": {
@@ -5422,6 +5490,9 @@
             "name": "Kalibrering kontrollert"
           }
         }
+      },
+      "variable_tariff_sign_off": {
+        "name": "Meld av variabel tariff"
       }
     },
     "water_heater": {
@@ -5672,6 +5743,11 @@
       },
       "wallbox_label": {
         "name": "Visningsnavn"
+      }
+    },
+    "date": {
+      "hybrid_price_reminder_date": {
+        "name": "Dato for påminnelse om energipriser"
       }
     }
   },

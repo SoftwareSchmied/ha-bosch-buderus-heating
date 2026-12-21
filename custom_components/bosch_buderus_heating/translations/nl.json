@@ -2239,7 +2239,7 @@
       "message": "De wijziging is niet verzonden: de lokale toegang van de gateway kan nu niet schrijven (gepauzeerd, nog niet herkend of wacht op nieuwe wachtwoorden). Er is ook niets via de cloud verzonden."
     },
     "write_refused_precondition": {
-      "message": "De verwarmingsinstallatie heeft de wijziging geweigerd omdat aan een voorwaarde niet is voldaan. Voor de hybride regelstrategie ontbreken meestal de energieprijzen; voer die eerst in de app in. Er is niets gewijzigd; de huidige waarde blijft weergegeven."
+      "message": "De verwarmingsinstallatie heeft de wijziging geweigerd omdat aan een voorwaarde niet is voldaan. Voor de hybride regelstrategie ontbreken meestal de energieprijzen; voer die in de app in of met de energieprijs-entiteiten van deze integratie (standaard uitgeschakeld). Er is niets gewijzigd; de huidige waarde blijft weergegeven."
     },
     "command_cloud_auth_required": {
       "message": "Nu niet mogelijk: de cloudtoegang vereist een nieuwe aanmelding. Er is niets verzonden."
@@ -2602,7 +2602,7 @@
       "message": "De klepkalibratie wordt nog gecontroleerd (tot één minuut). Er is niets verzonden."
     },
     "tbso_active": {
-      "message": "Het SmartGrid-tarief (TBSO) is actief. Schakel het uit onder SmartGrid in de app EasyRemote of IVT Anywhere."
+      "message": "Het SmartGrid-tarief (TBSO) is actief. Schakel het uit onder SmartGrid in de app EasyRemote of IVT Anywhere, of met de schakelaar 'SmartGrid-tariefoptimalisatie' van deze integratie (standaard uitgeschakeld)."
     },
     "hybrid_gateway_update_required": {
       "message": "De gateway heeft een firmware-update nodig voordat de hybride instellingen kunnen worden gewijzigd. Er is niets verzonden."
@@ -2666,6 +2666,18 @@
     },
     "legacy_bus_holiday_not_activated": {
       "message": "De vakantieperiode is ingesteld, maar de vakantie kon niet worden ingeschakeld. Schakel ze opnieuw in of controleer ze in de app."
+    },
+    "tbso_no_tariff": {
+      "message": "SmartGrid kan alleen worden ingeschakeld als er een tarief is gekozen. Kies eerst het tarief in de app. Er is niets gewijzigd."
+    },
+    "tbso_circuits_not_manual": {
+      "message": "SmartGrid kan alleen worden ingeschakeld als alle verwarmingscircuits op handmatig staan. Zet de verwarmingscircuits eerst op handmatig. Er is niets gewijzigd."
+    },
+    "hybrid_reminder_date_required": {
+      "message": "De herinnering energieprijzen kan alleen worden ingeschakeld met een herinneringsdatum vanaf morgen. Stel eerst de datum in. Er is niets gewijzigd."
+    },
+    "hybrid_reminder_date_too_early": {
+      "message": "De herinneringsdatum moet morgen of later zijn. Er is niets gewijzigd."
     }
   },
   "selector": {
@@ -3165,6 +3177,24 @@
       },
       "legacy_bus_extra_dhw_hours": {
         "name": "Extra warm water (uren)"
+      },
+      "hybrid_bivalence_point": {
+        "name": "Bivalentiepunt"
+      },
+      "fuel_tank_level": {
+        "name": "Tankniveau"
+      },
+      "fuel_tank_minimum": {
+        "name": "Minimaal tankniveau"
+      },
+      "fuel_tank_maximum": {
+        "name": "Maximaal tankniveau"
+      },
+      "fuel_correction_factor": {
+        "name": "Correctiefactor"
+      },
+      "fuel_consumption": {
+        "name": "Verbruik (energiebewaking)"
       }
     },
     "select": {
@@ -3684,6 +3714,12 @@
       },
       "wddw2_safety_temperature": {
         "name": "Veiligheidstemperatuur"
+      },
+      "tbso_enable": {
+        "name": "SmartGrid-tariefoptimalisatie"
+      },
+      "hybrid_price_reminder": {
+        "name": "Herinnering energieprijzen"
       }
     },
     "sensor": {
@@ -4176,7 +4212,10 @@
         "state": {
           "not_supported": "Niet ondersteund",
           "supported": "Ondersteund",
-          "active": "Actief"
+          "active": "Actief",
+          "vta_gateway": "Beschikbaar",
+          "blocked": "Geblokkeerd",
+          "in_evaluation": "Wordt beoordeeld"
         }
       },
       "update_status": {
@@ -5138,6 +5177,35 @@
       },
       "legacy_bus_dhw_switch_program": {
         "name": "Warmwatertijdprogramma (CAN-bus)"
+      },
+      "tbso_hour_price": {
+        "name": "SmartGrid-prijs van het huidige uur"
+      },
+      "price_level": {
+        "name": "Huidig prijsniveau",
+        "state": {
+          "low": "Laag",
+          "neutral": "Neutraal",
+          "high": "Hoog"
+        }
+      },
+      "price_indication": {
+        "name": "Prijsniveau",
+        "state": {
+          "low": "Laag",
+          "neutral": "Neutraal",
+          "high": "Hoog"
+        }
+      },
+      "price_status": {
+        "name": "Prijsstatus",
+        "state": {
+          "ok": "OK",
+          "missing": "Ontbreekt",
+          "out_of_range": "Buiten bereik",
+          "not_processed": "Niet verwerkt",
+          "unknown": "Onbekend"
+        }
       }
     },
     "binary_sensor": {
@@ -5422,6 +5490,9 @@
             "name": "Kalibratie gecontroleerd om"
           }
         }
+      },
+      "variable_tariff_sign_off": {
+        "name": "Variabel tarief afmelden"
       }
     },
     "water_heater": {
@@ -5672,6 +5743,11 @@
       },
       "wallbox_label": {
         "name": "Weergavenaam"
+      }
+    },
+    "date": {
+      "hybrid_price_reminder_date": {
+        "name": "Datum herinnering energieprijzen"
       }
     }
   },

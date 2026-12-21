@@ -22,9 +22,11 @@ from . import (
     circuit_controls,
     family_controls,
     hybrid_controls,
+    hybrid_settings,
     rrc_contracts,
     rrc_platforms,
     setpoint_off,
+    tank_controls,
 )
 from .aircon_entities import track_aircon_numbers
 from .bacon import purifier
@@ -79,6 +81,7 @@ from .writes import (
     assess_control,
     context_of,
     number_policy_for_resource,
+    with_fallback_bounds,
 )
 
 
@@ -152,7 +155,9 @@ def build_number_descriptions(
     descriptions: list[BoschBuderusNumberEntityDescription] = []
     for resource in resources.values():
         policy = number_policy_for_resource(resource, context)
-        minimum, maximum = resource.metadata.minimum, resource.metadata.maximum
+        # S-01: a price without limits takes the policy's fallback.
+        bounded = with_fallback_bounds(resource, policy) if policy else resource
+        minimum, maximum = bounded.metadata.minimum, bounded.metadata.maximum
         if (
             policy is None
             or minimum is None
@@ -458,5 +463,9 @@ def _number_identity(path: str) -> tuple[str, str]:
 
 def _identity(path: str) -> tuple[str, str]:
     if (key := hybrid_controls.PRICE_KEYS.get(path)) is not None:
+        return key, resource_name(path)
+    if path == hybrid_settings.BIVALENCE_PATH:
+        return hybrid_settings.BIVALENCE_KEY, resource_name(path)
+    if (key := tank_controls.number_key(path)) is not None:
         return key, resource_name(path)
     return _number_identity(path)
