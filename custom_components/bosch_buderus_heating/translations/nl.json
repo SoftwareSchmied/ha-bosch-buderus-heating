@@ -1545,6 +1545,7 @@
       "holiday_time_nonexistent": "De geselecteerde begin- of eindtijd bestaat niet omdat de klok in de tijdzone van de verwarmingsinstallatie vooruitgaat. Kies een andere tijd.",
       "holiday_time_ambiguous": "De geselecteerde begin- of eindtijd komt twee keer voor omdat de klok in de tijdzone van de verwarmingsinstallatie teruggaat. Kies een ondubbelzinnige tijd.",
       "holiday_dates_out_of_range": "De vakantie moet tussen 2000 en 2100 liggen. Er is niets verzonden.",
+      "holiday_dates_before_first_day": "Op dit systeem begint een vakantie op zijn vroegst op 1 januari 2009. Er is niets verzonden.",
       "write_authentication_failed": "De cloudaanmelding is niet meer geldig. Meld je opnieuw aan onder Configureren → Verbindingen → cloudtoegang → **Opnieuw aanmelden** en probeer het daarna opnieuw.",
       "write_failed": "De vakantie-instellingen konden niet worden gewijzigd.",
       "write_busy": "De verwarmingsinstallatie wordt gelezen of een andere wijziging loopt nog. Er is niets verzonden. Probeer het over een moment opnieuw.",
@@ -1682,6 +1683,7 @@
       "connection_remove_unconfirmed": "Schakel ook de schakelaar „Deze toegang verwijderen” in: een token wordt alleen samen met het verwijderen van de toegang ingetrokken. Er is niets verstuurd of verwijderd.",
       "switch_program_value": "Voer een temperatuur in van {minimum} tot {maximum} °C in stappen van {step} °C.",
       "switch_program_day_emptied": "Een dag met schakelpunten behoudt er minstens één; wat een lege dag voor de regelaar betekent, is niet bekend.",
+      "switch_program_one_segment": "Dit programma heeft één blok per dag: een dag begint om 00:00 op één niveau, kan één keer naar een ander niveau wisselen en daarna terug naar het eerste.",
       "rrc_point_limit": "Deze dag heeft al het hoogste toegestane aantal schakelpunten ({per_day}).",
       "rrc_point_duplicate": "Deze dag heeft al een schakelpunt op dit tijdstip.",
       "rrc_points_required": "Kies minstens één schakelpunt.",
@@ -2151,6 +2153,9 @@
     "holiday_dates_out_of_range": {
       "message": "De vakantie moet tussen 2000 en 2100 liggen. Er is niets verzonden."
     },
+    "holiday_dates_before_first_day": {
+      "message": "Op dit systeem begint een vakantie op zijn vroegst op 1 januari 2009. Er is niets verzonden."
+    },
     "holiday_changes_unavailable": {
       "message": "Deze verwarmingsinstallatie staat momenteel geen wijzigingen van vakanties toe."
     },
@@ -2472,6 +2477,9 @@
     "switch_points_too_many_in_all": {
       "message": "De week heeft meer schakelpunten dan de verwarmingsinstallatie toestaat ({total})."
     },
+    "switch_points_one_segment": {
+      "message": "Dit programma heeft één blok per dag: elke dag begint om 00:00 op één niveau en kan één keer naar een ander niveau wisselen en daarna terug naar het eerste."
+    },
     "switch_points_level_not_allowed": {
       "message": "Alleen deze niveaus kunnen worden gebruikt: {levels}."
     },
@@ -2775,7 +2783,10 @@
         "mixed_setpoints": "temperaturen worden zowel als tekst als als getallen gemeld",
         "unsupported_setpoint_property": "het programma verwijst niet naar de temperatuurniveaus van zijn circuit",
         "unsupported_schema": "het programma meldt een vorm die hier niet wordt gewijzigd",
-        "program_over_limit": "het programma bevat meer schakelpunten dan een wijziging kan behouden"
+        "program_over_limit": "het programma bevat meer schakelpunten dan een wijziging kan behouden",
+        "dhw_temperature_points": "het warmwaterprogramma bevat temperaturen in plaats van niveaus",
+        "point_unknown_day": "een schakelpunt heeft een onbekende weekdag",
+        "segment_day_shape": "een dag heeft niet precies één begin en één einde"
       }
     },
     "switch_program_save_note": {
@@ -3299,6 +3310,15 @@
           "external": "Externe regeling"
         }
       },
+      "heating_circuit_program_b_release": {
+        "name": "Vrijgave tijdprogramma B",
+        "state": {
+          "on": "Vrijgegeven",
+          "off": "Niet vrijgegeven",
+          "true": "Vrijgegeven",
+          "false": "Niet vrijgegeven"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Koelen: bedrijfsmodus",
         "state": {
@@ -3520,6 +3540,9 @@
           "eco": "Eco",
           "comfort": "Comfort"
         }
+      },
+      "legacy_bus_active_dhw_program": {
+        "name": "Actief warmwaterprogramma"
       }
     },
     "switch": {

@@ -50,6 +50,8 @@ from .hc_controls_extra import (
     CONTROL_TYPE_POLICY,
     COOLING_MODE_POLICY,
     COOLING_MODES,
+    PROGRAM_B_RELEASE_POLICY,
+    PROGRAM_B_RELEASE_VALUES,
 )
 from .held_readings import controls_usable, held_snapshot
 from .i18n import localize
@@ -215,6 +217,9 @@ def build_select_descriptions(
         elif policy is CONTROL_TYPE_POLICY:
             # P90: the states of the control type sensor.
             translation_key = "heating_circuit_control_type"
+        elif policy is PROGRAM_B_RELEASE_POLICY:
+            # L-12: the release of time program B.
+            translation_key = "heating_circuit_program_b_release"
         elif policy is hybrid_controls.STRATEGY_POLICY:
             translation_key = hybrid_controls.TRANSLATION_KEY
         elif (family := family_controls.select_spec(policy)) is not None:
@@ -290,6 +295,7 @@ def _option_map(
         "legacy_bus_hc_operation_mode": (*EMS1_HC_MODES, *CAN_HC_MODES),
         "legacy_bus_dhw_operation_mode": (*EMS1_DHW_MODES, *CAN_DHW_MODES),
         "legacy_bus_activated_level": CAN_DHW_ACTIVATED_LEVELS,
+        "heating_circuit_program_b_release": PROGRAM_B_RELEASE_VALUES,
     }.get(translation_key, ())
     ordered = tuple(value for value in preferred if value in advertised)
     ordered += tuple(value for value in advertised if value not in ordered)

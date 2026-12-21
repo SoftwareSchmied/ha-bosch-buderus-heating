@@ -1497,23 +1497,33 @@ def test_update_rejects_incomplete_period_and_unsupported_rename() -> None:
             ascii_configuration,
             UTC,
         )
-    # P08.3: clearing the name needs no storage; it asks for the default.
-    for configuration in (
-        ascii_configuration,
-        replace(_configuration(), name_codec=None),
+    # R-20: clearing the name needs no storage; it asks for the default, as
+    # an empty text with a name format (like the app), as null without one.
+    for configuration, expected in (
+        (ascii_configuration, ""),
+        (replace(_configuration(), name_codec=None), None),
     ):
         cleared = update_holiday_values(
             period, period.start, period.end, "  ", configuration, UTC
         )
-        assert cleared.name is None
+        assert cleared.name == expected
 
 
 @pytest.mark.parametrize("summary", ["", " ", "\t "])
 def test_an_empty_holiday_name_asks_for_the_default_name(summary: str) -> None:
+    """R-20: an empty name is sent as "" where a name format is reported."""
     created = create_holiday_values(
         date(2030, 8, 1), date(2030, 8, 2), summary, _configuration(), UTC
     )
-    assert created.name is None and created.as_payload()["name"] is None
+    assert created.name == "" and created.as_payload()["name"] == ""
+    without = create_holiday_values(
+        date(2030, 8, 1),
+        date(2030, 8, 2),
+        summary,
+        replace(_configuration(), name_codec=None),
+        UTC,
+    )
+    assert without.name is None and without.as_payload()["name"] is None
     period = HolidayPeriod(
         start=datetime(2030, 8, 1, 8, tzinfo=UTC),
         end=datetime(2030, 8, 8, 18, tzinfo=UTC),
@@ -1524,7 +1534,7 @@ def test_an_empty_holiday_name_asks_for_the_default_name(summary: str) -> None:
     updated = update_holiday_values(
         period, period.start, period.end, summary, _configuration(), UTC
     )
-    assert updated.name is None and updated.as_payload()["name"] is None
+    assert updated.name == "" and updated.as_payload()["name"] == ""
     # A name that is only kept is never sent as null.
     kept = update_holiday_values(
         period,

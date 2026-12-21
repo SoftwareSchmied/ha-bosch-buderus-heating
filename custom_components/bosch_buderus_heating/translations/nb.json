@@ -1545,6 +1545,7 @@
       "holiday_time_nonexistent": "Det valgte start- eller sluttidspunktet finnes ikke fordi klokken stilles frem i varmeanleggets tidssone. Velg et annet tidspunkt.",
       "holiday_time_ambiguous": "Det valgte start- eller sluttidspunktet forekommer to ganger fordi klokken stilles tilbake i varmeanleggets tidssone. Velg et entydig tidspunkt.",
       "holiday_dates_out_of_range": "Ferien må ligge mellom 2000 og 2100. Ingenting ble sendt.",
+      "holiday_dates_before_first_day": "På dette anlegget starter en ferie tidligst 1. januar 2009. Ingenting ble sendt.",
       "write_authentication_failed": "Skypåloggingen er ikke lenger gyldig. Logg på igjen under Konfigurer → Tilkoblinger → skytilgang → **Logg på igjen**, og prøv deretter på nytt.",
       "write_failed": "Ferieinnstillingene kunne ikke endres.",
       "write_busy": "Varmeanlegget leses av, eller en annen endring pågår fortsatt. Ingenting ble sendt. Prøv igjen om et øyeblikk.",
@@ -1682,6 +1683,7 @@
       "connection_remove_unconfirmed": "Slå også på bryteren «Fjern denne tilgangen»: en token tilbakekalles bare sammen med at tilgangen fjernes. Ingenting ble sendt eller fjernet.",
       "switch_program_value": "Skriv inn en temperatur fra {minimum} til {maximum} °C i trinn på {step} °C.",
       "switch_program_day_emptied": "En dag som har koblingspunkter beholder minst ett; hva en tom dag betyr for regulatoren, er ikke kjent.",
+      "switch_program_one_segment": "Dette programmet har ett avsnitt per dag: en dag starter kl. 00:00 på ett nivå, kan bytte én gang til et annet nivå og deretter tilbake til det første.",
       "rrc_point_limit": "Denne dagen har allerede det høyeste tillatte antallet koblingspunkter ({per_day}).",
       "rrc_point_duplicate": "Denne dagen har allerede et koblingspunkt på dette tidspunktet.",
       "rrc_points_required": "Velg minst ett koblingspunkt.",
@@ -2151,6 +2153,9 @@
     "holiday_dates_out_of_range": {
       "message": "Ferien må ligge mellom 2000 og 2100. Ingenting ble sendt."
     },
+    "holiday_dates_before_first_day": {
+      "message": "På dette anlegget starter en ferie tidligst 1. januar 2009. Ingenting ble sendt."
+    },
     "holiday_changes_unavailable": {
       "message": "Dette varmeanlegget tillater ikke endringer av ferier akkurat nå."
     },
@@ -2472,6 +2477,9 @@
     "switch_points_too_many_in_all": {
       "message": "Uken har flere koblingspunkter enn varmeanlegget tillater ({total})."
     },
+    "switch_points_one_segment": {
+      "message": "Dette programmet har ett avsnitt per dag: hver dag starter kl. 00:00 på ett nivå og kan bytte én gang til et annet nivå og deretter tilbake til det første."
+    },
     "switch_points_level_not_allowed": {
       "message": "Bare disse nivåene kan brukes: {levels}."
     },
@@ -2775,7 +2783,10 @@
         "mixed_setpoints": "temperaturer er oppgitt både som tekst og som tall",
         "unsupported_setpoint_property": "programmet viser ikke til temperaturnivåene i kretsen sin",
         "unsupported_schema": "programmet har en form som ikke endres her",
-        "program_over_limit": "programmet har flere koblingspunkter enn en endring beholder"
+        "program_over_limit": "programmet har flere koblingspunkter enn en endring beholder",
+        "dhw_temperature_points": "varmtvannsprogrammet inneholder temperaturer i stedet for nivåer",
+        "point_unknown_day": "et koblingspunkt har en ukjent ukedag",
+        "segment_day_shape": "en dag har ikke nøyaktig én start og én slutt"
       }
     },
     "switch_program_save_note": {
@@ -3299,6 +3310,15 @@
           "external": "Ekstern regulering"
         }
       },
+      "heating_circuit_program_b_release": {
+        "name": "Frigivelse av tidsprogram B",
+        "state": {
+          "on": "Frigitt",
+          "off": "Ikke frigitt",
+          "true": "Frigitt",
+          "false": "Ikke frigitt"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Kjøling: driftsmodus",
         "state": {
@@ -3520,6 +3540,9 @@
           "eco": "Eco",
           "comfort": "Komfort"
         }
+      },
+      "legacy_bus_active_dhw_program": {
+        "name": "Aktivt varmtvannsprogram"
       }
     },
     "switch": {

@@ -63,7 +63,7 @@ def _info(*items: dict[str, object]) -> Resource:
 
 HMI800 = _info(
     {"Id": "189", "Tok": "1", "ProductSerialNumber": "private-serial"},
-    {"Id": "240", "Tok": "5", "ProductName": "private-name"},
+    {"Id": "240", "Tok": "9", "ProductName": "private-name"},
 )
 TOKEN_16 = _info({"Id": "189", "Tok": "16"}, {"Id": "7", "Tok": "25"})
 
@@ -89,8 +89,13 @@ def test_components_keep_only_bounded_type_numbers() -> None:
         )
     )
     assert components.items == (("240", "5"), ("189", "1"), ("16", None))
-    assert components.hmi800_hp_light
+    # S-21: type 240 counts only with token 9, or without a token.
+    assert not components.hmi800_hp_light
     assert not components.hidden_circuits
+    assert icom_components(_info({"Id": "240", "Tok": "9"})).hmi800_hp_light
+    assert icom_components(_info({"Id": "240"})).hmi800_hp_light
+    assert icom_components(_info({"Id": "240", "Tok": "x" * 8})).hmi800_hp_light
+    assert not icom_components(_info({"Id": "189", "Tok": "9"})).hmi800_hp_light
     other = Resource(path="/heatSources/info", values=({"Id": "240", "Tok": "1"},))
     assert not icom_components(other).items
     assert not icom_components(None).hmi800_hp_light
@@ -471,7 +476,7 @@ def test_icom_diagnostics_show_components_bus_and_profile(
     report = _gateway_diagnostics(1, coordinator)["icom"]
     assert report["system_components"] == [
         {"id": "189", "token": "1"},
-        {"id": "240", "token": "5"},
+        {"id": "240", "token": "9"},
     ]
     assert report["bus"] == shown
     assert report["bus_hint"] == hint

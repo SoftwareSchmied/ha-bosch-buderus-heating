@@ -1091,7 +1091,9 @@ async def test_a_cleared_holiday_name_stores_the_default_name(
     hass, enable_custom_integrations, cleared
 ):
     """P08.3: the name is optional; a form without it (Home Assistant leaves
-    an emptied optional field out) clears the name instead of keeping it."""
+    an emptied optional field out) clears the name instead of keeping it.
+    R-20: with the gateway's name format (Base64 here) it goes out as "",
+    like the app."""
     entry, coordinator = _entry_with_writable_holiday(hass)
     result = await _open_existing_holiday(hass, entry)
     name = next(m for m in result["data_schema"].schema if m.schema == "holiday_name")
@@ -1104,7 +1106,7 @@ async def test_a_cleared_holiday_name_stores_the_default_name(
     result = await _configure_options(hass, result["flow_id"], values)
     assert await flow_outcome(hass, result) == "holiday_updated"
     _holiday_id, written = coordinator.async_update_holiday.await_args.args
-    assert written.name is None
+    assert written.name == ""
 
 
 def _with_holiday_limit(coordinator, limit: int) -> None:
@@ -1207,7 +1209,8 @@ async def test_a_new_holiday_without_a_name_is_created(
     values.pop("holiday_name", None)
     result = await _configure_options(hass, result["flow_id"], values)
     assert await flow_outcome(hass, result) == "holiday_created"
-    assert coordinator.async_create_holiday.await_args.args[0].name is None
+    # R-20: an empty text where the gateway reports a name format.
+    assert coordinator.async_create_holiday.await_args.args[0].name == ""
 
 
 @pytest.mark.parametrize(

@@ -25,7 +25,6 @@ from custom_components.bosch_buderus_heating import legacy_bus_controls as legac
 from custom_components.bosch_buderus_heating.pointt import Resource
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
 from custom_components.bosch_buderus_heating.switch_program_edit import (
-    LEGACY_BUS_PROGRAM_READ_ONLY,
     edit_issue,
     editable_program,
 )
@@ -342,10 +341,11 @@ def test_the_discovery_reads_follow_the_circuits() -> None:
 async def test_the_hot_water_program_is_shown_only(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
-    """P17.2 j: the program the gateway names as active, read only.
+    """P17.2 j, F-01: the program the gateway names as active.
 
-    A CAN program has no carry-over, so before the day's first point it has
-    no level: the test runs at 07:00 on a Monday, inside the "on" window.
+    A CAN program holds one segment a day: outside it the level of the end
+    point is in effect. The test runs at 07:00 on a Monday, inside the "on"
+    window; the program reports no limits, so it is shown only.
     """
     zone = dt_util.get_time_zone(hass.config.time_zone)
     freezer.move_to(datetime(2026, 11, 23, 7, 0, tzinfo=zone))
@@ -356,10 +356,14 @@ async def test_the_hot_water_program_is_shown_only(
         assert entry.entity_category is not None
         state = run.state("dhwCircuits:dhw1:dhwTimePrograms:A")
         assert state.state == "on"
-        assert state.attributes["switch_points"]["Mo"] == ["06:00 on", "08:00 off"]
+        assert state.attributes["switch_points"]["Mo"] == [
+            "00:00 off",
+            "06:00 on",
+            "08:00 off",
+        ]
         program = run.coordinator.resources[DHW_PROGRAM]
         resources = dict(run.coordinator.resources)
-        assert edit_issue(program, resources) == LEGACY_BUS_PROGRAM_READ_ONLY
+        assert edit_issue(program, resources) == "program_limits_missing"
         assert editable_program(program, resources) is None
     kind = program_kind(DHW_PROGRAM)
     assert kind is not None and kind.key == "legacy_bus_dhw"
