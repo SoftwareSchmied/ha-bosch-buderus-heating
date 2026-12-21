@@ -77,6 +77,12 @@ class ResettableGateway(SimulatedIcomGateway):
             return web.Response(status=self.write_status)
         if not self.ignore_writes:
             self.set_private(value)
+        # The connection is gone after the accepted request: the reads hang
+        # or answer with this status.
+        if self.hang_after_write:
+            self.hang = True
+        if self.status_after_write is not None:
+            self.status = self.status_after_write
         if self.hang_writes:
             await self._released.wait()
         return web.Response(status=204)
@@ -220,6 +226,45 @@ async def test_an_unconfirmed_password_is_never_saved_or_sent_again(
         assert len(gateway.writes) == 1  # never repeated
         assert stored(p)["credentials"]["private_password"] == PRIVATE_PASSWORD
     finally:
+        await p.runtime.close()
+
+
+@pytest.mark.parametrize(
+    "gone",
+    [
+        lambda gateway: setattr(gateway, "hang_after_write", True),
+        lambda gateway: setattr(gateway, "status_after_write", 503),
+    ],
+    ids=["no answer", "busy"],
+)
+async def test_an_accepted_password_without_a_confirming_read_is_not_saved(
+    hass, gateway, fast, monkeypatch, gone
+) -> None:
+    """The gateway takes the request, but the read with the new password
+    gets no answer: not confirmed, nothing saved, the repair stays open."""
+    saved: list[tuple] = []
+    monkeypatch.setattr(
+        ConfigurationManagement,
+        "update_icom_private_password",
+        lambda self, *args: saved.append(args),
+    )
+    p = await reset_access(hass, gateway)
+    try:
+        flow = await open_repair(p)
+        await flow.async_step_init()
+        gone(gateway)
+        result = await flow.async_step_password(
+            {"new_password": NEW, "repeat_password": NEW}
+        )
+        assert result == {**result, "type": "abort", "reason": NOT_CONFIRMED}
+        # The gateway took it, but nothing confirmed it.
+        assert gateway.writes == [("PUT", USER_PASSWORD_PATH, NEW)]
+        assert gateway.key == derive_key(GATEWAY_PASSWORD, NEW)
+        assert saved == []
+        assert stored(p)["credentials"]["private_password"] == PRIVATE_PASSWORD
+        assert issue(p) is not None
+    finally:
+        gateway._released.set()
         await p.runtime.close()
 
 
