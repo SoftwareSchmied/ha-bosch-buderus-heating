@@ -1951,6 +1951,33 @@
         }
       }
     },
+    "icom_private_password_reset": {
+      "title": "Establecer una nueva contraseña privada en la pasarela iCom",
+      "fix_flow": {
+        "step": {
+          "password": {
+            "title": "Establecer la contraseña privada",
+            "description": "La pasarela iCom responde como una cuya contraseña privada se ha restablecido, por lo que el acceso local no puede leer. Aquí puedes establecer una nueva contraseña privada en la pasarela: de 4 a 16 caracteres (letras, cifras y caracteres especiales habituales, sin tildes ni eñes); se distinguen mayúsculas y minúsculas.\n\nJusto antes de enviar, la pasarela se comprueba una vez más; no se envía nada si ya no está en el estado restablecido. Una contraseña privada ya establecida nunca se cambia aquí. La solicitud se envía una sola vez; una lectura con la nueva contraseña la confirma y solo entonces se guarda para el acceso local. Las demás aplicaciones que usan la pasarela en local también necesitarán la nueva contraseña.\n\nEsto sigue el protocolo de la pasarela, pero no se ha probado en todas las pasarelas. Si no lo deseas, cierra el diálogo; también puedes establecer la contraseña en la aplicación del dispositivo e introducirla mediante «Cambiar los datos de acceso iCom».",
+            "data": {
+              "new_password": "Nueva contraseña privada",
+              "repeat_password": "Repite la nueva contraseña privada"
+            }
+          }
+        },
+        "error": {
+          "icom_password_invalid": "Usa de 4 a 16 caracteres imprimibles sin tildes ni eñes.",
+          "icom_password_mismatch": "Las dos entradas son distintas."
+        },
+        "abort": {
+          "entry_not_found": "La entrada afectada de esta integración ya no existe.",
+          "icom_password_not_reset": "La pasarela ya no está en el estado restablecido (o el acceso local no está en marcha). No se ha enviado nada.",
+          "icom_password_unreachable": "La pasarela no ha respondido. No se ha cambiado nada; vuelve a abrir la reparación más tarde.",
+          "icom_password_refused": "La pasarela ha rechazado la nueva contraseña. No se ha cambiado nada.",
+          "icom_password_not_confirmed": "La solicitud se ha enviado, pero no se ha podido confirmar la nueva contraseña mediante una lectura. Puede que esté establecida en la pasarela: ejecuta la prueba de conexión o introduce la nueva contraseña mediante «Cambiar los datos de acceso iCom».",
+          "icom_password_set_not_saved": "La nueva contraseña está establecida en la pasarela, pero el acceso ha cambiado entretanto y no se ha podido guardar. Introdúcela mediante «Cambiar los datos de acceso iCom»."
+        }
+      }
+    },
     "icom_address_refused": {
       "title": "La pasarela iCom no responde como se espera en su dirección",
       "description": "El dispositivo en {address} ha rechazado varias veces seguidas las solicitudes del acceso local iCom (un error HTTP como 400 o 410), por lo que la pasarela no se puede reconocer allí. Quizá otro dispositivo tenga ahora esta dirección, o la dirección no sea la de la pasarela. El acceso local hace una pausa y sigue intentándolo por sí solo; este aviso desaparece en cuanto la pasarela vuelve a responder. Un acceso en la nube no se ve afectado.\n\nPara comprobar la dirección o las contraseñas, abre **Configurar → Conexiones** en la integración, elige el acceso iCom y selecciona «Cambiar los datos de acceso iCom». Se recomienda una dirección fija para la pasarela (una reserva en el router)."
@@ -3177,8 +3204,23 @@
       "legacy_bus_level_exception": {
         "name": "Temperatura de excepción"
       },
+      "legacy_bus_level_frost": {
+        "name": "Temperatura de protección antiheladas"
+      },
+      "legacy_bus_level_low": {
+        "name": "Temperatura reducida"
+      },
+      "legacy_bus_level_high": {
+        "name": "Temperatura de confort"
+      },
       "legacy_bus_dhw_level": {
         "name": "Nivel del agua caliente"
+      },
+      "legacy_bus_dhw_level_on": {
+        "name": "Temperatura del agua caliente (encendido)"
+      },
+      "legacy_bus_dhw_level_off": {
+        "name": "Temperatura del agua caliente (apagado)"
       },
       "legacy_bus_extra_dhw_hours": {
         "name": "Agua caliente extra (horas)"

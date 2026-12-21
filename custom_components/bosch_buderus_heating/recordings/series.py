@@ -141,6 +141,9 @@ class Series:
     watt: bool = False
     # An answer without a unit is not taken (its scale or kind is unknown).
     unit_required: bool = False
+    # An iCom answer without a unit is taken as W (the solar yield, as the
+    # app reads it); a unit that is named and not known is still refused.
+    missing_unit_watt: bool = False
     # The series this one stands in for under the same path, in another
     # kind of unit (the gas of a water heater by volume instead of energy).
     variant_of: str | None = None
@@ -221,6 +224,22 @@ ICOM_HEAT_PUMP_SERIES: Final = tuple(
     )
     for kind in ("outputProduced", "compressor", "eheater")
 )
+# L-09: an iCom system on the CAN bus records its outdoor temperature under
+# the path of its CAN reading (``/system/sensors/outdoorTemperatures/t1``),
+# not under the one of an EMS system; read from the cloud for an iCom
+# gateway that shows that reading (``gating``), as sums with a sample count
+# like the other outdoor temperature.
+REQUIRES_ICOM_CAN: Final = "icom_can"
+CAN_OUTDOOR_KEY: Final = "can_outdoor_temperature"
+CAN_OUTDOOR_SERIES: Final = Series(
+    CAN_OUTDOOR_KEY,
+    "/recordings/system/sensors/outdoorTemperatures/t1",
+    None,
+    "outdoor",
+    Quantity.TEMPERATURE,
+    cloud_only=True,
+    requires=REQUIRES_ICOM_CAN,
+)
 # Every iCom gateway (heat pump or boiler): the solar yield of the first
 # solar circuit, as samples of the mean like the energy monitoring.
 REQUIRES_ICOM: Final = "icom"
@@ -233,7 +252,7 @@ SOLAR_YIELD: Final = Series(
     cloud_only=True,
     requires=REQUIRES_ICOM,
     watt=True,
-    unit_required=True,
+    missing_unit_watt=True,
 )
 # A WDDW2 water heater (``gating.wddw2_plant``): its electricity, its gas
 # (energy or volume, as the first answer taken names it) and its hot water.
@@ -342,6 +361,7 @@ CLOUD_ONLY: Final = (
     ),
     *ICOM_HEAT_PUMP_SERIES,
     SOLAR_YIELD,
+    CAN_OUTDOOR_SERIES,
     *WDDW2_SERIES,
 )
 # A hybrid system's heat pump keeps recordings of its own under its heat
@@ -512,6 +532,7 @@ def unit_assumed(series: Series, unit: object) -> bool:
     return (
         series.quantity is Quantity.ENERGY
         and not series.unit_required
+        and not series.missing_unit_watt
         and unit_missing(unit)
     )
 
@@ -523,6 +544,10 @@ def series_unit_factor(
     does not take. ``icom``: the answer comes from an iCom gateway, whose
     energy series are samples of the mean power (kW is taken as well); never
     for a K30, K40 or other gateway."""
+    if series.missing_unit_watt and unit_missing(unit):
+        # S-44: the solar yield of an iCom gateway without a unit is in W;
+        # elsewhere its scale is unknown.
+        return 0.001 if icom else None
     if series.unit_required and unit_missing(unit):
         # Without a unit the scale (W or kW) or the kind is unknown.
         return None

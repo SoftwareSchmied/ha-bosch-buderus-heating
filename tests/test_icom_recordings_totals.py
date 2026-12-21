@@ -4,8 +4,9 @@ Every iCom gateway is asked for the solar yield of the first solar circuit,
 and a boiler (as for its heating and hot water energy) for its total energy
 ``/recordings/heatSources/actualPower``; both are samples of the mean power
 there. Entities appear only for paths that answer, disabled by default. The
-solar yield takes W as well (a thousandth of kW) and no answer without a
-unit; values above the plausibility limit are discarded. Synthetic answers;
+solar yield takes W as well (a thousandth of kW), and an answer without a
+unit is taken as W (S-44); a unit that is named and unknown is refused, and
+values above the plausibility limit are discarded. Synthetic answers;
 expected, untested on a real installation.
 """
 
@@ -38,9 +39,13 @@ def test_the_units_of_the_solar_yield() -> None:
     assert series_unit_factor(SOLAR_YIELD, "w", icom=True) == 0.001
     assert series_unit_factor(SOLAR_YIELD, "kW", icom=True) == 1.0
     assert series_unit_factor(SOLAR_YIELD, "kWh", icom=True) == 1.0
-    # Without a unit the scale is unknown: not taken.
-    assert series_unit_factor(SOLAR_YIELD, None, icom=True) is None
-    assert series_unit_factor(SOLAR_YIELD, "", icom=True) is None
+    # S-44: without a unit an iCom gateway sends W.
+    assert series_unit_factor(SOLAR_YIELD, None, icom=True) == 0.001
+    assert series_unit_factor(SOLAR_YIELD, "", icom=True) == 0.001
+    assert series_unit_factor(SOLAR_YIELD, "  ", icom=True) == 0.001
+    # Elsewhere the scale stays unknown, and a named unknown unit is refused.
+    assert series_unit_factor(SOLAR_YIELD, None) is None
+    assert series_unit_factor(SOLAR_YIELD, "foo", icom=True) is None
     # W only for the solar yield.
     assert series_unit_factor(TOTAL_POWER, "W", icom=True) is None
     assert series_unit_factor(SOLAR_YIELD, "W") is None
@@ -86,16 +91,13 @@ async def test_an_icom_boiler_reads_its_total_energy_and_the_solar_yield(
     await coordinator.async_shutdown()
 
 
-@pytest.mark.parametrize("unit", ["foo", None])
+@pytest.mark.parametrize("unit", ["foo", "°C"])
 async def test_a_solar_yield_in_an_unknown_unit_gives_no_entity(
-    hass: HomeAssistant, unit: str | None
+    hass: HomeAssistant, unit: str
 ) -> None:
     def answer(interval: str) -> dict[str, Any]:
         found = recording(interval, 0.5)
-        if unit is None:
-            del found["unitOfMeasure"]
-        else:
-            found["unitOfMeasure"] = unit
+        found["unitOfMeasure"] = unit
         return found
 
     coordinator = await plant(hass, "issue_104_icom_boiler")
@@ -108,6 +110,87 @@ async def test_a_solar_yield_in_an_unknown_unit_gives_no_entity(
     report = manager.diagnostics()["series"]["sc1_solar_yield"]  # type: ignore[index]
     assert report["cloud"] == "unit"
     assert report.get("unit") == unit
+    await coordinator.async_shutdown()
+
+
+@pytest.mark.parametrize("unit", [None, ""])
+async def test_a_solar_yield_without_a_unit_is_taken_as_watt(
+    hass: HomeAssistant, unit: str | None
+) -> None:
+    """S-44: no unit (missing or empty) is W, a thousandth of kW."""
+
+    def answer(interval: str) -> dict[str, Any]:
+        found = recording(interval, 500.0)
+        if unit is None:
+            del found["unitOfMeasure"]
+        else:
+            found["unitOfMeasure"] = unit
+        return found
+
+    coordinator = await plant(hass, "issue_104_icom_boiler")
+    manager, _calls = await recordings(
+        hass, coordinator, Clock(NOW), {SOLAR_YIELD.path: answer}
+    )
+    await manager.async_run("start")
+    assert "sc1_solar_yield" in manager.available()
+    solar = manager.daily("sc1_solar_yield", YESTERDAY, YESTERDAY)
+    # 500 W for 24 hours: 12 kWh, never 12 MWh.
+    assert solar and solar[0].y == pytest.approx(12.0)
+    report = manager.diagnostics()["series"]["sc1_solar_yield"]  # type: ignore[index]
+    assert report["cloud"] == "ok"
+    # Never reported as kWh taken without a unit.
+    assert "unit_assumed" not in report
+    await coordinator.async_shutdown()
+
+
+async def test_implausible_values_without_a_unit_are_discarded(
+    hass: HomeAssistant,
+) -> None:
+    """The plausibility limit stays: 500 kW sent as W without a unit."""
+
+    def answer(interval: str) -> dict[str, Any]:
+        found = recording(interval, 500_000.0)
+        del found["unitOfMeasure"]
+        return found
+
+    coordinator = await plant(hass, "issue_104_icom_boiler")
+    manager, _calls = await recordings(
+        hass, coordinator, Clock(NOW), {SOLAR_YIELD.path: answer}
+    )
+    await manager.async_run("start")
+    assert all(
+        item.c == 0 for item in manager.daily("sc1_solar_yield", YESTERDAY, YESTERDAY)
+    )
+    events = manager.diagnostics()["series"]["sc1_solar_yield"]["events"]  # type: ignore[index]
+    assert events["discarded_implausible"] >= 1
+    await coordinator.async_shutdown()
+
+
+async def test_a_solar_yield_left_out_without_a_unit_is_asked_again(
+    hass: HomeAssistant,
+) -> None:
+    """An earlier version left it out for the missing unit: asked again."""
+
+    def answer(interval: str) -> dict[str, Any]:
+        found = recording(interval, 500.0)
+        del found["unitOfMeasure"]
+        return found
+
+    coordinator = await plant(hass, "issue_104_icom_boiler")
+    manager, calls = await recordings(
+        hass, coordinator, Clock(NOW), {SOLAR_YIELD.path: answer}
+    )
+    manager._load(
+        {
+            "cloud": {SOLAR_YIELD.path: ["unit", NOW.timestamp() - 86400]},
+            "units_rechecked": True,
+            "units_missing_rechecked": True,
+        }
+    )
+    calls.clear()
+    await manager.async_run("start")
+    assert SOLAR_YIELD.path in {path for path, _ in calls}
+    assert "sc1_solar_yield" in manager.available()
     await coordinator.async_shutdown()
 
 

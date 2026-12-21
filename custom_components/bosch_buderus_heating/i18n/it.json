@@ -1003,6 +1003,8 @@
     "Temperature gradient": "Gradiente di temperatura",
     "Radio protocol": "Protocollo radio",
     "Capacity": "Capacità",
-    "Start recirculation": "Avvia ricircolo"
+    "Start recirculation": "Avvia ricircolo",
+    "Off during holiday (calculated)": "Spento durante le vacanze (calcolato)",
+    "Heat pump country": "Paese della pompa di calore"
   }
 }

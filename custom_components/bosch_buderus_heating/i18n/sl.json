@@ -1003,6 +1003,8 @@
     "Temperature gradient": "Temperaturni gradient",
     "Radio protocol": "Radijski protokol",
     "Capacity": "Zmogljivost",
-    "Start recirculation": "Zaženi recirkulacijo"
+    "Start recirculation": "Zaženi recirkulacijo",
+    "Off during holiday (calculated)": "Izklopljeno med dopustom (izračunano)",
+    "Heat pump country": "Država toplotne črpalke"
   }
 }

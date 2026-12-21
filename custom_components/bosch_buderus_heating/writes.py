@@ -1421,6 +1421,8 @@ def assess_control(
         )
     except ContractConflict:
         return ControlAssessment(None, "rrc_contract_conflict")
+    # L-04: a setpoint optimization over "yes"/"no" has a switch of its own.
+    policy = hc_controls_extra.policy_variant(policy, resource)
     if policy in circuit_controls.GENERIC_ONLY_POLICIES:
         if _context(context).rrc_plant:
             # A room controller's circuit settings follow its contracts only.

@@ -32,8 +32,11 @@ controlled through it. German version: [icom-local-access.de.md](icom-local-acce
      gateway, though; if the dialog still says that none is stored, set it in
      the old device app.
 
-  Then enter the same one here. The integration never sets this password
-  itself. The most common cause of "could not be decrypted" is a private
+  Then enter the same one here. When a gateway is reset after its local
+  access was set up, there is a third way (see
+  [After a reset of the gateway](#after-a-reset-of-the-gateway)); apart from
+  that the integration never sets this password, and it never changes one
+  that is set. The most common cause of "could not be decrypted" is a private
   password that differs from the one the gateway has: if you are not sure
   which one that is, set it again one of these ways. A password entered on the
   display of the heating appliance proves nothing about it.
@@ -445,11 +448,41 @@ cloud does not answer (they are then refused); without a cloud access they are
 not written, and the two actions for the gateway clock and the CAN holiday
 say that they need a cloud account (with the cloud access switched off: that
 it must be switched on). The gateway's own settings (passwords,
-firmware, network, clock) are never written through the local access. The diagnostics count the local
+firmware, network, clock) are never written through the local access; the
+one exception is a new private password on a reset gateway, and only through
+its repair (see [After a reset of the gateway](#after-a-reset-of-the-gateway)). The diagnostics count the local
 writes (sent, confirmed, not confirmed, refused), the first way of each change
 and why it was chosen, each change the other way took over (by direction and
 reason), the controls' local readings during a cloud outage, and the ways and
 reasons of the last ten changes; never a value, path, address or ID.
+
+## After a reset of the gateway
+
+When the gateway of an access that is already set up answers as one whose
+private password was reset (for example after a reset on the system
+controller), the local access stops, and Home Assistant shows the repair
+**Set a new private password on the iCom gateway**. In it you enter a new
+private password twice: 4 to 16 characters (letters, digits and common
+special characters, no umlauts); upper and lower case count.
+
+- Right before sending, the gateway is read once more with the key of the
+  reset state. Nothing is sent unless that read decrypts, so a private
+  password that is set is never changed.
+- The new password is sent once (`PUT /gateway/userpassword`, encrypted with
+  the key of the reset state), never again on its own. A read with the new
+  password then confirms it; only after that is it saved for the local
+  access, which starts again with it.
+- If the gateway refuses it, does not answer, or the read does not confirm
+  it, the repair says so and nothing is saved. An answer that got lost can
+  still have set the password: run the connection test, or enter the new
+  password via "Change iCom access data".
+- The repair is not kept over a restart of Home Assistant; it comes back when
+  the access sees the reset state again. A wrong private password (not a
+  reset) gives no such repair.
+- Other apps that use the gateway locally need the new password too.
+
+This follows the protocol of the gateway; it has not been tried on every
+gateway yet.
 
 ## Finding the gateway
 
@@ -515,7 +548,8 @@ still reads that list every six hours, and once it answers, it counts again.
   never contain a password, a key, an address or a gateway ID or serial number.
 - The access writes only settings of the system, when a change takes the local
   way (see [Writing](#writing)), and never the gateway's own settings
-  (passwords, firmware, network, clock).
+  (passwords, firmware, network, clock), except a new private password on a
+  reset gateway through its repair.
 
 ## What the dialog and the status say
 
@@ -523,7 +557,7 @@ still reads that list every six hours, and once it answers, it counts again.
 |---|---|
 | The gateway did not answer | No connection within the time limit, or the device at the address refused the check otherwise (for example HTTP 400 or 410, perhaps another device); check the address and port 80. |
 | The answer could not be decrypted | One of the two passwords is wrong, or one was changed in the device app. Most often the private password differs from the one the gateway has; check it in the app where you set it, or set it again as described in [What it needs](#what-it-needs), preferably in the old device app (pairing in the current app does not always set it on the gateway). |
-| No private password stored | The gateway answers as one whose private password was reset. Set a new one: the current app (HomeCom Easy, MyBuderus) asks for it while you pair the gateway, or use the old device app (phone in the same Wi-Fi as the gateway). Then try again. The connection test of an existing access names this too. |
+| No private password stored | The gateway answers as one whose private password was reset. Set a new one: the current app (HomeCom Easy, MyBuderus) asks for it while you pair the gateway, or use the old device app (phone in the same Wi-Fi as the gateway). Then try again. The connection test of an existing access names this too; an access that is already set up offers the repair **Set a new private password on the iCom gateway** (see [After a reset of the gateway](#after-a-reset-of-the-gateway)). |
 | The gateway is busy | It answered with an overload message, its own ID path answered with a server error, a request timeout (HTTP 408) or an empty answer, or every path of the check failed with a server error, a request timeout or an empty answer (one such path outweighs a refusal of the others); try again later. |
 | Not the gateway of the selected system | The gateway's own ID is not the cloud's, and its values clearly contradict the cloud's (another version, type or brand, or a live value far off). For a system without a cloud account: the gateway at this address reports a usable ID of its own that is not the system's gateway ID. |
 | The ID could not be stored | The gateway was recognised, but its ID could not be kept in a usable form. Nothing was changed; please report it. |
@@ -566,8 +600,10 @@ access, a choice to keep changes on one way only, recordings
 and the firmware update list without the cloud, the gateway's cloud (XMPP)
 connection and gateways without a local interface.
 
-**Setting or changing the gateway's private password.** Set it in the app as
-described in [What it needs](#what-it-needs): preferably in the old device app
+**Changing the gateway's private password, or setting it for a new access.**
+Only a reset gateway of an access that is already set up gets a new one from
+Home Assistant (see [After a reset of the gateway](#after-a-reset-of-the-gateway)).
+Otherwise set it in the app as described in [What it needs](#what-it-needs): preferably in the old device app
 (for example MyDevice, EasyRemote or IVT Anywhere) with the phone in the same
 Wi-Fi as the gateway, or while you pair the gateway in the current app, which
 does not always set it on the gateway. The password is

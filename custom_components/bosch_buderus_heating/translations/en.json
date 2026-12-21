@@ -1951,6 +1951,33 @@
         }
       }
     },
+    "icom_private_password_reset": {
+      "title": "Set a new private password on the iCom gateway",
+      "fix_flow": {
+        "step": {
+          "password": {
+            "title": "Set private password",
+            "description": "The iCom gateway answers as one whose private password was reset, so the local access cannot read. Here you can set a new private password on the gateway: 4 to 16 characters (letters, digits and common special characters, no umlauts); upper and lower case count.\n\nRight before sending, the gateway is checked once more; nothing is sent unless it is still in the reset state. A private password that is set is never changed here. The request is sent once; a read with the new password confirms it, and only then is it saved for the local access. Other apps that use the gateway locally need the new password too.\n\nThis follows the gateway's protocol but has not been tried on every gateway. If you do not want this, close the dialog; you can also set the password in the device app and enter it via “Change iCom access data”.",
+            "data": {
+              "new_password": "New private password",
+              "repeat_password": "Repeat the new private password"
+            }
+          }
+        },
+        "error": {
+          "icom_password_invalid": "Use 4 to 16 printable characters without umlauts.",
+          "icom_password_mismatch": "The two entries differ."
+        },
+        "abort": {
+          "entry_not_found": "The affected entry of this integration no longer exists.",
+          "icom_password_not_reset": "The gateway is no longer in the reset state (or the local access does not run). Nothing was sent.",
+          "icom_password_unreachable": "The gateway did not answer. Nothing was changed; open the repair again later.",
+          "icom_password_refused": "The gateway refused the new password. Nothing was changed.",
+          "icom_password_not_confirmed": "The request was sent, but the new password could not be confirmed by reading. It may be set on the gateway: run the connection test, or enter the new password via “Change iCom access data”.",
+          "icom_password_set_not_saved": "The new password is set on the gateway, but the access changed meanwhile and it could not be saved. Enter it via “Change iCom access data”."
+        }
+      }
+    },
     "icom_address_refused": {
       "title": "iCom gateway does not answer as expected at its address",
       "description": "The device at {address} has refused the requests of the local iCom access several times in a row (an HTTP error such as 400 or 410), so the gateway cannot be recognised there. Perhaps another device now has this address, or the address is not the gateway's. The local access pauses and keeps trying on its own; this note disappears as soon as the gateway answers again. A cloud access is not affected.\n\nTo check the address or the passwords, open **Configure → Connections** for the integration, choose the iCom access and select \"Change iCom access data\". A fixed address for the gateway (a reservation in the router) is recommended."
@@ -3177,8 +3204,23 @@
       "legacy_bus_level_exception": {
         "name": "Exception temperature"
       },
+      "legacy_bus_level_frost": {
+        "name": "Frost protection temperature"
+      },
+      "legacy_bus_level_low": {
+        "name": "Reduced temperature"
+      },
+      "legacy_bus_level_high": {
+        "name": "Comfort temperature"
+      },
       "legacy_bus_dhw_level": {
         "name": "Hot water level"
+      },
+      "legacy_bus_dhw_level_on": {
+        "name": "Hot water temperature (on)"
+      },
+      "legacy_bus_dhw_level_off": {
+        "name": "Hot water temperature (off)"
       },
       "legacy_bus_extra_dhw_hours": {
         "name": "Extra hot water (hours)"

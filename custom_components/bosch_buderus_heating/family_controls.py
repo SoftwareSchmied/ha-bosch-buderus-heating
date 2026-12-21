@@ -118,6 +118,10 @@ RULES: Final[tuple[FamilyRule, ...]] = (
         FamilyRule(legacy.HC_LEVEL_POLICIES[level], _ICOM, _CAN)
         for level in legacy.CAN_HC_LEVELS
     ),
+    *(
+        FamilyRule(policy, _ICOM, _EMS1)
+        for policy in legacy.EMS1_DHW_LEVEL_POLICIES.values()
+    ),
     FamilyRule(legacy.CAN_DHW_LEVEL_POLICY, _ICOM, _CAN),
     FamilyRule(legacy.CAN_EXTRA_DHW_POLICY, _ICOM, _CAN),
 )
@@ -153,6 +157,10 @@ _NUMBERS: Final[tuple[tuple[FamilyPolicy, EntitySpec], ...]] = (
         for level, policy in legacy.HC_LEVEL_POLICIES.items()
     ),
     (legacy.CAN_DHW_LEVEL_POLICY, EntitySpec("legacy_bus_dhw_level")),
+    *(
+        (policy, EntitySpec(f"legacy_bus_dhw_level_{level}"))
+        for level, policy in legacy.EMS1_DHW_LEVEL_POLICIES.items()
+    ),
     (
         legacy.CAN_EXTRA_DHW_POLICY,
         EntitySpec("legacy_bus_extra_dhw_hours", "mdi:timer-outline"),

@@ -1003,6 +1003,8 @@
     "Temperature gradient": "Temperaturgradient",
     "Radio protocol": "Radioprotokoll",
     "Capacity": "Kapacitet",
-    "Start recirculation": "Starta cirkulation"
+    "Start recirculation": "Starta cirkulation",
+    "Off during holiday (calculated)": "Av under semester (beräknat)",
+    "Heat pump country": "Värmepumpens land"
   }
 }

@@ -77,6 +77,12 @@ example after the cloud asked for a pause, or while the local read budget
 pauses), while a search is already running, or when no access is ready, the
 dialog says so and starts nothing.
 
+A heating circuit, hot water circuit or solar circuit fitted later is also
+found without this action: the lists of these circuits are read once an hour,
+and a new entry in one of them plans the same search by itself, within the
+same limits. Between two such searches there are at least six hours; a
+circuit that disappears from its list starts nothing.
+
 ## Polling profiles
 
 | Profile | Operating values | Controls and energy | Slow counters |

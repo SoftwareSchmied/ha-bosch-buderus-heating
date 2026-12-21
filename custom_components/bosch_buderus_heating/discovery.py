@@ -713,6 +713,9 @@ _SOLAR_CIRCUIT_OPTIONAL_SUFFIXES = (
     "/pumpModulation",
     "/solarYield",
     "/dhwTankTemperature",
+    # S-45: the total solar gain, read directly also where the circuit does
+    # not list it (a 404 changes nothing).
+    "/totalSolarGain",
 )
 
 _VENTILATION_ZONE_OPTIONAL_SUFFIXES = (

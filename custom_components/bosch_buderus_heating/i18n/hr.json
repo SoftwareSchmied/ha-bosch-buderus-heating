@@ -1003,6 +1003,8 @@
     "Temperature gradient": "Temperaturni gradijent",
     "Radio protocol": "Radijski protokol",
     "Capacity": "Kapacitet",
-    "Start recirculation": "Pokreni recirkulaciju"
+    "Start recirculation": "Pokreni recirkulaciju",
+    "Off during holiday (calculated)": "Isključeno tijekom godišnjeg odmora (izračunato)",
+    "Heat pump country": "Zemlja dizalice topline"
   }
 }

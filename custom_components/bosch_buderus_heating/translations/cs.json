@@ -1951,6 +1951,33 @@
         }
       }
     },
+    "icom_private_password_reset": {
+      "title": "Nastavit nové soukromé heslo na bráně iCom",
+      "fix_flow": {
+        "step": {
+          "password": {
+            "title": "Nastavit soukromé heslo",
+            "description": "Brána iCom odpovídá jako brána, jejíž soukromé heslo bylo resetováno, takže místní přístup nemůže číst. Zde můžete na bráně nastavit nové soukromé heslo: 4 až 16 znaků (písmena, číslice a běžné speciální znaky, bez diakritiky); záleží na velkých a malých písmenech.\n\nTěsně před odesláním se brána zkontroluje ještě jednou; nic se neodešle, pokud už není v resetovaném stavu. Nastavené soukromé heslo se zde nikdy nemění. Požadavek se odešle jednou; čtení s novým heslem ho potvrdí a teprve potom se uloží pro místní přístup. Ostatní aplikace, které bránu používají místně, budou potřebovat nové heslo také.\n\nOdpovídá to protokolu brány, ale nebylo to vyzkoušeno na každé bráně. Pokud to nechcete, zavřete dialog; heslo můžete nastavit i v aplikaci zařízení a zadat ho přes „Změnit přístupové údaje iCom“.",
+            "data": {
+              "new_password": "Nové soukromé heslo",
+              "repeat_password": "Zopakujte nové soukromé heslo"
+            }
+          }
+        },
+        "error": {
+          "icom_password_invalid": "Použijte 4 až 16 tisknutelných znaků bez diakritiky.",
+          "icom_password_mismatch": "Obě zadání se liší."
+        },
+        "abort": {
+          "entry_not_found": "Dotčená položka této integrace už neexistuje.",
+          "icom_password_not_reset": "Brána už není v resetovaném stavu (nebo místní přístup neběží). Nic nebylo odesláno.",
+          "icom_password_unreachable": "Brána neodpověděla. Nic nebylo změněno; otevřete opravu později znovu.",
+          "icom_password_refused": "Brána nové heslo odmítla. Nic nebylo změněno.",
+          "icom_password_not_confirmed": "Požadavek byl odeslán, ale nové heslo se nepodařilo potvrdit čtením. Na bráně může být nastaveno: spusťte test připojení nebo zadejte nové heslo přes „Změnit přístupové údaje iCom“.",
+          "icom_password_set_not_saved": "Nové heslo je na bráně nastaveno, ale přístup se mezitím změnil a heslo se nepodařilo uložit. Zadejte ho přes „Změnit přístupové údaje iCom“."
+        }
+      }
+    },
     "icom_address_refused": {
       "title": "Brána iCom na své adrese neodpovídá podle očekávání",
       "description": "Zařízení na adrese {address} několikrát po sobě odmítlo požadavky místního přístupu iCom (chyba HTTP, například 400 nebo 410), takže tam bránu nelze rozpoznat. Možná má tuto adresu nyní jiné zařízení, nebo adresa nepatří bráně. Místní přístup se pozastaví a dál to sám zkouší; toto upozornění zmizí, jakmile brána znovu odpoví. Cloudový přístup tím není dotčen.\n\nChcete-li zkontrolovat adresu nebo hesla, otevřete u integrace **Konfigurovat → Připojení**, zvolte přístup iCom a vyberte „Změnit přístupové údaje iCom“. Doporučujeme pevnou adresu brány (rezervaci v routeru)."
@@ -3177,8 +3204,23 @@
       "legacy_bus_level_exception": {
         "name": "Teplota výjimky"
       },
+      "legacy_bus_level_frost": {
+        "name": "Teplota protimrazové ochrany"
+      },
+      "legacy_bus_level_low": {
+        "name": "Útlumová teplota"
+      },
+      "legacy_bus_level_high": {
+        "name": "Komfortní teplota"
+      },
       "legacy_bus_dhw_level": {
         "name": "Stupeň teplé vody"
+      },
+      "legacy_bus_dhw_level_on": {
+        "name": "Teplota teplé vody (zap.)"
+      },
+      "legacy_bus_dhw_level_off": {
+        "name": "Teplota teplé vody (vyp.)"
       },
       "legacy_bus_extra_dhw_hours": {
         "name": "Extra ohřev (hodiny)"

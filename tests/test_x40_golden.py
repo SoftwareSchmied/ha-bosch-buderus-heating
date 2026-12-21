@@ -3061,6 +3061,64 @@ NAMED_EXCEPTIONS += (
 )
 
 
+# S-45: the total solar gain of a solar circuit is asked for directly in
+# the discovery, also where the circuit does not list it.
+NAMED_EXCEPTIONS += (
+    GoldenException(
+        "S-45",
+        frozenset({"k40_cloud", "k40_cloud_local", "k40_own_cloud"}),
+        (Allow("requests", r"/solarCircuits/sc1/totalSolarGain"),),
+        "The discovery asks the solar circuit for its total solar gain.",
+    ),
+    # L-26: the circuit lists are read once an hour, so a circuit fitted
+    # while running plans one search of the system.
+    GoldenException(
+        "L-26",
+        frozenset(
+            {
+                "connectkey_cooling_programs",
+                "connectkey_programs_ab",
+                "connectkey_programs_absolute",
+                "connectkey_readings",
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+                "icom_readings",
+                "icom_season_circuit",
+                "icom_temperature_levels",
+                "k40_cloud",
+                "k40_cloud_local",
+                "k40_own_cloud",
+                "rrc_absence",
+                "rrc_circuit",
+                "rrc_ct200",
+                "rrc_dhw",
+                "rrc_dhw_week_program",
+                "rrc_extras",
+                "rrc_readings",
+                "wddw2_readings",
+                "wddw2_switch_program",
+            }
+        ),
+        (Allow("requests", r"/(?:heatingCircuits|dhwCircuits|solarCircuits)"),),
+        "The circuit lists are read once an hour.",
+    ),
+    # L-26: on this plant the added list moves the heat source info to the
+    # next bulk request of the same cycle.
+    GoldenException(
+        "L-26",
+        frozenset({"connectkey_zone_climate"}),
+        (
+            Allow(
+                "requests",
+                r"/(?:heatingCircuits|dhwCircuits|solarCircuits)|/heatSources/info",
+            ),
+        ),
+        "The circuit lists are read once an hour.",
+    ),
+)
+
+
 def test_the_fx6_exception_allows_only_the_operation_mode_name() -> None:
     dash = _DASH
     assert _fx6_renamed(

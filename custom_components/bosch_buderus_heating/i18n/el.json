@@ -1003,6 +1003,8 @@
     "Temperature gradient": "Βαθμίδα θερμοκρασίας",
     "Radio protocol": "Ραδιοπρωτόκολλο",
     "Capacity": "Χωρητικότητα",
-    "Start recirculation": "Έναρξη ανακυκλοφορίας"
+    "Start recirculation": "Έναρξη ανακυκλοφορίας",
+    "Off during holiday (calculated)": "Απενεργοποιημένο στις διακοπές (υπολογισμένο)",
+    "Heat pump country": "Χώρα της αντλίας θερμότητας"
   }
 }
