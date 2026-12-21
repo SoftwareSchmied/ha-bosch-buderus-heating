@@ -160,6 +160,14 @@ Jahr und Vorjahr); alle anderen entstehen deaktiviert. Eine Installation,
 die diese Entitäten schon hat, behält ihren Zustand; die Standardwerte
 gelten nur für neue Entitäten.
 
+Der Solarertrag hat zusätzlich *heute*, zum Beispiel *Solarertrag heute
+(Anlagenaufzeichnung)*: der laufende Tag, so weit die Anlage ihn bisher
+aufgezeichnet hat, in den Tagen der Anlage wie die anderen Zeiträume. Er ist
+standardmäßig deaktiviert und nie endgültig: Er wächst im Lauf des Tages und
+zeigt nach Mitternacht keinen Wert, bis die Anlage den neuen Tag
+aufgezeichnet hat. Solange er aktiviert ist, wird der Tag des Solarertrags
+stündlich gelesen.
+
 Während die Wärmepumpe abtaut, holt sie Wärme zurück, meist aus dem
 Warmwasser: Der Wärmezähler des Warmwassers sinkt in dieser Stunde. Die
 Anlage lässt eine Stunde mit negativer Energie in ihrer Stundenaufzeichnung

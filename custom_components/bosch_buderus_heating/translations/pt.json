@@ -2987,6 +2987,9 @@
       "ventilation_summer_bypass_duration": {
         "name": "Duração do bypass de verão"
       },
+      "ventilation_level_air_flow": {
+        "name": "Caudal de ar do nível de ventilação"
+      },
       "heating_temperature": {
         "name": "Temperatura de aquecimento"
       },
@@ -3365,6 +3368,12 @@
           "fall_asleep": "Adormecer",
           "freefct": "Função livre"
         }
+      },
+      "ventilation_demand_air_quality": {
+        "name": "Necessidade por qualidade do ar"
+      },
+      "ventilation_demand_humidity": {
+        "name": "Necessidade por humidade"
       },
       "summer_winter_switching": {
         "name": "Comutação verão/inverno",
@@ -3902,6 +3911,23 @@
           "defrosting": "Descongelação",
           "idle": "Inativo",
           "off": "Desligado"
+        }
+      },
+      "calculated_air_quality_level": {
+        "name": "Nível de qualidade do ar (calculado)",
+        "state": {
+          "good": "Boa",
+          "moderate": "Moderada",
+          "poor": "Má"
+        }
+      },
+      "calculated_solar_state": {
+        "name": "Estado solar (calculado)",
+        "state": {
+          "tank_maximum_reached": "Temperatura máxima do depósito atingida",
+          "hot_water_ready_heating_up": "Água quente pronta, o depósito continua a aquecer",
+          "heating_up": "A aquecer",
+          "hot_water_ready": "Água quente pronta"
         }
       },
       "calculated_last_defrost": {

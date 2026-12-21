@@ -2987,6 +2987,9 @@
       "ventilation_summer_bypass_duration": {
         "name": "Duur zomerbypass"
       },
+      "ventilation_level_air_flow": {
+        "name": "Luchtdebiet van de ventilatiestand"
+      },
       "heating_temperature": {
         "name": "Verwarmingstemperatuur"
       },
@@ -3365,6 +3368,12 @@
           "fall_asleep": "Inslapen",
           "freefct": "Vrije functie"
         }
+      },
+      "ventilation_demand_air_quality": {
+        "name": "Vraag naar luchtkwaliteit"
+      },
+      "ventilation_demand_humidity": {
+        "name": "Vraag naar luchtvochtigheid"
       },
       "summer_winter_switching": {
         "name": "Zomer-/winteromschakeling",
@@ -3902,6 +3911,23 @@
           "defrosting": "Ontdooien",
           "idle": "Inactief",
           "off": "Uit"
+        }
+      },
+      "calculated_air_quality_level": {
+        "name": "Luchtkwaliteitsniveau (berekend)",
+        "state": {
+          "good": "Goed",
+          "moderate": "Matig",
+          "poor": "Slecht"
+        }
+      },
+      "calculated_solar_state": {
+        "name": "Zonnetoestand (berekend)",
+        "state": {
+          "tank_maximum_reached": "Maximale boilertemperatuur bereikt",
+          "hot_water_ready_heating_up": "Warm water gereed, boiler warmt verder op",
+          "heating_up": "Warmt op",
+          "hot_water_ready": "Warm water gereed"
         }
       },
       "calculated_last_defrost": {

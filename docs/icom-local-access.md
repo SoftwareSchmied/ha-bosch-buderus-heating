@@ -225,7 +225,10 @@ therefore:
 - reads live values every two minutes at the earliest, settings and energy
   values every five, counters and the firmware every 15, descriptive values
   hourly and identifiers daily (the access's **local polling frequency** can only
-  make this slower; values below two minutes count as two minutes);
+  make this slower; values below two minutes count as two minutes). It reads
+  all the time, so the values are there for automations and the history; the
+  MyDevice app reads every 15 seconds, but only while its home page is
+  shown;
 - stops asking a path that answered 404 or 403 for a week, but only when it
   never gave a value. A path that gave a value since the start (or that the
   survey of the tree answered) and then answers 404 or 403 is missing only for

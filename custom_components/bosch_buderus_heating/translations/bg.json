@@ -2987,6 +2987,9 @@
       "ventilation_summer_bypass_duration": {
         "name": "Продължителност на летния байпас"
       },
+      "ventilation_level_air_flow": {
+        "name": "Въздушен поток на степента на вентилация"
+      },
       "heating_temperature": {
         "name": "Температура на отопление"
       },
@@ -3365,6 +3368,12 @@
           "fall_asleep": "Заспиване",
           "freefct": "Свободна функция"
         }
+      },
+      "ventilation_demand_air_quality": {
+        "name": "Нужда според качеството на въздуха"
+      },
+      "ventilation_demand_humidity": {
+        "name": "Нужда според влажността"
       },
       "summer_winter_switching": {
         "name": "Превключване лято/зима",
@@ -3902,6 +3911,23 @@
           "defrosting": "Размразяване",
           "idle": "Неактивен",
           "off": "Изключено"
+        }
+      },
+      "calculated_air_quality_level": {
+        "name": "Ниво на качество на въздуха (изчислено)",
+        "state": {
+          "good": "Добро",
+          "moderate": "Умерено",
+          "poor": "Лошо"
+        }
+      },
+      "calculated_solar_state": {
+        "name": "Състояние на соларната система (изчислено)",
+        "state": {
+          "tank_maximum_reached": "Достигната максимална температура на бойлера",
+          "hot_water_ready_heating_up": "Топлата вода е готова, бойлерът се догрява",
+          "heating_up": "Загрява",
+          "hot_water_ready": "Топлата вода е готова"
         }
       },
       "calculated_last_defrost": {

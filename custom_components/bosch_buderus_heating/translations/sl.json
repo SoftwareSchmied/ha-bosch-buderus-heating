@@ -2987,6 +2987,9 @@
       "ventilation_summer_bypass_duration": {
         "name": "Trajanje poletnega obvoda"
       },
+      "ventilation_level_air_flow": {
+        "name": "Pretok zraka stopnje prezračevanja"
+      },
       "heating_temperature": {
         "name": "Temperatura ogrevanja"
       },
@@ -3365,6 +3368,12 @@
           "fall_asleep": "Uspavanje",
           "freefct": "Prosta funkcija"
         }
+      },
+      "ventilation_demand_air_quality": {
+        "name": "Potreba po kakovosti zraka"
+      },
+      "ventilation_demand_humidity": {
+        "name": "Potreba po vlažnosti"
       },
       "summer_winter_switching": {
         "name": "Preklapljanje poletje/zima",
@@ -3902,6 +3911,23 @@
           "defrosting": "Odmrzovanje",
           "idle": "Mirovanje",
           "off": "Izklopljeno"
+        }
+      },
+      "calculated_air_quality_level": {
+        "name": "Raven kakovosti zraka (izračunano)",
+        "state": {
+          "good": "Dobra",
+          "moderate": "Zmerna",
+          "poor": "Slaba"
+        }
+      },
+      "calculated_solar_state": {
+        "name": "Stanje solarnega sistema (izračunano)",
+        "state": {
+          "tank_maximum_reached": "Dosežena najvišja temperatura hranilnika",
+          "hot_water_ready_heating_up": "Topla voda pripravljena, hranilnik se dogreva",
+          "heating_up": "Ogreva",
+          "hot_water_ready": "Topla voda pripravljena"
         }
       },
       "calculated_last_defrost": {

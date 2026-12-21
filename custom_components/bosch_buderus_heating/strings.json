@@ -2987,6 +2987,9 @@
       "ventilation_summer_bypass_duration": {
         "name": "Summer bypass duration"
       },
+      "ventilation_level_air_flow": {
+        "name": "Ventilation level air flow"
+      },
       "heating_temperature": {
         "name": "Heating temperature"
       },
@@ -3365,6 +3368,12 @@
           "fall_asleep": "Falling asleep",
           "freefct": "Free function"
         }
+      },
+      "ventilation_demand_air_quality": {
+        "name": "Air quality demand"
+      },
+      "ventilation_demand_humidity": {
+        "name": "Humidity demand"
       },
       "summer_winter_switching": {
         "name": "Summer/winter switching",
@@ -3902,6 +3911,23 @@
           "defrosting": "Defrosting",
           "idle": "Idle",
           "off": "Off"
+        }
+      },
+      "calculated_air_quality_level": {
+        "name": "Air quality level (calculated)",
+        "state": {
+          "good": "Good",
+          "moderate": "Moderate",
+          "poor": "Poor"
+        }
+      },
+      "calculated_solar_state": {
+        "name": "Solar state (calculated)",
+        "state": {
+          "tank_maximum_reached": "Tank maximum temperature reached",
+          "hot_water_ready_heating_up": "Hot water ready, tank heating up",
+          "heating_up": "Heating up",
+          "hot_water_ready": "Hot water ready"
         }
       },
       "calculated_last_defrost": {

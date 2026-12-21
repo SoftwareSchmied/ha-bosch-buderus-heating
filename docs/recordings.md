@@ -143,6 +143,13 @@ sum of its compressor and heater recordings. Enabled by default are
 others are created disabled. An installation that already has these
 entities keeps their state; the defaults apply to new entities only.
 
+The solar yield also has *today*, for example *Solar yield today (system
+recording)*: the day still running as the plant recorded it so far, in the
+plant's days like the other periods. It is disabled by default and never
+final: it grows during the day and, after midnight, shows no value until
+the plant has recorded the new day. While it is enabled, the day of the
+solar yield is read every hour.
+
 While the heat pump defrosts, it takes heat back, mostly from the hot
 water: the hot water's heat counter falls in that hour. The plant leaves an
 hour with negative energy out of its hourly recording (no value for that

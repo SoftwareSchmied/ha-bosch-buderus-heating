@@ -2,7 +2,8 @@
 
 A measure is one recorded series, or the electricity of a mode as the sum
 of its compressor and heater series (the plant records no electricity of
-its own). Each measure has five periods. Its value comes from the plant's
+its own). Each measure has five periods; the solar yield also has today
+(L-42, the day still running, disabled by default). Its value comes from the plant's
 recording first (local, then cloud) and from the integration's own counters
 when no recording is there; only the heat per mode (heating, hot water)
 comes from the counters first: the plant leaves the hours with negative
@@ -36,7 +37,7 @@ from enum import StrEnum
 from typing import Final
 
 from ..i18n import localize
-from .periods import Period
+from .periods import STANDARD_PERIODS, Period
 from .series import (
     BY_KEY,
     CAN_OUTDOOR_KEY,
@@ -487,7 +488,10 @@ def boiler_heat(measure: Measure) -> bool:
 
 def _periods(measure: Measure) -> tuple[Period, ...]:
     if measure.heat_source is None:
-        return tuple(Period)
+        if measure.kind == "solar":
+            # L-42: the solar yield of the day still running, too.
+            return (*STANDARD_PERIODS, Period.TODAY)
+        return STANDARD_PERIODS
     if measure.kind not in HEAT_PUMP_KINDS:
         return ()  # its electricity is the compressor: no second entity
     return HEAT_PUMP_PERIODS
@@ -584,6 +588,12 @@ def measure_name(language: str, measure: Measure, *, boiler: bool = False) -> st
 
 
 def _recorded(language: str, period: Period) -> str:
+    if period is Period.TODAY:
+        return localize(
+            language,
+            "{name} heute (Anlagenaufzeichnung)",
+            "{name} today (system recording)",
+        )
     if period is Period.YESTERDAY:
         return localize(
             language,
@@ -616,6 +626,10 @@ def _recorded(language: str, period: Period) -> str:
 
 
 def _calculated(language: str, period: Period) -> str:
+    if period is Period.TODAY:
+        return localize(
+            language, "{name} heute (berechnet)", "{name} today (calculated)"
+        )
     if period is Period.YESTERDAY:
         return localize(
             language, "{name} gestern (berechnet)", "{name} yesterday (calculated)"

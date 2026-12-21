@@ -212,6 +212,9 @@
       },
       "pool_heat_source_setpoint": {
         "default": "mdi:pool-thermometer"
+      },
+      "ventilation_level_air_flow": {
+        "default": "mdi:fan"
       }
     },
     "select": {
@@ -284,6 +287,12 @@
           "time": "mdi:fan-clock"
         }
       },
+      "ventilation_demand_air_quality": {
+        "default": "mdi:air-filter"
+      },
+      "ventilation_demand_humidity": {
+        "default": "mdi:water-percent"
+      },
       "wallbox_charging_strategy": {
         "default": "mdi:ev-station",
         "state": {
@@ -344,6 +353,12 @@
           "idle": "mdi:pause-circle-outline",
           "off": "mdi:power"
         }
+      },
+      "calculated_air_quality_level": {
+        "default": "mdi:molecule-co2"
+      },
+      "calculated_solar_state": {
+        "default": "mdi:solar-power"
       },
       "calculated_defrost_count": {
         "default": "mdi:snowflake-melt"
