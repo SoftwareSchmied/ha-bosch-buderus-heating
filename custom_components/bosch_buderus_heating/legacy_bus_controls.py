@@ -220,9 +220,9 @@ HC_LEVEL_POLICIES: Final = {
 EMS1_HC_LEVELS: Final = ("day", "night", "frost", "low", "high")
 CAN_HC_LEVELS: Final = ("normal", "exception")
 # L-14: the hot water levels of an EMS1 system ("on" and, where reported,
-# "off"), with the gateway's limits and step, disabled by default.
+# "off"), with the gateway's limits and step, enabled like day and night.
 EMS1_DHW_LEVEL_POLICIES: Final = {
-    level: _level(rf"^/dhwCircuits/dhw[0-9]+/temperatureLevels/{level}$", enabled=False)
+    level: _level(rf"^/dhwCircuits/dhw[0-9]+/temperatureLevels/{level}$")
     for level in ("on", "off")
 }
 # The hot water levels of a CAN system (any level the gateway lists).
