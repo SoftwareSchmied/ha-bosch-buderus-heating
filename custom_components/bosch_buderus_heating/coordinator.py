@@ -1134,7 +1134,7 @@ class BoschBuderusDataUpdateCoordinator(
         self._rrc_program_service = RrcProgramService(client)
         self._holiday_write_service = HolidayWriteService(client)
         self._icom_holiday_write_service = IcomHolidayWriteService(
-            client, read_back_delays=ICOM_READ_BACK_DELAYS if icom else None
+            client, read_back_delays=write_read_back_schedule(gateway, icom=icom)
         )
         # Z2: the weekly switch program writes and their value-free counters.
         self._switch_program_service = SwitchProgramService(client)
