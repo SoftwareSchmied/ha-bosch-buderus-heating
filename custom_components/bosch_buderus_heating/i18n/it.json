@@ -1010,6 +1010,10 @@
     "Heat pump country": "Paese della pompa di calore",
     "(low/neutral/high)": "(basso/neutro/alto)",
     "SmartGrid switched off": "SmartGrid disattivato",
-    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (l'ottimizzazione della tariffa) è stato disattivato per la nuova modalità di funzionamento, come fa anche l'app. Riattivalo se vuoi continuare a usarlo."
+    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (l'ottimizzazione della tariffa) è stato disattivato per la nuova modalità di funzionamento, come fa anche l'app. Riattivalo se vuoi continuare a usarlo.",
+    "Heat generator connected": "Generatore di calore collegato",
+    "Presence sensor": "Sensore di presenza",
+    "Room icon": "Icona della stanza",
+    "Room name": "Nome della stanza"
   }
 }

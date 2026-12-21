@@ -291,6 +291,7 @@
           "notifications": "Powiadomienia",
           "holidays": "Zarządzaj okresami urlopu",
           "rrc_programs": "Programy czasowe regulatora pokojowego",
+          "rrc_installer": "Ustawienia instalatora regulatora pokojowego",
           "switch_programs": "Programy czasowe grzania i ciepłej wody użytkowej",
           "controls": "Obsługa urządzenia",
           "connections": "Połączenia",
@@ -1542,6 +1543,54 @@
       "result_rrc_program_copy_partial": {
         "title": "Wynik",
         "description": "Kopia {name} została wysłana, ale nie została w pełni potwierdzona: nowy program czasowy grzania może istnieć bez skopiowanych punktów przełączenia. Program nie zostanie usunięty ani wysłany ponownie; sprawdź go na liście programów czasowych."
+      },
+      "rrc_installer": {
+        "title": "Ustawienia instalatora",
+        "description": "Te ustawienia są przeznaczone dla instalatora. Błędna wartość może pogorszyć pracę ogrzewania. Wybierz ustawienie; każda zmiana jest potwierdzana na osobnej stronie i wysyłana raz.",
+        "data": {
+          "setting": "Ustawienie"
+        }
+      },
+      "rrc_installer_value": {
+        "title": "Nowa wartość",
+        "description": "Bieżąca wartość: {current}\n\nBieżące wartości krzywej grzewczej (zmiana typu instalacji grzewczej je resetuje):\n{curve}",
+        "data": {
+          "value": "Nowa wartość",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
+      },
+      "rrc_installer_confirm_heating_type": {
+        "title": "Zmienić typ instalacji grzewczej?",
+        "description": "Typ instalacji grzewczej zmieni się z {current} na {value}. Regulator ustawi wtedy nowe wartości krzywej grzewczej. Zanotuj bieżące:\n{curve}\n\nPo zmianie wszystkie wartości krzywej grzewczej zostaną odczytane ponownie. Zmieniaj go tylko wtedy, gdy zmieniono samą instalację grzewczą.",
+        "data": {
+          "confirm": "Zmień typ instalacji grzewczej",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
+      },
+      "rrc_installer_confirm_ems_interface": {
+        "title": "Zmienić interfejs EMS?",
+        "description": "Interfejs EMS zmieni się z {current} na {value}. Po wyłączeniu regulator nie komunikuje się ze źródłem ciepła przez magistralę EMS; ogrzewanie i ciepła woda mogą przestać działać. Zmieniaj go tylko wtedy, gdy wymaga tego instalacja.",
+        "data": {
+          "confirm": "Zmień interfejs EMS",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
+      },
+      "result_rrc_installer_heating_type_changed": {
+        "title": "Wynik",
+        "description": "Regulator potwierdził nowy typ instalacji grzewczej. Wartości krzywej grzewczej odczytano ponownie; sprawdź je."
+      },
+      "result_rrc_installer_ems_interface_changed": {
+        "title": "Wynik",
+        "description": "Regulator potwierdził nowe ustawienie interfejsu EMS."
       }
     },
     "error": {
@@ -1725,7 +1774,10 @@
       "rrc_program_name_invalid": "Wpisz nazwę z drukowalnego tekstu.",
       "rrc_program_pending": "Wcześniej utworzony nowy program czasowy grzania nie został jeszcze potwierdzony. Nic nie wysłano; poczekaj, aż pojawi się na liście, lub spróbuj ponownie za dziesięć minut.",
       "rrc_program_delete_confirm_required": "Włącz przełącznik, aby potwierdzić usunięcie. Nic nie wysłano.",
-      "rrc_program_last": "To jest teraz jedyny program czasowy grzania regulatora pokojowego. Jego usunięcie wymaga osobnego potwierdzenia: otwórz usuwanie ponownie. Nic nie zostało wysłane."
+      "rrc_program_last": "To jest teraz jedyny program czasowy grzania regulatora pokojowego. Jego usunięcie wymaga osobnego potwierdzenia: otwórz usuwanie ponownie. Nic nie zostało wysłane.",
+      "rrc_installer_changed": "Ustawienie zmieniło się w regulatorze lub nie jest już oferowane; nic nie wysłano. Wybierz je ponownie.",
+      "rrc_installer_value_invalid": "Wybierz jedną z oferowanych wartości.",
+      "rrc_installer_confirm_required": "Potwierdź zmianę, aby ją wysłać."
     },
     "abort": {
       "no_notification_gateways": "Nie skonfigurowano żadnej instalacji grzewczej.",
@@ -1783,7 +1835,8 @@
       "local_already_connected": "Ta instalacja ma już dostęp lokalny innego rodzaju.",
       "local_target_unavailable": "Wybrana instalacja nie jest już dostępna.",
       "local_identity_conflict": "Lokalna brama nie pasuje do instalacji.",
-      "identity_contract_scope_changed": "Instalacja zmieniła się, gdy okno było otwarte. Zamknij okno i spróbuj ponownie."
+      "identity_contract_scope_changed": "Instalacja zmieniła się, gdy okno było otwarte. Zamknij okno i spróbuj ponownie.",
+      "no_rrc_installer_settings": "Żaden regulator pokojowy nie oferuje teraz zmienialnego ustawienia instalatora (musi być zgłoszone jako zapisywalne wraz z wartościami; interfejs EMS wymaga oprogramowania 1.7.1 lub nowszego)."
     },
     "progress": {
       "local_work": "Sprawdzanie połączenia lokalnego. Zaczekaj."
@@ -2730,6 +2783,12 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "Data przypomnienia musi przypadać jutro lub później. Nic nie zostało zmienione."
+    },
+    "rrc_room_name_invalid": {
+      "message": "Nazwa pomieszczenia musi mieć od 1 do 32 bajtów drukowalnego tekstu (UTF-8)."
+    },
+    "rrc_room_name_changed": {
+      "message": "Nazwa pomieszczenia została w międzyczasie zmieniona w regulatorze lub nie jest już zapisywalna; nic nie wysłano. Sprawdź bieżącą nazwę i spróbuj ponownie."
     }
   },
   "selector": {
@@ -2967,6 +3026,25 @@
       "options": {
         "empty_day": "Nie jest potwierdzone, co regulator robi w dniu bez punktów przełączenia.",
         "heat_pump_setback": "Punkt przełączenia różni się od pierwszego punktu przełączenia tygodnia o 2 K lub więcej. W przypadku pompy ciepła duże obniżenia mogą zmniejszać efektywność."
+      }
+    },
+    "rrc_installer_setting": {
+      "options": {
+        "heating_type": "Typ instalacji grzewczej (obieg grzewczy 1)",
+        "ems_interface": "Interfejs EMS"
+      }
+    },
+    "rrc_heating_type": {
+      "options": {
+        "radiator": "Grzejniki",
+        "floor": "Ogrzewanie podłogowe",
+        "convector": "Konwektory"
+      }
+    },
+    "rrc_ems_interface": {
+      "options": {
+        "true": "Włączony",
+        "false": "Wyłączony"
       }
     }
   },
@@ -3286,6 +3364,9 @@
       },
       "fuel_consumption": {
         "name": "Zużycie (monitorowanie energii)"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Współczynnik korekty wartości kotła"
       }
     },
     "select": {
@@ -3626,6 +3707,42 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Aktywny program ciepłej wody użytkowej"
+      },
+      "rrc_splash_screen": {
+        "name": "Wygaszacz ekranu",
+        "state": {
+          "off": "Wyłączony",
+          "weather": "Pogoda",
+          "clock": "Zegar"
+        }
+      },
+      "rrc_time_zone": {
+        "name": "Strefa czasowa"
+      },
+      "rrc_room_icon": {
+        "name": "Ikona pomieszczenia",
+        "state": {
+          "living_room": "Salon",
+          "kitchen": "Kuchnia",
+          "dining_room": "Jadalnia",
+          "storage": "Schowek",
+          "tv_room": "Pokój telewizyjny",
+          "bedroom": "Sypialnia",
+          "guest_room": "Pokój gościnny",
+          "kids_room": "Pokój dziecięcy",
+          "study": "Gabinet",
+          "bathroom": "Łazienka",
+          "others": "Inne",
+          "library": "Biblioteka",
+          "hobby_room": "Pokój hobby",
+          "laundry": "Pralnia"
+        }
+      },
+      "rrc_room_control_type": {
+        "name": "Typ regulacji pomieszczenia"
+      },
+      "rrc_building_heatup": {
+        "name": "Prędkość nagrzewania"
       }
     },
     "switch": {
@@ -3832,6 +3949,15 @@
       },
       "hybrid_price_reminder": {
         "name": "Przypomnienie o cenach energii"
+      },
+      "rrc_whisper_mode": {
+        "name": "Cicha praca zaworu"
+      },
+      "rrc_presence_sensor": {
+        "name": "Czujnik obecności"
+      },
+      "rrc_heat_source_connected": {
+        "name": "Źródło ciepła podłączone"
       }
     },
     "sensor": {
@@ -6054,6 +6180,9 @@
       },
       "wallbox_label": {
         "name": "Nazwa wyświetlana"
+      },
+      "rrc_room_name": {
+        "name": "Nazwa pomieszczenia"
       }
     },
     "date": {

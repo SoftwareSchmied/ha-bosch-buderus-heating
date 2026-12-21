@@ -185,6 +185,14 @@ class EnumWritePolicy:
     # through an entity of its own, never as a generic selection (P14.9:
     # the currency, shown decoded, and the night tariff switch).
     create_entity: bool = True
+    # S-29, R-16: a selection shows the current value as an option also
+    # when it is not offered; choosing it sends nothing, and only offered
+    # values are ever written.
+    show_current: bool = False
+    # R-15: a switch shows on only for its on value (in any letter case) and
+    # off for every other reading; a write is still confirmed by its own
+    # value only.
+    off_reads_any: bool = False
 
     @property
     def switch_values(self) -> tuple[str, str] | None:
@@ -237,6 +245,9 @@ class NumberWritePolicy:
     # S4: values must lie on the grid of the advertised step (or ``step``
     # without one), counted from ``minValue``; others are refused, not rounded.
     strict_grid: bool = False
+    # S-25: with ``strict_grid``, a value on the step counted from
+    # ``maxValue`` is accepted as well (the grid of the app's picker).
+    grid_from_maximum: bool = False
     value_check: ValueCheck | None = None
     read_back_check: ReadBackCheck | None = None
     # As ``EnumWritePolicy.unused_writable``.

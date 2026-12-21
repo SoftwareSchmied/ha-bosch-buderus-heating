@@ -195,8 +195,12 @@ The following contracts use the existing PointT gateway resource endpoint.
 
 The examples are synthetic. They are not defaults or instructions to apply
 these temperatures. Only offered `off`, `manual` and `auto` options are
-enabled, including valid subsets. Unknown options cannot be written. An
-unknown or no longer advertised current mode temporarily blocks the control.
+enabled, including valid subsets; a zone that lists no options at all offers
+these three. Unknown options cannot be written. A mode is read in any letter
+case (such as `Manual`) and written in the spelling the zone offers. A
+current mode the zone no longer offers is shown and keeps the control usable;
+choosing it sends nothing (*expected, untested*). Any other current value
+temporarily blocks the control.
 
 The manual value is stored for manual operation. Changing it does not switch
 the zone to manual, change heating/cooling selection or alter another zone.
@@ -489,9 +493,14 @@ Ressourcen-Endpunkt des PointT-Gateways.
 
 Die Beispiele sind synthetisch. Sie sind keine Vorgaben und keine
 Aufforderung, diese Temperaturen einzustellen. Nur angebotene Optionen
-`off`, `manual` und `auto` werden freigegeben, auch gültige Teilmengen.
-Unbekannte Optionen lassen sich nicht schreiben. Eine unbekannte oder nicht
-mehr angebotene aktuelle Betriebsart sperrt das Bedienelement vorübergehend.
+`off`, `manual` und `auto` werden freigegeben, auch gültige Teilmengen;
+eine Zone, die gar keine Optionen auflistet, bietet diese drei an.
+Unbekannte Optionen lassen sich nicht schreiben. Eine Betriebsart wird in
+jeder Groß- und Kleinschreibung gelesen (etwa `Manual`) und in der
+Schreibweise geschrieben, die die Zone anbietet. Eine aktuelle Betriebsart,
+die die Zone nicht mehr anbietet, wird gezeigt, und das Bedienelement bleibt
+nutzbar; ihre Wahl sendet nichts (*erwartet, ungetestet*). Jeder andere
+aktuelle Wert sperrt das Bedienelement vorübergehend.
 
 Der manuelle Wert wird für den manuellen Betrieb gespeichert. Ihn zu ändern
 schaltet die Zone nicht auf manuell, ändert nicht die Wahl zwischen Heizen

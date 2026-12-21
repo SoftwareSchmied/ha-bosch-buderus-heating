@@ -556,7 +556,10 @@ def test_other_words_of_a_text_show_as_sent(hass, value: str) -> None:
 
 def test_the_path_check_of_a_room_controller_text_is_cached() -> None:
     sensor._rrc_path_shown_elsewhere.cache_clear()
-    resources = [_text("/gateway/displayType", "LCD"), _text("/zones/zn1/icon", "x")]
+    resources = [
+        _text("/gateway/displayType", "LCD"),
+        _text("/gateway/housingType", "x"),
+    ]
     _texts(resources, rrc_plant=True)
     misses = sensor._rrc_path_shown_elsewhere.cache_info().misses
     _texts(resources, rrc_plant=True)
@@ -568,7 +571,7 @@ def test_the_contract_tables_answer_once_per_path() -> None:
     """The first match of a path in a contract table is remembered: the same
     answer, without matching the table again."""
     registry = rrc_contracts._registry
-    path = "/zones/zn1/icon"
+    path = "/gateway/housingType"
     assert registry.is_mirror(path) is False
     key = (id(registry._mirrors), path)
     assert key in registry._found

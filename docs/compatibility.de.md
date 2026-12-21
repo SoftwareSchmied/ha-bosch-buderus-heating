@@ -109,9 +109,10 @@ verweist auf seine Einzelheiten.
   einrichten, in der App HomeCom Easy
   ([variabler Stromtarif](heating-controls.md#variabler-stromtarif)).
 - **Heizsystemart eines Raumreglers:** Eine Änderung setzt die Einstellungen
-  der Heizkurve zurück ([Heizkreis](room-controllers.md#heizkreis)).
-- **Räume und Funkgeräte eines Raumreglers:** Räume anlegen, umbenennen und
-  löschen, Funkgeräte koppeln und entfernen
+  der Heizkurve zurück, deshalb wird sie nur in einem Dialog mit Bestätigung
+  geändert, nie über eine Entität ([Heizkreis](room-controllers.md#heizkreis)).
+- **Räume und Funkgeräte eines Raumreglers:** Räume anlegen und löschen (der
+  Raumname lässt sich ändern), Funkgeräte koppeln und entfernen
   ([Erkennung und Werte](rrc-zones-and-schedules.md#discovery-und-lesewerte),
   [Funkgeräte](rrc-zones-and-schedules.md#funkgeräte)).
 - **PV-Wechselrichter:** Die Verbindung zwischen dem Gateway und einem

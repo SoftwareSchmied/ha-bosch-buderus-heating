@@ -56,6 +56,8 @@ from .pointt import (
 )
 from .resource_catalog import resource_name
 from .rrc_contract_circuit import (
+    BUILDING_HEATUP_POLICY,
+    ROOM_CONTROL_TYPE_POLICY,
     control_path,
     guard_paths,
     limit_role,
@@ -204,9 +206,13 @@ def _dialog_policy(policy: EnumWritePolicy | NumberWritePolicy | None) -> bool:
     such as a heating circuit's temporary setpoint, belongs to the entity
     that writes it, not to the dialog. A contract's settings keep their own
     rule (``rrc_contracts.in_dialog``)."""
-    if policy is CONTROL_TYPE_POLICY:
+    if policy is CONTROL_TYPE_POLICY or policy in (
+        ROOM_CONTROL_TYPE_POLICY,
+        BUILDING_HEATUP_POLICY,
+    ):
         # P90: the control type is changed only through its selection, which
-        # is disabled by default; the dialog leaves it out.
+        # is disabled by default; the dialog leaves it out. R-08: so are the
+        # room control type and the heat-up speed of a room controller.
         return False
     return (
         not isinstance(policy, NumberWritePolicy)

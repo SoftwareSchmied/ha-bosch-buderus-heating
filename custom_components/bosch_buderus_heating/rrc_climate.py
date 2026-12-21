@@ -54,6 +54,7 @@ from .writes import (
     assess_control,
     context_of,
     number_policy_for_resource,
+    with_fallback_bounds,
 )
 
 MODES: Final = {"manual": HVACMode.HEAT, "clock": HVACMode.AUTO}
@@ -339,8 +340,11 @@ class RrcZoneClimate(
         if resource is None:
             return None
         policy = number_policy_for_resource(resource, context_of(self.coordinator))
-        metadata = resource.metadata
-        if policy is None or metadata.minimum is None or metadata.maximum is None:
+        if policy is None:
+            return None
+        # S-27: a limit the path does not report is the app's (5 to 30 °C).
+        metadata = with_fallback_bounds(resource, policy).metadata
+        if metadata.minimum is None or metadata.maximum is None:
             return None
         minimum, maximum = metadata.minimum, metadata.maximum
         if leaf == OVERRIDE:
@@ -349,7 +353,7 @@ class RrcZoneClimate(
             manual = self._reading(MANUAL, strict=strict)
             if manual is None and not strict:
                 manual = self._held(MANUAL)
-            floor = manual.metadata.minimum if manual is not None else None
+            floor = rrc_contract_zone.manual_minimum(manual)
             if floor is None or not math.isfinite(floor):
                 if minimum <= 0:
                     return None

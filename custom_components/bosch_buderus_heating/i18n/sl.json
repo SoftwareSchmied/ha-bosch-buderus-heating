@@ -1010,6 +1010,10 @@
     "Heat pump country": "Država toplotne črpalke",
     "(low/neutral/high)": "(nizka/nevtralna/visoka)",
     "SmartGrid switched off": "SmartGrid izklopljen",
-    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (optimizacija tarife) je bil zaradi novega načina delovanja izklopljen, kot to stori tudi aplikacija. Če ga želite še naprej uporabljati, ga znova vklopite."
+    "SmartGrid (the tariff optimization) was switched off for the new operating mode, as the app does as well. Switch it on again if you want to keep using it.": "SmartGrid (optimizacija tarife) je bil zaradi novega načina delovanja izklopljen, kot to stori tudi aplikacija. Če ga želite še naprej uporabljati, ga znova vklopite.",
+    "Heat generator connected": "Vir toplote povezan",
+    "Presence sensor": "Senzor prisotnosti",
+    "Room icon": "Ikona prostora",
+    "Room name": "Ime prostora"
   }
 }

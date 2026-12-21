@@ -64,7 +64,7 @@ scope_or_permission_denied`.
 
 ### What stays in the app?
 
-Changing the heating system type, creating, renaming and deleting rooms,
+Creating and deleting rooms,
 pairing and removing radio devices, and the EcoDesign export.
 
 ### Can I use the controller without the cloud?

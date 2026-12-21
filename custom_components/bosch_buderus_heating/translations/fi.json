@@ -291,6 +291,7 @@
           "notifications": "Ilmoitukset",
           "holidays": "Hallitse lomajaksoja",
           "rrc_programs": "Huonesäätimen aikaohjelmat",
+          "rrc_installer": "Huonesäätimen asentaja-asetukset",
           "switch_programs": "Lämmityksen ja lämpimän käyttöveden aikaohjelmat",
           "controls": "Käytä laitetta",
           "connections": "Yhteydet",
@@ -1542,6 +1543,54 @@
       "result_rrc_program_copy_partial": {
         "title": "Tulos",
         "description": "Kopio {name} lähetettiin, mutta sitä ei ole vahvistettu kokonaan: uusi lämmitysaikaohjelma voi olla olemassa ilman kopioituja kytkentäpisteitä. Sitä ei poisteta eikä lähetetä uudelleen; tarkista se aikaohjelmien luettelosta."
+      },
+      "rrc_installer": {
+        "title": "Asentaja-asetukset",
+        "description": "Nämä asetukset on tarkoitettu asentajalle. Väärä arvo voi heikentää lämmityksen toimintaa. Valitse asetus; jokainen muutos vahvistetaan omalla sivullaan ja lähetetään kerran.",
+        "data": {
+          "setting": "Asetus"
+        }
+      },
+      "rrc_installer_value": {
+        "title": "Uusi arvo",
+        "description": "Nykyinen arvo: {current}\n\nLämmityskäyrän nykyiset arvot (lämmitysjärjestelmän tyypin muutos palauttaa ne):\n{curve}",
+        "data": {
+          "value": "Uusi arvo",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
+      },
+      "rrc_installer_confirm_heating_type": {
+        "title": "Vaihdetaanko lämmitysjärjestelmän tyyppi?",
+        "description": "Lämmitysjärjestelmän tyyppi vaihtuu arvosta {current} arvoon {value}. Säädin asettaa sen jälkeen uudet lämmityskäyrän arvot. Kirjaa nykyiset muistiin:\n{curve}\n\nMuutoksen jälkeen kaikki lämmityskäyrän arvot luetaan uudelleen. Vaihda tyyppi vain, jos itse lämmitysjärjestelmää on muutettu.",
+        "data": {
+          "confirm": "Vaihda lämmitysjärjestelmän tyyppi",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
+      },
+      "rrc_installer_confirm_ems_interface": {
+        "title": "Muutetaanko EMS-liitäntää?",
+        "description": "EMS-liitäntä vaihtuu arvosta {current} arvoon {value}. Pois päältä säädin ei enää viesti lämmönlähteen kanssa EMS-väylän kautta; lämmitys ja lämmin vesi voivat pysähtyä. Muuta sitä vain, jos laitteisto sitä vaatii.",
+        "data": {
+          "confirm": "Muuta EMS-liitäntää",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
+      },
+      "result_rrc_installer_heating_type_changed": {
+        "title": "Tulos",
+        "description": "Säädin vahvisti uuden lämmitysjärjestelmän tyypin. Lämmityskäyrän arvot luettiin uudelleen; tarkista ne."
+      },
+      "result_rrc_installer_ems_interface_changed": {
+        "title": "Tulos",
+        "description": "Säädin vahvisti EMS-liitännän uuden asetuksen."
       }
     },
     "error": {
@@ -1725,7 +1774,10 @@
       "rrc_program_name_invalid": "Anna nimi tulostettavana tekstinä.",
       "rrc_program_pending": "Aiemmin luotua uutta lämmitysaikaohjelmaa ei ole vielä vahvistettu. Mitään ei lähetetty; odota, kunnes se näkyy luettelossa, tai yritä uudelleen kymmenen minuutin kuluttua.",
       "rrc_program_delete_confirm_required": "Ota kytkin käyttöön vahvistaaksesi poiston. Mitään ei lähetetty.",
-      "rrc_program_last": "Tämä on nyt huonesäätimen ainoa lämmitysaikaohjelma. Sen poistaminen vaatii oman vahvistuksen: avaa poisto uudelleen. Mitään ei lähetetty."
+      "rrc_program_last": "Tämä on nyt huonesäätimen ainoa lämmitysaikaohjelma. Sen poistaminen vaatii oman vahvistuksen: avaa poisto uudelleen. Mitään ei lähetetty.",
+      "rrc_installer_changed": "Asetus on muuttunut säätimessä tai sitä ei enää tarjota; mitään ei lähetetty. Valitse se uudelleen.",
+      "rrc_installer_value_invalid": "Valitse jokin tarjotuista arvoista.",
+      "rrc_installer_confirm_required": "Vahvista muutos lähettääksesi sen."
     },
     "abort": {
       "no_notification_gateways": "Lämmitysjärjestelmää ei ole määritetty.",
@@ -1783,7 +1835,8 @@
       "local_already_connected": "Tällä järjestelmällä on jo toisenlainen paikallinen käyttö.",
       "local_target_unavailable": "Valittu järjestelmä ei ole enää saatavilla.",
       "local_identity_conflict": "Paikallinen yhdyskäytävä ei vastaa järjestelmää.",
-      "identity_contract_scope_changed": "Järjestelmä muuttui, kun valintaikkuna oli auki. Sulje ikkuna ja yritä uudelleen."
+      "identity_contract_scope_changed": "Järjestelmä muuttui, kun valintaikkuna oli auki. Sulje ikkuna ja yritä uudelleen.",
+      "no_rrc_installer_settings": "Mikään huonesäädin ei nyt tarjoa muutettavaa asentaja-asetusta (sen on oltava ilmoitettu kirjoitettavaksi arvoineen; EMS-liitäntä vaatii laiteohjelmiston 1.7.1 tai uudemman)."
     },
     "progress": {
       "local_work": "Tarkistetaan paikallista yhteyttä. Odota."
@@ -2730,6 +2783,12 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "Muistutuspäivän on oltava huomenna tai myöhemmin. Mitään ei muutettu."
+    },
+    "rrc_room_name_invalid": {
+      "message": "Huoneen nimen on oltava 1–32 tavua tulostettavaa tekstiä (UTF-8)."
+    },
+    "rrc_room_name_changed": {
+      "message": "Huoneen nimeä on sillä välin muutettu säätimessä tai sitä ei voi enää kirjoittaa; mitään ei lähetetty. Tarkista nykyinen nimi ja yritä uudelleen."
     }
   },
   "selector": {
@@ -2967,6 +3026,25 @@
       "options": {
         "empty_day": "Sitä, mitä säädin tekee päivänä ilman kytkentäpisteitä, ei ole vahvistettu.",
         "heat_pump_setback": "Kytkentäpiste poikkeaa viikon ensimmäisestä kytkentäpisteestä vähintään 2 K. Lämpöpumpulla suuret alennukset voivat heikentää hyötysuhdetta."
+      }
+    },
+    "rrc_installer_setting": {
+      "options": {
+        "heating_type": "Lämmitysjärjestelmän tyyppi (lämmityspiiri 1)",
+        "ems_interface": "EMS-liitäntä"
+      }
+    },
+    "rrc_heating_type": {
+      "options": {
+        "radiator": "Patterit",
+        "floor": "Lattialämmitys",
+        "convector": "Konvektorit"
+      }
+    },
+    "rrc_ems_interface": {
+      "options": {
+        "true": "Päällä",
+        "false": "Pois"
       }
     }
   },
@@ -3286,6 +3364,9 @@
       },
       "fuel_consumption": {
         "name": "Kulutus (energianseuranta)"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Kattila-arvojen korjauskerroin"
       }
     },
     "select": {
@@ -3626,6 +3707,42 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Aktiivinen lämpimän käyttöveden ohjelma"
+      },
+      "rrc_splash_screen": {
+        "name": "Näytönsäästäjä",
+        "state": {
+          "off": "Pois",
+          "weather": "Sää",
+          "clock": "Kello"
+        }
+      },
+      "rrc_time_zone": {
+        "name": "Aikavyöhyke"
+      },
+      "rrc_room_icon": {
+        "name": "Huoneen kuvake",
+        "state": {
+          "living_room": "Olohuone",
+          "kitchen": "Keittiö",
+          "dining_room": "Ruokailuhuone",
+          "storage": "Varasto",
+          "tv_room": "TV-huone",
+          "bedroom": "Makuuhuone",
+          "guest_room": "Vierashuone",
+          "kids_room": "Lastenhuone",
+          "study": "Työhuone",
+          "bathroom": "Kylpyhuone",
+          "others": "Muut",
+          "library": "Kirjasto",
+          "hobby_room": "Harrastehuone",
+          "laundry": "Kodinhoitohuone"
+        }
+      },
+      "rrc_room_control_type": {
+        "name": "Huonesäädön tyyppi"
+      },
+      "rrc_building_heatup": {
+        "name": "Lämmitysnopeus"
       }
     },
     "switch": {
@@ -3832,6 +3949,15 @@
       },
       "hybrid_price_reminder": {
         "name": "Energian hintojen muistutus"
+      },
+      "rrc_whisper_mode": {
+        "name": "Venttiilin hiljainen käyttö"
+      },
+      "rrc_presence_sensor": {
+        "name": "Läsnäoloanturi"
+      },
+      "rrc_heat_source_connected": {
+        "name": "Lämmönlähde liitetty"
       }
     },
     "sensor": {
@@ -6054,6 +6180,9 @@
       },
       "wallbox_label": {
         "name": "Näyttönimi"
+      },
+      "rrc_room_name": {
+        "name": "Huoneen nimi"
       }
     },
     "date": {

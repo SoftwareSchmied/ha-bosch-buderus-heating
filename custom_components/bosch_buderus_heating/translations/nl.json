@@ -291,6 +291,7 @@
           "notifications": "Notificaties",
           "holidays": "Vakantieperiodes beheren",
           "rrc_programs": "Tijdprogramma's van de kamerregelaar",
+          "rrc_installer": "Installateursinstellingen van de ruimteregelaar",
           "switch_programs": "Tijdprogramma's voor verwarming en warm water",
           "controls": "Apparaat bedienen",
           "connections": "Verbindingen",
@@ -1542,6 +1543,54 @@
       "result_rrc_program_copy_partial": {
         "title": "Resultaat",
         "description": "De kopie {name} is verzonden, maar niet volledig bevestigd: het nieuwe verwarmingstijdprogramma kan bestaan zonder de gekopieerde schakelpunten. Het wordt niet verwijderd of opnieuw verzonden; controleer het in de lijst met tijdprogramma's."
+      },
+      "rrc_installer": {
+        "title": "Installateursinstellingen",
+        "description": "Deze instellingen zijn voor de installateur. Een verkeerde waarde kan de verwarming slecht laten werken. Kies een instelling; elke wijziging wordt op een eigen pagina bevestigd en één keer verzonden.",
+        "data": {
+          "setting": "Instelling"
+        }
+      },
+      "rrc_installer_value": {
+        "title": "Nieuwe waarde",
+        "description": "Huidige waarde: {current}\n\nHuidige waarden van de stooklijn (een wijziging van het type verwarmingssysteem zet ze terug):\n{curve}",
+        "data": {
+          "value": "Nieuwe waarde",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
+        }
+      },
+      "rrc_installer_confirm_heating_type": {
+        "title": "Type verwarmingssysteem wijzigen?",
+        "description": "Het type verwarmingssysteem verandert van {current} naar {value}. De regelaar stelt daarna nieuwe stooklijnwaarden in. Noteer de huidige:\n{curve}\n\nNa de wijziging worden alle stooklijnwaarden opnieuw gelezen. Wijzig het alleen als het verwarmingssysteem zelf is veranderd.",
+        "data": {
+          "confirm": "Type verwarmingssysteem wijzigen",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
+        }
+      },
+      "rrc_installer_confirm_ems_interface": {
+        "title": "EMS-interface wijzigen?",
+        "description": "De EMS-interface verandert van {current} naar {value}. Uitgeschakeld communiceert de regelaar niet meer via de EMS-bus met de warmteopwekker; verwarming en warm water kunnen uitvallen. Wijzig dit alleen als de installatie het vereist.",
+        "data": {
+          "confirm": "EMS-interface wijzigen",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
+        }
+      },
+      "result_rrc_installer_heating_type_changed": {
+        "title": "Resultaat",
+        "description": "De regelaar heeft het nieuwe type verwarmingssysteem bevestigd. De stooklijnwaarden zijn opnieuw gelezen; controleer ze."
+      },
+      "result_rrc_installer_ems_interface_changed": {
+        "title": "Resultaat",
+        "description": "De regelaar heeft de nieuwe instelling van de EMS-interface bevestigd."
       }
     },
     "error": {
@@ -1725,7 +1774,10 @@
       "rrc_program_name_invalid": "Voer een naam in van afdrukbare tekst.",
       "rrc_program_pending": "Een eerder nieuw verwarmingstijdprogramma is nog niet bevestigd. Er is niets verzonden; wacht tot het in de lijst verschijnt of probeer het over tien minuten opnieuw.",
       "rrc_program_delete_confirm_required": "Schakel de schakelaar in om het verwijderen te bevestigen. Er is niets verzonden.",
-      "rrc_program_last": "Dit is nu het enige verwarmingstijdprogramma van de kamerregelaar. Verwijderen vraagt een eigen bevestiging: open het verwijderen opnieuw. Er is niets verzonden."
+      "rrc_program_last": "Dit is nu het enige verwarmingstijdprogramma van de kamerregelaar. Verwijderen vraagt een eigen bevestiging: open het verwijderen opnieuw. Er is niets verzonden.",
+      "rrc_installer_changed": "De instelling is op de regelaar gewijzigd of wordt niet meer aangeboden; er is niets verzonden. Kies haar opnieuw.",
+      "rrc_installer_value_invalid": "Kies een van de aangeboden waarden.",
+      "rrc_installer_confirm_required": "Bevestig de wijziging om haar te verzenden."
     },
     "abort": {
       "no_notification_gateways": "Er is geen verwarmingsinstallatie geconfigureerd.",
@@ -1783,7 +1835,8 @@
       "local_already_connected": "Deze installatie heeft al een lokale toegang van een andere soort.",
       "local_target_unavailable": "De gekozen installatie is niet meer beschikbaar.",
       "local_identity_conflict": "De lokale gateway komt niet overeen met de installatie.",
-      "identity_contract_scope_changed": "De installatie is gewijzigd terwijl dit dialoogvenster openstond. Sluit het venster en probeer het opnieuw."
+      "identity_contract_scope_changed": "De installatie is gewijzigd terwijl dit dialoogvenster openstond. Sluit het venster en probeer het opnieuw.",
+      "no_rrc_installer_settings": "Geen ruimteregelaar biedt nu een wijzigbare installateursinstelling aan (ze moet als schrijfbaar met haar waarden gemeld zijn; de EMS-interface vereist firmware 1.7.1 of nieuwer)."
     },
     "progress": {
       "local_work": "De lokale verbinding wordt gecontroleerd. Een moment geduld."
@@ -2730,6 +2783,12 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "De herinneringsdatum moet morgen of later zijn. Er is niets gewijzigd."
+    },
+    "rrc_room_name_invalid": {
+      "message": "De naam van de ruimte moet 1 tot 32 bytes afdrukbare tekst (UTF-8) zijn."
+    },
+    "rrc_room_name_changed": {
+      "message": "De naam van de ruimte is intussen op de regelaar gewijzigd of is niet meer schrijfbaar; er is niets verzonden. Controleer de huidige naam en probeer het opnieuw."
     }
   },
   "selector": {
@@ -2967,6 +3026,25 @@
       "options": {
         "empty_day": "Wat de regelaar doet op een dag zonder schakelpunten, is niet bevestigd.",
         "heat_pump_setback": "Een schakelpunt wijkt 2 K of meer af van het eerste schakelpunt van de week. Bij een warmtepomp kunnen grote verlagingen het rendement verminderen."
+      }
+    },
+    "rrc_installer_setting": {
+      "options": {
+        "heating_type": "Type verwarmingssysteem (verwarmingscircuit 1)",
+        "ems_interface": "EMS-interface"
+      }
+    },
+    "rrc_heating_type": {
+      "options": {
+        "radiator": "Radiatoren",
+        "floor": "Vloerverwarming",
+        "convector": "Convectoren"
+      }
+    },
+    "rrc_ems_interface": {
+      "options": {
+        "true": "Aan",
+        "false": "Uit"
       }
     }
   },
@@ -3286,6 +3364,9 @@
       },
       "fuel_consumption": {
         "name": "Verbruik (energiebewaking)"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Correctiefactor ketelwaarden"
       }
     },
     "select": {
@@ -3626,6 +3707,42 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Actief warmwaterprogramma"
+      },
+      "rrc_splash_screen": {
+        "name": "Schermbeveiliging",
+        "state": {
+          "off": "Uit",
+          "weather": "Weer",
+          "clock": "Klok"
+        }
+      },
+      "rrc_time_zone": {
+        "name": "Tijdzone"
+      },
+      "rrc_room_icon": {
+        "name": "Ruimtepictogram",
+        "state": {
+          "living_room": "Woonkamer",
+          "kitchen": "Keuken",
+          "dining_room": "Eetkamer",
+          "storage": "Berging",
+          "tv_room": "Tv-kamer",
+          "bedroom": "Slaapkamer",
+          "guest_room": "Logeerkamer",
+          "kids_room": "Kinderkamer",
+          "study": "Werkkamer",
+          "bathroom": "Badkamer",
+          "others": "Overig",
+          "library": "Bibliotheek",
+          "hobby_room": "Hobbyruimte",
+          "laundry": "Wasruimte"
+        }
+      },
+      "rrc_room_control_type": {
+        "name": "Type ruimteregeling"
+      },
+      "rrc_building_heatup": {
+        "name": "Opwarmsnelheid"
       }
     },
     "switch": {
@@ -3832,6 +3949,15 @@
       },
       "hybrid_price_reminder": {
         "name": "Herinnering energieprijzen"
+      },
+      "rrc_whisper_mode": {
+        "name": "Stille klepaandrijving"
+      },
+      "rrc_presence_sensor": {
+        "name": "Aanwezigheidssensor"
+      },
+      "rrc_heat_source_connected": {
+        "name": "Warmteopwekker verbonden"
       }
     },
     "sensor": {
@@ -6054,6 +6180,9 @@
       },
       "wallbox_label": {
         "name": "Weergavenaam"
+      },
+      "rrc_room_name": {
+        "name": "Naam van de ruimte"
       }
     },
     "date": {

@@ -182,6 +182,8 @@ def test_w0_contracts_are_empty_and_the_zone_block_is_lifted() -> None:
         "hybrid_low_noise",
         # P14: the energy view.
         "energy",
+        # L-21, R-16: splash screen, time zone and room icon.
+        "settings",
         # G3: the names and cadence of the plain readings.
         "readings",
     ]

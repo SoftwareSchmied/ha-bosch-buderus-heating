@@ -162,6 +162,7 @@ async def test_rrc_write_waits_longer_and_counts_a_late_confirmation(
             "extras",
             "hybrid_low_noise",  # P11.11
             "energy",  # P14
+            "settings",  # L-21, R-16
             "readings",  # G3
             "core",
         }

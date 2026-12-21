@@ -291,6 +291,7 @@
           "notifications": "Aviseringar",
           "holidays": "Hantera semesterperioder",
           "rrc_programs": "Tidsprogram för rumsregulator",
+          "rrc_installer": "Installatörsinställningar för rumsregulatorn",
           "switch_programs": "Tidsprogram för värme och varmvatten",
           "controls": "Styr apparaten",
           "connections": "Anslutningar",
@@ -1542,6 +1543,54 @@
       "result_rrc_program_copy_partial": {
         "title": "Resultat",
         "description": "Kopian {name} skickades men är inte helt bekräftad: det nya värmeprogrammet kan finnas utan de kopierade växlingspunkterna. Det tas inte bort och skickas inte igen; kontrollera det i listan över program."
+      },
+      "rrc_installer": {
+        "title": "Installatörsinställningar",
+        "description": "De här inställningarna är för installatören. Ett felaktigt värde kan få värmen att fungera dåligt. Välj en inställning; varje ändring bekräftas på en egen sida och skickas en gång.",
+        "data": {
+          "setting": "Inställning"
+        }
+      },
+      "rrc_installer_value": {
+        "title": "Nytt värde",
+        "description": "Aktuellt värde: {current}\n\nAktuella värden för värmekurvan (en ändring av värmesystemtypen återställer dem):\n{curve}",
+        "data": {
+          "value": "Nytt värde",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
+      },
+      "rrc_installer_confirm_heating_type": {
+        "title": "Ändra värmesystemtyp?",
+        "description": "Värmesystemtypen ändras från {current} till {value}. Regulatorn ställer sedan in nya värden för värmekurvan. Anteckna de aktuella:\n{curve}\n\nEfter ändringen läses alla värden för värmekurvan in igen. Ändra den bara om själva värmesystemet har ändrats.",
+        "data": {
+          "confirm": "Ändra värmesystemtyp",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
+      },
+      "rrc_installer_confirm_ems_interface": {
+        "title": "Ändra EMS-gränssnittet?",
+        "description": "EMS-gränssnittet ändras från {current} till {value}. Avstängt kommunicerar regulatorn inte längre med värmekällan via EMS-bussen; värme och varmvatten kan stanna. Ändra det bara om anläggningen kräver det.",
+        "data": {
+          "confirm": "Ändra EMS-gränssnittet",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
+      },
+      "result_rrc_installer_heating_type_changed": {
+        "title": "Resultat",
+        "description": "Regulatorn har bekräftat den nya värmesystemtypen. Värdena för värmekurvan har lästs in igen; kontrollera dem."
+      },
+      "result_rrc_installer_ems_interface_changed": {
+        "title": "Resultat",
+        "description": "Regulatorn har bekräftat den nya inställningen för EMS-gränssnittet."
       }
     },
     "error": {
@@ -1725,7 +1774,10 @@
       "rrc_program_name_invalid": "Ange ett namn med utskrivbar text.",
       "rrc_program_pending": "Ett tidigare nytt värmeprogram är ännu inte bekräftat. Inget skickades; vänta tills det syns i listan eller försök igen om tio minuter.",
       "rrc_program_delete_confirm_required": "Slå på omkopplaren för att bekräfta borttagningen. Inget skickades.",
-      "rrc_program_last": "Det här är nu rumsregulatorns enda värmeprogram. Att ta bort det kräver en egen bekräftelse: öppna borttagningen igen. Ingenting skickades."
+      "rrc_program_last": "Det här är nu rumsregulatorns enda värmeprogram. Att ta bort det kräver en egen bekräftelse: öppna borttagningen igen. Ingenting skickades.",
+      "rrc_installer_changed": "Inställningen har ändrats på regulatorn eller erbjuds inte längre; ingenting skickades. Välj den igen.",
+      "rrc_installer_value_invalid": "Välj ett av de erbjudna värdena.",
+      "rrc_installer_confirm_required": "Bekräfta ändringen för att skicka den."
     },
     "abort": {
       "no_notification_gateways": "Inget värmesystem är konfigurerat.",
@@ -1783,7 +1835,8 @@
       "local_already_connected": "Den här anläggningen har redan en lokal åtkomst av annat slag.",
       "local_target_unavailable": "Den valda anläggningen är inte längre tillgänglig.",
       "local_identity_conflict": "Den lokala gatewayen motsvarar inte anläggningen.",
-      "identity_contract_scope_changed": "Anläggningen ändrades medan dialogrutan var öppen. Stäng dialogrutan och försök igen."
+      "identity_contract_scope_changed": "Anläggningen ändrades medan dialogrutan var öppen. Stäng dialogrutan och försök igen.",
+      "no_rrc_installer_settings": "Ingen rumsregulator erbjuder just nu en installatörsinställning som kan ändras (den måste rapporteras som skrivbar med sina värden; EMS-gränssnittet kräver fast programvara 1.7.1 eller senare)."
     },
     "progress": {
       "local_work": "Kontrollerar den lokala anslutningen. Vänta."
@@ -2730,6 +2783,12 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "Påminnelsedatumet måste vara i morgon eller senare. Inget ändrades."
+    },
+    "rrc_room_name_invalid": {
+      "message": "Rumsnamnet måste vara 1 till 32 byte utskrivbar text (UTF-8)."
+    },
+    "rrc_room_name_changed": {
+      "message": "Rumsnamnet har under tiden ändrats på regulatorn eller kan inte längre skrivas; ingenting skickades. Kontrollera det aktuella namnet och försök igen."
     }
   },
   "selector": {
@@ -2967,6 +3026,25 @@
       "options": {
         "empty_day": "Vad regulatorn gör en dag utan växlingspunkter är inte bekräftat.",
         "heat_pump_setback": "En växlingspunkt skiljer sig med 2 K eller mer från veckans första växlingspunkt. Med en värmepump kan stora sänkningar försämra verkningsgraden."
+      }
+    },
+    "rrc_installer_setting": {
+      "options": {
+        "heating_type": "Värmesystemtyp (värmekrets 1)",
+        "ems_interface": "EMS-gränssnitt"
+      }
+    },
+    "rrc_heating_type": {
+      "options": {
+        "radiator": "Radiatorer",
+        "floor": "Golvvärme",
+        "convector": "Konvektorer"
+      }
+    },
+    "rrc_ems_interface": {
+      "options": {
+        "true": "På",
+        "false": "Av"
       }
     }
   },
@@ -3286,6 +3364,9 @@
       },
       "fuel_consumption": {
         "name": "Förbrukning (energiövervakning)"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Korrektionsfaktor pannvärden"
       }
     },
     "select": {
@@ -3626,6 +3707,42 @@
       },
       "legacy_bus_active_dhw_program": {
         "name": "Aktivt varmvattenprogram"
+      },
+      "rrc_splash_screen": {
+        "name": "Skärmsläckare",
+        "state": {
+          "off": "Av",
+          "weather": "Väder",
+          "clock": "Klocka"
+        }
+      },
+      "rrc_time_zone": {
+        "name": "Tidszon"
+      },
+      "rrc_room_icon": {
+        "name": "Rumsikon",
+        "state": {
+          "living_room": "Vardagsrum",
+          "kitchen": "Kök",
+          "dining_room": "Matsal",
+          "storage": "Förråd",
+          "tv_room": "TV-rum",
+          "bedroom": "Sovrum",
+          "guest_room": "Gästrum",
+          "kids_room": "Barnrum",
+          "study": "Arbetsrum",
+          "bathroom": "Badrum",
+          "others": "Övrigt",
+          "library": "Bibliotek",
+          "hobby_room": "Hobbyrum",
+          "laundry": "Tvättstuga"
+        }
+      },
+      "rrc_room_control_type": {
+        "name": "Rumsregleringstyp"
+      },
+      "rrc_building_heatup": {
+        "name": "Uppvärmningshastighet"
       }
     },
     "switch": {
@@ -3832,6 +3949,15 @@
       },
       "hybrid_price_reminder": {
         "name": "Påminnelse om energipriser"
+      },
+      "rrc_whisper_mode": {
+        "name": "Tyst ventildrift"
+      },
+      "rrc_presence_sensor": {
+        "name": "Närvarosensor"
+      },
+      "rrc_heat_source_connected": {
+        "name": "Värmekälla ansluten"
       }
     },
     "sensor": {
@@ -6054,6 +6180,9 @@
       },
       "wallbox_label": {
         "name": "Visningsnamn"
+      },
+      "rrc_room_name": {
+        "name": "Rumsnamn"
       }
     },
     "date": {

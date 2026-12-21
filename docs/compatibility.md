@@ -114,9 +114,11 @@ its details.
   signing it off, in the HomeCom Easy app
   ([variable electricity tariff](heating-controls.md#variable-electricity-tariff)).
 - **Heating system type of a room controller:** changing it resets the
-  heating curve settings ([heating circuit](room-controllers.md#heating-circuit)).
-- **Rooms and radio devices of a room controller:** creating, renaming and
-  deleting rooms, pairing and removing radio devices
+  heating curve settings, so it is changed only in a dialog with a
+  confirmation, never by an entity
+  ([heating circuit](room-controllers.md#heating-circuit)).
+- **Rooms and radio devices of a room controller:** creating and deleting
+  rooms (the room name can be changed), pairing and removing radio devices
   ([discovery and readings](rrc-zones-and-schedules.md#discovery-and-readings),
   [radio devices](rrc-zones-and-schedules.md#radio-devices)).
 - **PV inverter:** the connection between the gateway and a PV inverter (its

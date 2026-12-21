@@ -607,12 +607,13 @@ NO_PROGRAM = 0
 
 def detach_offered(resource: Resource) -> bool:
     """P07.7: whether a zone can be detached from its schedule with 0, like
-    the app: the controller reports the selection writable with a
-    ``minValue`` of 0 or less, or the zone reads 0 already (then choosing it
+    the app: the controller reports the selection writable without a
+    ``minValue`` or with one of 0 or less (S-26: only a reported minimum
+    above 0 leaves it out), or the zone reads 0 already (then choosing it
     again sends nothing)."""
     minimum = resource.metadata.minimum
     return rrc.scalar_value(resource) == NO_PROGRAM or (
-        resource.metadata.writable and minimum is not None and minimum <= NO_PROGRAM
+        resource.metadata.writable and (minimum is None or minimum <= NO_PROGRAM)
     )
 
 
