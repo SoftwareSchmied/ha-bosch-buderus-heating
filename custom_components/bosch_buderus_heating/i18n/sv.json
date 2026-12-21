@@ -846,6 +846,7 @@
     "Single-room control: thermostat battery very low": "Enrumsreglering: termostatens batteri är mycket svagt",
     "Connection between controller and heat generator interrupted": "Anslutningen mellan regulatorn och värmekällan är bruten",
     "Refrigerant leak reported by the air conditioner: contact a qualified installer": "Köldmedieläcka rapporterad av luftkonditioneringen: kontakta en behörig installatör",
+    "Fault of the Wi-Fi module of the air conditioner: press the AUX button on the indoor unit for more than 10 seconds; if the fault remains, contact a qualified installer": "Fel i luftkonditioneringens Wi-Fi-modul: håll AUX-knappen på inomhusdelen intryckt i mer än 10 sekunder; om felet kvarstår, kontakta en behörig installatör",
     "Solar tank temperature": "Soltankens temperatur",
     "Power limitation: auxiliary heater heating": "Effektbegränsning: tillsatsvärme för uppvärmning",
     "Power limitation: auxiliary heater hot water tank": "Effektbegränsning: tillsatsvärme för varmvattenberedaren",

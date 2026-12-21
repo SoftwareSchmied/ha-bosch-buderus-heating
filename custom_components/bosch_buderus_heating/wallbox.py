@@ -31,8 +31,9 @@ from .name_match import same_as_any
 from .numbers import finite_number_or_text
 from .pointt import AuthenticationError, Gateway, PointTClient, PointTError
 from .pointt.exceptions import ProtocolError, RateLimited, ResourceError
-from .pointt.wallbox_paths import GATEWAY_STATE_PATHS
+from .pointt.wallbox_paths import GATEWAY_READ_PATHS
 from .wallbox_connection import REFUSED_FOR_GOOD, ConnectionStates
+from .wallbox_details import detail_names, parse_details
 from .wallbox_history import (
     MAX_UNKNOWN_NAMES as MAX_UNKNOWN_NAMES,
 )
@@ -102,6 +103,11 @@ ENERGY_MANAGER_STATES: Final = {
 }
 # At most this many single values are read in one polling cycle.
 MAX_LEAF_READS: Final = 4
+# L-28: single values read only while their object field is unknown (the
+# field of the object first, the single value as fallback).
+FALLBACK_LEAVES: Final[dict[str, tuple[Section, str]]] = {
+    "telemetry/emStatus": ("telemetry", "energy_manager"),
+}
 # The fields the object parsers read; every other key of an answer is only
 # counted by name (diagnostics), never by value.
 KNOWN_FIELDS: Final[dict[str, frozenset[str]]] = {
@@ -117,8 +123,10 @@ KNOWN_FIELDS: Final[dict[str, frozenset[str]]] = {
             "energymanager",
             "emStatus",
         }
-    ),
-    "conf": frozenset({"wallboxMode", "chargingStrategy", "locked", "auth", "label"}),
+    )
+    | detail_names("telemetry"),
+    "conf": frozenset({"wallboxMode", "chargingStrategy", "locked", "auth", "label"})
+    | detail_names("conf"),
     "info": frozenset(
         {
             "hwCurrentLimit",
@@ -128,7 +136,8 @@ KNOWN_FIELDS: Final[dict[str, frozenset[str]]] = {
             "paragraph14aActive",
             "relaisAvailable",
         }
-    ),
+    )
+    | detail_names("info"),
 }
 _LOGGER = logging.getLogger(__name__)
 
@@ -243,6 +252,14 @@ def unknown_field_names(
     return safe_field_names(raw, KNOWN_FIELDS[section])
 
 
+def _limiter(raw: dict[object, object]) -> str | None:
+    """The limiting source as a state key; "none" when the field is missing."""
+    if "limiter" not in raw:
+        return LIMITERS["none"]
+    limiter = raw.get("limiter")
+    return LIMITERS.get(limiter) if isinstance(limiter, str) else None
+
+
 def parse_section(section: Section, payload: object) -> SectionSnapshot:
     """Parse object envelopes without defaulting missing or invalid data to zero."""
     if not isinstance(payload, dict) or not isinstance(payload.get("values"), dict):
@@ -272,9 +289,9 @@ def parse_section(section: Section, payload: object) -> SectionSnapshot:
             # The raw tokens below decide whether a command is allowed.
             "wb_state": state if isinstance(state, str) and state in STATES else None,
             "limiter_token": _token(raw.get("limiter")),
-            "limiter": LIMITERS.get(limiter)
-            if isinstance(limiter := raw.get("limiter"), str)
-            else None,
+            # S-38: a missing field is "none" (no limit); an empty or
+            # unknown text stays unknown.
+            "limiter": _limiter(raw),
             "energy_manager_token": _token(raw.get("energymanager")),
             "energy_manager": ENERGY_MANAGER_STATES.get(em_status)
             if isinstance(em_status := raw.get("emStatus"), str)
@@ -302,10 +319,27 @@ def parse_section(section: Section, payload: object) -> SectionSnapshot:
             "grid_friendly_active": flag_text(raw.get("paragraph14aActive")),
             "relays_available": flag_text(raw.get("relaisAvailable")),
         }
+    # L-29/R-24: the further fields of the object (``wallbox_details``).
+    values.update(parse_details(section, raw))
     unknown, unnamed = unknown_field_names(section, raw)
     return SectionSnapshot(
         values, monotonic(), unknown_names=unknown, unnamed_count=unnamed
     )
+
+
+def _covered_fallbacks(snapshots: dict[Section, SectionSnapshot]) -> frozenset[str]:
+    """L-28: the fallback single values whose object field is known now; they
+    are not read (also not to learn whether they exist)."""
+    covered = set()
+    for path, (section, key) in FALLBACK_LEAVES.items():
+        snapshot = snapshots.get(section)
+        if (
+            snapshot is not None
+            and snapshot.error is None
+            and snapshot.values.get(key) is not None
+        ):
+            covered.add(path)
+    return frozenset(covered)
 
 
 class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
@@ -453,7 +487,7 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
         info = snapshots.get("info")
         if info is not None and info.error is None:
             self._note_firmware(info.values.get("software"))
-        await self._read_due_leaves()
+        await self._read_due_leaves(snapshots)
         await self.connection.read_due(
             self.client,
             self.gateway.gateway_id,
@@ -522,7 +556,7 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
         """An enabled entity shows this value: poll it in the configuration
         interval until the returned function is called. A connection state
         of the gateway is read in the information interval instead."""
-        if path in GATEWAY_STATE_PATHS:
+        if path in GATEWAY_READ_PATHS:
             return self.connection.want(path)
         self._leaf_demand[path] = self._leaf_demand.get(path, 0) + 1
         if not self.leaf_fresh(path):
@@ -537,8 +571,11 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
 
         return release
 
-    def _due_leaves(self) -> list[str]:
+    def _due_leaves(
+        self, snapshots: dict[Section, SectionSnapshot] | None = None
+    ) -> list[str]:
         now = monotonic() + POLL_DUE_TOLERANCE_SECONDS
+        covered = _covered_fallbacks(snapshots if snapshots is not None else self.data)
         firmware = self.firmware()
         polled = sorted(
             (
@@ -551,6 +588,7 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
                 # (an info field as fallback): it is not asked for there.
                 and firmware_reaches(firmware, LEAVES[path].firmware)
                 and path not in self.leaf_errors
+                and path not in covered
                 and self._leaf_next.get(path, 0) <= now
             ),
             key=lambda path: self._leaf_next.get(path, 0),
@@ -562,6 +600,7 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
             and path not in self.leaves
             and path not in self.leaf_errors
             and path not in polled
+            and path not in covered
             # X83: a value refused for a while waits for its next interval.
             and (path not in self.leaf_retry or self._leaf_next.get(path, 0) <= now)
             and firmware is not None
@@ -569,11 +608,13 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
         ]
         return [*polled, *unknown][:MAX_LEAF_READS]
 
-    async def _read_due_leaves(self) -> None:
+    async def _read_due_leaves(
+        self, snapshots: dict[Section, SectionSnapshot] | None = None
+    ) -> None:
         getter = getattr(self.client, "get_wallbox_leaf", None)
         if getter is None:
             return
-        for path in self._due_leaves():
+        for path in self._due_leaves(snapshots):
             try:
                 payload = await getter(self.gateway.gateway_id, path)
                 self.leaves[path] = parse_leaf(LEAVES[path], payload, monotonic())

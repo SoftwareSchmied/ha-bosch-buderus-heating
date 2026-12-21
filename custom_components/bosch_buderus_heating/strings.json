@@ -2565,6 +2565,9 @@
     "wallbox_charging_mode_incomplete": {
       "message": "The charging mode change stopped part-way: the first step was confirmed, so the wallbox now charges in manual mode, but the next step failed. Nothing was undone; check the charging mode and the charging current."
     },
+    "wallbox_strategy_incomplete": {
+      "message": "Boost was ended, but switching back to normal charging failed: the wallbox still charges by solar, now without boost. Nothing was undone; choose normal charging again."
+    },
     "wallbox_charging_mode_limit_skipped": {
       "message": "The charging mode is now manual, but the charging current was not set again: the wallbox reported no whole current of 6 to 63 A. Check the charging current."
     },
@@ -3654,6 +3657,12 @@
       },
       "wallbox_locked": {
         "name": "Wallbox locked"
+      },
+      "wallbox_require_authentication": {
+        "name": "Require authentication"
+      },
+      "wallbox_rfid_lock": {
+        "name": "RFID lock"
       },
       "aircon_full_power": {
         "name": "Full power"
@@ -5006,6 +5015,67 @@
           "active_energy_manager": "Controls the wallbox"
         }
       },
+      "wallbox_solar_surplus": {
+        "name": "Solar surplus",
+        "state": {
+          "available": "Available",
+          "not_available": "Not available"
+        }
+      },
+      "wallbox_brand": {
+        "name": "Brand"
+      },
+      "wallbox_gateway_brand": {
+        "name": "Gateway brand"
+      },
+      "wallbox_temperature": {
+        "name": "Reported temperature"
+      },
+      "wallbox_charge_permission": {
+        "name": "Charge permission"
+      },
+      "wallbox_phases": {
+        "name": "Phases"
+      },
+      "wallbox_meter_source": {
+        "name": "Meter source"
+      },
+      "wallbox_connected_phases": {
+        "name": "Connected phases"
+      },
+      "wallbox_mid_expiry_date": {
+        "name": "MID meter expiry date"
+      },
+      "wallbox_serial_number": {
+        "name": "Serial number"
+      },
+      "wallbox_hcb_part_number": {
+        "name": "HCB part number"
+      },
+      "wallbox_hcb_serial_number": {
+        "name": "HCB serial number"
+      },
+      "wallbox_hcb_date": {
+        "name": "HCB manufacturing date"
+      },
+      "wallbox_hmi_part_number": {
+        "name": "HMI part number"
+      },
+      "wallbox_hmi_serial_number": {
+        "name": "HMI serial number"
+      },
+      "wallbox_hmi_date": {
+        "name": "HMI manufacturing date"
+      },
+      "wallbox_external_meter_product": {
+        "name": "External meter product"
+      },
+      "wallbox_external_meter_vendor": {
+        "name": "External meter manufacturer"
+      },
+      "wallbox_external_meter_software": {
+        "name": "External meter software version"
+      },
       "aircon_switch_program": {
         "name": "Schedule {number}",
         "state": {
@@ -5016,6 +5086,12 @@
           "dry": "Dry",
           "fan_only": "Fan only"
         }
+      },
+      "aircon_pv_commissioning_state": {
+        "name": "Solar commissioning state"
+      },
+      "aircon_pv_commissioning_enable": {
+        "name": "Solar commissioning enabled"
       },
       "name_part_program_aircon": {
         "name": "Schedule {number}"
@@ -5408,6 +5484,21 @@
       },
       "wallbox_authentication_required": {
         "name": "Authentication required"
+      },
+      "wallbox_rfid_lock_active": {
+        "name": "RFID lock"
+      },
+      "wallbox_light": {
+        "name": "Light"
+      },
+      "wallbox_mid_available": {
+        "name": "MID meter available"
+      },
+      "wallbox_rfid_available": {
+        "name": "RFID reader available"
+      },
+      "wallbox_plc_available": {
+        "name": "Powerline (PLC) available"
       },
       "aircon_solar_operation": {
         "name": "Solar operation"
@@ -5875,7 +5966,7 @@
     },
     "get_wallbox_charge_log": {
       "name": "Get wallbox charge log",
-      "description": "Answers with the charging sessions of a wallbox in a chosen period (at most six months; without dates the last 30 days): start, end, charging time, energy and the calculated average power of each session. Card, user and authentication data are never included. Works only with the wallbox option Read charging history switched on; one request per call.",
+      "description": "Answers with the charging sessions of a wallbox in a chosen period (at most six months; without dates the last 30 days): start, end, charging time, energy and the calculated average power of each session. Where the wallbox reports them, each session also holds its cost and currency. Card, user and authentication data are never included. Works only with the wallbox option Read charging history switched on; one request per call.",
       "fields": {
         "device_id": {
           "name": "Device",

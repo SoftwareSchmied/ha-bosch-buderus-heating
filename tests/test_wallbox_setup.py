@@ -22,6 +22,7 @@ from custom_components.bosch_buderus_heating.wallbox_control import (
     OPTION_AUTHENTICATE,
     OPTION_AUTHENTICATION_NAME,
 )
+from custom_components.bosch_buderus_heating.wallbox_details import DETAIL_FIELDS
 from custom_components.bosch_buderus_heating.wallbox_entities import SPECS
 from custom_components.bosch_buderus_heating.wallbox_options import (
     OPTION_WALLBOXES,
@@ -120,6 +121,12 @@ async def test_controls_appear_disabled_with_names_and_work_once_enabled(
         path: {"id": path, "value": "connected"}
         for path in ("/gateway/wifi/state", "/gateway/eth0/state")
     }
+    # L-30: and its brand; L-29/R-24: every further field of the objects.
+    data["gateway"]["/gateway/brand"] = {"id": "/gateway/brand", "value": "Brand"}
+    for item in DETAIL_FIELDS:
+        data[item.section]["values"].setdefault(
+            item.wire, "on" if item.kind == "flag" else "3"
+        )
     hass.config.language = "de"
     config = entry(hass)
     assert await hass.config_entries.async_setup(config.entry_id)
@@ -283,7 +290,11 @@ async def test_the_connection_states_are_disabled_diagnostic_sensors(
     # The LAN state answered 404: no sensor.
     assert "lan_state" not in entries
     asked = [call[1] for call in calls if call[1].startswith("/gateway/")]
-    assert sorted(set(asked)) == ["/gateway/eth0/state", "/gateway/wifi/state"]
+    assert sorted(set(asked)) == [
+        "/gateway/brand",
+        "/gateway/eth0/state",
+        "/gateway/wifi/state",
+    ]
     registry.async_update_entity(item.entity_id, disabled_by=None)
     assert await hass.config_entries.async_reload(config.entry_id)
     await wait_for_sources(hass, config, 1)

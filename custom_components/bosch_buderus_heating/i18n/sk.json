@@ -846,6 +846,7 @@
     "Single-room control: thermostat battery very low": "Regulácia jednotlivých miestností: batéria termostatu veľmi slabá",
     "Connection between controller and heat generator interrupted": "Spojenie medzi regulátorom a zdrojom tepla prerušené",
     "Refrigerant leak reported by the air conditioner: contact a qualified installer": "Klimatizácia hlási únik chladiva: kontaktujte odborný servis",
+    "Fault of the Wi-Fi module of the air conditioner: press the AUX button on the indoor unit for more than 10 seconds; if the fault remains, contact a qualified installer": "Porucha modulu Wi-Fi klimatizácie: podržte tlačidlo AUX na vnútornej jednotke dlhšie ako 10 sekúnd; ak porucha pretrváva, kontaktujte odborný servis",
     "Solar tank temperature": "Teplota solárneho zásobníka",
     "Power limitation: auxiliary heater heating": "Obmedzenie výkonu: prídavný ohrev vykurovania",
     "Power limitation: auxiliary heater hot water tank": "Obmedzenie výkonu: prídavný ohrev zásobníka teplej vody",

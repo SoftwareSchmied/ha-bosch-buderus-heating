@@ -2565,6 +2565,9 @@
     "wallbox_charging_mode_incomplete": {
       "message": "Stop athrú an mhód luchtaithe leath bealaigh: deimhníodh an chéad chéim, mar sin luchtaíonn an luchtaire balla sa mhód láimhe anois, ach theip ar an gcéad chéim eile. Níor cealaíodh aon rud; seiceáil an mód luchtaithe agus an sruth luchtaithe."
     },
+    "wallbox_strategy_incomplete": {
+      "message": "Cuireadh deireadh le Boost, ach theip ar an athrú ar ais go gnáthluchtú: luchtaíonn an luchtaire balla le fuinneamh gréine fós, gan Boost anois. Níor cealaíodh aon rud; roghnaigh gnáthluchtú arís."
+    },
     "wallbox_charging_mode_limit_skipped": {
       "message": "Tá an mód luchtaithe ar láimh anois, ach níor socraíodh an sruth luchtaithe arís: níor thuairiscigh an luchtaire balla sruth iomlán idir 6 agus 63 A. Seiceáil an sruth luchtaithe."
     },
@@ -3654,6 +3657,12 @@
       },
       "wallbox_locked": {
         "name": "Luchtaire balla faoi ghlas"
+      },
+      "wallbox_require_authentication": {
+        "name": "Éiligh fíordheimhniú"
+      },
+      "wallbox_rfid_lock": {
+        "name": "Glas RFID"
       },
       "aircon_full_power": {
         "name": "Lánchumhacht"
@@ -5006,6 +5015,67 @@
           "active_energy_manager": "Rialaíonn sé an luchtaire"
         }
       },
+      "wallbox_solar_surplus": {
+        "name": "Barrachas gréine",
+        "state": {
+          "available": "Ar fáil",
+          "not_available": "Níl ar fáil"
+        }
+      },
+      "wallbox_brand": {
+        "name": "Branda"
+      },
+      "wallbox_gateway_brand": {
+        "name": "Branda an gheata"
+      },
+      "wallbox_temperature": {
+        "name": "Teocht tuairiscithe"
+      },
+      "wallbox_charge_permission": {
+        "name": "Cead luchtaithe"
+      },
+      "wallbox_phases": {
+        "name": "Céimeanna"
+      },
+      "wallbox_meter_source": {
+        "name": "Foinse an mhéadair"
+      },
+      "wallbox_connected_phases": {
+        "name": "Céimeanna ceangailte"
+      },
+      "wallbox_mid_expiry_date": {
+        "name": "Dáta éaga an mhéadair MID"
+      },
+      "wallbox_serial_number": {
+        "name": "Sraithuimhir"
+      },
+      "wallbox_hcb_part_number": {
+        "name": "Uimhir pháirte HCB"
+      },
+      "wallbox_hcb_serial_number": {
+        "name": "Sraithuimhir HCB"
+      },
+      "wallbox_hcb_date": {
+        "name": "Dáta déantúsaíochta HCB"
+      },
+      "wallbox_hmi_part_number": {
+        "name": "Uimhir pháirte HMI"
+      },
+      "wallbox_hmi_serial_number": {
+        "name": "Sraithuimhir HMI"
+      },
+      "wallbox_hmi_date": {
+        "name": "Dáta déantúsaíochta HMI"
+      },
+      "wallbox_external_meter_product": {
+        "name": "Méadar seachtrach – táirge"
+      },
+      "wallbox_external_meter_vendor": {
+        "name": "Méadar seachtrach – déantóir"
+      },
+      "wallbox_external_meter_software": {
+        "name": "Méadar seachtrach – leagan bogearraí"
+      },
       "aircon_switch_program": {
         "name": "Sceideal {number}",
         "state": {
@@ -5016,6 +5086,12 @@
           "dry": "Tirim",
           "fan_only": "Fean amháin"
         }
+      },
+      "aircon_pv_commissioning_state": {
+        "name": "Stádas coimisiúnaithe PV"
+      },
+      "aircon_pv_commissioning_enable": {
+        "name": "Coimisiúnú PV cumasaithe"
       },
       "name_part_program_aircon": {
         "name": "Sceideal {number}"
@@ -5408,6 +5484,21 @@
       },
       "wallbox_authentication_required": {
         "name": "Fíordheimhniú riachtanach"
+      },
+      "wallbox_rfid_lock_active": {
+        "name": "Glas RFID"
+      },
+      "wallbox_light": {
+        "name": "Solas"
+      },
+      "wallbox_mid_available": {
+        "name": "Méadar MID ar fáil"
+      },
+      "wallbox_rfid_available": {
+        "name": "Léitheoir RFID ar fáil"
+      },
+      "wallbox_plc_available": {
+        "name": "Powerline (PLC) ar fáil"
       },
       "aircon_solar_operation": {
         "name": "Oibriú gréine"
@@ -5875,7 +5966,7 @@
     },
     "get_wallbox_charge_log": {
       "name": "Faigh loga luchtaithe an luchtaire balla",
-      "description": "Freagraíonn sé le seisiúin luchtaithe luchtaire balla i dtréimhse roghnaithe (sé mhí ar a mhéad; gan dátaí, na 30 lá deireanacha): tús, deireadh, am luchtaithe, fuinneamh agus meánchumhacht ríofa gach seisiúin. Ní chuirtear sonraí cárta, úsáideora ná fíordheimhnithe san áireamh riamh. Ní oibríonn sé ach nuair atá rogha an luchtaire balla “Léigh stair an luchtaithe” ar siúl; iarratas amháin in aghaidh an ghlao.",
+      "description": "Freagraíonn sé le seisiúin luchtaithe luchtaire balla i dtréimhse roghnaithe (sé mhí ar a mhéad; gan dátaí, na 30 lá deireanacha): tús, deireadh, am luchtaithe, fuinneamh agus meánchumhacht ríofa gach seisiúin. Má thuairiscíonn an luchtaire balla iad, tá costas agus airgeadra gach seisiúin san áireamh freisin. Ní chuirtear sonraí cárta, úsáideora ná fíordheimhnithe san áireamh riamh. Ní oibríonn sé ach nuair atá rogha an luchtaire balla “Léigh stair an luchtaithe” ar siúl; iarratas amháin in aghaidh an ghlao.",
       "fields": {
         "device_id": {
           "name": "Gléas",

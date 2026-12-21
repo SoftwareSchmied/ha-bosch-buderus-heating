@@ -47,6 +47,12 @@ ADVANCED_FUNCTIONS: Final = f"{BASE}/advancedFunctions"
 SCHEDULE_LIST: Final = f"{BASE}/switchPrograms/list"
 PV_ENABLE: Final = "/pv/enable"
 PV_LIST: Final = "/pv/list"
+# R-25: the state of the solar commissioning (pairing with an inverter), shown
+# only. Its settings (``params``, with address and port of the inverter) and
+# ``inverterInfo`` are never read; the pairing is set up in the app.
+PV_COMMISSIONING_STATE: Final = "/pv/commissioning/state"
+PV_COMMISSIONING_ENABLE: Final = "/pv/commissioning/enable"
+PV_COMMISSIONING_PATHS: Final = (PV_COMMISSIONING_STATE, PV_COMMISSIONING_ENABLE)
 
 # The extra functions switched over PointT, one path each; the path
 # is never put together from a free name (only these five).
@@ -99,8 +105,9 @@ PROGRAM_IDS: Final = frozenset(f"program{index}" for index in range(1, 10))
 # RAC-D16: the programs the apps read and show (the unit has two).
 READ_PROGRAM_IDS: Final = ("program1", "program2")
 
-# A room unit: a setpoint outside this range is refused even when the
-# reported limits are wider (broken metadata).
+# S-40: the range of a room unit's setpoint where the unit reports no limits;
+# reported limits are used as they are (a reported minimum or maximum alone
+# replaces its own end of this range).
 PLAUSIBLE_SETPOINT_C: Final = (10.0, 40.0)
 # Timers are set in steps of 30 minutes.
 TIMER_STEP_MIN: Final = 30.0
@@ -135,11 +142,14 @@ def operation_mode_check(
 def setpoint_check(
     resource: Resource, value: JsonScalar, related: Mapping[str, Resource]
 ) -> str | None:
-    """Only a plausible room temperature in Celsius, in whole degrees.
+    """A room temperature in Celsius within the reported limits, in whole
+    degrees.
 
-    RAC-D14: the apps send whole degrees only (they do not read the unit's
-    step); a reported finer step does not allow half degrees here either."""
-    low, high = PLAUSIBLE_SETPOINT_C
+    S-40: the fixed range applies only where the unit reports no limit
+    (``setpoint_range``). RAC-D14: the apps send whole degrees only (they do
+    not read the unit's step); a reported finer step does not allow half
+    degrees here either."""
+    low, high = setpoint_range(resource)
     if (
         isinstance(value, bool)
         or not isinstance(value, int | float)
@@ -148,6 +158,17 @@ def setpoint_check(
     ):
         return VALUE_NOT_ALLOWED
     return None
+
+
+def setpoint_range(resource: Resource) -> tuple[float, float]:
+    """S-40: the reported minimum and maximum; the fixed range only for an end
+    the unit does not report."""
+    low, high = PLAUSIBLE_SETPOINT_C
+    minimum, maximum = resource.metadata.minimum, resource.metadata.maximum
+    return (
+        float(minimum) if minimum is not None and math.isfinite(minimum) else low,
+        float(maximum) if maximum is not None and math.isfinite(maximum) else high,
+    )
 
 
 def timer_check(
@@ -360,10 +381,11 @@ LIST_OF: Final[Mapping[str, str]] = {
 NOTIFICATIONS: Final = "/notifications"
 # Read in one bulk request per cycle, as the apps read the unit: the two
 # function lists, the schedule list and the solar list (each with the values
-# of its members) and the notifications; no solar commissioning details,
-# which are neither shown nor written. A member is read on its own only where
-# its list carries no value for it or the unit has no readable list
-# (``AirconCoordinator._read``).
+# of its members) and the notifications; R-25: of the solar commissioning only
+# its state (and its switch where the unit answers it), shown and never
+# written; never its settings with the inverter's address. A member is read
+# on its own only where its list carries no value for it or the unit has no
+# readable list (``AirconCoordinator._read``).
 POLL_PATHS: Final = (
     STANDARD_FUNCTIONS,
     ADVANCED_FUNCTIONS,
@@ -371,4 +393,6 @@ POLL_PATHS: Final = (
     PV_LIST,
     # P01.7: the unit's notifications, read along (no request of their own).
     NOTIFICATIONS,
+    # R-25: the state of the solar commissioning, read along.
+    *PV_COMMISSIONING_PATHS,
 )

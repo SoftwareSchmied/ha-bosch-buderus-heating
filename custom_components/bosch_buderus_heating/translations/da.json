@@ -2565,6 +2565,9 @@
     "wallbox_charging_mode_incomplete": {
       "message": "Skiftet af ladetilstand stoppede halvvejs: det første trin blev bekræftet, så ladeboksen lader nu i manuel tilstand, men det næste trin mislykkedes. Intet blev fortrudt; kontrollér ladetilstanden og ladestrømmen."
     },
+    "wallbox_strategy_incomplete": {
+      "message": "Boost blev afsluttet, men skiftet tilbage til normal opladning mislykkedes: ladeboksen lader stadig med sol, nu uden boost. Intet blev fortrudt; vælg normal opladning igen."
+    },
     "wallbox_charging_mode_limit_skipped": {
       "message": "Ladetilstanden er nu manuel, men ladestrømmen blev ikke indstillet igen: ladeboksen meldte ingen hel strømstyrke fra 6 til 63 A. Kontrollér ladestrømmen."
     },
@@ -3654,6 +3657,12 @@
       },
       "wallbox_locked": {
         "name": "Ladeboks låst"
+      },
+      "wallbox_require_authentication": {
+        "name": "Kræv godkendelse"
+      },
+      "wallbox_rfid_lock": {
+        "name": "RFID-lås"
       },
       "aircon_full_power": {
         "name": "Fuld effekt"
@@ -5006,6 +5015,67 @@
           "active_energy_manager": "Styrer ladeboksen"
         }
       },
+      "wallbox_solar_surplus": {
+        "name": "Soloverskud",
+        "state": {
+          "available": "Tilgængeligt",
+          "not_available": "Ikke tilgængeligt"
+        }
+      },
+      "wallbox_brand": {
+        "name": "Mærke"
+      },
+      "wallbox_gateway_brand": {
+        "name": "Gatewayens mærke"
+      },
+      "wallbox_temperature": {
+        "name": "Rapporteret temperatur"
+      },
+      "wallbox_charge_permission": {
+        "name": "Ladetilladelse"
+      },
+      "wallbox_phases": {
+        "name": "Faser"
+      },
+      "wallbox_meter_source": {
+        "name": "Målerkilde"
+      },
+      "wallbox_connected_phases": {
+        "name": "Tilsluttede faser"
+      },
+      "wallbox_mid_expiry_date": {
+        "name": "MID-målerens udløbsdato"
+      },
+      "wallbox_serial_number": {
+        "name": "Serienummer"
+      },
+      "wallbox_hcb_part_number": {
+        "name": "HCB-varenummer"
+      },
+      "wallbox_hcb_serial_number": {
+        "name": "HCB-serienummer"
+      },
+      "wallbox_hcb_date": {
+        "name": "HCB-produktionsdato"
+      },
+      "wallbox_hmi_part_number": {
+        "name": "HMI-varenummer"
+      },
+      "wallbox_hmi_serial_number": {
+        "name": "HMI-serienummer"
+      },
+      "wallbox_hmi_date": {
+        "name": "HMI-produktionsdato"
+      },
+      "wallbox_external_meter_product": {
+        "name": "Ekstern måler – produkt"
+      },
+      "wallbox_external_meter_vendor": {
+        "name": "Ekstern måler – producent"
+      },
+      "wallbox_external_meter_software": {
+        "name": "Ekstern måler – softwareversion"
+      },
       "aircon_switch_program": {
         "name": "Tidsprogram {number}",
         "state": {
@@ -5016,6 +5086,12 @@
           "dry": "Tør",
           "fan_only": "Kun blæser"
         }
+      },
+      "aircon_pv_commissioning_state": {
+        "name": "Status for solcelle-idriftsættelse"
+      },
+      "aircon_pv_commissioning_enable": {
+        "name": "Solcelle-idriftsættelse aktiveret"
       },
       "name_part_program_aircon": {
         "name": "Tidsprogram {number}"
@@ -5408,6 +5484,21 @@
       },
       "wallbox_authentication_required": {
         "name": "Godkendelse påkrævet"
+      },
+      "wallbox_rfid_lock_active": {
+        "name": "RFID-lås"
+      },
+      "wallbox_light": {
+        "name": "Lys"
+      },
+      "wallbox_mid_available": {
+        "name": "MID-måler til stede"
+      },
+      "wallbox_rfid_available": {
+        "name": "RFID-læser til stede"
+      },
+      "wallbox_plc_available": {
+        "name": "Powerline (PLC) til stede"
       },
       "aircon_solar_operation": {
         "name": "Soldrift"
@@ -5875,7 +5966,7 @@
     },
     "get_wallbox_charge_log": {
       "name": "Hent ladeboksens ladelog",
-      "description": "Svarer med en ladeboks' opladninger i en valgt periode (højst seks måneder; uden datoer de seneste 30 dage): start, slut, ladetid, energi og den beregnede gennemsnitseffekt for hver opladning. Kort-, bruger- og godkendelsesdata medtages aldrig. Virker kun, når ladeboksens indstilling Læs ladehistorik er slået til; én forespørgsel pr. kald.",
+      "description": "Svarer med en ladeboks' opladninger i en valgt periode (højst seks måneder; uden datoer de seneste 30 dage): start, slut, ladetid, energi og den beregnede gennemsnitseffekt for hver opladning. Hvor ladeboksen oplyser det, indeholder hver opladning også prisen med valuta. Kort-, bruger- og godkendelsesdata medtages aldrig. Virker kun, når ladeboksens indstilling Læs ladehistorik er slået til; én forespørgsel pr. kald.",
       "fields": {
         "device_id": {
           "name": "Enhed",

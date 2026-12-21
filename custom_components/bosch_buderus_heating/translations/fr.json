@@ -2565,6 +2565,9 @@
     "wallbox_charging_mode_incomplete": {
       "message": "Le changement de mode de charge s'est arrêté en cours de route : la première étape a été confirmée, la borne de recharge charge donc désormais en mode manuel, mais l'étape suivante a échoué. Rien n'a été annulé ; vérifiez le mode de charge et le courant de charge."
     },
+    "wallbox_strategy_incomplete": {
+      "message": "Le Boost a été arrêté, mais le retour à la charge normale a échoué : la borne de recharge charge toujours à l'énergie solaire, désormais sans Boost. Rien n'a été annulé ; choisissez à nouveau la charge normale."
+    },
     "wallbox_charging_mode_limit_skipped": {
       "message": "Le mode de charge est désormais manuel, mais le courant de charge n'a pas été réglé à nouveau : la borne de recharge n'a signalé aucun courant entier de 6 à 63 A. Vérifiez le courant de charge."
     },
@@ -3654,6 +3657,12 @@
       },
       "wallbox_locked": {
         "name": "Borne de recharge verrouillée"
+      },
+      "wallbox_require_authentication": {
+        "name": "Exiger l'authentification"
+      },
+      "wallbox_rfid_lock": {
+        "name": "Verrouillage RFID"
       },
       "aircon_full_power": {
         "name": "Pleine puissance"
@@ -5006,6 +5015,67 @@
           "active_energy_manager": "Pilote la borne"
         }
       },
+      "wallbox_solar_surplus": {
+        "name": "Surplus solaire",
+        "state": {
+          "available": "Disponible",
+          "not_available": "Non disponible"
+        }
+      },
+      "wallbox_brand": {
+        "name": "Marque"
+      },
+      "wallbox_gateway_brand": {
+        "name": "Marque de la passerelle"
+      },
+      "wallbox_temperature": {
+        "name": "Température signalée"
+      },
+      "wallbox_charge_permission": {
+        "name": "Autorisation de charge"
+      },
+      "wallbox_phases": {
+        "name": "Phases"
+      },
+      "wallbox_meter_source": {
+        "name": "Source du compteur"
+      },
+      "wallbox_connected_phases": {
+        "name": "Phases raccordées"
+      },
+      "wallbox_mid_expiry_date": {
+        "name": "Date d'expiration du compteur MID"
+      },
+      "wallbox_serial_number": {
+        "name": "Numéro de série"
+      },
+      "wallbox_hcb_part_number": {
+        "name": "Référence HCB"
+      },
+      "wallbox_hcb_serial_number": {
+        "name": "Numéro de série HCB"
+      },
+      "wallbox_hcb_date": {
+        "name": "Date de fabrication HCB"
+      },
+      "wallbox_hmi_part_number": {
+        "name": "Référence HMI"
+      },
+      "wallbox_hmi_serial_number": {
+        "name": "Numéro de série HMI"
+      },
+      "wallbox_hmi_date": {
+        "name": "Date de fabrication HMI"
+      },
+      "wallbox_external_meter_product": {
+        "name": "Compteur externe – produit"
+      },
+      "wallbox_external_meter_vendor": {
+        "name": "Compteur externe – fabricant"
+      },
+      "wallbox_external_meter_software": {
+        "name": "Compteur externe – version du logiciel"
+      },
       "aircon_switch_program": {
         "name": "Programme horaire {number}",
         "state": {
@@ -5016,6 +5086,12 @@
           "dry": "Déshumidification",
           "fan_only": "Ventilateur seul"
         }
+      },
+      "aircon_pv_commissioning_state": {
+        "name": "État de la mise en service photovoltaïque"
+      },
+      "aircon_pv_commissioning_enable": {
+        "name": "Mise en service photovoltaïque activée"
       },
       "name_part_program_aircon": {
         "name": "Programme horaire {number}"
@@ -5408,6 +5484,21 @@
       },
       "wallbox_authentication_required": {
         "name": "Authentification requise"
+      },
+      "wallbox_rfid_lock_active": {
+        "name": "Verrouillage RFID"
+      },
+      "wallbox_light": {
+        "name": "Lumière"
+      },
+      "wallbox_mid_available": {
+        "name": "Compteur MID présent"
+      },
+      "wallbox_rfid_available": {
+        "name": "Lecteur RFID présent"
+      },
+      "wallbox_plc_available": {
+        "name": "Powerline (PLC) présent"
       },
       "aircon_solar_operation": {
         "name": "Fonctionnement solaire"
@@ -5875,7 +5966,7 @@
     },
     "get_wallbox_charge_log": {
       "name": "Obtenir le journal de charge de la borne de recharge",
-      "description": "Répond avec les sessions de charge d'une borne de recharge sur une période choisie (six mois au maximum ; sans dates, les 30 derniers jours) : début, fin, durée de charge, énergie et puissance moyenne calculée de chaque session. Les données de carte, d'utilisateur et d'authentification ne sont jamais incluses. Fonctionne uniquement si l'option « Lire l'historique de charge » de la borne de recharge est activée ; une requête par appel.",
+      "description": "Répond avec les sessions de charge d'une borne de recharge sur une période choisie (six mois au maximum ; sans dates, les 30 derniers jours) : début, fin, durée de charge, énergie et puissance moyenne calculée de chaque session. Si la borne de recharge les indique, chaque session contient aussi le coût et sa devise. Les données de carte, d'utilisateur et d'authentification ne sont jamais incluses. Fonctionne uniquement si l'option « Lire l'historique de charge » de la borne de recharge est activée ; une requête par appel.",
       "fields": {
         "device_id": {
           "name": "Appareil",

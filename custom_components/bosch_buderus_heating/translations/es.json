@@ -2565,6 +2565,9 @@
     "wallbox_charging_mode_incomplete": {
       "message": "El cambio del modo de carga se detuvo a medias: el primer paso se confirmó, por lo que el punto de recarga carga ahora en modo manual, pero el siguiente paso falló. No se ha deshecho nada; comprueba el modo de carga y la corriente de carga."
     },
+    "wallbox_strategy_incomplete": {
+      "message": "El Boost se ha finalizado, pero el cambio de vuelta a la carga normal ha fallado: el punto de recarga sigue cargando con energía solar, ahora sin Boost. No se ha deshecho nada; vuelve a elegir la carga normal."
+    },
     "wallbox_charging_mode_limit_skipped": {
       "message": "El modo de carga es ahora manual, pero la corriente de carga no se ha vuelto a definir: el punto de recarga no indicó ninguna corriente entera de 6 a 63 A. Comprueba la corriente de carga."
     },
@@ -3654,6 +3657,12 @@
       },
       "wallbox_locked": {
         "name": "Punto de recarga bloqueado"
+      },
+      "wallbox_require_authentication": {
+        "name": "Exigir autenticación"
+      },
+      "wallbox_rfid_lock": {
+        "name": "Bloqueo RFID"
       },
       "aircon_full_power": {
         "name": "Potencia máxima"
@@ -5006,6 +5015,67 @@
           "active_energy_manager": "Controla el punto de recarga"
         }
       },
+      "wallbox_solar_surplus": {
+        "name": "Excedente solar",
+        "state": {
+          "available": "Disponible",
+          "not_available": "No disponible"
+        }
+      },
+      "wallbox_brand": {
+        "name": "Marca"
+      },
+      "wallbox_gateway_brand": {
+        "name": "Marca de la pasarela"
+      },
+      "wallbox_temperature": {
+        "name": "Temperatura notificada"
+      },
+      "wallbox_charge_permission": {
+        "name": "Permiso de carga"
+      },
+      "wallbox_phases": {
+        "name": "Fases"
+      },
+      "wallbox_meter_source": {
+        "name": "Origen del contador"
+      },
+      "wallbox_connected_phases": {
+        "name": "Fases conectadas"
+      },
+      "wallbox_mid_expiry_date": {
+        "name": "Fecha de caducidad del contador MID"
+      },
+      "wallbox_serial_number": {
+        "name": "Número de serie"
+      },
+      "wallbox_hcb_part_number": {
+        "name": "Número de pieza HCB"
+      },
+      "wallbox_hcb_serial_number": {
+        "name": "Número de serie HCB"
+      },
+      "wallbox_hcb_date": {
+        "name": "Fecha de fabricación HCB"
+      },
+      "wallbox_hmi_part_number": {
+        "name": "Número de pieza HMI"
+      },
+      "wallbox_hmi_serial_number": {
+        "name": "Número de serie HMI"
+      },
+      "wallbox_hmi_date": {
+        "name": "Fecha de fabricación HMI"
+      },
+      "wallbox_external_meter_product": {
+        "name": "Contador externo – producto"
+      },
+      "wallbox_external_meter_vendor": {
+        "name": "Contador externo – fabricante"
+      },
+      "wallbox_external_meter_software": {
+        "name": "Contador externo – versión de software"
+      },
       "aircon_switch_program": {
         "name": "Programa horario {number}",
         "state": {
@@ -5016,6 +5086,12 @@
           "dry": "Seco",
           "fan_only": "Solo ventilador"
         }
+      },
+      "aircon_pv_commissioning_state": {
+        "name": "Estado de la puesta en marcha fotovoltaica"
+      },
+      "aircon_pv_commissioning_enable": {
+        "name": "Puesta en marcha fotovoltaica activada"
       },
       "name_part_program_aircon": {
         "name": "Programa horario {number}"
@@ -5408,6 +5484,21 @@
       },
       "wallbox_authentication_required": {
         "name": "Autenticación necesaria"
+      },
+      "wallbox_rfid_lock_active": {
+        "name": "Bloqueo RFID"
+      },
+      "wallbox_light": {
+        "name": "Luz"
+      },
+      "wallbox_mid_available": {
+        "name": "Contador MID disponible"
+      },
+      "wallbox_rfid_available": {
+        "name": "Lector RFID disponible"
+      },
+      "wallbox_plc_available": {
+        "name": "Powerline (PLC) disponible"
       },
       "aircon_solar_operation": {
         "name": "Funcionamiento solar"
@@ -5875,7 +5966,7 @@
     },
     "get_wallbox_charge_log": {
       "name": "Obtener el registro de cargas del punto de recarga",
-      "description": "Responde con las cargas de un punto de recarga en un período elegido (como máximo seis meses; sin fechas, los últimos 30 días): inicio, fin, tiempo de carga, energía y la potencia media calculada de cada carga. Nunca se incluyen datos de tarjeta, de usuario ni de autenticación. Solo funciona con la opción «Leer el historial de carga» del punto de recarga activada; una solicitud por llamada.",
+      "description": "Responde con las cargas de un punto de recarga en un período elegido (como máximo seis meses; sin fechas, los últimos 30 días): inicio, fin, tiempo de carga, energía y la potencia media calculada de cada carga. Si el punto de recarga los indica, cada carga incluye también el coste con su moneda. Nunca se incluyen datos de tarjeta, de usuario ni de autenticación. Solo funciona con la opción «Leer el historial de carga» del punto de recarga activada; una solicitud por llamada.",
       "fields": {
         "device_id": {
           "name": "Dispositivo",

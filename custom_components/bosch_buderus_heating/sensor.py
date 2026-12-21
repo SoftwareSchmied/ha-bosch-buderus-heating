@@ -64,6 +64,7 @@ from . import (
 )
 from . import legacy_bus_controls as legacy_bus
 from .aircon_program_sensor import track_aircon_program_sensors
+from .aircon_pv_commissioning import track_aircon_pv_commissioning_sensors
 from .bacon import purifier
 from .bacon.dry_entities import track_entities as track_dry_entities
 from .bacon.history import track as track_bacon_history
@@ -718,6 +719,7 @@ def _setup_entities(
     track_wallbox_entities(Platform.SENSOR, entry, async_add_entities)
     track_wallbox_history_sensors(entry, async_add_entities)
     track_aircon_program_sensors(entry, async_add_entities)
+    track_aircon_pv_commissioning_sensors(entry, async_add_entities)  # R-25
     entities: list[SensorEntity] = []
     entities.extend(
         WallboxSensor(coordinator, description)

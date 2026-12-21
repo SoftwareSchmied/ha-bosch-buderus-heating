@@ -40,9 +40,6 @@ OFF: Final = "off"
 # offered (it is no program mode).
 MODES: Final = ("auto", "cool", "heat", "dry", "fanOnly")
 FAN_SPEEDS: Final = ("auto", "quiet", "low", "mid", "high", "turbo")
-# A room unit: a temperature outside this range is never written, even when
-# the reported range is wider (broken metadata), as for the target.
-PLAUSIBLE_C: Final = (10.0, 40.0)
 # Without a reported step the temperature of a point is a whole degree,
 # counted from the minimum (a step of 1).
 DEFAULT_STEP: Final = 1.0
@@ -231,9 +228,8 @@ def _mode_rule(item: object, unit_fallback: object) -> ModeRule | None:
         ):
             # A range that cannot be used: the mode is not offered.
             return None
-        minimum, maximum = max(low, PLAUSIBLE_C[0]), min(high, PLAUSIBLE_C[1])
-        if minimum >= maximum:
-            return None
+        # S-40: the reported range as it is, like the target of the unit.
+        minimum, maximum = low, high
         step = (
             reported_step
             if reported_step is not None and reported_step > 0

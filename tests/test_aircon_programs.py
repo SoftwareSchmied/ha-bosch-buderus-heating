@@ -327,13 +327,14 @@ def test_a_range_in_fahrenheit_drops_the_mode():
     assert edit_issue(parsed[P1], parsed) == "point_out_of_range"
 
 
-def test_an_implausible_range_is_narrowed():
+def test_the_reported_range_is_used_as_it_is():
+    """S-40: a program point may use the whole range the unit reports."""
     data = programs()
     data[CONFIGURATION]["allowedValues"][1]["temperatureSetpoint"]["minValue"] = 0.0
     parsed = {p: parse_resource(v, path=p) for p, v in data.items()}
     result = rules(parsed[P1], parsed)
     assert not isinstance(result, str)
-    assert result.modes["heat"].minimum == 10.0
+    assert result.modes["heat"].minimum == 0.0
 
 
 @pytest.mark.parametrize(

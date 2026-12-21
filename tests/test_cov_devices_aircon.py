@@ -299,7 +299,8 @@ def test_broken_configuration_entries_leave_modes_out_not_the_whole_list():
         program_fields={**configuration.program_fields, "allowedValues": entries},
     )
     found = rules(program, {**readings(), CONFIGURATION: broken})
-    assert list(found.modes) == ["heat"]
+    # S-40: the reported range of the dry mode is taken as it is.
+    assert list(found.modes) == ["dry", "heat"]
     assert setting_issue("heat 21.5", found) is None
     assert setting_issue("heat 21.3", found) == "value_off_step"
     assert setting_issue("cool 21.5", found) == "setting_not_allowed"
