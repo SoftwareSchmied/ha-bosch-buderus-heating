@@ -446,8 +446,8 @@ WORK_ITEM = (
     r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z\d-[A-Z]\d+|RV\d-R\d+"
     r"|X\d+(?:\.[A-Za-z0-9]+)?|GA\d+(?:\.[A-Za-z0-9]+)?"
     r"|FX\d+(?:\.[A-Za-z0-9]+)?|I\d+"
-    # Phase 9: the cards of the app comparison (F-06, L-38, R-27).
-    r"|[FLRS]-\d\d"
+    # Phase 9: the cards of the app comparison (F-06, L-38, R-27, B-06).
+    r"|[A-Z]-\d\d"
 )
 # P08.9 (U-18 a): the one plant that may lose entities, and only these
 # controls of its heating circuit (HMI800 HP Light).
@@ -3057,6 +3057,43 @@ NAMED_EXCEPTIONS += (
             ),
         ),
         "The auxiliary heater selection says that it sets the operation mode.",
+    ),
+)
+
+# R-13: the two EcoDesign export values of a room controller are read once per
+# discovery after every other path, like the other leaves of its energy view
+# (these fixtures do not have them: one probe each, no entity).
+NAMED_EXCEPTIONS += (
+    GoldenException(
+        "R-13",
+        frozenset(
+            {
+                "rrc_ct200",
+                "rrc_device_settings",
+                "rrc_tc100",
+                "rrc_zone_climate",
+                "rrc_zones_programs",
+            }
+        ),
+        (Allow("requests", r"/energy/export(?:Status|Coefficient)"),),
+        "The EcoDesign export values of the energy view are read.",
+    ),
+    # L-22: the modulation list below /heatSources, read once per discovery
+    # like the other optional leaves there (the fixture answers 500; it
+    # names its current modulation, which is read as before).
+    GoldenException(
+        "L-22",
+        frozenset({"rrc_ct200"}),
+        (Allow("requests", r"/heatSources/modulation"),),
+        "The modulation list of the heat generator is read.",
+    ),
+    # B-06: the away status of the first user of the automatic absence (the
+    # fixture has none: one probe, no entity); never a name or the list.
+    GoldenException(
+        "B-06",
+        frozenset({"rrc_ct200"}),
+        (Allow("requests", r"/system/autoAway/users/us1/awayStatus"),),
+        "The away status of each user is read without a name.",
     ),
 )
 

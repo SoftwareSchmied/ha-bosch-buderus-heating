@@ -452,7 +452,12 @@ def test_program_is_read_losslessly_with_further_fields() -> None:
     assert program.unknown_fields and program.ordered
     assert len(program.points) == 28
     assert program.encode() == fixture("/dhwCircuits/dhw2/programs/pg1/week").value
-    assert program.points[0] == rrc_dhw.DhwSwitchPoint("Su", 390, "high")
+    assert rrc_dhw.DhwSwitchPoint("Su", 390, "high") in program.points
+    # S-14: the points are sorted by weekday and time when read.
+    order = [(rrc_dhw.DAYS.index(p.day), p.minute) for p in program.points]
+    assert order == sorted(order)
+    assert program.points[0].day == "Mo"
+    assert not program.duplicates
 
 
 @pytest.mark.parametrize(
@@ -503,11 +508,26 @@ def test_current_point_looks_back_over_the_week() -> None:
     # Friday before its first point: last week's Friday evening.
     assert rrc_dhw.current_point(sparse, 4, 599).level == "off"
     assert rrc_dhw.current_point(sparse, 4, 600).level == "high"
+    # S-14: a week read out of order is sorted; its current level is known.
     unordered = rrc_dhw.parse_program(
         week({"d": "Mo", "t": 600, "dhw": "high"}, {"d": "Mo", "t": 500, "dhw": "off"})
     )
     assert unordered is not None and not unordered.ordered
-    assert rrc_dhw.current_point(unordered, 0, 700) is None
+    assert [point.minute for point in unordered.points] == [500, 600]
+    assert rrc_dhw.current_point(unordered, 0, 700).level == "high"
+    assert rrc_dhw.current_point(unordered, 0, 550).level == "off"
+    # Two points at the same time: the later one read counts.
+    doubled = rrc_dhw.parse_program(
+        week(
+            {"d": "Tu", "t": 600, "dhw": "off"},
+            {"d": "Mo", "t": 600, "dhw": "high"},
+            {"d": "Mo", "t": 600, "dhw": "low"},
+        )
+    )
+    assert doubled is not None and doubled.duplicates and not doubled.ordered
+    assert rrc_dhw.current_point(doubled, 0, 700).level == "low"
+    assert rrc_dhw.current_point(doubled, 1, 700).level == "off"
+    assert rrc_dhw.current_point(doubled, 1, 500).level == "low"
     empty = rrc_dhw.parse_program(week())
     assert empty is not None and rrc_dhw.current_point(empty, 0, 0) is None
     assert rrc_dhw.current_point(program, 7, 0) is None

@@ -4,7 +4,10 @@ The controller keeps the settings of its energy view below ``/energy``. The
 daily history next to them is never a discovered resource
 (``rrc_energy_statistics`` reads it with its own budget, P39), so the
 discovery skips every ``/energy/history*`` and ``/energy/export*`` path
-(``is_unread_energy_entry``). The other leaves are read once per
+(``is_unread_energy_entry``) except the two EcoDesign export values
+``exportStatus`` and ``exportCoefficient`` (R-13): they are read like the
+other leaves and shown as disabled diagnostic sensors; nothing is written
+and no export is started or cancelled. The other leaves are read once per
 discovery even when ``/energy`` does not name them (``optional_children``),
 after every other path (``read_last``), so they never take the place of
 another read; the night tariff below ``/system/energyTariff`` is probed
@@ -66,6 +69,10 @@ NIGHT_ENABLE: Final = f"{NIGHT}/enable"
 NIGHT_PRICE: Final = f"{NIGHT}/price"
 NIGHT_START: Final = f"{NIGHT}/startTime"
 NIGHT_END: Final = f"{NIGHT}/endTime"
+# R-13: the EcoDesign export values, read only.
+EXPORT_STATUS: Final = "/energy/exportStatus"
+EXPORT_COEFFICIENT: Final = "/energy/exportCoefficient"
+EXPORT_VALUES: Final = (EXPORT_STATUS, EXPORT_COEFFICIENT)
 ANNUAL_GOALS: Final = (
     "/energy/electricity/annualGoal",
     "/energy/gas/annualGoal",
@@ -89,15 +96,16 @@ NIGHT_START_PATTERN: Final = rf"^{NIGHT_START}$"
 NIGHT_END_PATTERN: Final = rf"^{NIGHT_END}$"
 # Every leaf of this contract below /energy and the night tariff.
 ENERGY_LEAVES: Final = (
-    r"^/energy/(?:offset|currency"
+    r"^/energy/(?:offset|currency|exportStatus|exportCoefficient"
     r"|electricity/(?:dayAverage|monthAverage|price|annualGoal)"
     r"|gas/(?:price|unit|type|annualGoal)|oil/annualGoal)$"
 )
 NIGHT_LEAVES: Final = rf"^{NIGHT}/(?:enable|price|startTime|endTime)$"
 
 # P39: the history and the export of the energy view are never read by the
-# discovery (also ``historyEntries``, ``historyHourly``, ``exportStatus``,
-# ``exportCoefficient`` and anything below them).
+# discovery (also ``historyEntries``, ``historyHourly`` and anything below
+# them). R-13: of the export only the two values ``exportStatus`` and
+# ``exportCoefficient`` themselves are read, nothing below them.
 _UNREAD: Final = re.compile(r"/energy/(?:history|export)[^/]*(?:/.*)?")
 
 # The gas units and gas types the energy view knows (wire values).
@@ -116,8 +124,9 @@ TIME_STEP: Final = 1.0
 
 def is_unread_energy_entry(path: str) -> bool:
     """Whether the discovery leaves a path of the energy history or export
-    unread (``/energy/history*``, ``/energy/export*``)."""
-    return _UNREAD.fullmatch(path) is not None
+    unread (``/energy/history*``, ``/energy/export*``; not the two
+    EcoDesign export values, R-13)."""
+    return path not in EXPORT_VALUES and _UNREAD.fullmatch(path) is not None
 
 
 # ---------------------------------------------------------------- currency
@@ -301,6 +310,11 @@ NAMES: Final = MappingProxyType(
         NIGHT_PRICE_PATTERN: ("Preis Nachttarif", "Night tariff price"),
         NIGHT_START_PATTERN: ("Beginn Nachttarif", "Night tariff start"),
         NIGHT_END_PATTERN: ("Ende Nachttarif", "Night tariff end"),
+        rf"^{EXPORT_STATUS}$": ("EcoDesign-Exportstatus", "EcoDesign export status"),
+        rf"^{EXPORT_COEFFICIENT}$": (
+            "EcoDesign-Exportkoeffizient",
+            "EcoDesign export coefficient",
+        ),
     }
 )
 ENTITY_KEYS: Final = MappingProxyType(
@@ -347,7 +361,15 @@ _CONTROL_PATTERNS: Final = (
     NIGHT_PRICE_PATTERN,
     NIGHT_TIME_PATTERN,
 )
-_SENSOR_PATTERNS: Final = (OFFSET_PATTERN, DAY_AVERAGE_PATTERN, MONTH_AVERAGE_PATTERN)
+EXPORT_STATUS_PATTERN: Final = rf"^{EXPORT_STATUS}$"
+EXPORT_COEFFICIENT_PATTERN: Final = rf"^{EXPORT_COEFFICIENT}$"
+_SENSOR_PATTERNS: Final = (
+    OFFSET_PATTERN,
+    DAY_AVERAGE_PATTERN,
+    MONTH_AVERAGE_PATTERN,
+    EXPORT_STATUS_PATTERN,
+    EXPORT_COEFFICIENT_PATTERN,
+)
 _CATEGORIES: Final[Mapping[str, Category]] = MappingProxyType(
     dict.fromkeys(_CONTROL_PATTERNS, "config")
 )
@@ -364,6 +386,8 @@ ICONS: Final = MappingProxyType(
         NIGHT_ENABLE_PATTERN: "mdi:weather-night",
         NIGHT_PRICE_PATTERN: "mdi:cash",
         NIGHT_TIME_PATTERN: "mdi:clock-outline",
+        EXPORT_STATUS_PATTERN: "mdi:file-export-outline",
+        EXPORT_COEFFICIENT_PATTERN: "mdi:file-export-outline",
     }
 )
 
@@ -380,6 +404,9 @@ ENERGY_CHILDREN: Final = (
     "electricity/annualGoal",
     "gas/annualGoal",
     "oil/annualGoal",
+    # R-13: the EcoDesign export values, two more probes at the end.
+    "exportStatus",
+    "exportCoefficient",
 )
 NIGHT_CHILDREN: Final = (
     "night/electricity/enable",

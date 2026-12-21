@@ -2,9 +2,10 @@
 controller.
 
 The bus connection is read once per discovery as an optional leaf of
-``/system``. The compressor status, the maximum supply temperature and the
-smart grid mode are read only once the heat source type reads exactly
-``Hybrid``. All are disabled diagnostic sensors; nothing is written.
+``/system``; ``unknown`` shows as "not configured" (F-03). The compressor
+status, the maximum supply temperature and the smart grid mode are read once
+the heat source type reads any hybrid type (R-05). All are disabled
+diagnostic sensors; nothing is written.
 Expected, untested on a real installation.
 """
 
@@ -76,6 +77,10 @@ def description(key: str):
         ("none", "none"),
         ("WIRED", "wired"),
         ("fibre", "fibre"),
+        ("unknown", "not_configured"),
+        (" UNKNOWN ", "not_configured"),
+        ("Unknown", "not_configured"),
+        ("unknown2", "unknown2"),
         ("", None),
         (3, None),
     ],
@@ -160,10 +165,14 @@ def test_the_maximum_supply_temperature_needs_celsius() -> None:
         )
         == 55.0
     )
+    # S-22: a missing or empty unit counts as °C, as the controller app.
     assert (
         sensor_value(max_supply, number(values.HYBRID_MAX_SUPPLY_TEMPERATURE, 55.0))
-        is None
+        == 55.0
     )
+    for empty in ("", "  "):
+        resource = number(values.HYBRID_MAX_SUPPLY_TEMPERATURE, 55.0, empty)
+        assert sensor_value(max_supply, resource) == 55.0, repr(empty)
     assert (
         sensor_value(
             max_supply, number(values.HYBRID_MAX_SUPPLY_TEMPERATURE, 55.0, "F")
@@ -179,12 +188,13 @@ def test_the_maximum_supply_temperature_needs_celsius() -> None:
         assert sensor_value(max_supply, resource) is None, unit
 
 
-def test_only_the_exact_type_hybrid_reads_the_hybrid_values() -> None:
-    """Case 2."""
-    assert values.hybrid_paths(text(values.HEAT_SOURCE_TYPE, "Hybrid")) == (
-        values.HYBRID_PATHS
-    )
-    for other in ("Hybrid_Gas", "Hybrid_Oil", "hybrid", "HeatPump", None):
+def test_every_hybrid_type_reads_the_hybrid_values() -> None:
+    """Case 2, R-05: every hybrid type in any letter case."""
+    for hybrid in ("Hybrid", "Hybrid_Gas", "Hybrid_Oil", "hybrid", "HYBRID_OIL"):
+        assert values.hybrid_paths(text(values.HEAT_SOURCE_TYPE, hybrid)) == (
+            values.HYBRID_PATHS
+        ), hybrid
+    for other in ("HeatPump", "Hybrid_Wood", "Boiler", "", None, 3):
         assert values.hybrid_paths(text(values.HEAT_SOURCE_TYPE, other)) == ()
     # Only the type itself, not another path with that value.
     assert values.hybrid_paths(text("/heatSources/other", "Hybrid")) == ()
@@ -200,6 +210,19 @@ def test_poll_groups_and_registry() -> None:
         assert resource_poll_group(number(path, 1), rrc_plant=True) is PollGroup.FAST
         assert rrc_contracts.is_mirror(path)
     assert rrc_contracts.is_mirror(values.EMS_CONNECTION_TYPE)
+
+
+def test_only_the_maximum_supply_temperature_takes_a_missing_unit() -> None:
+    """S-22 changes no other reading: the pressure still needs bar."""
+    from custom_components.bosch_buderus_heating.rrc_system_entities import (
+        PRESSURE,
+        SENSORS,
+    )
+
+    assert sensor_value(PRESSURE, number(PRESSURE.resource_path, 1.5)) is None
+    assert sensor_value(PRESSURE, number(PRESSURE.resource_path, 1.5, "")) is None
+    optional = [item.key for item in (*SENSORS, *SERVICE_SENSORS) if item.unit_optional]
+    assert optional == ["rrc_hybrid_max_supply_temperature"]
 
 
 def test_the_sensors_are_disabled_diagnostics() -> None:
@@ -334,9 +357,49 @@ async def test_an_unknown_smart_grid_mode_at_the_start_shows_as_unknown(
         await teardown(hass, entry, stack)
 
 
-@pytest.mark.parametrize(
-    "heat_source_type", ["Hybrid_Gas", "Hybrid_Oil", "HeatPump", None]
-)
+@pytest.mark.parametrize("heat_source_type", ["Hybrid_Gas", "hybrid_oil"])
+async def test_a_gas_or_oil_hybrid_shows_its_service_values(
+    hass: HomeAssistant, heat_source_type: str
+) -> None:
+    """R-05 and S-22: a gas or oil hybrid reads the three values once per
+    discovery; a maximum supply temperature without a unit shows in °C."""
+    tree = plant(heat_source_type)
+    tree[values.HYBRID_MAX_SUPPLY_TEMPERATURE] = number(
+        values.HYBRID_MAX_SUPPLY_TEMPERATURE, 60.0
+    )
+    tree[values.EMS_CONNECTION_TYPE] = text(values.EMS_CONNECTION_TYPE, "unknown")
+    cloud = RrcCloud(tree)
+    entry, clock, stack = await setup(hass, cloud)
+    try:
+        for path in values.HYBRID_PATHS:
+            assert cloud.requested(path) == 1, path
+        found = entries(hass, entry)
+        for unique_id in (CONNECTION, *HYBRID_IDS):
+            assert found[unique_id].disabled_by is er.RegistryEntryDisabler.INTEGRATION
+        await enable(hass, entry, CONNECTION, *HYBRID_IDS)
+        max_supply = state(hass, entry, MAX_SUPPLY)
+        assert float(max_supply.state) == 60.0
+        assert max_supply.attributes["unit_of_measurement"] == "°C"
+        # F-03: the bus not set up yet is its own state, not "unknown".
+        assert state(hass, entry, CONNECTION).state == "not_configured"
+        # Another unit in the regular cycle: no value, nothing guessed.
+        cloud.tree[values.HYBRID_MAX_SUPPLY_TEMPERATURE] = number(
+            values.HYBRID_MAX_SUPPLY_TEMPERATURE, 140.0, "F"
+        )
+        cloud.tree[values.EMS_CONNECTION_TYPE] = text(
+            values.EMS_CONNECTION_TYPE, "wired"
+        )
+        clock.now += 3600
+        await entry.runtime_data.coordinators[0].async_refresh()
+        await hass.async_block_till_done()
+        assert state(hass, entry, MAX_SUPPLY).state == "unavailable"
+        assert state(hass, entry, CONNECTION).state == "wired"
+        assert cloud.writes == []
+    finally:
+        await teardown(hass, entry, stack)
+
+
+@pytest.mark.parametrize("heat_source_type", ["HeatPump", "Boiler", None])
 async def test_other_types_never_read_the_hybrid_values(
     hass: HomeAssistant, heat_source_type: str | None
 ) -> None:

@@ -1516,6 +1516,17 @@
           "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
+      "rrc_program_delete_last": {
+        "title": "Einziges Zeitprogramm löschen",
+        "description": "**{program}** ist das einzige Zeitprogramm des Raumreglers.\n\nZonen, die es verwenden: {zones}\n\nNach dem Löschen hat der Raumregler kein Zeitprogramm mehr: Diese Zonen folgen dann keinem Programm, und was der Regler mit ihnen tut, ist nicht bestätigt. Ein neues Programm lässt sich danach anlegen. Die Anfrage wird einmal gesendet und die Programmliste zurückgelesen.",
+        "data": {
+          "confirm": "Das einzige Zeitprogramm löschen",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
+      },
       "result_rrc_program_created": {
         "title": "Ergebnis",
         "description": "Das Zeitprogramm {name} wurde angelegt und durch Lesen der Programmliste bestätigt. Danach wird die Anlage erneut durchsucht, damit es bearbeitet und ausgewählt werden kann."
@@ -1714,7 +1725,7 @@
       "rrc_program_name_invalid": "Gib einen Namen aus druckbarem Text ein.",
       "rrc_program_pending": "Ein zuvor angelegtes Zeitprogramm ist noch nicht bestätigt. Es wurde nichts gesendet; warte, bis es in der Liste erscheint, oder versuche es in zehn Minuten erneut.",
       "rrc_program_delete_confirm_required": "Schalte den Schalter ein, um das Löschen zu bestätigen. Es wurde nichts gesendet.",
-      "rrc_program_last": "Das ist das einzige Zeitprogramm des Raumreglers. Es kann nicht gelöscht werden, denn ohne Programm lässt sich kein neues anlegen. Es wurde nichts gesendet."
+      "rrc_program_last": "Das ist jetzt das einzige Zeitprogramm des Raumreglers. Zum Löschen ist eine eigene Bestätigung nötig: Bitte das Löschen erneut öffnen. Es wurde nichts gesendet."
     },
     "abort": {
       "no_notification_gateways": "Es ist keine Anlage konfiguriert.",
@@ -4824,8 +4835,15 @@
         "state": {
           "wired": "Kabel",
           "wireless": "Funk",
-          "none": "Keine"
+          "none": "Keine",
+          "not_configured": "Noch nicht eingerichtet"
         }
+      },
+      "rrc_heat_source_modulation": {
+        "name": "Modulation des Wärmeerzeugers"
+      },
+      "rrc_heat_source_eco_value": {
+        "name": "Eco-Wert des Wärmeerzeugers"
       },
       "rrc_hybrid_compressor_status": {
         "name": "Kompressorstatus (Hybrid)",
@@ -5257,6 +5275,12 @@
       "rrc_energy_currency": {
         "name": "Währung"
       },
+      "rrc_energy_export_status": {
+        "name": "EcoDesign-Exportstatus"
+      },
+      "rrc_energy_export_coefficient": {
+        "name": "EcoDesign-Exportkoeffizient"
+      },
       "name_part_energy_history_environmental_energy_heating": {
         "name": "Umweltenergie Heizen (berechnet, kWh erwartet)"
       },
@@ -5492,6 +5516,9 @@
       },
       "rrc_coming_home": {
         "name": "Heimkehr erwartet"
+      },
+      "rrc_user_away": {
+        "name": "Nutzer {user} abwesend"
       },
       "rrc_hydraulic_balancing": {
         "name": "Hydraulischer Abgleich"

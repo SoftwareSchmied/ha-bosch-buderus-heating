@@ -895,6 +895,8 @@
     "Night tariff price": "Preço da tarifa noturna",
     "Night tariff start": "Início da tarifa noturna",
     "Night tariff end": "Fim da tarifa noturna",
+    "EcoDesign export status": "Estado da exportação EcoDesign",
+    "EcoDesign export coefficient": "Coeficiente da exportação EcoDesign",
     "Boiler auxiliary electricity": "Eletricidade auxiliar da caldeira",
     "Burner": "Queimador",
     "Room temperature (mean)": "Temperatura ambiente (média)",

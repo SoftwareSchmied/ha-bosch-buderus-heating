@@ -1516,6 +1516,17 @@
           "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
+      "rrc_program_delete_last": {
+        "title": "Usuń jedyny program czasowy grzania",
+        "description": "**{program}** to jedyny program czasowy grzania regulatora pokojowego.\n\nStrefy, które go używają: {zones}\n\nPo usunięciu regulator pokojowy nie będzie miał żadnego programu czasowego: te strefy nie będą wtedy realizować żadnego programu, a to, co regulator z nimi zrobi, nie jest potwierdzone. Potem można utworzyć nowy program. Żądanie jest wysyłane raz, a lista programów jest odczytywana ponownie.",
+        "data": {
+          "confirm": "Usuń jedyny program czasowy",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
+      },
       "result_rrc_program_created": {
         "title": "Wynik",
         "description": "Program czasowy grzania {name} został utworzony i potwierdzony odczytem listy programów czasowych. Następnie instalacja zostanie ponownie przeszukana, aby można go było edytować i wybrać."
@@ -1714,7 +1725,7 @@
       "rrc_program_name_invalid": "Wpisz nazwę z drukowalnego tekstu.",
       "rrc_program_pending": "Wcześniej utworzony nowy program czasowy grzania nie został jeszcze potwierdzony. Nic nie wysłano; poczekaj, aż pojawi się na liście, lub spróbuj ponownie za dziesięć minut.",
       "rrc_program_delete_confirm_required": "Włącz przełącznik, aby potwierdzić usunięcie. Nic nie wysłano.",
-      "rrc_program_last": "To jedyny program czasowy grzania regulatora pokojowego i nie można go usunąć: bez programu nie można utworzyć nowego. Nic nie zostało wysłane."
+      "rrc_program_last": "To jest teraz jedyny program czasowy grzania regulatora pokojowego. Jego usunięcie wymaga osobnego potwierdzenia: otwórz usuwanie ponownie. Nic nie zostało wysłane."
     },
     "abort": {
       "no_notification_gateways": "Nie skonfigurowano żadnej instalacji grzewczej.",
@@ -4824,8 +4835,15 @@
         "state": {
           "wired": "Przewodowe",
           "wireless": "Bezprzewodowe",
-          "none": "Brak"
+          "none": "Brak",
+          "not_configured": "Jeszcze nieskonfigurowane"
         }
+      },
+      "rrc_heat_source_modulation": {
+        "name": "Modulacja źródła ciepła"
+      },
+      "rrc_heat_source_eco_value": {
+        "name": "Wartość eco źródła ciepła"
       },
       "rrc_hybrid_compressor_status": {
         "name": "Stan sprężarki (hybryda)",
@@ -5257,6 +5275,12 @@
       "rrc_energy_currency": {
         "name": "Waluta"
       },
+      "rrc_energy_export_status": {
+        "name": "Stan eksportu EcoDesign"
+      },
+      "rrc_energy_export_coefficient": {
+        "name": "Współczynnik eksportu EcoDesign"
+      },
       "name_part_energy_history_environmental_energy_heating": {
         "name": "Energia otoczenia – grzanie (obliczone, kWh, niepotwierdzone)"
       },
@@ -5492,6 +5516,9 @@
       },
       "rrc_coming_home": {
         "name": "Oczekiwany powrót do domu"
+      },
+      "rrc_user_away": {
+        "name": "Użytkownik {user} nieobecny"
       },
       "rrc_hydraulic_balancing": {
         "name": "Zrównoważenie hydrauliczne"

@@ -51,8 +51,24 @@ def test_no_resource_and_other_paths_are_not_programs():
     assert edit_issue(resource(other)) == "not_a_program"
 
 
-def test_unsorted_week_is_read_only():
-    assert edit_issue(resource(item(value=mondays([480, 330])))) == "unsorted"
+def test_unsorted_week_is_sorted_and_editable():
+    """S-14: like the controller app, the week is sorted when read."""
+    unsorted = resource(item(value=mondays([480, 330])))
+    assert edit_issue(unsorted) is None
+    shown = editable(unsorted)
+    assert shown is not None
+    monday = [point.minute for point in shown.points if point.day == 0]
+    assert monday == [330, 480]
+    assert [point.minute for point in points_of(unsorted) if point.day == 0] == [
+        330,
+        480,
+    ]
+
+
+def test_two_points_at_the_same_time_keep_the_week_read_only():
+    doubled = resource(item(value=mondays([330, 480, 480])))
+    assert edit_issue(doubled) == "duplicate_time"
+    assert editable(doubled) is None
 
 
 def test_minute_off_the_five_minute_grid_is_read_only():

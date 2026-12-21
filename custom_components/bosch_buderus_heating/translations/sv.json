@@ -1516,6 +1516,17 @@
           "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
+      "rrc_program_delete_last": {
+        "title": "Ta bort det enda värmeprogrammet",
+        "description": "**{program}** är rumsregulatorns enda värmeprogram.\n\nZoner som använder det: {zones}\n\nEfter borttagningen har rumsregulatorn inget värmeprogram: dessa zoner följer då inget program, och vad regulatorn gör med dem är inte bekräftat. Ett nytt program kan skapas efteråt. Begäran skickas en gång och programlistan läses tillbaka.",
+        "data": {
+          "confirm": "Ta bort det enda programmet",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
+      },
       "result_rrc_program_created": {
         "title": "Resultat",
         "description": "Värmeprogrammet {name} skapades och bekräftades genom att listan över program lästes. Därefter följer en sökning i anläggningen, så att det kan redigeras och väljas."
@@ -1714,7 +1725,7 @@
       "rrc_program_name_invalid": "Ange ett namn med utskrivbar text.",
       "rrc_program_pending": "Ett tidigare nytt värmeprogram är ännu inte bekräftat. Inget skickades; vänta tills det syns i listan eller försök igen om tio minuter.",
       "rrc_program_delete_confirm_required": "Slå på omkopplaren för att bekräfta borttagningen. Inget skickades.",
-      "rrc_program_last": "Det här är rumsregulatorns enda värmeprogram och kan inte tas bort: utan ett program kan inget nytt skapas. Ingenting skickades."
+      "rrc_program_last": "Det här är nu rumsregulatorns enda värmeprogram. Att ta bort det kräver en egen bekräftelse: öppna borttagningen igen. Ingenting skickades."
     },
     "abort": {
       "no_notification_gateways": "Inget värmesystem är konfigurerat.",
@@ -4824,8 +4835,15 @@
         "state": {
           "wired": "Trådbunden",
           "wireless": "Trådlös",
-          "none": "Ingen"
+          "none": "Ingen",
+          "not_configured": "Inte konfigurerad än"
         }
+      },
+      "rrc_heat_source_modulation": {
+        "name": "Värmekällans modulering"
+      },
+      "rrc_heat_source_eco_value": {
+        "name": "Värmekällans eco-värde"
       },
       "rrc_hybrid_compressor_status": {
         "name": "Kompressorstatus (hybrid)",
@@ -5257,6 +5275,12 @@
       "rrc_energy_currency": {
         "name": "Valuta"
       },
+      "rrc_energy_export_status": {
+        "name": "EcoDesign-exportstatus"
+      },
+      "rrc_energy_export_coefficient": {
+        "name": "EcoDesign-exportkoefficient"
+      },
       "name_part_energy_history_environmental_energy_heating": {
         "name": "Miljöenergi: värme (beräknad, kWh, ej bekräftat)"
       },
@@ -5492,6 +5516,9 @@
       },
       "rrc_coming_home": {
         "name": "Hemkomst väntas"
+      },
+      "rrc_user_away": {
+        "name": "Användare {user} borta"
       },
       "rrc_hydraulic_balancing": {
         "name": "Hydraulisk injustering"
