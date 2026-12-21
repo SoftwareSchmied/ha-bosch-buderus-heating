@@ -209,25 +209,48 @@ class SignalGateway(Gateway):
 
 
 class Concurrency:
-    """The reads in flight at once, per phase of a test."""
+    """The reads in flight at once, per phase of a test.
+
+    A loopback read can end before the service starts its second read, so
+    whether two reads overlap would depend on timing. After ``pair()`` the
+    first read of the phase waits (up to two seconds of real time) until a
+    second read is in flight, so both slots overlap exactly when the service
+    starts the second read while the first one runs. A service that reads
+    one at a time still shows one read at a time.
+    """
+
+    PAIR_WAIT = 2.0
 
     def __init__(self, client):
         self.now = 0
         self.most = 0
+        self._pair: asyncio.Event | None = None
         read = client.read
 
         async def counted(*args, **kwargs):
             self.now += 1
             self.most = max(self.most, self.now)
             try:
+                pair = self._pair
+                if pair is not None:
+                    if self.now >= 2:
+                        pair.set()
+                    elif not pair.is_set():
+                        with suppress(TimeoutError):
+                            await asyncio.wait_for(pair.wait(), self.PAIR_WAIT)
                 return await read(*args, **kwargs)
             finally:
                 self.now -= 1
 
         client.read = counted
 
+    def pair(self) -> None:
+        """Hold the first read of the next phase until a second one runs."""
+        self._pair = asyncio.Event()
+
     def reset(self) -> None:
         self.most = self.now
+        self._pair = None
 
 
 async def _started(
@@ -270,6 +293,7 @@ async def test_after_a_pause_only_one_probe_read_until_one_succeeds(
     reads = Concurrency(client)
     try:
         # Both read slots are in use while the gateway answers (LAT01).
+        reads.pair()
         service.request((*LIVE, SIGNAL))
         await run.run(5)
         assert reads.most == 2
@@ -293,6 +317,7 @@ async def test_after_a_pause_only_one_probe_read_until_one_succeeds(
         assert len(gateway.reads[LIVE[0].path]) + len(gateway.reads[SIGNAL.path]) > (
             before
         )
+        reads.pair()
         service.request((*LIVE, SIGNAL))
         await run.run(5)
         assert reads.most == 2
@@ -859,6 +884,7 @@ async def test_a_pause_of_another_reader_ends_with_one_probe_read(
 
     client.read = watched
     try:
+        reads.pair()
         service.request((*LIVE, SIGNAL))
         await run.run(5)
         assert reads.most == 2
