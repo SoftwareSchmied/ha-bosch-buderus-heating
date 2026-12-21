@@ -2734,6 +2734,39 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "Datum podsjetnika mora biti sutra ili kasnije. Ništa nije promijenjeno."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "Sustav grijanja ne prihvaća ovu zonu za uređaj (izvan prijavljenih granica). Ništa nije poslano."
+    },
+    "isrc_one_gateway": {
+      "message": "Odaberite točno jedan uređaj pristupnika. Ništa nije poslano."
+    },
+    "isrc_no_target": {
+      "message": "Odaberite uređaj pristupnika K30/K40 ove integracije."
+    },
+    "isrc_not_supported": {
+      "message": "Ovaj pristupnik ne prijavljuje regulaciju pojedinačnih prostorija koja se ovdje može mijenjati. Ništa nije poslano."
+    },
+    "isrc_confirm_required": {
+      "message": "Uključite Potvrdi kako biste napravili ovu promjenu. Ništa nije poslano."
+    },
+    "isrc_zone_not_listed": {
+      "message": "Sustav grijanja (više) ne navodi ovu zonu. Ništa nije poslano."
+    },
+    "isrc_device_not_listed": {
+      "message": "Sustav grijanja (više) ne navodi ovaj radijski uređaj. Ništa nije poslano."
+    },
+    "isrc_device_unknown": {
+      "message": "Unesite radijski uređaj kao deviceN ili njegovim brojem N (1 do 999). Ništa nije poslano."
+    },
+    "isrc_icon_unknown": {
+      "message": "Sustav grijanja ne nudi ovaj simbol za svoje zone. Ništa nije poslano."
+    },
+    "isrc_list_unreadable": {
+      "message": "Popis regulacije pojedinačnih prostorija nije bilo moguće pročitati. Ništa nije poslano."
+    },
+    "isrc_change_pending": {
+      "message": "Ranija promjena regulacije pojedinačnih prostorija poslana je, ali još nije potvrđena. Ništa nije poslano; pokušajte ponovno kad se pojavi ili za nekoliko minuta."
     }
   },
   "selector": {
@@ -3646,6 +3679,12 @@
           "on": "Uključeno",
           "off": "Isključeno"
         }
+      },
+      "zone_icon": {
+        "name": "Simbol zone"
+      },
+      "zone_assignment": {
+        "name": "Dodjela zone"
       }
     },
     "switch": {
@@ -5480,6 +5519,9 @@
           "off": "Isključeno",
           "unknown": "Nepoznato"
         }
+      },
+      "gateway_part_number": {
+        "name": "Kataloški broj pristupnika"
       }
     },
     "binary_sensor": {
@@ -6100,6 +6142,9 @@
       },
       "wallbox_label": {
         "name": "Prikazni naziv"
+      },
+      "zone_name": {
+        "name": "Naziv zone"
       }
     },
     "date": {
@@ -6219,6 +6264,64 @@
         "active": {
           "name": "Odmor uključen",
           "description": "Uključeno postavlja razdoblje i uključuje odmor; isključeno završava odmor i zadržava razdoblje."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Stvori zonu regulacije prostorija",
+      "description": "Stvara novu zonu regulacije pojedinačnih prostorija pristupnika K30/K40 (na primjer s MX400). Popis zona najprije se ponovno čita; zona se stvara s točno jednim zahtjevom i potvrđuje kad je popis prikaže; ništa se ne šalje ponovno. Naziv se kodira onako kako ga pristupnik prijavljuje za svoje zone. Radijski uređaji uparuju se u aplikaciji. Očekuje se da radi, ali još nije isprobano na pravoj instalaciji.",
+      "fields": {
+        "device_id": {
+          "name": "Uređaj",
+          "description": "Uređaj pristupnika."
+        },
+        "name": {
+          "name": "Naziv",
+          "description": "Naziv nove zone."
+        },
+        "icon": {
+          "name": "Simbol",
+          "description": "Neobavezno: jedan od simbola koje pristupnik nudi za svoje zone."
+        },
+        "confirm": {
+          "name": "Potvrdi",
+          "description": "Mora biti uključeno: zona se stvara u sustavu grijanja."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Izbriši zonu regulacije prostorija",
+      "description": "Briše jednu zonu regulacije pojedinačnih prostorija pristupnika K30/K40 s njezinim postavkama i vremenskim programom; to se ne može poništiti iz Home Assistanta. Popis zona najprije se ponovno čita, a zona koje nema na popisu odbija se. Zahtjev se šalje jednom i potvrđuje kad popis više ne prikazuje zonu; ništa se ne šalje ponovno. Očekuje se da radi, ali još nije isprobano na pravoj instalaciji.",
+      "fields": {
+        "device_id": {
+          "name": "Uređaj",
+          "description": "Uređaj pristupnika."
+        },
+        "zone": {
+          "name": "Zona",
+          "description": "Broj zone kao na popisu zona, na primjer 3."
+        },
+        "confirm": {
+          "name": "Potvrdi",
+          "description": "Mora biti uključeno: zona i njezine postavke trajno se brišu."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Ukloni radijski sobni uređaj",
+      "description": "Uklanja jedan radijski sobni uređaj (na primjer termostat) iz regulacije pojedinačnih prostorija pristupnika K30/K40; ponovno uparivanje moguće je samo u aplikaciji. Popis uređaja najprije se ponovno čita, a uređaj kojeg nema na popisu odbija se. Zahtjev se šalje jednom i potvrđuje kad popis više ne prikazuje uređaj; ništa se ne šalje ponovno. Očekuje se da radi, ali još nije isprobano na pravoj instalaciji.",
+      "fields": {
+        "device_id": {
+          "name": "Uređaj",
+          "description": "Uređaj pristupnika."
+        },
+        "radio_device": {
+          "name": "Radijski uređaj",
+          "description": "Uređaj kao deviceN ili njegovim brojem N, kao u ID-ovima njegovih entiteta."
+        },
+        "confirm": {
+          "name": "Potvrdi",
+          "description": "Mora biti uključeno: uređaj se uklanja iz regulacije pojedinačnih prostorija."
         }
       }
     }

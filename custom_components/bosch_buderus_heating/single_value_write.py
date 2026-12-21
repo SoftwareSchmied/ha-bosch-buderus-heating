@@ -1,4 +1,5 @@
-"""One text value written once and read back (R-04 date, R-32 sign-off).
+"""One value written once and read back (R-04 date, R-32 sign-off, L-19
+zone of a radio device).
 
 The plain write of a text a dedicated entity owns, outside the generic
 controls (whose texts must be advertised options): the value is read again

@@ -1015,6 +1015,9 @@
     "Air quality level (calculated)": "Úroveň kvality vzduchu (vypočteno)",
     "Solar state (calculated)": "Stav solárního systému (vypočteno)",
     "Power limitation total (calculated)": "Omezení výkonu celkem (vypočteno)",
-    "Hot water state (calculated)": "Stav teplé vody (vypočteno)"
+    "Hot water state (calculated)": "Stav teplé vody (vypočteno)",
+    "Single-room control: message (code {code})": "Regulace jednotlivých místností: hlášení (kód {code})",
+    "Single-room devices registered": "Registrovaná zařízení jednotlivých místností",
+    "Single-room devices maximum": "Maximum zařízení jednotlivých místností"
   }
 }

@@ -135,6 +135,7 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     )
     from .cloud_auth_flow import async_setup_sign_in_sketches
     from .gateway_clock_action import async_setup_actions as async_setup_clock_action
+    from .isrc_zone_admin import async_setup_actions as async_setup_zone_admin
     from .rrc_boost_action import async_setup_actions as async_setup_boost_action
     from .switch_point_action import async_setup_actions
     from .wallbox_charge_log_action import (
@@ -151,6 +152,8 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     async_setup_charge_log_action(hass)
     # P17b (P17.2 k): the holiday of a heating circuit on a CAN bus.
     async_setup_can_holiday_action(hass)
+    # R-19: create and delete zones, remove radio devices (K30/K40).
+    async_setup_zone_admin(hass)
     # P13.2: the sketches of the sign-in dialogs.
     await async_setup_sign_in_sketches(hass)
     from .local_identity import install_local_support

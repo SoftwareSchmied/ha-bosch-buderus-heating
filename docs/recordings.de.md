@@ -718,6 +718,15 @@ wächst also mit jedem Abruf derselben Antwort); die üblichen Platzhalter
 (`y` 0 oder 1), ein negatives `y` und noch kommende Slots werden nicht
 gezählt.
 
+An einem K30- oder K40-Gateway ist ein solcher Slot ein Wert, wie die Apps
+ihn lesen: Ein Slot ohne Anzahl, dessen Summe über 1 liegt, zählt als ein
+Wert je Stunde des Slots (eine Stunde, die Stunden des Tages, die Stunden
+eines Monats), für die Energie, die Starts und die Laufzeiten, in der Cloud
+und lokal. Eine Temperatur, eine Reihe aus Stichproben der mittleren
+Leistung, die Platzhalter 0 und 1 und noch kommende Slots bleiben Lücken. Ein
+solcher Slot wird weiter als `answer_gap_with_value` gezählt. Jedes andere
+Gateway behält die Lücke.
+
 Eine lokale Aufzeichnung wird Slot für Slot gelesen, wie eine
 Cloud-Aufzeichnung: Ein Slot, der kein Zahlenpaar ist oder eine negative
 Anzahl hat, wird ausgelassen (`answer_invalid_value`), und eine Gruppe,

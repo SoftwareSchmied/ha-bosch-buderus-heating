@@ -128,6 +128,7 @@ from .faults import (
     no_active_faults_label,
 )
 from .gateway_clock import track_clock_deviation_sensor
+from .gateway_part_number import track_part_number_sensor
 from .given_entity_ids import move_given_entity_ids, reading_name
 from .heat_generator_sensor import track_heat_generator_sensor
 from .heat_source_list_sensor import track_heat_source_list_sensors
@@ -245,6 +246,7 @@ from .water_softener_capacity import (
 )
 from .water_softener_history import track_softener_history_sensors
 from .write_policies import context_of, rrc_kwargs
+from .zone_inclusion import track_zone_inclusion
 from .zone_radio_devices import (
     ZoneRadioConnectionLostSensor,
     ZoneRadioSignalSensor,
@@ -798,6 +800,10 @@ def _setup_entities(
         track_zone_radio_devices(
             entry, coordinator, async_add_entities, ZoneRadioConnectionLostSensor
         )
+        # L-27: the radio room devices per circuit (disabled diagnostics).
+        track_zone_inclusion(entry, coordinator, async_add_entities)
+        # B-08: the part number of the gateway (disabled, read once).
+        track_part_number_sensor(entry, coordinator, async_add_entities)
         rrc_platforms.track(Platform.SENSOR, entry, coordinator, async_add_entities)
     async_add_entities(entities)
 

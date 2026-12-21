@@ -2734,6 +2734,39 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "Caithfidh dáta an mheabhrúcháin a bheith amárach nó níos déanaí. Níor athraíodh aon rud."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "Ní ghlacann an córas téimh leis an gcrios seo don ghléas (lasmuigh de na teorainneacha a thuairiscíonn sé). Níor seoladh aon rud."
+    },
+    "isrc_one_gateway": {
+      "message": "Roghnaigh gléas geata amháin go díreach. Níor seoladh aon rud."
+    },
+    "isrc_no_target": {
+      "message": "Roghnaigh gléas geata K30/K40 den chomhtháthú seo."
+    },
+    "isrc_not_supported": {
+      "message": "Ní thuairiscíonn an geata seo rialú seomra aonair is féidir a athrú anseo. Níor seoladh aon rud."
+    },
+    "isrc_confirm_required": {
+      "message": "Cuir Deimhnigh ar siúl chun an t-athrú seo a dhéanamh. Níor seoladh aon rud."
+    },
+    "isrc_zone_not_listed": {
+      "message": "Níl an crios seo (a thuilleadh) ar liosta an chórais téimh. Níor seoladh aon rud."
+    },
+    "isrc_device_not_listed": {
+      "message": "Níl an gléas raidió seo (a thuilleadh) ar liosta an chórais téimh. Níor seoladh aon rud."
+    },
+    "isrc_device_unknown": {
+      "message": "Iontráil an gléas raidió mar deviceN nó mar a uimhir N (1 go 999). Níor seoladh aon rud."
+    },
+    "isrc_icon_unknown": {
+      "message": "Ní thairgeann an córas téimh an tsiombail seo dá chriosanna. Níor seoladh aon rud."
+    },
+    "isrc_list_unreadable": {
+      "message": "Níorbh fhéidir liosta an rialaithe seomra aonair a léamh. Níor seoladh aon rud."
+    },
+    "isrc_change_pending": {
+      "message": "Seoladh athrú níos luaithe ar an rialú seomra aonair ach níl sé deimhnithe fós. Níor seoladh aon rud; bain triail eile as nuair a thaispeántar é nó i gceann cúpla nóiméad."
     }
   },
   "selector": {
@@ -3646,6 +3679,12 @@
           "on": "Ar siúl",
           "off": "As"
         }
+      },
+      "zone_icon": {
+        "name": "Siombail an chriosa"
+      },
+      "zone_assignment": {
+        "name": "Sannadh criosa"
       }
     },
     "switch": {
@@ -5480,6 +5519,9 @@
           "off": "As",
           "unknown": "Anaithnid"
         }
+      },
+      "gateway_part_number": {
+        "name": "Uimhir pháirte an gheata"
       }
     },
     "binary_sensor": {
@@ -6100,6 +6142,9 @@
       },
       "wallbox_label": {
         "name": "Ainm taispeána"
+      },
+      "zone_name": {
+        "name": "Ainm an chriosa"
       }
     },
     "date": {
@@ -6219,6 +6264,64 @@
         "active": {
           "name": "Saoire ar siúl",
           "description": "Socraíonn Ar siúl an tréimhse agus cuireann sé an tsaoire ar siúl; críochnaíonn As an tsaoire agus coinníonn sé an tréimhse."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Cruthaigh crios rialaithe seomra aonair",
+      "description": "Cruthaíonn sé crios nua de rialú seomra aonair geata K30/K40 (mar shampla le MX400). Léitear liosta na gcriosanna as an nua ar dtús; cruthaítear an crios le hiarratas amháin go díreach agus deimhnítear é nuair a thaispeánann an liosta é; ní sheoltar aon rud arís. Códaítear an t-ainm mar a thuairiscíonn an geata é dá chriosanna. Péireáiltear gléasanna raidió san aip. Tá súil leis go n-oibreoidh sé, ach níor tástáladh é ar shuiteáil fhíor.",
+      "fields": {
+        "device_id": {
+          "name": "Gléas",
+          "description": "Gléas an gheata."
+        },
+        "name": {
+          "name": "Ainm",
+          "description": "Ainm an chriosa nua."
+        },
+        "icon": {
+          "name": "Siombail",
+          "description": "Roghnach: ceann de na siombailí a thairgeann an geata dá chriosanna."
+        },
+        "confirm": {
+          "name": "Deimhnigh",
+          "description": "Caithfidh sé a bheith ar siúl: cruthaítear an crios ar an gcóras téimh."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Scrios crios rialaithe seomra aonair",
+      "description": "Scriosann sé crios amháin de rialú seomra aonair geata K30/K40 lena shocruithe agus lena chlár ama; ní féidir é seo a chealú ó Home Assistant. Léitear liosta na gcriosanna as an nua ar dtús agus diúltaítear do chrios nach bhfuil ar an liosta. Seoltar an t-iarratas uair amháin agus deimhnítear é nuair nach dtaispeánann an liosta an crios a thuilleadh; ní sheoltar aon rud arís. Tá súil leis go n-oibreoidh sé, ach níor tástáladh é ar shuiteáil fhíor.",
+      "fields": {
+        "device_id": {
+          "name": "Gléas",
+          "description": "Gléas an gheata."
+        },
+        "zone": {
+          "name": "Crios",
+          "description": "Uimhir an chriosa mar atá i liosta na gcriosanna, mar shampla 3."
+        },
+        "confirm": {
+          "name": "Deimhnigh",
+          "description": "Caithfidh sé a bheith ar siúl: scriostar an crios agus a shocruithe go buan."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Bain gléas seomra raidió",
+      "description": "Baineann sé gléas seomra raidió amháin (mar shampla teirmeastat) ó rialú seomra aonair geata K30/K40; teastaíonn an aip chun é a phéireáil arís. Léitear liosta na ngléasanna as an nua ar dtús agus diúltaítear do ghléas nach bhfuil ar an liosta. Seoltar an t-iarratas uair amháin agus deimhnítear é nuair nach dtaispeánann an liosta an gléas a thuilleadh; ní sheoltar aon rud arís. Tá súil leis go n-oibreoidh sé, ach níor tástáladh é ar shuiteáil fhíor.",
+      "fields": {
+        "device_id": {
+          "name": "Gléas",
+          "description": "Gléas an gheata."
+        },
+        "radio_device": {
+          "name": "Gléas raidió",
+          "description": "An gléas mar deviceN nó mar a uimhir N, mar atá in aitheantais a aonán."
+        },
+        "confirm": {
+          "name": "Deimhnigh",
+          "description": "Caithfidh sé a bheith ar siúl: baintear an gléas ón rialú seomra aonair."
         }
       }
     }

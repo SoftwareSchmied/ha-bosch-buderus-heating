@@ -1015,6 +1015,9 @@
     "Air quality level (calculated)": "Επίπεδο ποιότητας αέρα (υπολογισμένο)",
     "Solar state (calculated)": "Κατάσταση ηλιακού (υπολογισμένο)",
     "Power limitation total (calculated)": "Περιορισμός ισχύος συνολικά (υπολογισμένος)",
-    "Hot water state (calculated)": "Κατάσταση ζεστού νερού (υπολογισμένη)"
+    "Hot water state (calculated)": "Κατάσταση ζεστού νερού (υπολογισμένη)",
+    "Single-room control: message (code {code})": "Ρύθμιση ανά χώρο: μήνυμα (κωδικός {code})",
+    "Single-room devices registered": "Καταχωρημένες συσκευές ανά χώρο",
+    "Single-room devices maximum": "Μέγιστος αριθμός συσκευών ανά χώρο"
   }
 }

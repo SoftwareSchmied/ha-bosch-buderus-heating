@@ -644,6 +644,14 @@ A slot without a count (`c = 0`) that still names a value (for example
 every read of the same answer); the usual placeholders (`y` 0 or 1), a
 negative `y` and slots still to come are not counted.
 
+On a K30 or K40 gateway such a slot is a value, as the apps read it: a
+slot without a count whose sum is above 1 counts as one value per hour of
+the slot (an hour, the hours of the day, the hours of a month), for the
+energy, the starts and the working times, in the cloud and locally. A
+temperature, a series of mean power samples, the placeholders 0 and 1 and
+slots still to come keep their gap. Such a slot is still counted as
+`answer_gap_with_value`. Every other gateway keeps the gap.
+
 A local recording is read slot by slot, like a cloud recording: a slot that
 is no pair of numbers or has a negative count is left out
 (`answer_invalid_value`), and a group whose end lies before its start is left

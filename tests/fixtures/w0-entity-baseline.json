@@ -78,11 +78,13 @@
     "/devices/device9/bwth/childLock/enabled",
     "/devices/device9/bwth/offset",
     "/devices/list",
+    "/dhwCircuits",
     "/dhwCircuits/dhw1/operationMode",
     "/gateway/hmip/versionApplication",
     "/gateway/update/state",
     "/gateway/versionFirmware",
     "/heatSources/actualModulation",
+    "/heatingCircuits",
     "/heatingCircuits/hc1/supplyTemperatureSetpoint",
     "/notifications",
     "/programs/list",
@@ -3676,6 +3678,18 @@
      "unit": null
     },
     {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:barcode",
+     "original_name": "Gateway part number",
+     "translation_key": "gateway_part_number",
+     "unique_id": "gateway-one:gateway_part_number",
+     "unit": null
+    },
+    {
      "capabilities": {
       "state_class": "measurement"
      },
@@ -5554,6 +5568,8 @@
     "/energy/electricity/dayAverage",
     "/energy/electricity/monthAverage",
     "/energy/electricity/price",
+    "/energy/exportCoefficient",
+    "/energy/exportStatus",
     "/energy/gas/annualGoal",
     "/energy/gas/price",
     "/energy/gas/type",
@@ -5601,6 +5617,7 @@
     "/heatSources/hybrid/reminderDate",
     "/heatSources/hybrid/reminderEnable",
     "/heatSources/hybrid/reminderLapsed",
+    "/heatSources/modulation",
     "/heatSources/numberOfRefrigerantCircuitsInstalled",
     "/heatSources/passiveCooling/inflowTemp",
     "/heatSources/poolSetpointTemperature",
@@ -5736,6 +5753,7 @@
     "/system/appliance/versionFirmware",
     "/system/autoAway",
     "/system/autoAway/enabled",
+    "/system/autoAway/users/us1/awayStatus",
     "/system/awayMode",
     "/system/awayMode/enabled",
     "/system/awayMode/temperature",
@@ -5991,6 +6009,7 @@
    "cycle_requests": [
     "/devices/inclusionWhitelist",
     "/devices/list",
+    "/dhwCircuits",
     "/dhwCircuits/dhw1/actualTemp",
     "/dhwCircuits/dhw1/charge",
     "/dhwCircuits/dhw1/chargeDuration",
@@ -6032,6 +6051,7 @@
     "/heatSources/returnTemperature",
     "/heatSources/systemPressure",
     "/heatSources/workingTime/totalSystem",
+    "/heatingCircuits",
     "/heatingCircuits/hc1/activeSwitchProgram",
     "/heatingCircuits/hc1/boostDuration",
     "/heatingCircuits/hc1/boostMode",
@@ -6584,6 +6604,62 @@
      "original_name": "Active notifications",
      "translation_key": "active_notifications",
      "unique_id": "gateway-one:active_notifications",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "state_class": "measurement"
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:access-point-network",
+     "original_name": "Single-room devices registered (IUFH_240V, IUFH_24V)",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:inclusionWhitelist:iufh_240v_iufh_24v:actualDevices",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "state_class": "measurement"
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:access-point-network",
+     "original_name": "Single-room devices maximum (IUFH_240V, IUFH_24V)",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:inclusionWhitelist:iufh_240v_iufh_24v:maxSupportedDevices",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "state_class": "measurement"
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:access-point-network",
+     "original_name": "Single-room devices registered (SMARTPLUG_REPEATER)",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:inclusionWhitelist:smartplug_repeater:actualDevices",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "state_class": "measurement"
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:access-point-network",
+     "original_name": "Single-room devices maximum (SMARTPLUG_REPEATER)",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:inclusionWhitelist:smartplug_repeater:maxSupportedDevices",
      "unit": null
     },
     {
@@ -7243,6 +7319,18 @@
      "original_name": "Gateway \u2013 Hardware version",
      "translation_key": null,
      "unique_id": "gateway-one:gateway:versionHardware",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:barcode",
+     "original_name": "Gateway part number",
+     "translation_key": "gateway_part_number",
+     "unique_id": "gateway-one:gateway_part_number",
      "unit": null
     },
     {
@@ -8755,8 +8843,8 @@
        "supported",
        "active",
        "vta_gateway",
-       "in_evaluation",
-       "blocked"
+       "blocked",
+       "in_evaluation"
       ]
      },
      "device_class": "enum",
@@ -9114,6 +9202,7 @@
     "/solarCircuits/sc1/maxTemperatureReached",
     "/solarCircuits/sc1/pumpModulation",
     "/solarCircuits/sc1/solarYield",
+    "/solarCircuits/sc1/totalSolarGain",
     "/system",
     "/system/appliance/enabled",
     "/system/appliance/model",
@@ -9466,6 +9555,18 @@
      "unit": null
     },
     {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:barcode",
+     "original_name": "Gateway part number",
+     "translation_key": "gateway_part_number",
+     "unique_id": "gateway-one:gateway_part_number",
+     "unit": null
+    },
+    {
      "capabilities": {
       "options": [
        "ems",
@@ -9618,6 +9719,8 @@
     "/energy/electricity/dayAverage",
     "/energy/electricity/monthAverage",
     "/energy/electricity/price",
+    "/energy/exportCoefficient",
+    "/energy/exportStatus",
     "/energy/gas/annualGoal",
     "/energy/gas/price",
     "/energy/gas/type",

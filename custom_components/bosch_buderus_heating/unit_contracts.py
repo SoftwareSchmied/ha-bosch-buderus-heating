@@ -78,7 +78,9 @@ class _FoldedSpellings[V](Mapping[str, V]):
 
 TEMPERATURE_UNITS: Mapping[str, str] = _TemperatureSpellings(
     {
-        **dict.fromkeys(("C", "degC", "°C", "ºC", "Celsius"), "°C"),
+        # S-35: the degree sign alone is Celsius as well, the ordinal sign
+        # "º" (U+00BA) as the apps read it and the degree sign "°" (U+00B0).
+        **dict.fromkeys(("C", "degC", "°C", "ºC", "Celsius", "º", "°"), "°C"),
         **dict.fromkeys(("F", "degF", "°F", "ºF", "Fahrenheit"), "°F"),
         "K": "K",
     }
@@ -133,10 +135,11 @@ _SPELLINGS = {
 def canonical_unit(unit: str | None) -> str | None:
     """Match equivalent spellings, without treating different scales as aliases.
 
-    Temperatures use the reviewed aliases: "C", "degC", "°C" and "ºC" are one
-    unit, so a schema that names "C" also accepts a reading reported in "°C";
-    Celsius and Fahrenheit also in any letter case ("celsius"); power,
-    pressure and energy units as well ("kw", "Bar", "KWH"; X91).
+    Temperatures use the reviewed aliases: "C", "degC", "°C", "ºC" and the
+    degree sign alone ("º", "°"; S-35) are one unit, so a schema that names
+    "C" also accepts a reading reported in "°C"; Celsius and Fahrenheit
+    also in any letter case ("celsius"); power, pressure and energy units as
+    well ("kw", "Bar", "KWH"; X91).
     """
     if unit and unit not in _SPELLINGS:
         for spellings in (

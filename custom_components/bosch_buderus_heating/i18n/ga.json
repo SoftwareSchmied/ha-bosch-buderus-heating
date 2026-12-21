@@ -1015,6 +1015,9 @@
     "Air quality level (calculated)": "Leibhéal cáilíochta aeir (ríofa)",
     "Solar state (calculated)": "Staid ghréine (ríofa)",
     "Power limitation total (calculated)": "Teorannú cumhachta iomlán (ríofa)",
-    "Hot water state (calculated)": "Staid an uisce te (ríofa)"
+    "Hot water state (calculated)": "Staid an uisce te (ríofa)",
+    "Single-room control: message (code {code})": "Rialú seomra aonair: teachtaireacht (cód {code})",
+    "Single-room devices registered": "Gléasanna seomra aonair cláraithe",
+    "Single-room devices maximum": "Uasmhéid gléasanna seomra aonair"
   }
 }
