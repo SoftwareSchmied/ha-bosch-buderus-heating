@@ -123,7 +123,11 @@ arrays `/devices/devN` of room controllers (they carry the radio key `dlk` and
 the radio identifier `sgtin`), `/devices/productLookup`, every `homematicip`
 subtree, `/gateway/userPassword`, `/gateway/user/*`, `/gateway/installer/*`,
 `/system/location/*` and `/system/autoAway/users/*` (the list and the
-user entries, whose `name` holds a first name). They are not stored in
+user entries, whose `name` holds a first name), except each user's away
+status `/system/autoAway/users/usN/awayStatus`: it is read for the binary
+sensor *User N absent* (disabled by default, named by the number only),
+never becomes another entity, and a stored inventory keeps only its
+description, not its value. The other resources are not stored in
 the discovery inventory either; an inventory of an earlier release drops them
 when it is loaded. `dlk` counts as an identifier word like `sgtin`. The
 synthetic fixture `ct200-shapes.json` fills these resources with marker

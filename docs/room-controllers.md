@@ -219,8 +219,10 @@ unknown and the zone can still be controlled.
   the other details are expected, untested.*
 - **Open window detection:** a switch per zone and one for the system, and
   the system's open window duration and temperature where the controller
-  allows writing them (the system's settings enabled by default). A zone
-  switch is refused while
+  allows writing them (the system's settings enabled by default). A switch
+  shows `on` or `true` as on and `off` or `false` as off (any other value
+  as unavailable) and always writes `on` or `off`; a read-back of `true`
+  or `false` confirms the change. A zone switch is refused while
   the controller does not offer the system's open window detection (not
   available). *Turning a zone's detection off and on is confirmed on a
   TC100.2; the system's settings are expected, untested.*
@@ -484,7 +486,8 @@ on a TC100.2; everything else is expected, untested.*
   with the unit bar) and its status, and the indoor humidity. The
   maintenance request text, the controller's air, chip and board
   temperatures and the firmware update state are disabled by default. The
-  indoor humidity is shown as a value in %. A comfort rating (too dry,
+  indoor humidity is shown as a value in % and read with the live values
+  (at least every minute), like the system pressure. A comfort rating (too dry,
   comfortable, too humid) like in the EasyControl and MyMode apps is not
   offered; the humidity and the room temperature are both available for your
   own templates.
@@ -525,9 +528,12 @@ on a TC100.2; everything else is expected, untested.*
   (binary sensors, enabled by default), derived from the controller's
   status icons (`/gateway/ui/icons`): heating and hot water are on or off
   only when an icon says so, otherwise unknown; the electric heater is off
-  in every valid list without its icon. The heating sensor lists the known
-  icons in its attribute `icons`; an unknown icon is only counted in the
-  diagnostics. The icons are read with the live values. *Expected,
+  in every valid list without its icon. The list may have any length (the
+  first 64 entries count); an entry that is no text or longer than 32
+  characters counts as one unknown icon, and the rest of the list stays
+  valid. The heating sensor lists the known icons in its attribute
+  `icons`; an unknown icon is only counted in the diagnostics. The icons
+  are read with the live values. *Expected,
   untested.*
 - **For diagnostics, disabled by default** (*expected, untested*):
   - **Heat generator connection**: EMS, OpenTherm, IRTS, on/off or heat
@@ -536,12 +542,22 @@ on a TC100.2; everything else is expected, untested.*
     component list it shows EMS; while the list is not read, the sensor is
     unavailable. The attribute `appliance` names the appliance: no
     appliance, heat pump or EMS, or the connection.
-  - **Bus connection** (wired, wireless or none; another text as it is).
-  - On a system whose heat source type is exactly `Hybrid`: **Compressor
-    status (hybrid)** (another status shows as it is, never as OK),
-    **Maximum supply temperature (hybrid)** (only in °C) and **Smart grid
-    mode** (blocked, normal, preferred, forced; another number shows as
-    unknown). Other systems never read these values.
+  - **Bus connection** (wired, wireless or none; `unknown` shows as *Not
+    set up yet*; another text as it is).
+  - On a system whose heat source type is any hybrid type (`Hybrid`,
+    `Hybrid_Gas` or `Hybrid_Oil`, in any letter case): **Compressor status
+    (hybrid)** (another status shows as it is, never as OK), **Maximum
+    supply temperature (hybrid)** (in °C; a value without a unit counts as
+    °C, another unit gives no value) and **Smart grid mode** (blocked,
+    normal, preferred, forced; another number shows as unknown). Other
+    systems never read these values.
+  - **Heat generator modulation** (in %) and **Heat generator eco value**
+    (no unit; the controller reports none) from the controller's modulation
+    list (`/heatSources/modulation`), read with the live values. An entry
+    that is no number, or a modulation outside 0 to 100 %, shows as unknown,
+    never as 0. A controller without this list is asked for its current
+    modulation (`/heatSources/actualModulation`) instead, which then shows
+    as **Actual modulation**, as on other gateways.
   - **Heat generator connected**: a binary sensor only; it is never offered
     as a switch.
 - **Fault texts:** radio device faults get their own texts (lost
@@ -556,10 +572,12 @@ on a TC100.2; everything else is expected, untested.*
   counts as maintenance on every gateway, not as a fault. Under **Configure →
   Notifications** an option, off by default, also shows warnings and
   maintenance in the bell notification. See [faults](faults.md).
-- **Display levels:** a notification that the controller marks for experts
-  or installers (display level 0, 2 or 4, numeric class below 18) stays
-  listed under Active notifications, but does not turn on System fault and
-  does not show in the bell. See
+- **Display levels:** only a notification at the user's display level 8
+  can turn on System fault and show in the bell. One that the controller
+  marks for experts or installers (display level 0, 2 or 4), and one
+  without a display level or with another one, stays listed under Active
+  notifications as information. A notification without a usable class
+  counts as a fault at display level 8 and as information otherwise. See
   [display levels on room controllers](faults.md#display-levels-on-room-controllers).
 
 ## Further settings and readings
@@ -571,7 +589,16 @@ on a TC100.2, nothing was switched or compared against the app.*
   strings `true`/`false`, enabled by default. They exist only while the
   controller offers the leaf as writable with these two values; a plant that
   reports another format gets no switch. The list of users of the automatic
-  absence is never read.
+  absence is never read, nor a user's name, phone number, e-mail address,
+  address or location.
+- **User 1 absent**, **User 2 absent** and so on: one binary sensor per user
+  of the automatic absence, on while the controller reports the user away
+  (`true`/`false`, also inside an object with the field `away`), disabled
+  by default and named by the user's number only. Only each user's away
+  status is read: user 1 once per discovery, each further user once the one
+  before answered (up to 16). Nothing is written, so the app's geofencing
+  keeps deciding; a stored inventory and the diagnostics keep no value of
+  it. *Expected, untested.*
 - Binary sensor **Coming home expected** (the controller's coming-home flag)
   and sensor **Coming home prediction** (the controller's value in minutes,
   disabled by default).
@@ -623,8 +650,13 @@ and hot water and the daily mean outdoor temperature.
   value your controller or app shows for the same day.
 - Choose the statistics yourself in the **Energy** dashboard; nothing is
   added there automatically.
-- The EcoDesign export of the EasyControl and MyMode apps is not offered;
-  the energy history is already in the Home Assistant statistics.
+- The EcoDesign export itself is not offered (nothing is started or
+  cancelled); the energy history is already in the Home Assistant
+  statistics. Its status (`/energy/exportStatus`, the text as reported) and
+  coefficient (`/energy/exportCoefficient`, a number without a unit) are
+  read like the other settings of the energy view and shown as the
+  diagnostic sensors **EcoDesign export status** and **EcoDesign export
+  coefficient**, disabled by default. *Expected, untested.*
 - Only completed days are imported. A first import reads every day the
   controller keeps, page by page from its oldest day, with the same limit
   of eight requests per run; a long history can take more than a day.
@@ -860,9 +892,10 @@ The integration keeps the load on the cloud bounded:
   list the controller names is not taken as missing after a 5xx answer; it
   is searched again after the start.
 - **Service values:** the refill flag, whether the heat generator is
-  connected, the status icons and the bus connection are read once per
-  discovery even when the controller does not list them, and the hybrid
-  values once the heat source type reads `Hybrid`. A controller without
+  connected, the modulation list, the status icons, the bus connection and
+  the first user's away status are read once per discovery even when the
+  controller does not list them, and the hybrid values once the heat source
+  type reads any hybrid type. A controller without
   them answers HTTP 500, which counts as missing (the rule above); the
   next discovery asks again.
 - **Never read:** the radio key and radio identifier of each device, user,
@@ -1158,7 +1191,10 @@ unbekannt, und die Zone lässt sich trotzdem bedienen.
 - **Fenster-offen-Erkennung:** ein Schalter je Zone und einer für das System
   sowie Dauer und Temperatur der Fenster-offen-Erkennung des Systems, wo der
   Regler das Schreiben erlaubt (die Einstellungen des Systems standardmäßig
-  aktiviert). Ein Zonenschalter wird abgelehnt,
+  aktiviert). Ein Schalter zeigt `on` oder `true` als ein und `off` oder
+  `false` als aus (jeden anderen Wert als nicht verfügbar) und schreibt immer
+  `on` oder `off`; ein zurückgelesenes `true` oder `false` bestätigt die
+  Änderung. Ein Zonenschalter wird abgelehnt,
   solange der Regler die Fenster-offen-Erkennung des Systems nicht anbietet
   (nicht verfügbar). *Aus- und Einschalten der Erkennung einer Zone ist an
   einem TC100.2 bestätigt; die Einstellungen des Systems sind erwartet,
@@ -1445,7 +1481,8 @@ TC100.2 stimmig aus; alles andere ist erwartet, ungetestet.*
   der Einheit bar) und seinen Status sowie die Raumluftfeuchte. Der Text der
   Wartungsanforderung, Luft-, Chip- und Platinentemperatur des Reglers und der
   Stand der Firmware-Aktualisierung sind standardmäßig deaktiviert. Die
-  Raumluftfeuchte wird als Wert in % gezeigt. Eine Komfortbewertung (zu
+  Raumluftfeuchte wird als Wert in % gezeigt und mit den Live-Werten gelesen
+  (mindestens jede Minute), wie der Anlagendruck. Eine Komfortbewertung (zu
   trocken, behaglich, zu feucht) wie in EasyControl und MyMode gibt es
   nicht; Luftfeuchte und Raumtemperatur stehen beide für eigene Vorlagen
   bereit.
@@ -1489,9 +1526,11 @@ TC100.2 stimmig aus; alles andere ist erwartet, ungetestet.*
   standardmäßig aktiviert), abgeleitet aus den Statussymbolen des Reglers
   (`/gateway/ui/icons`): Heizen und Warmwasser sind nur dann ein oder aus,
   wenn ein Symbol das sagt, sonst unbekannt; der Heizstab ist in jeder
-  gültigen Liste ohne sein Symbol aus. Der Heizsensor nennt die bekannten
-  Symbole in seinem Attribut `icons`; ein unbekanntes Symbol wird nur in der
-  Diagnose gezählt. Die Symbole werden mit den Live-Werten gelesen.
+  gültigen Liste ohne sein Symbol aus. Die Liste darf beliebig lang sein (es
+  zählen die ersten 64 Einträge); ein Eintrag, der kein Text oder länger als
+  32 Zeichen ist, zählt als ein unbekanntes Symbol, und der Rest der Liste
+  bleibt gültig. Der Heizsensor nennt die bekannten Symbole in seinem
+  Attribut `icons`; ein unbekanntes Symbol wird nur in der Diagnose gezählt. Die Symbole werden mit den Live-Werten gelesen.
   *Erwartet, ungetestet.*
 - **Für die Diagnose, standardmäßig deaktiviert (erwartet, ungetestet):**
   - **Anbindung des Wärmeerzeugers**: EMS, OpenTherm, IRTS, Ein/Aus oder
@@ -1500,13 +1539,23 @@ TC100.2 stimmig aus; alles andere ist erwartet, ungetestet.*
     Komponentenliste zeigt der Sensor EMS; solange die Liste nicht gelesen
     ist, ist er nicht verfügbar. Das Attribut `appliance` nennt das Gerät:
     kein Gerät, Wärmepumpe oder EMS, oder die Anbindung.
-  - **Busverbindung** (kabelgebunden, kabellos oder keine; ein anderer Text,
-    wie er ist).
-  - Auf einer Anlage, deren Wärmeerzeugertyp genau `Hybrid` ist:
+  - **Busverbindung** (kabelgebunden, kabellos oder keine; `unknown` zeigt
+    *Noch nicht eingerichtet*; ein anderer Text, wie er ist).
+  - Auf einer Anlage mit einem beliebigen Hybrid-Wärmeerzeugertyp (`Hybrid`,
+    `Hybrid_Gas` oder `Hybrid_Oil`, in jeder Groß- und Kleinschreibung):
     **Kompressorstatus (Hybrid)** (ein anderer Status zeigt sich, wie er ist,
-    nie als OK), **Maximale Vorlauftemperatur (Hybrid)** (nur in °C) und
+    nie als OK), **Maximale Vorlauftemperatur (Hybrid)** (in °C; ein Wert
+    ohne Einheit zählt als °C, eine andere Einheit ergibt keinen Wert) und
     **Smart-Grid-Modus** (gesperrt, normal, bevorzugt, erzwungen; eine andere
     Zahl zeigt unbekannt). Andere Anlagen lesen diese Werte nie.
+  - **Modulation des Wärmeerzeugers** (in %) und **Eco-Wert des
+    Wärmeerzeugers** (ohne Einheit; der Regler meldet keine) aus der
+    Modulationsliste des Reglers (`/heatSources/modulation`), mit den
+    Live-Werten gelesen. Ein Eintrag, der keine Zahl ist, oder eine Modulation
+    außerhalb von 0 bis 100 % zeigt unbekannt, nie 0. Ein Regler ohne diese
+    Liste wird stattdessen nach seiner aktuellen Modulation gefragt
+    (`/heatSources/actualModulation`), die dann wie bei anderen Gateways als
+    **Aktuelle Modulation** erscheint.
   - **Wärmeerzeuger verbunden**: nur ein Binärsensor; er wird nie als
     Schalter angeboten.
 - **Störungstexte:** Störungen von Funkgeräten bekommen eigene Texte
@@ -1523,10 +1572,12 @@ TC100.2 stimmig aus; alles andere ist erwartet, ungetestet.*
   **Konfigurieren → Benachrichtigungen** zeigt eine Option, standardmäßig
   aus, auch Warnungen und Wartung in der Glocken-Benachrichtigung. Siehe
   [Störungen](faults.de.md).
-- **Anzeigeebenen:** Eine Meldung, die der Regler für Fachleute oder
-  Installateure kennzeichnet (Anzeigeebene 0, 2 oder 4, numerische Klasse
-  unter 18), bleibt unter „Aktive Meldungen“ aufgeführt, schaltet aber
-  „Anlagenstörung“ nicht ein und erscheint nicht in der Glocke. Siehe
+- **Anzeigeebenen:** Nur eine Meldung auf der Anzeigeebene 8 des Nutzers kann
+  „Anlagenstörung“ einschalten und in der Glocke erscheinen. Eine Meldung, die
+  der Regler für Fachleute oder Installateure kennzeichnet (Anzeigeebene 0, 2
+  oder 4), und eine ohne Anzeigeebene oder mit einer anderen bleibt unter
+  „Aktive Meldungen“ als Information aufgeführt. Eine Meldung ohne brauchbare
+  Klasse zählt auf Anzeigeebene 8 als Störung, sonst als Information. Siehe
   [Anzeigeebenen auf Raumreglern](faults.de.md#anzeigeebenen-bei-raumreglern).
 
 ### Weitere Einstellungen und Messwerte
@@ -1540,7 +1591,17 @@ der App verglichen.*
   Es gibt sie nur, solange der Regler das Blatt als schreibbar mit diesen
   beiden Werten anbietet; eine Anlage, die ein anderes Format meldet, bekommt
   keinen Schalter. Die Liste der Benutzer der Auto-Abwesenheit wird nie
-  gelesen.
+  gelesen, ebenso wenig Name, Telefonnummer, E-Mail-Adresse, Anschrift oder
+  Standort eines Benutzers.
+- **Nutzer 1 abwesend**, **Nutzer 2 abwesend** und so weiter: ein Binärsensor
+  je Benutzer der Auto-Abwesenheit, ein, solange der Regler den Benutzer als
+  abwesend meldet (`true`/`false`, auch in einem Objekt mit dem Feld
+  `away`), standardmäßig deaktiviert und nur nach der Nummer des Benutzers
+  benannt. Gelesen wird nur der Abwesenheitsstatus jedes Benutzers: Benutzer 1
+  einmal je Discovery, jeder weitere, sobald der vorherige geantwortet hat
+  (bis 16). Nichts wird geschrieben, das Geofencing der App entscheidet also
+  weiter; ein gespeichertes Inventar und die Diagnose behalten keinen Wert
+  davon. *Erwartet, ungetestet.*
 - Binärsensor **Heimkehr erwartet** (das Heimkehr-Kennzeichen des Reglers)
   und Sensor **Prognose Heimkehr** (der Wert des Reglers in Minuten,
   standardmäßig deaktiviert).
@@ -1594,8 +1655,13 @@ des Tages.
   den dein Regler oder deine App für denselben Tag zeigt.
 - Wähle die Statistiken im Energie-Dashboard selbst aus; dort wird nichts
   automatisch hinzugefügt.
-- Den EcoDesign-Export der Apps EasyControl und MyMode gibt es nicht; die
-  Energiehistorie steht bereits in den Statistiken von Home Assistant.
+- Den EcoDesign-Export selbst gibt es nicht (nichts wird gestartet oder
+  abgebrochen); die Energiehistorie steht bereits in den Statistiken von Home
+  Assistant. Sein Status (`/energy/exportStatus`, der Text wie gemeldet) und
+  sein Koeffizient (`/energy/exportCoefficient`, eine Zahl ohne Einheit)
+  werden wie die anderen Einstellungen der Energieansicht gelesen und als
+  standardmäßig deaktivierte Diagnosesensoren **EcoDesign-Exportstatus** und
+  **EcoDesign-Exportkoeffizient** gezeigt. *Erwartet, ungetestet.*
 - Übernommen werden nur abgeschlossene Tage. Eine erste Übernahme liest jeden
   Tag, den der Regler vorhält, Seite für Seite ab seinem ältesten Tag, mit
   derselben Grenze von acht Anfragen je Lauf; eine lange Historie kann mehr
@@ -1848,9 +1914,10 @@ Die Integration hält die Last auf der Cloud begrenzt:
   Ereignisliste, die der Regler nennt, gilt nach einer 5xx-Antwort nicht als
   fehlend; sie wird nach dem Start erneut gesucht.
 - **Servicewerte:** Das Kennzeichen zum Nachfüllen, ob der Wärmeerzeuger
-  verbunden ist, die Statussymbole und die Busverbindung werden einmal je
-  Discovery gelesen, auch wenn der Regler sie nicht auflistet, und die
-  Hybridwerte, sobald der Wärmeerzeugertyp `Hybrid` lautet. Ein Regler ohne
+  verbunden ist, die Modulationsliste, die Statussymbole, die Busverbindung
+  und der Abwesenheitsstatus des ersten Benutzers werden einmal je Discovery
+  gelesen, auch wenn der Regler sie nicht auflistet, und die Hybridwerte,
+  sobald der Wärmeerzeugertyp einen beliebigen Hybridtyp nennt. Ein Regler ohne
   diese Werte antwortet mit HTTP 500, was als fehlend zählt (die Regel oben);
   die nächste Discovery fragt erneut.
 - **Nie gelesen:** Funkschlüssel und Funkkennung jedes Geräts, Benutzer-,

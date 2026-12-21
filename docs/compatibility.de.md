@@ -117,7 +117,8 @@ verweist auf seine Einzelheiten.
   PV-Wechselrichter (seine Adresse und sein Port) wird in der App HomeCom Easy
   oder MyBuderus eingerichtet; die Integration liest nur die Werte des
   PV-Status.
-- **EcoDesign-Export eines Raumreglers**
+- **Starten des EcoDesign-Exports eines Raumreglers**; sein Status und sein
+  Koeffizient werden gezeigt
   ([Energieverlauf](room-controllers.md#energiehistorie)).
 - **Währung des Strompreises einer Wallbox**
   ([Bedienelemente der Wallbox](pointt-wallboxes.md#bedienung-und-zusätzliche-anzeigen)).
