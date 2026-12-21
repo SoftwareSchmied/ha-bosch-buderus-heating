@@ -446,6 +446,8 @@ WORK_ITEM = (
     r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z\d-[A-Z]\d+|RV\d-R\d+"
     r"|X\d+(?:\.[A-Za-z0-9]+)?|GA\d+(?:\.[A-Za-z0-9]+)?"
     r"|FX\d+(?:\.[A-Za-z0-9]+)?|I\d+"
+    # Phase 9: the cards of the app comparison (F-06, L-38, R-27).
+    r"|[FLRS]-\d\d"
 )
 # P08.9 (U-18 a): the one plant that may lose entities, and only these
 # controls of its heating circuit (HMI800 HP Light).
@@ -2532,6 +2534,90 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             ),
         ),
         "The control type of a circuit is a disabled selection.",
+    ),
+    # P9 (F-06, L-36): every water heater, air purifier, air conditioner and
+    # water softener of the additional cloud gets the fault binary sensor.
+    GoldenException(
+        "F-06",
+        frozenset(
+            {
+                "bacon_dhw_midea",
+                "bacon_dhw_rwh",
+                "bacon_purifier_air_1001i",
+                "bacon_purifier_air_6001i",
+                "bacon_rac_ac_186i3",
+                "bacon_rac_cl_7000i",
+                "bacon_softener_aq_4000i",
+                "bacon_softener_we_800i",
+            }
+        ),
+        (Allow("new_entity", r"bacon:[0-9a-f]{64}:fault", platform="binary_sensor"),),
+        "A reported fault of an additional-cloud device is shown with its codes.",
+    ),
+    # P9 (R-26, R-27): the softeners of the additional cloud get their
+    # controls where the field is writable, and regenerationEnabled is the
+    # running regeneration; the raw sensor keeps its unique ID, stays disabled
+    # and is renamed (a new installation gets the entity ID of the new name).
+    GoldenException(
+        "R-27",
+        frozenset({"bacon_softener_aq_4000i", "bacon_softener_we_800i"}),
+        (
+            Allow(
+                "new_entity",
+                r"bacon:[0-9a-f]{64}:softener_regeneration_enabled",
+                platform="binary_sensor",
+            ),
+            Allow(
+                "new_entity",
+                r"bacon:[0-9a-f]{64}:softener_forced_regeneration",
+                platform="button",
+            ),
+            Allow(
+                "new_entity",
+                r"bacon:[0-9a-f]{64}:softener_(?:salt_alarm_threshold"
+                r"|scheduled_regeneration)",
+                platform="number",
+            ),
+            Allow(
+                "new_entity",
+                r"bacon:[0-9a-f]{64}:softener_holiday_mode",
+                platform="switch",
+            ),
+            Allow(
+                "changed_entity",
+                r"bacon:[0-9a-f]{64}:softener_regeneration_enabled",
+                "entity_id",
+                lambda value: value.endswith("_regeneration_raw_value"),
+                lambda value: value.endswith("_regeneration_active_raw_value"),
+                platform="sensor",
+            ),
+            Allow(
+                "changed_entity",
+                r"bacon:[0-9a-f]{64}:softener_regeneration_enabled",
+                "original_name",
+                "Regeneration (raw value)",
+                "Regeneration active (raw value)",
+                platform="sensor",
+            ),
+        ),
+        "The softener controls and whether a regeneration runs.",
+    ),
+    # P9 (L-38): a dehumidifier that declares its laundry end writable shows
+    # it and sets it in minutes from now.
+    GoldenException(
+        "L-38",
+        frozenset({"bacon_dry_dry_4000i", "bacon_dry_dry_8000i"}),
+        (
+            Allow(
+                "new_entity",
+                r"bacon:[0-9a-f]{64}:dry_laundry_end_in",
+                platform="number",
+            ),
+            Allow(
+                "new_entity", r"bacon:[0-9a-f]{64}:dry_laundry_end", platform="sensor"
+            ),
+        ),
+        "The laundry end of a dehumidifier is shown and can be set.",
     ),
 )
 

@@ -29,24 +29,29 @@ Kennungen werden nicht umbenannt.
 
 | Pfad unter `/swCircuits/{sw}/` | Anzeige | Einheit und Bedeutung |
 |---|---|---|
-| `sensor/saltLevel` | Salzfüllstand | Prozent, nur 0 bis 100 |
-| `sensor/saltLevelAlarm` | Salz-Warnschwelle | Prozent, nur 0 bis 100 |
+| `sensor/saltLevel` | Salzfüllstand | Prozent; ein Wert unter 0 oder über 100 wird wie gesendet gezeigt |
+| `sensor/saltLevelAlarm` | Salz-Warnschwelle | Prozent; ein Wert unter 0 oder über 100 wird wie gesendet gezeigt |
 | beide Salzressourcen | Salzvorrat niedrig | Füllstand kleiner oder gleich der gemeldeten Schwelle; ohne Schwellenressource 20 Prozent |
 | `sensor/availableWater` | Verfügbares Weichwasser | Liter oder gemeldete Kubikmeter; Vorrat, kein Verbrauchszähler |
 | `sensor/waterFlow` | Wasserdurchfluss | Liter pro Minute |
 | `regeneration/enabled` | Regeneration aktiv | Nur `on` und `off` werden zu einem Binärzustand |
 | `regeneration/phase` | Regenerationsphase | Sieben bekannte Phasen, deutsch und englisch übersetzt |
-| `regeneration/totalProgressStatus` | Regenerationsfortschritt | Prozent, nur 0 bis 100 |
+| `regeneration/totalProgressStatus` | Regenerationsfortschritt | Prozent; ein Wert unter 0 oder über 100 wird wie gesendet gezeigt |
 | `regeneration/totalRemainingTime` | Verbleibende Regenerationszeit | Gemeldete Zeiteinheit; ohne Einheit Sekunden |
 | `regeneration/timeUntilNext` | Zeit bis zur nächsten Regeneration | Gemeldete Zeiteinheit; ohne Einheit Tage |
 | `regeneration/singleRegAppoint` | Geplante Regeneration | Gemeldete Zeiteinheit; ohne Einheit Tage |
 | `holidayMode/enabled` | Urlaubsmodus | Eigener Zustand des Enthärters |
+| `/system/appliance/model` | Kapazität (Diagnose, deaktiviert) | Liter aus dem Modellnamen: die Ziffern nach einem bekannten Typnamen (8000iS, WE800i, 4000S, WE400, 5000S, WE500), zum Beispiel 18 L bei „WE800i 18“; ohne solche Ziffern kein Wert |
 
 Fehlt bei Salzfüllstand, Schwelle, Fortschritt, Wasservorrat oder Durchfluss
-die Einheit, verwende ich die jeweilige oben genannte Zuordnung. Eine
-widersprüchliche ausdrücklich gemeldete Einheit wird abgewiesen.
-Fehlende, ungültige und nicht endliche Werte ergeben keinen erfundenen
-Nullwert. Eine ausgefallene Quelle wird nicht durch eine andere ersetzt.
+die Einheit, verwende ich die jeweilige oben genannte Zuordnung. Eine andere
+ausdrücklich gemeldete Einheit zeige ich mit dem Wert, aber ohne Einheit und
+Geräteklasse; ein Bedienelement braucht weiter eine bekannte Einheit. Ein Wert
+unter 0 oder über dem üblichen Höchstwert wird wie gesendet gezeigt und einmal
+je Pfad im Protokoll (Stufe Info) vermerkt, ohne den Wert selbst. Fehlende,
+ungültige und nicht endliche Werte sowie vom Gerät als Fehlerwert deklarierte
+Werte ergeben keinen erfundenen Nullwert. Eine ausgefallene Quelle wird nicht
+durch eine andere ersetzt.
 
 Die Salzwarnung verwendet die Ganzzahlanteile von Füllstand und
 Schwelle desselben Kreises nach deren Float-Interpretation. Bei 20,9 Prozent
@@ -96,7 +101,7 @@ erscheinen nur bei passenden aktuellen Schreibrechten, Optionen und Grenzen.
 |---|---|
 | Salz-Warnschwelle | Zahlenfeld mit den angebotenen Grenzen innerhalb von 0 bis 100 Prozent |
 | Urlaubsmodus | Schalter für die angebotenen Codes `on` und `off` |
-| Regeneration planen | Zahlenfeld in Tagen; Grenzen stammen vom Gerät |
+| Regeneration planen | Zahlenfeld in Tagen; Grenzen stammen vom Gerät, ohne gemeldete Grenzen 1 bis 15 Tage |
 | Regeneration starten | Eigene Taste für den belegten Befehl `on` |
 
 Die Salz-Warnschwelle und die Tage bis zur geplanten Regeneration nehmen nur
@@ -201,23 +206,28 @@ renamed.
 
 | Path below `/swCircuits/{sw}/` | Reading | Unit and meaning |
 |---|---|---|
-| `sensor/saltLevel` | Salt level | Percent, only 0 to 100 |
-| `sensor/saltLevelAlarm` | Salt warning threshold | Percent, only 0 to 100 |
+| `sensor/saltLevel` | Salt level | Percent; a value below 0 or above 100 is shown as sent |
+| `sensor/saltLevelAlarm` | Salt warning threshold | Percent; a value below 0 or above 100 is shown as sent |
 | both salt resources | Low salt | Level at or below the reported threshold; without a threshold resource 20 percent |
 | `sensor/availableWater` | Available soft water | Litres or reported cubic metres; a stored volume, not a consumption counter |
 | `sensor/waterFlow` | Water flow | Litres per minute |
 | `regeneration/enabled` | Regeneration active | Only `on` and `off` become a binary state |
 | `regeneration/phase` | Regeneration phase | Seven known phases, translated into German and English |
-| `regeneration/totalProgressStatus` | Regeneration progress | Percent, only 0 to 100 |
+| `regeneration/totalProgressStatus` | Regeneration progress | Percent; a value below 0 or above 100 is shown as sent |
 | `regeneration/totalRemainingTime` | Remaining regeneration time | Reported time unit; without a unit seconds |
 | `regeneration/timeUntilNext` | Time until next regeneration | Reported time unit; without a unit days |
 | `regeneration/singleRegAppoint` | Planned regeneration | Reported time unit; without a unit days |
 | `holidayMode/enabled` | Holiday mode | The softener's own state |
+| `/system/appliance/model` | Capacity (diagnostic, disabled) | Litres from the model name: the digits after a known type name (8000iS, WE800i, 4000S, WE400, 5000S, WE500), for example 18 L for "WE800i 18"; without such digits no value |
 
 If the salt level, threshold, progress, water volume or flow comes without a
-unit, I use the assignment above. A contradicting unit that is reported
-explicitly is rejected. Missing, invalid and non-finite values never become an
-invented zero. A failed source is not replaced by another one.
+unit, I use the assignment above. Another unit that is reported explicitly is
+shown with the value, but without a unit and device class; a control still
+needs a known unit. A value below 0 or above the usual maximum is shown as
+sent and noted once per path in the log (level info), without the value
+itself. Missing, invalid and non-finite values, and values the device declares
+as an error value, never become an invented zero. A failed source is not
+replaced by another one.
 
 Low salt compares the whole-number parts of the level and the threshold of
 the same circuit, read as floats. At a level of 20.9 percent and a threshold
@@ -262,7 +272,7 @@ matching current write rights, options and limits.
 |---|---|
 | Salt warning threshold | Number with the offered limits within 0 to 100 percent |
 | Holiday mode | Switch for the offered codes `on` and `off` |
-| Plan regeneration | Number in days; the limits come from the device |
+| Plan regeneration | Number in days; the limits come from the device, without reported limits 1 to 15 days |
 | Start regeneration | Separate button for the documented command `on` |
 
 The salt warning threshold and the days until a planned regeneration take

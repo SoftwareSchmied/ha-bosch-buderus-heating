@@ -212,4 +212,5 @@ def test_dry_translation_keys_and_states_match_in_both_languages():
                 count += 1
                 assert item == texts[1]["entity"][domain][key]
                 assert leaves(item) == leaves(texts[2]["entity"][domain][key])
-    assert count == 11
+    # L-38: switch-on, switch-off and laundry end, as times and minutes.
+    assert count == 17

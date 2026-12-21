@@ -29,6 +29,7 @@ from .bacon.access import BaconAccess
 from .bacon.dhw_status import track_status
 from .bacon.dry_entities import track_entities as track_dry_entities
 from .bacon.entity import BaconConnectivity
+from .bacon.platforms import track_more as track_bacon_more
 from .bacon.softener_entities import track_entities as track_softener_entities
 from .control import track_entity_once, unchanged_input
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness, ResourceSnapshot
@@ -57,6 +58,7 @@ from .holidays import (
 )
 from .i18n import localize
 from .legacy_holidays import reported_holiday
+from .operation_setpoints import is_operation_setpoints
 from .platform_scope import DiscoveryLifecycle, PlatformScope, setup_platform
 from .pointt import Resource
 from .resource_catalog import (
@@ -131,6 +133,7 @@ def _setup_entities(
         track_dry_entities(entry, account, async_add_entities, "binary_sensor")
         _track_connectivity(entry, account, async_add_entities)
         track_softener_entities(entry, account, async_add_entities, "binary_sensor")
+        track_bacon_more(entry, account, async_add_entities, "binary_sensor")
     for coordinator in entry.coordinators:
         entities.append(BoschBuderusSystemFaultBinarySensor(coordinator))
         entities.append(BoschBuderusCloudControlBinarySensor(coordinator))
@@ -673,6 +676,8 @@ def build_binary_sensor_descriptions(
             softener := softener_capability(resource.path)
         ) is not None and softener.suffix == "sensor/saltLevel":
             descriptions.append(_description(resource, "low_salt"))
+        if is_operation_setpoints(resource.path):
+            continue  # F-05: temperatures only (sensors)
         keys = _nested_scalar_keys(resource.value, include_booleans=True)
         if not keys and resource.values:
             keys = _values_scalar_keys(resource, include_booleans=True)

@@ -2666,6 +2666,9 @@
     },
     "legacy_bus_holiday_not_activated": {
       "message": "Lomajakso on asetettu, mutta lomaa ei voitu kytkeä päälle. Kytke se uudelleen päälle tai tarkista se sovelluksessa."
+    },
+    "bacon_softener_regeneration_running": {
+      "message": "Regenerointi on käynnissä. Lomatilaa ja uutta regenerointia voi muuttaa, kun se on päättynyt."
     }
   },
   "selector": {
@@ -3165,6 +3168,27 @@
       },
       "legacy_bus_extra_dhw_hours": {
         "name": "Lisälämmin käyttövesi (tunnit)"
+      },
+      "bacon_purifier_switch_on_in": {
+        "name": "Kytke päälle"
+      },
+      "bacon_purifier_switch_off_in": {
+        "name": "Kytke pois"
+      },
+      "bacon_dry_switch_on_in": {
+        "name": "Kytke päälle"
+      },
+      "bacon_dry_switch_off_in": {
+        "name": "Kytke pois"
+      },
+      "bacon_dry_laundry_end_in": {
+        "name": "Pyykkitila päättyy"
+      },
+      "bacon_softener_salt_alarm_threshold": {
+        "name": "Suolahälytysraja"
+      },
+      "bacon_softener_scheduled_regeneration": {
+        "name": "Ajasta regenerointi"
       }
     },
     "select": {
@@ -3684,6 +3708,9 @@
       },
       "wddw2_safety_temperature": {
         "name": "Turvalämpötila"
+      },
+      "bacon_softener_holiday_mode": {
+        "name": "Lomatila"
       }
     },
     "sensor": {
@@ -4380,7 +4407,7 @@
         "name": "Päiviä ajastettuun regenerointiin"
       },
       "bacon_softener_regeneration_enabled": {
-        "name": "Regenerointi (raaka-arvo)"
+        "name": "Regenerointi käynnissä (raaka-arvo)"
       },
       "bacon_purifier_filter_life": {
         "name": "Suodattimen jäljellä oleva käyttöikä"
@@ -5138,6 +5165,42 @@
       },
       "legacy_bus_dhw_switch_program": {
         "name": "Lämpimän käyttöveden aikaohjelma (CAN-väylä)"
+      },
+      "bacon_gateway_firmware": {
+        "name": "Radiomoduulin laiteohjelmisto"
+      },
+      "bacon_signal_strength": {
+        "name": "Signaalin voimakkuus"
+      },
+      "bacon_signal_quality": {
+        "name": "Signaalin laatu"
+      },
+      "bacon_dhw_vacation_start": {
+        "name": "Loman alku"
+      },
+      "bacon_dhw_vacation_end": {
+        "name": "Loman loppu"
+      },
+      "bacon_dhw_disinfection_temperature": {
+        "name": "Lämpödesinfioinnin lämpötila"
+      },
+      "bacon_purifier_switch_on_time": {
+        "name": "Päällekytkentäaika"
+      },
+      "bacon_purifier_switch_off_time": {
+        "name": "Poiskytkentäaika"
+      },
+      "bacon_dry_switch_on_time": {
+        "name": "Päällekytkentäaika"
+      },
+      "bacon_dry_switch_off_time": {
+        "name": "Poiskytkentäaika"
+      },
+      "bacon_dry_laundry_end": {
+        "name": "Pyykkitilan loppu"
+      },
+      "softener_capacity": {
+        "name": "Kapasiteetti"
       }
     },
     "binary_sensor": {
@@ -5260,7 +5323,25 @@
         "name": "Lepotila"
       },
       "bacon_dry_device_error": {
-        "name": "Ilmoitettu laitevirhe"
+        "name": "Ilmoitettu laitevirhe",
+        "state_attributes": {
+          "display_code": {
+            "name": "Näyttökoodi"
+          },
+          "cause_code": {
+            "name": "Syykoodi"
+          },
+          "severity": {
+            "name": "Vakavuus",
+            "state": {
+              "locking": "Lukitseva",
+              "blocking": "Estävä",
+              "warning": "Varoitus",
+              "maintenance": "Huolto",
+              "general": "Yleinen vika"
+            }
+          }
+        }
       },
       "rrc_window_open": {
         "name": "Ikkuna auki"
@@ -5330,6 +5411,47 @@
       },
       "aircon_solar_operation": {
         "name": "Aurinkokäyttö"
+      },
+      "bacon_fault": {
+        "name": "Vika",
+        "state_attributes": {
+          "display_code": {
+            "name": "Näyttökoodi"
+          },
+          "cause_code": {
+            "name": "Syykoodi"
+          },
+          "severity": {
+            "name": "Vakavuus",
+            "state": {
+              "locking": "Lukitseva",
+              "blocking": "Estävä",
+              "warning": "Varoitus",
+              "maintenance": "Huolto",
+              "general": "Yleinen vika"
+            }
+          }
+        }
+      },
+      "bacon_softener_regeneration_enabled": {
+        "name": "Regenerointi käynnissä"
+      },
+      "bacon_dhw_boost": {
+        "name": "Tehostus käynnissä"
+      },
+      "bacon_dhw_manual_disinfection": {
+        "name": "Manuaalinen lämpödesinfiointi"
+      },
+      "bacon_purifier_schedule": {
+        "name": "Aikaohjelma",
+        "state_attributes": {
+          "active_schedule": {
+            "name": "Aktiivinen aikaohjelma"
+          },
+          "schedules": {
+            "name": "Aikaohjelmat"
+          }
+        }
       }
     },
     "calendar": {
@@ -5422,6 +5544,12 @@
             "name": "Kalibrointi tarkistettu"
           }
         }
+      },
+      "bacon_softener_forced_regeneration": {
+        "name": "Käynnistä regenerointi"
+      },
+      "wddw2_recirculation_start": {
+        "name": "Käynnistä käyttövesikierto"
       }
     },
     "water_heater": {
