@@ -26,7 +26,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from . import BoschBuderusConfigEntry
+from . import BoschBuderusConfigEntry, rrc_platforms
 from .const import DOMAIN
 from .control import HeldCapabilities, cloud_down_error, track_control_entities
 from .control_presentation import control_name
@@ -85,6 +85,8 @@ def _setup_entities(
 ) -> None:
     track_wallbox_entities(Platform.TEXT, entry, async_add_entities)
     for coordinator in entry.coordinators:
+        # R-16: the room names of a room controller.
+        rrc_platforms.track(Platform.TEXT, entry, coordinator, async_add_entities)
         if is_icom_gateway(coordinator.gateway):
             # KC2: no name control (programs, circuits) on an iCom gateway;
             # the HomeCom Easy and MyBuderus apps do not rename programs

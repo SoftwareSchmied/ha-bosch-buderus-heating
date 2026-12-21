@@ -33,10 +33,13 @@ controller yet ("expected, untested").
   P12.8): a switch over exactly the strings "true"/"false", a configuration
   entity enabled by default (X67), only where the controller lists the leaf
   as writable; nothing is read for a controller that does not list it.
-- ``type`` and ``typeRoomControl`` are installer settings: shown at most,
-  never written. The heat-up
-  speed (``buildingHeatup``) is not offered for changing by the manufacturer
-  and its effect is unknown: a disabled reading, never written.
+- ``type`` (the heating system type) is an installer setting that resets
+  the heating curve: no entity writes it, only the confirmed step of the
+  options dialog (R-11, ``rrc_installer``).
+- R-08: the room control type (``typeRoomControl``) and the heat-up speed
+  (``buildingHeatup``) are selections of the values the controller itself
+  lists (no fallback values), configuration entities disabled by default;
+  without a list of at least two values they stay readings.
 - The power demand (``powerSetpoint``), the supply temperature setpoint
   and the design outdoor temperature (``minOutdoorTemp``) are readings
   with names of their own (L-26, L-31): the first two enabled, the last a
@@ -342,8 +345,29 @@ HUMIDITY_SYNC_POLICY: Final = EnumWritePolicy(
     on_value="true",
     off_value="false",
 )
+ROOM_CONTROL_TYPE: Final = leaf("typeRoomControl")
+# R-08: only the values the controller lists, at least two of them; without
+# a list the reading stays (no fallback values: the app does not write them).
+ROOM_CONTROL_TYPE_POLICY: Final = EnumWritePolicy(
+    ROOM_CONTROL_TYPE,
+    _STRING,
+    frozenset(),
+    enabled_by_default=False,
+    ignored_options=frozenset({""}),
+    min_options=2,
+)
+BUILDING_HEATUP_POLICY: Final = EnumWritePolicy(
+    leaf("buildingHeatup"),
+    _STRING,
+    frozenset(),
+    enabled_by_default=False,
+    ignored_options=frozenset({""}),
+    min_options=2,
+)
 ENUM_POLICIES: Final = (
     CONTROL_POLICY,
+    ROOM_CONTROL_TYPE_POLICY,
+    BUILDING_HEATUP_POLICY,
     HUMIDITY_SYNC_POLICY,
     SUMMER_WINTER_MODE_POLICY,
     NIGHT_MODE_POLICY,
@@ -353,11 +377,10 @@ ENUM_POLICIES: Final = (
 
 OPERATING_SEASON: Final = leaf("operatingSeason")
 OPERATING_SEASONS: Final = ("heating", "cooling", "idle")
-# Installer settings; no policy, so they are never written (at most read).
-INSTALLER_SETTINGS: Final = ("type", "typeRoomControl")
-# Not offered for reading or changing by the manufacturer; its effect is
-# unknown. No policy: a disabled reading at most.
-READ_ONLY_SETTINGS: Final = ("buildingHeatup",)
+# R-11: the heating system type, written only by the confirmed dialog step.
+INSTALLER_SETTINGS: Final = ("type",)
+# R-08: settings with a selection only over the values the controller lists.
+LISTED_SETTINGS: Final = ("typeRoomControl", "buildingHeatup")
 
 # Leaf -> (German, English) name, translation key, icon.
 _SETTINGS: Final[Mapping[str, tuple[tuple[str, str], str, str]]] = MappingProxyType(
@@ -463,6 +486,8 @@ _PLATFORMS: Final = MappingProxyType(
         ),
         "setpointOptimization": "switch",
         HUMIDITY_SYNC_LEAF: "switch",
+        # R-08: a selection over the listed values only.
+        "buildingHeatup": "select",
     }
 )
 _OPTIONS: Final = MappingProxyType(
@@ -572,6 +597,8 @@ CONTRACT = RrcContract(
                 leaf(name): MappingProxyType({"sensor": key})
                 for name, (_, key, *_) in _READINGS.items()
             },
+            # R-08: its name and category come from ``rrc_contract_readings``.
+            ROOM_CONTROL_TYPE: MappingProxyType({"select": "rrc_room_control_type"}),
         }
     ),
     option_keys=MappingProxyType(
@@ -580,11 +607,12 @@ CONTRACT = RrcContract(
             for name, values in _OPTIONS.items()
         }
     ),
-    read_only_mirrors=tuple(leaf(name) for name in _SETTINGS),
-    # Without a policy the heat-up speed is still a known reading: its
-    # generic sensor (a disabled diagnostic mirror) stays.
+    read_only_mirrors=(*(leaf(name) for name in _SETTINGS), ROOM_CONTROL_TYPE),
+    # Without a control the heat-up speed and the room control type are
+    # still known readings: their generic sensors (disabled diagnostic
+    # mirrors) stay.
     understood=(
-        *(leaf(name) for name in READ_ONLY_SETTINGS),
+        *(leaf(name) for name in LISTED_SETTINGS),
         *(leaf(name) for name in _READINGS),
     ),
     categories=MappingProxyType(
@@ -598,7 +626,13 @@ CONTRACT = RrcContract(
         }
     ),
     default_enabled=MappingProxyType(
-        {leaf(name): enabled for name, (_, _, enabled, _, _) in _READINGS.items()}
+        {
+            **{
+                leaf(name): enabled for name, (_, _, enabled, _, _) in _READINGS.items()
+            },
+            # R-08: without a selection its reading stays disabled.
+            leaf("buildingHeatup"): False,
+        }
     ),
     units=MappingProxyType(
         {leaf(name): units for name, (*_, units) in _READINGS.items()}
@@ -607,6 +641,7 @@ CONTRACT = RrcContract(
         {
             **{leaf(name): icon for name, (_, _, icon) in _SETTINGS.items()},
             OPERATING_SEASON: "mdi:sun-snowflake",
+            ROOM_CONTROL_TYPE: "mdi:home-thermometer",
         }
     ),
     diagnostics=_diagnostics,

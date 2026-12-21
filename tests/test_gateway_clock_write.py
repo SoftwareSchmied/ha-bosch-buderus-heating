@@ -340,12 +340,162 @@ async def test_the_fresh_reading_decides_not_the_last_poll(hass) -> None:
     assert gateway.reads.count(CLOCK) == 3
 
 
+# --------------------------------------------- R-17: room controller clock
+
+
+@pytest.mark.parametrize(
+    ("value", "form"),
+    [
+        ("2026-11-24T10:00:00", gateway_clock.ClockForm(None, False)),
+        ("2026-11-24T10:00:00+01:00", gateway_clock.ClockForm("+01:00", False)),
+        ("2026-11-24T10:00:00Z Tu", gateway_clock.ClockForm("Z", True)),
+        ("2026-11-24T10:00:00-03:30 Tu", gateway_clock.ClockForm("-03:30", True)),
+        ("2026-11-24T10:00:00 Tu", gateway_clock.ClockForm(None, True)),
+        # A weekday that does not match the date, another form: refused.
+        ("2026-11-24T10:00:00+01:00 We", None),
+        ("2026-11-24T10:00:00+01:00 Tue", None),
+        ("2026-11-24 10:00:00+01:00", None),
+        ("2026-02-30T10:00:00+01:00", None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_a_room_controller_clock_form_is_read_exactly(value, form) -> None:
+    assert gateway_clock.clock_form(value) == form
+
+
+@pytest.mark.parametrize(
+    ("form", "text"),
+    [
+        (gateway_clock.ClockForm(None, False), "2026-11-24T10:05:00"),
+        (gateway_clock.ClockForm(None, True), "2026-11-24T10:05:00 Tu"),
+        (gateway_clock.ClockForm("+01:00", True), "2026-11-24T10:05:00+01:00 Tu"),
+        # The offset the controller reports is kept, the time follows it.
+        (gateway_clock.ClockForm("+02:00", False), "2026-11-24T11:05:00+02:00"),
+        (gateway_clock.ClockForm("Z", True), "2026-11-24T09:05:00Z Tu"),
+        (gateway_clock.ClockForm("-10:00", True), "2026-11-23T23:05:00-10:00 Mo"),
+    ],
+)
+def test_a_room_controller_clock_is_written_in_its_form(form, text) -> None:
+    at = datetime(2026, 11, 24, 9, 5, tzinfo=UTC)
+    assert gateway_clock.form_clock_text(at, BERLIN, form) == text
+    assert gateway_clock.form_difference_seconds(text, at, BERLIN) == 0
+
+
+def test_the_clock_of_a_room_controller_is_datetime_before_time_current() -> None:
+    assert gateway_clock.rrc_clock_path(["/gateway/time/current", CLOCK]) == CLOCK
+    assert (
+        gateway_clock.rrc_clock_path(["/gateway/time/current"])
+        == "/gateway/time/current"
+    )
+    assert gateway_clock.rrc_clock_path(["/gateway/other"]) is None
+
+
 @pytest.mark.usefixtures("berlin")
-async def test_a_room_controller_is_refused_without_a_request(hass) -> None:
-    gateway, _, device = plant(hass, clock("2026-11-24T10:00:00"), device_type="rrc2")
-    await refused(hass, device, "gateway_clock_not_supported", confirm=True)
+@pytest.mark.parametrize(
+    ("path", "reading", "sent"),
+    [
+        (CLOCK, "2026-11-24T10:00:00+01:00 Tu", "2026-11-24T10:05:00+01:00 Tu"),
+        (CLOCK, "2026-11-24T10:00:00", LOCAL_NOW),
+        (
+            "/gateway/time/current",
+            "2026-11-24T10:00:00+01:00",
+            "2026-11-24T10:05:00+01:00",
+        ),
+    ],
+)
+async def test_a_room_controller_clock_is_set_once_in_its_form(
+    hass, path: str, reading: str, sent: str
+) -> None:
+    gateway, coordinator, device = plant(
+        hass, clock(reading, path=path), device_type="rrc2"
+    )
+    gateway.read_back(CONFIRMED)
+    response = await set_clock(hass, device, confirm=True)
+    assert gateway.write_count() == 1
+    assert gateway.write_count("PUT", path) == 1
+    assert gateway.sent[0].value == sent
+    assert response[device]["result"] == "sent"
+    assert response[device]["deviation_before"] == -300
+    assert response[device]["deviation_after"] == 0
+    assert gateway.reads.count(path) >= 2
+    assert coordinator.data[path].resource.value == sent
+
+
+@pytest.mark.usefixtures("berlin")
+async def test_a_room_controller_validates_in_its_form_without_a_write(hass) -> None:
+    gateway, _, device = plant(
+        hass, clock("2026-11-24T10:00:00+01:00 Tu"), device_type="rrc2"
+    )
+    response = await set_clock(hass, device, validate_only=True)
+    assert response[device] == {
+        "result": "validated",
+        "value": "2026-11-24T10:05:00+01:00 Tu",
+        "deviation_before": -300,
+    }
+    assert gateway.write_count() == 0
+
+
+@pytest.mark.usefixtures("berlin")
+@pytest.mark.parametrize(
+    ("reading", "key"),
+    [
+        ("2026-11-24T10:00:00+01:00 We", "gateway_clock_format_unknown"),
+        ("2026-11-24 10:00:00+01:00", "gateway_clock_format_unknown"),
+        # Local time reported with UTC's offset: an hour off, refused.
+        ("2026-11-24T10:05:00Z Tu", "gateway_clock_convention"),
+    ],
+)
+async def test_a_room_controller_clock_in_another_form_is_refused(
+    hass, reading: str, key: str
+) -> None:
+    gateway, _, device = plant(hass, clock(reading), device_type="rrc2")
+    await refused(hass, device, key, confirm=True)
+    assert gateway.write_count() == 0
+
+
+@pytest.mark.usefixtures("berlin")
+async def test_a_room_controller_clock_not_writable_is_refused(hass) -> None:
+    gateway, _, device = plant(
+        hass, clock("2026-11-24T10:00:00+01:00 Tu", writeable=0), device_type="rrc2"
+    )
+    await refused(hass, device, "gateway_clock_not_writable", confirm=True)
     assert gateway.write_count() == 0
     assert gateway.reads == []
+
+
+@pytest.mark.usefixtures("berlin")
+@pytest.mark.parametrize("mode", [DEVIATING, MISSING])
+async def test_a_room_controller_clock_not_read_back_is_not_confirmed(
+    hass, mode
+) -> None:
+    gateway, _coordinator, device = plant(
+        hass, clock("2026-11-24T10:00:00+01:00 Tu"), device_type="rrc2"
+    )
+    gateway.read_back(mode)
+    with pytest.raises(HomeAssistantError) as raised:
+        await set_clock(hass, device, confirm=True)
+    assert raised.value.translation_key == "write_not_confirmed"
+    assert gateway.write_count() == 1
+
+
+@pytest.mark.usefixtures("berlin")
+@pytest.mark.parametrize(
+    ("failure", "key"),
+    [(403, "write_refused"), (429, "write_rate_limited"), (TIMEOUT, None)],
+)
+async def test_a_room_controller_clock_failure_is_reported_once(
+    hass, failure, key
+) -> None:
+    gateway, _, device = plant(
+        hass, clock("2026-11-24T10:00:00+01:00 Tu"), device_type="rrc2"
+    )
+    gateway.fail_next_write(failure)
+    with pytest.raises(HomeAssistantError) as raised:
+        await set_clock(hass, device, confirm=True)
+    if key is not None:
+        assert raised.value.translation_key == key
+    assert gateway.write_count() == 1
 
 
 @pytest.mark.usefixtures("berlin")

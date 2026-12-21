@@ -96,7 +96,7 @@ from .writes import (
     number_policy_for_resource,
     validate_control_value,
 )
-from .zone_controls import zone_control_issue
+from .zone_controls import zone_control_issue, zone_mode
 from .zone_write_stats import counted_write, zone_write_stats
 
 HEAT_SIDE: Final = "heating"
@@ -376,18 +376,16 @@ class ZoneClimate(
         if (
             resource is None
             or zone_control_issue(resource) is not None
-            or resource.value not in _MODES[side]
+            or zone_mode(resource.value) not in _MODES[side]
         ):
             return None
         return resource
 
     def _writable(self, resource: Resource) -> bool:
+        # S-29: also while the current mode is not among the offered ones;
+        # only offered modes are written.
         assessment = assess_control(resource, context_of(self.coordinator))
-        return (
-            assessment.eligible
-            and assessment.policy is ZONE_OPERATION_MODE_POLICY
-            and assessment.current_value_issue is None
-        )
+        return assessment.eligible and assessment.policy is ZONE_OPERATION_MODE_POLICY
 
     def _shown(self) -> tuple[str, Resource] | None:
         """The side and its valid mode reading: what a change starts from."""
@@ -514,7 +512,7 @@ class ZoneClimate(
         if shown is None:
             return self._display_mode()
         side, mode = shown
-        return _MODES[side].get(str(mode.value))
+        return _MODES[side].get(zone_mode(mode.value) or "")
 
     @property
     def hvac_modes(self) -> list[HVACMode]:
@@ -525,10 +523,15 @@ class ZoneClimate(
             return [current] if current is not None else []
         side, mode = shown
         if not self._writable(mode) or self._read_only_control():
-            current = _MODES[side].get(str(mode.value))
+            current = _MODES[side].get(zone_mode(mode.value) or "")
             return [current] if current is not None else []
-        options = assess_control(mode, context_of(self.coordinator)).options
-        return [mapped for raw, mapped in _MODES[side].items() if raw in options]
+        # S-29: the offered modes and the current one.
+        offered = {
+            zone_mode(raw)
+            for raw in assess_control(mode, context_of(self.coordinator)).options
+        }
+        offered.add(zone_mode(mode.value))
+        return [mapped for raw, mapped in _MODES[side].items() if raw in offered]
 
     @property
     def native_current_temperature(self) -> float | None:
@@ -561,9 +564,9 @@ class ZoneClimate(
                 return None
             return self._active_setpoint()
         side, mode = shown
-        if mode.value == "manual":
+        if zone_mode(mode.value) == "manual":
             return temperature(self._manual(side))
-        if mode.value == "auto":
+        if zone_mode(mode.value) == "auto":
             temporary = self._temporary(side)
             if temporary is not None and temporary.active and temporary.shown:
                 return temporary.shown
@@ -581,10 +584,10 @@ class ZoneClimate(
         if shown is None or self._read_only_control():
             return False
         side, mode = shown
-        if mode.value == "manual":
+        if zone_mode(mode.value) == "manual":
             manual = self._manual(side)
             return manual is not None and self._manual_writable(manual)
-        if mode.value == "auto":
+        if zone_mode(mode.value) == "auto":
             return self._settable_temporary(side) is not None
         return False
 
@@ -605,7 +608,7 @@ class ZoneClimate(
             return None
         side, mode = shown
         unit = temperature_unit(self)
-        if mode.value == "auto":
+        if zone_mode(mode.value) == "auto":
             temporary = self._settable_temporary(side)
             if temporary is None:
                 return None
@@ -614,7 +617,7 @@ class ZoneClimate(
                 temporary.convert(temporary.maximum, unit),
                 TemperatureDeltaConverter.convert(temporary.step, temporary.unit, unit),
             )
-        manual = self._manual(side) if mode.value == "manual" else None
+        manual = self._manual(side) if zone_mode(mode.value) == "manual" else None
         if manual is None or not self._manual_writable(manual):
             return None
         metadata = manual.metadata
@@ -716,7 +719,9 @@ class ZoneClimate(
             )
         temporary = self._temporary(side) if side in _MODES else None
         if temporary is not None and mode is not None:
-            attributes["temporary_override"] = mode.value == "auto" and temporary.active
+            attributes["temporary_override"] = (
+                zone_mode(mode.value) == "auto" and temporary.active
+            )
         lock = self._reading(f"{self.root}/{CHILD_LOCK}", strict=False)
         if lock is not None and lock.value in ("on", "off"):
             attributes["child_lock"] = lock.value
@@ -777,12 +782,17 @@ class ZoneClimate(
         await self._async_write_mode(command, hvac_mode)
 
     async def _async_write_mode(self, command: _Command, hvac_mode: HVACMode) -> None:
+        if _MODES[command.side].get(zone_mode(command.mode.value) or "") == hvac_mode:
+            # The current mode (S-29: also one that is not offered): nothing
+            # to send.
+            return
         options = assess_control(command.mode, context_of(self.coordinator)).options
+        # The offered spelling of the mode (S-29: in any letter case).
         raw = next(
             (
                 raw
-                for raw, mapped in _MODES[command.side].items()
-                if mapped == hvac_mode and raw in options
+                for raw in options
+                if _MODES[command.side].get(zone_mode(raw) or "") == hvac_mode
             ),
             None,
         )
@@ -810,7 +820,7 @@ class ZoneClimate(
             raise self._refusal()
         command = self._command()
         requested = kwargs.get("hvac_mode")
-        current = _MODES[command.side].get(str(command.mode.value))
+        current = _MODES[command.side].get(zone_mode(command.mode.value) or "")
         if requested is not None and requested != current:
             raw = next(
                 (r for r, m in _MODES[command.side].items() if m == requested), None
@@ -825,7 +835,7 @@ class ZoneClimate(
             await self._async_write_mode(command, requested)
             # Only after the confirmed mode, with the readings it published.
             command = self._command()
-            if command.mode.value != raw:
+            if zone_mode(command.mode.value) != raw:
                 raise self._refusal()
         await self._async_write_target(command, float(value))
 
@@ -897,7 +907,7 @@ class ZoneClimate(
     async def _async_write_target_counted(
         self, command: _Command, value: float
     ) -> None:
-        mode = str(command.mode.value)
+        mode = zone_mode(command.mode.value) or ""
         if mode not in ("manual", "auto"):
             raise self._refusal()
         resource, raw, policy = self._raw_target(
@@ -1036,7 +1046,7 @@ class ZoneTemporaryClearButton(
         temporary = climate._temporary(side, strict=strict)
         if (
             mode is None
-            or mode.value != "auto"
+            or zone_mode(mode.value) != "auto"
             or not climate._writable(mode)
             or guards is None
             or climate._read_only_control(strict=strict)

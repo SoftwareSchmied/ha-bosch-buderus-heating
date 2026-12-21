@@ -1018,6 +1018,10 @@
     "Hot water state (calculated)": "Warmwaterstatus (berekend)",
     "Single-room control: message (code {code})": "Individuele kamerregeling: melding (code {code})",
     "Single-room devices registered": "Geregistreerde apparaten per kamer",
-    "Single-room devices maximum": "Maximum aantal apparaten per kamer"
+    "Single-room devices maximum": "Maximum aantal apparaten per kamer",
+    "Heat generator connected": "Warmteopwekker verbonden",
+    "Presence sensor": "Aanwezigheidssensor",
+    "Room icon": "Ruimtepictogram",
+    "Room name": "Naam van de ruimte"
   }
 }

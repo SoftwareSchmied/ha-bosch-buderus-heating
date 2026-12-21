@@ -1018,6 +1018,10 @@
     "Hot water state (calculated)": "Stav teplé vody (vypočteno)",
     "Single-room control: message (code {code})": "Regulace jednotlivých místností: hlášení (kód {code})",
     "Single-room devices registered": "Registrovaná zařízení jednotlivých místností",
-    "Single-room devices maximum": "Maximum zařízení jednotlivých místností"
+    "Single-room devices maximum": "Maximum zařízení jednotlivých místností",
+    "Heat generator connected": "Zdroj tepla připojen",
+    "Presence sensor": "Senzor přítomnosti",
+    "Room icon": "Ikona místnosti",
+    "Room name": "Název místnosti"
   }
 }

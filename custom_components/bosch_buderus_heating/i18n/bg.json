@@ -1018,6 +1018,10 @@
     "Hot water state (calculated)": "Състояние на топлата вода (изчислено)",
     "Single-room control: message (code {code})": "Управление по помещения: съобщение (код {code})",
     "Single-room devices registered": "Регистрирани устройства за отделни помещения",
-    "Single-room devices maximum": "Максимален брой устройства за отделни помещения"
+    "Single-room devices maximum": "Максимален брой устройства за отделни помещения",
+    "Heat generator connected": "Топлинният източник е свързан",
+    "Presence sensor": "Сензор за присъствие",
+    "Room icon": "Икона на помещението",
+    "Room name": "Име на помещението"
   }
 }

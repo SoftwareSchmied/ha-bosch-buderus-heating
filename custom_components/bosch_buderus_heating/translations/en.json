@@ -291,6 +291,7 @@
           "notifications": "Notifications",
           "holidays": "Manage holiday periods",
           "rrc_programs": "Room controller schedules",
+          "rrc_installer": "Room controller installer settings",
           "switch_programs": "Heating and hot water schedules",
           "controls": "Operate appliance",
           "connections": "Connections",
@@ -1542,6 +1543,54 @@
       "result_rrc_program_copy_partial": {
         "title": "Result",
         "description": "The copy {name} was sent, but it is not fully confirmed: the new heating schedule may exist without the copied switch points. It is not deleted or sent again; check it in the list of schedules."
+      },
+      "rrc_installer": {
+        "title": "Installer settings",
+        "description": "These settings are for the installer. A wrong value can make the heating work badly. Choose a setting; every change is confirmed on a page of its own and sent once.",
+        "data": {
+          "setting": "Setting"
+        }
+      },
+      "rrc_installer_value": {
+        "title": "New value",
+        "description": "Current value: {current}\n\nCurrent heating curve values (a change of the heating system type resets them):\n{curve}",
+        "data": {
+          "value": "New value",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
+        }
+      },
+      "rrc_installer_confirm_heating_type": {
+        "title": "Change the heating system type?",
+        "description": "The heating system type changes from {current} to {value}. The controller then sets new heating curve values. Note the current ones:\n{curve}\n\nAfter the change all heating curve values are read again. Only change it when the heating system itself was changed.",
+        "data": {
+          "confirm": "Change the heating system type",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
+        }
+      },
+      "rrc_installer_confirm_ems_interface": {
+        "title": "Change the EMS interface?",
+        "description": "The EMS interface changes from {current} to {value}. Switched off, the controller no longer communicates with the heat generator over the EMS bus; heating and hot water can stop. Only change it when the installation needs it.",
+        "data": {
+          "confirm": "Change the EMS interface",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
+        }
+      },
+      "result_rrc_installer_heating_type_changed": {
+        "title": "Result",
+        "description": "The controller confirmed the new heating system type. The heating curve values were read again; please check them."
+      },
+      "result_rrc_installer_ems_interface_changed": {
+        "title": "Result",
+        "description": "The controller confirmed the new setting of the EMS interface."
       }
     },
     "error": {
@@ -1725,7 +1774,10 @@
       "rrc_program_name_invalid": "Enter a name of printable text.",
       "rrc_program_pending": "An earlier new heating schedule is not confirmed yet. Nothing was sent; wait until it shows in the list or try again in ten minutes.",
       "rrc_program_delete_confirm_required": "Turn on the switch to confirm the deletion. Nothing was sent.",
-      "rrc_program_last": "This is now the room controller's only heating schedule. Deleting it needs a confirmation of its own: open the deletion again. Nothing was sent."
+      "rrc_program_last": "This is now the room controller's only heating schedule. Deleting it needs a confirmation of its own: open the deletion again. Nothing was sent.",
+      "rrc_installer_changed": "The setting changed on the controller or is no longer offered; nothing was sent. Choose it again.",
+      "rrc_installer_value_invalid": "Choose one of the offered values.",
+      "rrc_installer_confirm_required": "Confirm the change to send it."
     },
     "abort": {
       "no_notification_gateways": "No heating system is configured.",
@@ -1783,7 +1835,8 @@
       "local_already_connected": "This system already has a local access of another kind.",
       "local_target_unavailable": "The selected system is no longer available.",
       "local_identity_conflict": "The local gateway does not match the system.",
-      "identity_contract_scope_changed": "The system changed while this dialog was open. Close the dialog and try again."
+      "identity_contract_scope_changed": "The system changed while this dialog was open. Close the dialog and try again.",
+      "no_rrc_installer_settings": "No room controller currently offers an installer setting that can be changed (it must be reported writable with its values; the EMS interface needs firmware 1.7.1 or later)."
     },
     "progress": {
       "local_work": "Checking the local connection. Please wait."
@@ -2767,6 +2820,12 @@
     },
     "isrc_change_pending": {
       "message": "An earlier change of the single-room control was sent but is not confirmed yet. Nothing was sent; try again once it shows or in a few minutes."
+    },
+    "rrc_room_name_invalid": {
+      "message": "The room name must be 1 to 32 bytes of printable text (UTF-8)."
+    },
+    "rrc_room_name_changed": {
+      "message": "The room name was changed on the controller in the meantime or can no longer be written; nothing was sent. Check the current name and try again."
     }
   },
   "selector": {
@@ -3004,6 +3063,25 @@
       "options": {
         "empty_day": "What the controller does on a day without switch points is not confirmed.",
         "heat_pump_setback": "A switch point differs from the week's first switch point by 2 K or more. With a heat pump, large setbacks can cost efficiency."
+      }
+    },
+    "rrc_installer_setting": {
+      "options": {
+        "heating_type": "Heating system type (heating circuit 1)",
+        "ems_interface": "EMS interface"
+      }
+    },
+    "rrc_heating_type": {
+      "options": {
+        "radiator": "Radiators",
+        "floor": "Underfloor heating",
+        "convector": "Convectors"
+      }
+    },
+    "rrc_ems_interface": {
+      "options": {
+        "true": "On",
+        "false": "Off"
       }
     }
   },
@@ -3326,6 +3404,9 @@
       },
       "fuel_consumption": {
         "name": "Energy monitoring consumption"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Boiler values correction factor"
       }
     },
     "select": {
@@ -3685,6 +3766,42 @@
       },
       "zone_assignment": {
         "name": "Zone assignment"
+      },
+      "rrc_splash_screen": {
+        "name": "Splash screen",
+        "state": {
+          "off": "Off",
+          "weather": "Weather",
+          "clock": "Clock"
+        }
+      },
+      "rrc_time_zone": {
+        "name": "Time zone"
+      },
+      "rrc_room_icon": {
+        "name": "Room icon",
+        "state": {
+          "living_room": "Living room",
+          "kitchen": "Kitchen",
+          "dining_room": "Dining room",
+          "storage": "Storage room",
+          "tv_room": "TV room",
+          "bedroom": "Bedroom",
+          "guest_room": "Guest room",
+          "kids_room": "Children's room",
+          "study": "Study",
+          "bathroom": "Bathroom",
+          "others": "Other",
+          "library": "Library",
+          "hobby_room": "Hobby room",
+          "laundry": "Laundry room"
+        }
+      },
+      "rrc_room_control_type": {
+        "name": "Room control type"
+      },
+      "rrc_building_heatup": {
+        "name": "Heat-up speed"
       }
     },
     "switch": {
@@ -3891,6 +4008,15 @@
       },
       "hybrid_price_reminder": {
         "name": "Energy price reminder"
+      },
+      "rrc_whisper_mode": {
+        "name": "Whisper mode"
+      },
+      "rrc_presence_sensor": {
+        "name": "Presence sensor"
+      },
+      "rrc_heat_source_connected": {
+        "name": "Heat generator connected"
       }
     },
     "sensor": {
@@ -6145,6 +6271,9 @@
       },
       "zone_name": {
         "name": "Zone name"
+      },
+      "rrc_room_name": {
+        "name": "Room name"
       }
     },
     "date": {

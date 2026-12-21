@@ -345,6 +345,9 @@ class BoschBuderusSwitch(
             return None
         value = snapshot.resource.value
         description = self.entity_description
+        if description.write_policy.off_reads_any:
+            # R-15: on only for the on value (any letter case), else off.
+            return value.strip().casefold() == description.on_value.casefold()
         # S-20: a reading that confirms a value (such as "true" for "on")
         # shows that state; any other reading stays unknown.
         if description.write_policy.confirms(value, description.on_value):

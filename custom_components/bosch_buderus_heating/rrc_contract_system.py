@@ -3,8 +3,15 @@
 Owned by work package W5. Empty tables change nothing; see
 ``docs/dev/rrc-packages.md`` for what each table does.
 
-The system values are read only; nothing here is written (S9), with one
-exception: the controller's temperature offset
+The system values are read only; nothing here is written (S9), with two
+exceptions. R-01: whether the controller drives a heat generator
+(``/heatSources/enabled``, "true"/"false") is a switch, a configuration
+entity disabled by default, only while the controller reports it writable
+and not unused or unavailable. Off means the controller works without a heat
+generator (as a power supply only, for example on district heating): a heat
+generator connected to it then gets no demand and the heating stays cold.
+It is read fresh, written once and read back, never repeated; its binary
+sensor stays. And the controller's temperature offset
 (``/system/sensors/temperatures/offset``, P12.5) is a number, a configuration
 entity disabled by default, only while the controller reports it writable
 with limits in °C or K. Limits and step come from the metadata, a value off
@@ -46,7 +53,7 @@ from .pointt import Resource
 from .poll_group import PollGroup
 from .rrc_contract_base import RrcContract
 from .unit_contracts import TEMPERATURE_UNITS
-from .write_policies import NumberWritePolicy
+from .write_policies import EnumWritePolicy, NumberWritePolicy
 
 APPLIANCE: Final = "/system/appliance"
 DISPLAY_CODE: Final = f"{APPLIANCE}/displayCode"
@@ -81,6 +88,21 @@ SYSTEM_OFFSET_POLICY: Final = NumberWritePolicy(
         unit for unit, native in TEMPERATURE_UNITS.items() if native in {"°C", "K"}
     ),
     plausible_range=(-30.0, 30.0),
+)
+
+HEAT_SOURCE_ENABLED_PATTERN: Final = rf"^{HEAT_SOURCE_ENABLED}$"
+# R-01: the exact strings "true"/"false"; disabled by default, since off
+# leaves a connected heat generator without demand.
+HEAT_SOURCE_ENABLED_POLICY: Final = EnumWritePolicy(
+    HEAT_SOURCE_ENABLED_PATTERN,
+    frozenset({"stringValue"}),
+    frozenset({"true", "false"}),
+    known_only=True,
+    enabled_by_default=False,
+    options_rule="exact",
+    fallback_options=("true", "false"),
+    on_value="true",
+    off_value="false",
 )
 
 # The paths that get an entity of their own in ``rrc_system_entities``.
@@ -122,6 +144,7 @@ def _diagnostics(resources: Mapping[str, Resource]) -> Mapping[str, object]:
 
 CONTRACT = RrcContract(
     name="system",
+    enum_policies=(HEAT_SOURCE_ENABLED_POLICY,),
     number_policies=(SYSTEM_OFFSET_POLICY,),
     poll_groups=MappingProxyType(
         {
@@ -153,24 +176,43 @@ CONTRACT = RrcContract(
             SYSTEM_OFFSET_PATTERN: (
                 "Temperatur-Offset des Reglers",
                 "Controller temperature offset",
-            )
+            ),
+            HEAT_SOURCE_ENABLED_PATTERN: (
+                "Wärmeerzeuger verbunden",
+                "Heat generator connected",
+            ),
         }
     ),
     entity_keys=MappingProxyType(
         {
             SYSTEM_OFFSET_PATTERN: MappingProxyType(
                 {"number": "rrc_controller_temperature_offset"}
-            )
+            ),
+            HEAT_SOURCE_ENABLED_PATTERN: MappingProxyType(
+                {"switch": "rrc_heat_source_connected"}
+            ),
         }
     ),
-    categories=MappingProxyType({SYSTEM_OFFSET_PATTERN: "config"}),
+    categories=MappingProxyType(
+        {SYSTEM_OFFSET_PATTERN: "config", HEAT_SOURCE_ENABLED_PATTERN: "config"}
+    ),
     # The reading stays disabled, with or without the number. X117: the
     # first maintenance request, enabled on other systems, stays disabled
     # here next to the controller's own maintenance entities.
     default_enabled=MappingProxyType(
-        {SYSTEM_OFFSET_PATTERN: False, rf"^{FIRST_MAINTENANCE_REQUEST}$": False}
+        {
+            SYSTEM_OFFSET_PATTERN: False,
+            rf"^{FIRST_MAINTENANCE_REQUEST}$": False,
+            # R-01: the generic reading beside the flag stays disabled.
+            HEAT_SOURCE_ENABLED_PATTERN: False,
+        }
     ),
-    icons=MappingProxyType({SYSTEM_OFFSET_PATTERN: "mdi:thermometer-plus"}),
+    icons=MappingProxyType(
+        {
+            SYSTEM_OFFSET_PATTERN: "mdi:thermometer-plus",
+            HEAT_SOURCE_ENABLED_PATTERN: "mdi:link-variant",
+        }
+    ),
     optional_children=MappingProxyType(
         {
             r"^/heatSources$": ("refillNeeded", "enabled", "modulation"),

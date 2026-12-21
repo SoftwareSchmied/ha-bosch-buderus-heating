@@ -328,6 +328,17 @@ def _option_map(
     }.get(translation_key, ())
     ordered = tuple(value for value in preferred if value in advertised)
     ordered += tuple(value for value in advertised if value not in ordered)
+    if (
+        policy is not None
+        and policy.show_current
+        and isinstance(current := resource.value, str)
+        and current
+        and current.isprintable()
+        and not any(policy.confirms(current, value) for value in ordered)
+    ):
+        # S-29, R-16: the current value, also when it is not offered; choosing
+        # it sends nothing (``async_select_option``).
+        ordered += (current,)
     if policy is not None and rrc_contracts.owns(policy):
         return writable_enum_options(
             translation_key, ordered, rrc_contracts.option_keys(resource.path)
@@ -457,6 +468,10 @@ class BoschBuderusSelect(
                 translation_domain=DOMAIN, translation_key="select_option_unavailable"
             )
         policy = self.entity_description.write_policy
+        if policy.show_current and self._current_not_offered(raw):
+            # S-29, R-16: the current value shown although it is not offered:
+            # it is set already, nothing is sent.
+            return
         if policy is WDDW2_OPERATION_MODE_POLICY and raw == MANUAL:
             # P92: "manual" of a WDDW2 with uses goes as its manual
             # temperature.
@@ -482,6 +497,16 @@ class BoschBuderusSelect(
         )
         # N-04: a start of the low-noise operation writes its duration again.
         await low_noise_start.async_after_mode(self.coordinator, policy, raw)
+
+    def _current_not_offered(self, raw: str) -> bool:
+        """Whether ``raw`` is the current value and not an offered one."""
+        snapshot = self._snapshot
+        if snapshot is None or snapshot.resource.value != raw:
+            return False
+        offered = assess_control(
+            snapshot.resource, context_of(self.coordinator)
+        ).options
+        return raw not in offered
 
     @property
     def device_info(self) -> DeviceInfo:

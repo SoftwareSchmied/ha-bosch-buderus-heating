@@ -1018,6 +1018,10 @@
     "Hot water state (calculated)": "Lämpimän veden tila (laskettu)",
     "Single-room control: message (code {code})": "Huonekohtainen säätö: ilmoitus (koodi {code})",
     "Single-room devices registered": "Rekisteröidyt huonekohtaiset laitteet",
-    "Single-room devices maximum": "Huonekohtaisten laitteiden enimmäismäärä"
+    "Single-room devices maximum": "Huonekohtaisten laitteiden enimmäismäärä",
+    "Heat generator connected": "Lämmönlähde liitetty",
+    "Presence sensor": "Läsnäoloanturi",
+    "Room icon": "Huoneen kuvake",
+    "Room name": "Huoneen nimi"
   }
 }

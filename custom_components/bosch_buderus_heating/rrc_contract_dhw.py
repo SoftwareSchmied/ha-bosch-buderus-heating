@@ -16,7 +16,8 @@ a real one (CT-G03, CT-D06):
   such; a reading of "off" confirms it.
 - ``temperatureLevels/high`` uses the advertised step (S4), so that a value
   the controller would round is refused rather than never confirmed;
-  without one it is set in steps of 0.5 °C from the minimum (P09.7).
+  without one it is set in steps of 0.5 °C from the minimum (P09.7). A
+  value on the step counted from the maximum is accepted as well (S-25).
 - Extra hot water: a switch and an integer duration, each its own write.
   The switch is not turned on while the duration is 0 or unknown
   (``rrc_extra_dhw_duration_zero``); the controls dialog writes the
@@ -168,8 +169,11 @@ DISINFECTION_DAY_POLICY: Final = EnumWritePolicy(
     fallback_current_options=(EVERY_DAY,),
     heat_pump_options=(EVERY_DAY,),
 )
-# P09.7: 0.5 °C without an advertised step.
-LEVEL_HIGH_POLICY: Final = NumberWritePolicy(LEVEL_HIGH, "C", 0.5, strict_grid=True)
+# P09.7: 0.5 °C without an advertised step. S-25: the step counted from the
+# maximum is accepted as well, as the app lists its values from there.
+LEVEL_HIGH_POLICY: Final = NumberWritePolicy(
+    LEVEL_HIGH, "C", 0.5, strict_grid=True, grid_from_maximum=True
+)
 EXTRA_DURATION_POLICY: Final = NumberWritePolicy(
     EXTRA_DURATION,
     "mins",

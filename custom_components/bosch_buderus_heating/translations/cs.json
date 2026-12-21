@@ -291,6 +291,7 @@
           "notifications": "Oznámení",
           "holidays": "Správa období dovolené",
           "rrc_programs": "Časové programy prostorového regulátoru",
+          "rrc_installer": "Instalační nastavení pokojového regulátoru",
           "switch_programs": "Časové programy topení a teplé vody",
           "controls": "Obsluha spotřebiče",
           "connections": "Připojení",
@@ -1542,6 +1543,54 @@
       "result_rrc_program_copy_partial": {
         "title": "Výsledek",
         "description": "Kopie {name} byla odeslána, ale není plně potvrzena: nový časový program topení může existovat bez zkopírovaných spínacích bodů. Nesmaže se ani znovu neodešle; zkontrolujte ho v seznamu časových programů."
+      },
+      "rrc_installer": {
+        "title": "Instalační nastavení",
+        "description": "Tato nastavení jsou určena pro instalatéra. Chybná hodnota může zhoršit chod topení. Vyberte nastavení; každá změna se potvrzuje na samostatné stránce a odesílá se jednou.",
+        "data": {
+          "setting": "Nastavení"
+        }
+      },
+      "rrc_installer_value": {
+        "title": "Nová hodnota",
+        "description": "Aktuální hodnota: {current}\n\nAktuální hodnoty topné křivky (změna typu otopné soustavy je resetuje):\n{curve}",
+        "data": {
+          "value": "Nová hodnota",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
+      },
+      "rrc_installer_confirm_heating_type": {
+        "title": "Změnit typ otopné soustavy?",
+        "description": "Typ otopné soustavy se změní z {current} na {value}. Regulátor poté nastaví nové hodnoty topné křivky. Poznamenejte si aktuální:\n{curve}\n\nPo změně se všechny hodnoty topné křivky načtou znovu. Měňte jej jen tehdy, když byla změněna samotná otopná soustava.",
+        "data": {
+          "confirm": "Změnit typ otopné soustavy",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
+      },
+      "rrc_installer_confirm_ems_interface": {
+        "title": "Změnit rozhraní EMS?",
+        "description": "Rozhraní EMS se změní z {current} na {value}. Po vypnutí regulátor přes sběrnici EMS nekomunikuje se zdrojem tepla; topení i teplá voda mohou přestat fungovat. Měňte je jen tehdy, když to instalace vyžaduje.",
+        "data": {
+          "confirm": "Změnit rozhraní EMS",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
+      },
+      "result_rrc_installer_heating_type_changed": {
+        "title": "Výsledek",
+        "description": "Regulátor potvrdil nový typ otopné soustavy. Hodnoty topné křivky byly načteny znovu; zkontrolujte je prosím."
+      },
+      "result_rrc_installer_ems_interface_changed": {
+        "title": "Výsledek",
+        "description": "Regulátor potvrdil nové nastavení rozhraní EMS."
       }
     },
     "error": {
@@ -1725,7 +1774,10 @@
       "rrc_program_name_invalid": "Zadejte název z tisknutelných znaků.",
       "rrc_program_pending": "Dřívější nový časový program topení ještě není potvrzen. Nic nebylo odesláno; počkejte, až se zobrazí v seznamu, nebo to zkuste znovu za deset minut.",
       "rrc_program_delete_confirm_required": "Pro potvrzení smazání zapněte přepínač. Nic nebylo odesláno.",
-      "rrc_program_last": "Toto je nyní jediný časový program topení prostorového regulátoru. Jeho smazání vyžaduje samostatné potvrzení: otevřete mazání znovu. Nic nebylo odesláno."
+      "rrc_program_last": "Toto je nyní jediný časový program topení prostorového regulátoru. Jeho smazání vyžaduje samostatné potvrzení: otevřete mazání znovu. Nic nebylo odesláno.",
+      "rrc_installer_changed": "Nastavení se na regulátoru změnilo nebo už není nabízeno; nic nebylo odesláno. Vyberte je znovu.",
+      "rrc_installer_value_invalid": "Vyberte jednu z nabízených hodnot.",
+      "rrc_installer_confirm_required": "Potvrďte změnu, aby se odeslala."
     },
     "abort": {
       "no_notification_gateways": "Není nakonfigurována žádná topná soustava.",
@@ -1783,7 +1835,8 @@
       "local_already_connected": "Tato soustava už má místní přístup jiného druhu.",
       "local_target_unavailable": "Vybraná soustava už není k dispozici.",
       "local_identity_conflict": "Místní brána neodpovídá soustavě.",
-      "identity_contract_scope_changed": "Soustava se změnila, když bylo okno otevřené. Zavřete okno a zkuste to znovu."
+      "identity_contract_scope_changed": "Soustava se změnila, když bylo okno otevřené. Zavřete okno a zkuste to znovu.",
+      "no_rrc_installer_settings": "Žádný pokojový regulátor teď nenabízí měnitelné instalační nastavení (musí být hlášeno jako zapisovatelné i s hodnotami; rozhraní EMS vyžaduje firmware 1.7.1 nebo novější)."
     },
     "progress": {
       "local_work": "Kontroluje se místní připojení. Čekejte prosím."
@@ -2767,6 +2820,12 @@
     },
     "isrc_change_pending": {
       "message": "Dřívější změna regulace jednotlivých místností byla odeslána, ale zatím není potvrzena. Nic nebylo odesláno; zkuste to znovu, až se projeví, nebo za několik minut."
+    },
+    "rrc_room_name_invalid": {
+      "message": "Název místnosti musí mít 1 až 32 bajtů tisknutelného textu (UTF-8)."
+    },
+    "rrc_room_name_changed": {
+      "message": "Název místnosti byl mezitím na regulátoru změněn nebo už není zapisovatelný; nic nebylo odesláno. Zkontrolujte aktuální název a zkuste to znovu."
     }
   },
   "selector": {
@@ -3004,6 +3063,25 @@
       "options": {
         "empty_day": "Co regulátor udělá v den bez spínacích bodů, není potvrzeno.",
         "heat_pump_setback": "Spínací bod se od prvního spínacího bodu týdne liší o 2 K nebo více. U tepelného čerpadla mohou velké útlumy snížit účinnost."
+      }
+    },
+    "rrc_installer_setting": {
+      "options": {
+        "heating_type": "Typ otopné soustavy (topný okruh 1)",
+        "ems_interface": "Rozhraní EMS"
+      }
+    },
+    "rrc_heating_type": {
+      "options": {
+        "radiator": "Radiátory",
+        "floor": "Podlahové topení",
+        "convector": "Konvektory"
+      }
+    },
+    "rrc_ems_interface": {
+      "options": {
+        "true": "Zapnuto",
+        "false": "Vypnuto"
       }
     }
   },
@@ -3326,6 +3404,9 @@
       },
       "fuel_consumption": {
         "name": "Spotřeba (monitorování energie)"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Korekční faktor hodnot kotle"
       }
     },
     "select": {
@@ -3685,6 +3766,42 @@
       },
       "zone_assignment": {
         "name": "Přiřazení zóny"
+      },
+      "rrc_splash_screen": {
+        "name": "Spořič obrazovky",
+        "state": {
+          "off": "Vypnuto",
+          "weather": "Počasí",
+          "clock": "Hodiny"
+        }
+      },
+      "rrc_time_zone": {
+        "name": "Časové pásmo"
+      },
+      "rrc_room_icon": {
+        "name": "Ikona místnosti",
+        "state": {
+          "living_room": "Obývací pokoj",
+          "kitchen": "Kuchyně",
+          "dining_room": "Jídelna",
+          "storage": "Komora",
+          "tv_room": "Pokoj s televizí",
+          "bedroom": "Ložnice",
+          "guest_room": "Pokoj pro hosty",
+          "kids_room": "Dětský pokoj",
+          "study": "Pracovna",
+          "bathroom": "Koupelna",
+          "others": "Ostatní",
+          "library": "Knihovna",
+          "hobby_room": "Hobby místnost",
+          "laundry": "Prádelna"
+        }
+      },
+      "rrc_room_control_type": {
+        "name": "Typ regulace podle místnosti"
+      },
+      "rrc_building_heatup": {
+        "name": "Rychlost ohřevu"
       }
     },
     "switch": {
@@ -3891,6 +4008,15 @@
       },
       "hybrid_price_reminder": {
         "name": "Připomínka cen energií"
+      },
+      "rrc_whisper_mode": {
+        "name": "Tichý chod ventilu"
+      },
+      "rrc_presence_sensor": {
+        "name": "Senzor přítomnosti"
+      },
+      "rrc_heat_source_connected": {
+        "name": "Zdroj tepla připojen"
       }
     },
     "sensor": {
@@ -6145,6 +6271,9 @@
       },
       "zone_name": {
         "name": "Název zóny"
+      },
+      "rrc_room_name": {
+        "name": "Název místnosti"
       }
     },
     "date": {

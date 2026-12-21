@@ -34,6 +34,10 @@ from custom_components.bosch_buderus_heating.rrc_contract_extras import (
     AUTO_AWAY_POLICY,
     HYDRAULIC_BALANCING_POLICY,
     NOTIFICATION_LIGHT_POLICY,
+    PRESENCE_POLICY,
+)
+from custom_components.bosch_buderus_heating.rrc_contract_system import (
+    HEAT_SOURCE_ENABLED_POLICY,
 )
 from custom_components.bosch_buderus_heating.rrc_extras_entities import (
     build_flags,
@@ -75,6 +79,7 @@ SENSOR_PREDICTION = (
     f"{GW}:system:autoAway:comingHome:prediction:value",
 )
 SENSOR_PIR = ("sensor", f"{GW}:gateway:pirSensitivity:value")
+SWITCH_PIR = ("switch", f"{GW}:gateway:pirSensitivity:control")
 SENSOR_SOLAR = ("sensor", f"{GW}:solarCircuits:sc1:totalSolarGain:value")
 SENSOR_HOT_WATER = ("sensor", f"{GW}:dhwCircuits:dhw1:hotWaterSystem:value")
 ALL = (
@@ -178,6 +183,8 @@ async def test_the_leaves_become_entities_with_the_agreed_defaults(
             BINARY_HYDRAULIC: (False, "diagnostic"),
             SENSOR_PREDICTION: (False, "diagnostic"),
             SENSOR_PIR: (False, "diagnostic"),
+            # R-15: the presence sensor as a switch, disabled by default.
+            SWITCH_PIR: (False, "config"),
             SENSOR_SOLAR: (True, None),
             SENSOR_HOT_WATER: (False, "diagnostic"),
         }
@@ -384,11 +391,20 @@ def test_switch_policies_need_exactly_the_two_strings() -> None:
         assert rrc_contracts.owns(policy)
 
 
-def test_the_presence_setting_is_never_a_control() -> None:
+def test_the_presence_setting_is_a_switch_of_high_and_disable() -> None:
+    """R-15: on writes "high", off "disable"; every other level reads off."""
     resource = _wire(PIR, type="stringValue", writeable=1, value="medium")
     assessment = assess_control(resource, RRC_CONTEXT)
-    assert assessment.policy is None
-    assert not assessment.supports_switch
+    assert assessment.policy is PRESENCE_POLICY
+    assert assessment.supports_switch
+    assert assessment.current_value_issue is None
+    (description,) = build_switch_descriptions({PIR: resource}, RRC_CONTEXT)
+    assert (description.on_value, description.off_value) == ("high", "disable")
+    assert description.entity_registry_enabled_default is False
+    # Nowhere else: not on another gateway, not when not writable.
+    assert assess_control(resource, GENERIC_CONTEXT).policy is None
+    fixed = _wire(PIR, type="stringValue", writeable=0, value="high")
+    assert not build_switch_descriptions({PIR: fixed}, RRC_CONTEXT)
 
 
 async def test_the_hydraulic_balancing_switch_writes_once_and_reads_back(
@@ -497,13 +513,15 @@ def test_poll_groups_and_paths_have_no_conflict() -> None:
     tree = extras_tree()
     for path in (AUTO_AWAY, LIGHT):
         assert resource_poll_group(tree[path], rrc_plant=True) is PollGroup.CONTROL
-    assert resource_poll_group(tree[PIR], rrc_plant=True) is PollGroup.SLOW
+    # R-15: the presence sensor setting is a control now.
+    assert resource_poll_group(tree[PIR], rrc_plant=True) is PollGroup.CONTROL
     rrc_contracts.registry().check_paths(tree)
 
 
 # ------------------------------------ L-34: heat generator connected (P05.6)
 CONNECTED = "/heatSources/enabled"
 BINARY_CONNECTED = ("binary_sensor", f"{GW}:heatSources:enabled:flag")
+SWITCH_CONNECTED = ("switch", f"{GW}:heatSources:enabled:control")
 
 
 def _connected(value: object, **fields: object) -> Resource:
@@ -533,17 +551,17 @@ async def test_heat_generator_connected_is_a_disabled_reading(
         assert item.disabled_by is er.RegistryEntryDisabler.INTEGRATION
         assert item.entity_category is not None
         assert item.translation_key == "rrc_heat_source_connected"
-        # Case 2: never a switch, though the controller reports it writable.
-        assert not [
-            key
-            for key in found
-            if key[0] == "switch" and "heatSources:enabled" in key[1]
-        ]
+        # R-01: a switch of its own, disabled by default.
+        switch = found[SWITCH_CONNECTED]
+        assert switch.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+        assert switch.entity_category and switch.entity_category.value == "config"
+        assert switch.translation_key == "rrc_heat_source_connected"
         # Case 3: at most the generic sensor, as a disabled diagnostic one.
         others = [
             value
             for key, value in found.items()
-            if "heatSources:enabled" in key[1] and key != BINARY_CONNECTED
+            if "heatSources:enabled" in key[1]
+            and key not in (BINARY_CONNECTED, SWITCH_CONNECTED)
         ]
         for other in others:
             assert other.disabled_by is not None
@@ -567,12 +585,20 @@ async def test_an_unavailable_heat_generator_connection_gives_no_entity(
         await _teardown(hass, entry, stack)
 
 
-def test_heat_generator_connected_is_never_a_switch() -> None:
-    """Case 2, on every platform: no write rule for the path."""
+def test_heat_generator_connected_is_a_switch_on_a_room_controller_only() -> None:
+    """R-01: a switch over exactly "true"/"false", on a room controller only;
+    its reading stays the flag."""
     resource = _connected("true")
-    for context in (RRC_CONTEXT, GENERIC_CONTEXT):
-        assert build_switch_descriptions({CONNECTED: resource}, context) == ()
-        assert assess_control(resource, context).policy is None
+    assert build_switch_descriptions({CONNECTED: resource}, GENERIC_CONTEXT) == ()
+    assert assess_control(resource, GENERIC_CONTEXT).policy is None
+    (switch,) = build_switch_descriptions({CONNECTED: resource}, RRC_CONTEXT)
+    assert (switch.on_value, switch.off_value) == ("true", "false")
+    assert switch.entity_registry_enabled_default is False
+    assert assess_control(resource, RRC_CONTEXT).policy is HEAT_SOURCE_ENABLED_POLICY
+    other = _connected("yes", allowedValues=["yes", "no"])
+    assert not build_switch_descriptions({CONNECTED: other}, RRC_CONTEXT)
+    fixed = _connected("true", writeable=0)
+    assert not build_switch_descriptions({CONNECTED: fixed}, RRC_CONTEXT)
     assert rrc_contracts.is_mirror(CONNECTED)
     keys = {item.key for item in build_flags({CONNECTED: resource}, RRC_CONTEXT)}
     assert keys == {f"rrc_heat_source_connected:{CONNECTED}"}

@@ -330,6 +330,23 @@ def _number(resource: Resource | None) -> float | None:
     return finite_number(value)
 
 
+# S-27: the limits of a zone setpoint that reports none, like the app (5 to
+# 30 °C, the step 0.5 of the policies); a reported limit keeps priority.
+SETPOINT_FALLBACK_BOUNDS: Final = (5.0, 30.0)
+# The temporary setpoint keeps 0 (it clears the override) within its limits;
+# its lowest target is the manual setpoint's minimum.
+OVERRIDE_FALLBACK_BOUNDS: Final = (0.0, SETPOINT_FALLBACK_BOUNDS[1])
+
+
+def manual_minimum(manual: Resource | None) -> float | None:
+    """S-27: the manual setpoint's minimum, the app's 5 °C when it reports
+    none; None without a manual setpoint reading."""
+    if manual is None:
+        return None
+    minimum = manual.metadata.minimum
+    return SETPOINT_FALLBACK_BOUNDS[0] if minimum is None else minimum
+
+
 def _override_value_check(
     resource: Resource, value: JsonScalar, related: Mapping[str, Resource]
 ) -> str | None:
@@ -346,8 +363,7 @@ def _override_value_check(
     if isinstance(value, bool) or not isinstance(value, int | float):
         return "rrc_override_below_minimum"
     if value != 0:
-        manual = related.get(f"{root}/manualTemperatureHeating")
-        minimum = manual.metadata.minimum if manual is not None else None
+        minimum = manual_minimum(related.get(f"{root}/manualTemperatureHeating"))
         if minimum is None or not math.isfinite(minimum) or value < minimum:
             return "rrc_override_below_minimum"
     before = _number(resource)
@@ -379,6 +395,7 @@ OVERRIDE_POLICY: Final = NumberWritePolicy(
     0.5,
     # Written by the zone's climate entity and button, no number of its own.
     create_entity=False,
+    fallback_bounds=OVERRIDE_FALLBACK_BOUNDS,
     strict_grid=True,
     value_check=_override_value_check,
     read_back_check=_override_read_back,

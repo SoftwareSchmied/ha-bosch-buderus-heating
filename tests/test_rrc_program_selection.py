@@ -831,8 +831,8 @@ async def test_choosing_0_again_sends_nothing(environment):
     "fields",
     [
         {"minValue": 1.0},
-        {"minValue": None},
         {"writeable": 0},
+        {"writeable": 0, "minValue": None},
     ],
 )
 def test_no_0_without_a_minimum_of_0_and_a_writable_selection(fields):
@@ -842,6 +842,15 @@ def test_no_0_without_a_minimum_of_0_and_a_writable_selection(fields):
     if fields.get("minValue", 0.0) is None:
         current = replace(current, metadata=replace(current.metadata, minimum=None))
     assert 0 not in selection_options(current, program_list())
+
+
+def test_0_without_a_reported_minimum_on_a_writable_selection():
+    """S-26: a writable selection without minValue offers 0 like the app."""
+    current = selection()
+    current = replace(current, metadata=replace(current.metadata, minimum=None))
+    assert 0 in selection_options(current, program_list())
+    explicit = selection(minValue=0.5)
+    assert 0 not in selection_options(explicit, program_list())
 
 
 def test_0_needs_a_valid_program_list():

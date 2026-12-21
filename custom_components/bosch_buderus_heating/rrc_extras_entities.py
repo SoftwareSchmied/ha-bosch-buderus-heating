@@ -1,6 +1,7 @@
 """RRC 2.0 entities: automatic absence, presence sensor, solar yield, hot
 water system and hydraulic balancing (readings); whether the heat generator
-is connected (L-34) and the hot water state at the appliance (L-50).
+is connected (L-34; R-01 adds its switch) and the hot water state at the
+appliance (L-50).
 
 ``rrc_platforms.track`` calls the tracker of each platform listed in
 ``TRACKERS`` once per coordinator. The switches of the contract
@@ -163,8 +164,8 @@ FLAGS: Final[tuple[tuple[str, SystemProblemDescription], ...]] = (
         ),
     ),
     (
-        # L-34: shown only; it is never offered as a switch, also when the
-        # controller reports it writable (no write rule).
+        # L-34: the reading; R-01 adds a disabled switch where the controller
+        # reports it writable (``rrc_contract_system``).
         HEAT_SOURCE_ENABLED,
         SystemProblemDescription(
             key="rrc_heat_source_connected",

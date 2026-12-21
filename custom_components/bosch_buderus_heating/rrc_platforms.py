@@ -46,6 +46,8 @@ ENTITY_MODULES: Final = (
     "rrc_hybrid_entities",
     "rrc_energy_metric_sensors",
     "rrc_energy_entities",
+    # R-16: the room names.
+    "rrc_zone_name_entities",
 )
 # The platforms whose setup calls ``track``.
 PLATFORMS: Final = frozenset(
@@ -58,6 +60,7 @@ PLATFORMS: Final = frozenset(
         Platform.SELECT,
         Platform.SENSOR,
         Platform.SWITCH,
+        Platform.TEXT,
         Platform.TIME,
         Platform.WATER_HEATER,
     }

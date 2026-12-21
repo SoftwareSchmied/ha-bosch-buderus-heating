@@ -1018,6 +1018,10 @@
     "Hot water state (calculated)": "Stanje tople vode (izračunano)",
     "Single-room control: message (code {code})": "Regulacija posameznih prostorov: sporočilo (koda {code})",
     "Single-room devices registered": "Registrirane naprave posameznih prostorov",
-    "Single-room devices maximum": "Največje število naprav posameznih prostorov"
+    "Single-room devices maximum": "Največje število naprav posameznih prostorov",
+    "Heat generator connected": "Vir toplote povezan",
+    "Presence sensor": "Senzor prisotnosti",
+    "Room icon": "Ikona prostora",
+    "Room name": "Ime prostora"
   }
 }

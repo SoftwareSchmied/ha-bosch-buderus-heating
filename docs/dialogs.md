@@ -9,7 +9,8 @@ the dialog behaves.
 - Every menu below the main menu ends with **← Back**. Every selection form
   under the main menu (holiday periods and the system for a new holiday,
   schedules, room controller schedules and the switch points of their days,
-  operating the appliance, the token list of a gateway) offers **← Back** as
+  room controller installer settings, operating the appliance, the token
+  list of a gateway) offers **← Back** as
   its first choice, so the whole dialog does not have to be closed with X.
 - Every settings form opened from a menu (for example **Connections →** an
   access **→ Fast reads (10 s)**, **Notifications**, **Search the system
@@ -23,7 +24,8 @@ the dialog behaves.
   point, copying a day, the program type and resetting a room controller's
   hot water week under **Heating and hot water schedules**; the week of a
   program, a switch point, copying a day, a new, renamed, copied or deleted
-  program and a special day under **Room controller schedules**; and
+  program and a special day under **Room controller schedules**; the new
+  value under **Room controller installer settings**; and
   **Operate appliance**. Switched on, the button leads back to the selection the form
   was opened from (from a switch point to its day, from copying a day or
   from a program action to the week), and nothing is saved or sent. A
@@ -38,7 +40,8 @@ the dialog behaves.
   confirmation.
 - A page that shows a change before it is sent (a schedule, a room
   controller switch point, copied days or a special day before and after,
-  the program type, deleting the imported statistics) ends with the same
+  the program type, deleting the imported statistics, an installer setting
+  of a room controller) ends with the same
   switch. Switched on, the button leads back to the form the change was
   entered in, still filled in with that change, so it can be corrected;
   nothing is sent. Deleting a holiday and fast reads near the load limit
