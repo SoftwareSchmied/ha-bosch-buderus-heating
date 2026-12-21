@@ -19,8 +19,8 @@ from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.bosch_buderus_heating import rrc_contracts
 from custom_components.bosch_buderus_heating import rrc_contract_extras as extras
+from custom_components.bosch_buderus_heating import rrc_contracts
 from custom_components.bosch_buderus_heating.diagnostics import (
     async_get_config_entry_diagnostics,
 )

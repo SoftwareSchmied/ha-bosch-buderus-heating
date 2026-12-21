@@ -88,9 +88,7 @@ def test_radio_device_codes_have_texts(form, code: str) -> None:
 
 @pytest.mark.parametrize("code", ["1875", "1877", "1878", "1880"])
 def test_other_radio_device_codes_fall_back_to_a_radio_text(code: str) -> None:
-    fault = only(
-        as_value({"ccd": code, "dcd": "A84", "dlv": 8}), room_controller=True
-    )
+    fault = only(as_value({"ccd": code, "dcd": "A84", "dlv": 8}), room_controller=True)
     assert fault_summary(fault, "de") == f"Störung eines Funkgeräts (Code {code})"
     assert fault_summary(fault, "en") == f"Radio device fault (code {code})"
     # The radio texts belong to A84 only.

@@ -312,6 +312,7 @@ def appliance_hot_water_state(resource: Resource | None) -> str | None:
     known = text.strip().casefold()
     return known if known in HOT_WATER_STATES[:-1] else "unknown"
 
+
 # ------------------------------------------------------------- modulation
 def is_modulation_list(resource: Resource | None) -> bool:
     """L-22: whether the modulation path reports a list (of any entries)."""

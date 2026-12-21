@@ -17,8 +17,8 @@ The body forms are expected, untested on a real controller. Everything is
 offered only while the program list reads validly and the controller
 reports the name of every listed program as writable (U-14): POST and
 DELETE have no flag of their own. S-17: an empty list that reads validly
-allows a creation, like the app (at most 24 programs). Names are trimmed and, like the app, cut
-to at most 32 bytes of UTF-8 at a boundary between two characters
+allows a creation, like the app (at most 24 programs). Names are trimmed
+and, like the app, cut to at most 32 bytes of UTF-8 at a boundary between two characters
 (``rrc_events.name_text``); an empty or unprintable name is refused. Names
 never go into logs or diagnostics.
 
