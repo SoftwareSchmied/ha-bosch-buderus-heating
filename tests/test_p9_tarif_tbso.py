@@ -403,16 +403,10 @@ async def test_a_sign_in_of_the_last_way_ends_the_day(
     # Not again on the same day, on the next day once per way.
     clock.now += 7200
     await _cycle(coordinator)
-    assert (client.get_tariff_bridge.await_count, client.get_tariff_hours.await_count) == (
-        1,
-        1,
-    )
+    assert _counts(client) == (1, 1)
     freezer.tick(timedelta(days=1))
     await _cycle(coordinator)
-    assert (client.get_tariff_bridge.await_count, client.get_tariff_hours.await_count) == (
-        2,
-        2,
-    )
+    assert _counts(client) == (2, 2)
 
 
 async def test_after_a_bridge_sign_in_the_resource_way_comes_first(
@@ -432,19 +426,18 @@ async def test_after_a_bridge_sign_in_the_resource_way_comes_first(
     # After an hour: only the resource way (the bridge is out for the day).
     clock.now += 3601
     await _cycle(coordinator)
-    assert (client.get_tariff_bridge.await_count, client.get_tariff_hours.await_count) == (
-        1,
-        2,
-    )
+    assert _counts(client) == (1, 2)
     # The next day: the resource way first; it answers, the bridge is not asked.
     client.get_tariff_hours.side_effect = None
     freezer.tick(timedelta(days=1))
     await _cycle(coordinator)
-    assert (client.get_tariff_bridge.await_count, client.get_tariff_hours.await_count) == (
-        1,
-        3,
-    )
+    assert _counts(client) == (1, 3)
     assert tbso_hours.status_known(coordinator)
+
+
+def _counts(client) -> tuple[int, int]:
+    """The requests of the bridge way and of the resource way."""
+    return client.get_tariff_bridge.await_count, client.get_tariff_hours.await_count
 
 
 class _Tokens:
