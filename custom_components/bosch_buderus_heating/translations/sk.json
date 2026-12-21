@@ -2565,6 +2565,9 @@
     "wallbox_charging_mode_incomplete": {
       "message": "Zmena režimu nabíjania sa zastavila v polovici: prvý krok bol potvrdený, takže nabíjacia stanica teraz nabíja v manuálnom režime, ale ďalší krok zlyhal. Nič sa nevrátilo späť; skontrolujte režim nabíjania a nabíjací prúd."
     },
+    "wallbox_strategy_incomplete": {
+      "message": "Boost bol ukončený, ale prepnutie späť na normálne nabíjanie zlyhalo: nabíjacia stanica ďalej nabíja zo solárnej energie, teraz bez Boostu. Nič sa nevrátilo späť; zvoľte znova normálne nabíjanie."
+    },
     "wallbox_charging_mode_limit_skipped": {
       "message": "Režim nabíjania je teraz manuálny, ale nabíjací prúd sa znova nenastavil: nabíjacia stanica nenahlásila celočíselný prúd od 6 do 63 A. Skontrolujte nabíjací prúd."
     },
@@ -3654,6 +3657,12 @@
       },
       "wallbox_locked": {
         "name": "Nabíjacia stanica zamknutá"
+      },
+      "wallbox_require_authentication": {
+        "name": "Vyžadovať overenie"
+      },
+      "wallbox_rfid_lock": {
+        "name": "Zámok RFID"
       },
       "aircon_full_power": {
         "name": "Plný výkon"
@@ -5006,6 +5015,67 @@
           "active_energy_manager": "Riadi nabíjaciu stanicu"
         }
       },
+      "wallbox_solar_surplus": {
+        "name": "Solárny prebytok",
+        "state": {
+          "available": "K dispozícii",
+          "not_available": "Nie je k dispozícii"
+        }
+      },
+      "wallbox_brand": {
+        "name": "Značka"
+      },
+      "wallbox_gateway_brand": {
+        "name": "Značka brány"
+      },
+      "wallbox_temperature": {
+        "name": "Hlásená teplota"
+      },
+      "wallbox_charge_permission": {
+        "name": "Povolenie nabíjania"
+      },
+      "wallbox_phases": {
+        "name": "Fázy"
+      },
+      "wallbox_meter_source": {
+        "name": "Zdroj elektromera"
+      },
+      "wallbox_connected_phases": {
+        "name": "Pripojené fázy"
+      },
+      "wallbox_mid_expiry_date": {
+        "name": "Dátum platnosti elektromera MID"
+      },
+      "wallbox_serial_number": {
+        "name": "Sériové číslo"
+      },
+      "wallbox_hcb_part_number": {
+        "name": "Číslo dielu HCB"
+      },
+      "wallbox_hcb_serial_number": {
+        "name": "Sériové číslo HCB"
+      },
+      "wallbox_hcb_date": {
+        "name": "Dátum výroby HCB"
+      },
+      "wallbox_hmi_part_number": {
+        "name": "Číslo dielu HMI"
+      },
+      "wallbox_hmi_serial_number": {
+        "name": "Sériové číslo HMI"
+      },
+      "wallbox_hmi_date": {
+        "name": "Dátum výroby HMI"
+      },
+      "wallbox_external_meter_product": {
+        "name": "Externý elektromer – produkt"
+      },
+      "wallbox_external_meter_vendor": {
+        "name": "Externý elektromer – výrobca"
+      },
+      "wallbox_external_meter_software": {
+        "name": "Externý elektromer – verzia softvéru"
+      },
       "aircon_switch_program": {
         "name": "Časový program {number}",
         "state": {
@@ -5016,6 +5086,12 @@
           "dry": "Odvlhčovanie",
           "fan_only": "Iba ventilátor"
         }
+      },
+      "aircon_pv_commissioning_state": {
+        "name": "Stav uvedenia FV do prevádzky"
+      },
+      "aircon_pv_commissioning_enable": {
+        "name": "Uvedenie FV do prevádzky zapnuté"
       },
       "name_part_program_aircon": {
         "name": "Časový program {number}"
@@ -5408,6 +5484,21 @@
       },
       "wallbox_authentication_required": {
         "name": "Vyžaduje sa overenie"
+      },
+      "wallbox_rfid_lock_active": {
+        "name": "Zámok RFID"
+      },
+      "wallbox_light": {
+        "name": "Svetlo"
+      },
+      "wallbox_mid_available": {
+        "name": "Elektromer MID k dispozícii"
+      },
+      "wallbox_rfid_available": {
+        "name": "Čítačka RFID k dispozícii"
+      },
+      "wallbox_plc_available": {
+        "name": "Powerline (PLC) k dispozícii"
       },
       "aircon_solar_operation": {
         "name": "Solárna prevádzka"
@@ -5875,7 +5966,7 @@
     },
     "get_wallbox_charge_log": {
       "name": "Získať záznam nabíjania nabíjacej stanice",
-      "description": "Odpovie nabíjaniami nabíjacej stanice vo zvolenom období (najviac šesť mesiacov; bez dátumov posledných 30 dní): začiatok, koniec, čas nabíjania, energia a vypočítaný priemerný výkon každého nabíjania. Údaje o kartách, používateľoch a overení sa nikdy nezahŕňajú. Funguje iba so zapnutou možnosťou nabíjacej stanice Čítať históriu nabíjania; jedna požiadavka na volanie.",
+      "description": "Odpovie nabíjaniami nabíjacej stanice vo zvolenom období (najviac šesť mesiacov; bez dátumov posledných 30 dní): začiatok, koniec, čas nabíjania, energia a vypočítaný priemerný výkon každého nabíjania. Ak ich nabíjacia stanica hlási, obsahuje každé nabíjanie aj cenu s menou. Údaje o kartách, používateľoch a overení sa nikdy nezahŕňajú. Funguje iba so zapnutou možnosťou nabíjacej stanice Čítať históriu nabíjania; jedna požiadavka na volanie.",
       "fields": {
         "device_id": {
           "name": "Zariadenie",

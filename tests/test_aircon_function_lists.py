@@ -318,8 +318,9 @@ async def test_requests_per_cycle_are_fewer_than_before(hass):
     coordinator, unit, _ = await make_coordinator(hass, ListUnit())
     await coordinator.async_refresh()
     cycle = unit.bulk_calls[-1]
-    # Before #187: 25 paths per cycle (with eight 403 answers) plus programs.
-    assert len(cycle) <= 12, cycle
+    # Before #187: 25 paths per cycle (with eight 403 answers) plus programs;
+    # R-25 adds the state and the switch of the solar commissioning.
+    assert len(cycle) <= 14, cycle
     assert not set(cycle) & unit.forbidden
     await coordinator.async_refresh()
     assert unit.bulk_calls[-1] == cycle
@@ -783,4 +784,6 @@ def test_poll_paths_are_the_lists_and_the_notifications():
         SCHEDULE_LIST,
         PV_LIST,
         "/notifications",
+        "/pv/commissioning/state",
+        "/pv/commissioning/enable",
     )

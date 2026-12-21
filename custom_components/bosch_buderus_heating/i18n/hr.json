@@ -846,6 +846,7 @@
     "Single-room control: thermostat battery very low": "Regulacija pojedinačnih prostorija: baterija termostata gotovo prazna",
     "Connection between controller and heat generator interrupted": "Prekinuta veza između regulatora i izvora topline",
     "Refrigerant leak reported by the air conditioner: contact a qualified installer": "Klima-uređaj javlja curenje rashladnog sredstva: obratite se ovlaštenom instalateru",
+    "Fault of the Wi-Fi module of the air conditioner: press the AUX button on the indoor unit for more than 10 seconds; if the fault remains, contact a qualified installer": "Kvar Wi-Fi modula klima-uređaja: držite tipku AUX na unutarnjoj jedinici dulje od 10 sekundi; ako kvar ostane, obratite se ovlaštenom instalateru",
     "Solar tank temperature": "Temperatura solarnog spremnika",
     "Power limitation: auxiliary heater heating": "Ograničenje snage: dodatni grijač za grijanje",
     "Power limitation: auxiliary heater hot water tank": "Ograničenje snage: dodatni grijač spremnika tople vode",

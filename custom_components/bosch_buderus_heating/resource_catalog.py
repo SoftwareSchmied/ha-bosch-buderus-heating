@@ -174,7 +174,12 @@ MODULE_VERSION_PATHS = (
 
 _PRIVATE_PATTERNS = (
     re.compile(r"^/devices/[^/]+/(?:inclusionTime|sgtin)$", re.IGNORECASE),
-    re.compile(r"^/pv/commissioning(?:/.*)?$", re.IGNORECASE),
+    # R-25: the settings of the solar commissioning (address and port of the
+    # inverter) and the inverter details; its state is shown on an air
+    # conditioner (``aircon_pv_commissioning``).
+    re.compile(
+        r"^/pv/commissioning(?:/(?:params|inverterInfo)(?:/.*)?)?$", re.IGNORECASE
+    ),
 )
 
 # C8 (CT-E07, CT-F05): resources of RRC controllers that hold device keys,

@@ -846,6 +846,7 @@
     "Single-room control: thermostat battery very low": "Ρύθμιση ανά χώρο: πολύ χαμηλή μπαταρία θερμοστάτη",
     "Connection between controller and heat generator interrupted": "Διακοπή σύνδεσης μεταξύ θερμοστάτη και πηγής θερμότητας",
     "Refrigerant leak reported by the air conditioner: contact a qualified installer": "Το κλιματιστικό ανέφερε διαρροή ψυκτικού μέσου: επικοινωνήστε με εξειδικευμένο τεχνικό",
+    "Fault of the Wi-Fi module of the air conditioner: press the AUX button on the indoor unit for more than 10 seconds; if the fault remains, contact a qualified installer": "Βλάβη στη μονάδα Wi-Fi του κλιματιστικού: πατήστε το κουμπί AUX στην εσωτερική μονάδα για περισσότερα από 10 δευτερόλεπτα· αν η βλάβη παραμένει, επικοινωνήστε με εξειδικευμένο τεχνικό",
     "Solar tank temperature": "Θερμοκρασία ηλιακού δοχείου",
     "Power limitation: auxiliary heater heating": "Περιορισμός ισχύος: βοηθητική θέρμανση – θέρμανση",
     "Power limitation: auxiliary heater hot water tank": "Περιορισμός ισχύος: βοηθητική θέρμανση – δοχείο ζεστού νερού",

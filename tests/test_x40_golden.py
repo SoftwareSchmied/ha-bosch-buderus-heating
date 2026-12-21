@@ -441,7 +441,7 @@ ALLOW_KINDS: dict[str, frozenset[str]] = {
 }
 # A work item (P09.2, P16e), an entry of a review fix round (K-E3, Z2-F5,
 # Z2-F6, Z3-F1, Z3-F2, Z4-H1, RV1-R9), a backlog entry (X97, X112.B) or the
-# fix of an issue (I187).
+# fix of an issue (I187) or a card of the device class plan (L-29, S-38).
 WORK_ITEM = (
     r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z\d-[A-Z]\d+|RV\d-R\d+"
     r"|X\d+(?:\.[A-Za-z0-9]+)?|GA\d+(?:\.[A-Za-z0-9]+)?"
@@ -1732,6 +1732,42 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset({"wallbox_cp0", "wallbox_cp0_control"}),
         (Allow("requests", r"/gateway/(?:wifi|eth0)/state"),),
         "A wallbox reads the connection state of its gateway once.",
+    ),
+    # L-29: further fields of the wallbox objects become disabled entities.
+    GoldenException(
+        "L-29",
+        frozenset({"wallbox_cp0", "wallbox_cp0_control"}),
+        (Allow("new_entity", r"gateway-one:wallbox:cp0:(?:charge_permission|light)"),),
+        "The further fields the wallbox sends become disabled entities.",
+    ),
+    # R-24: the serial number of the wallbox, a disabled diagnostic entity.
+    GoldenException(
+        "R-24",
+        frozenset({"wallbox_cp0", "wallbox_cp0_control"}),
+        (Allow("new_entity", r"gateway-one:wallbox:cp0:serial_number"),),
+        "The serial number of the wallbox is a disabled diagnostic entity.",
+    ),
+    # L-31: the solar surplus derived from the charging state.
+    GoldenException(
+        "L-31",
+        frozenset({"wallbox_cp0", "wallbox_cp0_control"}),
+        (Allow("new_entity", r"gateway-one:wallbox:cp0:solar_surplus"),),
+        "The solar surplus is derived from the charging state.",
+    ),
+    # S-38: a telemetry without a limiting source shows "none".
+    GoldenException(
+        "S-38",
+        frozenset({"wallbox_cp0"}),
+        (Allow("new_entity", r"gateway-one:wallbox:cp0:limiter"),),
+        "A missing limiting source reads as none.",
+    ),
+    # L-30: the brand of the gateway is asked once like its connection state;
+    # these fixtures do not answer it, so no entity is created.
+    GoldenException(
+        "L-30",
+        frozenset({"wallbox_cp0", "wallbox_cp0_control"}),
+        (Allow("requests", r"/gateway/brand"),),
+        "A wallbox reads the brand of its gateway once.",
     ),
     # P21.5: a purifier that declares its filter reset flag writable gets the
     # filter reset button, created disabled.

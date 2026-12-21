@@ -846,6 +846,7 @@
     "Single-room control: thermostat battery very low": "Rialú seomra aonair: ceallra an teirmeastait an-íseal",
     "Connection between controller and heat generator interrupted": "Nasc idir an rialaitheoir agus an fhoinse teasa briste",
     "Refrigerant leak reported by the air conditioner: contact a qualified installer": "Sceitheadh cuisneáin tuairiscithe ag an aerchóiritheoir: déan teagmháil le suiteálaí cáilithe",
+    "Fault of the Wi-Fi module of the air conditioner: press the AUX button on the indoor unit for more than 10 seconds; if the fault remains, contact a qualified installer": "Fabht i mód Wi-Fi an aerchóiritheora: brúigh an cnaipe AUX ar an aonad laistigh ar feadh níos mó ná 10 soicind; má leanann an fabht, déan teagmháil le suiteálaí cáilithe",
     "Solar tank temperature": "Teocht an umair ghréine",
     "Power limitation: auxiliary heater heating": "Teorannú cumhachta: téitheoir cúnta – téamh",
     "Power limitation: auxiliary heater hot water tank": "Teorannú cumhachta: téitheoir cúnta – umar uisce te",

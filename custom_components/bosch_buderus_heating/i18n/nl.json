@@ -846,6 +846,7 @@
     "Single-room control: thermostat battery very low": "Individuele kamerregeling: batterij van de thermostaat bijna leeg",
     "Connection between controller and heat generator interrupted": "Verbinding tussen regelaar en warmteopwekker onderbroken",
     "Refrigerant leak reported by the air conditioner: contact a qualified installer": "Koudemiddellek gemeld door de airconditioner: neem contact op met een erkende installateur",
+    "Fault of the Wi-Fi module of the air conditioner: press the AUX button on the indoor unit for more than 10 seconds; if the fault remains, contact a qualified installer": "Storing van de wifi-module van de airconditioner: houd de AUX-knop op de binnenunit langer dan 10 seconden ingedrukt; blijft de storing, neem dan contact op met een erkende installateur",
     "Solar tank temperature": "Boilertemperatuur zonne-energie",
     "Power limitation: auxiliary heater heating": "Vermogensbegrenzing: bijverwarming verwarmen",
     "Power limitation: auxiliary heater hot water tank": "Vermogensbegrenzing: bijverwarming warmwaterboiler",

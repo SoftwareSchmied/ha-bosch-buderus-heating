@@ -763,6 +763,13 @@ def _documented_summary(fault: ActiveFault) -> tuple[fault_texts.Texts, ...]:
         texts := _DISPLAY_CODE_SUMMARIES.get(family, {}).get(display)
     ):
         return (texts,)
+    elif (
+        family is FaultFamily.AIR_CONDITIONER
+        and _whole_number(fault.pointt_class_raw) in fault_texts.WIFI_MODULE_CLASSES
+    ):
+        # L-37: classes 19 and 20 are a fault of the Wi-Fi module; a
+        # refrigerant leak (by its display code, above) comes first.
+        return (fault_texts.WIFI_MODULE,)
     return ()
 
 

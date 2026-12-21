@@ -259,10 +259,15 @@ meaning, each only on the kind of gateway it belongs to:
   untested). The gateway does
   not say which kind of water heater it is, so a code with different
   meanings on different kinds (for example E1 or A1) keeps no summary.
+- Air conditioners on their own PointT gateway: a refrigerant leak (display
+  code EHC1 or EHC2, always **critical**) and classes 19 and 20, a fault of
+  the Wi-Fi module (press the AUX button on the indoor unit for more than 10
+  seconds; if the fault remains, contact a qualified installer); a
+  refrigerant leak comes first (expected, untested).
 
 The stage still follows the class (see
-[notification classes](#notification-classes)), except for 5061 and the
-single-room groups. Look them up in the official
+[notification classes](#notification-classes)), except for 5061, the
+single-room groups and a refrigerant leak of an air conditioner. Look them up in the official
 [Bosch error-code search](https://www.bosch-homecomfort.com/de/de/wohngebaeude/service-und-support/bosch-fehlercode-suche/),
 which lists possible causes and remedies, or in the troubleshooting chapter of
 your appliance's installation and service manual, which has the complete list.

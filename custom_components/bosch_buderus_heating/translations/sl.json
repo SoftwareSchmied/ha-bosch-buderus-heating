@@ -2565,6 +2565,9 @@
     "wallbox_charging_mode_incomplete": {
       "message": "Sprememba načina polnjenja se je ustavila na pol poti: prvi korak je bil potrjen, zato stenska polnilnica zdaj polni v ročnem načinu, naslednji korak pa ni uspel. Nič ni bilo razveljavljeno; preverite način polnjenja in polnilni tok."
     },
+    "wallbox_strategy_incomplete": {
+      "message": "Boost je bil končan, vrnitev na običajno polnjenje pa ni uspela: stenska polnilnica še naprej polni s sončno energijo, zdaj brez Boosta. Nič ni bilo razveljavljeno; znova izberite običajno polnjenje."
+    },
     "wallbox_charging_mode_limit_skipped": {
       "message": "Način polnjenja je zdaj ročen, vendar polnilni tok ni bil znova nastavljen: stenska polnilnica ni sporočila celoštevilskega toka od 6 do 63 A. Preverite polnilni tok."
     },
@@ -3654,6 +3657,12 @@
       },
       "wallbox_locked": {
         "name": "Stenska polnilnica zaklenjena"
+      },
+      "wallbox_require_authentication": {
+        "name": "Zahtevaj preverjanje pristnosti"
+      },
+      "wallbox_rfid_lock": {
+        "name": "Zaklepanje RFID"
       },
       "aircon_full_power": {
         "name": "Polna moč"
@@ -5006,6 +5015,67 @@
           "active_energy_manager": "Upravlja stensko polnilnico"
         }
       },
+      "wallbox_solar_surplus": {
+        "name": "Sončni presežek",
+        "state": {
+          "available": "Na voljo",
+          "not_available": "Ni na voljo"
+        }
+      },
+      "wallbox_brand": {
+        "name": "Znamka"
+      },
+      "wallbox_gateway_brand": {
+        "name": "Znamka prehoda"
+      },
+      "wallbox_temperature": {
+        "name": "Sporočena temperatura"
+      },
+      "wallbox_charge_permission": {
+        "name": "Dovoljenje za polnjenje"
+      },
+      "wallbox_phases": {
+        "name": "Faze"
+      },
+      "wallbox_meter_source": {
+        "name": "Vir števca"
+      },
+      "wallbox_connected_phases": {
+        "name": "Priključene faze"
+      },
+      "wallbox_mid_expiry_date": {
+        "name": "Datum veljavnosti števca MID"
+      },
+      "wallbox_serial_number": {
+        "name": "Serijska številka"
+      },
+      "wallbox_hcb_part_number": {
+        "name": "Številka dela HCB"
+      },
+      "wallbox_hcb_serial_number": {
+        "name": "Serijska številka HCB"
+      },
+      "wallbox_hcb_date": {
+        "name": "Datum izdelave HCB"
+      },
+      "wallbox_hmi_part_number": {
+        "name": "Številka dela HMI"
+      },
+      "wallbox_hmi_serial_number": {
+        "name": "Serijska številka HMI"
+      },
+      "wallbox_hmi_date": {
+        "name": "Datum izdelave HMI"
+      },
+      "wallbox_external_meter_product": {
+        "name": "Zunanji števec – izdelek"
+      },
+      "wallbox_external_meter_vendor": {
+        "name": "Zunanji števec – proizvajalec"
+      },
+      "wallbox_external_meter_software": {
+        "name": "Zunanji števec – različica programske opreme"
+      },
       "aircon_switch_program": {
         "name": "Časovni program {number}",
         "state": {
@@ -5016,6 +5086,12 @@
           "dry": "Sušenje",
           "fan_only": "Samo ventilator"
         }
+      },
+      "aircon_pv_commissioning_state": {
+        "name": "Stanje zagona sončne elektrarne"
+      },
+      "aircon_pv_commissioning_enable": {
+        "name": "Zagon sončne elektrarne vklopljen"
       },
       "name_part_program_aircon": {
         "name": "Časovni program {number}"
@@ -5408,6 +5484,21 @@
       },
       "wallbox_authentication_required": {
         "name": "Potrebno preverjanje pristnosti"
+      },
+      "wallbox_rfid_lock_active": {
+        "name": "Zaklepanje RFID"
+      },
+      "wallbox_light": {
+        "name": "Luč"
+      },
+      "wallbox_mid_available": {
+        "name": "Števec MID na voljo"
+      },
+      "wallbox_rfid_available": {
+        "name": "Bralnik RFID na voljo"
+      },
+      "wallbox_plc_available": {
+        "name": "Powerline (PLC) na voljo"
       },
       "aircon_solar_operation": {
         "name": "Solarno delovanje"
@@ -5875,7 +5966,7 @@
     },
     "get_wallbox_charge_log": {
       "name": "Pridobi dnevnik polnjenja stenske polnilnice",
-      "description": "Odgovori s polnjenji stenske polnilnice v izbranem obdobju (največ šest mesecev; brez datumov zadnjih 30 dni): začetek, konec, čas polnjenja, energija in izračunana povprečna moč vsakega polnjenja. Podatki o kartici, uporabniku in overjanju niso nikoli vključeni. Deluje le, ko je vklopljena možnost stenske polnilnice Beri zgodovino polnjenja; ena zahteva na klic.",
+      "description": "Odgovori s polnjenji stenske polnilnice v izbranem obdobju (največ šest mesecev; brez datumov zadnjih 30 dni): začetek, konec, čas polnjenja, energija in izračunana povprečna moč vsakega polnjenja. Če jih stenska polnilnica sporoča, vsako polnjenje vsebuje tudi strošek z valuto. Podatki o kartici, uporabniku in overjanju niso nikoli vključeni. Deluje le, ko je vklopljena možnost stenske polnilnice Beri zgodovino polnjenja; ena zahteva na klic.",
       "fields": {
         "device_id": {
           "name": "Naprava",

@@ -50,9 +50,14 @@ from .pointt.exceptions import (
     WriteRejected,
     WriteValidationError,
 )
-from .pointt.wallbox_paths import GATEWAY_STATE_PATHS
+from .pointt.wallbox_paths import (
+    GATEWAY_BRAND_PATH,
+    GATEWAY_READ_PATHS,
+    GATEWAY_STATE_PATHS,
+)
 from .wallbox import ENERGY_MANAGER_STATES, LIMITERS, WallboxCoordinator
 from .wallbox_control import (
+    BRAND_PATH,
     FORCE_PATH,
     METER_MAXIMUM_PATH,
     METER_PATH,
@@ -67,6 +72,7 @@ from .wallbox_control import (
     WallboxLimitSkipped,
     WallboxModeIncomplete,
     WallboxRejected,
+    WallboxStrategyIncomplete,
     WallboxView,
     async_pause,
     async_set_boost,
@@ -89,6 +95,12 @@ from .wallbox_control import (
     setting_issue,
     start_issue,
     strategy_issue,
+)
+from .wallbox_details import (
+    DETAIL_BY_KEY,
+    DETAIL_FIELDS,
+    SURPLUS_OPTIONS,
+    solar_surplus,
 )
 from .wallbox_leaves import (
     FW_BOOST,
@@ -130,7 +142,7 @@ def cached_view(coordinator: WallboxCoordinator) -> WallboxView:
         section("info"),
         leaves,
         coordinator.firmware(),
-        {path: coordinator.connection_state(path) for path in GATEWAY_STATE_PATHS},
+        {path: coordinator.connection_state(path) for path in GATEWAY_READ_PATHS},
     )
 
 
@@ -140,6 +152,11 @@ async def async_wallbox_call(
     """Run a wallbox action and expose only translated, value-free errors."""
     try:
         await action
+    except WallboxStrategyIncomplete as err:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="wallbox_strategy_incomplete",
+        ) from err
     except WallboxModeIncomplete as err:
         raise HomeAssistantError(
             translation_domain=DOMAIN,
@@ -264,6 +281,27 @@ WIFI_STATE_PATH, LAN_STATE_PATH = GATEWAY_STATE_PATHS
 
 def _state_seen(path: str) -> Callable[[WallboxView], bool]:
     return lambda view: view.connection.get(path) is not None
+
+
+# L-28: the energy manager status as a single value, read only while the
+# telemetry object does not carry it.
+ENERGY_MANAGER_PATH = "telemetry/emStatus"
+# R-23: the RFID lock.
+RFID_LOCK_PATH = "conf/rfid/secure"
+
+
+def _energy_manager_seen(view: WallboxView) -> bool:
+    return view.telemetry.get("energy_manager") is not None or (
+        view.leaf_value(ENERGY_MANAGER_PATH) in ENERGY_MANAGER_STATES
+    )
+
+
+def _limiter_seen(view: WallboxView) -> bool:
+    """S-38: also a missing field, which reads as "none"."""
+    return (
+        view.telemetry.get("limiter_token") is not None
+        or view.telemetry.get("limiter") is not None
+    )
 
 
 # P19.1: single values that come before an info field of the same meaning.
@@ -414,6 +452,20 @@ SPECS: tuple[WallboxEntitySpec, ...] = (
         creatable=lambda view: _setting_creatable(view, "locked"),
         category=EntityCategory.CONFIG,
     ),
+    # R-23: access protection, disabled by default (off lets anyone charge).
+    WallboxEntitySpec(
+        key="require_authentication",
+        platform=Platform.SWITCH,
+        creatable=lambda view: _setting_creatable(view, "require_authentication"),
+        category=EntityCategory.CONFIG,
+    ),
+    WallboxEntitySpec(
+        key="rfid_lock",
+        platform=Platform.SWITCH,
+        creatable=lambda view: _setting_creatable(view, "rfid_lock"),
+        category=EntityCategory.CONFIG,
+        shows=(RFID_LOCK_PATH,),
+    ),
     WallboxEntitySpec(
         key="label",
         platform=Platform.TEXT,
@@ -476,16 +528,45 @@ SPECS: tuple[WallboxEntitySpec, ...] = (
     WallboxEntitySpec(
         key="limiter",
         platform=Platform.SENSOR,
-        creatable=_seen("telemetry", "limiter_token"),
+        creatable=_limiter_seen,
         enabled=True,
         category=EntityCategory.DIAGNOSTIC,
     ),
     WallboxEntitySpec(
         key="energy_manager",
         platform=Platform.SENSOR,
-        creatable=_seen("telemetry", "energy_manager"),
+        creatable=_energy_manager_seen,
         enabled=True,
         category=EntityCategory.DIAGNOSTIC,
+        shows=(ENERGY_MANAGER_PATH,),
+    ),
+    # L-31: the solar surplus state derived from the charging state.
+    WallboxEntitySpec(
+        key="solar_surplus",
+        platform=Platform.SENSOR,
+        creatable=lambda view: bool(view.telemetry),
+    ),
+    # L-30: the brand of the wallbox and of its gateway.
+    WallboxEntitySpec(
+        key="brand",
+        platform=Platform.SENSOR,
+        creatable=_leaf_known(BRAND_PATH),
+        category=EntityCategory.DIAGNOSTIC,
+    ),
+    WallboxEntitySpec(
+        key="gateway_brand",
+        platform=Platform.SENSOR,
+        creatable=_state_seen(GATEWAY_BRAND_PATH),
+        category=EntityCategory.DIAGNOSTIC,
+        shows=(GATEWAY_BRAND_PATH,),
+    ),
+    # R-23: the RFID lock as a reading.
+    WallboxEntitySpec(
+        key="rfid_lock_active",
+        platform=Platform.BINARY_SENSOR,
+        creatable=_leaf_known(RFID_LOCK_PATH),
+        category=EntityCategory.DIAGNOSTIC,
+        shows=(RFID_LOCK_PATH,),
     ),
     WallboxEntitySpec(
         key="boost_active",
@@ -530,6 +611,16 @@ SPECS: tuple[WallboxEntitySpec, ...] = (
         creatable=_seen("conf", "authentication"),
         enabled=True,
         category=EntityCategory.DIAGNOSTIC,
+    ),
+    # L-29/R-24: the further fields of the objects, once sent.
+    *(
+        WallboxEntitySpec(
+            key=item.key,
+            platform=Platform.BINARY_SENSOR if item.kind == "flag" else Platform.SENSOR,
+            creatable=_seen(item.section, item.key),
+            category=EntityCategory.DIAGNOSTIC,
+        )
+        for item in DETAIL_FIELDS
     ),
 )
 SPEC_BY_KEY = {spec.key: spec for spec in SPECS}
@@ -706,6 +797,10 @@ class WallboxSwitch(WallboxEntity, SwitchEntity):
             return _on_off(view.leaf_value(FORCE_PATH))
         if key == "locked":
             return _on_off(view.conf.get("locked"))
+        if key == "require_authentication":
+            # The configuration object first, the single value as fallback.
+            shown = _on_off(view.conf.get("authentication"))
+            return shown if shown is not None else _on_off(view.leaf_value("conf/auth"))
         value = view.leaf_value(SETTINGS[key].path)
         if key == "home_battery_priority":
             # -100 prefers the home battery, 0 does not; any other value is a
@@ -816,15 +911,37 @@ class WallboxReading(WallboxEntity, SensorEntity):
         elif spec.key == "external_meter_maximum_current":
             self._attr_device_class = SensorDeviceClass.CURRENT
             self._attr_native_unit_of_measurement = UnitOfElectricCurrent.AMPERE
+        elif spec.key == "solar_surplus":
+            self._attr_device_class = SensorDeviceClass.ENUM
+            self._attr_options = list(SURPLUS_OPTIONS)
 
     @property
     def native_value(self) -> str | float | None:
         view = self.view
         key = self.spec.key
-        if key in ("limiter", "energy_manager"):
+        if (detail := DETAIL_BY_KEY.get(key)) is not None:
+            reading = getattr(view, detail.section).get(key)
+            return reading if isinstance(reading, str | int | float) else None
+        if key == "energy_manager":
+            reading = view.telemetry.get(key)
+            if reading is None:
+                # L-28: the single value while the object does not carry it.
+                single = view.leaf_value(ENERGY_MANAGER_PATH)
+                reading = (
+                    ENERGY_MANAGER_STATES.get(single)
+                    if isinstance(single, str)
+                    else None
+                )
+            return reading if isinstance(reading, str) else None
+        if key == "limiter":
             reading = view.telemetry.get(key)
             return reading if isinstance(reading, str) else None
-        if key in ("wifi_state", "lan_state"):
+        if key == "solar_surplus":
+            return solar_surplus(view.telemetry.get("wb_state"))
+        if key == "brand":
+            brand = view.leaf_value(BRAND_PATH)
+            return brand if isinstance(brand, str) else None
+        if key in ("wifi_state", "lan_state", "gateway_brand"):
             state = view.connection.get(self.spec.shows[0])
             return state if isinstance(state, str) else None
         value = view.leaf_value(self.spec.shows[0])
@@ -841,6 +958,12 @@ class WallboxFlag(WallboxEntity, BinarySensorEntity):
         "grid_friendly_active": ("info", "grid_friendly_active"),
         "relays_available": ("info", "relays_available"),
         "authentication_required": ("conf", "authentication"),
+        # L-29: the on/off facts among the further fields of the objects.
+        **{
+            item.key: (item.section, item.key)
+            for item in DETAIL_FIELDS
+            if item.kind == "flag"
+        },
     }
 
     # P19.1: the single value first, the info field as fallback.

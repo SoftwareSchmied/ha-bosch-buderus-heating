@@ -1,7 +1,8 @@
 """P19.4: the Wi-Fi and LAN connection state of a wallbox gateway.
 
-Only the two paths of ``GATEWAY_STATE_PATHS`` are read, never a MAC address,
-a network name or an identifier. Each is asked once after setup to learn
+Only the two paths of ``GATEWAY_STATE_PATHS`` and the brand of the gateway
+(L-30, ``GATEWAY_BRAND_PATH``) are read (``GATEWAY_READ_PATHS``), never a MAC
+address, a network name or an identifier. Each is asked once after setup to learn
 whether it answers; a path that answers with 403, 404 or 406 is not asked
 again until the wallbox reports new software or the integration starts again,
 and creates no entity. X83: any other refusal (428 or 423 concern the whole
@@ -20,7 +21,7 @@ from typing import TYPE_CHECKING, Final
 
 from .pointt import PointTError
 from .pointt.exceptions import ProtocolError, ResourceError
-from .pointt.wallbox_paths import GATEWAY_STATE_PATHS
+from .pointt.wallbox_paths import GATEWAY_READ_PATHS
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -88,7 +89,7 @@ class ConnectionStates:
     def _due(self, wanted: bool, now: float) -> list[str]:
         return [
             path
-            for path in GATEWAY_STATE_PATHS
+            for path in GATEWAY_READ_PATHS
             if path not in self.errors
             and self.next_due.get(path, 0) <= now
             and ((wanted and path not in self.received) or path in self.demand)

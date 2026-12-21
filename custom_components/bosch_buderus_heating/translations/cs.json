@@ -2565,6 +2565,9 @@
     "wallbox_charging_mode_incomplete": {
       "message": "Změna režimu nabíjení se zastavila v polovině: první krok byl potvrzen, takže nabíjecí stanice nyní nabíjí v ručním režimu, ale další krok selhal. Nic nebylo vráceno zpět; zkontrolujte režim nabíjení a nabíjecí proud."
     },
+    "wallbox_strategy_incomplete": {
+      "message": "Boost byl ukončen, ale přepnutí zpět na normální nabíjení selhalo: nabíjecí stanice dál nabíjí ze solární energie, nyní bez Boostu. Nic nebylo vráceno zpět; zvolte znovu normální nabíjení."
+    },
     "wallbox_charging_mode_limit_skipped": {
       "message": "Režim nabíjení je nyní ruční, ale nabíjecí proud nebyl znovu nastaven: nabíjecí stanice nehlásila žádný celočíselný proud v rozsahu 6 až 63 A. Zkontrolujte nabíjecí proud."
     },
@@ -3654,6 +3657,12 @@
       },
       "wallbox_locked": {
         "name": "Nabíjecí stanice zamčena"
+      },
+      "wallbox_require_authentication": {
+        "name": "Vyžadovat ověření"
+      },
+      "wallbox_rfid_lock": {
+        "name": "Zámek RFID"
       },
       "aircon_full_power": {
         "name": "Plný výkon"
@@ -5006,6 +5015,67 @@
           "active_energy_manager": "Řídí nabíjecí stanici"
         }
       },
+      "wallbox_solar_surplus": {
+        "name": "Solární přebytek",
+        "state": {
+          "available": "K dispozici",
+          "not_available": "Není k dispozici"
+        }
+      },
+      "wallbox_brand": {
+        "name": "Značka"
+      },
+      "wallbox_gateway_brand": {
+        "name": "Značka brány"
+      },
+      "wallbox_temperature": {
+        "name": "Hlášená teplota"
+      },
+      "wallbox_charge_permission": {
+        "name": "Povolení nabíjení"
+      },
+      "wallbox_phases": {
+        "name": "Fáze"
+      },
+      "wallbox_meter_source": {
+        "name": "Zdroj elektroměru"
+      },
+      "wallbox_connected_phases": {
+        "name": "Připojené fáze"
+      },
+      "wallbox_mid_expiry_date": {
+        "name": "Datum platnosti elektroměru MID"
+      },
+      "wallbox_serial_number": {
+        "name": "Sériové číslo"
+      },
+      "wallbox_hcb_part_number": {
+        "name": "Číslo dílu HCB"
+      },
+      "wallbox_hcb_serial_number": {
+        "name": "Sériové číslo HCB"
+      },
+      "wallbox_hcb_date": {
+        "name": "Datum výroby HCB"
+      },
+      "wallbox_hmi_part_number": {
+        "name": "Číslo dílu HMI"
+      },
+      "wallbox_hmi_serial_number": {
+        "name": "Sériové číslo HMI"
+      },
+      "wallbox_hmi_date": {
+        "name": "Datum výroby HMI"
+      },
+      "wallbox_external_meter_product": {
+        "name": "Externí elektroměr – produkt"
+      },
+      "wallbox_external_meter_vendor": {
+        "name": "Externí elektroměr – výrobce"
+      },
+      "wallbox_external_meter_software": {
+        "name": "Externí elektroměr – verze softwaru"
+      },
       "aircon_switch_program": {
         "name": "Časový program {number}",
         "state": {
@@ -5016,6 +5086,12 @@
           "dry": "Odvlhčování",
           "fan_only": "Pouze ventilátor"
         }
+      },
+      "aircon_pv_commissioning_state": {
+        "name": "Stav uvedení FV do provozu"
+      },
+      "aircon_pv_commissioning_enable": {
+        "name": "Uvedení FV do provozu zapnuto"
       },
       "name_part_program_aircon": {
         "name": "Časový program {number}"
@@ -5408,6 +5484,21 @@
       },
       "wallbox_authentication_required": {
         "name": "Vyžadováno ověření"
+      },
+      "wallbox_rfid_lock_active": {
+        "name": "Zámek RFID"
+      },
+      "wallbox_light": {
+        "name": "Světlo"
+      },
+      "wallbox_mid_available": {
+        "name": "Elektroměr MID k dispozici"
+      },
+      "wallbox_rfid_available": {
+        "name": "Čtečka RFID k dispozici"
+      },
+      "wallbox_plc_available": {
+        "name": "Powerline (PLC) k dispozici"
       },
       "aircon_solar_operation": {
         "name": "Solární provoz"
@@ -5875,7 +5966,7 @@
     },
     "get_wallbox_charge_log": {
       "name": "Načíst záznam nabíjení nabíjecí stanice",
-      "description": "Odpoví nabíjeními nabíjecí stanice ve zvoleném období (nejvýše šest měsíců; bez dat posledních 30 dní): začátek, konec, doba nabíjení, energie a vypočtený průměrný výkon každého nabíjení. Údaje o kartách, uživatelích a ověření se nikdy nezahrnují. Funguje pouze se zapnutou volbou nabíjecí stanice Číst historii nabíjení; jeden požadavek na volání.",
+      "description": "Odpoví nabíjeními nabíjecí stanice ve zvoleném období (nejvýše šest měsíců; bez dat posledních 30 dní): začátek, konec, doba nabíjení, energie a vypočtený průměrný výkon každého nabíjení. Pokud je nabíjecí stanice hlásí, obsahuje každé nabíjení také cenu s měnou. Údaje o kartách, uživatelích a ověření se nikdy nezahrnují. Funguje pouze se zapnutou volbou nabíjecí stanice Číst historii nabíjení; jeden požadavek na volání.",
       "fields": {
         "device_id": {
           "name": "Zařízení",

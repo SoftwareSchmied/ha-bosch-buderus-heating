@@ -48,7 +48,16 @@ FIXTURE = Path(__file__).parent / "fixtures/contracts/pointt-wallbox/cp0-control
 GW = "wallbox-A"
 NOW = "2026-11-20T10:00:00+00:00"
 BERLIN = ZoneInfo("Europe/Berlin")
-ALLOWED = {"start", "end", "duration_seconds", "energy_kwh", "average_power_kw"}
+# R-22: with the cost of the session and its currency.
+ALLOWED = {
+    "start",
+    "end",
+    "duration_seconds",
+    "energy_kwh",
+    "average_power_kw",
+    "cost",
+    "currency",
+}
 
 
 @pytest.fixture
@@ -188,7 +197,7 @@ async def test_the_answer_holds_the_allowed_fields_only(hass, freezer, cloud, ca
     config, _, device_id = await started(hass, freezer)
     response = await call(hass, device_id)
     answer = response[device_id]
-    assert set(answer) == {"start", "end", "sessions", "truncated"}
+    assert set(answer) == {"start", "end", "sessions", "truncated", "currency"}
     assert answer["truncated"] is False
     first, second = answer["sessions"]
     assert set(first) == ALLOWED
@@ -199,6 +208,8 @@ async def test_the_answer_holds_the_allowed_fields_only(hass, freezer, cloud, ca
         "duration_seconds": 30000,
         "energy_kwh": 40.5,
         "average_power_kw": 4.86,
+        "cost": 11.4,
+        "currency": "EUR",
     }
     assert second["average_power_kw"] == round(11.25 / (12000 / 3600), 3)
     # No card, user, session or meter data in the answer, a log or the
@@ -208,7 +219,8 @@ async def test_the_answer_holds_the_allowed_fields_only(hass, freezer, cloud, ca
     for secret in PRIVATE:
         assert secret not in everything
     names = diagnostics["wallboxes"][0]["history"]["chargelog_field_names"]
-    assert {"authentication", "guid", "meter", "cost"} <= set(names)
+    assert {"authentication", "guid", "meter"} <= set(names)
+    assert "cost" not in names
     assert "11.4" not in json.dumps(diagnostics["wallboxes"][0]["history"])
     assert await hass.config_entries.async_unload(config.entry_id)
 
@@ -304,7 +316,10 @@ async def test_another_device_is_refused(hass, freezer, cloud):
     assert await hass.config_entries.async_unload(config.entry_id)
 
 
-async def test_without_a_known_cost_field_no_cost_anywhere(hass, freezer, cloud):
+async def test_without_a_known_cost_field_no_cost_anywhere(
+    hass, freezer, cloud, monkeypatch
+):
+    monkeypatch.setattr(wallbox_history, "CHARGELOG_COST_FIELD", None)
     config, _, device_id = await started(hass, freezer)
     answer = (await call(hass, device_id))[device_id]
     assert "currency" not in answer
@@ -317,10 +332,8 @@ async def test_without_a_known_cost_field_no_cost_anywhere(hass, freezer, cloud)
     assert await hass.config_entries.async_unload(config.entry_id)
 
 
-async def test_with_a_known_cost_field_the_cost_is_shown(
-    hass, freezer, cloud, monkeypatch
-):
-    monkeypatch.setattr(wallbox_history, "CHARGELOG_COST_FIELD", "cost.total")
+async def test_with_a_known_cost_field_the_cost_is_shown(hass, freezer, cloud):
+    # R-22: cost.total is the cost field.
     config, _, device_id = await started(hass, freezer)
     answer = (await call(hass, device_id))[device_id]
     first, second = answer["sessions"]
