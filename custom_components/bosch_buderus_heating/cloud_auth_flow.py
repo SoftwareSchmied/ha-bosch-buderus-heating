@@ -38,6 +38,11 @@ from .pointt import (
     ServiceUnavailable,
     redirect_candidates,
 )
+from .pointt.oidc_discovery import (
+    FIXED_ENDPOINTS,
+    SignInEndpoints,
+    async_discover_sign_in,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -139,6 +144,8 @@ class CloudAuthorizationFlow(ConfigEntryBaseFlow):
     # The abort reason when the dialog lost the sign-in state.
     _AUTH_MISSING_REASON: ClassVar[str] = "invalid_flow"
     _oauth_flow: OAuthFlow | None = None
+    # L-49: the sign-in addresses of this flow, read once at its start.
+    _sign_in_endpoints: SignInEndpoints | None = None
     # A link was shown and no address from it has been submitted since.
     _auth_link_open: bool = False
     # True between an exchanged code and the end of the access check.
@@ -268,11 +275,25 @@ class CloudAuthorizationFlow(ConfigEntryBaseFlow):
         """Continue with the tokens of a completed sign-in."""
         raise NotImplementedError
 
+    async def _async_prepare_sign_in(self) -> None:
+        """Read the sign-in addresses once per flow (L-49); the fixed ones on
+        any failure. Never on a renewal."""
+        if self._sign_in_endpoints is None:
+            self._sign_in_endpoints = await async_discover_sign_in(
+                async_get_clientsession(self.hass)
+            )
+
+    def _endpoints(self) -> SignInEndpoints:
+        return self._sign_in_endpoints or FIXED_ENDPOINTS
+
+    def _new_oauth_flow(self, brand: Brand) -> OAuthFlow:
+        return OAuthFlow.create(brand, authorize_url=self._endpoints().authorize_url)
+
     def _start_authorization(self) -> ConfigFlowResult:
         brand = self._auth_brand()
         if brand is None:
             return self.async_abort(reason=self._AUTH_MISSING_REASON)
-        self._oauth_flow = OAuthFlow.create(brand)
+        self._oauth_flow = self._new_oauth_flow(brand)
         self._auth_new_link()
         return self._show_auth_form()
 
@@ -282,7 +303,7 @@ class CloudAuthorizationFlow(ConfigEntryBaseFlow):
             return self.async_abort(reason=self._AUTH_MISSING_REASON)
         # A refused access after the exchange ends that attempt first.
         self._auth_outcome(error)
-        self._oauth_flow = OAuthFlow.create(brand)
+        self._oauth_flow = self._new_oauth_flow(brand)
         self._auth_new_link()
         return self._show_auth_form(error=error)
 
@@ -357,7 +378,8 @@ class CloudAuthorizationFlow(ConfigEntryBaseFlow):
             step = CODE_EXCHANGED
             try:
                 tokens = await OAuthClient(
-                    async_get_clientsession(self.hass)
+                    async_get_clientsession(self.hass),
+                    token_url=self._endpoints().token_url,
                 ).exchange_code(brand, grant)
             except AuthenticationError, ValueError:
                 self._auth_note(step, "invalid_auth")
