@@ -244,7 +244,10 @@ wird. Der lokale Zugang
 - liest Livewerte frühestens alle zwei Minuten, Einstellungen und Energiewerte
   alle fünf, Zähler und Firmware alle 15, beschreibende Werte stündlich und
   Kennungen täglich (die **lokale Abfragefrequenz** des Zugangs kann das nur
-  verlangsamen; Werte unter zwei Minuten gelten als zwei Minuten);
+  verlangsamen; Werte unter zwei Minuten gelten als zwei Minuten). Er liest
+  dauernd, damit die Werte für Automationen und den Verlauf da sind; die App
+  MyDevice liest alle 15 Sekunden, aber nur, solange ihre Startseite
+  angezeigt wird;
 - fragt einen Pfad, der mit 404 oder 403 antwortet, eine Woche lang nicht mehr
   ab, aber nur, wenn er nie einen Wert geliefert hat. Ein Pfad, der seit dem
   Start einen Wert geliefert hat (oder den die Bestandsaufnahme des Baums

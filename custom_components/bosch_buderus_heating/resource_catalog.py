@@ -2789,9 +2789,10 @@ _WRITABLE_CIRCUIT_NAME = re.compile(r"/(?:heatingCircuits|dhwCircuits)/[^/]+/nam
 # G1 (GA095): settings that change only by hand on the appliance: the day
 # and start time of the thermal disinfection, the switch-off time of the
 # gateway's LEDs and the air flow of each ventilation level (not the list of
-# the levels, which the editor of the ventilation program reads). They are
-# shown only, so an hourly read is enough, also where the gateway reports
-# them writable.
+# the levels, which the editor of the ventilation program reads). They change
+# rarely, so an hourly read is enough, also where the gateway reports them
+# writable (R-28: a writable level air flow is a number, confirmed by its
+# own read-back).
 _HOURLY_SETTING_PATTERN = re.compile(
     r"/dhwCircuits/[^/]+/(?:tddayTime|tdweekDay)"
     r"|/gateway/leds/inactivityTimeout"

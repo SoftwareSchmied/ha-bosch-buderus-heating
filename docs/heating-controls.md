@@ -702,7 +702,9 @@ heating switch is an ordinary control.
   whole percentage within the limits the gateway reports (both between 0 and
   100). Without a step reported by the gateway the value moves in steps
   of 10. The silent mode itself (*Silent mode*, a selection of *Off*,
-  *Automatic* and *On*) is a separate entity.
+  *Automatic* and *On*) is a separate entity. The HomeCom Easy app does not
+  show the silent mode in Germany, Austria, Switzerland and Luxembourg; the
+  integration offers it wherever the gateway reports it, in every country.
 - **Silent mode: start time** and **Silent mode: stop time**
   (`/system/silentMode/startTime` and `stopTime`), numbers in minutes with the
   limits the gateway reports (within one day). The control shows and writes
@@ -721,14 +723,17 @@ heating switch is an ordinary control.
   The values of the mode are shown as the gateway names them.
 - **Pool target temperature** of the heat source
   (`/heatSources/poolSetpointTemperature`), with the limits and step the
-  gateway reports, and **Pool mode** (`/pool/additionalHeater/poolMode`), a
+  gateway reports (without a reported step in steps of 0.5 °C, like the pool
+  target under `/pool`), and **Pool mode** (`/pool/additionalHeater/poolMode`), a
   select over the values the gateway lists (at least two, the current one
   among them). The pool target and switch under `/pool` remain separate
   entities.
 - **Pool heating** on an iCom gateway (`/heatSources/poolStatus`), a switch
   that writes `on` or `off`, enabled by default. It appears only where the
-  gateway reports the pool status as writable with exactly these two values;
-  the pool status sensor stays. On other gateways this path stays a reading.
+  gateway reports the pool status as writable with exactly these two values,
+  or with no list of values at all while the current value is `on` or `off`
+  (a list with any other value gives no switch); the pool status sensor
+  stays. On other gateways this path stays a reading.
 
 Every change reads the setting from the gateway first, sends exactly one
 request and reads it back; a change is not sent again. No installation we
@@ -991,6 +996,17 @@ integration offers:
   flap position is a reading of the local access (*summer bypass flap*,
   `summerBypass/flapPower`). Both readings also stay as disabled sensors.
   Expected, untested on a real installation.
+- A number for the air flow of each level the unit reports writable with
+  both limits (`/ventilation/{zone}/ventilationLevels/{level}`, for example
+  `max`, `min` and `red`), named after its level like the level sensors,
+  within those limits and in the reported step (whole steps without one), in
+  the unit reported (usually %, on some units m³/h). Levels the unit reports
+  read only stay sensors. Selects **Air quality demand** and **Humidity
+  demand** on `/ventilation/{zone}/demand/indoorAirQuality` and
+  `demand/relativeHumidity`, over the values the unit lists (at least two,
+  the current one among them), shown as the unit names them. All of them are
+  disabled by default and appear under the configuration entities. Expected,
+  untested on a real installation.
 
 Every change reads the setting from the gateway first, sends exactly one
 request and reads it back; a change is not sent again. Nothing is created
@@ -1003,7 +1019,8 @@ untested on a real plant.
 A ventilation unit on an iCom gateway, or on a system whose bus is ModBus
 (`/system/bus` = `MODBUS`), is read only: its readings and its program are
 shown, but there is no mode selection, no filter run time, no summer bypass
-control and no editing of the ventilation program, and a call of an action on such a setting is refused
+control, no level air flow or demand setting and no editing of the
+ventilation program, and a call of an action on such a setting is refused
 before anything is sent (diagnostics name the reason
 `icom_ventilation_read_only`). This does not apply to ventilation on K30/K40
 gateways.
@@ -2356,6 +2373,9 @@ Schalter für die Poolheizung ist ein gewöhnliches Bedienelement.
   (beide zwischen 0 und 100). Ohne eine vom Gateway gemeldete Schrittweite
   geht der Wert in Schritten von 10. Der Flüstermodus selbst (*Flüstermodus*,
   eine Auswahl aus *Aus*, *Automatisch* und *Ein*) ist eine eigene Entität.
+  Die App HomeCom Easy zeigt den Flüstermodus in Deutschland, Österreich,
+  der Schweiz und Luxemburg nicht; die Integration bietet ihn überall an, wo
+  das Gateway ihn meldet, in jedem Land.
 - **Flüstermodus: Startzeit** und **Flüstermodus: Endzeit**
   (`/system/silentMode/startTime` und `stopTime`), Zahlen in Minuten mit den
   Grenzen, die das Gateway meldet (innerhalb eines Tages). Die Steuerung
@@ -2375,7 +2395,8 @@ Schalter für die Poolheizung ist ein gewöhnliches Bedienelement.
   wie das Gateway sie benennt.
 - **Pool-Solltemperatur** der Wärmequelle
   (`/heatSources/poolSetpointTemperature`) mit den Grenzen und der Schrittweite,
-  die das Gateway meldet, und **Pool-Betriebsart**
+  die das Gateway meldet (ohne gemeldete Schrittweite in Schritten von 0,5 °C,
+  wie das Poolziel unter `/pool`), und **Pool-Betriebsart**
   (`/pool/additionalHeater/poolMode`), ein Auswahlfeld über die Werte, die das
   Gateway auflistet (mindestens zwei, der aktuelle darunter). Ziel und Schalter
   unter `/pool` bleiben eigene Entitäten.
@@ -2383,7 +2404,9 @@ Schalter für die Poolheizung ist ein gewöhnliches Bedienelement.
   Schalter, der `on` oder `off` schreibt, standardmäßig
   aktiviert. Er
   entsteht nur, wenn das Gateway den Poolstatus als beschreibbar mit genau
-  diesen beiden Werten meldet; der Sensor für den Poolstatus bleibt. An anderen
+  diesen beiden Werten meldet oder ganz ohne Werteliste, während der aktuelle
+  Wert `on` oder `off` ist (eine Liste mit einem anderen Wert ergibt keinen
+  Schalter); der Sensor für den Poolstatus bleibt. An anderen
   Gateways bleibt dieser Pfad ein Messwert.
 
 Jede Änderung liest die Einstellung zuerst vom Gateway, sendet genau eine
@@ -2660,6 +2683,19 @@ Integration an:
   Klappenstellung ist ein Messwert des lokalen Zugangs
   (`summerBypass/flapPower`). Beide Werte bleiben zusätzlich als deaktivierte
   Sensoren. Erwartet, an keiner echten Anlage getestet.
+- Eine Zahl für den Luftvolumenstrom jeder Stufe, die die Einheit als
+  beschreibbar mit beiden Grenzen meldet
+  (`/ventilation/{zone}/ventilationLevels/{stufe}`, zum Beispiel `max`, `min`
+  und `red`), benannt nach ihrer Stufe wie die Stufen-Sensoren, innerhalb
+  dieser Grenzen und in der gemeldeten Schrittweite (ohne eine in ganzen
+  Schritten), in der gemeldeten Einheit (meist %, bei manchen Geräten m³/h).
+  Stufen, die die Einheit nur lesbar meldet, bleiben Sensoren. Auswahlfelder
+  **Bedarf nach Luftqualität** und **Bedarf nach Luftfeuchtigkeit** auf
+  `/ventilation/{zone}/demand/indoorAirQuality` und `demand/relativeHumidity`
+  über die Werte, die die Einheit auflistet (mindestens zwei, der aktuelle
+  darunter), so gezeigt, wie die Einheit sie benennt. Alle sind standardmäßig
+  deaktiviert und erscheinen bei den Konfigurationsentitäten. Erwartet, an
+  keiner echten Anlage getestet.
 
 Jede Änderung liest die Einstellung zuerst vom Gateway, sendet genau eine
 Anfrage und liest sie zurück; eine Änderung wird nicht erneut gesendet. Es
@@ -2673,7 +2709,8 @@ ungetestet.
 Eine Lüftungseinheit an einem iCom-Gateway oder an einer Anlage mit
 ModBus-Bus (`/system/bus` = `MODBUS`) ist nur lesbar: Messwerte und
 Programm werden angezeigt, aber es gibt keine Betriebsartauswahl, keine
-Filterlaufzeit, keine Sommer-Bypass-Steuerung und keine Bearbeitung des
+Filterlaufzeit, keine Sommer-Bypass-Steuerung, keine Einstellung der
+Stufen-Luftmengen oder des Bedarfs und keine Bearbeitung des
 Lüftungsprogramms; ein Aktionsaufruf
 auf eine solche Einstellung wird abgewiesen, bevor etwas gesendet wird (die
 Diagnose nennt den Grund `icom_ventilation_read_only`). Für die Lüftung an

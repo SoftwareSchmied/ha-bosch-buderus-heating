@@ -73,6 +73,7 @@ from .switch_program_select import descriptions as switch_program_descriptions
 from .switch_program_selection import ACTIVE_SWITCH_PROGRAM_POLICY
 from .system_controls_extra import selection_key as system_selection_key
 from .ventilation_controls import VENTILATION_OPERATION_MODES
+from .ventilation_controls import selection_key as ventilation_selection_key
 from .wallbox_entities import track_wallbox_entities
 from .wddw2_controls import WDDW2_OPERATION_MODE_POLICY, WDDW2_OPERATION_MODES
 from .wddw2_presets import MANUAL, async_set_mode
@@ -229,6 +230,9 @@ def build_select_descriptions(
             translation_key = system_key
         elif (tariff_key := variable_tariff_controls.selection_key(policy)) is not None:
             translation_key = tariff_key
+        elif (demand_key := ventilation_selection_key(policy)) is not None:
+            # R-28: the demand sensitivity of a ventilation unit.
+            translation_key = demand_key
         else:
             translation_key = ""
         options = tuple(_option_map(resource, translation_key, policy, context))

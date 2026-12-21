@@ -246,6 +246,10 @@ Deletion is also confirmed by reading the holiday list back from PointT.
   one. An entry without an ID of its own, or an ID listed twice, blocks all
   changes.
 - Location and description are not stored by PointT.
+- While a holiday or an extra hot water charge is active, the controls of the
+  heating circuits and of the hot water stay usable and a change is sent as
+  usual; the appliance can apply it only after the holiday has ended. The
+  binary sensor **Holiday mode active** shows whether a holiday is running.
 - A calendar event with clock times on a gateway that stores whole days
   only, and a changed title on a gateway that keeps no holiday name, are
   refused with their own message before anything is sent.

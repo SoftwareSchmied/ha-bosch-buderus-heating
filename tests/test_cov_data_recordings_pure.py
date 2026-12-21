@@ -53,6 +53,7 @@ from custom_components.bosch_buderus_heating.recordings.parse import (
     rejection,
 )
 from custom_components.bosch_buderus_heating.recordings.periods import (
+    STANDARD_PERIODS,
     Period,
     PeriodValue,
     combine,
@@ -461,13 +462,18 @@ def test_only_energy_with_a_counter_has_a_comparison_entity() -> None:
     assert found["outdoor_temperature"].methods == (RECORDING,)
     assert found["total_starts"].methods == (RECORDING,)
     specs = entity_specs([found["total_heat"]])
-    assert len(specs) == 2 * len(Period)
-    assert sum(spec.key.endswith(":calculated") for spec in specs) == len(Period)
+    assert len(specs) == 2 * len(STANDARD_PERIODS)
+    assert sum(spec.key.endswith(":calculated") for spec in specs) == len(
+        STANDARD_PERIODS
+    )
     enabled = [spec for spec in specs if spec.enabled_default]
     # D-DEF: every period of the total is on by default (the method of the
-    # plant's own recording); the comparison copies stay off.
-    assert {spec.period for spec in enabled} == set(Period)
-    assert all(spec.primary for spec in enabled) and len(enabled) == len(Period)
+    # plant's own recording); the comparison copies stay off. "Today" is the
+    # solar yield's only (L-42).
+    assert {spec.period for spec in enabled} == set(STANDARD_PERIODS)
+    assert all(spec.primary for spec in enabled) and len(enabled) == len(
+        STANDARD_PERIODS
+    )
 
 
 def test_every_series_has_a_statistic_name_in_both_languages() -> None:

@@ -123,6 +123,14 @@ verweist auf seine Einzelheiten.
   ([Energieverlauf](room-controllers.md#energiehistorie)).
 - **Währung des Strompreises einer Wallbox**
   ([Bedienelemente der Wallbox](pointt-wallboxes.md#bedienung-und-zusätzliche-anzeigen)).
+- **Das Anlernfenster für Funkgeräte öffnen** (`/devices/inclusionTime`):
+  Ein offenes Fenster lässt neue Funkgeräte in die Anlage, daher öffnet die
+  Integration es nie ([sensible Diagnosewerte](entities.de.md#sensible-diagnosewerte)).
+- **Weitere Cloud-Geräte teilen** mit anderen Konten und von anderen geteilte
+  Geräte annehmen ([Einrichtung und Trennung](bacon-connection.md#deutsch)).
+- **Freigaben für Fachbetriebe:** den Zugang eines Fachbetriebs erteilen,
+  ablehnen oder entziehen; Home Assistant zeigt, ob der Fachmannzugang an
+  oder aus ist ([Gateway und Anlage](entities.de.md#gateway-und-anlage)).
 
 **Bewusste Unterschiede zur App:**
 
@@ -149,6 +157,25 @@ verweist auf seine Einzelheiten.
   ([Warmwasser-Wochenprogramm](rrc-zones-and-schedules.md#warmwasser-wochenprogramm)).
 - **Kein fester CO2-Faktor je Wärmequelle**
   ([Starts pro Tag und CO2](entities.de.md#starts-pro-tag-und-co2-mit-den-bordmitteln-von-home-assistant)).
+- **Starts und Laufzeiten** werden alle 15 Minuten gelesen (30 im
+  cloudschonenden Profil), und zwar dauernd; die App frischt sie jede Minute
+  auf, aber nur, solange ihre Ansicht offen ist
+  ([normale Abfrage](request-behavior.md#kurz-erklärt)).
+- **Raum- und Geräteliste** des Gateways werden stündlich gelesen: Neue Räume
+  oder Funkgeräte können bis zu einer Stunde später erscheinen als in der App
+  ([normale Abfrage](request-behavior.md#kurz-erklärt)).
+- **iCom-Gateways werden dauernd gelesen**, Livewerte frühestens alle zwei
+  Minuten; die App liest alle 15 Sekunden, aber nur, solange ihre Seite
+  angezeigt wird ([schonender Zugriff](icom-local-access.de.md#schonender-zugriff)).
+- **Keine Sperre während eines Urlaubs oder Extra-Warmwassers:** Die
+  Bedienelemente bleiben nutzbar; eine Änderung kann erst nach dem Urlaub
+  wirken ([Urlaubszeiten](holiday-periods.de.md#grenzen-und-fehlersuche)).
+- **Urlaube mit einem HMI800 HP Light** ändern nur den Zeitraum, die
+  vorsichtigste Form, wo sich die Apps unterscheiden
+  ([ältere Urlaubsformate](legacy-holidays.md#regeln-aus-der-komponentenliste-erwartet-ungetestet)).
+- **Flüstermodus in Deutschland, Österreich, der Schweiz und Luxemburg:** Die
+  App blendet ihn dort aus; die Integration bietet ihn überall an, wo das
+  Gateway ihn meldet ([Flüstermodus](heating-controls.md#flüstermodus-leiser-betrieb-und-pool)).
 
 ## Geprüfte Systeme
 

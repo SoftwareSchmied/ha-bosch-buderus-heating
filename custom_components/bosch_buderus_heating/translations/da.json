@@ -2987,6 +2987,9 @@
       "ventilation_summer_bypass_duration": {
         "name": "Varighed af sommerbypass"
       },
+      "ventilation_level_air_flow": {
+        "name": "Luftmængde for ventilationstrin"
+      },
       "heating_temperature": {
         "name": "Opvarmningstemperatur"
       },
@@ -3365,6 +3368,12 @@
           "fall_asleep": "Indsovning",
           "freefct": "Fri funktion"
         }
+      },
+      "ventilation_demand_air_quality": {
+        "name": "Behov efter luftkvalitet"
+      },
+      "ventilation_demand_humidity": {
+        "name": "Behov efter luftfugtighed"
       },
       "summer_winter_switching": {
         "name": "Sommer-/vinteromskiftning",
@@ -3902,6 +3911,23 @@
           "defrosting": "Afrimning",
           "idle": "Inaktiv",
           "off": "Fra"
+        }
+      },
+      "calculated_air_quality_level": {
+        "name": "Luftkvalitetsniveau (beregnet)",
+        "state": {
+          "good": "God",
+          "moderate": "Middel",
+          "poor": "Dårlig"
+        }
+      },
+      "calculated_solar_state": {
+        "name": "Solvarmestatus (beregnet)",
+        "state": {
+          "tank_maximum_reached": "Beholderens maksimumtemperatur nået",
+          "hot_water_ready_heating_up": "Varmt vand klar, beholderen opvarmes",
+          "heating_up": "Opvarmer",
+          "hot_water_ready": "Varmt vand klar"
         }
       },
       "calculated_last_defrost": {

@@ -255,6 +255,34 @@ The diagnostics show the type and its evidence (`heat_source_type`,
 `heat_source_type_evidence`) and, under `unnamed_modules`, the module rows
 without a product name counted by hardware type, never with serial numbers.
 
+## Air quality level and solar state
+
+**Air quality level (calculated)** (disabled by default) rates the carbon
+dioxide of a ventilation zone (`/ventilation/{zone}/maxIndoorAirQuality`,
+ppm) as *good* up to 1100 ppm, *moderate* up to 1700 ppm and *poor* above.
+The placeholder of a missing measurement (65535) and a value below 0 give no
+level. The sensor is available while the reading is current.
+
+**Solar state (calculated)** (disabled by default) of each solar circuit
+that reports its pump modulation (`/solarCircuits/{sc}/pumpModulation`)
+says what the circuit does for the hot water tank:
+
+1. the circuit reports that the tank reached its maximum temperature
+   (`maxTemperatureReached` `yes`): *Tank maximum temperature reached*;
+2. with the tank temperature at the bottom (`dhwTankBottomTemperature`)
+   and the setpoint of the first hot water circuit
+   (`/dhwCircuits/dhw1/currentSetpoint`, 0 while its mode is `off`) above
+   0: the hot water is ready when the bottom temperature reaches the
+   setpoint. The pump running and ready: *Hot water ready, tank heating up*;
+   the pump running: *Heating up*; ready: *Hot water ready*; otherwise no
+   state;
+3. without these values: the pump running is *Heating up*, otherwise no
+   state.
+
+The sensor is available while the pump modulation or the maximum
+temperature flag is current. Both sensors are tested with automated tests
+only.
+
 ## Current COP, performance factors and spreads
 
 | Entity | Content | Default |
