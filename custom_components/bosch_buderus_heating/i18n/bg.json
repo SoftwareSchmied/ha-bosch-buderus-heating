@@ -1015,6 +1015,9 @@
     "Air quality level (calculated)": "Ниво на качество на въздуха (изчислено)",
     "Solar state (calculated)": "Състояние на соларната система (изчислено)",
     "Power limitation total (calculated)": "Ограничение на мощността общо (изчислено)",
-    "Hot water state (calculated)": "Състояние на топлата вода (изчислено)"
+    "Hot water state (calculated)": "Състояние на топлата вода (изчислено)",
+    "Single-room control: message (code {code})": "Управление по помещения: съобщение (код {code})",
+    "Single-room devices registered": "Регистрирани устройства за отделни помещения",
+    "Single-room devices maximum": "Максимален брой устройства за отделни помещения"
   }
 }

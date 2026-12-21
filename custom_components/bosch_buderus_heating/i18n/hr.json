@@ -1015,6 +1015,9 @@
     "Air quality level (calculated)": "Razina kvalitete zraka (izračunato)",
     "Solar state (calculated)": "Stanje solarnog sustava (izračunato)",
     "Power limitation total (calculated)": "Ograničenje snage ukupno (izračunato)",
-    "Hot water state (calculated)": "Stanje tople vode (izračunato)"
+    "Hot water state (calculated)": "Stanje tople vode (izračunato)",
+    "Single-room control: message (code {code})": "Regulacija pojedinačnih prostorija: poruka (kod {code})",
+    "Single-room devices registered": "Registrirani uređaji pojedinačnih prostorija",
+    "Single-room devices maximum": "Najveći broj uređaja pojedinačnih prostorija"
   }
 }

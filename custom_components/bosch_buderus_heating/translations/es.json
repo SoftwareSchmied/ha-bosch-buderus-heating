@@ -2734,6 +2734,39 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "La fecha del recordatorio debe ser mañana o posterior. No se cambió nada."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "El sistema de calefacción no acepta esta zona para el dispositivo (fuera de los límites que indica). No se envió nada."
+    },
+    "isrc_one_gateway": {
+      "message": "Elige exactamente un dispositivo de pasarela. No se envió nada."
+    },
+    "isrc_no_target": {
+      "message": "Elige el dispositivo de una pasarela K30/K40 de esta integración."
+    },
+    "isrc_not_supported": {
+      "message": "Esta pasarela no indica ninguna regulación por habitación que se pueda cambiar aquí. No se envió nada."
+    },
+    "isrc_confirm_required": {
+      "message": "Activa «Confirmar» para hacer este cambio. No se envió nada."
+    },
+    "isrc_zone_not_listed": {
+      "message": "El sistema de calefacción no incluye (ya) esta zona en su lista. No se envió nada."
+    },
+    "isrc_device_not_listed": {
+      "message": "El sistema de calefacción no incluye (ya) este dispositivo de radio en su lista. No se envió nada."
+    },
+    "isrc_device_unknown": {
+      "message": "Indica el dispositivo de radio como deviceN o con su número N (de 1 a 999). No se envió nada."
+    },
+    "isrc_icon_unknown": {
+      "message": "El sistema de calefacción no ofrece este símbolo para sus zonas. No se envió nada."
+    },
+    "isrc_list_unreadable": {
+      "message": "No se pudo leer la lista de la regulación por habitación. No se envió nada."
+    },
+    "isrc_change_pending": {
+      "message": "Se envió un cambio anterior de la regulación por habitación, pero aún no está confirmado. No se envió nada; vuelve a intentarlo cuando aparezca o en unos minutos."
     }
   },
   "selector": {
@@ -3646,6 +3679,12 @@
           "on": "Encendido",
           "off": "Apagado"
         }
+      },
+      "zone_icon": {
+        "name": "Símbolo de la zona"
+      },
+      "zone_assignment": {
+        "name": "Asignación de zona"
       }
     },
     "switch": {
@@ -5480,6 +5519,9 @@
           "off": "Apagado",
           "unknown": "Desconocido"
         }
+      },
+      "gateway_part_number": {
+        "name": "Número de pieza de la pasarela"
       }
     },
     "binary_sensor": {
@@ -6100,6 +6142,9 @@
       },
       "wallbox_label": {
         "name": "Nombre mostrado"
+      },
+      "zone_name": {
+        "name": "Nombre de la zona"
       }
     },
     "date": {
@@ -6219,6 +6264,64 @@
         "active": {
           "name": "Vacaciones activadas",
           "description": "Activado define el período y activa las vacaciones; desactivado finaliza las vacaciones y conserva el período."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Crear zona de regulación por habitación",
+      "description": "Crea una nueva zona de la regulación por habitación de una pasarela K30/K40 (por ejemplo con un MX400). Primero se vuelve a leer la lista de zonas; la zona se crea con exactamente una petición y se confirma cuando la lista la muestra; no se vuelve a enviar nada. El nombre se codifica tal como la pasarela lo indica para sus zonas. Los dispositivos de radio se vinculan en la app. Se espera que funcione, pero aún no se ha probado en una instalación real.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "El dispositivo de la pasarela."
+        },
+        "name": {
+          "name": "Nombre",
+          "description": "El nombre de la nueva zona."
+        },
+        "icon": {
+          "name": "Símbolo",
+          "description": "Opcional: uno de los símbolos que la pasarela ofrece para sus zonas."
+        },
+        "confirm": {
+          "name": "Confirmar",
+          "description": "Debe estar activado: la zona se crea en el sistema de calefacción."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Eliminar zona de regulación por habitación",
+      "description": "Elimina una zona de la regulación por habitación de una pasarela K30/K40 con sus ajustes y su programa horario; no se puede deshacer desde Home Assistant. Primero se vuelve a leer la lista de zonas y se rechaza una zona que no figure en ella. La petición se envía una vez y se confirma cuando la lista ya no muestra la zona; no se vuelve a enviar nada. Se espera que funcione, pero aún no se ha probado en una instalación real.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "El dispositivo de la pasarela."
+        },
+        "zone": {
+          "name": "Zona",
+          "description": "El número de la zona como en la lista de zonas, por ejemplo 3."
+        },
+        "confirm": {
+          "name": "Confirmar",
+          "description": "Debe estar activado: la zona y sus ajustes se eliminan definitivamente."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Quitar dispositivo de radio de habitación",
+      "description": "Quita un dispositivo de radio de habitación (por ejemplo un termostato) de la regulación por habitación de una pasarela K30/K40; volver a vincularlo requiere la app. Primero se vuelve a leer la lista de dispositivos y se rechaza un dispositivo que no figure en ella. La petición se envía una vez y se confirma cuando la lista ya no muestra el dispositivo; no se vuelve a enviar nada. Se espera que funcione, pero aún no se ha probado en una instalación real.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "El dispositivo de la pasarela."
+        },
+        "radio_device": {
+          "name": "Dispositivo de radio",
+          "description": "El dispositivo como deviceN o con su número N, como en los ID de sus entidades."
+        },
+        "confirm": {
+          "name": "Confirmar",
+          "description": "Debe estar activado: el dispositivo se quita de la regulación por habitación."
         }
       }
     }

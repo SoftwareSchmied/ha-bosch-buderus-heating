@@ -2734,6 +2734,39 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "De herinneringsdatum moet morgen of later zijn. Er is niets gewijzigd."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "Het verwarmingssysteem accepteert deze zone niet voor het apparaat (buiten de gemelde grenzen). Er is niets verzonden."
+    },
+    "isrc_one_gateway": {
+      "message": "Kies precies één gateway-apparaat. Er is niets verzonden."
+    },
+    "isrc_no_target": {
+      "message": "Kies het apparaat van een K30/K40-gateway van deze integratie."
+    },
+    "isrc_not_supported": {
+      "message": "Deze gateway meldt geen individuele kamerregeling die hier kan worden gewijzigd. Er is niets verzonden."
+    },
+    "isrc_confirm_required": {
+      "message": "Schakel Bevestigen in om deze wijziging uit te voeren. Er is niets verzonden."
+    },
+    "isrc_zone_not_listed": {
+      "message": "Het verwarmingssysteem vermeldt deze zone (niet meer). Er is niets verzonden."
+    },
+    "isrc_device_not_listed": {
+      "message": "Het verwarmingssysteem vermeldt dit radioapparaat (niet meer). Er is niets verzonden."
+    },
+    "isrc_device_unknown": {
+      "message": "Geef het radioapparaat op als deviceN of met zijn nummer N (1 tot 999). Er is niets verzonden."
+    },
+    "isrc_icon_unknown": {
+      "message": "Het verwarmingssysteem biedt dit symbool niet aan voor zijn zones. Er is niets verzonden."
+    },
+    "isrc_list_unreadable": {
+      "message": "De lijst van de individuele kamerregeling kon niet worden gelezen. Er is niets verzonden."
+    },
+    "isrc_change_pending": {
+      "message": "Een eerdere wijziging van de individuele kamerregeling is verzonden maar nog niet bevestigd. Er is niets verzonden; probeer het opnieuw zodra die zichtbaar is of over een paar minuten."
     }
   },
   "selector": {
@@ -3646,6 +3679,12 @@
           "on": "Aan",
           "off": "Uit"
         }
+      },
+      "zone_icon": {
+        "name": "Zonesymbool"
+      },
+      "zone_assignment": {
+        "name": "Zonetoewijzing"
       }
     },
     "switch": {
@@ -5480,6 +5519,9 @@
           "off": "Uit",
           "unknown": "Onbekend"
         }
+      },
+      "gateway_part_number": {
+        "name": "Onderdeelnummer van de gateway"
       }
     },
     "binary_sensor": {
@@ -6100,6 +6142,9 @@
       },
       "wallbox_label": {
         "name": "Weergavenaam"
+      },
+      "zone_name": {
+        "name": "Zonenaam"
       }
     },
     "date": {
@@ -6219,6 +6264,64 @@
         "active": {
           "name": "Vakantie aan",
           "description": "Aan stelt de periode in en schakelt de vakantie in; uit beëindigt de vakantie en behoudt de periode."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Zone van kamerregeling aanmaken",
+      "description": "Maakt een nieuwe zone van de individuele kamerregeling van een K30/K40-gateway aan (bijvoorbeeld met een MX400). De zonelijst wordt eerst opnieuw gelezen; de zone wordt met precies één verzoek aangemaakt en bevestigd zodra de lijst haar toont; er wordt niets opnieuw verzonden. De naam wordt gecodeerd zoals de gateway die voor zijn zones meldt. Radioapparaten worden in de app gekoppeld. Naar verwachting werkend, nog niet getest met een echte installatie.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "Het apparaat van de gateway."
+        },
+        "name": {
+          "name": "Naam",
+          "description": "De naam van de nieuwe zone."
+        },
+        "icon": {
+          "name": "Symbool",
+          "description": "Optioneel: een van de symbolen die de gateway voor zijn zones aanbiedt."
+        },
+        "confirm": {
+          "name": "Bevestigen",
+          "description": "Moet ingeschakeld zijn: de zone wordt in het verwarmingssysteem aangemaakt."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Zone van kamerregeling verwijderen",
+      "description": "Verwijdert een zone van de individuele kamerregeling van een K30/K40-gateway met haar instellingen en tijdprogramma; dit kan niet vanuit Home Assistant ongedaan worden gemaakt. De zonelijst wordt eerst opnieuw gelezen en een zone die er niet in staat, wordt geweigerd. Het verzoek wordt één keer verzonden en bevestigd zodra de lijst de zone niet meer toont; er wordt niets opnieuw verzonden. Naar verwachting werkend, nog niet getest met een echte installatie.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "Het apparaat van de gateway."
+        },
+        "zone": {
+          "name": "Zone",
+          "description": "Het nummer van de zone zoals in de zonelijst, bijvoorbeeld 3."
+        },
+        "confirm": {
+          "name": "Bevestigen",
+          "description": "Moet ingeschakeld zijn: de zone en haar instellingen worden definitief verwijderd."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Radio-ruimteapparaat verwijderen",
+      "description": "Verwijdert een radio-ruimteapparaat (bijvoorbeeld een thermostaat) uit de individuele kamerregeling van een K30/K40-gateway; opnieuw koppelen kan alleen in de app. De apparatenlijst wordt eerst opnieuw gelezen en een apparaat dat er niet in staat, wordt geweigerd. Het verzoek wordt één keer verzonden en bevestigd zodra de lijst het apparaat niet meer toont; er wordt niets opnieuw verzonden. Naar verwachting werkend, nog niet getest met een echte installatie.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "Het apparaat van de gateway."
+        },
+        "radio_device": {
+          "name": "Radioapparaat",
+          "description": "Het apparaat als deviceN of met zijn nummer N, zoals in zijn entiteit-ID's."
+        },
+        "confirm": {
+          "name": "Bevestigen",
+          "description": "Moet ingeschakeld zijn: het apparaat wordt uit de individuele kamerregeling verwijderd."
         }
       }
     }

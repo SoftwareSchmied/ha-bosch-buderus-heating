@@ -1015,6 +1015,9 @@
     "Air quality level (calculated)": "Luchtkwaliteitsniveau (berekend)",
     "Solar state (calculated)": "Zonnetoestand (berekend)",
     "Power limitation total (calculated)": "Vermogensbegrenzing totaal (berekend)",
-    "Hot water state (calculated)": "Warmwaterstatus (berekend)"
+    "Hot water state (calculated)": "Warmwaterstatus (berekend)",
+    "Single-room control: message (code {code})": "Individuele kamerregeling: melding (code {code})",
+    "Single-room devices registered": "Geregistreerde apparaten per kamer",
+    "Single-room devices maximum": "Maximum aantal apparaten per kamer"
   }
 }

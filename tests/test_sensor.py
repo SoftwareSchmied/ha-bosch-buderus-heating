@@ -31,6 +31,9 @@ from custom_components.bosch_buderus_heating.coordinator import (
     Freshness,
     ResourceSnapshot,
 )
+from custom_components.bosch_buderus_heating.gateway_part_number import (
+    GatewayPartNumberSensor,
+)
 from custom_components.bosch_buderus_heating.pointt import (
     Gateway,
     Resource,
@@ -1978,7 +1981,9 @@ async def test_platform_adds_every_discovered_safe_scalar(
 
     await async_setup_entry(hass, entry, added.extend)
 
-    assert len(added) == 6
+    # B-08: the part number of the gateway joins them (disabled, read once).
+    assert len(added) == 7
+    assert sum(isinstance(entity, GatewayPartNumberSensor) for entity in added) == 1
     metric_sensors = [
         entity
         for entity in added

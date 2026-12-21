@@ -1015,6 +1015,9 @@
     "Air quality level (calculated)": "Livello di qualità dell'aria (calcolato)",
     "Solar state (calculated)": "Stato solare (calcolato)",
     "Power limitation total (calculated)": "Limitazione di potenza totale (calcolata)",
-    "Hot water state (calculated)": "Stato dell’acqua calda (calcolato)"
+    "Hot water state (calculated)": "Stato dell’acqua calda (calcolato)",
+    "Single-room control: message (code {code})": "Regolazione singolo ambiente: messaggio (codice {code})",
+    "Single-room devices registered": "Dispositivi per singolo ambiente registrati",
+    "Single-room devices maximum": "Numero massimo di dispositivi per singolo ambiente"
   }
 }

@@ -2734,6 +2734,39 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "Påminnelsesdatoen må være i morgen eller senere. Ingenting ble endret."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "Varmeanlegget godtar ikke denne sonen for enheten (utenfor grensene det melder). Ingenting ble sendt."
+    },
+    "isrc_one_gateway": {
+      "message": "Velg nøyaktig én gateway-enhet. Ingenting ble sendt."
+    },
+    "isrc_no_target": {
+      "message": "Velg enheten til en K30/K40-gateway i denne integrasjonen."
+    },
+    "isrc_not_supported": {
+      "message": "Denne gatewayen melder ingen enkeltromsregulering som kan endres her. Ingenting ble sendt."
+    },
+    "isrc_confirm_required": {
+      "message": "Slå på Bekreft for å gjøre denne endringen. Ingenting ble sendt."
+    },
+    "isrc_zone_not_listed": {
+      "message": "Varmeanlegget viser (ikke lenger) denne sonen. Ingenting ble sendt."
+    },
+    "isrc_device_not_listed": {
+      "message": "Varmeanlegget viser (ikke lenger) denne radioenheten. Ingenting ble sendt."
+    },
+    "isrc_device_unknown": {
+      "message": "Oppgi radioenheten som deviceN eller med nummeret N (1 til 999). Ingenting ble sendt."
+    },
+    "isrc_icon_unknown": {
+      "message": "Varmeanlegget tilbyr ikke dette symbolet for sonene sine. Ingenting ble sendt."
+    },
+    "isrc_list_unreadable": {
+      "message": "Listen over enkeltromsreguleringen kunne ikke leses. Ingenting ble sendt."
+    },
+    "isrc_change_pending": {
+      "message": "En tidligere endring av enkeltromsreguleringen ble sendt, men er ikke bekreftet ennå. Ingenting ble sendt; prøv igjen når den vises, eller om noen minutter."
     }
   },
   "selector": {
@@ -3646,6 +3679,12 @@
           "on": "På",
           "off": "Av"
         }
+      },
+      "zone_icon": {
+        "name": "Sonesymbol"
+      },
+      "zone_assignment": {
+        "name": "Sonetilordning"
       }
     },
     "switch": {
@@ -5480,6 +5519,9 @@
           "off": "Av",
           "unknown": "Ukjent"
         }
+      },
+      "gateway_part_number": {
+        "name": "Gatewayens delenummer"
       }
     },
     "binary_sensor": {
@@ -6100,6 +6142,9 @@
       },
       "wallbox_label": {
         "name": "Visningsnavn"
+      },
+      "zone_name": {
+        "name": "Sonenavn"
       }
     },
     "date": {
@@ -6219,6 +6264,64 @@
         "active": {
           "name": "Ferie på",
           "description": "På angir perioden og slår ferien på; av avslutter ferien og beholder perioden."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Opprett enkeltromssone",
+      "description": "Oppretter en ny sone i enkeltromsreguleringen på en K30/K40-gateway (for eksempel med en MX400). Sonelisten leses først på nytt; sonen opprettes med nøyaktig én forespørsel og bekreftes når listen viser den; ingenting sendes på nytt. Navnet kodes slik gatewayen melder det for sonene sine. Radioenheter pares i appen. Forventes å fungere, men er ikke testet på et ekte anlegg.",
+      "fields": {
+        "device_id": {
+          "name": "Enhet",
+          "description": "Enheten til gatewayen."
+        },
+        "name": {
+          "name": "Navn",
+          "description": "Navnet på den nye sonen."
+        },
+        "icon": {
+          "name": "Symbol",
+          "description": "Valgfritt: et av symbolene gatewayen tilbyr for sonene sine."
+        },
+        "confirm": {
+          "name": "Bekreft",
+          "description": "Må være slått på: sonen opprettes i varmeanlegget."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Slett enkeltromssone",
+      "description": "Sletter én sone i enkeltromsreguleringen på en K30/K40-gateway med innstillingene og tidsprogrammet; det kan ikke angres fra Home Assistant. Sonelisten leses først på nytt, og en sone som ikke står på listen, avvises. Forespørselen sendes én gang og bekreftes når listen ikke lenger viser sonen; ingenting sendes på nytt. Forventes å fungere, men er ikke testet på et ekte anlegg.",
+      "fields": {
+        "device_id": {
+          "name": "Enhet",
+          "description": "Enheten til gatewayen."
+        },
+        "zone": {
+          "name": "Sone",
+          "description": "Nummeret på sonen som i sonelisten, for eksempel 3."
+        },
+        "confirm": {
+          "name": "Bekreft",
+          "description": "Må være slått på: sonen og innstillingene slettes for godt."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Fjern radio-romenhet",
+      "description": "Fjerner én radio-romenhet (for eksempel en termostat) fra enkeltromsreguleringen på en K30/K40-gateway; ny paring krever appen. Enhetslisten leses først på nytt, og en enhet som ikke står på listen, avvises. Forespørselen sendes én gang og bekreftes når listen ikke lenger viser enheten; ingenting sendes på nytt. Forventes å fungere, men er ikke testet på et ekte anlegg.",
+      "fields": {
+        "device_id": {
+          "name": "Enhet",
+          "description": "Enheten til gatewayen."
+        },
+        "radio_device": {
+          "name": "Radioenhet",
+          "description": "Enheten som deviceN eller med nummeret N, som i entitets-ID-ene."
+        },
+        "confirm": {
+          "name": "Bekreft",
+          "description": "Må være slått på: enheten fjernes fra enkeltromsreguleringen."
         }
       }
     }

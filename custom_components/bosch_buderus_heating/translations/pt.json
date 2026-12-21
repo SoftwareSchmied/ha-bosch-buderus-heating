@@ -2734,6 +2734,39 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "A data do lembrete tem de ser amanhã ou mais tarde. Nada foi alterado."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "O sistema de aquecimento não aceita esta zona para o dispositivo (fora dos limites indicados). Nada foi enviado."
+    },
+    "isrc_one_gateway": {
+      "message": "Escolha exatamente um dispositivo de gateway. Nada foi enviado."
+    },
+    "isrc_no_target": {
+      "message": "Escolha o dispositivo de um gateway K30/K40 desta integração."
+    },
+    "isrc_not_supported": {
+      "message": "Este gateway não indica nenhuma regulação por divisão que possa ser alterada aqui. Nada foi enviado."
+    },
+    "isrc_confirm_required": {
+      "message": "Ative Confirmar para fazer esta alteração. Nada foi enviado."
+    },
+    "isrc_zone_not_listed": {
+      "message": "O sistema de aquecimento não lista (já) esta zona. Nada foi enviado."
+    },
+    "isrc_device_not_listed": {
+      "message": "O sistema de aquecimento não lista (já) este dispositivo de rádio. Nada foi enviado."
+    },
+    "isrc_device_unknown": {
+      "message": "Indique o dispositivo de rádio como deviceN ou pelo seu número N (1 a 999). Nada foi enviado."
+    },
+    "isrc_icon_unknown": {
+      "message": "O sistema de aquecimento não oferece este símbolo para as suas zonas. Nada foi enviado."
+    },
+    "isrc_list_unreadable": {
+      "message": "Não foi possível ler a lista da regulação por divisão. Nada foi enviado."
+    },
+    "isrc_change_pending": {
+      "message": "Uma alteração anterior da regulação por divisão foi enviada, mas ainda não está confirmada. Nada foi enviado; tente novamente quando aparecer ou dentro de alguns minutos."
     }
   },
   "selector": {
@@ -3646,6 +3679,12 @@
           "on": "Ligado",
           "off": "Desligado"
         }
+      },
+      "zone_icon": {
+        "name": "Símbolo da zona"
+      },
+      "zone_assignment": {
+        "name": "Atribuição da zona"
       }
     },
     "switch": {
@@ -5480,6 +5519,9 @@
           "off": "Desligado",
           "unknown": "Desconhecido"
         }
+      },
+      "gateway_part_number": {
+        "name": "Número de peça do gateway"
       }
     },
     "binary_sensor": {
@@ -6100,6 +6142,9 @@
       },
       "wallbox_label": {
         "name": "Nome apresentado"
+      },
+      "zone_name": {
+        "name": "Nome da zona"
       }
     },
     "date": {
@@ -6219,6 +6264,64 @@
         "active": {
           "name": "Férias ativas",
           "description": "Ligado define o período e ativa as férias; desligado termina as férias e mantém o período."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Criar zona de regulação por divisão",
+      "description": "Cria uma nova zona da regulação por divisão de um gateway K30/K40 (por exemplo com um MX400). A lista de zonas é primeiro lida de novo; a zona é criada com exatamente um pedido e confirmada quando a lista a mostra; nada é enviado novamente. O nome é codificado como o gateway o indica para as suas zonas. Os dispositivos de rádio são emparelhados na app. Espera-se que funcione, mas ainda não foi testado numa instalação real.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "O dispositivo do gateway."
+        },
+        "name": {
+          "name": "Nome",
+          "description": "O nome da nova zona."
+        },
+        "icon": {
+          "name": "Símbolo",
+          "description": "Opcional: um dos símbolos que o gateway oferece para as suas zonas."
+        },
+        "confirm": {
+          "name": "Confirmar",
+          "description": "Tem de estar ativado: a zona é criada no sistema de aquecimento."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Eliminar zona de regulação por divisão",
+      "description": "Elimina uma zona da regulação por divisão de um gateway K30/K40 com as suas definições e o seu programa horário; não é possível anular a partir do Home Assistant. A lista de zonas é primeiro lida de novo e uma zona que não conste dela é recusada. O pedido é enviado uma vez e confirmado quando a lista já não mostra a zona; nada é enviado novamente. Espera-se que funcione, mas ainda não foi testado numa instalação real.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "O dispositivo do gateway."
+        },
+        "zone": {
+          "name": "Zona",
+          "description": "O número da zona como na lista de zonas, por exemplo 3."
+        },
+        "confirm": {
+          "name": "Confirmar",
+          "description": "Tem de estar ativado: a zona e as suas definições são eliminadas definitivamente."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Remover dispositivo de rádio da divisão",
+      "description": "Remove um dispositivo de rádio da divisão (por exemplo um termóstato) da regulação por divisão de um gateway K30/K40; voltar a emparelhá-lo exige a app. A lista de dispositivos é primeiro lida de novo e um dispositivo que não conste dela é recusado. O pedido é enviado uma vez e confirmado quando a lista já não mostra o dispositivo; nada é enviado novamente. Espera-se que funcione, mas ainda não foi testado numa instalação real.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "O dispositivo do gateway."
+        },
+        "radio_device": {
+          "name": "Dispositivo de rádio",
+          "description": "O dispositivo como deviceN ou pelo seu número N, como nos IDs das suas entidades."
+        },
+        "confirm": {
+          "name": "Confirmar",
+          "description": "Tem de estar ativado: o dispositivo é removido da regulação por divisão."
         }
       }
     }

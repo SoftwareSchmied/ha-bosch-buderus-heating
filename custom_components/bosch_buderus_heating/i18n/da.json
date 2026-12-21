@@ -1015,6 +1015,9 @@
     "Air quality level (calculated)": "Luftkvalitetsniveau (beregnet)",
     "Solar state (calculated)": "Solvarmestatus (beregnet)",
     "Power limitation total (calculated)": "Effektbegrænsning samlet (beregnet)",
-    "Hot water state (calculated)": "Varmtvandstilstand (beregnet)"
+    "Hot water state (calculated)": "Varmtvandstilstand (beregnet)",
+    "Single-room control: message (code {code})": "Enkeltrumsregulering: meddelelse (kode {code})",
+    "Single-room devices registered": "Tilmeldte enkeltrumsenheder",
+    "Single-room devices maximum": "Maks. antal enkeltrumsenheder"
   }
 }

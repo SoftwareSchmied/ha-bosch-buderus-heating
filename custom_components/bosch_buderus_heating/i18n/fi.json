@@ -1015,6 +1015,9 @@
     "Air quality level (calculated)": "Ilmanlaadun taso (laskettu)",
     "Solar state (calculated)": "Aurinkolämmön tila (laskettu)",
     "Power limitation total (calculated)": "Tehonrajoitus yhteensä (laskettu)",
-    "Hot water state (calculated)": "Lämpimän veden tila (laskettu)"
+    "Hot water state (calculated)": "Lämpimän veden tila (laskettu)",
+    "Single-room control: message (code {code})": "Huonekohtainen säätö: ilmoitus (koodi {code})",
+    "Single-room devices registered": "Rekisteröidyt huonekohtaiset laitteet",
+    "Single-room devices maximum": "Huonekohtaisten laitteiden enimmäismäärä"
   }
 }

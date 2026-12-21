@@ -656,6 +656,15 @@ def fault_summary(fault: ActiveFault, language: str | None) -> str:
         return fault_texts.HINT_JOIN.join(
             localize(language, part["de"], part["en"]) for part in parts
         )
+    if fault.family is FaultFamily.HOMECOM and fault_texts.single_room_range(
+        fault.code
+    ):
+        # S-32: a code between the single-room groups has no text of its own.
+        return localize(
+            language,
+            "Einzelraumregelung: Meldung (Code {code})",
+            "Single-room control: message (code {code})",
+        ).format(code=fault.code)
     # SYSTEM-06: a message that is no fault is never called one.
     if fault.severity in _NOTICE_SEVERITIES:
         if fault.class_unknown:
@@ -2174,6 +2183,9 @@ def _parse_fault_item(
         pointt_class, severity, class_unknown = "fatal", FaultSeverity.CRITICAL, False
     elif family in _HEATING_FAMILIES and fault_texts.single_room(code) is not None:
         # U-04: single-room control reports warnings, whatever their class.
+        severity = FaultSeverity.WARNING
+    elif family is FaultFamily.HOMECOM and fault_texts.single_room_range(code):
+        # S-32: on a K30/K40 the codes between the groups as well.
         severity = FaultSeverity.WARNING
     component_type, component_id = _component_from_path(path)
     occurred_at = _parse_timestamp(data.get("t"), now)

@@ -2734,6 +2734,39 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "La date de rappel doit être demain ou plus tard. Rien n'a été modifié."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "Le système de chauffage n'accepte pas cette zone pour l'appareil (hors des limites indiquées). Rien n'a été envoyé."
+    },
+    "isrc_one_gateway": {
+      "message": "Choisissez exactement un appareil de passerelle. Rien n'a été envoyé."
+    },
+    "isrc_no_target": {
+      "message": "Choisissez l'appareil d'une passerelle K30/K40 de cette intégration."
+    },
+    "isrc_not_supported": {
+      "message": "Cette passerelle n'indique aucune régulation pièce par pièce modifiable ici. Rien n'a été envoyé."
+    },
+    "isrc_confirm_required": {
+      "message": "Activez Confirmer pour effectuer cette modification. Rien n'a été envoyé."
+    },
+    "isrc_zone_not_listed": {
+      "message": "Le système de chauffage ne liste pas (plus) cette zone. Rien n'a été envoyé."
+    },
+    "isrc_device_not_listed": {
+      "message": "Le système de chauffage ne liste pas (plus) cet appareil radio. Rien n'a été envoyé."
+    },
+    "isrc_device_unknown": {
+      "message": "Indiquez l'appareil radio sous la forme deviceN ou par son numéro N (1 à 999). Rien n'a été envoyé."
+    },
+    "isrc_icon_unknown": {
+      "message": "Le système de chauffage ne propose pas ce symbole pour ses zones. Rien n'a été envoyé."
+    },
+    "isrc_list_unreadable": {
+      "message": "La liste de la régulation pièce par pièce n'a pas pu être lue. Rien n'a été envoyé."
+    },
+    "isrc_change_pending": {
+      "message": "Une modification précédente de la régulation pièce par pièce a été envoyée mais n'est pas encore confirmée. Rien n'a été envoyé ; réessayez lorsqu'elle apparaît ou dans quelques minutes."
     }
   },
   "selector": {
@@ -3646,6 +3679,12 @@
           "on": "Activé",
           "off": "Désactivé"
         }
+      },
+      "zone_icon": {
+        "name": "Symbole de la zone"
+      },
+      "zone_assignment": {
+        "name": "Affectation de la zone"
       }
     },
     "switch": {
@@ -5480,6 +5519,9 @@
           "off": "Désactivé",
           "unknown": "Inconnu"
         }
+      },
+      "gateway_part_number": {
+        "name": "Référence de la passerelle"
       }
     },
     "binary_sensor": {
@@ -6100,6 +6142,9 @@
       },
       "wallbox_label": {
         "name": "Nom affiché"
+      },
+      "zone_name": {
+        "name": "Nom de la zone"
       }
     },
     "date": {
@@ -6219,6 +6264,64 @@
         "active": {
           "name": "Vacances activées",
           "description": "Activé définit la période et active les vacances ; désactivé termine les vacances et conserve la période."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Créer une zone pièce par pièce",
+      "description": "Crée une nouvelle zone de la régulation pièce par pièce d'une passerelle K30/K40 (par exemple avec un MX400). La liste des zones est d'abord relue ; la zone est créée avec exactement une requête et confirmée dès que la liste l'affiche ; rien n'est renvoyé. Le nom est codé comme la passerelle l'indique pour ses zones. Les appareils radio sont appairés dans l'application. Fonctionnement attendu, mais pas encore testé sur une vraie installation.",
+      "fields": {
+        "device_id": {
+          "name": "Appareil",
+          "description": "L'appareil de la passerelle."
+        },
+        "name": {
+          "name": "Nom",
+          "description": "Le nom de la nouvelle zone."
+        },
+        "icon": {
+          "name": "Symbole",
+          "description": "Facultatif : un des symboles que la passerelle propose pour ses zones."
+        },
+        "confirm": {
+          "name": "Confirmer",
+          "description": "Doit être activé : la zone est créée dans le système de chauffage."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Supprimer une zone pièce par pièce",
+      "description": "Supprime une zone de la régulation pièce par pièce d'une passerelle K30/K40 avec ses réglages et son programme horaire ; cela ne peut pas être annulé depuis Home Assistant. La liste des zones est d'abord relue et une zone qui n'y figure pas est refusée. La requête est envoyée une fois et confirmée dès que la liste n'affiche plus la zone ; rien n'est renvoyé. Fonctionnement attendu, mais pas encore testé sur une vraie installation.",
+      "fields": {
+        "device_id": {
+          "name": "Appareil",
+          "description": "L'appareil de la passerelle."
+        },
+        "zone": {
+          "name": "Zone",
+          "description": "Le numéro de la zone tel que dans la liste des zones, par exemple 3."
+        },
+        "confirm": {
+          "name": "Confirmer",
+          "description": "Doit être activé : la zone et ses réglages sont supprimés définitivement."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Retirer un appareil radio de pièce",
+      "description": "Retire un appareil radio de pièce (par exemple un thermostat) de la régulation pièce par pièce d'une passerelle K30/K40 ; un nouvel appairage nécessite l'application. La liste des appareils est d'abord relue et un appareil qui n'y figure pas est refusé. La requête est envoyée une fois et confirmée dès que la liste n'affiche plus l'appareil ; rien n'est renvoyé. Fonctionnement attendu, mais pas encore testé sur une vraie installation.",
+      "fields": {
+        "device_id": {
+          "name": "Appareil",
+          "description": "L'appareil de la passerelle."
+        },
+        "radio_device": {
+          "name": "Appareil radio",
+          "description": "L'appareil sous la forme deviceN ou par son numéro N, comme dans ses ID d'entité."
+        },
+        "confirm": {
+          "name": "Confirmer",
+          "description": "Doit être activé : l'appareil est retiré de la régulation pièce par pièce."
         }
       }
     }

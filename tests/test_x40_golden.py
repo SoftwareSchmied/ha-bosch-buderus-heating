@@ -2655,6 +2655,91 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "The laundry end of a dehumidifier is shown and can be set.",
     ),
+    # P9 (B-08): the part number the cloud keeps for the gateway, a disabled
+    # diagnostic read once (not on the local plant view without the cloud).
+    GoldenException(
+        "B-08",
+        frozenset(
+            {
+                "connectkey_cooling_programs",
+                "connectkey_programs_ab",
+                "connectkey_programs_absolute",
+                "connectkey_readings",
+                "connectkey_variable_tariff",
+                "connectkey_ventilation_program",
+                "connectkey_zone_climate",
+                "connectkey_zone_controls",
+                "connectkey_zone_programs",
+                "holidays_legacy",
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+                "icom_readings",
+                "icom_season_circuit",
+                "icom_tbso",
+                "icom_temperature_levels",
+                "k40_cloud",
+                "k40_cloud_local",
+                "k40_own_cloud",
+                "rrc_absence",
+                "rrc_circuit",
+                "rrc_ct200",
+                "rrc_device_settings",
+                "rrc_dhw",
+                "rrc_dhw_week_program",
+                "rrc_extras",
+                "rrc_readings",
+                "rrc_system",
+                "rrc_tc100",
+                "rrc_zone_climate",
+                "rrc_zones_programs",
+                "water_softener_readings",
+                "wddw2_readings",
+                "wddw2_switch_program",
+            }
+        ),
+        (Allow("new_entity", r"gateway-one:gateway_part_number", platform="sensor"),),
+        "The part number of the gateway is a disabled diagnostic.",
+    ),
+    # P9 (L-27): the registered and the most radio room devices of each entry
+    # of the inclusion list (disabled diagnostics, named after the device kinds).
+    GoldenException(
+        "L-27",
+        frozenset({"k40_cloud", "k40_cloud_local", "k40_own_cloud"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:devices:inclusionWhitelist"
+                r":(?:iufh_240v_iufh_24v|smartplug_repeater)"
+                r":(?:actualDevices|maxSupportedDevices)",
+                platform="sensor",
+            ),
+        ),
+        "The radio room devices of the zone controller are disabled diagnostics.",
+    ),
+    # P9 (L-20): a zone symbol the gateway reports as writable is a disabled
+    # selection; its reading gets the "(state)" suffix like every reading with
+    # a control.
+    GoldenException(
+        "L-20",
+        frozenset({"connectkey_zone_climate"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:zones:zone(?:[124-8]|10):icon:control",
+                platform="select",
+            ),
+            Allow(
+                "changed_entity",
+                r"gateway-one:zones:zone(?:[124-8]|10):icon",
+                "original_name",
+                lambda value: value.endswith(" Icon"),
+                lambda value: value.endswith(" Icon (state)"),
+                platform="sensor",
+            ),
+        ),
+        "The symbol of a zone can be chosen where the gateway allows it.",
+    ),
 )
 
 # X114: since 0.9.3-beta.8 each entity ID is the one of the current name of

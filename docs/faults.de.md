@@ -258,8 +258,11 @@ gehören:
   Gas), 5060 (Notbetrieb mit dem elektrischen Zuheizer), 5062, 5063, 5065, 5068,
   5070 (dauerhafte Sicherheitsabschaltung) und 5071.
 - Einzelraumregelung bei K30-, K40- und iCom-Gateways: 1300–1304, 1311–1314,
-  1321–1324, 1331–1334, 1341–1344 und 1351–1354. Das sind immer Warnungen; Codes
-  zwischen den Gruppen behalten ihre Klasse und bekommen keine Zusammenfassung.
+  1321–1324, 1331–1334, 1341–1344 und 1351–1354. Das sind immer Warnungen. Bei
+  K30- und K40-Gateways sind, wie in der App, auch die Codes zwischen den
+  Gruppen (1305–1310 und so weiter bis 1350) Warnungen, mit der
+  Zusammenfassung „Einzelraumregelung: Meldung (Code …)“; bei iCom-Gateways
+  behalten sie ihre Klasse und bekommen keine Zusammenfassung.
 - Raumregler (RRC 2.0), außer mit dem Anzeigecode A84: 1180, 2983, 5103, 5135,
   5152, 5165, 5453, 5480, 5481, 5485, 5489 und 5514; alle außer 5489 ergänzen
   „ggf. Fachbetrieb hinzuziehen“.

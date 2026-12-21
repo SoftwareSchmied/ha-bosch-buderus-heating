@@ -2734,6 +2734,39 @@
     },
     "hybrid_reminder_date_too_early": {
       "message": "The reminder date must be tomorrow or later. Nothing was changed."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "The heating system does not accept this zone for the device (outside the limits it reports). Nothing was sent."
+    },
+    "isrc_one_gateway": {
+      "message": "Choose exactly one gateway device. Nothing was sent."
+    },
+    "isrc_no_target": {
+      "message": "Choose the device of a K30/K40 gateway of this integration."
+    },
+    "isrc_not_supported": {
+      "message": "This gateway reports no single-room control that can be changed here. Nothing was sent."
+    },
+    "isrc_confirm_required": {
+      "message": "Turn on Confirm to make this change. Nothing was sent."
+    },
+    "isrc_zone_not_listed": {
+      "message": "The heating system does not list this zone (any more). Nothing was sent."
+    },
+    "isrc_device_not_listed": {
+      "message": "The heating system does not list this radio device (any more). Nothing was sent."
+    },
+    "isrc_device_unknown": {
+      "message": "Enter the radio device as deviceN or as its number N (1 to 999). Nothing was sent."
+    },
+    "isrc_icon_unknown": {
+      "message": "The heating system does not offer this symbol for its zones. Nothing was sent."
+    },
+    "isrc_list_unreadable": {
+      "message": "The list of the single-room control could not be read. Nothing was sent."
+    },
+    "isrc_change_pending": {
+      "message": "An earlier change of the single-room control was sent but is not confirmed yet. Nothing was sent; try again once it shows or in a few minutes."
     }
   },
   "selector": {
@@ -3646,6 +3679,12 @@
           "on": "On",
           "off": "Off"
         }
+      },
+      "zone_icon": {
+        "name": "Zone symbol"
+      },
+      "zone_assignment": {
+        "name": "Zone assignment"
       }
     },
     "switch": {
@@ -5480,6 +5519,9 @@
           "off": "Off",
           "unknown": "Unknown"
         }
+      },
+      "gateway_part_number": {
+        "name": "Gateway part number"
       }
     },
     "binary_sensor": {
@@ -6100,6 +6142,9 @@
       },
       "wallbox_label": {
         "name": "Display name"
+      },
+      "zone_name": {
+        "name": "Zone name"
       }
     },
     "date": {
@@ -6219,6 +6264,64 @@
         "active": {
           "name": "Holiday on",
           "description": "On sets the period and switches the holiday on; off ends the holiday and keeps the period."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Create single-room zone",
+      "description": "Creates a new zone of the single-room control of a K30/K40 gateway (for example with an MX400). The zone list is read fresh first; the zone is created with exactly one request and confirmed when the list shows it; nothing is sent again. The name is coded as the gateway reports it for its zones. Radio devices are paired in the app. Expected, untested on a real installation.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The device of the gateway."
+        },
+        "name": {
+          "name": "Name",
+          "description": "The name of the new zone."
+        },
+        "icon": {
+          "name": "Symbol",
+          "description": "Optional: one of the symbols the gateway offers for its zones."
+        },
+        "confirm": {
+          "name": "Confirm",
+          "description": "Must be on: the zone is created on the heating system."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Delete single-room zone",
+      "description": "Deletes one zone of the single-room control of a K30/K40 gateway with its settings and time program; this cannot be undone from Home Assistant. The zone list is read fresh first and a zone that is not listed is refused. The request is sent once and confirmed when the list no longer shows the zone; nothing is sent again. Expected, untested on a real installation.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The device of the gateway."
+        },
+        "zone": {
+          "name": "Zone",
+          "description": "The number of the zone as in the zone list, for example 3."
+        },
+        "confirm": {
+          "name": "Confirm",
+          "description": "Must be on: the zone and its settings are deleted for good."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Remove radio room device",
+      "description": "Removes one radio room device (for example a thermostat) from the single-room control of a K30/K40 gateway; pairing it again needs the app. The device list is read fresh first and a device that is not listed is refused. The request is sent once and confirmed when the list no longer shows the device; nothing is sent again. Expected, untested on a real installation.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The device of the gateway."
+        },
+        "radio_device": {
+          "name": "Radio device",
+          "description": "The device as deviceN or as its number N, as in its entity IDs."
+        },
+        "confirm": {
+          "name": "Confirm",
+          "description": "Must be on: the device is removed from the single-room control."
         }
       }
     }
