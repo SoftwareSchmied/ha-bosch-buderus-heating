@@ -114,7 +114,7 @@ async def test_the_lifetime_of_a_token_answer(fields, lifetime, source):
     tokens = await _answer(
         {"access_token": "new-access", "refresh_token": "rotated", **fields}
     )
-    assert tokens.expires_at == pytest.approx(NOW + lifetime)
+    assert tokens.expires_at == pytest.approx(NOW + lifetime, abs=0.01)
     assert tokens.expiry_source == source
     # A new refresh token is always kept.
     assert tokens.refresh_token == "rotated"
@@ -123,7 +123,7 @@ async def test_the_lifetime_of_a_token_answer(fields, lifetime, source):
 async def test_the_lifetime_from_the_access_token():
     access = jwt({"exp": NOW + 2400, "sub": "synthetic"})
     tokens = await _answer({"access_token": access, "refresh_token": "rotated"})
-    assert tokens.expires_at == pytest.approx(NOW + 2400)
+    assert tokens.expires_at == pytest.approx(NOW + 2400, abs=0.01)
     assert tokens.expiry_source == "access_token"
 
 
