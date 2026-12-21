@@ -324,7 +324,9 @@ async def test_solar_entities_survive_discovery_polling_and_reload(
         _remove_retired_entities(hass, entry, coordinators, **kwargs)
         cleanup_counts.append((before, len(solar_entries())))
 
-    expected_count = 6 * len(circuits) * gateway_count
+    # Six readings per circuit and its calculated solar state (L-41), which
+    # is created disabled.
+    expected_count = 7 * len(circuits) * gateway_count
     with (
         patch(f"{_BASE}.PointTClient.get_gateways", AsyncMock(return_value=gateways)),
         patch(f"{_BASE}.PointTClient.get_resources_bulk", side_effect=bulk_result),
@@ -345,17 +347,28 @@ async def test_solar_entities_survive_discovery_polling_and_reload(
             item.unique_id: (item.id, item.entity_id) for item in solar_entries()
         }
         assert len(identities) == expected_count
+        calculated = [
+            item
+            for item in solar_entries()
+            if item.unique_id.endswith(":calculated_solar_state")
+        ]
+        assert len(calculated) == len(circuits) * gateway_count
+        assert all(
+            item.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+            for item in calculated
+        )
         for coordinator in pointt_coordinators(entry):
             discovery = _discovery_diagnostics(coordinator)
             assert discovery["completed"] and discovery["stop_reason"] == "complete"
             for circuit in circuits:
                 group = discovery["groups"][f"/solarCircuits/{circuit}"]
-                # With the solar tank temperature, which this tree lacks (404).
-                assert group["paths_requested"] == 8
+                # With the solar tank temperature and the total solar gain
+                # (S-45, read directly), which this tree lacks (404).
+                assert group["paths_requested"] == 9
                 assert group["resources_discovered"] == (
                     7 if circuit_status == 200 else 6
                 )
-                assert group["paths_failed"] == (1 if circuit_status == 200 else 2)
+                assert group["paths_failed"] == (2 if circuit_status == 200 else 3)
                 for field in _SOLAR_FIELDS:
                     path = f"/solarCircuits/{circuit}/{field}"
                     diagnostic = _capability_diagnostics(

@@ -1031,6 +1031,8 @@
     "Wi-Fi MAC address": "Adresse MAC Wi-Fi",
     "Terms of use accepted": "Conditions d'utilisation acceptées",
     "System time": "Heure système",
-    "Completed setup steps": "Étapes de configuration terminées"
+    "Completed setup steps": "Étapes de configuration terminées",
+    "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Le fonctionnement à faible bruit est activé. Sa durée n'a pas pu être enregistrée à nouveau ensuite ; vérifiez la durée et réglez-la à nouveau si nécessaire.",
+    "Low-noise operation: duration not saved": "Fonctionnement à faible bruit : durée non enregistrée"
   }
 }

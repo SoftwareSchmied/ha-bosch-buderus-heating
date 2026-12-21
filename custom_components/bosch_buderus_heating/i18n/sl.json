@@ -1031,6 +1031,8 @@
     "Wi-Fi MAC address": "Naslov MAC Wi-Fi",
     "Terms of use accepted": "Pogoji uporabe sprejeti",
     "System time": "Sistemski čas",
-    "Completed setup steps": "Dokončani koraki nastavitve"
+    "Completed setup steps": "Dokončani koraki nastavitve",
+    "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Tiho delovanje je vklopljeno. Njegovega trajanja pozneje ni bilo mogoče znova shraniti; preverite trajanje in ga po potrebi znova nastavite.",
+    "Low-noise operation: duration not saved": "Tiho delovanje: trajanje ni shranjeno"
   }
 }

@@ -10,6 +10,7 @@ synthetic; expected, untested on a real installation.
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -25,6 +26,7 @@ from custom_components.bosch_buderus_heating.circuit_controls import (
     SUMMER_WINTER_THRESHOLD_POLICY,
 )
 from custom_components.bosch_buderus_heating.coordinator import (
+    ResourceSnapshot,
     write_read_back_schedule,
 )
 from custom_components.bosch_buderus_heating.dhw_disinfection import (
@@ -84,6 +86,7 @@ from tests.helpers.write_contract import (
     TIMEOUT,
     ContractGateway,
     contract_coordinator,
+    reads_back_after,
 )
 from tests.test_live_write import FakeGateway, _reading, _write_and_follow
 from tests.test_live_write import coordinator_for as live_coordinator
@@ -683,35 +686,97 @@ async def test_n04_a_failed_mode_writes_no_duration(hass):
     assert _sent(gateway) == [(NOISE_MODE, "active_low")]
 
 
-@pytest.mark.parametrize(
-    ("failure", "refused"), [(404, True), (429, True), (403, True), (503, False)]
-)
-async def test_n04_a_failed_duration_is_sent_once(hass, failure, refused):
+def _noise_notice(coordinator) -> str:
+    return low_noise_start.notification_id(coordinator.config_entry.entry_id)
+
+
+@pytest.mark.parametrize("failure", [404, 403, 409, 429, 503, TIMEOUT])
+async def test_n04_a_failed_duration_is_a_notice_of_its_own(hass, failure):
     gateway = ContractGateway(*_noise_plant())
     coordinator = contract_coordinator(hass, gateway)
     entity = _select(hass, coordinator, NOISE_MODE)
     gateway.fail_next_write(failure, path=NOISE_DURATION)
-    if refused:
-        with pytest.raises(HomeAssistantError):
-            await entity.async_select_option("active_low")
-    else:
-        # A server error is resolved by reading back: the duration the
-        # gateway shows is the one sent.
-        await entity.async_select_option("active_low")
-    # The mode is confirmed; the duration was sent once and never again.
+    # The confirmed mode is no failure, whatever happens to the duration.
+    await entity.async_select_option("active_low")
     assert coordinator.data[NOISE_MODE].resource.value == "active_low"
+    # The duration was sent once and never again.
     assert gateway.write_count(path=NOISE_DURATION) == 1
     assert gateway.write_count() == 2
+    # A timeout or a server error is resolved by reading back: the gateway
+    # shows the duration sent. A refusal or a rate limit is a notice.
+    refused = not reads_back_after(failure)
+    assert (_noise_notice(coordinator) in _notices(hass)) is refused
+    if failure == 404:
+        # The next start whose duration is confirmed removes the notice
+        # (after a rate limit the cloud waits first).
+        await entity.async_select_option("inactive")
+        await entity.async_select_option("active_low")
+        assert _noise_notice(coordinator) not in _notices(hass)
+        assert gateway.write_count(path=NOISE_DURATION) == 2
 
 
-async def test_n04_a_duration_changed_elsewhere_is_not_written(hass):
+def _resets_the_duration(
+    gateway: ContractGateway, coordinator=None, *, keeps_reset: bool = False
+) -> None:
+    """The gateway resets the duration to 60 with a new mode; with
+    ``keeps_reset`` it ignores a duration written afterwards. With
+    ``coordinator``, a cycle shows the reset before the mode is confirmed."""
+    put = gateway.apply
+
+    def apply(method: str, path: str, value: Any) -> None:
+        if path == NOISE_DURATION and keeps_reset:
+            return
+        put(method, path, value)
+        if path == NOISE_MODE:
+            put(method, NOISE_DURATION, 60)
+            if coordinator is not None:
+                coordinator.data[NOISE_DURATION] = ResourceSnapshot(
+                    gateway.state[NOISE_DURATION], True, datetime.now(UTC)
+                )
+
+    gateway.apply = apply
+
+
+@pytest.mark.parametrize("seen", [False, True], ids=["unseen", "seen_by_a_cycle"])
+async def test_n04_a_duration_reset_with_the_mode_is_written_again(hass, seen):
     gateway = ContractGateway(*_noise_plant())
     coordinator = contract_coordinator(hass, gateway)
     entity = _select(hass, coordinator, NOISE_MODE)
-    gateway.state[NOISE_DURATION] = replace(gateway.state[NOISE_DURATION], value=240)
-    with pytest.raises(ServiceValidationError):
-        await entity.async_select_option("active_low")
+    _resets_the_duration(gateway, coordinator if seen else None)
+    await entity.async_select_option("active_low")
+    # The duration shown before the mode, although the gateway reports 60.
+    assert _sent(gateway) == [(NOISE_MODE, "active_low"), (NOISE_DURATION, 120)]
+    assert gateway.state[NOISE_DURATION].value == 120
+    # Read fresh before the request and read back after it.
+    assert gateway.read_back_count(NOISE_DURATION) >= 2
+    assert coordinator.data[NOISE_DURATION].resource.value == 120
+    assert _noise_notice(coordinator) not in _notices(hass)
+
+
+async def test_n04_a_reset_the_gateway_keeps_is_a_notice(hass):
+    gateway = ContractGateway(*_noise_plant())
+    coordinator = contract_coordinator(hass, gateway)
+    entity = _select(hass, coordinator, NOISE_MODE)
+    _resets_the_duration(gateway, coordinator, keeps_reset=True)
+    await entity.async_select_option("active_low")
+    assert coordinator.data[NOISE_MODE].resource.value == "active_low"
+    assert gateway.write_count(path=NOISE_DURATION) == 1
+    notice = _notices(hass)[_noise_notice(coordinator)]
+    assert notice["title"] == "Low-noise operation: duration not saved"
+    assert coordinator.gateway.gateway_id not in repr(notice)
+
+
+async def test_n04_a_duration_that_is_no_longer_writable_is_a_notice(hass):
+    gateway = ContractGateway(*_noise_plant())
+    coordinator = contract_coordinator(hass, gateway)
+    entity = _select(hass, coordinator, NOISE_MODE)
+    gateway.state[NOISE_DURATION] = replace(
+        gateway.state[NOISE_DURATION],
+        metadata=replace(gateway.state[NOISE_DURATION].metadata, writable=False),
+    )
+    await entity.async_select_option("active_low")
     assert gateway.write_count(path=NOISE_DURATION) == 0
+    assert _noise_notice(coordinator) in _notices(hass)
 
 
 # ------------------------------------------------------------------ R-09

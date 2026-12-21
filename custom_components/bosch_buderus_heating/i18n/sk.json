@@ -1031,6 +1031,8 @@
     "Wi-Fi MAC address": "Adresa MAC Wi-Fi",
     "Terms of use accepted": "Podmienky používania prijaté",
     "System time": "Systémový čas",
-    "Completed setup steps": "Dokončené kroky nastavenia"
+    "Completed setup steps": "Dokončené kroky nastavenia",
+    "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Tichá prevádzka je zapnutá. Jej trvanie sa potom nepodarilo znova uložiť; skontrolujte trvanie a v prípade potreby ho nastavte znova.",
+    "Low-noise operation: duration not saved": "Tichá prevádzka: trvanie sa neuložilo"
   }
 }

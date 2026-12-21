@@ -50,11 +50,14 @@ async def async_write_single_value(
     *,
     accept_conflict: bool = False,
     follow_up: Sequence[str] = (),
+    changed_allowed: bool = False,
 ) -> None:
     """Write ``wire`` over the value ``expected`` was read as.
 
     ``shows`` tells whether a reading confirms the write; ``follow_up``:
-    the paths read again after it (a failed one keeps its reading)."""
+    the paths read again after it (a failed one keeps its reading);
+    ``changed_allowed``: a value that changed since ``expected`` was read is
+    written all the same (N-04: the gateway reset it)."""
     refuse_in_hold(coordinator)
     if (down := cloud_down_error(coordinator)) is not None:
         raise down
@@ -67,7 +70,7 @@ async def async_write_single_value(
         if (
             current.path != path
             or not current.metadata.writable
-            or current.value != expected.value
+            or (not changed_allowed and current.value != expected.value)
         ):
             raise ContractRejected(CHANGED_KEY)
         return current
