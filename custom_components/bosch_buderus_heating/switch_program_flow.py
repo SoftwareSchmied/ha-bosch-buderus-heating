@@ -127,6 +127,8 @@ _ISSUE_ERRORS = {
     "value_off_step": "switch_program_value",
     "off_not_offered": "switch_program_value",
     "day_emptied": "switch_program_day_emptied",
+    # R-06: the hot water program of a CAN system holds one segment a day.
+    "one_segment_per_day": "switch_program_one_segment",
 }
 _ACTIONS = ("edit", "copy", "review")
 # P06.5: the choice that leads from the level to the temperature of a point

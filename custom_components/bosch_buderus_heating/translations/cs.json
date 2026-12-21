@@ -1545,6 +1545,7 @@
       "holiday_time_nonexistent": "Vybraný čas začátku nebo konce neexistuje, protože se v časovém pásmu topné soustavy posouvají hodiny dopředu. Zvolte jiný čas.",
       "holiday_time_ambiguous": "Vybraný čas začátku nebo konce nastává dvakrát, protože se v časovém pásmu topné soustavy posouvají hodiny zpět. Zvolte jednoznačný čas.",
       "holiday_dates_out_of_range": "Dovolená musí ležet mezi lety 2000 a 2100. Nic nebylo odesláno.",
+      "holiday_dates_before_first_day": "V tomto systému začíná dovolená nejdříve 1. ledna 2009. Nic nebylo odesláno.",
       "write_authentication_failed": "Cloudové přihlášení již neplatí. Přihlaste se znovu v Konfigurovat → Připojení → cloudový přístup → **Přihlásit se znovu** a zkuste to pak ještě jednou.",
       "write_failed": "Nastavení dovolené se nepodařilo změnit.",
       "write_busy": "Topná soustava se právě čte nebo stále probíhá jiná změna. Nic nebylo odesláno. Zkuste to za chvíli znovu.",
@@ -1682,6 +1683,7 @@
       "connection_remove_unconfirmed": "Zapněte i přepínač „Odstranit tento přístup“: token se odvolá jen spolu s odstraněním přístupu. Nic nebylo odesláno ani odstraněno.",
       "switch_program_value": "Zadejte teplotu od {minimum} do {maximum} °C v krocích po {step} °C.",
       "switch_program_day_emptied": "Den se spínacími body si ponechá alespoň jeden; co znamená prázdný den pro regulátor, není známo.",
+      "switch_program_one_segment": "Tento program má jeden úsek za den: den začíná v 00:00 na jednom stupni, může jednou přepnout na jiný stupeň a pak zpět na první.",
       "rrc_point_limit": "Tento den již má nejvyšší povolený počet spínacích bodů ({per_day}).",
       "rrc_point_duplicate": "Tento den již má spínací bod v tento čas.",
       "rrc_points_required": "Zvolte alespoň jeden spínací bod.",
@@ -2151,6 +2153,9 @@
     "holiday_dates_out_of_range": {
       "message": "Dovolená musí ležet mezi lety 2000 a 2100. Nic nebylo odesláno."
     },
+    "holiday_dates_before_first_day": {
+      "message": "V tomto systému začíná dovolená nejdříve 1. ledna 2009. Nic nebylo odesláno."
+    },
     "holiday_changes_unavailable": {
       "message": "Tato topná soustava momentálně nepovoluje změny dovolené."
     },
@@ -2472,6 +2477,9 @@
     "switch_points_too_many_in_all": {
       "message": "Týden má více spínacích bodů, než topná soustava dovoluje ({total})."
     },
+    "switch_points_one_segment": {
+      "message": "Tento program má jeden úsek za den: každý den začíná v 00:00 na jednom stupni a může jednou přepnout na jiný stupeň a pak zpět na první."
+    },
     "switch_points_level_not_allowed": {
       "message": "Použít lze pouze tyto úrovně: {levels}."
     },
@@ -2769,7 +2777,10 @@
         "mixed_setpoints": "teploty jsou hlášeny zároveň jako text i jako čísla",
         "unsupported_setpoint_property": "program se neodkazuje na teplotní úrovně svého okruhu",
         "unsupported_schema": "program hlásí tvar, který se zde nemění",
-        "program_over_limit": "program obsahuje více spínacích bodů, než kolik změna zachová"
+        "program_over_limit": "program obsahuje více spínacích bodů, než kolik změna zachová",
+        "dhw_temperature_points": "program teplé vody obsahuje teploty místo stupňů",
+        "point_unknown_day": "spínací bod má neznámý den v týdnu",
+        "segment_day_shape": "den nemá přesně jeden začátek a jeden konec"
       }
     },
     "switch_program_save_note": {
@@ -3272,6 +3283,15 @@
           "external": "Externí regulace"
         }
       },
+      "heating_circuit_program_b_release": {
+        "name": "Uvolnění časového programu B",
+        "state": {
+          "on": "Uvolněno",
+          "off": "Neuvolněno",
+          "true": "Uvolněno",
+          "false": "Neuvolněno"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Chlazení: provozní režim",
         "state": {
@@ -3493,6 +3513,9 @@
           "eco": "Eco",
           "comfort": "Komfort"
         }
+      },
+      "legacy_bus_active_dhw_program": {
+        "name": "Aktivní program teplé vody"
       }
     },
     "switch": {

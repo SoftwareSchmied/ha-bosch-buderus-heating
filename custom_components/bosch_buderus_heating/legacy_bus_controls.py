@@ -227,3 +227,14 @@ CAN_EXTRA_DHW_POLICY: Final = NumberWritePolicy(
     plausible_range=(0.0, 48.0),
     resource_types=_NUMBERS,
 )
+# R-07: the active hot water program of a CAN system, chosen among the names
+# the gateway allows (at least two), like the app; read fresh, sent once and
+# read back. Expected, untested on a real installation.
+CAN_ACTIVE_DHW_PROGRAM_POLICY: Final = EnumWritePolicy(
+    r"^/dhwCircuits/dhw[0-9]+/activeDhwTimeProgram$",
+    _TEXT,
+    frozenset(),
+    min_options=2,
+    current_required=True,
+    ignored_options=frozenset({""}),
+)

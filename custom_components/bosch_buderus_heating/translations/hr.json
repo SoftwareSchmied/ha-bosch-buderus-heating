@@ -1545,6 +1545,7 @@
       "holiday_time_nonexistent": "Odabrano vrijeme početka ili završetka ne postoji jer se sat u vremenskoj zoni sustava grijanja pomiče unaprijed. Odaberite drugo vrijeme.",
       "holiday_time_ambiguous": "Odabrano vrijeme početka ili završetka pojavljuje se dvaput jer se sat u vremenskoj zoni sustava grijanja pomiče unatrag. Odaberite jednoznačno vrijeme.",
       "holiday_dates_out_of_range": "Odmor mora biti između 2000. i 2100. Ništa nije poslano.",
+      "holiday_dates_before_first_day": "Na ovom sustavu godišnji odmor počinje najranije 1. siječnja 2009. Ništa nije poslano.",
       "write_authentication_failed": "Prijava u oblak više nije valjana. Ponovno se prijavite u Konfiguriraj → Veze → pristup putem oblaka → **Ponovna prijava**, pa pokušajte ponovno.",
       "write_failed": "Postavke odmora nisu se mogle promijeniti.",
       "write_busy": "Sustav grijanja se čita ili je u tijeku druga promjena. Ništa nije poslano. Pokušajte ponovno za trenutak.",
@@ -1682,6 +1683,7 @@
       "connection_remove_unconfirmed": "Uključite i prekidač „Ukloni ovaj pristup”: token se opoziva samo zajedno s uklanjanjem pristupa. Ništa nije poslano ni uklonjeno.",
       "switch_program_value": "Unesite temperaturu od {minimum} do {maximum} °C u koracima od {step} °C.",
       "switch_program_day_emptied": "Dan koji ima točke uklapanja zadržava barem jednu; nije poznato što prazan dan znači za regulator.",
+      "switch_program_one_segment": "Ovaj program ima jedan odsječak dnevno: dan počinje u 00:00 na jednoj razini, može se jednom prebaciti na drugu razinu i zatim natrag na prvu.",
       "rrc_point_limit": "Ovaj dan već ima najveći dopušteni broj točaka uklapanja ({per_day}).",
       "rrc_point_duplicate": "Ovaj dan već ima točku uklapanja u to vrijeme.",
       "rrc_points_required": "Odaberite barem jednu točku uklapanja.",
@@ -2151,6 +2153,9 @@
     "holiday_dates_out_of_range": {
       "message": "Odmor mora biti između 2000. i 2100. Ništa nije poslano."
     },
+    "holiday_dates_before_first_day": {
+      "message": "Na ovom sustavu godišnji odmor počinje najranije 1. siječnja 2009. Ništa nije poslano."
+    },
     "holiday_changes_unavailable": {
       "message": "Ovaj sustav grijanja trenutno ne dopušta promjene odmora."
     },
@@ -2472,6 +2477,9 @@
     "switch_points_too_many_in_all": {
       "message": "Tjedan ima više točaka uklapanja nego što sustav grijanja dopušta ({total})."
     },
+    "switch_points_one_segment": {
+      "message": "Ovaj program ima jedan odsječak dnevno: svaki dan počinje u 00:00 na jednoj razini i može se jednom prebaciti na drugu razinu i zatim natrag na prvu."
+    },
     "switch_points_level_not_allowed": {
       "message": "Mogu se koristiti samo ove razine: {levels}."
     },
@@ -2769,7 +2777,10 @@
         "mixed_setpoints": "temperature su javljene i kao tekst i kao brojevi",
         "unsupported_setpoint_property": "program se ne odnosi na temperaturne razine svog kruga",
         "unsupported_schema": "program javlja oblik koji se ovdje ne mijenja",
-        "program_over_limit": "program sadrži više točaka uklapanja nego što ih promjena zadržava"
+        "program_over_limit": "program sadrži više točaka uklapanja nego što ih promjena zadržava",
+        "dhw_temperature_points": "program tople vode sadrži temperature umjesto razina",
+        "point_unknown_day": "točka uklapanja ima nepoznat dan u tjednu",
+        "segment_day_shape": "dan nema točno jedan početak i jedan kraj"
       }
     },
     "switch_program_save_note": {
@@ -3272,6 +3283,15 @@
           "external": "Vanjska regulacija"
         }
       },
+      "heating_circuit_program_b_release": {
+        "name": "Omogućavanje vremenskog programa B",
+        "state": {
+          "on": "Omogućeno",
+          "off": "Nije omogućeno",
+          "true": "Omogućeno",
+          "false": "Nije omogućeno"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Hlađenje: način rada",
         "state": {
@@ -3493,6 +3513,9 @@
           "eco": "Eco",
           "comfort": "Komfor"
         }
+      },
+      "legacy_bus_active_dhw_program": {
+        "name": "Aktivni program tople vode"
       }
     },
     "switch": {

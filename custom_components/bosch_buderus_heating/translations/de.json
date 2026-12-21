@@ -1545,6 +1545,7 @@
       "holiday_time_nonexistent": "Die gewählte Start- oder Endzeit existiert wegen der Zeitumstellung in der Zeitzone der Heizungsanlage nicht. Bitte wähle eine andere Uhrzeit.",
       "holiday_time_ambiguous": "Die gewählte Start- oder Endzeit kommt wegen der Zeitumstellung in der Zeitzone der Heizungsanlage zweimal vor. Bitte wähle eine eindeutige Uhrzeit.",
       "holiday_dates_out_of_range": "Der Urlaub muss zwischen 2000 und 2100 liegen. Es wurde nichts gesendet.",
+      "holiday_dates_before_first_day": "An dieser Anlage beginnt ein Urlaub frühestens am 1. Januar 2009. Es wurde nichts gesendet.",
       "write_authentication_failed": "Die Cloud-Anmeldung ist nicht mehr gültig. Melde dich unter Konfigurieren → Verbindungen → Cloud-Zugang → **Erneut anmelden** neu an und versuche es dann noch einmal.",
       "write_failed": "Die Urlaubseinstellungen konnten nicht geändert werden.",
       "write_busy": "Die Heizungsanlage wird gerade abgefragt oder eine andere Änderung läuft noch. Es wurde nichts gesendet. Versuche es gleich noch einmal.",
@@ -1682,6 +1683,7 @@
       "connection_remove_unconfirmed": "Schalte auch den Schalter „Diesen Zugang entfernen“ ein: Ein Token wird nur zusammen mit dem Entfernen des Zugangs widerrufen. Es wurde nichts gesendet oder entfernt.",
       "switch_program_value": "Gib eine Temperatur von {minimum} bis {maximum} °C in Schritten von {step} °C ein.",
       "switch_program_day_emptied": "Ein Tag mit Schaltpunkten behält mindestens einen; was ein leerer Tag für den Regler bedeutet, ist nicht bekannt.",
+      "switch_program_one_segment": "Dieses Programm hat einen Abschnitt pro Tag: Ein Tag beginnt um 00:00 auf einer Stufe, kann einmal auf eine andere Stufe wechseln und dann zurück auf die erste.",
       "rrc_point_limit": "Dieser Tag hat bereits die höchste zulässige Anzahl an Schaltpunkten ({per_day}).",
       "rrc_point_duplicate": "Dieser Tag hat bereits einen Schaltpunkt zu dieser Uhrzeit.",
       "rrc_points_required": "Wähle mindestens einen Schaltpunkt.",
@@ -2151,6 +2153,9 @@
     "holiday_dates_out_of_range": {
       "message": "Der Urlaub muss zwischen 2000 und 2100 liegen. Es wurde nichts gesendet."
     },
+    "holiday_dates_before_first_day": {
+      "message": "An dieser Anlage beginnt ein Urlaub frühestens am 1. Januar 2009. Es wurde nichts gesendet."
+    },
     "holiday_changes_unavailable": {
       "message": "Diese Heizungsanlage erlaubt gerade keine Änderungen an Urlaubszeiten."
     },
@@ -2472,6 +2477,9 @@
     "switch_points_too_many_in_all": {
       "message": "Die Woche hat mehr Schaltpunkte, als die Heizungsanlage erlaubt ({total})."
     },
+    "switch_points_one_segment": {
+      "message": "Dieses Programm hat einen Abschnitt pro Tag: Jeder Tag beginnt um 00:00 auf einer Stufe und kann einmal auf eine andere Stufe und dann zurück auf die erste wechseln."
+    },
     "switch_points_level_not_allowed": {
       "message": "Nur diese Stufen sind möglich: {levels}."
     },
@@ -2769,7 +2777,10 @@
         "mixed_setpoints": "Temperaturen sind teils als Text, teils als Zahl gemeldet",
         "unsupported_setpoint_property": "das Programm verweist nicht auf die Temperaturstufen seines Kreises",
         "unsupported_schema": "das Programm meldet eine Form, die hier nicht geändert wird",
-        "program_over_limit": "das Programm enthält mehr Schaltpunkte, als eine Änderung zulässt"
+        "program_over_limit": "das Programm enthält mehr Schaltpunkte, als eine Änderung zulässt",
+        "dhw_temperature_points": "das Warmwasserprogramm enthält Temperaturen statt Stufen",
+        "point_unknown_day": "ein Schaltpunkt hat einen unbekannten Wochentag",
+        "segment_day_shape": "ein Tag hat nicht genau einen Beginn und ein Ende"
       }
     },
     "switch_program_save_note": {
@@ -3272,6 +3283,15 @@
           "external": "Externe Regelung"
         }
       },
+      "heating_circuit_program_b_release": {
+        "name": "Freigabe Zeitprogramm B",
+        "state": {
+          "on": "Freigegeben",
+          "off": "Nicht freigegeben",
+          "true": "Freigegeben",
+          "false": "Nicht freigegeben"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Kühlen: Betriebsart",
         "state": {
@@ -3493,6 +3513,9 @@
           "eco": "Eco",
           "comfort": "Komfort"
         }
+      },
+      "legacy_bus_active_dhw_program": {
+        "name": "Aktives Warmwasserprogramm"
       }
     },
     "switch": {

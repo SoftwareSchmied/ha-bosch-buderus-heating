@@ -56,6 +56,10 @@ def reported_holiday(resource: Resource | None) -> bool | None:
 CAN_PERIOD_PATTERN = re.compile(r"/heatingCircuits/hc[1-9][0-9]*/holidayMode/startStop")
 _CIRCUIT = re.compile(r"(?:hc|dhw)[1-9][0-9]*")
 
+# S-15: the hot water options of the first holiday slot, which the app uses
+# for every slot.
+ICOM_SHARED_DHW_MODES_PATH = "/system/holidayModes/hm1/dhwMode"
+
 # I2: the component list of the system. Only the component type (``Id``) and
 # the token (``Tok``) are read, never a serial number, name or version.
 SYSTEM_INFO_PATH = "/system/info"
@@ -63,6 +67,9 @@ SYSTEM_INFO_PATH = "/system/info"
 # expected to be changeable through the cloud; no such system has been
 # observed (expected, untested).
 HMI800_HP_LIGHT_ID = "240"
+# S-21: the token of that controller, like the app; a component that reports
+# no token is still read by its type alone.
+HMI800_HP_LIGHT_TOKEN = "9"
 # With token 16, the heating circuits of the tokens 24-27 are expected not
 # to be available for a holiday (expected, untested).
 CIRCUIT_REMOVAL_TOKEN = "16"
@@ -87,7 +94,11 @@ class IcomComponents:
 
     @property
     def hmi800_hp_light(self) -> bool:
-        return any(item == HMI800_HP_LIGHT_ID for item, _token in self.items)
+        """S-21: type 240 with token 9, or type 240 without a token."""
+        return any(
+            item == HMI800_HP_LIGHT_ID and token in (None, HMI800_HP_LIGHT_TOKEN)
+            for item, token in self.items
+        )
 
     @property
     def hidden_circuits(self) -> frozenset[str]:

@@ -53,12 +53,17 @@ def _duration(minimum: float, maximum: float, unit: str = "mins") -> Resource:
 HMI800 = ControlContext(icom=True, hmi800_hp_light=True)
 
 
+def _token(item: str) -> str:
+    """S-21: the HMI800 HP Light (type 240) carries the token 9."""
+    return "9" if item == "240" else "1"
+
+
 def _info(*ids: str) -> Resource:
     return parse_resource(
         {
             "id": "/system/info",
             "type": "systeminfo",
-            "values": [{"Id": item, "Tok": "1"} for item in ids],
+            "values": [{"Id": item, "Tok": _token(item)} for item in ids],
         }
     )
 

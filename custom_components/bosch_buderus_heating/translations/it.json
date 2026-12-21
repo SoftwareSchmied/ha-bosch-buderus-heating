@@ -1545,6 +1545,7 @@
       "holiday_time_nonexistent": "L'orario di inizio o di fine selezionato non esiste perché nel fuso orario dell'impianto di riscaldamento l'orologio avanza. Scegli un altro orario.",
       "holiday_time_ambiguous": "L'orario di inizio o di fine selezionato si presenta due volte perché nel fuso orario dell'impianto di riscaldamento l'orologio torna indietro. Scegli un orario univoco.",
       "holiday_dates_out_of_range": "La vacanza deve essere compresa tra il 2000 e il 2100. Non è stato inviato nulla.",
+      "holiday_dates_before_first_day": "Su questo impianto una vacanza inizia al più presto il 1° gennaio 2009. Non è stato inviato nulla.",
       "write_authentication_failed": "Il login al cloud non è più valido. Accedi di nuovo in Configura → Connessioni → accesso cloud → **Accedi di nuovo**, poi riprova.",
       "write_failed": "Non è stato possibile modificare le impostazioni della vacanza.",
       "write_busy": "L'impianto di riscaldamento è in lettura oppure è ancora in corso un'altra modifica. Non è stato inviato nulla. Riprova tra un momento.",
@@ -1682,6 +1683,7 @@
       "connection_remove_unconfirmed": "Attiva anche l'interruttore «Rimuovi questo accesso»: un token viene revocato solo insieme alla rimozione dell'accesso. Non è stato inviato né rimosso nulla.",
       "switch_program_value": "Inserisci una temperatura da {minimum} a {maximum} °C a passi di {step} °C.",
       "switch_program_day_emptied": "Un giorno che ha punti di commutazione ne mantiene almeno uno; non è noto cosa significhi un giorno vuoto per il regolatore.",
+      "switch_program_one_segment": "Questo programma ha una fascia al giorno: un giorno inizia alle 00:00 su un livello, può passare una volta a un altro livello e poi tornare al primo.",
       "rrc_point_limit": "Questo giorno ha già il numero massimo consentito di punti di commutazione ({per_day}).",
       "rrc_point_duplicate": "Questo giorno ha già un punto di commutazione a quest'ora.",
       "rrc_points_required": "Scegli almeno un punto di commutazione.",
@@ -2151,6 +2153,9 @@
     "holiday_dates_out_of_range": {
       "message": "La vacanza deve essere compresa tra il 2000 e il 2100. Non è stato inviato nulla."
     },
+    "holiday_dates_before_first_day": {
+      "message": "Su questo impianto una vacanza inizia al più presto il 1° gennaio 2009. Non è stato inviato nulla."
+    },
     "holiday_changes_unavailable": {
       "message": "Questo impianto di riscaldamento al momento non consente modifiche alle vacanze."
     },
@@ -2472,6 +2477,9 @@
     "switch_points_too_many_in_all": {
       "message": "La settimana ha più punti di commutazione di quanti ne consenta l'impianto di riscaldamento ({total})."
     },
+    "switch_points_one_segment": {
+      "message": "Questo programma ha una fascia al giorno: ogni giorno inizia alle 00:00 su un livello e può passare una volta a un altro livello e poi tornare al primo."
+    },
     "switch_points_level_not_allowed": {
       "message": "Si possono usare solo questi livelli: {levels}."
     },
@@ -2769,7 +2777,10 @@
         "mixed_setpoints": "le temperature sono segnalate sia come testo sia come numeri",
         "unsupported_setpoint_property": "il programma non fa riferimento ai livelli di temperatura del suo circuito",
         "unsupported_schema": "il programma segnala una forma che qui non viene modificata",
-        "program_over_limit": "il programma contiene più punti di commutazione di quanti una modifica ne mantenga"
+        "program_over_limit": "il programma contiene più punti di commutazione di quanti una modifica ne mantenga",
+        "dhw_temperature_points": "il programma dell'acqua calda contiene temperature invece di livelli",
+        "point_unknown_day": "un punto di commutazione ha un giorno della settimana sconosciuto",
+        "segment_day_shape": "un giorno non ha esattamente un inizio e una fine"
       }
     },
     "switch_program_save_note": {
@@ -3272,6 +3283,15 @@
           "external": "Regolazione esterna"
         }
       },
+      "heating_circuit_program_b_release": {
+        "name": "Abilitazione programma orario B",
+        "state": {
+          "on": "Abilitato",
+          "off": "Non abilitato",
+          "true": "Abilitato",
+          "false": "Non abilitato"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Raffrescamento: modalità di funzionamento",
         "state": {
@@ -3493,6 +3513,9 @@
           "eco": "Eco",
           "comfort": "Comfort"
         }
+      },
+      "legacy_bus_active_dhw_program": {
+        "name": "Programma acqua calda attivo"
       }
     },
     "switch": {

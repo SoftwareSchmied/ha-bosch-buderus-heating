@@ -14,6 +14,7 @@ from functools import lru_cache
 from .can_holiday import circuit_holiday as can_circuit_holiday
 from .legacy_holidays import (
     CAN_PERIOD_PATTERN,
+    ICOM_SHARED_DHW_MODES_PATH,
     SYSTEM_INFO_PATH,
     icom_assignments,
     icom_components,
@@ -136,12 +137,16 @@ class HolidayWriteValues:
     assigned_to: tuple[str, ...]
     name: str | None
     thermal_disinfection: str | None
-    fix_temperature: float
+    # S-36: ``None`` for a holiday read without one; it is then left out.
+    fix_temperature: float | None
     source_path: str = HOLIDAY_CREATE_PATH
 
     def as_payload(self) -> dict[str, JsonValue]:
-        """Return the exact payload shape the cloud expects."""
-        return {
+        """Return the exact payload shape the cloud expects.
+
+        S-36: a fixed temperature the holiday was read without is left out,
+        never sent as a placeholder."""
+        payload: dict[str, JsonValue] = {
             "startDate": self.start_date,
             "endDate": self.end_date,
             "heatingMode": self.heating_mode,
@@ -151,8 +156,10 @@ class HolidayWriteValues:
             "name": self.name,
             # The misspelling is part of the PointT wire contract.
             "thermalDesinfection": self.thermal_disinfection,
-            "fixTemperature": self.fix_temperature,
         }
+        if self.fix_temperature is not None:
+            payload["fixTemperature"] = self.fix_temperature
+        return payload
 
 
 @dataclass(frozen=True, slots=True)
@@ -936,7 +943,8 @@ def icom_write_configuration(
             dhw_mode=current.dhw_mode,
             ventilation_mode=None,
             thermal_disinfection=None,
-            fix_temperature=current.fix_temperature,
+            # iCom values always hold a number (0.0 without a reading).
+            fix_temperature=current.fix_temperature or 0.0,
             name_codec=None,
             heating_modes=(),
             dhw_modes=(),
@@ -963,6 +971,13 @@ def icom_write_configuration(
     hc = resources.get(f"{source_path}/hcMode")
     dhw = resources.get(f"{source_path}/dhwMode")
     heating_modes, dhw_modes = icom_modes(hc), icom_modes(dhw)
+    if not dhw_modes or current.dhw_mode not in dhw_modes:
+        # S-15: a slot without hot water options of its own takes those of
+        # the first slot, like the app, where they hold its current mode;
+        # only a value of that list is written.
+        shared = icom_modes(resources.get(ICOM_SHARED_DHW_MODES_PATH))
+        if current.dhw_mode in shared:
+            dhw_modes = shared
     for prefix, mode, options in (
         ("hc", current.heating_mode, heating_modes),
         ("dhw", current.dhw_mode, dhw_modes),
@@ -1023,7 +1038,7 @@ def icom_write_configuration(
         dhw_mode=current.dhw_mode,
         ventilation_mode=None,
         thermal_disinfection=None,
-        fix_temperature=current.fix_temperature,
+        fix_temperature=current.fix_temperature or 0.0,
         name_codec=None,
         heating_modes=heating_modes,
         dhw_modes=dhw_modes,
@@ -1208,9 +1223,19 @@ def holiday_timezone(
 
 
 def encode_holiday_name(name: str, codec: HolidayNameCodec | None) -> str | None:
-    """Encode a holiday name in the format PointT expects."""
+    """Encode a holiday name in the format PointT expects.
+
+    R-20: an empty name is sent as an empty text where the gateway reports a
+    name format (ASCII or BASE64), like the app; without one as null.
+    """
     value = " ".join(name.split())
-    if not value or len(value) > _MAX_NAME_LENGTH:
+    if not value:
+        return (
+            ""
+            if codec is not None and codec.coding_type in ("ASCII", "BASE64")
+            else None
+        )
+    if len(value) > _MAX_NAME_LENGTH:
         return None
     if codec is None or len(value) > codec.maximum_length:
         return None
@@ -1242,8 +1267,9 @@ def _period_write_values(
     if not isinstance(start, str) or not isinstance(end, str):
         return None
 
-    heating_mode = _optional_mode(normalized.get("heatingmode"))
-    dhw_mode = _optional_mode(normalized.get("dhwmode"))
+    # S-36: an empty heating or hot water mode is read like a missing one.
+    heating_mode = _optional_mode(normalized.get("heatingmode"), empty=True)
+    dhw_mode = _optional_mode(normalized.get("dhwmode"), empty=True)
     ventilation_mode = _optional_mode(normalized.get("ventilationmode"))
     thermal_disinfection = _optional_mode(
         normalized.get("thermaldesinfection", normalized.get("thermaldisinfection")),
@@ -1268,10 +1294,11 @@ def _period_write_values(
             return None
         assigned_to.append(item)
 
-    fix_temperature = _finite_number(
-        normalized.get("fixtemperature", normalized.get("fixtemp"))
-    )
-    if fix_temperature is None:
+    # S-36: a holiday without a fixed temperature stays changeable; the
+    # temperature is then left out of a change.
+    raw_temperature = normalized.get("fixtemperature", normalized.get("fixtemp"))
+    fix_temperature = _finite_number(raw_temperature)
+    if fix_temperature is None and raw_temperature is not None:
         return None
     return HolidayWriteValues(
         start_date=start,
@@ -1289,8 +1316,11 @@ def _period_write_values(
 _INVALID_MODE = object()
 
 
-def _optional_mode(value: JsonValue | None) -> str | object | None:
-    if value is None:
+def _optional_mode(
+    value: JsonValue | None, *, empty: bool = False
+) -> str | object | None:
+    """``empty``: an empty text counts as no mode (S-36)."""
+    if value is None or (empty and value == ""):
         return None
     if not isinstance(value, str):
         return _INVALID_MODE
@@ -1436,7 +1466,7 @@ def _parse_datetime(value: JsonValue, timezone: tzinfo) -> tuple[datetime, bool]
     if not isinstance(value, str):
         return None
 
-    candidate = value.strip()
+    candidate = _two_digit_date(value.strip())
     if not candidate:
         return None
     date_only = bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", candidate))
@@ -1464,6 +1494,19 @@ def _parse_datetime(value: JsonValue, timezone: tzinfo) -> tuple[datetime, bool]
         # 24:00 of 9999-12-31 lies beyond the calendar.
         return None
     return parsed, date_only
+
+
+_SHORT_DATE = re.compile(r"(\d{4})-(\d{1,2})-(\d{1,2})(?=$|[T ])")
+
+
+def _two_digit_date(text: str) -> str:
+    """S-11: a one-digit month or day (``2026-1-5``) read as two digits, in
+    every form (a date, a date and time, 24:00); never written so."""
+    return _SHORT_DATE.sub(
+        lambda match: f"{match[1]}-{int(match[2]):02d}-{int(match[3]):02d}",
+        text,
+        count=1,
+    )
 
 
 def _active_modes_value(

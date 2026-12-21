@@ -5,6 +5,32 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Added
+
+- **CAN systems: hot water program changeable:** on an iCom system on a CAN bus, the hot water program can be changed in the schedule dialog. Every day keeps one segment: it starts at 00:00 on one level, can switch once to another level and back; only the levels the program already holds are offered. A changed day is written as its start and end point, an unchanged day exactly as read; the program is read again before the single write and read back afterwards. I tested this with simulated answers, including refusals, rate limits, server errors, a lost answer and a read-back that differs.
+- **CAN systems: active hot water program:** a selection **Active hot water program** switches between the programs the gateway allows (at least two, the current one among them), with one write and a read-back. The newly active program itself is read at the next search of the system. I tested this with simulated answers, including every refused or failed write.
+- **Release of time program B:** where a heating circuit reports `switchPrograms/enableB` as writable with at least two values, a selection **Time program B release** (configuration, disabled by default) sets one of them; the circuit's active schedule is read again afterwards. I tested this with simulated answers.
+- **Points on no weekday:** a program point whose day is not a weekday is no longer placed on a day. The program is shown read-only with the reason, and the sensor lists such points as read in the attribute `unassigned_switch_points`. I tested this with simulated answers.
+
+### Changed
+
+- **Programs over the gateway's limits are shown:** a program with more switch points than the gateway's own limits (per week or per day) is shown read-only with the reason instead of being hidden; only a list of more than 504 points is not read. I tested this with simulated answers.
+- **Repeated points in cooling, zone and ventilation programs:** a point repeated at the same time counts with its later entry, like in heating and hot water programs; the program stays changeable and the diagnostics note it. I tested this with simulated answers.
+- **Program type:** a heating program whose program type has a value not known, or an empty one, counts as a program with temperature levels, like the app; only `absolute` makes it a program with temperatures. An empty heating program of the type `absolute` can be filled with temperatures. I tested this with simulated answers.
+- **Active schedule with one unreadable program:** the selection between programs A and B no longer disappears when one of them cannot be read: only that program is left out, and the current one stays shown. I tested this with simulated answers.
+- **Time raster 0:** a program that reports a time raster of 0 uses 15 minutes, like the app, and can be changed; points off that raster keep it read-only. I tested this with simulated answers.
+- **Hot water programs with temperatures:** such a program is shown with its temperatures, read-only, instead of being left empty. I tested this with simulated answers.
+- **Holidays without a fixed temperature:** a holiday stored without a fixed temperature, or with an empty heating or hot water mode, stays changeable; the fixed temperature is then left out of the change unless one is entered. I tested this with simulated answers.
+- **Empty holiday name:** an empty name is sent as an empty text where the gateway reports a name format (ASCII or Base64), like the app, and as null without one; reading back counts both as the default name. I tested this with simulated answers.
+- **iCom holidays: hot water modes of the first slot:** a holiday slot without hot water modes of its own takes those of the first slot where they hold its current mode, like the app, so the holiday stays changeable; only a mode of that list is written. I tested this with simulated answers.
+- **iCom holidays from 2009:** a holiday of an EMS2 system is written from 1 January 2009 on, like the app; an earlier start is refused with its own message before anything is sent. Older holidays are still read. I tested this with simulated answers.
+- **HMI800 HP Light:** the controller counts as such only with the token 9 (or without a token), like the app; another component with the same type no longer limits holidays and extra hot water. I tested this with simulated answers.
+
+### Fixed
+
+- **CAN hot water program levels:** each day of a CAN hot water program now shows the level of its end point before the start and from the end on, and the level of its start point in between; when both points have the same time, the whole day runs at the end point's level. Before, a day had no state before its first point and equal times showed the wrong level. I tested this with simulated answers.
+- **Holiday dates with one digit:** a holiday date with a one-digit month or day (such as `2026-1-5`) is read like its two-digit form, also with a time or 24:00, instead of the holiday being dropped. Dates are still written with two digits. I tested this with simulated answers.
+
 ## [0.9.5] - 2026-12-20
 
 0.9.5 makes your heating feel more live and easier to handle: values every 10 seconds on a K40/MX400 local access, a way back in every settings form, clear names for many readings and a set of new sensors. Air conditioners that refused single readings now show up in full, the local connection is steadier, and many fixes come from your reports.
