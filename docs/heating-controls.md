@@ -583,7 +583,7 @@ Reports are welcome.
   used refuses changes.
 - **HMI800 HP Light:** on an iCom gateway whose component list names this
   controller (`Id` 240), a heating circuit offers no program selection
-  (`activeSwitchProgram`), no controls for its heating and setback levels
+  (`activeSwitchProgram`, also no release of program B), no controls for its heating and setback levels
   (`comfort2`, `eco`) and no editing of its week programs, also not through
   the action `set_switch_points`. Their readings stay. The hot water levels
   and programs remain changeable. As in the app, a hot water circuit does not
@@ -1367,8 +1367,11 @@ Where the gateway reports the release of program B of a heating circuit
 (`/heatingCircuits/{hc}/switchPrograms/enableB`) as writable with at least
 two values, the selection **Time program B release** (configuration,
 disabled by default) sets one of the reported values with one write and a
-read-back; the circuit's active schedule is read again afterwards. Expected,
-untested on a real installation.
+read-back; the circuit's active schedule is read again afterwards. Like the
+other settings of a heating circuit, it is not changed while a room
+controller runs the circuit (control type `ISRC`), is not offered on a room
+controller or with an HMI800 HP Light, and only after the room controller
+check. Expected, untested on a real installation.
 
 The selection offers every program the gateway lists,
 like the app; `HP_OPTIMIZED` is shown as "No time program", further values
@@ -2278,7 +2281,7 @@ aber an einer echten Anlage ungetestet**. Rückmeldungen sind willkommen.
   nicht genutzt gemeldete lehnt Änderungen ab.
 - **HMI800 HP Light:** An einem iCom-Gateway, dessen Komponentenliste diesen
   Regler nennt (`Id` 240), bietet ein Heizkreis keine Programmauswahl
-  (`activeSwitchProgram`), keine Steuerung seiner Heiz- und Absenkstufe
+  (`activeSwitchProgram`, auch keine Freigabe von Programm B), keine Steuerung seiner Heiz- und Absenkstufe
   (`comfort2`, `eco`) und kein Bearbeiten seiner Wochenprogramme an, auch
   nicht über die Aktion `set_switch_points`. Die Anzeigen bleiben.
   Warmwasser-Stufen und -Programme bleiben änderbar. Wie in der App bietet ein
@@ -3104,7 +3107,11 @@ Wo das Gateway die Freigabe von Programm B eines Heizkreises
 mindestens zwei Werten meldet, setzt die Auswahl **Freigabe Zeitprogramm B**
 (Konfiguration, standardmäßig deaktiviert) einen der gemeldeten Werte mit
 einem Schreibvorgang und Rücklesen; danach wird das aktive Zeitprogramm des
-Kreises erneut gelesen. Erwartet, an keiner echten Anlage getestet.
+Kreises erneut gelesen. Wie die übrigen Einstellungen eines Heizkreises wird
+sie nicht geändert, solange ein Raumregler den Kreis führt (Regelungsart
+`ISRC`), an einem Raumregler oder mit einem HMI800 HP Light nicht angeboten
+und erst nach der Raumregler-Prüfung. Erwartet, an keiner echten Anlage
+getestet.
 
 Die Auswahl bietet jedes Programm an, das das Gateway
 listet, wie die App; `HP_OPTIMIZED` erscheint als „Kein Zeitprogramm“,

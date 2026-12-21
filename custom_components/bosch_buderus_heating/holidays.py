@@ -144,13 +144,18 @@ class HolidayWriteValues:
     def as_payload(self) -> dict[str, JsonValue]:
         """Return the exact payload shape the cloud expects.
 
-        S-36: a fixed temperature the holiday was read without is left out,
-        never sent as a placeholder."""
+        S-36: a fixed temperature the holiday was read without, and an empty
+        heating or hot water mode, are left out, never sent as a placeholder
+        or null."""
         payload: dict[str, JsonValue] = {
             "startDate": self.start_date,
             "endDate": self.end_date,
-            "heatingMode": self.heating_mode,
-            "dhwMode": self.dhw_mode,
+        }
+        if self.heating_mode is not None:
+            payload["heatingMode"] = self.heating_mode
+        if self.dhw_mode is not None:
+            payload["dhwMode"] = self.dhw_mode
+        payload |= {
             "ventilationMode": self.ventilation_mode,
             "assignedTo": list(self.assigned_to),
             "name": self.name,

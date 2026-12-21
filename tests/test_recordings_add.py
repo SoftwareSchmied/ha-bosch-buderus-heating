@@ -132,6 +132,9 @@ def test_the_series_without_a_local_path_stay_out_of_the_local_catalogue() -> No
         "monitoring_total_compressor",
         "monitoring_total_eheater",
         "sc1_solar_yield",
+        # The outdoor temperature of an iCom system on the CAN bus (L-09):
+        # the local data port has no such path.
+        "can_outdoor_temperature",
         # A WDDW2 water heater (P15.7); its gas by energy or by volume.
         "hs1_sensor_electricity",
         "hs1_sensor_gas",
