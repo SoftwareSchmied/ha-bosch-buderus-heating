@@ -21,6 +21,7 @@ from . import (
     BoschBuderusConfigEntry,
     circuit_controls,
     family_controls,
+    gateway_settings,
     hybrid_controls,
     hybrid_settings,
     rrc_contracts,
@@ -477,4 +478,6 @@ def _identity(path: str) -> tuple[str, str]:
         return hybrid_settings.BIVALENCE_KEY, resource_name(path)
     if (key := tank_controls.number_key(path)) is not None:
         return key, resource_name(path)
+    if (key := gateway_settings.number_key(path)) is not None:
+        return key, resource_name(path)  # R-35
     return _number_identity(path)

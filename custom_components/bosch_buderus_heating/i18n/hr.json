@@ -1022,6 +1022,15 @@
     "Heat generator connected": "Izvor topline priključen",
     "Presence sensor": "Senzor prisutnosti",
     "Room icon": "Ikona prostorije",
-    "Room name": "Naziv prostorije"
+    "Room name": "Naziv prostorije",
+    "General message (code {code})": "Opća poruka (kôd {code})",
+    "General message": "Opća poruka",
+    "Wi-Fi signal strength": "Jačina Wi-Fi signala",
+    "Wi-Fi IPv4 address": "Wi-Fi IPv4 adresa",
+    "Wi-Fi IPv6 address": "Wi-Fi IPv6 adresa",
+    "Wi-Fi MAC address": "Wi-Fi MAC adresa",
+    "Terms of use accepted": "Uvjeti korištenja prihvaćeni",
+    "System time": "Vrijeme sustava",
+    "Completed setup steps": "Dovršeni koraci postavljanja"
   }
 }

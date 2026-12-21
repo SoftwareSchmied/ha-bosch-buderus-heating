@@ -513,7 +513,10 @@ def request_category(path: str) -> str:
         return "bulk"
     if "/resource/" in normalized:
         return "resource"
-    if normalized.split("?", 1)[0] == "firmwareUpdates":
+    if normalized.split("?", 1)[0] in (
+        "firmwareUpdates",
+        "firmwareUpdates/autoConfirmation",
+    ):
         return "firmware_updates"
     if normalized.endswith("/partnumber"):
         return "gateway_metadata"

@@ -284,6 +284,26 @@ class PointTClient:
         )
         return parse_firmware_updates(payload, gateway_id)
 
+    async def post_firmware_auto_update(
+        self, gateway_id: str, enabled: bool
+    ) -> JsonValue:
+        """R-36: switch the gateway's automatic firmware updates, once.
+
+        ``POST firmwareUpdates/autoConfirmation`` with a list of one entry
+        (``enabled`` and the gateway ID), like the app. Never retried; the
+        caller confirms the change by reading the firmware update list again.
+        Returns the raw answer, if any.
+        """
+        if not isinstance(enabled, bool):
+            raise ValueError("The automatic update setting is true or false")
+        self._encode_gateway(gateway_id)
+        return await self._request(
+            "POST",
+            "firmwareUpdates/autoConfirmation",
+            json_body=[{"enabled": enabled, "gatewayId": gateway_id.strip()}],
+            retryable=False,
+        )
+
     async def put_resource_value(
         self, gateway_id: str, path: str, value: JsonValue
     ) -> Resource | None:

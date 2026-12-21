@@ -3407,6 +3407,9 @@
       },
       "rrc_energy_correction_factor": {
         "name": "Korrektionsfaktor pannvärden"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "LED-avstängningstid"
       }
     },
     "select": {
@@ -3802,6 +3805,9 @@
       },
       "rrc_building_heatup": {
         "name": "Uppvärmningshastighet"
+      },
+      "gateway_time_zone": {
+        "name": "Tidszon"
       }
     },
     "switch": {
@@ -4017,6 +4023,9 @@
       },
       "rrc_heat_source_connected": {
         "name": "Värmekälla ansluten"
+      },
+      "firmware_auto_update": {
+        "name": "Automatiska gateway-uppdateringar"
       }
     },
     "sensor": {
@@ -6018,6 +6027,9 @@
       },
       "variable_tariff_sign_off": {
         "name": "Avregistrera rörlig tariff"
+      },
+      "gateway_update_start": {
+        "name": "Starta gateway-uppdatering"
       }
     },
     "water_heater": {

@@ -3407,6 +3407,9 @@
       },
       "rrc_energy_correction_factor": {
         "name": "Συντελεστής διόρθωσης τιμών λέβητα"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "Χρόνος απενεργοποίησης LED"
       }
     },
     "select": {
@@ -3802,6 +3805,9 @@
       },
       "rrc_building_heatup": {
         "name": "Ταχύτητα προθέρμανσης"
+      },
+      "gateway_time_zone": {
+        "name": "Ζώνη ώρας"
       }
     },
     "switch": {
@@ -4017,6 +4023,9 @@
       },
       "rrc_heat_source_connected": {
         "name": "Πηγή θερμότητας συνδεδεμένη"
+      },
+      "firmware_auto_update": {
+        "name": "Αυτόματες ενημερώσεις πύλης"
       }
     },
     "sensor": {
@@ -6018,6 +6027,9 @@
       },
       "variable_tariff_sign_off": {
         "name": "Αποσύνδεση μεταβλητού τιμολογίου"
+      },
+      "gateway_update_start": {
+        "name": "Έναρξη ενημέρωσης πύλης"
       }
     },
     "water_heater": {

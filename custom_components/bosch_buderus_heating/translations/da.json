@@ -3407,6 +3407,9 @@
       },
       "rrc_energy_correction_factor": {
         "name": "Korrektionsfaktor for kedelværdier"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "LED-slukketid"
       }
     },
     "select": {
@@ -3802,6 +3805,9 @@
       },
       "rrc_building_heatup": {
         "name": "Opvarmningshastighed"
+      },
+      "gateway_time_zone": {
+        "name": "Tidszone"
       }
     },
     "switch": {
@@ -4017,6 +4023,9 @@
       },
       "rrc_heat_source_connected": {
         "name": "Varmekilde tilsluttet"
+      },
+      "firmware_auto_update": {
+        "name": "Automatiske gateway-opdateringer"
       }
     },
     "sensor": {
@@ -6018,6 +6027,9 @@
       },
       "variable_tariff_sign_off": {
         "name": "Afmeld variabel tarif"
+      },
+      "gateway_update_start": {
+        "name": "Start gateway-opdatering"
       }
     },
     "water_heater": {

@@ -3407,6 +3407,9 @@
       },
       "rrc_energy_correction_factor": {
         "name": "Correctiefactor ketelwaarden"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "LED-uitschakeltijd"
       }
     },
     "select": {
@@ -3802,6 +3805,9 @@
       },
       "rrc_building_heatup": {
         "name": "Opwarmsnelheid"
+      },
+      "gateway_time_zone": {
+        "name": "Tijdzone"
       }
     },
     "switch": {
@@ -4017,6 +4023,9 @@
       },
       "rrc_heat_source_connected": {
         "name": "Warmteopwekker verbonden"
+      },
+      "firmware_auto_update": {
+        "name": "Automatische gateway-updates"
       }
     },
     "sensor": {
@@ -6018,6 +6027,9 @@
       },
       "variable_tariff_sign_off": {
         "name": "Variabel tarief afmelden"
+      },
+      "gateway_update_start": {
+        "name": "Gateway-update starten"
       }
     },
     "water_heater": {

@@ -4,7 +4,7 @@ import ipaddress
 import logging
 import os
 from collections.abc import Callable, Iterator
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import aiohttp
 import pytest
@@ -102,6 +102,22 @@ async def _no_real_lookup(self, host, port, traces=None):
 @pytest.fixture(autouse=True, scope="session")
 def no_real_network():
     with patch.object(aiohttp.TCPConnector, "_resolve_host", _no_real_lookup):
+        yield
+
+
+@pytest.fixture(autouse=True)
+def no_sign_in_discovery():
+    """L-49: a sign-in dialog reads the SingleKey ID configuration; in tests it
+    gives the fixed addresses unless a test patches its own answer
+    (tests/test_p9_gw_sign_in_discovery.py)."""
+    from custom_components.bosch_buderus_heating.pointt.oidc_discovery import (
+        FIXED_ENDPOINTS,
+    )
+
+    with patch(
+        "custom_components.bosch_buderus_heating.cloud_auth_flow.async_discover_sign_in",
+        AsyncMock(return_value=FIXED_ENDPOINTS),
+    ):
         yield
 
 

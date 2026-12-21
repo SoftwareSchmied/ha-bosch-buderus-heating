@@ -1022,6 +1022,15 @@
     "Heat generator connected": "Varmekilde tilsluttet",
     "Presence sensor": "Tilstedeværelsessensor",
     "Room icon": "Rumikon",
-    "Room name": "Rumnavn"
+    "Room name": "Rumnavn",
+    "General message (code {code})": "Generel meddelelse (kode {code})",
+    "General message": "Generel meddelelse",
+    "Wi-Fi signal strength": "Wi-Fi-signalstyrke",
+    "Wi-Fi IPv4 address": "Wi-Fi-IPv4-adresse",
+    "Wi-Fi IPv6 address": "Wi-Fi-IPv6-adresse",
+    "Wi-Fi MAC address": "Wi-Fi-MAC-adresse",
+    "Terms of use accepted": "Brugsvilkår accepteret",
+    "System time": "Systemtid",
+    "Completed setup steps": "Gennemførte opsætningstrin"
   }
 }

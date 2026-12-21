@@ -1022,6 +1022,15 @@
     "Heat generator connected": "Топлинният източник е свързан",
     "Presence sensor": "Сензор за присъствие",
     "Room icon": "Икона на помещението",
-    "Room name": "Име на помещението"
+    "Room name": "Име на помещението",
+    "General message (code {code})": "Обща информация (код {code})",
+    "General message": "Обща информация",
+    "Wi-Fi signal strength": "Сила на Wi-Fi сигнала",
+    "Wi-Fi IPv4 address": "IPv4 адрес на Wi-Fi",
+    "Wi-Fi IPv6 address": "IPv6 адрес на Wi-Fi",
+    "Wi-Fi MAC address": "MAC адрес на Wi-Fi",
+    "Terms of use accepted": "Приети условия за ползване",
+    "System time": "Системно време",
+    "Completed setup steps": "Завършени стъпки на настройката"
   }
 }

@@ -780,13 +780,26 @@ For diagnosis, read only and disabled by default: **Automatic updates**
 update** (`lastUpdate`) as texts, exactly as the gateway reports them, and
 **LED switch-off time** (`/gateway/leds/inactivityTimeout`, a number as the
 gateway reports it; the integration asks once for this path, a gateway
-without it answers that it does not exist). A further sensor, **Gateway clock
+without it answers that it does not exist). Where the gateway reports the LED
+switch-off time as writable, it is also a number (*Configuration*, disabled
+by default) within the limits and step the gateway reports, 0 to 180 where it
+reports none, with the unit only as reported; a change is read fresh, sent
+once as a whole number and read back (expected, untested). A further sensor, **Gateway clock
 deviation (calculated)**, shows in seconds how far the time of the gateway
 (`/gateway/DateTime`) is from the time of Home Assistant when the reading was
 received; positive means the gateway runs ahead. A reading without a time zone
 is taken as local time of the installation. If the gateway used another
 convention, the value would show a multiple of whole hours. None of these
 sends a write.
+
+Where the gateway reports its time zone (`/gateway/tzInfo/timeZone`) as
+writable, the selection **Time zone** (*Configuration*, disabled by default)
+chooses it: from the values the gateway lists, otherwise from the time zone
+names Home Assistant knows. A choice writes the name once as a text and reads
+it back; the holidays, time programs and logs of the gateway then read their
+times in the new zone at once. Only through the cloud; expected, untested.
+Starting an offered gateway update and switching the automatic updates are
+described under [firmware update](entities.md#firmware-update).
 
 The action **Set gateway clock** (`bosch_buderus_heating.set_gateway_clock`)
 sets the date and time of the gateway to the current time of Home Assistant,
@@ -2492,13 +2505,28 @@ Updates** (`/gateway/update/enabled`), **Letzte Update-Prüfung** (`lastCheck`)
 und **Letztes Update** (`lastUpdate`) als Texte, genau wie das Gateway sie
 meldet, sowie **LED-Abschaltzeit** (`/gateway/leds/inactivityTimeout`, eine
 Zahl, wie das Gateway sie meldet; die Integration fragt diesen Pfad einmal
-ab, ein Gateway ohne ihn antwortet, dass er nicht existiert). Ein weiterer
+ab, ein Gateway ohne ihn antwortet, dass er nicht existiert). Wo das Gateway
+die LED-Abschaltzeit als beschreibbar meldet, ist sie auch eine Zahl
+(*Konfiguration*, standardmäßig deaktiviert) in den Grenzen und Schritten, die
+das Gateway meldet, 0 bis 180, wo es keine meldet, mit der Einheit nur wie
+gemeldet; eine Änderung wird frisch gelesen, einmal als ganze Zahl gesendet
+und zurückgelesen (erwartet, ungetestet). Ein weiterer
 Sensor, **Uhrabweichung des Gateways (berechnet)**, zeigt in Sekunden, wie
 weit die Zeit des Gateways (`/gateway/DateTime`) beim Empfang des Wertes von
 der Zeit von Home Assistant abweicht; positiv heißt, das Gateway geht vor. Ein
 Wert ohne Zeitzone wird als Ortszeit der Anlage gelesen. Würde das Gateway
 eine andere Konvention verwenden, zeigte der Wert ein Vielfaches ganzer
 Stunden. Nichts davon schreibt.
+
+Wo das Gateway seine Zeitzone (`/gateway/tzInfo/timeZone`) als beschreibbar
+meldet, wählt die Auswahl **Zeitzone** (*Konfiguration*, standardmäßig
+deaktiviert) sie aus: aus den Werten, die das Gateway auflistet, sonst aus
+den Zeitzonennamen, die Home Assistant kennt. Eine Auswahl schreibt den Namen
+einmal als Text und liest ihn zurück; Urlaube, Zeitprogramme und Protokolle
+des Gateways lesen ihre Zeiten dann sofort in der neuen Zone. Nur über die
+Cloud; erwartet, ungetestet. Das Starten eines angebotenen Gateway-Updates und
+das Schalten der automatischen Updates beschreibt
+[Firmware-Update](entities.de.md#firmware-update).
 
 Die Aktion **Gateway-Uhr stellen** (`bosch_buderus_heating.set_gateway_clock`)
 stellt Datum und Uhrzeit des Gateways auf die aktuelle Zeit von Home

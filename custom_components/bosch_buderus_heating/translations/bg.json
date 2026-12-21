@@ -3407,6 +3407,9 @@
       },
       "rrc_energy_correction_factor": {
         "name": "Коефициент за корекция на стойностите на котела"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "Време за изключване на LED"
       }
     },
     "select": {
@@ -3802,6 +3805,9 @@
       },
       "rrc_building_heatup": {
         "name": "Скорост на загряване"
+      },
+      "gateway_time_zone": {
+        "name": "Часова зона"
       }
     },
     "switch": {
@@ -4017,6 +4023,9 @@
       },
       "rrc_heat_source_connected": {
         "name": "Топлинният източник е свързан"
+      },
+      "firmware_auto_update": {
+        "name": "Автоматични актуализации на шлюза"
       }
     },
     "sensor": {
@@ -6018,6 +6027,9 @@
       },
       "variable_tariff_sign_off": {
         "name": "Отписване от променливата тарифа"
+      },
+      "gateway_update_start": {
+        "name": "Стартиране на актуализация на шлюза"
       }
     },
     "water_heater": {

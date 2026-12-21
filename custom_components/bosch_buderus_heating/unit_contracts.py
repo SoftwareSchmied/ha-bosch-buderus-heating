@@ -109,17 +109,26 @@ DURATION_UNITS = {
 }
 # The display contract uses this factor; kBtu is not a native HA energy unit.
 # X91: in any letter case and without surrounding spaces ("kwh", "KWH").
+# S-49: also the unit names written out ("KilowattHour", "WattHour").
 ENERGY_UNITS: Mapping[str, tuple[str, float]] = _FoldedSpellings(
     {
         "Wh": ("Wh", 1.0),
         "wh": ("Wh", 1.0),
+        "WattHour": ("Wh", 1.0),
         "kWh": ("kWh", 1.0),
         "KWh": ("kWh", 1.0),
+        "KilowattHour": ("kWh", 1.0),
         "kBtu": ("kWh", 0.29307107),
     }
 )
 _ENERGY_SPELLINGS: Mapping[str, str] = _FoldedSpellings(
-    {"Wh": "Wh", "kWh": "kWh", "kBtu": "kBtu"}
+    {
+        "Wh": "Wh",
+        "WattHour": "Wh",
+        "kWh": "kWh",
+        "KilowattHour": "kWh",
+        "kBtu": "kBtu",
+    }
 )
 
 

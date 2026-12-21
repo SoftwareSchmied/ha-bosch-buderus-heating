@@ -3407,6 +3407,9 @@
       },
       "rrc_energy_correction_factor": {
         "name": "Fator de correção dos valores da caldeira"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "Tempo para desligar os LED"
       }
     },
     "select": {
@@ -3802,6 +3805,9 @@
       },
       "rrc_building_heatup": {
         "name": "Velocidade de aquecimento"
+      },
+      "gateway_time_zone": {
+        "name": "Fuso horário"
       }
     },
     "switch": {
@@ -4017,6 +4023,9 @@
       },
       "rrc_heat_source_connected": {
         "name": "Gerador de calor ligado"
+      },
+      "firmware_auto_update": {
+        "name": "Atualizações automáticas do gateway"
       }
     },
     "sensor": {
@@ -6018,6 +6027,9 @@
       },
       "variable_tariff_sign_off": {
         "name": "Cancelar a tarifa variável"
+      },
+      "gateway_update_start": {
+        "name": "Iniciar atualização do gateway"
       }
     },
     "water_heater": {

@@ -62,7 +62,7 @@ read per kind of gateway:
 | 7–12 | fault (`blocking`) | fault at display level 8 |
 | 13–16 | warning | fault at display level 8 |
 | 17–20 | maintenance message | 18 and 20 maintenance; 17 and 19 a fault at display level 8 |
-| 21 and above | fault (`generic_error`) | fault at display level 8 |
+| 21 and above | general message (`generic_error`), a warning | fault at display level 8 |
 | missing, no number, 0 or below | warning, marked `class_unknown` | fault at display level 8, otherwise information |
 
 On every gateway but a room controller, the display level does not change
@@ -74,6 +74,14 @@ it is listed in **Active notifications** and raises an event with severity
 it keeps the link to the code search. Notifications stored by an earlier
 version take their new class with the first complete read, without a new
 event.
+
+A general message (class 21 and above, or the name `GENERIC_ERROR`) is a
+warning like in the app: it is listed in **Active notifications**, raises an
+event with severity `warning` and does not turn on System fault. Its summary
+reads "General message (code …)". On an air conditioner, classes 19 and 20
+stay a fault (the Wi-Fi module, see below); 21 and above is a general message
+there too. A general message stored as a fault by an earlier version takes
+the warning with the first complete read, without a new event.
 
 ### Current and history entries
 

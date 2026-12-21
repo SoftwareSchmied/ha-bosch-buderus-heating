@@ -112,6 +112,7 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
             )
         self._cloud_brand = Brand(user_input["brand"])
         self._cloud_backoff = RateLimitBackoff()
+        await self._async_prepare_sign_in()  # L-49
         return self._start_authorization()
 
     def _note_comparison(self, step: str, error: ConfigurationError) -> None:
@@ -227,6 +228,7 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
         self._cloud_brand = brand
         self._cloud_tokens = None
         self._cloud_backoff = RateLimitBackoff()
+        await self._async_prepare_sign_in()  # L-49
         if error is not None:
             return self._restart_authorization(error=error)
         return self._start_authorization()
@@ -327,6 +329,7 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
                 step_id="cloud_retry", errors={"base": "cloud_rate_limited"}
             )
         if self._cloud_tokens is None:
+            await self._async_prepare_sign_in()  # L-49
             return self._show_or_start_authorization()
         if self._cloud_reauth is not None:
             return await self._finish_reauthentication()

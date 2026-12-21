@@ -335,7 +335,7 @@ Die Standardaktivierung ist ausdrücklich festgelegt:
   oder `productName`), behält seinen Sensor. Die Uhr des Gateways und die
   Urlaubszeiträume haben eigene Funktionen und bekommen keinen solchen Sensor;
   bei einem iCom-Gateway bekommt solcher Text keine Entität.
-- *Keine Entität:* WLAN- und Netzwerkdaten, Kennungen, Lizenztext,
+- *Keine Entität:* WLAN-Netzwerknamen und -Listen, Kennungen, Lizenztext,
   Zugangsdaten, Namen, Listen, Strukturen und Konfiguration, die andere
   Funktionen speist.
 
@@ -643,8 +643,14 @@ rohen Konfigurationsdaten.
 | Softwarefamilie | Diagnosesensor | `/gateway/swPrefix` | Nein | Nein | nur beim Start |
 | Datenverarbeitungsstatus (deaktiviert) | Diagnosesensor | `/gateway/dataProcessing/status` | Nein | Nein | nur beim Start |
 | Zeitzone | Diagnosesensor | `/gateway/tzInfo/timeZone` | Ja | Nein | 5 min |
+| Zeitzone (Auswahl; deaktiviert; nur wo das Gateway die Zeitzone als beschreibbar meldet; der Wert daneben heißt dann *Zeitzone (Status)*): die Werte, die das Gateway auflistet, sonst die Zeitzonennamen, die Home Assistant kennt. Eine Auswahl schreibt den Namen einmal und liest ihn zurück; Urlaube und Zeitprogramme lesen ihre Zeiten dann in der neuen Zone. Erwartet, ungetestet | Auswahl, Konfiguration | `/gateway/tzInfo/timeZone` | Ja | Ja | 5 min |
 | Automatische Updates, Letzte Update-Prüfung, Letztes Update (deaktiviert) | Diagnosesensoren | `/gateway/update/enabled`, `lastCheck`, `lastUpdate` | Nein | Nein | 15 min |
-| LED-Abschaltzeit (deaktiviert; nur bei Gateways, die sie melden) | Diagnosesensor | `/gateway/leds/inactivityTimeout` | Nein | Nein | 1 h |
+| Automatische Gateway-Updates (Schalter; deaktiviert; nur wo die Firmware-Update-Liste die Einstellung als änderbar meldet; siehe [Firmware-Update](#firmware-update)) | Schalter, Konfiguration | die Firmware-Update-Liste der Cloud, kein Ressourcenpfad | — | Ja | mit der Firmware-Update-Liste |
+| Gateway-Update starten (Taste; deaktiviert; nur verfügbar, solange ein Update angeboten wird; siehe [Firmware-Update](#firmware-update)) | Taste, Konfiguration | `/gateway/update/triggerRequest` | — | Ja | — |
+| LED-Abschaltzeit (deaktiviert; nur bei Gateways, die sie melden). Wo das Gateway sie als beschreibbar meldet, auch eine Zahl (*Konfiguration*, deaktiviert) in den gemeldeten Grenzen und Schritten, ohne Grenzen 0 bis 180; die Einheit nur wie gemeldet. Erwartet, ungetestet | Diagnosesensor; Zahl | `/gateway/leds/inactivityTimeout` | Wo gemeldet | Wo beschreibbar | 1 h |
+| WLAN-Signalstärke, WLAN-IPv4-Adresse, WLAN-IPv6-Adresse, WLAN-MAC-Adresse (deaktiviert; die Signalstärke in dB oder dBm wie gemeldet) | Diagnosesensoren | `/gateway/wifi/rssi`, `/gateway/wifi/ip/ipv4`, `/gateway/wifi/ip/ipv6`, `/gateway/wifi/mac` | Nein | Nein | nur beim Start |
+| Nutzungsbedingungen akzeptiert, Systemzeit (deaktiviert; nur angezeigt, nie geschrieben) | Diagnosesensoren | `/gateway/tosAccepted`, `/system/dateTime` | Ja | Nein | nur beim Start |
+| Abgeschlossene Einrichtungsschritte (deaktiviert; die Schritte als ein Text, durch Kommas getrennt; nur angezeigt, nie geschrieben) | Diagnosesensor | `/gateway/wizardStepsDone` | Ja | Nein | 15 min |
 | Uhrabweichung des Gateways (berechnet; deaktiviert) | Diagnosesensor, Sekunden | `/gateway/DateTime` gegen die Uhrzeit von Home Assistant | Nein | Nein | 15 min |
 | Gateway-Teilenummer (deaktiviert; nicht ohne Cloud-Konto) | Diagnosesensor, Text | die Teilenummer, die die Cloud für das Gateway führt (`GET gateways/{id}/partnumber`); der letzte Wert bleibt über einen Neustart (erwartet, ungetestet) | Nein | Nein | einmal je Start, solange aktiviert; nach einer fehlgeschlagenen Antwort nicht mehr |
 | Land der Wärmepumpe (iCom-Gateway mit Wärmepumpe; deaktiviert) | Diagnosesensor, Text | die Busanfrage `/system/busReq?emsData=0804840401` des Gateways, über die Cloud; ein kurzer Text oder eine ganze Zahl, sonst nichts; nie in der Diagnose (erwartet, ungetestet) | Nein | Nein | beim Aktivieren, dann einmal am Tag; nicht während einer Cloud-Pause |
@@ -1080,12 +1086,26 @@ zeigt die installierte Gateway-Firmware und, wenn die Cloud ein Update
 anbietet, dessen Version und einen Link zu den Versionshinweisen
 (`release_url`, in der Sprache von Home Assistant, sonst Englisch, sonst der
 erste Link). Die Integration ruft die Versionshinweise nie ab und installiert
-nie: Die Entität hat keine Installationsfunktion, und keine Anfrage bestätigt
-ein Update oder ändert die Einstellung des Gateways für automatische Updates.
-Das Installieren bleibt in der Bosch- oder Buderus-App: Ein Update
-unterbricht Gateway und Heizungsanlage eine Weile, kann ändern, was der lokale
-Zugang anbietet, und eine Installationsaktion in Home Assistant könnte von
-einer Automation gestartet werden. Die Attribute sind `auto_update_enabled`
+nie: Die Entität hat keine Installationsfunktion. Das Installieren bleibt
+normalerweise in der Bosch- oder Buderus-App: Ein Update unterbricht Gateway
+und Heizungsanlage eine Weile, kann ändern, was der lokale Zugang anbietet,
+und eine Installationsaktion in Home Assistant könnte von einer Automation
+gestartet werden. Zwei getrennte Bedienelemente, beide standardmäßig
+deaktiviert (*Konfiguration*), tun, was das Menü der App tut, nur wenn du sie
+benutzt (erwartet, an einem echten Gerät ungetestet):
+
+- **Gateway-Update starten** (Taste) startet das angebotene Update mit einer
+  Anfrage. Sie ist nur verfügbar, solange ein Update angeboten wird
+  (`waiting` oder `denied`); eine Ablehnung wird gemeldet, nichts wird
+  wiederholt. Nach einem Druck bleibt sie für diese Version bis zur nächsten
+  regulären Abfrage der Liste nicht verfügbar. Home Assistant startet nie von
+  selbst ein Update.
+- **Automatische Gateway-Updates** (Schalter) schaltet die automatischen
+  Updates des Gateways über den Firmware-Update-Dienst der Cloud, nie über
+  `/gateway/update/enabled`. Er existiert nur, wo die Liste die Einstellung
+  als änderbar meldet. Das Schalten sendet eine Anfrage und liest die Liste
+  erneut (nach 2, 4 und 8 Sekunden), bis sie die neue Einstellung zeigt; sonst
+  meldet er, dass die Änderung nicht bestätigt wurde. Die Attribute sind `auto_update_enabled`
 und `auto_update_changeable` (die eigene automatische Aktualisierung des
 Gateways) und `update_state`, der Zustand, den die Cloud für das Update
 meldet (`waiting`, `denied`, `approved`, `none`, `unknown` oder ein
@@ -2413,9 +2433,12 @@ standardmäßig deaktivierte Diagnose-Entitäten angelegt. Sie erscheinen nur,
 wenn du sie bewusst aktivierst. Die Entität *Systeminformationen* enthält nie
 die Platzfelder (`Tok`) von `/system/info`; Platz und Typnummer jeder
 Komponente erscheinen nur im Attribut `components` des
-Wärmeerzeuger-Sensors. WLAN-Daten, SSIDs, IP- und MAC-Adressen, Lizenztext,
-Nutzungsbedingungen und weitere administrative Daten bleiben vollständig
-ausgeschlossen. Container-Ressourcen werden nur für die dynamische Erkennung
+Wärmeerzeuger-Sensors. Die WLAN-Signalstärke, IP- und MAC-Adressen, die
+Annahme der Nutzungsbedingungen, die Systemzeit und die abgeschlossenen
+Einrichtungsschritte sind ebenfalls deaktivierte Diagnosesensoren; ihre Werte
+bleiben aus der Diagnose und aus der gespeicherten Liste der erkannten Werte
+heraus. WLAN-Netzwerknamen und -Listen, Lizenztext, Funkkennungen, Schlüssel
+und weitere administrative Daten bleiben vollständig ausgeschlossen. Container-Ressourcen werden nur für die dynamische Erkennung
 verwendet.
 
 Der Identifikationsschlüssel des Gateways (`identificationKey`) bekommt keine

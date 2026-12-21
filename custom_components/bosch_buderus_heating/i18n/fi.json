@@ -1022,6 +1022,15 @@
     "Heat generator connected": "Lämmönlähde liitetty",
     "Presence sensor": "Läsnäoloanturi",
     "Room icon": "Huoneen kuvake",
-    "Room name": "Huoneen nimi"
+    "Room name": "Huoneen nimi",
+    "General message (code {code})": "Yleinen ilmoitus (koodi {code})",
+    "General message": "Yleinen ilmoitus",
+    "Wi-Fi signal strength": "Wi-Fi-signaalin voimakkuus",
+    "Wi-Fi IPv4 address": "Wi-Fi-IPv4-osoite",
+    "Wi-Fi IPv6 address": "Wi-Fi-IPv6-osoite",
+    "Wi-Fi MAC address": "Wi-Fi-MAC-osoite",
+    "Terms of use accepted": "Käyttöehdot hyväksytty",
+    "System time": "Järjestelmän aika",
+    "Completed setup steps": "Suoritetut asetusvaiheet"
   }
 }
