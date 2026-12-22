@@ -425,7 +425,14 @@ def test_discovery_reaches_late_hc2_solar_and_every_fixed_candidate_despite_erro
 
 def test_overloaded_regular_population_is_fair_and_old_values_expire():
     inventory = ResourceInventory(CONTEXT.identity)
-    selected = [r for r in candidates() if category(r) is PollClass.LIVE][:300]
+    # #131: the live readings of the radio devices are read in turn (their own
+    # tests in test_radio_rotation_local); here only the other live readings.
+    selected = [
+        r
+        for r in candidates()
+        if category(r) is PollClass.LIVE
+        and not r.definition.template.startswith("/devices/")
+    ][:300]
     planner = PollPlanner(inventory, 0)
     no_discovery(planner)
     for request in selected:

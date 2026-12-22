@@ -263,6 +263,8 @@ class LocalPollingService:
             ),
         )
         self.planner.access_key = access_key
+        # #131: the turns of the radio devices start with the sections.
+        self.inventory.rotation_epoch = self.planner.epoch
         self._identity_confirmed = False
         self._firmware_minimum = firmware_minimum
         # Stops the reads until the source is replaced (sign-in, certificate,
@@ -544,6 +546,10 @@ class LocalPollingService:
             if suspended
             else round(fast_extra(inventory, frozenset(ready)), 1),
         }
+
+    def rotation_state(self) -> dict[str, object]:
+        """#131: the radio devices read in turn (diagnostics, no IDs)."""
+        return self.inventory.rotation_state()
 
     def snapshot(self) -> PollSnapshot:
         now = self._clock()
