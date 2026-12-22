@@ -7,12 +7,14 @@ installer settings of the dialog (R-11, L-18). Synthetic readings only.
 from __future__ import annotations
 
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 
 from custom_components.bosch_buderus_heating import (
     rrc_contract_settings,
     rrc_installer,
+    time_zone_names,
 )
 from custom_components.bosch_buderus_heating.pointt import Resource
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
@@ -196,6 +198,27 @@ def test_the_time_zone_offers_iana_zones_only() -> None:
         with pytest.raises(Exception):  # noqa: B017 - no free text
             validate_control_value(resource, value, RRC_CONTEXT)
     assert assess_control(resource, GENERIC_CONTEXT).policy is None
+
+
+def test_the_time_zones_are_the_names_loaded_outside_the_loop() -> None:
+    """The names come from the loader of the gateway's time zone; the
+    contract reads nothing on import and offers none before the loading."""
+    resource = text(ZONE, "Europe/Berlin")
+    policy = rrc_contract_settings.TIME_ZONE_POLICY
+    assert "zoneinfo" not in vars(rrc_contract_settings)
+    assert policy.known_source is time_zone_names.loaded_zone_name_set
+    assert policy.fallback_source is time_zone_names.loaded_zone_names
+    with patch.object(time_zone_names, "_ZONE_NAMES", []):
+        assert not assess_control(resource, RRC_CONTEXT).eligible
+        with pytest.raises(Exception):  # noqa: B017 - refused before sending
+            validate_control_value(resource, "Europe/Vienna", RRC_CONTEXT)
+    with patch.object(time_zone_names, "_ZONE_NAMES", [("UTC", "Europe/Vienna")]):
+        assessment = assess_control(resource, RRC_CONTEXT)
+        assert assessment.eligible
+        assert set(assessment.options) == {"UTC", "Europe/Vienna"}
+        validate_control_value(resource, "Europe/Vienna", RRC_CONTEXT)
+        with pytest.raises(Exception):  # noqa: B017 - not a loaded name
+            validate_control_value(resource, "Europe/Berlin", RRC_CONTEXT)
 
 
 # ------------------------------------------------------------------- R-16

@@ -2759,29 +2759,6 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "The radio room devices of the zone controller are disabled diagnostics.",
     ),
-    # P9 (L-20): a zone symbol the gateway reports as writable is a disabled
-    # selection; its reading gets the "(state)" suffix like every reading with
-    # a control.
-    GoldenException(
-        "L-20",
-        frozenset({"connectkey_zone_climate"}),
-        (
-            Allow(
-                "new_entity",
-                r"gateway-one:zones:zone(?:[124-8]|10):icon:control",
-                platform="select",
-            ),
-            Allow(
-                "changed_entity",
-                r"gateway-one:zones:zone(?:[124-8]|10):icon",
-                "original_name",
-                lambda value: value.endswith(" Icon"),
-                lambda value: value.endswith(" Icon (state)"),
-                platform="sensor",
-            ),
-        ),
-        "The symbol of a zone can be chosen where the gateway allows it.",
-    ),
 )
 
 # X114: since 0.9.3-beta.8 each entity ID is the one of the current name of
@@ -3107,6 +3084,39 @@ NAMED_EXCEPTIONS += (
             Allow("requests", r"/gateway/versionFirmwareBuild"),
         ),
         "The firmware build of the room controller is a text sensor read once.",
+    ),
+    # R-10: the room and the name of each radio device of a room controller,
+    # read after all other device leaves: where the controller reports them
+    # writable, a disabled selection of the room (its reading a disabled
+    # diagnostic sensor) and a disabled text of the name.
+    GoldenException(
+        "R-10",
+        frozenset({"rrc_ct200"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:devices:device[0-9]+:zone:control",
+                platform="select",
+            ),
+            Allow(
+                "new_entity",
+                r"gateway-one:devices:device[0-9]+:zone",
+                platform="sensor",
+            ),
+            Allow(
+                "new_entity",
+                r"gateway-one:devices:device[0-9]+:name:control",
+                platform="text",
+            ),
+            Allow("requests", r"/devices/device[0-9]+/(?:name|zone)"),
+        ),
+        "Radio devices get a disabled room selection and a disabled name text.",
+    ),
+    GoldenException(
+        "R-10",
+        frozenset({"rrc_device_settings"}),
+        (Allow("requests", r"/devices/device[0-9]+/(?:name|zone)"),),
+        "The room and the name of each radio device are read.",
     ),
     # G3 (GA095 question 4): the start time of the thermal disinfection of a
     # room controller shows a time of day ("03:30", HH:MM) instead of a

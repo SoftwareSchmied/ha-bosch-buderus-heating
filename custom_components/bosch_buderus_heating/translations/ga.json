@@ -2815,6 +2815,9 @@
     "isrc_icon_unknown": {
       "message": "Ní thairgeann an córas téimh an tsiombail seo dá chriosanna. Níor seoladh aon rud."
     },
+    "isrc_name_coding_unknown": {
+      "message": "Tuairiscíonn an córas téimh ionchódú anaithnid d'ainmneacha a chriosanna. Níor seoladh aon rud."
+    },
     "isrc_list_unreadable": {
       "message": "Níorbh fhéidir liosta an rialaithe seomra aonair a léamh. Níor seoladh aon rud."
     },
@@ -2826,6 +2829,12 @@
     },
     "rrc_room_name_changed": {
       "message": "Athraíodh ainm an tseomra ar an rialaitheoir idir an dá linn nó ní féidir é a scríobh a thuilleadh; níor seoladh aon rud. Seiceáil an t-ainm reatha agus bain triail eile as."
+    },
+    "rrc_device_name_invalid": {
+      "message": "Caithfidh ainm an ghléis a bheith idir 1 agus 32 beart de théacs inphriontáilte (UTF-8)."
+    },
+    "rrc_device_name_changed": {
+      "message": "Athraíodh ainm an ghléis ar an rialaitheoir idir an dá linn nó ní féidir é a scríobh a thuilleadh; níor seoladh aon rud. Seiceáil an t-ainm reatha agus bain triail eile as."
     }
   },
   "selector": {
@@ -3769,6 +3778,9 @@
       },
       "zone_assignment": {
         "name": "Sannadh criosa"
+      },
+      "rrc_device_room": {
+        "name": "Seomra"
       },
       "rrc_splash_screen": {
         "name": "Spárálaí scáileáin",
@@ -6286,6 +6298,9 @@
       },
       "rrc_room_name": {
         "name": "Ainm an tseomra"
+      },
+      "rrc_device_name": {
+        "name": "Ainm an ghléis"
       }
     },
     "date": {

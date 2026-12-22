@@ -18,10 +18,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
 from custom_components.bosch_buderus_heating import rrc_installer
+from custom_components.bosch_buderus_heating.cloud_hold import GRACE_CYCLES
 from tests.helpers.options_menu import menu_note
 from tests.helpers.rrc_cloud import RrcCloud, load_tree
 from tests.test_p9_rrcwrite_controls import (
+    BLIP,
     FAILURES,
+    _cycle,
     _entries,
     add_leaf,
     legacy_setup_path,  # noqa: F401  (autouse fixture)
@@ -114,13 +117,15 @@ async def test_the_heating_type_is_changed_after_the_confirmation(
         assert form["step_id"] == "rrc_installer_value"
         assert offered(form) == ["floor", "convector"]
         placeholders = form["description_placeholders"]
-        assert placeholders["current"] == "radiator"
+        # The values by the names of the selection, never raw.
+        assert placeholders["current"] == "Radiators"
         assert "45" in placeholders["curve"] and "55" in placeholders["curve"]
         confirm = await hass.config_entries.options.async_configure(
             form["flow_id"], {"value": "floor"}
         )
         assert confirm["step_id"] == "rrc_installer_confirm_heating_type"
-        assert confirm["description_placeholders"]["value"] == "floor"
+        assert confirm["description_placeholders"]["current"] == "Radiators"
+        assert confirm["description_placeholders"]["value"] == "Underfloor heating"
         # Without the confirmation nothing is sent.
         again = await hass.config_entries.options.async_configure(
             confirm["flow_id"], {"confirm": False}
@@ -153,6 +158,9 @@ async def test_the_ems_interface_is_switched_off_after_the_confirmation(
             form["flow_id"], {"value": "false"}
         )
         assert confirm["step_id"] == "rrc_installer_confirm_ems_interface"
+        # "On" to "Off", not "true" to "false".
+        assert confirm["description_placeholders"]["current"] == "On"
+        assert confirm["description_placeholders"]["value"] == "Off"
         done = await hass.config_entries.options.async_configure(
             confirm["flow_id"], {"confirm": True}
         )
@@ -220,6 +228,8 @@ async def test_a_value_changed_meanwhile_is_not_overwritten(
         ("429", {"write_rate_limited"}),
         ("timeout", {"rrc_not_confirmed", "rrc_failed"}),
         ("not_taken", {"rrc_not_confirmed"}),
+        ("404", {"rrc_failed", "write_refused"}),
+        ("500", {"rrc_not_confirmed", "rrc_failed"}),
     ],
 )
 async def test_a_failed_change_is_sent_once_and_reported(
@@ -239,5 +249,42 @@ async def test_a_failed_change_is_sent_once_and_reported(
         )
         assert result["errors"]["base"] in errors
         assert cloud.written() == [("PUT", TYPE, "convector")]
+    finally:
+        await teardown(hass, entry, stack)
+
+
+async def test_the_menu_entry_follows_the_cloud_through_real_cycles(
+    hass: HomeAssistant,
+) -> None:
+    """Gone once the cloud hold ends (a confirmation then sends nothing),
+    back with the cloud."""
+    cloud = RrcCloud(installer_tree())
+    entry, clock, stack = await setup(hass, cloud)
+    try:
+        no_wait(entry)
+        coordinator = entry.runtime_data.coordinators[0]
+        form = await choose(hass, entry, rrc_installer.HEATING_TYPE)
+        confirm = await hass.config_entries.options.async_configure(
+            form["flow_id"], {"value": "floor"}
+        )
+        cloud.bulk_error = BLIP
+        for _ in range(GRACE_CYCLES + 1):
+            await _cycle(hass, coordinator, clock)
+        assert not coordinator.cloud_holding()
+        assert not coordinator.last_update_success
+        menu = await open_dialog(hass, entry)
+        assert "rrc_installer" not in menu["menu_options"]
+        result = await hass.config_entries.options.async_configure(
+            confirm["flow_id"], {"confirm": True}
+        )
+        assert result.get("errors"), result
+        assert cloud.written() == []
+        cloud.bulk_error = None
+        clock.now += 300
+        await _cycle(hass, coordinator, clock)
+        assert coordinator.last_update_success
+        menu = await open_dialog(hass, entry)
+        assert "rrc_installer" in menu["menu_options"]
+        assert cloud.written() == []
     finally:
         await teardown(hass, entry, stack)

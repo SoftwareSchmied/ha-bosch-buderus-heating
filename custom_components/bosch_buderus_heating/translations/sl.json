@@ -2815,6 +2815,9 @@
     "isrc_icon_unknown": {
       "message": "Ogrevalni sistem tega simbola za svoje cone ne ponuja. Nič ni bilo poslano."
     },
+    "isrc_name_coding_unknown": {
+      "message": "Ogrevalni sistem sporoča neznano kodiranje imen svojih con. Nič ni bilo poslano."
+    },
     "isrc_list_unreadable": {
       "message": "Seznama regulacije posameznih prostorov ni bilo mogoče prebrati. Nič ni bilo poslano."
     },
@@ -2826,6 +2829,12 @@
     },
     "rrc_room_name_changed": {
       "message": "Ime prostora je bilo medtem spremenjeno na regulatorju ali ga ni več mogoče zapisati; nič ni bilo poslano. Preverite trenutno ime in poskusite znova."
+    },
+    "rrc_device_name_invalid": {
+      "message": "Ime naprave mora imeti od 1 do 32 bajtov natisljivega besedila (UTF-8)."
+    },
+    "rrc_device_name_changed": {
+      "message": "Ime naprave je bilo medtem spremenjeno na regulatorju ali ga ni več mogoče zapisati; nič ni bilo poslano. Preverite trenutno ime in poskusite znova."
     }
   },
   "selector": {
@@ -3769,6 +3778,9 @@
       },
       "zone_assignment": {
         "name": "Dodelitev cone"
+      },
+      "rrc_device_room": {
+        "name": "Prostor"
       },
       "rrc_splash_screen": {
         "name": "Ohranjevalnik zaslona",
@@ -6286,6 +6298,9 @@
       },
       "rrc_room_name": {
         "name": "Ime prostora"
+      },
+      "rrc_device_name": {
+        "name": "Ime naprave"
       }
     },
     "date": {

@@ -317,8 +317,9 @@ def _device_list(*types: str) -> Resource:
 
 
 def test_every_device_reads_its_protocol_and_a_valve_its_gradient() -> None:
+    # R-10: the room and the name of a radio device come last.
     valve = rrc_contracts.device_leaves("thermostat_valve")
-    assert valve[-2:] == ("etrv/temperatureGradient", "protocol")
+    assert valve[-4:] == ("etrv/temperatureGradient", "protocol", "name", "zone")
     for kind in (
         "room_thermostat",
         "device_underfloor_heating",
@@ -326,8 +327,11 @@ def test_every_device_reads_its_protocol_and_a_valve_its_gradient() -> None:
         "repeater",
     ):
         leaves = rrc_contracts.device_leaves(kind)
-        assert leaves[-1] == "protocol"
+        assert "protocol" in leaves
+        assert leaves[-1] in ("protocol", "zone")
         assert not any(leaf.endswith("temperatureGradient") for leaf in leaves)
+    # The controller itself reads neither its room nor its name.
+    assert rrc_contracts.device_leaves("thermostat")[-1] == "protocol"
 
 
 def test_the_new_leaves_come_after_every_other_leaf() -> None:
@@ -336,9 +340,10 @@ def test_the_new_leaves_come_after_every_other_leaf() -> None:
     new = [
         index
         for index, path in enumerate(paths)
-        if path.endswith(("/temperatureGradient", "/protocol"))
+        if path.endswith(("/temperatureGradient", "/protocol", "/name", "/zone"))
     ]
-    assert len(new) == 3
+    # Gradient and protocol (G3), room and name of both devices (R-10).
+    assert len(new) == 7
     assert min(new) > max(index for index in range(len(paths)) if index not in new)
 
 

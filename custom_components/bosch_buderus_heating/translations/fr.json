@@ -2815,6 +2815,9 @@
     "isrc_icon_unknown": {
       "message": "Le système de chauffage ne propose pas ce symbole pour ses zones. Rien n'a été envoyé."
     },
+    "isrc_name_coding_unknown": {
+      "message": "Le système de chauffage indique un codage inconnu pour les noms de ses zones. Rien n'a été envoyé."
+    },
     "isrc_list_unreadable": {
       "message": "La liste de la régulation pièce par pièce n'a pas pu être lue. Rien n'a été envoyé."
     },
@@ -2826,6 +2829,12 @@
     },
     "rrc_room_name_changed": {
       "message": "Le nom de la pièce a été modifié entre-temps sur le régulateur ou n'est plus modifiable ; rien n'a été envoyé. Vérifiez le nom actuel et réessayez."
+    },
+    "rrc_device_name_invalid": {
+      "message": "Le nom de l'appareil doit comporter de 1 à 32 octets de texte imprimable (UTF-8)."
+    },
+    "rrc_device_name_changed": {
+      "message": "Le nom de l'appareil a été modifié entre-temps sur le régulateur ou n'est plus modifiable ; rien n'a été envoyé. Vérifiez le nom actuel et réessayez."
     }
   },
   "selector": {
@@ -3769,6 +3778,9 @@
       },
       "zone_assignment": {
         "name": "Affectation de la zone"
+      },
+      "rrc_device_room": {
+        "name": "Pièce"
       },
       "rrc_splash_screen": {
         "name": "Écran de veille",
@@ -6286,6 +6298,9 @@
       },
       "rrc_room_name": {
         "name": "Nom de la pièce"
+      },
+      "rrc_device_name": {
+        "name": "Nom de l'appareil"
       }
     },
     "date": {

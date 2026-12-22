@@ -22,12 +22,16 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.bosch_buderus_heating import rrc_events
+from custom_components.bosch_buderus_heating.cloud_hold import GRACE_CYCLES
 from custom_components.bosch_buderus_heating.pointt import (
     Gateway,
     Resource,
+    ResourceNotFound,
     ResourceReference,
+    ServiceUnavailable,
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
+from custom_components.bosch_buderus_heating.writes import RRC_CONTEXT, assess_control
 from tests.helpers.rrc_cloud import Clock, RrcCloud, cloud_patches, load_tree
 from tests.test_entry import _entry
 
@@ -108,23 +112,23 @@ CASES = (
     Case(
         "R-15",
         "switch",
-        _text("/gateway/pirSensitivity", "medium"),
-        "turn_on",
-        {},
-        "high",
-        STATE_ON,
-        # Every other level than "high" shows off.
-        before=STATE_OFF,
-    ),
-    Case(
-        "R-15",
-        "switch",
-        _text("/gateway/pirSensitivity", "high"),
+        # The reading in capitals shows on (any letter case, like the app).
+        _text("/gateway/pirSensitivity", "HIGH"),
         "turn_off",
         {},
         "disable",
         STATE_OFF,
         before=STATE_ON,
+    ),
+    Case(
+        "R-15",
+        "switch",
+        _text("/gateway/pirSensitivity", "disable"),
+        "turn_on",
+        {},
+        "high",
+        STATE_ON,
+        before=STATE_OFF,
     ),
     Case(
         "R-01",
@@ -315,6 +319,12 @@ FAILURES: dict[str, Callable[[RrcCloud, str], None]] = {
     "429": lambda cloud, path: cloud.rate_limit_writes.__setitem__(path, 30.0),
     "timeout": lambda cloud, path: cloud.timeout_after_write.__setitem__(path, False),
     "not_taken": lambda cloud, path: cloud.ignore_writes.add(path),
+    "404": lambda cloud, path: cloud.write_errors.__setitem__(
+        path, ResourceNotFound(path, 404)
+    ),
+    "500": lambda cloud, path: cloud.write_errors.__setitem__(
+        path, ServiceUnavailable(500)
+    ),
 }
 
 
@@ -348,6 +358,67 @@ async def test_a_setting_that_is_not_writable_gets_no_control(
         assert cloud.written() == []
     finally:
         await teardown(hass, entry, stack)
+
+
+# --------------------------------------------- R-15: only for its two values
+PRESENCE = "/gateway/pirSensitivity"
+PRESENCE_KEY = ("switch", uid(PRESENCE))
+
+
+@pytest.mark.parametrize(
+    ("wire", "offered"),
+    [
+        pytest.param(_text(PRESENCE, "medium"), False, id="other_level"),
+        pytest.param(_text(PRESENCE, "7"), False, id="number"),
+        pytest.param(_text(PRESENCE, "High"), True, id="capitals"),
+        pytest.param(
+            _text(PRESENCE, "high", allowedValues=["low", "medium", "high"]),
+            False,
+            id="list_without_disable",
+        ),
+        pytest.param(
+            _text(PRESENCE, "disable", allowedValues=["disable", "low"]),
+            False,
+            id="list_without_high",
+        ),
+        pytest.param(
+            _text(PRESENCE, "low", allowedValues=["low", "high", "disable"]),
+            True,
+            id="list_with_both",
+        ),
+        pytest.param(_text(PRESENCE, "medium", allowedValues=[]), False, id="empty"),
+        pytest.param(
+            _text(PRESENCE, "high", allowedValues=["high"]), False, id="only_high"
+        ),
+    ],
+)
+async def test_the_presence_sensor_is_a_switch_only_for_its_two_values(
+    hass: HomeAssistant, wire: dict[str, Any], offered: bool
+) -> None:
+    cloud = RrcCloud(add_leaf(load_tree("rrc/ct200-shapes.json"), dict(wire)))
+    entry, _clock, stack = await setup(hass, cloud)
+    try:
+        assert (PRESENCE_KEY in _entries(hass, entry)) is offered
+        # Never a selection instead, not even of a single value.
+        assert ("select", uid(PRESENCE)) not in _entries(hass, entry)
+        # The reading itself stays.
+        assert ("sensor", uid(PRESENCE, "value")) in _entries(hass, entry)
+        assert cloud.written() == []
+    finally:
+        await teardown(hass, entry, stack)
+
+
+@pytest.mark.parametrize(
+    ("allowed", "reason"),
+    [(["high"], "too_few_options"), (["disable", "medium"], "too_few_options")],
+)
+def test_the_presence_sensor_needs_both_values_advertised(
+    allowed: list[str], reason: str
+) -> None:
+    resource = parse_resource(_text(PRESENCE, "high", allowedValues=allowed))
+    assessment = assess_control(resource, RRC_CONTEXT)
+    assert not assessment.eligible
+    assert assessment.rejection_reason == reason
 
 
 # ------------------------------------------------------------ R-16: room name
@@ -481,5 +552,209 @@ async def test_an_unknown_room_icon_is_shown_and_choosing_it_sends_nothing(
             blocking=True,
         )
         assert cloud.written() == []
+    finally:
+        await teardown(hass, entry, stack)
+
+
+# ------------------------------------------------- the cloud hold (real cycles)
+BLIP = ServiceUnavailable(503)
+UNREACHABLE = "command_cloud_unreachable"
+R01 = next(case for case in CASES if case.card == "R-01")
+
+
+async def _cycle(hass: HomeAssistant, coordinator, clock: Clock) -> None:
+    clock.now += 60
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+
+
+def _shown(hass: HomeAssistant, targets: list[str]) -> dict[str, bool]:
+    return {
+        target: hass.states.get(target).state != "unavailable" for target in targets
+    }
+
+
+async def through_an_outage(
+    hass: HomeAssistant,
+    entry,
+    cloud: RrcCloud,
+    clock: Clock,
+    targets: list[str],
+    refused: list[Callable[[], Any]],
+) -> None:
+    """Real cycles: the entities stay over three failed cycles and refuse a
+    change unsent, go unavailable when the hold ends (a change still sends
+    nothing) and come back with the cloud."""
+    coordinator = entry.runtime_data.coordinators[0]
+    await _cycle(hass, coordinator, clock)
+    assert all(_shown(hass, targets).values()), _shown(hass, targets)
+    written = len(cloud.written())
+    cloud.bulk_error = BLIP
+    for failed in range(1, GRACE_CYCLES + 1):
+        await _cycle(hass, coordinator, clock)
+        assert coordinator.cloud_holding()
+        assert all(_shown(hass, targets).values()), (failed, _shown(hass, targets))
+        if failed == 2:
+            for change in refused:
+                with pytest.raises(HomeAssistantError) as caught:
+                    await change()
+                assert caught.value.translation_key == UNREACHABLE
+    await _cycle(hass, coordinator, clock)
+    assert not coordinator.cloud_holding()
+    assert not any(_shown(hass, targets).values()), _shown(hass, targets)
+    for change in refused:
+        with pytest.raises(HomeAssistantError):
+            await change()
+    assert len(cloud.written()) == written
+    cloud.bulk_error = None
+    clock.now += 300
+    await _cycle(hass, coordinator, clock)
+    assert coordinator.last_update_success
+    assert all(_shown(hass, targets).values()), _shown(hass, targets)
+    assert len(cloud.written()) == written
+
+
+async def test_the_room_name_and_the_heat_source_switch_follow_the_cloud(
+    hass: HomeAssistant,
+) -> None:
+    cloud = RrcCloud(tree_with(R01))
+    entry, clock, stack = await setup(hass, cloud)
+    try:
+        await enable(hass, entry, NAME_KEY, R01.key)
+        name = entity_id(hass, entry, NAME_KEY)
+        switch = entity_id(hass, entry, R01.key)
+        texts = hass.data["entity_components"]["text"]
+        switches = hass.data["entity_components"]["switch"]
+
+        async def rename() -> None:
+            await texts.get_entity(name).async_set_value("Küche")
+
+        async def switch_off() -> None:
+            await switches.get_entity(switch).async_turn_off()
+
+        await through_an_outage(
+            hass, entry, cloud, clock, [name, switch], [rename, switch_off]
+        )
+        assert cloud.written() == []
+    finally:
+        await teardown(hass, entry, stack)
+
+
+# -------------------------------------------------- R-01: used and available
+@pytest.mark.parametrize(
+    ("flags", "offered"),
+    [
+        ({}, True),
+        ({"used": "true", "available": "true"}, True),
+        ({"used": "false"}, False),
+        ({"available": "false"}, False),
+    ],
+    ids=["no_flags", "used", "unused", "unavailable"],
+)
+async def test_the_heat_source_switch_needs_a_used_and_available_setting(
+    hass: HomeAssistant, flags: dict[str, str], offered: bool
+) -> None:
+    tree = add_leaf(load_tree("rrc/ct200-shapes.json"), {**R01.wire, **flags})
+    cloud = RrcCloud(tree)
+    entry, _clock, stack = await setup(hass, cloud)
+    try:
+        assert (R01.key in _entries(hass, entry)) is offered
+        assert cloud.written() == []
+    finally:
+        await teardown(hass, entry, stack)
+
+
+async def test_the_heat_source_switch_goes_unavailable_once_unused(
+    hass: HomeAssistant,
+) -> None:
+    cloud = RrcCloud(tree_with(R01))
+    entry, clock, stack = await setup(hass, cloud)
+    try:
+        await enable(hass, entry, R01.key)
+        target = entity_id(hass, entry, R01.key)
+        coordinator = entry.runtime_data.coordinators[0]
+        assert hass.states.get(target).state == STATE_ON
+        shown = cloud.tree[R01.path]
+        cloud.tree[R01.path] = replace(
+            shown, metadata=replace(shown.metadata, used=False)
+        )
+        for group in coordinator._poll_intervals:
+            coordinator._next_update[group] = clock.now
+        await _cycle(hass, coordinator, clock)
+        assert hass.states.get(target).state == "unavailable"
+        switches = hass.data["entity_components"]["switch"]
+        with pytest.raises(HomeAssistantError):
+            await switches.get_entity(target).async_turn_off()
+        assert cloud.written() == []
+    finally:
+        await teardown(hass, entry, stack)
+
+
+# --------------------------------- the names of existing readings (registry)
+async def test_the_readings_next_to_new_controls_keep_their_names(
+    hass: HomeAssistant,
+) -> None:
+    """The heat source reading keeps its name and the splash screen its
+    translated states; only the new switch has the new name. A reading next
+    to a control is marked "(state)" (K-E3)."""
+    tree = tree_with(R01)
+    add_leaf(tree, _text("/gateway/ui/splashScreen", "clock"))
+    add_leaf(
+        tree,
+        _text(
+            "/heatingCircuits/hc1/typeRoomControl",
+            "room",
+            allowedValues=["room", "outdoor"],
+        ),
+    )
+    cloud = RrcCloud(tree)
+    entry, _clock, stack = await setup(hass, cloud)
+    try:
+        found = {
+            (domain, unique_id.removeprefix(f"{GW}:")): item
+            for (domain, unique_id), item in _entries(hass, entry).items()
+            if any(
+                part in unique_id
+                for part in ("heatSources:enabled", "splashScreen", "typeRoomControl")
+            )
+        }
+        names = {
+            key: (item.original_name, item.translation_key)
+            for key, item in found.items()
+        }
+        assert names == {
+            ("sensor", "heatSources:enabled"): (
+                "Heat generator \N{EN DASH} Enabled (state)",
+                None,
+            ),
+            ("switch", "heatSources:enabled:control"): (
+                "Heat generator \N{EN DASH} Heat generator connected",
+                "rrc_heat_source_connected",
+            ),
+            ("binary_sensor", "heatSources:enabled:flag"): (
+                "Heat generator connected",
+                "rrc_heat_source_connected",
+            ),
+            ("sensor", "gateway:ui:splashScreen"): (
+                "Gateway \N{EN DASH} Splash screen (state)",
+                "on_off_text",
+            ),
+            ("select", "gateway:ui:splashScreen:control"): (
+                "Gateway \N{EN DASH} Splash screen",
+                "rrc_splash_screen",
+            ),
+            ("sensor", "heatingCircuits:hc1:typeRoomControl"): (
+                "Heating circuit 1 \N{EN DASH} Room control type (state)",
+                None,
+            ),
+            ("select", "heatingCircuits:hc1:typeRoomControl:control"): (
+                "Heating circuit 1 \N{EN DASH} Room control type",
+                "rrc_room_control_type",
+            ),
+        }
+        # The entity ID of the heat source reading stays as it was.
+        assert found[("sensor", "heatSources:enabled")].entity_id.startswith(
+            "sensor.room_controller_heat_generator_enabled"
+        )
     finally:
         await teardown(hass, entry, stack)

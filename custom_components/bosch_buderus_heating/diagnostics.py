@@ -94,6 +94,7 @@ from .program_names import (
     config_issue,
     is_circuit_name_path,
     is_name_path,
+    is_zone_name_path,
     k30_k40_gateway,
 )
 from .read_contracts import assess_runtime, is_monitor_collection, is_runtime_path
@@ -127,6 +128,7 @@ from .switch_program_edit import edit_issue, points_per_day, program_shapes
 from .switch_programs import is_switch_program_path
 from .system_update import REPORT_PATH as SYSTEM_UPDATE_REPORT_PATH
 from .system_update import log_diagnostics as system_update_log_diagnostics
+from .time_zone_names import async_load_zone_names
 from .update_load import update_load_diagnostics
 from .wallbox import WallboxCoordinator
 from .water_softener import (
@@ -181,6 +183,8 @@ async def async_get_config_entry_diagnostics(
     """Return schema, aggregates and reviewed metadata without private values."""
     from .managed_entry import ManagedEntry
 
+    # The known time zone names of the selections (L-21), read once.
+    await async_load_zone_names(hass)
     runtime = getattr(entry, "runtime_data", None)
     try:
         cloud_data = EntryConfiguration(entry).cloud_data()
@@ -1675,10 +1679,10 @@ def _control_diagnostics(
     if isinstance(policy, EnumWritePolicy):
         result.update(
             advertised_known_options=sorted(
-                policy.known_values.intersection(metadata.allowed_values)
+                policy.known.intersection(metadata.allowed_values)
             ),
             unrecognized_option_count=sum(
-                value not in policy.known_values for value in metadata.allowed_values
+                value not in policy.known for value in metadata.allowed_values
             ),
             requires_all_options=policy.options_rule == "exact",
             offered_option_count=len(assessment.options),
@@ -2045,19 +2049,22 @@ def _program_name_diagnostics(
 ) -> dict[str, object]:
     """TP-05: per program name whether it can be changed, or why not; no
     name, no coding values. P06.8: the circuit names as well (a control only
-    on a K30/K40 gateway)."""
+    on a K30/K40 gateway); L-20: so do the zone names."""
     names: dict[str, object] = {}
     icom = is_icom_gateway(coordinator.gateway)
     circuits = k30_k40_gateway(coordinator.gateway.device_type)
     for path, snapshot in sorted((coordinator.data or {}).items()):
         circuit = is_circuit_name_path(path)
-        if not is_name_path(path) and not circuit:
+        zone = is_zone_name_path(path)
+        if not is_name_path(path) and not circuit and not zone:
             continue
         issue = (
             "name_write_unproven_icom"
             if icom
             else "circuit_name_not_offered"
             if circuit and not circuits
+            else "zone_name_not_offered"
+            if zone and not circuits
             else config_issue(snapshot.resource)
             if snapshot.resource.metadata.writable
             else "not_writable"

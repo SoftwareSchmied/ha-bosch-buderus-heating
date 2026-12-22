@@ -15,13 +15,18 @@ device that is not listed (any more). Then it sends exactly one request
 and reads the list back until it shows the change; nothing is ever sent
 again, also not after a request without an answer (only the reading
 decides). An outcome that stays open blocks the same action until a reading
-confirms it or a few minutes have passed. A refusal of the gateway (HTTP 4xx)
-is reported as such and not read back.
+confirms it or a few minutes have passed. A zone creation that stayed open
+and shows when the action is called again answers with the zone it created
+and sends nothing. A refusal of the gateway (HTTP 4xx) is reported as such
+and not read back.
 
 The name of a new zone is coded as the zones of the gateway report it
 (``valueConfig`` of a zone name); without any, as UTF-16 in Base64 with at
-most 49 characters, the coding the apps use (N-19). Its symbol is optional
-and must be one the gateway advertises for its zones. After a change the
+most 49 characters, the coding the apps use (N-19). A reported coding that is
+not known refuses the name, like the name control does. Its symbol is
+optional and must be one the gateway advertises for its zones; without
+advertised symbols none can be given. The zone number to delete is a whole
+number (2.0 counts as 2; 2.7 is refused). After a change the
 plant is searched again (``request_rescan``), so a new zone gets its
 entities. Expected, untested on a real installation.
 """
@@ -84,7 +89,6 @@ SERVICE_REMOVE_DEVICE: Final = "remove_room_device"
 ZONES_ROOT: Final = "/zones"
 DEVICES_ROOT: Final = "/devices"
 _ICON_PATH: Final = re.compile(r"^/zones/zone[1-9][0-9]?/icon$")
-_ICON_TOKEN: Final = re.compile(r"^[A-Za-z0-9_]{1,32}$")
 _DEVICE: Final = re.compile(r"^(?:device)?([1-9][0-9]{0,2})$", re.IGNORECASE)
 # The guard keys: an open outcome blocks the same action (``RrcStructWrite``).
 _GUARDS: Final = {
@@ -106,8 +110,25 @@ CREATE_SCHEMA: Final = vol.Schema(
         vol.Optional("icon"): cv.string,
     }
 )
+
+
+def whole_number(value: object) -> int:
+    """A zone number as a whole number: an int, a float without a fraction
+    (2.0) or the digits of one ("2"); anything else (2.7, True, "2.7") is
+    refused instead of being cut to a whole number."""
+    if isinstance(value, bool):
+        raise vol.Invalid("expected a whole number")
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, str) and (text := value.strip()).isdecimal():
+        return int(text)
+    raise vol.Invalid("expected a whole number")
+
+
 DELETE_SCHEMA: Final = vol.Schema(
-    {**_BASE, vol.Required("zone"): vol.All(vol.Coerce(int), vol.Range(1, 99))}
+    {**_BASE, vol.Required("zone"): vol.All(whole_number, vol.Range(1, 99))}
 )
 REMOVE_SCHEMA: Final = vol.Schema({**_BASE, vol.Required("radio_device"): cv.string})
 
@@ -208,10 +229,23 @@ def device_path(value: object) -> str | None:
 
 def name_coding(resources: Mapping[str, Resource]) -> ValueConfig:
     """N-19: the coding the zone names of the gateway report, else the
-    coding of the apps."""
+    coding of the apps; refused (``ServiceValidationError``, nothing read or
+    sent) when the zone names report only a coding that is not known, as the
+    name control refuses it (``name_coding_unknown``)."""
+    unknown = False
     for path in sorted(resources):
-        if is_zone_name_path(path) and (config := value_config(resources[path])):
+        if not is_zone_name_path(path):
+            continue
+        resource = resources[path]
+        if (config := value_config(resource)) is not None:
             return config
+        if (
+            "valueConfig" in resource.program_fields
+            or "valueConfig" in resource.unknown_fields
+        ):
+            unknown = True
+    if unknown:
+        raise _error("isrc_name_coding_unknown")
     return ZONE_NAME_FALLBACK
 
 
@@ -237,9 +271,9 @@ def creation_value(
         raise _error(issue, max=str(config.max_length), charset=config.charset)
     value: dict[str, JsonValue] = {"name": encode_name(text, config)}
     if icon is not None and icon.strip():
-        icons = advertised_icons(resources)
         symbol = icon.strip()
-        if (icons and symbol not in icons) or not _ICON_TOKEN.fullmatch(symbol):
+        # Only an advertised symbol; without any, none is sent.
+        if symbol not in advertised_icons(resources):
             raise _error("isrc_icon_unknown")
         value["icon"] = symbol
     return value
@@ -253,9 +287,13 @@ async def _run(
     send: Callable[[Any], Awaitable[None]],
     confirm: Callable[[Any], Awaitable[Any]],
     late_check: Callable[[Resource], bool],
+    *,
+    earlier_settles: bool = False,
 ) -> Any:
     """One change in the write transaction of the gateway; the result of
-    ``confirm`` (its first item: the readings to publish)."""
+    ``confirm`` (its first item: the readings to publish). With
+    ``earlier_settles`` an open change of the same action that a reading now
+    shows is the answer, and nothing is sent (``RrcStructWrite``)."""
     outcome: dict[str, Any] = {}
 
     async def operation() -> tuple[Resource, ...]:
@@ -273,12 +311,15 @@ async def _run(
                 guard=f"{coordinator.gateway.gateway_id}:{_GUARDS[action]}",
                 pending_reason=_PENDING,
                 on_sent=lambda: coordinator.note_rrc_write_sent(path),
+                earlier_settles=earlier_settles,
             )
         except PointTError as err:
             if (refused := refusal_from(err)) is not None:
                 # Refused: nothing changed and nothing is read back.
                 raise refused from err
             raise
+        # Also the result of an earlier change that settles this one.
+        outcome["result"] = result
         readings: tuple[Resource, ...] = result[0]
         return readings
 
@@ -355,6 +396,9 @@ async def async_create_zone(call: ServiceCall) -> ServiceResponse:
         send,
         confirm,
         late_check,
+        # R-19: a creation that stayed open and shows now is the answer; a
+        # second POST would create a second zone.
+        earlier_settles=True,
     )
     return {
         "result": "created",

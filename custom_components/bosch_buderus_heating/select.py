@@ -79,6 +79,7 @@ from .switch_program_select import SwitchProgramSelect
 from .switch_program_select import descriptions as switch_program_descriptions
 from .switch_program_selection import ACTIVE_SWITCH_PROGRAM_POLICY
 from .system_controls_extra import selection_key as system_selection_key
+from .time_zone_names import async_load_zone_names
 from .ventilation_controls import VENTILATION_OPERATION_MODES
 from .ventilation_controls import selection_key as ventilation_selection_key
 from .wallbox_entities import track_wallbox_entities
@@ -126,6 +127,9 @@ async def async_setup_entry(
     entry: BoschBuderusConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
+    # L-21, R-34: the IANA names of the time zone selections, read once
+    # outside the event loop before any selection is built.
+    await async_load_zone_names(hass)
     setup_platform(entry, Platform.SELECT, async_add_entities, _setup_entities)
 
 
@@ -149,7 +153,11 @@ def _setup_entities(
             entry,
             coordinator,
             async_add_entities,
-            build_select_descriptions,
+            # L-20: the symbol of a zone only on a K30/K40, like its name.
+            partial(
+                build_select_descriptions,
+                k30_k40=k30_k40_gateway(coordinator.gateway.device_type),
+            ),
             BoschBuderusSelect,
         )
         track_control_entities(
@@ -192,10 +200,14 @@ def _setup_entities(
 def build_select_descriptions(
     resources: Mapping[str, Resource],
     context: ControlContext | None = None,
+    *,
+    k30_k40: bool = True,
 ) -> tuple[BoschBuderusSelectEntityDescription, ...]:
     """Expose only released enum capabilities with matching metadata.
 
-    On an RRC controller its contracts' selections join them (S11).
+    On an RRC controller its contracts' selections join them (S11). L-20:
+    the symbol of a zone only where ``k30_k40`` says the gateway is a K30/K40
+    (its reported device type), like the zone name and the zone assignment.
     """
     descriptions: list[BoschBuderusSelectEntityDescription] = []
     for resource in resources.values():
@@ -209,6 +221,7 @@ def build_select_descriptions(
             or policy is ACTIVE_SWITCH_PROGRAM_POLICY
             # P14.9: written only by an entity of its own.
             or not policy.create_entity
+            or (policy is zone_settings.ZONE_ICON_POLICY and not k30_k40)
             # P11.9: no hybrid strategy while the gateway needs an update.
             or not hybrid_controls.offered(
                 resource.path,

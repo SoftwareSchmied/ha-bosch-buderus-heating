@@ -1023,6 +1023,8 @@
     "Presence sensor": "Läsnäoloanturi",
     "Room icon": "Huoneen kuvake",
     "Room name": "Huoneen nimi",
+    "Room": "Huone",
+    "Device name": "Laitteen nimi",
     "General message (code {code})": "Yleinen ilmoitus (koodi {code})",
     "General message": "Yleinen ilmoitus",
     "Wi-Fi signal strength": "Wi-Fi-signaalin voimakkuus",

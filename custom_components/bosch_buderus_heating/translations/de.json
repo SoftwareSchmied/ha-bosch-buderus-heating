@@ -2815,6 +2815,9 @@
     "isrc_icon_unknown": {
       "message": "Die Heizung bietet dieses Symbol für ihre Zonen nicht an. Es wurde nichts gesendet."
     },
+    "isrc_name_coding_unknown": {
+      "message": "Die Heizung meldet für ihre Zonennamen eine unbekannte Kodierung. Es wurde nichts gesendet."
+    },
     "isrc_list_unreadable": {
       "message": "Die Liste der Einzelraumregelung konnte nicht gelesen werden. Es wurde nichts gesendet."
     },
@@ -2826,6 +2829,12 @@
     },
     "rrc_room_name_changed": {
       "message": "Der Raumname wurde inzwischen am Regler geändert oder ist nicht mehr schreibbar; es wurde nichts gesendet. Prüfe den aktuellen Namen und versuche es erneut."
+    },
+    "rrc_device_name_invalid": {
+      "message": "Der Gerätename muss 1 bis 32 Byte druckbarer Text (UTF-8) sein."
+    },
+    "rrc_device_name_changed": {
+      "message": "Der Gerätename wurde inzwischen am Regler geändert oder ist nicht mehr schreibbar; es wurde nichts gesendet. Prüfe den aktuellen Namen und versuche es erneut."
     }
   },
   "selector": {
@@ -3769,6 +3778,9 @@
       },
       "zone_assignment": {
         "name": "Zonenzuordnung"
+      },
+      "rrc_device_room": {
+        "name": "Raum"
       },
       "rrc_splash_screen": {
         "name": "Ruhebildschirm",
@@ -6286,6 +6298,9 @@
       },
       "rrc_room_name": {
         "name": "Raumname"
+      },
+      "rrc_device_name": {
+        "name": "Gerätename"
       }
     },
     "date": {
