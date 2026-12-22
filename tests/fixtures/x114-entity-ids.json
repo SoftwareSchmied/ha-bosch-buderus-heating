@@ -57,7 +57,7 @@
   ["sensor", "gateway-one:heatingCircuits:hc1:suWiThreshold", "sensor.icom_heating_circuit_1_stop_heating_at_outdoor_temperature", "sensor.icom_heating_circuit_1_heating_limit_outdoor_temperature"],
   ["switch", "gateway-one:dhwCircuits:dhw1:charge:control", "switch.icom_dhw_1_extra_hot_water", "switch.icom_hot_water_1_extra_hot_water"]
  ],
- "icom_gateway_circuit_token_16": [
+ "icom_gateway_circuit_code_16": [
   ["number", "gateway-one:dhwCircuits:dhw1:chargeDuration:control", "number.icom_dhw_1_extra_hot_water_duration", "number.icom_hot_water_1_extra_hot_water_duration"],
   ["number", "gateway-one:dhwCircuits:dhw1:singleChargeSetpoint:control", "number.icom_dhw_1_extra_hot_water_target", "number.icom_hot_water_1_extra_hot_water_target"],
   ["number", "gateway-one:dhwCircuits:dhw1:temperatureLevels:high:control", "number.icom_dhw_1_start_threshold_comfort", "number.icom_hot_water_1_start_threshold_comfort"],

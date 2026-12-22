@@ -81,7 +81,7 @@ def body(items, token=None, alias="dailyExtendedConsumptions"):
     return {"data": {alias: {"items": items, "nextToken": token}}}
 
 
-def test_an_answer_gives_items_and_the_next_token():
+def test_an_answer_gives_items_and_the_next_page():
     assert answer_page(body([1], 5), "dailyExtendedConsumptions") == ([1], 5)
     assert answer_page(body([], None), "dailyExtendedConsumptions") == ([], None)
     for bad in (True, -1, "5", 1.5):
@@ -426,7 +426,7 @@ def ten_years_of_months(value=10.0):
     }
 
 
-async def test_more_month_pages_than_the_budget_go_on_from_the_stored_token():
+async def test_more_month_pages_than_the_budget_go_on_from_the_stored_key():
     """X46: twelve month pages and eight requests a cycle: the next cycle
     goes on with the stored token (also after a restart), never from 0."""
     today = date(2026, 11, 26)
@@ -462,7 +462,7 @@ async def test_more_month_pages_than_the_budget_go_on_from_the_stored_token():
 
 
 @pytest.mark.parametrize("category", ["query_rejected", "invalid_history"])
-async def test_a_failing_stored_token_starts_once_after_the_months_read(category):
+async def test_a_failing_stored_key_starts_once_after_the_months_read(category):
     """X46: a stored token the service no longer takes: the month query
     starts once from its first page again, from the month after the last one
     read, and no month is counted twice."""
@@ -491,7 +491,7 @@ async def test_a_failing_stored_token_starts_once_after_the_months_read(category
     assert state.months_done and not state.months_refused
 
 
-async def test_tokens_that_keep_failing_never_stall_the_months():
+async def test_keys_that_keep_failing_never_stall_the_months():
     """X46: every stored token fails; each new start reads a page, which
     allows the next new start, so the months still finish and the days
     follow (no endless retry with the same token)."""
@@ -517,7 +517,7 @@ async def test_tokens_that_keep_failing_never_stall_the_months():
     assert state.months_done and flatten(written)[-1][0] == date(2026, 11, 25)
 
 
-async def test_a_stored_token_is_sent_with_the_start_of_its_query():
+async def test_a_stored_key_is_sent_with_the_start_of_its_query():
     """X46: a query that began after the months read issues its own tokens;
     after a restart such a token goes out with that query's first month."""
     today = date(2026, 11, 26)
@@ -542,7 +542,7 @@ async def test_a_stored_token_is_sent_with_the_start_of_its_query():
     assert len(months) == 120 == len({row[0] for row in months})
 
 
-async def test_a_repeated_next_token_ends_the_cycle():
+async def test_a_repeated_next_page_ends_the_cycle():
     service = Service(daily=hpwh_days(date(2025, 10, 1), date(2026, 11, 25)), page=5)
     service.loop_token = True
     state = HistoryState(months_done=True)
@@ -718,7 +718,7 @@ async def test_answers_of_the_service(statuses, category):
 
 
 @pytest.mark.usefixtures("socket_enabled")
-async def test_a_401_renews_the_token_once_and_an_oversized_answer_is_invalid():
+async def test_a_401_renews_the_key_once_and_an_oversized_answer_is_invalid():
     calls = []
 
     async def graphql(request):

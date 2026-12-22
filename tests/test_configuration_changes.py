@@ -42,7 +42,7 @@ def topology():
         "binding_off",
         "read_order",
         "login",
-        "tokens",
+        pytest.param("tokens", id="keys"),
         "display",
         "revision",
     ],

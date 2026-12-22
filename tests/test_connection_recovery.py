@@ -124,7 +124,7 @@ async def test_pending_rotation_survives_home_assistant_unload(hass, next_action
 
 
 @pytest.mark.usefixtures("enable_custom_integrations")
-async def test_removing_entry_during_refresh_does_not_restore_credentials(hass):
+async def test_removing_entry_during_refresh_does_not_restore_access_data(hass):
     entry = await _live_entry(hass)
     hass.config.components.add(DOMAIN)
     manager = entry.runtime_data.token_manager
@@ -172,7 +172,10 @@ async def test_ordinary_rotation_keeps_the_loaded_integration_running(hass):
     reload_entry.assert_not_called()
 
 
-@pytest.mark.parametrize("change", ["credentials", "gateways", "profile", "unchanged"])
+@pytest.mark.parametrize(
+    "change",
+    [pytest.param("credentials", id="access_data"), "gateways", "profile", "unchanged"],
+)
 async def test_loaded_entry_restarts_once_for_explicit_configuration(hass, change):
     entry = await _live_entry(hass)
     flow = BoschBuderusConfigFlow()
@@ -209,7 +212,7 @@ async def test_notification_preferences_do_not_reload_the_connection(hass):
     reload_entry.assert_not_called()
 
 
-async def test_delayed_refresh_cannot_overwrite_new_interactive_credentials(hass):
+async def test_delayed_refresh_cannot_overwrite_new_interactive_access_data(hass):
     entry = await _live_entry(hass)
     entered = asyncio.Event()
     release = asyncio.Event()
@@ -621,7 +624,7 @@ async def test_reauth_does_not_use_deprecated_reload_helper(hass):
         remove()
 
 
-async def test_cancelled_refresh_waiter_does_not_lose_rotated_tokens():
+async def test_cancelled_refresh_waiter_does_not_lose_rotated_keys():
     entered = asyncio.Event()
     release = asyncio.Event()
     persisted = []
@@ -650,7 +653,7 @@ async def test_cancelled_refresh_waiter_does_not_lose_rotated_tokens():
     assert calls == ["single-use"]
 
 
-async def test_following_requests_wait_for_token_persistence_after_cancellation():
+async def test_following_requests_wait_for_key_persistence_after_cancellation():
     entered = asyncio.Event()
     release = asyncio.Event()
     updated = AuthTokens("new", "rotated", 10**12)

@@ -149,11 +149,11 @@ async def open_repair(p):
         (None, False),
     ],
 )
-def test_the_rules_of_a_new_private_password(value, valid) -> None:
+def test_the_rules_of_a_new_private_passcode(value, valid) -> None:
     assert valid_new_password(value) is valid
 
 
-async def test_a_reset_gateway_gets_its_new_password(hass, gateway, fast) -> None:
+async def test_a_reset_gateway_gets_its_new_passcode(hass, gateway, fast) -> None:
     p = await reset_access(hass, gateway)
     try:
         flow = await open_repair(p)
@@ -206,12 +206,24 @@ async def test_nothing_is_sent_when_the_gateway_is_no_longer_reset(
 @pytest.mark.parametrize(
     ("setup", "reason"),
     [
-        (lambda gateway: setattr(gateway, "write_status", 403), REFUSED),
-        (lambda gateway: setattr(gateway, "ignore_writes", True), NOT_CONFIRMED),
-        (lambda gateway: setattr(gateway, "write_status", 500), NOT_CONFIRMED),
+        pytest.param(
+            lambda gateway: setattr(gateway, "write_status", 403),
+            REFUSED,
+            id="status_403-refused",
+        ),
+        pytest.param(
+            lambda gateway: setattr(gateway, "ignore_writes", True),
+            NOT_CONFIRMED,
+            id="ignored_write-not_confirmed",
+        ),
+        pytest.param(
+            lambda gateway: setattr(gateway, "write_status", 500),
+            NOT_CONFIRMED,
+            id="status_500-not_confirmed",
+        ),
     ],
 )
-async def test_an_unconfirmed_password_is_never_saved_or_sent_again(
+async def test_an_unconfirmed_passcode_is_never_saved_or_sent_again(
     hass, gateway, fast, setup, reason
 ) -> None:
     p = await reset_access(hass, gateway)
@@ -237,7 +249,7 @@ async def test_an_unconfirmed_password_is_never_saved_or_sent_again(
     ],
     ids=["no answer", "busy"],
 )
-async def test_an_accepted_password_without_a_confirming_read_is_not_saved(
+async def test_an_accepted_passcode_without_a_confirming_read_is_not_saved(
     hass, gateway, fast, monkeypatch, gone
 ) -> None:
     """The gateway takes the request, but the read with the new password
@@ -314,7 +326,7 @@ async def test_without_the_reset_state_the_repair_ends(hass, gateway, fast) -> N
         await p.runtime.close()
 
 
-async def test_a_set_password_is_never_changed(hass, gateway, fast) -> None:
+async def test_a_set_passcode_is_never_changed(hass, gateway, fast) -> None:
     p = await reset_access(hass, gateway)
     try:
         gateway.set_private(PRIVATE_PASSWORD)
@@ -338,7 +350,7 @@ async def test_the_repair_goes_with_the_access(hass, gateway, fast) -> None:
     assert issue(p) is None
 
 
-async def test_a_wrong_password_shows_no_repair(hass, gateway, fast) -> None:
+async def test_a_wrong_passcode_shows_no_repair(hass, gateway, fast) -> None:
     p = build(hass, gateway, password="wrong-one")
     p.hass = hass
     p.runtime.start()

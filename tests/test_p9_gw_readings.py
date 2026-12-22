@@ -325,7 +325,7 @@ def test_the_wifi_signal_is_a_signal_strength_in_its_unit(hass):
     assert item.device_class is not SensorDeviceClass.SIGNAL_STRENGTH
 
 
-def test_the_network_list_and_secrets_stay_excluded():
+def test_the_network_list_and_private_values_stay_excluded():
     for path, kind in (
         ("/gateway/wifi/ssid", "stringValue"),
         ("/gateway/wifi/apList", "stringValue"),

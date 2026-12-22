@@ -346,7 +346,7 @@ REJECTION = {"error": "invalid_grant", "error_description": "refresh " + SECRET}
     answer=Answer(body=json_text({**TOKEN, "refresh_expires_in": -(10**400)})),
 )
 @example(refresh=True, answer=Answer(status=400, body=nested(4000, closed=False)))
-async def test_any_answer_of_the_sign_in_is_tokens_or_a_pointt_error(
+async def test_any_answer_of_the_sign_in_is_keys_or_a_pointt_error(
     refresh: bool, answer: Answer
 ) -> None:
     with captured_logs() as records:
@@ -375,7 +375,7 @@ async def test_any_answer_of_the_sign_in_is_tokens_or_a_pointt_error(
 
 
 @pytest.mark.parametrize("lifetime", [10**400, -(10**400)])
-async def test_a_token_lifetime_beyond_the_float_range_falls_back_to_the_default(
+async def test_a_session_lifetime_beyond_the_float_range_falls_back_to_the_default(
     lifetime: int,
 ) -> None:
     """S-48: an unusable lifetime is no error; the short default applies."""

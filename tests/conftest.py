@@ -14,7 +14,7 @@ from hypothesis.database import DirectoryBasedExampleDatabase
 from custom_components.bosch_buderus_heating.bacon import session as bacon_session
 from custom_components.bosch_buderus_heating.config_flow import BoschBuderusConfigFlow
 from custom_components.bosch_buderus_heating.pointt import PointTClient
-from tests.helpers import ci_selection
+from tests.helpers import ci_selection, name_words
 from tests.helpers.deprecation_guard import (
     DeprecationReports,
     check_the_collected_classes,
@@ -60,6 +60,12 @@ def pytest_configure(config: pytest.Config) -> None:
 def pytest_collection_finish(session: pytest.Session) -> None:
     # m21: classes defined before the guard listened (imported by this file).
     check_the_collected_classes()
+
+
+def pytest_runtest_setup(item: pytest.Item) -> None:
+    # P9: a test whose name contains a blocked word fails, in every worker and
+    # every CI part (tests/helpers/name_words.py).
+    name_words.refuse_a_blocked_name(item.nodeid)
 
 
 _MISSING = object()

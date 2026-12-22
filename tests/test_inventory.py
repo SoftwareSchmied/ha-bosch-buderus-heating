@@ -166,7 +166,7 @@ def test_inventory_rejects_incomplete_structures(change, message: str) -> None:
         build_anonymized_inventory(diagnostics)
 
 
-def test_inventory_requires_timezone_and_safe_tokens() -> None:
+def test_inventory_requires_timezone_and_safe_names() -> None:
     with pytest.raises(InventoryError, match="timezone"):
         build_anonymized_inventory(
             _diagnostics(), captured_at=datetime(2026, 8, 16, 12)

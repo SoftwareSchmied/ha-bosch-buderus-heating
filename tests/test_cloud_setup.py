@@ -636,7 +636,7 @@ async def test_cancelled_reconnect_keeps_retained_configuration(hass, backend, p
 
 
 @pytest.mark.parametrize("change", ["remove", "disable", "reauth", "rotate"])
-async def test_selection_checks_current_context_but_keeps_rotated_tokens(
+async def test_selection_checks_current_context_but_keeps_rotated_keys(
     hass, backend, change
 ):
     entry, cloud, _ = existing(hass)

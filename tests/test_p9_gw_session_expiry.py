@@ -110,7 +110,7 @@ async def _answer(payload: object, *, refresh: bool = True, body: str | None = N
         ({"expires_at": "tomorrow"}, DEFAULT_TOKEN_LIFETIME, "default"),
     ],
 )
-async def test_the_lifetime_of_a_token_answer(fields, lifetime, source):
+async def test_the_lifetime_of_a_sign_in_answer(fields, lifetime, source):
     tokens = await _answer(
         {"access_token": "new-access", "refresh_token": "rotated", **fields}
     )
@@ -120,7 +120,7 @@ async def test_the_lifetime_of_a_token_answer(fields, lifetime, source):
     assert tokens.refresh_token == "rotated"
 
 
-async def test_the_lifetime_from_the_access_token():
+async def test_the_lifetime_from_the_access_key():
     access = jwt({"exp": NOW + 2400, "sub": "synthetic"})
     tokens = await _answer({"access_token": access, "refresh_token": "rotated"})
     assert tokens.expires_at == pytest.approx(NOW + 2400, abs=0.01)
@@ -146,7 +146,7 @@ async def test_a_huge_lifetime_number_falls_back_instead_of_failing():
     "payload",
     [{"expires_in": 3600}, {"access_token": "", "expires_in": 3600}, []],
 )
-async def test_an_answer_without_an_access_token_stays_invalid(payload):
+async def test_an_answer_without_an_access_key_stays_invalid(payload):
     with pytest.raises(InvalidPayload):
         await _answer(payload)
 
@@ -164,10 +164,10 @@ async def test_an_answer_without_an_access_token_stays_invalid(payload):
         "head..sig",
         "head." + base64.urlsafe_b64encode(b"\xff\xfe").decode() + ".sig",
         jwt({"exp": NOW + 60}) + "x" * (16 * 1024),
-        "opaque-token",
+        pytest.param("opaque-token", id="opaque-value"),
     ],
 )
-def test_an_access_token_without_a_usable_expiry_gives_the_default(access):
+def test_an_access_key_without_a_usable_expiry_gives_the_default(access):
     assert token_lifetime({}, access, NOW) == (DEFAULT_TOKEN_LIFETIME, "default")
 
 
@@ -182,7 +182,7 @@ def test_an_expiry_in_milliseconds_is_converted():
     )
 
 
-def test_stored_tokens_keep_working_unchanged():
+def test_stored_keys_keep_working_unchanged():
     stored = {
         "access_token": "stored-access",
         "refresh_token": "stored-refresh",
@@ -267,7 +267,11 @@ class _OneRenewal:
 
 @pytest.mark.parametrize(
     ("source", "shown"),
-    [("default", "default"), ("access_token", "access_token"), ("expires_in", None)],
+    [
+        ("default", "default"),
+        pytest.param("access_token", "access_token", id="access_key-access_key"),
+        ("expires_in", None),
+    ],
 )
 async def test_the_diagnostics_name_where_a_lifetime_came_from(hass, source, shown):
     entry = MockConfigEntry(

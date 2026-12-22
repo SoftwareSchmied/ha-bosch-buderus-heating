@@ -104,11 +104,11 @@ def heat_source_type(value: str) -> Resource:
         (205, "opentherm"),
     ],
 )
-def test_the_first_row_with_token_8_decides(type_id: object, expected: str) -> None:
+def test_the_first_row_with_code_8_decides(type_id: object, expected: str) -> None:
     assert values.appliance_connection(info([row("8", type_id)])) == expected
 
 
-def test_only_the_first_token_8_row_counts_also_with_numbers() -> None:
+def test_only_the_first_code_8_row_counts_also_with_numbers() -> None:
     rows = [row("3", "219"), row(8, "206"), row("8", "205")]
     assert values.appliance_connection(info(rows)) == "irts"
     # Rows of another shape are skipped, not taken as EMS.
@@ -123,7 +123,7 @@ def test_only_the_first_token_8_row_counts_also_with_numbers() -> None:
         info([row("8", "205")], available="false"),
         info([row("8", "205")], used="false"),
     ],
-    ids=["empty", "no_token_8", "unavailable", "unused"],
+    ids=["empty", "no_code_8", "unavailable", "unused"],
 )
 def test_an_empty_or_unusable_list_is_ems(resource: Resource) -> None:
     assert values.appliance_connection(resource) == "ems"

@@ -1565,7 +1565,7 @@
   "kind": "test_snapshot",
   "normalisation": "entry ID and managed-entry IDs replaced; request metric response times marked <volatile>",
   "physical_device_verified": false,
-  "plant": "iCom gateway with a boiler controller, /system/info variant circuit_token_16",
+  "plant": "iCom gateway with a boiler controller, /system/info variant circuit_code_16",
   "procedure": "tests/test_x40_golden.py: setup with the first discovery, then one coordinator cycle one hour later; wall clock frozen at 2026-11-20T10:00:00+00:00",
   "recorded_at": "7eb6094",
   "recorded_on": "2026-11-22",

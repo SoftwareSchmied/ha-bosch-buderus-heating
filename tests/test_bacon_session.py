@@ -611,7 +611,7 @@ class Mqtt:
             yield value
 
 
-async def test_connection_uses_exact_transport_and_renews_token():
+async def test_connection_uses_exact_transport_and_renews_key():
     account = environment()
     mqtt = Mqtt()
     factory = Mock(return_value=mqtt)
@@ -725,7 +725,7 @@ def broker_sequence(*clients):
         ((151,), "rate_limited"),
     ],
 )
-async def test_refused_mqtt_sign_in_retries_once_with_a_fresh_token(codes, outcome):
+async def test_refused_mqtt_sign_in_retries_once_with_a_fresh_key(codes, outcome):
     """C45: as for HTTP 401, a refused sign-in first gets one fresh token."""
     account = environment()
     working = Mqtt()

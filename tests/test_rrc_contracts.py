@@ -671,7 +671,7 @@ async def test_rrc_read_back_rate_limit_leaves_the_write_unconfirmed() -> None:
     assert client.puts == [22.0]
 
 
-async def test_read_back_check_ends_the_wait_with_its_own_token() -> None:
+async def test_read_back_check_ends_the_wait_with_its_own_key() -> None:
     """W1's case: the controller ended the temporary setpoint at once."""
 
     def ended(resource: Resource, requested: object) -> str | None:

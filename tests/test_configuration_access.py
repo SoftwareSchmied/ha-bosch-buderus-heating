@@ -62,7 +62,7 @@ def configured(hass, version=4):
 
 
 @pytest.mark.parametrize("version", [1, 2, 3, 4])
-async def test_readers_keep_exact_targets_tokens_and_options(hass, version):
+async def test_readers_keep_exact_targets_keys_and_options(hass, version):
     entry, configuration = configured(hass, version)
     data = configuration.cloud_data()
     assert data["gateway_ids"] == ["000123"]
@@ -281,9 +281,17 @@ async def test_conversion_preserves_epoch_and_storage_identity(hass):
 
 
 @pytest.mark.parametrize(
-    "change", ["epoch", "brand", "tokens", "version", "minor", "broken"]
+    "change",
+    [
+        "epoch",
+        "brand",
+        pytest.param("tokens", id="keys"),
+        "version",
+        "minor",
+        "broken",
+    ],
 )
-async def test_late_token_patch_rejects_changed_or_invalid_context(hass, change):
+async def test_late_key_patch_rejects_changed_or_invalid_context(hass, change):
     entry, configuration = configured(hass)
     context, tokens = configuration.context(), configuration.tokens()
     data = deepcopy(dict(entry.data))
@@ -306,7 +314,7 @@ async def test_late_token_patch_rejects_changed_or_invalid_context(hass, change)
 
 
 @pytest.mark.parametrize("field", ["legacy_bacon_account", "account_evidence"])
-async def test_account_metadata_change_during_refresh_keeps_rotated_token(hass, field):
+async def test_account_metadata_change_during_refresh_keeps_rotated_key(hass, field):
     """C16/AUTH-3: only a new sign-in (epoch) invalidates a pending rotation."""
     entry, configuration = configured(hass)
     oauth = AsyncMock()

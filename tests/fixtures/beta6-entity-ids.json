@@ -801,7 +801,7 @@
    {"device": [["bosch_buderus_heating", "gateway-one"]], "disabled_by": null, "entity_ids": {"bg": "water_heater.icom_goreshcha_voda_1", "cs": "water_heater.icom_tepla_voda_1", "da": "water_heater.icom_varmt_brugsvand_1", "de": "water_heater.icom_warmwasser_1", "el": "water_heater.icom_zesto_nero_1", "en": "water_heater.icom_hot_water_1", "es": "water_heater.icom_agua_caliente_1", "fi": "water_heater.icom_lammin_kayttovesi_1", "fr": "water_heater.icom_eau_chaude_1", "ga": "water_heater.icom_uisce_te_1", "hr": "water_heater.icom_topla_voda_1", "it": "water_heater.icom_acqua_calda_1", "nb": "water_heater.icom_varmtvann_1", "nl": "water_heater.icom_warm_water_1", "pl": "water_heater.icom_ciepla_woda_uzytkowa_1", "pt": "water_heater.icom_agua_quente_1", "sk": "water_heater.icom_tepla_voda_1", "sl": "water_heater.icom_topla_voda_1", "sv": "water_heater.icom_varmvatten_1"}, "platform": "water_heater", "unique_id": "gateway-one:dhwCircuits:dhw1:water_heater"}
   ]
  },
- "icom_gateway_circuit_token_16": {
+ "icom_gateway_circuit_code_16": {
   "devices": [
    {"identifiers": [["bosch_buderus_heating", "gateway-one"]], "names": {"bg": "icom", "cs": "icom", "da": "icom", "de": "icom", "el": "icom", "en": "icom", "es": "icom", "fi": "icom", "fr": "icom", "ga": "icom", "hr": "icom", "it": "icom", "nb": "icom", "nl": "icom", "pl": "icom", "pt": "icom", "sk": "icom", "sl": "icom", "sv": "icom"}}
   ],

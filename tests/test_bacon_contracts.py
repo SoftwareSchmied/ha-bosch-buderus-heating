@@ -85,7 +85,7 @@ def test_identity_separates_backends_and_accounts():
         token(None),
     ],
 )
-def test_invalid_token_does_not_leak_subject(bad):
+def test_invalid_key_does_not_leak_subject(bad):
     with pytest.raises(BaconError, match=r"^authentication$"):
         token_subject(bad)
 
@@ -168,7 +168,7 @@ async def test_http_contract_errors(status, body, category):
         assert tokens.get_access_token.await_count == (2 if status == 401 else 1)
 
 
-async def test_http_refresh_is_bounded_and_uses_new_token():
+async def test_http_refresh_is_bounded_and_uses_new_key():
     calls = []
     tokens = provider()
     tokens.get_access_token.side_effect = [token(), token(signature="renewed")]
@@ -224,7 +224,7 @@ async def test_http_rate_limit_prevents_another_request(header, seconds):
         (ServiceUnavailable(503), "connection"),
     ],
 )
-async def test_shared_token_provider_errors_remain_safe(error, category):
+async def test_shared_key_provider_errors_remain_safe(error, category):
     tokens = provider()
     tokens.get_access_token.side_effect = error
     client = BaconClient(None, tokens)

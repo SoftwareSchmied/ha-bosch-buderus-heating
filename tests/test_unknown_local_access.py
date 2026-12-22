@@ -98,7 +98,7 @@ def test_an_unknown_marker_needs_the_storage_level_of_local_accesses():
         load_configuration(OWNER, data, options, minor_version=1)
 
 
-def test_an_unknown_marker_wins_over_a_token_stored_beside_it():
+def test_an_unknown_marker_wins_over_a_key_stored_beside_it():
     data, options = proposed()
     add_local(data, options)
     data["connections"]["local"][MARKER] = {}
@@ -125,7 +125,7 @@ def test_a_known_marker_is_checked_as_before(known):
         "x" * 58 + "_access",
     ],
 )
-def test_other_keys_are_no_marker_and_a_missing_token_stays_invalid(key):
+def test_other_keys_are_no_marker_and_a_missing_key_stays_invalid(key):
     data, options = stored()
     record = data["connections"]["local"]
     record[key] = record.pop(MARKER)

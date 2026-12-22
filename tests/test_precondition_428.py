@@ -292,7 +292,7 @@ def test_error_text_keeps_clock_times_and_plain_words() -> None:
 # ---- the gateway list: flags only ---------------------------------------
 
 
-def test_gateway_list_keeps_only_presence_flags_of_the_passwords() -> None:
+def test_gateway_list_keeps_only_presence_flags_of_the_passcodes() -> None:
     gateway = parse_gateway(
         {
             "deviceId": "gw-1",
@@ -608,7 +608,7 @@ def _precondition_description(path: Path) -> str:
     return str(issues["gateway_precondition"]["description"])
 
 
-def test_the_428_notice_asks_to_add_the_gateway_again_not_to_set_a_password() -> None:
+def test_the_428_notice_asks_to_add_the_gateway_again_not_to_set_a_passcode() -> None:
     files = sorted(TRANSLATIONS.glob("*.json"))
     assert {path.stem for path in files} == set(SET_PASSWORD_ADVICE)
     assert set(PRECONDITION_ADVICE) == set(SET_PASSWORD_ADVICE)
@@ -629,7 +629,7 @@ def test_the_428_notice_asks_to_add_the_gateway_again_not_to_set_a_password() ->
     [("en", r"\b(?:set|confirm)\b"), ("de", r"\b(?:setze|bestätige)\b")],
     ids=["en", "de"],
 )
-def test_no_sentence_of_the_precondition_notice_asks_to_set_the_personal_password(
+def test_no_sentence_of_the_precondition_notice_asks_to_set_the_personal_passcode(
     language: str, setting: str
 ) -> None:
     password = {"en": "personal password", "de": "persönliche"}[language]
@@ -700,7 +700,7 @@ def test_a_423_item_is_its_own_error_category() -> None:
     assert _cycle_failure_category(list(results)) == "password_changed"
 
 
-async def test_a_refused_discovery_with_423_names_the_changed_password(
+async def test_a_refused_discovery_with_423_names_the_changed_passcode(
     hass: HomeAssistant,
 ) -> None:
     client = _status_client(423)
@@ -833,7 +833,13 @@ async def test_a_later_refresh_refused_with_423_raises_the_notice(
     assert _issue(hass, coordinator) is None
 
 
-@pytest.mark.parametrize("key", ["gateway_precondition", "gateway_password_changed"])
+@pytest.mark.parametrize(
+    "key",
+    [
+        "gateway_precondition",
+        pytest.param("gateway_password_changed", id="gateway_code_changed"),
+    ],
+)
 def test_the_notices_name_the_app_once(key: str) -> None:
     for path in (
         TRANSLATIONS.parent / "strings.json",

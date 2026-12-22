@@ -748,7 +748,7 @@ async def test_a_counter_that_went_back_reads_again_from_the_last_day() -> None:
         (None, None),
     ],
 )
-async def test_gas_is_imported_in_every_unit_and_the_unit_is_a_token(
+async def test_gas_is_imported_in_every_unit_and_the_unit_is_a_plain_name(
     unit, token
 ) -> None:
     """P14.1: the gas unit never keeps gas out; it is kept as a token only,

@@ -373,7 +373,7 @@ def test_request_resources_are_scoped_and_forgotten_only_on_removal(hass):
 
 
 @pytest.mark.parametrize("reject_first_token", [False, True])
-async def test_mixed_cloud_requests_share_three_slots_and_one_token_rotation(
+async def test_mixed_cloud_requests_share_three_slots_and_one_key_rotation(
     hass, monkeypatch, reject_first_token
 ):
     entry, cloud, _ = entry_for(hass)

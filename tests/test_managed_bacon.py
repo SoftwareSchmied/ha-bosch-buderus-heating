@@ -851,7 +851,9 @@ async def test_new_login_replaces_session_even_without_disabled_devices(hass, mi
         assert owner.connections.source_data("local") is local
 
 
-@pytest.mark.parametrize("reason", ["token_rotation", "disconnect"])
+@pytest.mark.parametrize(
+    "reason", [pytest.param("token_rotation", id="key_rotation"), "disconnect"]
+)
 async def test_mqtt_reconnect_keeps_pointt_and_device_access(hass, reason):
     broker = Broker()
     with instant_reconnect_pause() as pauses:
