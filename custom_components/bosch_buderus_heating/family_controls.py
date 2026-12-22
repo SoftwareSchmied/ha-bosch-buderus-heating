@@ -213,11 +213,18 @@ def enabled_by_default(
 
     The policy's own default, except for the levels of the permanent modes
     of an EMS1 circuit (I194): those follow the levels of their own circuit
-    among `paths` (``legacy_bus_controls.permanent_levels_enabled``).
+    among `paths` (``legacy_bus_controls.permanent_levels_enabled``; the
+    paths from ``legacy_bus_controls.reported_levels``).
     """
-    if any(policy is known for known in _PERMANENT_LEVEL_POLICIES):
+    if follows_levels(policy):
         return legacy.permanent_levels_enabled(path, paths)
     return policy.enabled_by_default
+
+
+def follows_levels(policy: object) -> bool:
+    """I194: whether the default of a policy follows the levels of its
+    circuit (``enabled_by_default`` with ``legacy.reported_levels``)."""
+    return any(policy is known for known in _PERMANENT_LEVEL_POLICIES)
 
 
 def owns(policy: object) -> bool:
