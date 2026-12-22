@@ -6,7 +6,9 @@ L-14: the hot water levels (``temperatureLevels/on`` and, where reported,
 ``off``) are writable as well. Each only on an iCom gateway on the EMS1
 bus, only where the gateway reports the path as writable with its limits,
 with the limits and step it reports. The levels of the permanent modes are
-disabled by default, the hot water levels enabled like day and night. A change is
+disabled by default where the circuit also reports day or night (a circuit
+without both: test_icom_ems1_permanent_levels), the hot water levels enabled
+like day and night. A change is
 read fresh, sent once and read back on the iCom schedule. Synthetic values;
 expected, untested on a real installation.
 """

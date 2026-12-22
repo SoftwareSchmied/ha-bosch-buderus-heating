@@ -17,7 +17,7 @@ Pure data without Home Assistant imports, like ``write_policies``.
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from typing import Final
 
 from .pointt import Resource
@@ -209,19 +209,50 @@ def _level(pattern: str, *, enabled: bool = True) -> NumberWritePolicy:
 
 
 # L-07: the levels of the permanent modes of an EMS1 circuit (frost, low,
-# high), writable like day and night but disabled by default.
-_DISABLED_HC_LEVELS: Final = frozenset({"frost", "low", "high"})
+# high), writable like day and night. Disabled by default where the circuit
+# reports day or night as well; enabled where it reports neither (I194,
+# ``permanent_levels_enabled``).
+PERMANENT_HC_LEVELS: Final = ("frost", "low", "high")
 # The temperature levels of a heating circuit, one policy per level (each
 # has a name of its own).
 HC_LEVEL_POLICIES: Final = {
     level: _level(
         rf"^/heatingCircuits/hc[0-9]+/temperatureLevels/{level}$",
-        enabled=level not in _DISABLED_HC_LEVELS,
+        enabled=level not in PERMANENT_HC_LEVELS,
     )
     for level in ("day", "night", "normal", "exception", "frost", "low", "high")
 }
 EMS1_HC_LEVELS: Final = ("day", "night", "frost", "low", "high")
 CAN_HC_LEVELS: Final = ("normal", "exception")
+
+# I194: a heating circuit level by circuit and name, in any letter case.
+_HC_LEVEL: Final = re.compile(
+    r"(/heatingCircuits/hc[0-9]+)/temperatureLevels/([^/]+)", re.IGNORECASE
+)
+_DAY_NIGHT: Final = frozenset({"day", "night"})
+
+
+def permanent_levels_enabled(path: str, paths: Iterable[str]) -> bool:
+    """I194: whether the levels of the permanent modes (frost, low, high) of
+    the heating circuit of `path` are enabled by default.
+
+    Only where that circuit itself lists neither day nor night among its
+    temperature levels (for example a controller FW100 with high, low and
+    frost alone): then they are its only levels. Each circuit decides by its
+    own levels; the letter case of the path does not matter.
+    """
+    match = _HC_LEVEL.fullmatch(path)
+    if match is None:
+        return False
+    circuit = match[1].casefold()
+    return not any(
+        (other := _HC_LEVEL.fullmatch(item)) is not None
+        and other[1].casefold() == circuit
+        and other[2].casefold() in _DAY_NIGHT
+        for item in paths
+    )
+
+
 # L-14: the hot water levels of an EMS1 system ("on" and, where reported,
 # "off"), with the gateway's limits and step, enabled like day and night.
 EMS1_DHW_LEVEL_POLICIES: Final = {
