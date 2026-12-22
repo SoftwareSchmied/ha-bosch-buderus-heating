@@ -578,10 +578,10 @@ class OptimisedHours:
     ) -> None:
         self.tariff = self.day = self.hours = None
         self.outcome, self.status = outcome, status
+        # A way that asked for a sign-in is out for the day (refused_on); a
+        # way that failed only for now is asked again after the interval.
         self._next_try = (
-            math.inf
-            if all_refused or outcome is Outcome.SIGN_IN_REQUIRED
-            else now + RETRY_INTERVAL.total_seconds()
+            math.inf if all_refused else now + RETRY_INTERVAL.total_seconds()
         )
 
     def diagnostics(self) -> dict[str, object]:

@@ -163,7 +163,11 @@ def test_the_platform_asks_for_circuit_names_only_on_k30_k40(
 ):
     coordinator, _client, _ = environment
     coordinator.gateway = Gateway("synthetic-gateway", device_type=device_type)
-    entry = SimpleNamespace(coordinators=(coordinator,), wallboxes=())
+    # The platform scope of Home Assistant: the room name tracker of a room
+    # controller (R-16) registers its listener there.
+    entry = SimpleNamespace(
+        coordinators=(coordinator,), wallboxes=(), async_on_unload=lambda _: None
+    )
     track = MagicMock()
     original = text_platform.track_control_entities
     text_platform.track_control_entities = track
