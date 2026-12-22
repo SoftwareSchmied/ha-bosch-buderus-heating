@@ -14,6 +14,7 @@ installation.
 from __future__ import annotations
 
 from dataclasses import replace
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -23,7 +24,11 @@ from homeassistant.helpers import entity_registry as er
 from custom_components.bosch_buderus_heating import diagnostics
 from custom_components.bosch_buderus_heating import family_controls as family
 from custom_components.bosch_buderus_heating import legacy_bus_controls as legacy
+from custom_components.bosch_buderus_heating import number as number_platform
 from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.diagnostics import (
+    async_get_config_entry_diagnostics,
+)
 from custom_components.bosch_buderus_heating.number import build_number_descriptions
 from custom_components.bosch_buderus_heating.pointt import Resource
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
@@ -173,6 +178,64 @@ def test_the_diagnostics_follow_the_entity_default() -> None:
     assert control(hc2, None, resources)["enabled_by_default"] is None
 
 
+def test_a_level_the_list_names_counts_without_its_reading() -> None:
+    # The circuit's list names day; the reading of day itself is missing.
+    resources = {
+        **levels_of("hc1", FW100),
+        "/heatingCircuits/hc1/temperatureLevels": _reference_list(
+            "/heatingCircuits/hc1/temperatureLevels",
+            [f"/heatingCircuits/hc1/temperatureLevels/{n}" for n in WITH_DAY_NIGHT],
+        ),
+    }
+    assert defaults(resources) == dict.fromkeys(PERMANENT, False)
+    assert "/heatingCircuits/hc1/temperatureLevels/day" in legacy.reported_levels(
+        resources
+    )
+
+
+def test_the_list_of_another_circuit_does_not_count() -> None:
+    hc2_list = "/heatingCircuits/hc2/temperatureLevels"
+    resources = {
+        **levels_of("hc1", FW100),
+        hc2_list: _reference_list(hc2_list, [f"{hc2_list}/day", f"{hc2_list}/night"]),
+    }
+    assert defaults(resources) == dict.fromkeys(PERMANENT, True)
+
+
+def test_a_discovered_level_without_a_current_reading_counts() -> None:
+    # The builder sees only current readings; the coordinator found day.
+    current = levels_of("hc1", FW100)
+    discovered = {**current, **levels_of("hc1", ("day",))}
+    numbers = by_path(build_number_descriptions(current, EMS1, discovered))
+    for name in PERMANENT:
+        description = numbers[f"/heatingCircuits/hc1/temperatureLevels/{name}"]
+        assert description.entity_registry_enabled_default is False, name
+    assert defaults(current) == dict.fromkeys(PERMANENT, True)
+
+
+def test_the_setup_builder_adds_the_discovered_resources() -> None:
+    current = levels_of("hc1", FW100)
+    coordinator = SimpleNamespace(resources={**current, **levels_of("hc1", ("night",))})
+    numbers = by_path(number_platform._builder(coordinator)(current, EMS1))
+    frost = numbers["/heatingCircuits/hc1/temperatureLevels/frost"]
+    assert frost.entity_registry_enabled_default is False
+
+
+def test_reported_levels_keeps_only_heating_circuit_levels() -> None:
+    hc1_list = "/heatingCircuits/hc1/temperatureLevels"
+    dhw = number("/dhwCircuits/dhw1/temperatureLevels/high", 50.0)
+    mode = number("/heatingCircuits/hc1/operationMode", 1.0)
+    resources = {
+        dhw.path: dhw,
+        mode.path: mode,
+        hc1_list: _reference_list(hc1_list, [f"{hc1_list}/night"]),
+    }
+    assert legacy.reported_levels(resources, levels_of("hc2", ("low",))) == {
+        f"{hc1_list}/night",
+        "/heatingCircuits/hc2/temperatureLevels/low",
+    }
+
+
 # --- with the real setup and discovery ---------------------------------------------
 
 
@@ -300,3 +363,46 @@ async def test_an_entry_already_disabled_stays_disabled(hass: HomeAssistant) -> 
         assert entries["frost"].disabled_by is er.RegistryEntryDisabler.INTEGRATION
         assert entries["low"].disabled_by is None
         assert entries["high"].disabled_by is None
+
+
+def _frost_control(report: dict[str, Any]) -> dict[str, Any]:
+    capabilities = report["gateways"][0]["capabilities"]
+    (frost,) = (
+        item
+        for item in capabilities
+        if item["path_template"] == "/heatingCircuits/{hc}/temperatureLevels/frost"
+    )
+    return frost["control"]
+
+
+@pytest.mark.parametrize("status", [500, 504])
+async def test_a_failed_first_read_of_day_keeps_them_disabled(
+    hass: HomeAssistant, status: int
+) -> None:
+    # The circuit lists day and night; their first reads fail.
+    base = "/heatingCircuits/hc1/temperatureLevels"
+    run = Run(hass, *ems1_plant({"hc1": WITH_DAY_NIGHT}))
+    for name in ("day", "night"):
+        run.cloud.down[f"{base}/{name}"] = status
+    async with run:
+        for name in ("day", "night"):
+            assert run.cloud.requested(f"{base}/{name}")
+            assert f"{base}/{name}" not in run.coordinator.resources
+            assert not run.has(level_id("hc1", name), "number")
+        for name, entry in registered(run, "hc1").items():
+            assert entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION, name
+        report = await async_get_config_entry_diagnostics(hass, run.entry)
+        assert _frost_control(report)["enabled_by_default"] is False
+        # Day and night answer again: the three stay disabled.
+        run.cloud.down.clear()
+        await run.cycle()
+        for name, entry in registered(run, "hc1").items():
+            assert entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION, name
+
+
+async def test_the_diagnostics_show_an_fw100_circuit_enabled(
+    hass: HomeAssistant,
+) -> None:
+    async with Run(hass, *ems1_plant({"hc1": FW100})) as run:
+        report = await async_get_config_entry_diagnostics(hass, run.entry)
+        assert _frost_control(report)["enabled_by_default"] is True
