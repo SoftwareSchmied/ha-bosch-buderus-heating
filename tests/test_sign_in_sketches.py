@@ -17,7 +17,9 @@ from homeassistant.setup import async_setup_component
 
 from custom_components.bosch_buderus_heating import cloud_auth_flow
 from custom_components.bosch_buderus_heating.cloud_auth_flow import (
+    DOCS_SITE_URL,
     GUIDE_URL,
+    NETWORK_HELP_URL,
     PHONE_HELP_URL,
     SKETCH_DIRECTORY,
     SKETCH_URL,
@@ -32,6 +34,7 @@ ROOT = Path(__file__).parents[1]
 PACKAGE = ROOT / "custom_components" / "bosch_buderus_heating"
 FILES = [PACKAGE / "strings.json", *sorted((PACKAGE / "translations").glob("*.json"))]
 IMAGE = re.compile(r"!\[[^\]]*\]\(([^)]*)\)")
+MARKER = re.compile(r"^<!--\s*site:([\w-]+)\s*-->\s*$", re.MULTILINE)
 SKETCHES = (
     "1-open-link.png",
     "2-console-settings.png",
@@ -78,6 +81,7 @@ def test_both_dialogs_show_the_sketches_the_link_and_the_log_step(name: str) -> 
     for placeholder in (
         "{guide_url}",
         "{phone_help_url}",
+        "{network_help_url}",
         "{authorization_url}",
         "{redirect_scheme}",
     ):
@@ -91,6 +95,24 @@ def test_both_dialogs_show_the_sketches_the_link_and_the_log_step(name: str) -> 
         assert "**Connecting to**" in error["invalid_redirect"]
 
 
+@pytest.mark.parametrize("path", FILES, ids=lambda path: path.name)
+def test_the_short_chrome_message_leads_to_the_network_method(path: Path) -> None:
+    """#195: Chrome may show only the scheme; the dialog names the way out."""
+    strings = json.loads(path.read_text("utf-8"))
+    for text in _dialogs(strings):
+        (step,) = [line for line in text.splitlines() if line.startswith("5. ")]
+        # The short message, the link and the steps of the network method.
+        assert "`{redirect_scheme}:`" in step, path.name
+        assert "]({network_help_url})" in step, path.name
+        for part in ("**Network**", "**Preserve log**", "`callback`", "302"):
+            assert part in step, (path.name, part)
+        assert "`location`" in step and "Response Headers" in step, path.name
+    for error in (strings["config"]["error"], strings["options"]["error"]):
+        assert "`{redirect_scheme}:`" in error["invalid_redirect"], path.name
+        for key in ("invalid_redirect", "code_without_address", "singlekey_page"):
+            assert error[key].endswith("]({network_help_url})."), (path.name, key)
+
+
 def test_every_sketch_is_a_small_png_of_the_package() -> None:
     assert sorted(path.name for path in SKETCH_DIRECTORY.iterdir()) == list(SKETCHES)
     for name in SKETCHES:
@@ -99,16 +121,36 @@ def test_every_sketch_is_a_small_png_of_the_package() -> None:
         assert len(content) < 64 * 1024
 
 
-def test_the_links_lead_to_sections_of_the_setup_guide() -> None:
-    headings = {
-        _slug(line.lstrip("#"))
-        for line in (ROOT / "docs" / "setup.md").read_text("utf-8").splitlines()
-        if line.startswith("#")
-    }
-    for url in (GUIDE_URL, PHONE_HELP_URL):
+def _site_headings() -> dict[str, set[str]]:
+    """The anchors of each documentation site page made from setup.md."""
+    site = json.loads((ROOT / "website" / "pages.json").read_text("utf-8"))
+    assert site["site"] + site["base"] + "/" == DOCS_SITE_URL
+    pieces = MARKER.split((ROOT / "docs" / "setup.md").read_text("utf-8"))
+    parts = dict(zip(pieces[1::2], pieces[2::2], strict=True))
+    pages: dict[str, set[str]] = {}
+    for group in site["groups"]:
+        for page in group["pages"]:
+            for source in page["en"]["sources"]:
+                if source["file"] != "setup.md":
+                    continue
+                pages[page["slug"]] = {
+                    _slug(line.lstrip("#"))
+                    for part in source["parts"]
+                    for line in parts[part].splitlines()
+                    if line.startswith("#")
+                }
+    return pages
+
+
+def test_the_links_lead_to_sections_of_the_documentation_site() -> None:
+    pages = _site_headings()
+    assert f"{DOCS_SITE_URL}get-started/sign-in/" == GUIDE_URL
+    assert "sign-in-with-singlekey-id" in pages["get-started/sign-in"]
+    for url in (PHONE_HELP_URL, NETWORK_HELP_URL):
         page, anchor = url.split("#")
-        assert page.endswith("/docs/setup.md")
-        assert anchor in headings, anchor
+        assert page.startswith(DOCS_SITE_URL) and page.endswith("/")
+        slug = page.removeprefix(DOCS_SITE_URL).rstrip("/")
+        assert anchor in pages[slug], (slug, anchor)
 
 
 async def test_home_assistant_delivers_the_sketches_without_sign_in(
@@ -169,3 +211,4 @@ async def test_a_first_setup_delivers_the_sketches_before_its_dialog(hass) -> No
     placeholders = result["description_placeholders"]
     assert placeholders["guide_url"] == GUIDE_URL
     assert placeholders["phone_help_url"] == PHONE_HELP_URL
+    assert placeholders["network_help_url"] == NETWORK_HELP_URL

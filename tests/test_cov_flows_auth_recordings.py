@@ -89,7 +89,10 @@ async def test_a_dialog_without_its_brand_or_link_aborts(hass) -> None:
     link = shown["description_placeholders"]["authorization_url"]
     # P13.2: every sign-in form links the guide.
     assert shown["description_placeholders"]["guide_url"].endswith(
-        "#sign-in-with-singlekey-id"
+        "/get-started/sign-in/"
+    )
+    assert shown["description_placeholders"]["network_help_url"].endswith(
+        "#network-method-firefox-and-chrome"
     )
     again = flow._show_or_start_authorization()
     assert again["description_placeholders"]["authorization_url"] == link
