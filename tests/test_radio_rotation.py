@@ -580,6 +580,121 @@ async def test_a_server_error_of_a_device_pauses_it_without_a_single_read(
     assert pauses == 2
 
 
+async def test_one_server_error_of_a_device_never_makes_it_unavailable(
+    hass: HomeAssistant,
+) -> None:
+    """One 5xx pauses the reading 15 minutes; its last value stays valid
+    through the pause and until its next turn answers. A reading that fails
+    again right after the pause expires as before."""
+    clock = Clock()
+    resources = _resources(3)
+    coordinator, cloud, _client = _coordinator(hass, clock, resources)
+    failing = "/devices/device2/roomtemperature"
+    paths = [path for path in resources if device_of(path) is not None]
+    cloud.statuses[failing] = 503
+    with _patched(clock)[0], _patched(clock)[1], _patched(clock)[2]:
+        await _minutes(coordinator, clock, 1)
+        del cloud.statuses[failing]
+        seen: list[list[str]] = []
+        await _minutes(
+            coordinator,
+            clock,
+            20,
+            check=lambda: seen.append(_unavailable(coordinator, paths)),
+        )
+    assert seen and all(found == [] for found in seen)
+    assert len(cloud.reads()[failing]) >= 2
+
+
+async def test_a_lasting_server_error_of_a_device_still_expires(
+    hass: HomeAssistant,
+) -> None:
+    clock = Clock()
+    resources = _resources(3)
+    coordinator, cloud, _client = _coordinator(hass, clock, resources)
+    failing = "/devices/device2/roomtemperature"
+    cloud.statuses[failing] = 503
+    with _patched(clock)[0], _patched(clock)[1], _patched(clock)[2]:
+        await _minutes(coordinator, clock, 15)
+        assert _unavailable(coordinator, [failing]) == []
+        await _minutes(coordinator, clock, 8)
+        assert _unavailable(coordinator, [failing]) == [failing]
+        assert _unavailable(coordinator, ["/devices/device2/actualHumidity"]) == []
+
+
+@pytest.mark.parametrize(
+    ("device_type", "path"),
+    [
+        (ICOM_DEVICE_TYPE, "/devices/device2/roomtemperature"),
+        ("k40", "/devices/device2/battery"),
+    ],
+)
+async def test_other_device_server_errors_keep_their_single_read(
+    hass: HomeAssistant, device_type: str, path: str
+) -> None:
+    """V3 covers only the readings read in turn: the bus devices of an iCom
+    gateway and the slower readings of a radio device keep the single read."""
+    clock = Clock()
+    coordinator, cloud, client = _coordinator(
+        hass, clock, _resources(3), device_type=device_type
+    )
+    client.get_resource.side_effect = ServiceUnavailable("still failing")
+    cloud.statuses[path] = 503
+    coordinator._next_update = dict.fromkeys(coordinator._poll_intervals, clock.now)
+    with _patched(clock)[0], _patched(clock)[1], _patched(clock)[2]:
+        await _minutes(coordinator, clock, 1)
+    assert client.get_resource.await_count == 1
+    assert coordinator._negative_until.get(path) is None
+    assert (
+        coordinator.cloud_rate_summary()["radio_rotation"]["server_error_pauses"] == 0
+    )
+
+
+async def test_a_live_group_that_stays_due_in_the_cloud_friendly_profile(
+    hass: HomeAssistant,
+) -> None:
+    """Wake-ups every minute, a live interval of two minutes: one turn every
+    two minutes also while the group stays due."""
+    clock = Clock()
+    coordinator, cloud, _client = _coordinator(
+        hass, clock, _resources(13), profile=PollingProfile.CLOUD_FRIENDLY
+    )
+    advance = coordinator._advance_groups
+    coordinator._advance_groups = lambda groups, now: advance(
+        tuple(group for group in groups if group is not PollGroup.FAST), now
+    )
+    with _patched(clock)[0], _patched(clock)[1], _patched(clock)[2]:
+        await _minutes(coordinator, clock, 9)
+    turns = [
+        at for at in sorted({at for at, _ in cloud.batches}) if cloud.devices_at(at)
+    ]
+    assert all(len(cloud.devices_at(at)) <= 7 for at in turns)
+    assert all(round(b - a) >= 2 * TICK for a, b in itertools.pairwise(turns))
+    assert len(turns) >= 3
+
+
+async def test_a_live_group_that_stays_due_keeps_five_devices_a_minute(
+    hass: HomeAssistant,
+) -> None:
+    """A live group that never completes (a batch that keeps failing beside
+    answered ones, a cycle over its budget) still takes one turn a minute and
+    never reads every device each minute."""
+    clock = Clock()
+    coordinator, cloud, _client = _coordinator(hass, clock, _resources(13))
+    advance = coordinator._advance_groups
+    coordinator._advance_groups = lambda groups, now: advance(
+        tuple(group for group in groups if group is not PollGroup.FAST), now
+    )
+    with _patched(clock)[0], _patched(clock)[1], _patched(clock)[2]:
+        await _minutes(coordinator, clock, 8)
+    stamps = sorted({at for at, _ in cloud.batches})
+    assert len(stamps) == 8
+    assert all(0 < len(cloud.devices_at(at)) <= 5 for at in stamps)
+    assert all(len(times) >= 2 for times in _device_reads(cloud, 0.0).values())
+    assert len(_device_reads(cloud, 0.0)) == 13
+    assert coordinator.cloud_rate_summary()["radio_rotation"]["catch_up_devices"] == 0
+
+
 async def test_a_server_error_elsewhere_still_gets_its_single_read(
     hass: HomeAssistant,
 ) -> None:

@@ -197,6 +197,26 @@ def test_a_device_added_locally_moves_no_other() -> None:
     assert phase(later, 14, 540) == before[11]
 
 
+def test_a_withdrawn_local_device_leaves_the_turns() -> None:
+    """A device whose readings answer 404 (removed) no longer counts for the
+    round; with its next value it joins again."""
+    inventory, planner = _plant(16)
+    _run(inventory, planner, 0.0, 60)
+    assert inventory.rotation_state()["round_seconds"] == 240
+    for request in _device_requests("device16"):
+        inventory.accept(
+            ReadResult(request, ReadState.PATH_ERROR, 404, ReadProblem.NOT_FOUND),
+            70.0,
+        )
+    assert inventory.rotation_state() == {
+        "devices": 15,
+        "devices_per_minute": 5,
+        "round_seconds": 180,
+    }
+    inventory.accept(success(_device_requests("device16")[0], 80.0), 80.0)
+    assert inventory.rotation_state()["devices"] == 16
+
+
 def test_a_restart_spreads_the_local_devices_again() -> None:
     inventory, planner = _plant(13)
     reads = _run(inventory, planner, 0.0, 4 * 60)

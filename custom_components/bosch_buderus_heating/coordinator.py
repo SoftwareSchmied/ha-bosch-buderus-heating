@@ -683,16 +683,6 @@ def _pause_end(seconds: float) -> datetime:
     return end
 
 
-def _radio_server_error(result: BatchItemResult) -> bool:
-    """#131 V3: a server error (5xx) of a radio device reading."""
-    return (
-        result.resource is None
-        and result.status is not None
-        and 500 <= result.status <= 599
-        and device_of(result.path) is not None
-    )
-
-
 def _slower_rate(interval: timedelta) -> timedelta:
     """O45: the cloud rate of a locally shown reading of this group: the most
     whole intervals within ``LOCAL_SERVED_INTERVAL``, so reads stay in step
@@ -1025,6 +1015,11 @@ class BoschBuderusDataUpdateCoordinator(
         self._radio_read_all = False
         # #131 V3: radio device readings paused after a server error.
         self._radio_server_error_pauses = 0
+        # #131: monotonic time of the last turn (or full read) of the devices.
+        self._radio_turn_at: float | None = None
+        # #131 V3: per paused reading the success it held and the wall time
+        # its pause ends; that value stays valid through the first pause.
+        self._radio_held: dict[str, tuple[datetime, datetime]] = {}
         # FX7R: a heat source's collections of heating and hot water nothing
         # needs (not read), and those that may have an entity in this run.
         self._unread_collections: frozenset[str] = frozenset()
@@ -3849,6 +3844,11 @@ class BoschBuderusDataUpdateCoordinator(
         cycle = min(self._longest_cycle_since(snapshot.last_success), interval)
         limit = (interval + cycle) * VALIDITY_INTERVALS
         path = snapshot.resource.path
+        held = self._radio_held.get(path)
+        if held is not None and held[0] == snapshot.last_success:
+            # #131 V3: paused after one server error; valid through the pause
+            # and the rounds after it, as if the pause had been a read.
+            limit = max(limit, (held[1] - snapshot.last_success) + limit)
         if path in self._local_served:
             # O45: read at the slower rate while the local reading is shown;
             # never expires only because of that rate.
@@ -6797,7 +6797,7 @@ class BoschBuderusDataUpdateCoordinator(
             if (reason := result.fallback_reason) is not None
             # #131 V3: a server error of a radio device is not read again in
             # the same cycle; the reading pauses instead.
-            and not _radio_server_error(result)
+            and not self._radio_server_error(result)
         )
         if not recoverable:
             return ()
@@ -7605,7 +7605,7 @@ class BoschBuderusDataUpdateCoordinator(
         """
         if result.status is None:
             return
-        if _radio_server_error(result):
+        if self._radio_server_error(result):
             # #131 V3: a radio device reading pauses after its first server
             # error, without a single read in the same cycle.
             self._server_error_streak.pop(result.path, None)
@@ -7613,6 +7613,17 @@ class BoschBuderusDataUpdateCoordinator(
                 now_monotonic + GATEWAY_TIMEOUT_PAUSE.total_seconds()
             )
             self._radio_server_error_pauses += 1
+            snapshot = (self.data or {}).get(result.path)
+            held = self._radio_held.get(result.path)
+            if snapshot is not None and (
+                held is None or held[0] != snapshot.last_success
+            ):
+                # Only the first pause after a success keeps the value valid:
+                # a reading that keeps failing still expires.
+                self._radio_held[result.path] = (
+                    snapshot.last_success,
+                    dt_util.utcnow() + GATEWAY_TIMEOUT_PAUSE,
+                )
             return
         if result.status != 500:
             self._server_error_streak.pop(result.path, None)
@@ -7820,10 +7831,10 @@ class BoschBuderusDataUpdateCoordinator(
         With each wake-up of the live group the devices of the next turn,
         and any device with a reading that is missing or expired without an
         explicit answer that ended it (as after a start or an outage: read at
-        once, not only in its turn). Every device is read when the live group
-        has been due for longer than a round and a wake-up (wake-ups were
-        left out, for example during a pause) and with an explicit full
-        refresh.
+        once, not only in its turn). One turn per interval of the
+        live group. Every device is read when no turn was taken for longer
+        than a round and a wake-up (wake-ups were left out, for example
+        during a pause) and with an explicit full refresh.
         Readings an interrupted cycle left over come first again.
         Paused readings stay paused (the caller filters them).
         """
@@ -7835,19 +7846,34 @@ class BoschBuderusDataUpdateCoordinator(
         # The live group is due since longer than a round and a wake-up:
         # wake-ups were left out (a pause of the cloud requests, a long gap
         # after the discovery). A slow cycle never comes near it.
+        last = self._radio_turn_at
+        # Before the first turn: the live group has been due since longer.
+        since = (
+            last
+            if last is not None
+            else self._next_update.get(PollGroup.FAST, now_monotonic)
+        )
         resumed = (
             PollGroup.FAST in due_groups
-            and now_monotonic - self._next_update.get(PollGroup.FAST, now_monotonic)
-            > rotation.round_seconds + interval
+            and now_monotonic - since > rotation.round_seconds + interval
+        )
+        # One turn per interval of the live group, also while the group stays
+        # due (a batch that keeps failing, a cycle over its budget) and with
+        # wake-ups shorter than the interval (cloud-friendly profile).
+        turn_due = PollGroup.FAST in due_groups and (
+            last is None
+            or now_monotonic >= last + interval - POLL_DUE_TOLERANCE_SECONDS
         )
         if self._radio_read_all or resumed:
+            self._radio_turn_at = now_monotonic
             if self._radio_read_all:
                 rotation.full_reads += 1
             else:
                 rotation.catch_up_devices += len(rotation.devices)
             self._radio_read_all = False
             devices = rotation.devices
-        elif PollGroup.FAST in due_groups:
+        elif turn_due:
+            self._radio_turn_at = now_monotonic
             turn = set(rotation.take_turn())
             data = self.data or {}
             now = dt_util.utcnow()
@@ -7880,6 +7906,17 @@ class BoschBuderusDataUpdateCoordinator(
                     *(path for device in devices for path in rotation.paths(device)),
                 )
             )
+        )
+
+    def _radio_server_error(self, result: BatchItemResult) -> bool:
+        """#131 V3: a server error (5xx) of a radio device reading read in
+        turn (not the bus devices of an iCom gateway, not the room devices of
+        a room controller, not the fault lists of the devices)."""
+        return (
+            result.resource is None
+            and result.status is not None
+            and 500 <= result.status <= 599
+            and self._radio_round().device(result.path) is not None
         )
 
     def _early_reads(
