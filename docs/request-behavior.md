@@ -1108,7 +1108,7 @@ fünf Sekunden später. Die Zonenwerte (Raumtemperatur, Sollwerte, Modus) bleibe
 bei einer Minute, Fehlerlisten und langsame Gerätewerte behalten ihren Takt.
 Die Gültigkeitsgrenze folgt der Runde des Geräts. Ein Serverfehler (5xx) eines
 Funkgeräte-Werts wird nicht im selben Zyklus wiederholt; der Wert pausiert
-15 Minuten. Der lokale Zugang liest die Live-Werte seiner Funkgeräte genauso
+15 Minuten, sein letzter Wert bleibt dabei gültig. Der lokale Zugang liest die Live-Werte seiner Funkgeräte genauso
 reihum; die schnellen 10-s-Lesungen schließen Funkgeräte weiter aus.
 
 Starts, Laufzeiten und Betriebsstunden werden alle 15 Minuten gelesen (30 im

@@ -1017,6 +1017,9 @@ class BoschBuderusDataUpdateCoordinator(
         self._radio_server_error_pauses = 0
         # #131: monotonic time of the last turn (or full read) of the devices.
         self._radio_turn_at: float | None = None
+        # The turn state before the turn of the cycle in progress: a cycle
+        # that fails takes it back, so an outage reads every device after it.
+        self._radio_turn_undo: tuple[int, float | None, bool] | None = None
         # #131 V3: per paused reading the success it held and the wall time
         # its pause ends; that value stays valid through the first pause.
         self._radio_held: dict[str, tuple[datetime, datetime]] = {}
@@ -3658,7 +3661,12 @@ class BoschBuderusDataUpdateCoordinator(
                     discovery_cycle = True
                     snapshots = await self._async_rescan()
                 else:
-                    snapshots = await self._async_update_data_locked()
+                    self._radio_turn_undo = None
+                    try:
+                        snapshots = await self._async_update_data_locked()
+                    except BaseException:
+                        self._take_back_radio_turn()
+                        raise
                 self._watch_circuits(snapshots, discovery_cycle=discovery_cycle)
                 self.firmware.observe(
                     firmware_values(
@@ -7615,8 +7623,10 @@ class BoschBuderusDataUpdateCoordinator(
             self._radio_server_error_pauses += 1
             snapshot = (self.data or {}).get(result.path)
             held = self._radio_held.get(result.path)
-            if snapshot is not None and (
-                held is None or held[0] != snapshot.last_success
+            if (
+                snapshot is not None
+                and (held is None or held[0] != snapshot.last_success)
+                and not self._expired(snapshot, dt_util.utcnow())
             ):
                 # Only the first pause after a success keeps the value valid:
                 # a reading that keeps failing still expires.
@@ -7865,6 +7875,7 @@ class BoschBuderusDataUpdateCoordinator(
             or now_monotonic >= last + interval - POLL_DUE_TOLERANCE_SECONDS
         )
         if self._radio_read_all or resumed:
+            self._radio_turn_undo = (rotation.position, last, self._radio_read_all)
             self._radio_turn_at = now_monotonic
             if self._radio_read_all:
                 rotation.full_reads += 1
@@ -7873,6 +7884,7 @@ class BoschBuderusDataUpdateCoordinator(
             self._radio_read_all = False
             devices = rotation.devices
         elif turn_due:
+            self._radio_turn_undo = (rotation.position, last, False)
             self._radio_turn_at = now_monotonic
             turn = set(rotation.take_turn())
             data = self.data or {}
@@ -7907,6 +7919,18 @@ class BoschBuderusDataUpdateCoordinator(
                 )
             )
         )
+
+    def _take_back_radio_turn(self) -> None:
+        """#131: a failed cycle read none of its turn; the next one takes the
+        same turn again, and after an outage longer than a round and a
+        wake-up every device is read."""
+        undo, self._radio_turn_undo = self._radio_turn_undo, None
+        if undo is not None:
+            rotation = self._radio_round()
+            position, self._radio_turn_at, read_all = undo
+            rotation.turns_taken -= rotation.position - position
+            rotation.position = position
+            self._radio_read_all = self._radio_read_all or read_all
 
     def _radio_server_error(self, result: BatchItemResult) -> bool:
         """#131 V3: a server error (5xx) of a radio device reading read in
