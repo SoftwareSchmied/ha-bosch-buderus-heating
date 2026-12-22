@@ -4,9 +4,11 @@ Pure data without Home Assistant imports.
 
 - The signal strength, the IPv4 and IPv6 address and the MAC address of the
   gateway's Wi-Fi, the acceptance of the terms of use and the system time
-  are opt-in diagnostic sensors: created disabled by default, read once at
-  the start like the serial number, and never stored with their values in
-  the discovery inventory. Like every private value they never reach the
+  are opt-in diagnostic sensors: created disabled by default and never
+  stored with their values in the discovery inventory. The signal strength
+  (a measurement) and the system time change all the time and are read
+  every 15 minutes, like the gateway's clock; the others are read once at
+  the start like the serial number. Like every private value they never reach the
   diagnostics. The network name (SSID) and the list of access points, the
   license text, radio identifiers and keys stay without an entity.
 - The steps of the setup wizard the gateway has completed
@@ -31,8 +33,11 @@ NETWORK_PATHS: Final = (
     "/gateway/wifi/ip/ipv6",
     "/gateway/wifi/mac",
 )
-ADMIN_PATHS: Final = ("/gateway/tosAccepted", "/system/dateTime")
+SYSTEM_TIME_PATH: Final = "/system/dateTime"
+ADMIN_PATHS: Final = ("/gateway/tosAccepted", SYSTEM_TIME_PATH)
 OPT_IN_PATHS: Final = frozenset({*NETWORK_PATHS, *ADMIN_PATHS})
+# Read with the slow readings (15 minutes) instead of once at the start.
+CHANGING_PATHS: Final = frozenset({WIFI_SIGNAL_PATH, SYSTEM_TIME_PATH})
 
 WIZARD_STEPS_PATH: Final = "/gateway/wizardStepsDone"
 # Home Assistant keeps at most 255 characters of a state.
