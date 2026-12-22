@@ -234,6 +234,9 @@ class ReadResult:
     http_requests: int = 0
     retry_after_seconds: float | None = None
     response_bytes: int = 0
+    # #186: the answer broke off within its body (not an answer of another
+    # form, which is the same problem code).
+    broke_off: bool = False
 
     @property
     def stop_access(self) -> bool:
@@ -1081,6 +1084,7 @@ class LocalReadClient:
                 attempt.status,
                 TransportFailure.INVALID_RESPONSE,
                 http_requests=attempt.headers,
+                broke_off=True,
             )
         except aiohttp.ClientError, OSError, transport._RepeatBlocked:
             self._current()

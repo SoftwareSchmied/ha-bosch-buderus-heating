@@ -294,17 +294,31 @@ class OAuthClient:
     async def exchange_code(
         self, brand: Brand, grant: AuthorizationGrant
     ) -> AuthTokens:
-        """Exchange a validated authorization code for tokens."""
+        """Exchange a validated authorization code for tokens.
+
+        L-49: where a token address other than the fixed one answers that it
+        does not exist (404 or 405), the code was not taken, so the exchange
+        goes once to the fixed address instead.
+        """
+        data = {
+            "grant_type": "authorization_code",
+            "client_id": OAUTH_CLIENT_ID,
+            "code": grant.code,
+            "code_verifier": grant.code_verifier,
+            "redirect_uri": brand.redirect_uri,
+        }
+        try:
+            return await self._token_request(
+                data, refresh_request=False, fallback_refresh_token=None
+            )
+        except UnexpectedHttpStatus as err:
+            if self._token_url == OAUTH_TOKEN_URL or err.status not in (404, 405):
+                raise
         return await self._token_request(
-            {
-                "grant_type": "authorization_code",
-                "client_id": OAUTH_CLIENT_ID,
-                "code": grant.code,
-                "code_verifier": grant.code_verifier,
-                "redirect_uri": brand.redirect_uri,
-            },
+            data,
             refresh_request=False,
             fallback_refresh_token=None,
+            token_url=OAUTH_TOKEN_URL,
         )
 
     async def refresh(

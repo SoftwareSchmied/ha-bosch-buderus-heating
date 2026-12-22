@@ -51,10 +51,10 @@ selben Platz verschiedene melden), `reported` (jetzt aufgeführt) und
 Datenschutz-Block `contains_raw_resource_values: true` mit
 `raw_resource_values_scope: allowlisted_technical_metadata`.
 
-### Anlauf nach einer Pause
+### Was Schema 57 ergänzt
 
-Jeder lokale Zugang unter `connections[].local[]` (K40/MX400) meldet auch
-`recovery`, den Anlauf nach einer Pause (#186): `stage` (`probe`, solange
+Schema 57 ergänzt jeden lokalen Zugang unter `connections[].local[]`
+(K40/MX400) um `recovery`, den Anlauf nach einer Pause (#186): `stage` (`probe`, solange
 der einzelne Prüf-Lesevorgang nach einer Pause fällig ist oder läuft,
 `ramp_up`, solange die nächsten Lesevorgänge noch einzeln nacheinander
 laufen, sonst `normal`), `ramp_up_reads_left`, `successes_in_row`,
@@ -62,7 +62,15 @@ laufen, sonst `normal`), `ramp_up_reads_left`, `successes_in_row`,
 richtet; er geht erst nach zehn gelungenen Lesevorgängen in Folge, frühestens
 eine Minute nach dem Prüf-Lesevorgang, auf 0 zurück), `ramp_ups` und
 `ramp_ups_interrupted` (Anläufe, die eine neue Pause abbrach). Nur feste
-Codes und Zahlen; `null`, solange der Zugang nicht läuft.
+Codes und Zahlen; `null`, solange der Zugang nicht läuft. Die
+Verbindungswiederverwendung eines solchen Zugangs ergänzt
+`fallbacks_ended_by_link_failure` und `reuse_failures_with_link_failures`:
+Fehlschläge auf gehaltenen Verbindungen innerhalb von 15 Minuten nach einer
+gescheiterten neuen Verbindung gehören zu einer schwachen Funkstrecke und
+starten keinen Ausweichmodus; ein solcher Fehlschlag beendet auch einen
+laufenden Ausweichmodus sofort. Schema 57 ergänzt außerdem
+`gateways[].cooling_gateway_update` und im Anmeldeprotokoll
+`access_token_expiry_source` (beschrieben in der englischen Fassung).
 
 ### Was Schema 56 ergänzt
 

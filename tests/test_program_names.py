@@ -129,7 +129,12 @@ def test_icom_gateway_gets_no_name_control(environment):
     coordinator, _client, _ = environment
     coordinator.gateway = Gateway("synthetic-gateway", device_type="iCom")
     added: list = []
-    entry = SimpleNamespace(coordinators=(coordinator,), wallboxes=())
+    # The platform scope of Home Assistant: the room name tracker of a room
+    # controller (R-16) registers its listener there.
+    unloads: list = []
+    entry = SimpleNamespace(
+        coordinators=(coordinator,), wallboxes=(), async_on_unload=unloads.append
+    )
     track = MagicMock()
     original = text_platform.track_control_entities
     text_platform.track_control_entities = track
@@ -137,6 +142,8 @@ def test_icom_gateway_gets_no_name_control(environment):
         text_platform._setup_entities(entry, added.extend)
     finally:
         text_platform.track_control_entities = original
+        for unload in unloads:
+            unload()
     track.assert_not_called()
 
 

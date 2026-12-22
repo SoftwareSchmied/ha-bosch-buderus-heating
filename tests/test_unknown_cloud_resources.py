@@ -28,12 +28,17 @@ from custom_components.bosch_buderus_heating.pointt import (
 from custom_components.bosch_buderus_heating.resource_catalog import (
     CapabilityMaturity,
     PollGroup,
+    is_opt_in_diagnostic_resource,
+    is_private_resource,
     poll_group,
     unknown_entity_kind,
 )
 from custom_components.bosch_buderus_heating.sensor import (
     BoschBuderusSensor,
     build_sensor_descriptions,
+)
+from custom_components.bosch_buderus_heating.startup_data import (
+    safe_technical_value,
 )
 from custom_components.bosch_buderus_heating.writes import assess_control
 from tests.test_sensor import _sensor
@@ -112,7 +117,7 @@ def test_true_false_becomes_on_off(hass, value) -> None:
             kind="stringValue",
             allowed_values=("home", "work"),
         ),
-        resource("/gateway/wifi/ip/ipv4", "192.0.2.10", kind="stringValue"),
+        resource("/gateway/wifi/ssid", "home", kind="stringValue"),
         resource("/heatingCircuits/hc1/futureName/name", "x", kind="stringValue"),
         Resource(PATH, references=(ResourceReference(PATH + "/a"),)),
         resource(value=None, kind="configData"),
@@ -128,6 +133,20 @@ def test_true_false_becomes_on_off(hass, value) -> None:
 def test_identifiers_text_names_and_structures_stay_out(item) -> None:
     assert unknown_entity_kind(item) is None
     assert not build_sensor_descriptions({item.path: item})
+
+
+def test_the_gateway_address_is_a_disabled_private_diagnostic_only() -> None:
+    """R-39: the Wi-Fi address of the gateway is an opt-in diagnostic
+    sensor, disabled by default; it is no unknown reading, and its value
+    stays out of the diagnostics."""
+    item = resource("/gateway/wifi/ip/ipv4", "192.0.2.10", kind="stringValue")
+    assert unknown_entity_kind(item) is None
+    assert is_private_resource(item.path)
+    assert is_opt_in_diagnostic_resource(item.path)
+    (description,) = build_sensor_descriptions({item.path: item})
+    assert description.entity_registry_enabled_default is False
+    assert description.entity_category is EntityCategory.DIAGNOSTIC
+    assert safe_technical_value(item) is None
 
 
 def test_a_writable_unknown_resource_is_a_read_only_sensor_only() -> None:

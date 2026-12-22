@@ -180,10 +180,11 @@ def _answered(result: ReadResult) -> bool:
 
     Any status from the gateway came over a connection whose certificate
     matched the pinned SHA-256, so the link works (a 404 of a path being
-    searched, a 400, a redirect, an answer the decoder could not read). Not
-    counted: no answer in time (also 408), an answer that broke off, a
-    server error (5xx, and 429 and 503 pause with their own backoff), and
-    401 and 403, which stay with the handling of a refused access.
+    searched, a 400, a redirect, an answer the decoder could not read or of
+    another form, such as another content type or charset). Not counted:
+    no answer in time (also 408), an answer that broke off, a server error
+    (5xx, and 429 and 503 pause with their own backoff), and 401 and 403,
+    which stay with the handling of a refused access.
     """
     status = result.status
     return (
@@ -191,18 +192,19 @@ def _answered(result: ReadResult) -> bool:
         and status is not None
         and status < 500
         and status not in {401, 403, 408, 429}
-        and result.problem
-        not in {TransportFailure.TIMEOUT, TransportFailure.INVALID_RESPONSE}
+        and result.problem != TransportFailure.TIMEOUT
+        and not result.broke_off
     )
 
 
 def _unanswered(result: ReadResult) -> bool:
     """#186: a sent request without an answer in time (also 408) or with an
-    answer that broke off: no pause, but no sign of a working link either."""
+    answer that broke off: no pause, but no sign of a working link either.
+    An answer of another form came complete and is not counted here."""
     return result.state is ReadState.PATH_ERROR and (
         result.status == 408
-        or result.problem
-        in {TransportFailure.TIMEOUT, TransportFailure.INVALID_RESPONSE}
+        or result.problem == TransportFailure.TIMEOUT
+        or result.broke_off
     )
 
 

@@ -523,7 +523,9 @@ async def test_a_failing_burner_recording_leaves_the_value_unknown(
     def burner(interval: str) -> Any:
         if failure == "error":
             raise ValueError("unreadable")
-        return recording(interval, 3.5, count=0)  # a gap: c = 0
+        # A gap: c = 0 with the placeholder 1. On this K30/K40 family gateway
+        # a larger sum without a count is a value like in the app (R-18).
+        return recording(interval, 1.0, count=0)
 
     answers = _answers(burner)
     if failure == "missing":
