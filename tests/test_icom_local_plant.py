@@ -472,7 +472,7 @@ async def test_a_gateway_refusing_every_reading_pauses_no_reading(
     await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_wrong_passwords_stop_the_reads_of_the_system(hass, gateway):
+async def test_wrong_passcodes_stop_the_reads_of_the_system(hass, gateway):
     entry, view = await started(hass, gateway)
     source = source_of(entry)
     gateway.noise = True

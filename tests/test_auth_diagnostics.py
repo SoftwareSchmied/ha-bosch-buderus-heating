@@ -113,7 +113,7 @@ def _assert_no_secrets(value: object, hass_storage: dict[str, Any], entry: Any) 
         assert item["fingerprint"] not in rendered
 
 
-async def test_history_detects_reuse_of_a_rotated_token_after_restart(
+async def test_history_detects_reuse_of_a_rotated_key_after_restart(
     hass, hass_storage, caplog
 ) -> None:
     clock = Clock()
@@ -194,7 +194,7 @@ async def test_history_detects_reuse_of_a_rotated_token_after_restart(
     _assert_no_secrets(report, hass_storage, entry)
 
 
-async def test_entry_diagnostics_include_history_without_credentials(
+async def test_entry_diagnostics_include_history_without_access_data(
     hass, hass_storage
 ) -> None:
     clock = Clock()
@@ -240,7 +240,7 @@ async def test_entry_diagnostics_without_history(hass) -> None:
     assert authentication["current"]["refresh_rejected"] is False
 
 
-async def test_skipped_credential_write_is_recorded(hass, caplog) -> None:
+async def test_skipped_access_data_write_is_recorded(hass, caplog) -> None:
     clock = Clock()
     entry = MockConfigEntry(
         domain=DOMAIN, data=tokens_to_data(AuthTokens("access-0", "refresh-0", 0))
@@ -452,7 +452,7 @@ async def test_rate_limits_and_server_errors_keep_their_details(hass) -> None:
     assert events[-1]["http_status"] == 503
 
 
-async def test_missing_refresh_token_rejection_is_recorded(hass, caplog) -> None:
+async def test_missing_renewal_key_rejection_is_recorded(hass, caplog) -> None:
     entry = MockConfigEntry(
         domain=DOMAIN, data=tokens_to_data(AuthTokens("access-0", None, 0))
     )
@@ -471,7 +471,7 @@ async def test_missing_refresh_token_rejection_is_recorded(hass, caplog) -> None
 
 
 @pytest.mark.parametrize("change", ["removed", "replaced"])
-async def test_other_skipped_credential_writes_are_recorded(hass, change) -> None:
+async def test_other_skipped_access_data_writes_are_recorded(hass, change) -> None:
     entry = MockConfigEntry(
         domain=DOMAIN, data=tokens_to_data(AuthTokens("access-0", "refresh-0", 0))
     )

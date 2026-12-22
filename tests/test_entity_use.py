@@ -548,7 +548,7 @@ async def test_signals_without_any_entity_are_read_hourly(hass, prepared):
     await source.close()
 
 
-async def test_period_token_follows_options_entities_and_cloud_plans(hass, prepared):
+async def test_period_name_follows_options_entities_and_cloud_plans(hass, prepared):
     p = prepared
     await ready(hass, p)
     source = p.runtime.connection_driver("local").sources["local"]

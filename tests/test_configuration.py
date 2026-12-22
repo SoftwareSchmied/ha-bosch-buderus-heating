@@ -139,7 +139,7 @@ def test_conversion_keeps_one_cloud_login_and_original_identity_formats(
     assert "entry_id" not in data and "unique_id" not in data and "title" not in data
 
 
-def test_ids_are_deterministic_scoped_and_independent_of_token_order_and_brand():
+def test_ids_are_deterministic_scoped_and_independent_of_key_order_and_brand():
     old = legacy(["01", "1", "gateway:two", "9007199254740993"], ["device-1"])
     first = convert_legacy_configuration(OWNER, old, {})
     old["gateway_ids"].reverse()
@@ -180,7 +180,7 @@ def test_unresolved_routing_retains_standalone_identity_without_guessing(access)
     )
 
 
-def test_optional_old_token_fields_have_the_existing_effective_defaults():
+def test_optional_old_key_fields_have_the_existing_effective_defaults():
     old = legacy()
     for key in (
         "refresh_token",
@@ -236,9 +236,9 @@ def test_reserved_old_fields_and_unknown_nested_options_are_not_overwritten():
         ("gateway_ids", []),
         ("bacon_device_ids", ["x", "x"]),
         ("bacon_device_ids", ["bad/id"]),
-        ("access_token", ""),
-        ("access_token", True),
-        ("refresh_token", 1),
+        pytest.param("access_token", "", id="access_key-"),
+        pytest.param("access_token", True, id="access_key-True"),
+        pytest.param("refresh_token", 1, id="renewal_key-1"),
         ("expires_at", True),
         ("expires_at", None),
         ("expires_at", float("nan")),
@@ -246,7 +246,7 @@ def test_reserved_old_fields_and_unknown_nested_options_are_not_overwritten():
         ("expires_at", 10**400),
         ("scope", "read"),
         ("scope", [1]),
-        ("token_type", None),
+        pytest.param("token_type", None, id="key_type-None"),
         ("bacon_account", False),
     ],
 )
@@ -446,7 +446,7 @@ def test_invalid_graph_never_silently_redirects_or_discards_references(change, c
         ("port", "443"),
         ("host", "user@host"),
         ("host", "host/path"),
-        ("host", "host?secret"),
+        pytest.param("host", "host?secret", id="host-host?query"),
         ("transport", "http"),
     ],
 )
@@ -459,7 +459,7 @@ def test_local_endpoint_is_structural_configuration_not_an_arbitrary_url(field, 
 
 
 @pytest.mark.parametrize("scopes", [[], ["open_api.write"], "open_api.read"])
-def test_local_credentials_require_read_scope_without_inventing_write_support(scopes):
+def test_local_access_data_require_read_scope_without_inventing_write_support(scopes):
     data, options = proposed()
     add_local(data, options)
     data["connections"]["local"]["credentials"]["scope"] = scopes
@@ -494,8 +494,16 @@ def test_standalone_selection_requires_its_exact_old_account_scope(account):
         ("bacon_as_plant", "adapter_conflict"),
         ("two_local_bindings", "ambiguous_local_target"),
         ("bad_brand", "invalid_brand"),
-        ("bad_local_token", "invalid_credentials"),
-        ("bad_local_expiry", "invalid_credentials"),
+        pytest.param(
+            "bad_local_token",
+            "invalid_credentials",
+            id="bad_local_key-invalid_access_data",
+        ),
+        pytest.param(
+            "bad_local_expiry",
+            "invalid_credentials",
+            id="bad_local_expiry-invalid_access_data",
+        ),
         ("bad_container", "invalid_object"),
     ],
 )
@@ -590,7 +598,7 @@ def test_empty_owner_is_representable_after_explicit_target_removal():
     assert snapshot.to_data() == data and not snapshot.targets
 
 
-def test_deeply_nested_token_routing_is_unresolved_without_breaking_migration():
+def test_deeply_nested_key_routing_is_unresolved_without_breaking_migration():
     old = legacy([], ["air-1"])
     nested = "[" * 1500 + "]" * 1500
     payload = base64.urlsafe_b64encode(nested.encode()).decode()

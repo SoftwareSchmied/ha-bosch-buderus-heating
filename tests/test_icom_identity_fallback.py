@@ -441,7 +441,7 @@ async def test_a_changed_fingerprint_does_not_stop_an_unverified_access(
         await p.runtime.close()
 
 
-async def test_the_diagnostics_name_the_stored_form_of_the_private_password(
+async def test_the_diagnostics_name_the_stored_form_of_the_private_passcode(
     hass, gateway, fast
 ):
     p = build_unverified(hass, gateway)

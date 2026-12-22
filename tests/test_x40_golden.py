@@ -332,7 +332,7 @@ EXPECTED_NEW: dict[str, dict[str, tuple[str, ...]]] = {
     # get the heat generator sensor the base variant already has.
     **{
         name: {"entities": (r"gateway-one:heat_generator",)}
-        for name in ("icom_gateway_circuit_token_16", "icom_gateway_hmi800_hp_light")
+        for name in ("icom_gateway_circuit_code_16", "icom_gateway_hmi800_hp_light")
     },
 }
 # Reading tolerantly, changing strictly (0.9.3): see the module docstring.
@@ -839,7 +839,7 @@ K_E3_PLANTS = frozenset(
         "connectkey_zone_controls",
         "holidays_legacy",
         "icom_gateway",
-        "icom_gateway_circuit_token_16",
+        "icom_gateway_circuit_code_16",
         "icom_gateway_hmi800_hp_light",
         "icom_season_circuit",
         "icom_temperature_levels",
@@ -1168,7 +1168,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
             }
         ),
@@ -1194,7 +1194,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
                 "k40_cloud",
                 "k40_cloud_local",
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
             }
         ),
@@ -1245,7 +1245,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
                 "k40_cloud_local",
                 "connectkey_programs_ab",
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
                 "rrc_dhw",
             }
@@ -1310,7 +1310,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
             }
         ),
@@ -1333,7 +1333,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
                 "icom_season_circuit",
             }
@@ -1373,7 +1373,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
                 "icom_readings",
             }
@@ -1442,7 +1442,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
             }
         ),
@@ -1468,7 +1468,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
                 "k40_cloud_local",
                 "connectkey_programs_ab",
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
                 "rrc_ct200",
                 "rrc_dhw",
@@ -1528,7 +1528,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
                 "k40_cloud",
                 "k40_cloud_local",
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
             }
         ),
@@ -1667,7 +1667,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
             }
         ),
@@ -1818,7 +1818,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
                         "connectkey_programs_ab",
                         "connectkey_zone_climate",
                         "icom_gateway",
-                        "icom_gateway_circuit_token_16",
+                        "icom_gateway_circuit_code_16",
                         "icom_gateway_hmi800_hp_light",
                         "icom_season_circuit",
                         "icom_temperature_levels",
@@ -2003,7 +2003,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             (
                 {
                     "icom_gateway",
-                    "icom_gateway_circuit_token_16",
+                    "icom_gateway_circuit_code_16",
                     "icom_gateway_hmi800_hp_light",
                 },
                 "icom",
@@ -2018,7 +2018,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
     # HMI800 HP Light keeps deleting bound to a delete resource.
     GoldenException(
         "Z4-P2",
-        frozenset({"icom_gateway", "icom_gateway_circuit_token_16"}),
+        frozenset({"icom_gateway", "icom_gateway_circuit_code_16"}),
         (
             Allow(
                 "changed_attribute",
@@ -2100,7 +2100,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
                 "icom_season_circuit",
                 "rrc_circuit",
@@ -2486,7 +2486,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
                 "connectkey_readings",
                 "connectkey_zone_climate",
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
                 "k40_cloud",
                 "k40_cloud_local",
@@ -2513,7 +2513,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
             }
         ),
@@ -2530,7 +2530,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
                 "rrc_circuit",
             }
@@ -2548,7 +2548,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
                 "icom_season_circuit",
                 "icom_temperature_levels",
@@ -2714,7 +2714,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
                 "connectkey_zone_programs",
                 "holidays_legacy",
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
                 "icom_readings",
                 "icom_season_circuit",
@@ -2850,7 +2850,7 @@ NAMED_EXCEPTIONS += (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
                 "rrc_circuit",
             }
@@ -2945,7 +2945,7 @@ NAMED_EXCEPTIONS += (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
                 "rrc_circuit",
             }
@@ -2977,7 +2977,7 @@ NAMED_EXCEPTIONS += (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
             }
         ),
@@ -3245,7 +3245,7 @@ NAMED_EXCEPTIONS += (
                 "connectkey_programs_absolute",
                 "connectkey_readings",
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
                 "icom_readings",
                 "icom_season_circuit",
@@ -3331,7 +3331,7 @@ NAMED_EXCEPTIONS += (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
             }
         ),
@@ -6073,7 +6073,7 @@ def test_the_z4_p2_exception_allows_only_deleting_in_the_icom_calendars():
     and changing (5) to creating, changing and deleting (7); never on a K40
     plant or the HMI800 plant, another entity, platform, attribute or value."""
     (row,) = [item for item in NAMED_EXCEPTIONS if item.entry == "Z4-P2"]
-    assert row.plants == frozenset({"icom_gateway", "icom_gateway_circuit_token_16"})
+    assert row.plants == frozenset({"icom_gateway", "icom_gateway_circuit_code_16"})
     _check_exception(row, set())
 
     def change(before, after, key="calendar gateway-one:holiday_periods", **kw):
@@ -6101,7 +6101,7 @@ def test_the_z4_h1_exception_allows_only_the_readings_of_the_holiday_slots():
     assert {plant for row in rows for plant in row.plants} == {
         "holidays_legacy",
         "icom_gateway",
-        "icom_gateway_circuit_token_16",
+        "icom_gateway_circuit_code_16",
         "icom_gateway_hmi800_hp_light",
     }
     assert not any(plant.startswith("k40") for row in rows for plant in row.plants)

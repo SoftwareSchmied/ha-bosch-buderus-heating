@@ -599,7 +599,7 @@ async def test_a_name_or_symbol_the_gateway_cannot_take_is_refused(hass: HomeAss
     assert gateway.sent == []
 
 
-async def test_a_symbol_needs_a_plain_token_without_advertised_ones(
+async def test_a_symbol_needs_a_plain_name_without_advertised_ones(
     hass: HomeAssistant,
 ) -> None:
     gateway, coordinator, device_id = isrc_plant(hass)

@@ -551,7 +551,7 @@ async def test_failed_attempts_are_bounded_and_survive_a_restart(
     assert "secret" not in repr(last)
 
 
-async def test_another_token_does_not_inherit_the_failed_attempts(
+async def test_another_key_does_not_inherit_the_failed_attempts(
     hass: HomeAssistant,
 ) -> None:
     recorder = await _recorder(hass)

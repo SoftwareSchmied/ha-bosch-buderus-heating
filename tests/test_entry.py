@@ -68,7 +68,7 @@ def _entry(hass: HomeAssistant) -> MockConfigEntry:
         "automatic_retry",
         "reload",
         "options",
-        "credentials",
+        pytest.param("credentials", id="access_data"),
         "explicit_retry_reload",
         "runtime_removed",
     ],
@@ -173,7 +173,7 @@ async def test_startup_session_lifetime_and_account_brake(hass, reset):
         current.detach()
 
 
-async def test_entry_setup_selects_gateways_and_persists_rotated_tokens(
+async def test_entry_setup_selects_gateways_and_persists_rotated_keys(
     hass: HomeAssistant,
 ) -> None:
     entry = _entry(hass)
@@ -334,7 +334,7 @@ async def test_entry_publishes_runtime_before_first_refresh_failure(
         },
     ],
 )
-def test_token_data_validation(bad_data: dict[str, object]) -> None:
+def test_key_data_validation(bad_data: dict[str, object]) -> None:
     with pytest.raises(ValueError):
         tokens_from_data(bad_data)
 

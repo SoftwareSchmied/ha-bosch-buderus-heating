@@ -578,7 +578,7 @@ async def test_delayed_reported_confirmation_never_uses_desired_as_state():
 
 
 @pytest.mark.parametrize("option,wire", purifier.COLOR_OPTIONS.items())
-async def test_colors_use_ha_safe_tokens_and_exact_device_codes(option, wire):
+async def test_colors_use_ha_safe_names_and_exact_device_codes(option, wire):
     account, _, data = configured()
     color = BaconPurifierColor(account, "serial-A", "light_color")
     update(account, data, lightMode="off")

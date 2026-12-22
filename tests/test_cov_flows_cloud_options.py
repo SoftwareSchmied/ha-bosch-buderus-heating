@@ -318,7 +318,7 @@ async def test_failed_registration_keeps_the_selection_open(
     assert dict(entry.data) == before
 
 
-async def test_a_rejected_token_during_registration_asks_for_a_new_sign_in(
+async def test_a_rejected_key_during_registration_asks_for_a_new_sign_in(
     hass, backend
 ) -> None:
     entry = empty_entry(hass)

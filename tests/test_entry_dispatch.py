@@ -547,7 +547,7 @@ async def test_unload_without_platforms_is_idempotent(hass):
     assert owner._closed and not entry.update_listeners
 
 
-async def test_failed_token_persistence_prevents_migration(
+async def test_failed_key_persistence_prevents_migration(
     hass, active_version, assert_not_logged
 ):
     entry = entry_for(hass, data=legacy(["000123"], []))

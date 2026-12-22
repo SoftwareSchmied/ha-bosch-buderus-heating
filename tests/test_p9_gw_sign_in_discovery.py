@@ -147,6 +147,29 @@ CONFIGURATION = {
         (None, False),
         (42, False),
     ],
+    ids=[
+        "fixed-True",
+        "other_path-True",
+        "explicit_port-True",
+        "upper_case_host-True",
+        "plain_http-False",
+        "lookalike_host-False",
+        "other_host-False",
+        "user_and_pass-False",
+        "user-False",
+        "other_port-False",
+        "bad_port-False",
+        "query-False",
+        "fragment-False",
+        "no_path-False",
+        "backslash-False",
+        "leading_space-False",
+        "line_break-False",
+        "too_long-False",
+        "empty-False",
+        "none-False",
+        "number-False",
+    ],
 )
 def test_only_plain_addresses_on_the_sign_in_host_are_taken(address, valid):
     if valid:
@@ -297,7 +320,7 @@ async def test_a_new_link_in_the_same_dialog_reads_nothing_again(
 # --- storing and renewing -------------------------------------------------------
 
 
-def test_the_token_address_is_stored_only_when_it_is_another_valid_one():
+def test_the_sign_in_address_is_stored_only_when_it_is_another_valid_one():
     tokens = AuthTokens("a", "r", 100.0)
     assert CONF_TOKEN_ENDPOINT not in tokens_to_data(tokens)
     stored = tokens_to_data(AuthTokens("a", "r", 100.0, token_url=OTHER_TOKEN))
@@ -318,7 +341,7 @@ def _refresh_answer(refresh="rotated"):
     return (200, {"access_token": "new", "refresh_token": refresh, "expires_in": 3600})
 
 
-async def test_the_renewal_uses_the_stored_token_address():
+async def test_the_renewal_uses_the_stored_sign_in_address():
     session = _Session({OTHER_TOKEN: _refresh_answer()})
     tokens = await OAuthClient(session).refresh("old", token_url=OTHER_TOKEN)
     assert [url for _method, url, _ in session.requests] == [OTHER_TOKEN]
@@ -328,7 +351,9 @@ async def test_the_renewal_uses_the_stored_token_address():
 
 
 @pytest.mark.parametrize(
-    "stored", [None, "https://example.test/token", OAUTH_TOKEN_URL]
+    "stored",
+    [None, "https://example.test/token", OAUTH_TOKEN_URL],
+    ids=["none", "other_host", "fixed_address"],
 )
 async def test_without_a_valid_stored_address_the_fixed_one_is_used(stored):
     session = _Session({OAUTH_TOKEN_URL: _refresh_answer()})
@@ -354,7 +379,11 @@ async def test_a_stored_address_that_does_not_exist_falls_back_once(status):
 @pytest.mark.parametrize(
     ("answer", "error"),
     [
-        ((400, {"error": "invalid_grant"}), RefreshTokenRejected),
+        pytest.param(
+            (400, {"error": "invalid_grant"}),
+            RefreshTokenRejected,
+            id="400-renewal_rejected",
+        ),
         ((418, {}), UnexpectedHttpStatus),
     ],
 )
@@ -374,8 +403,10 @@ class _Client:
         return AuthTokens("new", "rotated", 10_000.0, token_url=kwargs.get("token_url"))
 
 
-@pytest.mark.parametrize("token_url", [None, OTHER_TOKEN])
-async def test_the_token_manager_passes_a_stored_address_only(token_url):
+@pytest.mark.parametrize(
+    "token_url", [None, OTHER_TOKEN], ids=["none", "other_address"]
+)
+async def test_the_session_manager_passes_a_stored_address_only(token_url):
     client = _Client()
     manager = TokenManager(
         client,

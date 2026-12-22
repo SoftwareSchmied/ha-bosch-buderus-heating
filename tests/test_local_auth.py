@@ -101,7 +101,7 @@ async def request(binding, *, active=lambda: True):
     return await request_local_token(binding.context, LABEL, binding, is_current=active)
 
 
-async def test_tls_form_success_never_sends_credentials_to_resource_port(
+async def test_tls_form_success_never_sends_access_data_to_resource_port(
     auth_gateway, monkeypatch
 ):
     calls, _, binding = await auth_gateway()
@@ -125,14 +125,16 @@ async def test_tls_form_success_never_sends_credentials_to_resource_port(
 @pytest.mark.parametrize(
     "status,problem",
     [
-        (400, AuthProblem.INVALID_CREDENTIALS),
+        pytest.param(
+            400, AuthProblem.INVALID_CREDENTIALS, id="400-invalid_access_data"
+        ),
         (401, AuthProblem.UNAUTHORIZED),
         (403, AuthProblem.FORBIDDEN),
         (404, AuthProblem.NOT_FOUND),
         (412, AuthProblem.PHYSICAL_CONFIRMATION_REQUIRED),
         (415, AuthProblem.MEDIA_TYPE),
         (429, AuthProblem.RATE_LIMITED),
-        (507, AuthProblem.TOKEN_DATABASE_FULL),
+        pytest.param(507, AuthProblem.TOKEN_DATABASE_FULL, id="507-key_storage_full"),
     ],
 )
 async def test_known_rejection_is_distinct_and_never_retried(
@@ -200,6 +202,21 @@ async def test_ambiguous_response_and_redirect_do_not_repeat(auth_gateway, statu
         (b'{"token_type":"Bearer","scope":"open_api.read"}', {}),
         (json.dumps(PAYLOAD).encode(), {"Content-Encoding": "gzip"}),
     ],
+    ids=[
+        "open_brace",
+        "invalid_byte",
+        "list",
+        "duplicate_field",
+        "line_break_in_value",
+        "deep_nesting",
+        "nan",
+        "infinity",
+        "deep_extra_field",
+        "oversized",
+        "mac_type",
+        "missing_field",
+        "gzip",
+    ],
 )
 async def test_invalid_success_body_keeps_creation_uncertain(
     auth_gateway, body, headers
@@ -246,10 +263,17 @@ async def test_invalid_success_body_keeps_creation_uncertain(
             ("open_api.read",),
         ),
     ],
+    ids=[
+        "unknown_scope",
+        "null_scope",
+        "no_scope",
+        "no_type",
+        "html_type",
+        "latin1_charset",
+        "vnd_api_json",
+    ],
 )
-async def test_a_token_in_another_answer_form_is_kept(
-    auth_gateway, body, headers, scope
-):
+async def test_a_key_in_another_answer_form_is_kept(auth_gateway, body, headers, scope):
     # The token exists on the gateway once it answers with one: another
     # media type, a missing token type or an unusual scope never discards it.
     # Whether the token may read is shown by the read check.
@@ -361,7 +385,7 @@ async def test_close_after_post_and_inactive_after_success(auth_gateway):
     assert len(calls) == 1
 
 
-async def test_token_post_uses_the_shared_hardened_local_session(
+async def test_key_request_uses_the_shared_hardened_local_session(
     auth_gateway, monkeypatch
 ):
     calls, _, binding = await auth_gateway()

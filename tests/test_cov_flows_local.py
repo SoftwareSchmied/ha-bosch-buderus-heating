@@ -172,7 +172,7 @@ async def test_an_unreadable_setup_record_ends_the_target_choice(
     assert not journal._path.exists()
 
 
-async def test_the_token_of_a_setup_without_a_stored_access_is_none(
+async def test_the_key_of_a_setup_without_a_stored_access_is_none(
     hass, supported
 ) -> None:
     entry, _, _, _ = registered(hass)

@@ -152,7 +152,7 @@ async def test_without_the_id_path_the_next_answer_that_decrypts_proves_the_gate
     assert gateway.requests == [UUID_PATH, *PROOF_PATHS[:2]]
 
 
-async def test_without_the_id_path_a_wrong_private_password_saves_nothing(
+async def test_without_the_id_path_a_wrong_private_passcode_saves_nothing(
     hass, gateway, loopback
 ):
     gateway.path_status[UUID_PATH] = 404
@@ -191,7 +191,7 @@ async def test_a_gateway_failing_every_proof_path_with_server_errors_is_busy(
 
 
 @pytest.mark.parametrize(("answer", "code", "asked"), PROOF_ANSWERS)
-async def test_each_answer_of_the_password_check_names_its_cause(
+async def test_each_answer_of_the_passcode_check_names_its_cause(
     hass, gateway, loopback, answer, code, asked
 ):
     # Without the ID path the paths every gateway answers must prove the
@@ -212,7 +212,7 @@ async def test_each_answer_of_the_password_check_names_its_cause(
         ((400, 500, 404), "p16_icom_busy"),
     ],
 )
-async def test_a_busy_path_of_the_password_check_outweighs_a_refusal(
+async def test_a_busy_path_of_the_passcode_check_outweighs_a_refusal(
     hass, gateway, loopback, answers, error
 ):
     gateway.path_status[UUID_PATH] = 404
@@ -223,7 +223,7 @@ async def test_a_busy_path_of_the_password_check_outweighs_a_refusal(
     assert hass.config_entries.async_entries(DOMAIN) == []
 
 
-async def test_a_refused_path_of_the_password_check_tries_the_next_one(
+async def test_a_refused_path_of_the_passcode_check_tries_the_next_one(
     hass, gateway, loopback
 ):
     gateway.path_status[UUID_PATH] = 404
@@ -289,7 +289,7 @@ async def test_a_text_of_the_gateway_instead_of_its_id_keeps_the_entered_id(
     assert gateway.requests == [UUID_PATH]
 
 
-async def test_the_passwords_are_hidden_while_typed(hass, gateway, loopback):
+async def test_the_passcodes_are_hidden_while_typed(hass, gateway, loopback):
     schema = (await open_form(hass))["data_schema"].schema
     kinds = {str(key): value.config["type"] for key, value in schema.items()}
     assert kinds == {
@@ -313,7 +313,11 @@ async def test_another_usable_id_saves_nothing(hass, gateway, loopback):
     [
         ({"private_password": "wrong-one"}, "p16_icom_invalid_auth"),
         ({"gateway_id": "x-"}, "p16_icom_invalid_id"),
-        ({"gateway_password": ""}, "p16_icom_invalid_gateway_password"),
+        pytest.param(
+            {"gateway_password": ""},
+            "p16_icom_invalid_gateway_password",
+            id="empty_gateway_code",
+        ),
     ],
 )
 async def test_a_failed_check_names_its_cause_and_saves_nothing(

@@ -198,7 +198,15 @@ async def test_interruption_before_update_keeps_legacy_data_and_can_retry(
 
 
 @pytest.mark.parametrize(
-    "change", ["duplicate", "brand", "credential", "empty", "minor", "future"]
+    "change",
+    [
+        "duplicate",
+        "brand",
+        pytest.param("credential", id="access_data"),
+        "empty",
+        "minor",
+        "future",
+    ],
 )
 async def test_invalid_proposal_never_changes_stored_data(hass, change):
     entry = entry_for(hass)
