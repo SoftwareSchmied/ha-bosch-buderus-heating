@@ -239,7 +239,9 @@ unknown and the zone can still be controlled.
   the controller in the meantime is not overwritten. The icon offers the
   values the controller lists, otherwise the 14 room types of the app; an
   unknown current icon is shown and never sent. The icon is also a disabled
-  reading. Room names are your own data: they stay out of the diagnostics.
+  reading. Over a short cloud blip the room name stays shown and refuses a
+  change unsent; it turns unavailable once the outage outlasts that hold.
+  Room names are your own data: they stay out of the diagnostics.
 
 A room controller with zone climates gets no climate entity for its heating
 circuit as well.
@@ -483,9 +485,12 @@ hot water values without having hot water.
   firmware 1.7.1) are changed only under **Configure → Room controller
   installer settings**, never by an entity or an automation. The entry
   appears only while the controller reports one of them as writable with a
-  known current value. The dialog shows the current value (for the heating
-  system type also the current heating curve values), then a page that
-  names the change and needs a confirmation. The value is read again right
+  known current value and the cloud can be used (after a cloud outage that
+  outlasts its short hold the entry is gone until the cloud answers again).
+  The dialog shows the current value (for the heating system type also the
+  current heating curve values), then a page that names the change by the
+  names of the selection (for example "Radiators" to "Underfloor heating")
+  and needs a confirmation. The value is read again right
   before the one request and must still be the one shown; the change is read
   back and never repeated. **Changing the heating system type resets the
   heating curve settings on the controller**: after the change every heating
@@ -590,8 +595,8 @@ on a TC100.2; everything else is expected, untested.*
   - **Heat generator connected**: a binary sensor, and a switch
     (*expected, untested on a real installation*; a configuration entity
     disabled by default) where the controller reports the leaf as writable
-    with exactly `true`/`false`. **Off means the controller runs without a
-    heat generator** (power supply only): it then no longer passes heating
+    with exactly `true`/`false` and does not mark the setting as unused or
+    unavailable. **Off means the controller runs without a heat generator** (power supply only): it then no longer passes heating
     or hot water demands on. A change is sent once, read back and never
     repeated.
 - **Fault texts:** radio device faults get their own texts (lost
@@ -640,8 +645,10 @@ on a TC100.2, nothing was switched or compared against the app.*
   default, diagnostic) and a switch **Presence sensor** (*expected, untested
   on a real installation*; a configuration entity disabled by default) where
   the controller reports the leaf as writable: on writes `high`, off writes
-  `disable`, as the app does. Every other level (such as `medium`) shows as
-  off.
+  `disable`, as the app does. The switch exists only where the controller
+  lists both values, or lists none and currently shows one of the two (in
+  any letter case); with another level (such as `medium`) and no list there
+  is no switch. A reading of another level shows as off.
 - **Splash screen** and **time zone** (*expected, untested on a real
   installation*): a selection each, a configuration entity disabled by
   default, where the controller reports the leaf as writable. The splash
@@ -872,6 +879,20 @@ areas, and their battery and valve state look right.*
   minutes, 30 minutes in the cloud-friendly mode).
   Both are read after all other device values, so a controller with very
   many devices leaves them out first.
+- **Room and name** (*expected, untested on a real installation*): where
+  the controller reports the room of a radio device (`/devices/deviceN/zone`)
+  or its name as writable, a selection **Room** (the rooms of the
+  controller's list, named after them) and a text **Device name**,
+  configuration entities disabled by default. The controller itself gets
+  neither, and a device the controller marks as fixed in its room gets no
+  room selection. A change reads the value again right before the one
+  request and is refused, with nothing sent, when the controller shows
+  another value by then; it is sent once (the room as a whole number within
+  the reported limits, the name in Base64 with 1 to 32 bytes of printable
+  text) and read back, never repeated. Both are read after all other device
+  values, about once an hour; the room's reading is a disabled diagnostic
+  sensor **Room (state)**. Device names are your own data: they stay out of
+  the diagnostics.
 - **Settings** *(expected, untested):* the child lock (enabled by
   default), the temperature offset (only while the device uses
   it) and the sensitivity of the open window detection (high, medium, low),
@@ -1263,8 +1284,11 @@ unbekannt, und die Zone lässt sich trotzdem bedienen.
   ein inzwischen am Regler geänderter Name wird nicht überschrieben. Das
   Symbol bietet die Werte an, die der Regler auflistet, sonst die 14 Raumarten
   der App; ein unbekanntes aktuelles Symbol wird gezeigt und nie gesendet. Das
-  Symbol ist außerdem eine deaktivierte Anzeige. Raumnamen sind deine eigenen
-  Daten: Sie bleiben aus der Diagnose heraus.
+  Symbol ist außerdem eine deaktivierte Anzeige. Bei einem kurzen
+  Cloud-Aussetzer bleibt der Raumname angezeigt und lehnt eine Änderung ohne
+  Senden ab; er wird nicht verfügbar, sobald der Ausfall länger als dieses
+  Halten dauert. Raumnamen sind deine eigenen Daten: Sie bleiben aus der
+  Diagnose heraus.
 
 Ein Raumregler mit Zonen-Klimaentitäten bekommt nicht zusätzlich eine
 Klimaentität für seinen Heizkreis.
@@ -1530,9 +1554,12 @@ haben.
   ab Regler-Firmware 1.7.1) werden nur unter **Konfigurieren →
   Installateureinstellungen Raumregler** geändert, nie über eine Entität oder
   eine Automation. Der Eintrag erscheint nur, solange der Regler eine davon
-  als schreibbar mit bekanntem aktuellem Wert meldet. Der Dialog zeigt den
+  als schreibbar mit bekanntem aktuellem Wert meldet und die Cloud nutzbar
+  ist (nach einem Cloud-Ausfall, der länger als sein kurzes Halten dauert,
+  fehlt der Eintrag, bis die Cloud wieder antwortet). Der Dialog zeigt den
   aktuellen Wert (bei der Art des Heizsystems auch die aktuellen Werte der
-  Heizkurve), dann eine Seite, die die Änderung nennt und eine Bestätigung
+  Heizkurve), dann eine Seite, die die Änderung mit den Namen der Auswahl
+  nennt (zum Beispiel „Heizkörper“ zu „Fußbodenheizung“) und eine Bestätigung
   braucht. Der Wert wird direkt vor der einen Anfrage erneut gelesen und muss
   noch der gezeigte sein; die Änderung wird zurückgelesen und nie wiederholt.
   **Eine Änderung der Art des Heizsystems setzt die Einstellungen der
@@ -1642,7 +1669,8 @@ TC100.2 stimmig aus; alles andere ist erwartet, ungetestet.*
   - **Wärmeerzeuger verbunden**: ein Binärsensor und ein Schalter
     (*erwartet, an keiner echten Anlage getestet*; eine standardmäßig
     deaktivierte Konfigurations-Entität), wo der Regler das Blatt als
-    schreibbar mit genau `true`/`false` meldet. **Aus bedeutet, dass der
+    schreibbar mit genau `true`/`false` meldet und die Einstellung nicht als
+    unbenutzt oder nicht verfügbar kennzeichnet. **Aus bedeutet, dass der
     Regler ohne Wärmeerzeuger läuft** (nur Stromversorgung): Er gibt dann keine
     Heiz- oder Warmwasseranforderungen mehr weiter. Eine Änderung wird einmal
     gesendet, zurückgelesen und nie wiederholt.
@@ -1697,8 +1725,11 @@ der App verglichen.*
   deaktiviert, Diagnose) und ein Schalter **Präsenzsensor** (*erwartet, an
   keiner echten Anlage getestet*; eine standardmäßig deaktivierte
   Konfigurations-Entität), wo der Regler das Blatt als schreibbar meldet: Ein
-  schreibt `high`, aus schreibt `disable`, wie die App. Jede andere Stufe
-  (etwa `medium`) erscheint als aus.
+  schreibt `high`, aus schreibt `disable`, wie die App. Den Schalter gibt es
+  nur, wo der Regler beide Werte auflistet oder keine Liste meldet und gerade
+  einen der beiden zeigt (in beliebiger Groß- und Kleinschreibung); bei einer
+  anderen Stufe (etwa `medium`) ohne Liste gibt es keinen Schalter. Ein
+  Lesewert einer anderen Stufe erscheint als aus.
 - **Startbildschirm** und **Zeitzone** (*erwartet, an keiner echten Anlage
   getestet*): je eine Auswahl, eine standardmäßig deaktivierte
   Konfigurations-Entität, wo der Regler das Blatt als schreibbar meldet. Der
@@ -1943,6 +1974,20 @@ Batterie- und Ventilzustand sieht stimmig aus.*
   15 Minuten, 30 Minuten im cloudschonenden Modus). Beide
   werden nach allen anderen Gerätewerten gelesen, ein Regler mit sehr vielen
   Geräten lässt sie also zuerst weg.
+- **Raum und Name** (*erwartet, an keiner echten Anlage getestet*): Wo der
+  Regler den Raum eines Funkgeräts (`/devices/deviceN/zone`) oder seinen
+  Namen als schreibbar meldet, eine Auswahl **Raum** (die Räume aus der Liste
+  des Reglers, nach ihnen benannt) und ein Text **Gerätename**, standardmäßig
+  deaktivierte Konfigurations-Entitäten. Der Regler selbst bekommt keines von
+  beiden, und ein Gerät, das der Regler als fest in seinem Raum kennzeichnet,
+  bekommt keine Raumauswahl. Eine Änderung liest den Wert direkt vor der
+  einen Anfrage erneut und wird ohne Senden abgelehnt, wenn der Regler bis
+  dahin einen anderen Wert zeigt; sie wird einmal gesendet (der Raum als
+  ganze Zahl innerhalb der gemeldeten Grenzen, der Name in Base64 mit 1 bis 32
+  Bytes druckbarem Text) und zurückgelesen, nie wiederholt. Beide werden nach
+  allen anderen Gerätewerten gelesen, etwa einmal pro Stunde; der Lesewert des
+  Raums ist ein deaktivierter Diagnosesensor **Raum (Status)**. Gerätenamen
+  sind deine eigenen Daten: Sie bleiben aus der Diagnose heraus.
 - **Einstellungen (erwartet, ungetestet):** die Kindersicherung
   (standardmäßig aktiviert), der Temperatur-Offset (nur solange
   das Gerät ihn nutzt) und die Empfindlichkeit der Fenster-offen-Erkennung

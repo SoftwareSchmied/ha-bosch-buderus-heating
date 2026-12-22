@@ -52,6 +52,7 @@ from . import (
     reading_placeholders,
     rrc,
     rrc_climate,
+    rrc_contract_device_room,
     rrc_contract_devices,
     rrc_contract_readings,
     rrc_contract_zone,
@@ -1422,6 +1423,8 @@ def build_sensor_descriptions(
             continue
         if not rrc_plant and is_zone_radio_connection_lost(resource.path):
             continue  # its own entity (zone_radio_devices), same unique id
+        if rrc_plant and rrc_contract_device_room.DEVICE_NAME.fullmatch(resource.path):
+            continue  # R-10: Base64; its text entity and the device show it
         if is_start_counter_path(resource.path):
             assessment = assess_start_counter(resource)
             descriptions.extend(
@@ -1868,6 +1871,14 @@ def _rrc_presentation(
         # thermal disinfection): a sensor can only be a diagnostic one, Home
         # Assistant refuses a configuration sensor.
         presented = replace(presented, entity_category=EntityCategory.DIAGNOSTIC)
+    if (
+        presented.translation_key is None
+        and presented.value_kind == "value"
+        and re.fullmatch(rrc_contract_readings.SPLASH_SCREEN, path)
+    ):
+        # L-21: the splash screen keeps the state texts it had as a free
+        # text before its selection came (only on and off translated).
+        presented = replace(presented, translation_key=ON_OFF_TEXT_KEY)
     if presented.value_kind == "value" and (
         rrc_contracts.is_true_false_setting(path)
         or any(

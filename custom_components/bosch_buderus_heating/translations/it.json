@@ -2815,6 +2815,9 @@
     "isrc_icon_unknown": {
       "message": "L'impianto di riscaldamento non offre questo simbolo per le sue zone. Non è stato inviato nulla."
     },
+    "isrc_name_coding_unknown": {
+      "message": "L'impianto di riscaldamento indica una codifica sconosciuta per i nomi delle sue zone. Non è stato inviato nulla."
+    },
     "isrc_list_unreadable": {
       "message": "Non è stato possibile leggere l'elenco della regolazione per singolo ambiente. Non è stato inviato nulla."
     },
@@ -2826,6 +2829,12 @@
     },
     "rrc_room_name_changed": {
       "message": "Il nome della stanza è stato nel frattempo modificato sul regolatore o non è più scrivibile; non è stato inviato nulla. Controlla il nome attuale e riprova."
+    },
+    "rrc_device_name_invalid": {
+      "message": "Il nome del dispositivo deve avere da 1 a 32 byte di testo stampabile (UTF-8)."
+    },
+    "rrc_device_name_changed": {
+      "message": "Il nome del dispositivo è stato nel frattempo modificato sul regolatore o non è più scrivibile; non è stato inviato nulla. Controlla il nome attuale e riprova."
     }
   },
   "selector": {
@@ -3769,6 +3778,9 @@
       },
       "zone_assignment": {
         "name": "Assegnazione della zona"
+      },
+      "rrc_device_room": {
+        "name": "Stanza"
       },
       "rrc_splash_screen": {
         "name": "Salvaschermo",
@@ -6286,6 +6298,9 @@
       },
       "rrc_room_name": {
         "name": "Nome della stanza"
+      },
+      "rrc_device_name": {
+        "name": "Nome del dispositivo"
       }
     },
     "date": {

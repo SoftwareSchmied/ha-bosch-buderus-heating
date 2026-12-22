@@ -13,7 +13,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import AsyncMock, MagicMock, patch
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -27,10 +27,12 @@ from custom_components.bosch_buderus_heating.gateway_part_number import (
     part_number_text,
     track_part_number_sensor,
 )
+from custom_components.bosch_buderus_heating.held_readings import cloud_usable
 from custom_components.bosch_buderus_heating.observations import (
     _local_error_marker,
     missing_sensor_marker,
 )
+from custom_components.bosch_buderus_heating.pointt import ServiceUnavailable
 from custom_components.bosch_buderus_heating.pointt.parsers import (
     not_available_path,
     parse_resource,
@@ -62,6 +64,13 @@ from tests.helpers.write_contract import ContractGateway, contract_coordinator
 from tests.test_entry import _entry
 from tests.test_icom_heat_pump_recordings import NOW, plant, recordings
 from tests.test_local_selection import local
+from tests.test_p9_hkww_derived import (
+    _answers_again,
+    _cloud_down,
+    _cycling,
+    _real_cycle,
+    _until_expired,
+)
 from tests.test_recordings_core import days, hours, months, recording
 from tests.test_recordings_core import local as local_time
 from tests.test_recordings_manager import Clock as RecordingClock
@@ -277,13 +286,13 @@ ENTRIES = [
 ]
 
 
-def test_each_entry_is_keyed_by_its_device_kinds() -> None:
+def test_each_entry_is_keyed_by_its_device_kinds_and_circuit() -> None:
     found = entries(_inclusion(ENTRIES))
-    assert set(found) == {"smartplug_repeater", "iufh_240v_iufh_24v"}
+    assert set(found) == {"smartplug_repeater", "iufh_240v_iufh_24v_hc1"}
     first = found["smartplug_repeater"]
     assert dict(first.numbers) == {"actualDevices": 0, "maxSupportedDevices": 16}
     assert first.kinds == ("SMARTPLUG_REPEATER",) and first.circuit is None
-    second = found["iufh_240v_iufh_24v"]
+    second = found["iufh_240v_iufh_24v_hc1"]
     # A whole number sent as text is read.
     assert dict(second.numbers) == {"actualDevices": 3, "maxSupportedDevices": 16}
     assert second.circuit == "hc1"
@@ -343,11 +352,11 @@ async def test_two_disabled_diagnostics_per_entry(hass: HomeAssistant) -> None:
     assert set(by_id) == {
         f"{key}:smartplug_repeater:actualDevices",
         f"{key}:smartplug_repeater:maxSupportedDevices",
-        f"{key}:iufh_240v_iufh_24v:actualDevices",
-        f"{key}:iufh_240v_iufh_24v:maxSupportedDevices",
+        f"{key}:iufh_240v_iufh_24v_hc1:actualDevices",
+        f"{key}:iufh_240v_iufh_24v_hc1:maxSupportedDevices",
     }
-    entity = by_id[f"{key}:iufh_240v_iufh_24v:actualDevices"]
-    assert entity.name == "Single-room devices registered (IUFH_240V, IUFH_24V)"
+    entity = by_id[f"{key}:iufh_240v_iufh_24v_hc1:actualDevices"]
+    assert entity.name == "Single-room devices registered (IUFH_240V, IUFH_24V, HC1)"
     assert entity.entity_registry_enabled_default is False
     assert entity.native_value == 3 and entity.available
     assert by_id[f"{key}:smartplug_repeater:maxSupportedDevices"].native_value == 16
@@ -359,6 +368,79 @@ async def test_two_disabled_diagnostics_per_entry(hass: HomeAssistant) -> None:
         _inclusion(ENTRIES[:1]), True, coordinator.data[INCLUSION].updated_at
     )
     assert entity.native_value is None and not entity.available
+
+
+ETRV_ON_TWO_CIRCUITS = [
+    {
+        "maxSupportedDevices": 8,
+        "actualDevices": circuit,
+        "assignedHC": f"hc{circuit}",
+        "sgtinPattern": [{"type": "ETRV", "pattern": f"p{circuit}"}],
+    }
+    for circuit in (1, 2)
+]
+
+
+async def test_two_entries_of_the_same_kinds_on_two_circuits_keep_four_sensors(
+    hass: HomeAssistant,
+) -> None:
+    assert set(entries(_inclusion(ETRV_ON_TWO_CIRCUITS))) == {"etrv_hc1", "etrv_hc2"}
+    gateway = ContractGateway(_inclusion(ETRV_ON_TWO_CIRCUITS))
+    coordinator = contract_coordinator(hass, gateway, device_type="k40")
+    by_id = {entity.unique_id: entity for entity in _track(hass, coordinator)}
+    key = "synthetic-gateway:devices:inclusionWhitelist"
+    assert set(by_id) == {
+        f"{key}:etrv_{circuit}:{field}"
+        for circuit in ("hc1", "hc2")
+        for field in ("actualDevices", "maxSupportedDevices")
+    }
+    assert by_id[f"{key}:etrv_hc1:actualDevices"].native_value == 1
+    assert by_id[f"{key}:etrv_hc2:actualDevices"].native_value == 2
+    assert by_id[f"{key}:etrv_hc2:actualDevices"].name == (
+        "Single-room devices registered (ETRV, HC2)"
+    )
+    # The same kinds and the same circuit twice: no guess, no sensor.
+    twins = [ETRV_ON_TWO_CIRCUITS[0], {**ETRV_ON_TWO_CIRCUITS[1], "assignedHC": "1"}]
+    assert entries(_inclusion(twins)) == {}
+
+
+def _inclusion_with(**flags: object) -> Any:
+    return parse_resource(
+        {"id": INCLUSION, "type": "arrayData", "value": ENTRIES, **flags}
+    )
+
+
+async def test_the_inclusion_sensors_follow_real_cycles_and_the_outage(
+    hass: HomeAssistant, freezer
+) -> None:
+    gateway, coordinator = _cycling(hass, _inclusion(ENTRIES))
+    by_id = {entity.unique_id: entity for entity in _track(hass, coordinator)}
+    entity = by_id[
+        "synthetic-gateway:devices:inclusionWhitelist:smartplug_repeater"
+        ":maxSupportedDevices"
+    ]
+    await _real_cycle(coordinator, freezer)
+    assert entity.available and entity.native_value == 16
+    # The cloud stops answering: the last list stays shown within its
+    # validity, then the sensors are unavailable.
+    await _cloud_down(coordinator, gateway, freezer)
+    assert not coordinator.last_update_success
+    await _until_expired(coordinator, freezer, INCLUSION)
+    assert not entity.available and entity.native_value is None
+    # The cloud answers again.
+    await _answers_again(coordinator, gateway, freezer)
+    assert coordinator.last_update_success
+    assert entity.available and entity.native_value == 16
+    # A list the gateway marks as not used or not available is no reading.
+    for flags in ({"used": "false"}, {"available": "false"}, {"used": 3}):
+        gateway.state[INCLUSION] = _inclusion_with(**flags)
+        await _real_cycle(coordinator, freezer)
+        assert coordinator.last_update_success
+        assert not entity.available and entity.native_value is None
+    gateway.state[INCLUSION] = _inclusion_with(used="true", available="true")
+    await _real_cycle(coordinator, freezer)
+    assert entity.available and entity.native_value == 16
+    await coordinator.async_shutdown()
 
 
 async def test_the_names_follow_the_language(hass: HomeAssistant) -> None:
@@ -496,6 +578,43 @@ async def test_the_last_part_number_stays_over_a_restart(hass: HomeAssistant) ->
         assert cloud.part_number_requests == 1
         await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
+
+
+async def test_the_part_number_is_read_only_after_the_cloud_is_back(
+    hass: HomeAssistant, freezer
+) -> None:
+    gateway, coordinator = _cycling(hass, _inclusion(ENTRIES))
+    gateway.client.get_part_number = AsyncMock(return_value="8738208680")
+    await _real_cycle(coordinator, freezer)
+    # The first cycle without an answer: its values are still held, but the
+    # cloud cannot be used for a request.
+    gateway.client.get_resources_bulk.side_effect = ServiceUnavailable(503)
+    gateway.client.get_resource.side_effect = ServiceUnavailable(503)
+    await _real_cycle(coordinator, freezer)
+    assert cloud_usable(coordinator) and coordinator.cloud_unavailable()
+    entity = GatewayPartNumberSensor(coordinator)
+    entity.hass = hass
+    entity.entity_id = "sensor.heating_gateway_part_number"
+    entity.async_write_ha_state = MagicMock()  # type: ignore[method-assign]
+    await entity.async_added_to_hass()
+    await hass.async_block_till_done()
+    assert gateway.client.get_part_number.await_count == 0
+    # The outage goes on: nothing is asked.
+    await _cloud_down(coordinator, gateway, freezer)
+    await hass.async_block_till_done()
+    assert not cloud_usable(coordinator)
+    assert gateway.client.get_part_number.await_count == 0
+    assert not entity.available
+    # The cloud is back: read once, and never again.
+    await _answers_again(coordinator, gateway, freezer)
+    await hass.async_block_till_done()
+    assert gateway.client.get_part_number.await_count == 1
+    assert entity.available and entity.native_value == "8738208680"
+    await _cloud_down(coordinator, gateway, freezer)
+    await _answers_again(coordinator, gateway, freezer)
+    await hass.async_block_till_done()
+    assert gateway.client.get_part_number.await_count == 1
+    await coordinator.async_shutdown()
 
 
 def test_the_module_names_its_translation_key() -> None:

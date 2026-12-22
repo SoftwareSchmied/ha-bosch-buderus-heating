@@ -2815,6 +2815,9 @@
     "isrc_icon_unknown": {
       "message": "Varmeanlegget tilbyr ikke dette symbolet for sonene sine. Ingenting ble sendt."
     },
+    "isrc_name_coding_unknown": {
+      "message": "Varmeanlegget oppgir en ukjent koding for navnene på sonene sine. Ingenting ble sendt."
+    },
     "isrc_list_unreadable": {
       "message": "Listen over enkeltromsreguleringen kunne ikke leses. Ingenting ble sendt."
     },
@@ -2826,6 +2829,12 @@
     },
     "rrc_room_name_changed": {
       "message": "Romnavnet er endret på regulatoren i mellomtiden eller kan ikke lenger skrives; ingenting ble sendt. Kontroller gjeldende navn og prøv igjen."
+    },
+    "rrc_device_name_invalid": {
+      "message": "Enhetsnavnet må være 1 til 32 byte utskrivbar tekst (UTF-8)."
+    },
+    "rrc_device_name_changed": {
+      "message": "Enhetsnavnet er endret på regulatoren i mellomtiden eller kan ikke lenger skrives; ingenting ble sendt. Kontroller gjeldende navn og prøv igjen."
     }
   },
   "selector": {
@@ -3769,6 +3778,9 @@
       },
       "zone_assignment": {
         "name": "Sonetilordning"
+      },
+      "rrc_device_room": {
+        "name": "Rom"
       },
       "rrc_splash_screen": {
         "name": "Skjermsparer",
@@ -6286,6 +6298,9 @@
       },
       "rrc_room_name": {
         "name": "Romnavn"
+      },
+      "rrc_device_name": {
+        "name": "Enhetsnavn"
       }
     },
     "date": {

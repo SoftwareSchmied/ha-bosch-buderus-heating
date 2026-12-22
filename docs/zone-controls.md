@@ -189,8 +189,9 @@ The inclusion list (`/devices/inclusionWhitelist`) has one entry per kind of
 radio room device (for example `IUFH_24V`). Each entry gets two diagnostic
 sensors, disabled by default: **Single-room devices registered** and
 **Single-room devices maximum**, named after the device kinds of the entry
-(or after its heating circuit when it names none). The device patterns are
-never shown.
+and its heating circuit where one is assigned (for example "IUFH_24V, HC1"),
+or after its heating circuit alone when it names no kinds. The device
+patterns are never shown.
 
 ### Actions for zones and radio devices
 
@@ -199,11 +200,14 @@ only through the cloud access and only with **Confirm** switched on (without
 it nothing is read or sent):
 
 - `bosch_buderus_heating.create_room_zone`: a new zone with a name and,
-  optionally, one of the symbols the gateway advertises for its zones. The
-  name is coded like the zone names of the gateway. The answer names the new
-  zone number.
-- `bosch_buderus_heating.delete_room_zone`: deletes a listed zone (its number,
-  1 to 99) with its settings and time program, for good.
+  optionally, one of the symbols the gateway advertises for its zones (a
+  symbol is refused when the gateway advertises none). The name is coded
+  like the zone names of the gateway; a coding the gateway reports but that
+  is not known refuses the zone, and nothing is sent. The answer names the
+  new zone number.
+- `bosch_buderus_heating.delete_room_zone`: deletes a listed zone (its whole
+  number, 1 to 99; a number with a fraction such as 2.7 is refused before
+  anything is read or sent) with its settings and time program, for good.
 - `bosch_buderus_heating.remove_room_device`: removes a listed radio device
   (`deviceN` or its number N, as in its entity IDs) from the single-room
   control; pairing it again needs the app.
@@ -213,7 +217,9 @@ zone or device that is not listed, sends exactly one request (`POST /zones`,
 `DELETE /zones/zoneN`, `DELETE /devices/deviceN`) and reads the list back
 until it shows the change. Nothing is sent again, also not after a request
 without an answer: only the reading decides. An outcome that stays open
-blocks the same action until a reading shows it or a few minutes have passed.
+blocks the same action until a reading shows it or a few minutes have passed;
+a new zone that shows by the next call answers that call with its number,
+and nothing is sent again.
 A refusal of the gateway (HTTP 4xx) is reported and not read back. After a
 change the plant is searched again, so a new zone gets its entities.
 
@@ -561,8 +567,9 @@ Die Anmeldeliste (`/devices/inclusionWhitelist`) hat einen Eintrag je Art
 von Funk-Raumgerät (zum Beispiel `IUFH_24V`). Jeder Eintrag bekommt zwei
 Diagnosesensoren, standardmäßig deaktiviert: **Einzelraumgeräte angemeldet**
 und **Einzelraumgeräte maximal**, benannt nach den Gerätearten des Eintrags
-(oder nach seinem Heizkreis, wenn er keine nennt). Die Gerätemuster werden
-nie angezeigt.
+und seinem Heizkreis, wo ihm einer zugeordnet ist (zum Beispiel „IUFH_24V,
+HC1“), oder nur nach seinem Heizkreis, wenn er keine Arten nennt. Die
+Gerätemuster werden nie angezeigt.
 
 #### Aktionen für Zonen und Funkgeräte
 
@@ -571,12 +578,15 @@ aufführt, nur über den Cloud-Zugang und nur mit eingeschaltetem
 **Bestätigen** (ohne das wird nichts gelesen oder gesendet):
 
 - `bosch_buderus_heating.create_room_zone`: eine neue Zone mit einem Namen und
-  optional einem der Symbole, die das Gateway für seine Zonen anbietet. Der
-  Name wird wie die Zonennamen des Gateways codiert. Die Antwort nennt die
-  Nummer der neuen Zone.
+  optional einem der Symbole, die das Gateway für seine Zonen anbietet (ein
+  Symbol wird abgelehnt, wenn das Gateway keine anbietet). Der Name wird wie
+  die Zonennamen des Gateways codiert; eine Codierung, die das Gateway meldet,
+  die aber nicht bekannt ist, lehnt die Zone ab, und nichts wird gesendet. Die
+  Antwort nennt die Nummer der neuen Zone.
 - `bosch_buderus_heating.delete_room_zone`: löscht eine aufgeführte Zone (ihre
-  Nummer, 1 bis 99) mit ihren Einstellungen und ihrem Zeitprogramm,
-  endgültig.
+  ganze Nummer, 1 bis 99; eine Nummer mit Nachkommastellen wie 2,7 wird
+  abgelehnt, bevor etwas gelesen oder gesendet wird) mit ihren Einstellungen
+  und ihrem Zeitprogramm, endgültig.
 - `bosch_buderus_heating.remove_room_device`: entfernt ein aufgeführtes
   Funkgerät (`deviceN` oder seine Nummer N, wie in seinen Entitäts-IDs) aus
   der Einzelraumregelung; erneutes Anlernen geht nur in der App.
@@ -587,7 +597,9 @@ genau eine Anfrage (`POST /zones`, `DELETE /zones/zoneN`,
 `DELETE /devices/deviceN`) und liest die Liste zurück, bis sie die Änderung
 zeigt. Es wird nichts erneut gesendet, auch nicht nach einer Anfrage ohne
 Antwort: nur das Lesen entscheidet. Ein offener Ausgang sperrt dieselbe
-Aktion, bis ein Lesewert ihn zeigt oder einige Minuten vergangen sind. Eine
+Aktion, bis ein Lesewert ihn zeigt oder einige Minuten vergangen sind; eine
+neue Zone, die sich bis zum nächsten Aufruf zeigt, beantwortet diesen Aufruf
+mit ihrer Nummer, und nichts wird erneut gesendet. Eine
 Ablehnung des Gateways (HTTP 4xx) wird gemeldet und nicht zurückgelesen.
 Nach einer Änderung wird die Anlage erneut durchsucht, sodass eine neue Zone
 ihre Entitäten bekommt.

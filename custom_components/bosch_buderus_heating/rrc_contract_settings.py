@@ -12,7 +12,8 @@ sensor with its ID.
   values the controller lists among them, or all three when it lists none
   (or an empty list).
 - Time zone (L-21): its reading is a disabled diagnostic sensor; the
-  selection offers the IANA time zone IDs (no free text). The calendars keep
+  selection offers the IANA time zone IDs (no free text), read once outside
+  the event loop before the selections are built. The calendars keep
   reading the zone as before.
 - Room icon (R-16): a selection of the icons the controller lists, or the
   fourteen room types of the app when it lists none; a current icon that is
@@ -23,12 +24,12 @@ sensor with its ID.
 
 from __future__ import annotations
 
-import zoneinfo
 from types import MappingProxyType
 from typing import Final
 
 from .rrc_contract_base import RRC_ID, RrcContract
 from .rrc_contract_readings import SPLASH_SCREEN
+from .time_zone_names import loaded_zone_name_set, loaded_zone_names
 from .write_policies import EnumWritePolicy
 
 TIME_ZONE: Final = r"^/gateway/time/timeZone$"
@@ -37,9 +38,6 @@ _STRING: Final = frozenset({"stringValue"})
 
 # L-21: the splash screens the app offers.
 SPLASH_SCREENS: Final = ("off", "weather", "clock")
-# L-21: the IANA time zone IDs of this system, as the app offers the zones of
-# the phone; read once on import.
-TIME_ZONES: Final = tuple(sorted(zoneinfo.available_timezones()))
 # R-16: the room types of the app, as written on the wire.
 ROOM_ICONS: Final = (
     "living room",
@@ -68,14 +66,18 @@ SPLASH_SCREEN_POLICY: Final = EnumWritePolicy(
     fallback_any_current=True,
     min_options=2,
 )
+# L-21: the IANA time zone IDs of this system, as the app offers the zones of
+# the phone; read once outside the event loop (``time_zone_names``), the
+# same names as the time zone of the gateway.
 TIME_ZONE_POLICY: Final = EnumWritePolicy(
     TIME_ZONE,
     _STRING,
-    frozenset(TIME_ZONES),
+    frozenset(),
     known_only=True,
     enabled_by_default=False,
-    fallback_options=TIME_ZONES,
     fallback_any_current=True,
+    known_source=loaded_zone_name_set,
+    fallback_source=loaded_zone_names,
 )
 ZONE_ICON_POLICY: Final = EnumWritePolicy(
     ZONE_ICON,

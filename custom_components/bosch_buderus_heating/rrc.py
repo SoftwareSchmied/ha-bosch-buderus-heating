@@ -13,6 +13,7 @@ from typing import Final, Literal
 
 from . import (
     rrc_contract_absence,
+    rrc_contract_device_room,
     rrc_contract_readings,
     rrc_contract_zone,
     rrc_contracts,
@@ -539,14 +540,14 @@ def device_setting_paths(
     the second of every device, and so on, each round in list order. A limit
     then drops the least important leaves of all devices, not every leaf of
     the last ones. The leaves of the readings contract (gradient, protocol)
-    come after all others (G3).
+    and the room and name of each device (R-10) come after all others (G3).
     """
     if resource.path != DEVICE_LIST or (identifiers := listed_ids(resource)) is None:
         return ()
     assert isinstance(resource.value, list)  # checked by listed_ids
     per_device: list[tuple[str, ...]] = []
     late_per_device: list[tuple[str, ...]] = []
-    late = rrc_contract_readings.LATE_LEAVES
+    late = rrc_contract_readings.LATE_LEAVES | rrc_contract_device_room.LEAVES
     for identifier, item in zip(identifiers, resource.value, strict=True):
         kind = item.get("type") if isinstance(item, dict) else None
         if not isinstance(kind, str):

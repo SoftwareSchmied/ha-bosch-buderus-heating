@@ -2815,6 +2815,9 @@
     "isrc_icon_unknown": {
       "message": "Topný systém tento symbol pro své zóny nenabízí. Nic nebylo odesláno."
     },
+    "isrc_name_coding_unknown": {
+      "message": "Topný systém hlásí pro názvy svých zón neznámé kódování. Nic nebylo odesláno."
+    },
     "isrc_list_unreadable": {
       "message": "Seznam regulace jednotlivých místností se nepodařilo načíst. Nic nebylo odesláno."
     },
@@ -2826,6 +2829,12 @@
     },
     "rrc_room_name_changed": {
       "message": "Název místnosti byl mezitím na regulátoru změněn nebo už není zapisovatelný; nic nebylo odesláno. Zkontrolujte aktuální název a zkuste to znovu."
+    },
+    "rrc_device_name_invalid": {
+      "message": "Název zařízení musí mít 1 až 32 bajtů tisknutelného textu (UTF-8)."
+    },
+    "rrc_device_name_changed": {
+      "message": "Název zařízení byl mezitím na regulátoru změněn nebo už není zapisovatelný; nic nebylo odesláno. Zkontrolujte aktuální název a zkuste to znovu."
     }
   },
   "selector": {
@@ -3769,6 +3778,9 @@
       },
       "zone_assignment": {
         "name": "Přiřazení zóny"
+      },
+      "rrc_device_room": {
+        "name": "Místnost"
       },
       "rrc_splash_screen": {
         "name": "Spořič obrazovky",
@@ -6286,6 +6298,9 @@
       },
       "rrc_room_name": {
         "name": "Název místnosti"
+      },
+      "rrc_device_name": {
+        "name": "Název zařízení"
       }
     },
     "date": {

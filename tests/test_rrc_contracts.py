@@ -186,6 +186,8 @@ def test_w0_contracts_are_empty_and_the_zone_block_is_lifted() -> None:
         "settings",
         # G3: the names and cadence of the plain readings.
         "readings",
+        # R-10: the room and the name of each radio device.
+        "device_room",
     ]
     # W0 itself declared nothing else; the packages fill their contracts.
     with installed() as w0:

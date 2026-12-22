@@ -2815,6 +2815,9 @@
     "isrc_icon_unknown": {
       "message": "System grzewczy nie oferuje tego symbolu dla swoich stref. Nic nie wysłano."
     },
+    "isrc_name_coding_unknown": {
+      "message": "System grzewczy zgłasza nieznane kodowanie nazw swoich stref. Nic nie wysłano."
+    },
     "isrc_list_unreadable": {
       "message": "Nie udało się odczytać listy regulacji pomieszczeń. Nic nie wysłano."
     },
@@ -2826,6 +2829,12 @@
     },
     "rrc_room_name_changed": {
       "message": "Nazwa pomieszczenia została w międzyczasie zmieniona w regulatorze lub nie jest już zapisywalna; nic nie wysłano. Sprawdź bieżącą nazwę i spróbuj ponownie."
+    },
+    "rrc_device_name_invalid": {
+      "message": "Nazwa urządzenia musi mieć od 1 do 32 bajtów drukowalnego tekstu (UTF-8)."
+    },
+    "rrc_device_name_changed": {
+      "message": "Nazwa urządzenia została w międzyczasie zmieniona w regulatorze lub nie jest już zapisywalna; nic nie wysłano. Sprawdź bieżącą nazwę i spróbuj ponownie."
     }
   },
   "selector": {
@@ -3769,6 +3778,9 @@
       },
       "zone_assignment": {
         "name": "Przypisanie strefy"
+      },
+      "rrc_device_room": {
+        "name": "Pomieszczenie"
       },
       "rrc_splash_screen": {
         "name": "Wygaszacz ekranu",
@@ -6286,6 +6298,9 @@
       },
       "rrc_room_name": {
         "name": "Nazwa pomieszczenia"
+      },
+      "rrc_device_name": {
+        "name": "Nazwa urządzenia"
       }
     },
     "date": {

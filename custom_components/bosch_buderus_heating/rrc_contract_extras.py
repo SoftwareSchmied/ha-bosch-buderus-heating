@@ -25,9 +25,13 @@ table does.
   hot water system are read only.
 - The presence sensor (R-15): a switch like the app, on writes "high", off
   writes "disable"; a configuration entity disabled by default, only where
-  the controller lists both values or, without a list, reads one of them.
-  It shows on only for "high" (any letter case) and off for every other
-  reading, like the app. Its text sensor (the reading) stays.
+  the controller lists both values or, without a list, reads one of them
+  (also as "HIGH", "High", "DISABLE" or "Disable"). Another level without a
+  list (such as "medium") or a list without one of the two gets no switch: a
+  click would replace that level, and a switch that cannot be switched off
+  is none. It shows on only
+  for "high" (any letter case) and off for every other reading, like the
+  app. Its text sensor (the reading) stays.
 """
 
 from __future__ import annotations
@@ -122,8 +126,9 @@ PRESENCE_POLICY: Final = EnumWritePolicy(
     fallback_options=(PRESENCE_ON, PRESENCE_OFF),
     on_value=PRESENCE_ON,
     off_value=PRESENCE_OFF,
-    # Any other level (such as "medium") reads off; the switch stays.
-    fallback_any_current=True,
+    # Without a list only while the reading is one of the two (also as
+    # ``equivalent_reads``); with a list only where it has both.
+    min_options=2,
     equivalent_reads=MappingProxyType(
         {
             PRESENCE_ON: frozenset({"HIGH", "High"}),

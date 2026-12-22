@@ -2815,6 +2815,9 @@
     "isrc_icon_unknown": {
       "message": "El sistema de calefacción no ofrece este símbolo para sus zonas. No se envió nada."
     },
+    "isrc_name_coding_unknown": {
+      "message": "El sistema de calefacción indica una codificación desconocida para los nombres de sus zonas. No se envió nada."
+    },
     "isrc_list_unreadable": {
       "message": "No se pudo leer la lista de la regulación por habitación. No se envió nada."
     },
@@ -2826,6 +2829,12 @@
     },
     "rrc_room_name_changed": {
       "message": "El nombre de la estancia se ha cambiado entretanto en el regulador o ya no se puede escribir; no se ha enviado nada. Comprueba el nombre actual e inténtalo de nuevo."
+    },
+    "rrc_device_name_invalid": {
+      "message": "El nombre del dispositivo debe tener de 1 a 32 bytes de texto imprimible (UTF-8)."
+    },
+    "rrc_device_name_changed": {
+      "message": "El nombre del dispositivo se ha cambiado entretanto en el regulador o ya no se puede escribir; no se ha enviado nada. Comprueba el nombre actual e inténtalo de nuevo."
     }
   },
   "selector": {
@@ -3769,6 +3778,9 @@
       },
       "zone_assignment": {
         "name": "Asignación de zona"
+      },
+      "rrc_device_room": {
+        "name": "Estancia"
       },
       "rrc_splash_screen": {
         "name": "Salvapantallas",
@@ -6286,6 +6298,9 @@
       },
       "rrc_room_name": {
         "name": "Nombre de la estancia"
+      },
+      "rrc_device_name": {
+        "name": "Nombre del dispositivo"
       }
     },
     "date": {
