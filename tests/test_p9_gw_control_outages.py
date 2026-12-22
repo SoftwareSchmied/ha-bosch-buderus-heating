@@ -20,7 +20,7 @@ import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.exceptions import HomeAssistantError
 
-from custom_components.bosch_buderus_heating import gateway_time_zone
+from custom_components.bosch_buderus_heating import gateway_time_zone, time_zone_names
 from custom_components.bosch_buderus_heating.firmware_controls import (
     TRIGGER_PATH,
     FirmwareAutoUpdateSwitch,
@@ -150,7 +150,7 @@ class Plant:
 @pytest.fixture(autouse=True)
 def zone_names():
     with patch.object(
-        gateway_time_zone, "_ZONE_NAMES", [("Europe/Berlin", "Europe/Vienna", "UTC")]
+        time_zone_names, "_ZONE_NAMES", [("Europe/Berlin", "Europe/Vienna", "UTC")]
     ):
         yield
 
