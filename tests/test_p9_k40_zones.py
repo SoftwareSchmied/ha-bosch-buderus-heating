@@ -30,7 +30,11 @@ from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.diagnostics import (
     switch_program_write_diagnostics,
 )
-from custom_components.bosch_buderus_heating.pointt import Gateway, Resource
+from custom_components.bosch_buderus_heating.pointt import (
+    Gateway,
+    RequestTimeout,
+    Resource,
+)
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
 from custom_components.bosch_buderus_heating.program_names import (
     ZONE_NAME_FALLBACK,
@@ -76,6 +80,7 @@ ZONE_LIST = "/zones/list"
 NAME1 = "/zones/zone1/name"
 NAME2 = "/zones/zone2/name"
 ICON1 = "/zones/zone1/icon"
+TEMP2 = "/zones/zone2/temperatureActual"
 DEVICES = "/devices"
 ZONE_ID = "/devices/device1/zoneId"
 ASSIGNED = "/devices/device1/assignedHC"
@@ -494,6 +499,8 @@ def isrc_plant(
         zone_list(1, 2),
         zone_name(text="Living"),
         zone_icon(),
+        # Zone 2 has a reading of its own: a known zone, not a new one.
+        res(TEMP2, 20.5, kind="floatValue", writeable=0),
         device_list("device1", "device5"),
         *extra,
     )
@@ -929,6 +936,92 @@ async def test_a_creation_of_another_zone_is_refused_while_one_is_open(
     assert answer["result"] == "created" and answer["zones"] == [4]
     assert gateway.sent[-1] == SentWrite("POST", "/zones", {"name": coded("Flur")})
     assert gateway.write_count("POST", "/zones") == 2
+
+
+async def test_a_zone_the_list_reading_knows_still_gets_a_search(
+    hass: HomeAssistant,
+) -> None:
+    gateway, coordinator, device_id = isrc_plant(hass, apply=False)
+    with pytest.raises(HomeAssistantError) as caught:
+        await call(hass, CREATE, device_id, name="Bad", confirm=True)
+    assert caught.value.translation_key == "write_not_confirmed"
+    # The regular reading of the list shows zone 3 already; it has no
+    # entities, as no search found a resource of it.
+    gateway.state[ZONE_LIST] = zone_list(1, 2, 3)
+    coordinator.data[ZONE_LIST] = replace(
+        coordinator.data[ZONE_LIST], resource=zone_list(1, 2, 3)
+    )
+    await refused(
+        hass, CREATE, device_id, "isrc_create_other_open", name="Flur", confirm=True
+    )
+    assert coordinator.rescan_result == "planned"
+    coordinator.rescan_result = None
+    coordinator._rescan_due = None
+    gateway.state[NAME3] = zone_name(NAME3, "Bad")
+    await refused(
+        hass, CREATE, device_id, "isrc_zone_name_taken", name="Bad", confirm=True
+    )
+    assert coordinator.rescan_result == "planned"
+    assert gateway.write_count("POST", "/zones") == 1
+
+
+async def test_a_zone_a_search_found_gets_no_further_search(
+    hass: HomeAssistant,
+) -> None:
+    gateway, coordinator, device_id = isrc_plant(hass, apply=False)
+    with pytest.raises(HomeAssistantError) as caught:
+        await call(hass, CREATE, device_id, name="Bad", confirm=True)
+    assert caught.value.translation_key == "write_not_confirmed"
+    gateway.state[ZONE_LIST] = zone_list(1, 2, 3)
+    # A search found zone 3 already; no reading of it yet.
+    coordinator.resources[NAME3] = zone_name(NAME3, "Bad")
+    assert NAME3 not in coordinator.data
+    await refused(
+        hass, CREATE, device_id, "isrc_create_other_open", name="Flur", confirm=True
+    )
+    assert coordinator.rescan_result is None
+
+
+async def test_an_unreadable_list_after_the_refusal_keeps_the_refusal(
+    hass: HomeAssistant,
+) -> None:
+    gateway, coordinator, device_id = isrc_plant(hass, apply=False)
+    with pytest.raises(HomeAssistantError) as caught:
+        await call(hass, CREATE, device_id, name="Bad", confirm=True)
+    assert caught.value.translation_key == "write_not_confirmed"
+    gateway.state[ZONE_LIST] = zone_list(1, 2, 3)
+    single = gateway.client.get_resource.side_effect
+    list_reads = 0
+
+    async def flaky(gateway_id: str, path: str):
+        nonlocal list_reads
+        if path == ZONE_LIST:
+            list_reads += 1
+            if list_reads > 1:  # the read after the refusal
+                raise RequestTimeout("PointT request timed out")
+        return await single(gateway_id, path)
+
+    gateway.client.get_resource.side_effect = flaky
+    await refused(
+        hass, CREATE, device_id, "isrc_create_other_open", name="Flur", confirm=True
+    )
+    assert list_reads == 2
+    assert coordinator.rescan_result is None  # left to the next search
+    assert gateway.write_count("POST", "/zones") == 1
+
+
+async def test_a_known_name_unreadable_now_still_counts(
+    hass: HomeAssistant,
+) -> None:
+    gateway, coordinator, device_id = isrc_plant(
+        hass, coded_name(NAME2, "Bad"), apply=True
+    )
+    del gateway.state[NAME2]  # the fresh read answers 404
+    await refused(
+        hass, CREATE, device_id, "isrc_zone_name_taken", name="Bad", confirm=True
+    )
+    assert gateway.sent == []
+    assert coordinator.rescan_result is None
 
 
 @pytest.mark.parametrize("ended", ["expired", "restart"])
