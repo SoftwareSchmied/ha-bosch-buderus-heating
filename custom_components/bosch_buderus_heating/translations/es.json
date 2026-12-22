@@ -2824,6 +2824,12 @@
     "isrc_change_pending": {
       "message": "Se envió un cambio anterior de la regulación por habitación, pero aún no está confirmado. No se envió nada; vuelve a intentarlo cuando aparezca o en unos minutos."
     },
+    "isrc_create_other_open": {
+      "message": "Se envió una creación de zona anterior con otro nombre o símbolo que aún no está confirmada o que aparece solo ahora. No se envió nada; revisa las zonas y vuelve a intentarlo cuando aparezca la zona anterior o en unos minutos."
+    },
+    "isrc_zone_name_taken": {
+      "message": "Una zona de la lista ya tiene este nombre. No se envió nada; elige otro nombre o usa la zona existente."
+    },
     "rrc_room_name_invalid": {
       "message": "El nombre de la estancia debe tener de 1 a 32 bytes de texto imprimible (UTF-8)."
     },

@@ -2824,6 +2824,12 @@
     "isrc_change_pending": {
       "message": "Wcześniejsza zmiana regulacji pomieszczeń została wysłana, ale nie jest jeszcze potwierdzona. Nic nie wysłano; spróbuj ponownie, gdy będzie widoczna, lub za kilka minut."
     },
+    "isrc_create_other_open": {
+      "message": "Wcześniejsze utworzenie strefy o innej nazwie lub symbolu zostało wysłane i nie jest jeszcze potwierdzone albo jest widoczne dopiero teraz. Nic nie wysłano; sprawdź strefy i spróbuj ponownie, gdy wcześniejsza strefa będzie widoczna, lub za kilka minut."
+    },
+    "isrc_zone_name_taken": {
+      "message": "Strefa z listy ma już tę nazwę. Nic nie wysłano; wybierz inną nazwę lub użyj istniejącej strefy."
+    },
     "rrc_room_name_invalid": {
       "message": "Nazwa pomieszczenia musi mieć od 1 do 32 bajtów drukowalnego tekstu (UTF-8)."
     },

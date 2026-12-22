@@ -2824,6 +2824,12 @@
     "isrc_change_pending": {
       "message": "Seoladh athrú níos luaithe ar an rialú seomra aonair ach níl sé deimhnithe fós. Níor seoladh aon rud; bain triail eile as nuair a thaispeántar é nó i gceann cúpla nóiméad."
     },
+    "isrc_create_other_open": {
+      "message": "Seoladh cruthú crios níos luaithe le hainm nó siombail eile agus níl sé deimhnithe fós, nó níl sé le feiceáil go dtí anois. Níor seoladh aon rud; seiceáil na criosanna agus bain triail eile as nuair a thaispeántar an crios níos luaithe nó i gceann cúpla nóiméad."
+    },
+    "isrc_zone_name_taken": {
+      "message": "Tá an t-ainm seo ar chrios atá ar an liosta cheana féin. Níor seoladh aon rud; roghnaigh ainm eile nó úsáid an crios atá ann."
+    },
     "rrc_room_name_invalid": {
       "message": "Caithfidh ainm an tseomra a bheith idir 1 agus 32 beart de théacs inphriontáilte (UTF-8)."
     },

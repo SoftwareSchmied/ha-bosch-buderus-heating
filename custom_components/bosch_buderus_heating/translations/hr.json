@@ -2824,6 +2824,12 @@
     "isrc_change_pending": {
       "message": "Ranija promjena regulacije pojedinačnih prostorija poslana je, ali još nije potvrđena. Ništa nije poslano; pokušajte ponovno kad se pojavi ili za nekoliko minuta."
     },
+    "isrc_create_other_open": {
+      "message": "Ranije stvaranje zone s drugim nazivom ili simbolom poslano je i još nije potvrđeno ili se pojavilo tek sada. Ništa nije poslano; provjerite zone i pokušajte ponovno kad se ranija zona pojavi ili za nekoliko minuta."
+    },
+    "isrc_zone_name_taken": {
+      "message": "Navedena zona već ima ovaj naziv. Ništa nije poslano; odaberite drugi naziv ili upotrijebite postojeću zonu."
+    },
     "rrc_room_name_invalid": {
       "message": "Naziv prostorije mora imati od 1 do 32 bajta ispisivog teksta (UTF-8)."
     },

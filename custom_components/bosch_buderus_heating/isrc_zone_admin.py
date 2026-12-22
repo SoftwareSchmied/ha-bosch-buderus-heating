@@ -17,8 +17,13 @@ again, also not after a request without an answer (only the reading
 decides). An outcome that stays open blocks the same action until a reading
 confirms it or a few minutes have passed. A zone creation that stayed open
 and shows when the action is called again answers with the zone it created
-and sends nothing. A refusal of the gateway (HTTP 4xx) is reported as such
-and not read back.
+and sends nothing; a call with another name or symbol is refused while that
+creation is open, and also when it shows only then (nothing is sent). A new
+zone is also refused, with nothing sent, when a listed zone already has the
+same name (decoded): this covers a creation that showed only after the block
+ended or after a restart. The names of zones known from the regular readings
+count; a listed zone without one is read fresh. A refusal of the gateway
+(HTTP 4xx) is reported as such and not read back.
 
 The name of a new zone is coded as the zones of the gateway report it
 (``valueConfig`` of a zone name); without any, as UTF-16 in Base64 with at
@@ -64,6 +69,7 @@ from .pointt import (
     ProtocolError,
     RateLimited,
     Resource,
+    ResourceError,
     WriteNotConfirmed,
     WriteRefused,
     WriteValidationError,
@@ -73,6 +79,7 @@ from .pointt.models import JsonValue
 from .program_names import (
     ZONE_NAME_FALLBACK,
     ValueConfig,
+    decoded_name,
     encode_name,
     is_zone_name_path,
     k30_k40_gateway,
@@ -97,6 +104,8 @@ _GUARDS: Final = {
     SERVICE_REMOVE_DEVICE: "isrc_remove_device",
 }
 _PENDING: Final = "isrc_change_pending"
+# R-19: an open creation of another zone (another name or symbol).
+_OTHER_CREATION: Final = "isrc_create_other_open"
 
 _BASE = {
     **DEVICE_TARGET_FIELDS,
@@ -279,6 +288,31 @@ def creation_value(
     return value
 
 
+async def _zone_named(
+    client: Any,
+    gateway_id: str,
+    readings: Mapping[str, Resource],
+    listed: frozenset[int],
+    text: str,
+) -> int | None:
+    """R-19: the listed zone that already has the name ``text`` (decoded),
+    else None. The name known from the regular readings counts; a listed zone
+    without one (a zone that shows only now) is read fresh, and a zone
+    without a name resource has none."""
+    for number in sorted(listed):
+        path = f"{ZONES_ROOT}/zone{number}/name"
+        resource = readings.get(path)
+        if resource is None:
+            try:
+                resource = await client.get_resource(gateway_id, path)
+            except ResourceError:
+                continue
+        name = decoded_name(resource)
+        if name is not None and name.strip() == text:
+            return number
+    return None
+
+
 async def _run(
     coordinator: BoschBuderusDataUpdateCoordinator,
     action: str,
@@ -289,11 +323,14 @@ async def _run(
     late_check: Callable[[Resource], bool],
     *,
     earlier_settles: bool = False,
+    request: object = None,
 ) -> Any:
     """One change in the write transaction of the gateway; the result of
     ``confirm`` (its first item: the readings to publish). With
     ``earlier_settles`` an open change of the same action that a reading now
-    shows is the answer, and nothing is sent (``RrcStructWrite``)."""
+    shows is the answer, and nothing is sent (``RrcStructWrite``). With a
+    ``request`` an open change that asked for something else refuses this one
+    (``isrc_create_other_open``), also when it shows only now."""
     outcome: dict[str, Any] = {}
 
     async def operation() -> tuple[Resource, ...]:
@@ -312,6 +349,8 @@ async def _run(
                 pending_reason=_PENDING,
                 on_sent=lambda: coordinator.note_rrc_write_sent(path),
                 earlier_settles=earlier_settles,
+                request=request,
+                other_request_reason=_OTHER_CREATION if request is not None else None,
             )
         except PointTError as err:
             if (refused := refusal_from(err)) is not None:
@@ -359,12 +398,17 @@ async def async_create_zone(call: ServiceCall) -> ServiceResponse:
         path: snapshot.resource for path, snapshot in (coordinator.data or {}).items()
     }
     value = creation_value(readings, call.data["name"], call.data.get("icon"))
+    text = call.data["name"].strip()
     client = coordinator.client
     gateway_id = coordinator.gateway.gateway_id
     before: list[frozenset[int]] = []
 
     async def preflight() -> frozenset[int]:
         listed = _listed_zones(await client.get_resource(gateway_id, ZONE_LIST_PATH))
+        # R-19: a zone of this name is listed already (a creation that showed
+        # after the block ended or after a restart): none is created twice.
+        if await _zone_named(client, gateway_id, readings, listed, text) is not None:
+            raise ContractRejected("isrc_zone_name_taken")
         before[:] = [listed]
         return listed
 
@@ -397,8 +441,10 @@ async def async_create_zone(call: ServiceCall) -> ServiceResponse:
         confirm,
         late_check,
         # R-19: a creation that stayed open and shows now is the answer; a
-        # second POST would create a second zone.
+        # second POST would create a second zone. Only for the same name and
+        # symbol: a call asking for another zone is refused, nothing sent.
         earlier_settles=True,
+        request=value,
     )
     return {
         "result": "created",
