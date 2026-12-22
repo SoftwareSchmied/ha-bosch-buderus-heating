@@ -32,6 +32,7 @@ from .entry_sources import (
     without_cloud_account,
 )
 from .ha_schema import validation as vol
+from .held_readings import cloud_usable
 from .markdown_text import markdown_literal
 from .notifications import installation_name
 from .options_navigation import BACK, BACK_CHOICE, NAVIGATION, NavigatingOptionsFlow
@@ -98,7 +99,13 @@ class RrcInstallerOptionsFlow(NavigatingOptionsFlow):
             # The readings first: without an installer setting among them the
             # gateway is never asked whether it is a room controller.
             found = settings(fresh_readings(coordinator))
-            if not found or not is_rrc_plant(coordinator):
+            # Not while the cloud cannot be used (after its short hold): the
+            # last readings are no longer current then.
+            if (
+                not found
+                or not cloud_usable(coordinator)
+                or not is_rrc_plant(coordinator)
+            ):
                 continue
             system = (
                 installation_name(
@@ -182,21 +189,46 @@ class RrcInstallerOptionsFlow(NavigatingOptionsFlow):
             return None
         return choice
 
-    def _installer_placeholders(self, choice: InstallerChoice) -> dict[str, str]:
-        """The current value and, for the heating type, the curve values."""
+    async def _value_labels(self, choice: InstallerChoice) -> dict[str, str]:
+        """The names of a setting's values in the user's language, as its
+        selection shows them ("Radiators", "On")."""
+        texts = await async_get_translations(
+            self.hass, self.hass.config.language, "selector", {DOMAIN}
+        )
+        prefix = (
+            f"component.{DOMAIN}.selector."
+            f"{_VALUE_SELECTORS[choice.setting.key]}.options."
+        )
+        return {
+            key.removeprefix(prefix): text
+            for key, text in texts.items()
+            if key.startswith(prefix)
+        }
+
+    async def _installer_placeholders(
+        self, choice: InstallerChoice, value: str | None = None
+    ) -> dict[str, str]:
+        """The current value (and a chosen new one) by their names and, for
+        the heating type, the curve values. A value without a name shows as
+        the controller reports it."""
         language = self.hass.config.language
+        labels = await self._value_labels(choice)
         readings = fresh_readings(choice.coordinator)
         lines = []
         for path in curve_paths(readings) if choice.setting.key == HEATING_TYPE else ():
             resource = readings[path]
             name = rrc_contracts.name(path, language) or path
             unit = resource.metadata.unit or ""
-            value = resource.value if resource.has_value else "-"
-            lines.append(f"- {markdown_literal(name)}: {value} {unit}".rstrip())
-        return {
-            "current": choice.setting.current,
+            reading = resource.value if resource.has_value else "-"
+            lines.append(f"- {markdown_literal(name)}: {reading} {unit}".rstrip())
+        current = choice.setting.current
+        placeholders = {
+            "current": markdown_literal(labels.get(current, current)),
             "curve": "\n".join(lines) or "-",
         }
+        if value is not None:
+            placeholders["value"] = markdown_literal(labels.get(value, value))
+        return placeholders
 
     async def async_step_rrc_installer_value(
         self, user_input: dict[str, Any] | None = None
@@ -232,7 +264,7 @@ class RrcInstallerOptionsFlow(NavigatingOptionsFlow):
                 }
             ),
             errors=errors,
-            description_placeholders=self._installer_placeholders(choice),
+            description_placeholders=await self._installer_placeholders(choice),
             last_step=False,
         )
 
@@ -259,14 +291,15 @@ class RrcInstallerOptionsFlow(NavigatingOptionsFlow):
                     return await self.async_return_to_menu(
                         "init", f"rrc_installer_{choice.setting.key}_changed"
                     )
-        placeholders = self._installer_placeholders(choice)
         return self.async_show_form(
             step_id=f"rrc_installer_confirm_{choice.setting.key}",
             data_schema=vol.Schema(
                 {vol.Required("confirm", default=False): BooleanSelector()}
             ),
             errors=errors,
-            description_placeholders={**placeholders, "value": value},
+            # The current and the new value by the names of the selection,
+            # not as raw values ("true", "floor").
+            description_placeholders=await self._installer_placeholders(choice, value),
             last_step=True,
         )
 

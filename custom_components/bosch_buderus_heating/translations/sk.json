@@ -2815,6 +2815,9 @@
     "isrc_icon_unknown": {
       "message": "Vykurovací systém tento symbol pre svoje zóny neponúka. Nič sa neodoslalo."
     },
+    "isrc_name_coding_unknown": {
+      "message": "Vykurovací systém hlási pre názvy svojich zón neznáme kódovanie. Nič sa neodoslalo."
+    },
     "isrc_list_unreadable": {
       "message": "Zoznam regulácie jednotlivých miestností sa nepodarilo načítať. Nič sa neodoslalo."
     },
@@ -2826,6 +2829,12 @@
     },
     "rrc_room_name_changed": {
       "message": "Názov miestnosti bol medzitým na regulátore zmenený alebo už nie je zapisovateľný; nič nebolo odoslané. Skontrolujte aktuálny názov a skúste to znova."
+    },
+    "rrc_device_name_invalid": {
+      "message": "Názov zariadenia musí mať 1 až 32 bajtov tlačiteľného textu (UTF-8)."
+    },
+    "rrc_device_name_changed": {
+      "message": "Názov zariadenia bol medzitým na regulátore zmenený alebo už nie je zapisovateľný; nič nebolo odoslané. Skontrolujte aktuálny názov a skúste to znova."
     }
   },
   "selector": {
@@ -3769,6 +3778,9 @@
       },
       "zone_assignment": {
         "name": "Priradenie zóny"
+      },
+      "rrc_device_room": {
+        "name": "Miestnosť"
       },
       "rrc_splash_screen": {
         "name": "Šetrič obrazovky",
@@ -6286,6 +6298,9 @@
       },
       "rrc_room_name": {
         "name": "Názov miestnosti"
+      },
+      "rrc_device_name": {
+        "name": "Názov zariadenia"
       }
     },
     "date": {

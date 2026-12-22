@@ -49,6 +49,7 @@ from types import MappingProxyType
 from typing import Final
 
 from . import rrc_service_values
+from .i18n import localize
 from .pointt import Resource
 from .poll_group import PollGroup
 from .rrc_contract_base import RrcContract
@@ -103,7 +104,23 @@ HEAT_SOURCE_ENABLED_POLICY: Final = EnumWritePolicy(
     fallback_options=("true", "false"),
     on_value="true",
     off_value="false",
+    # Like the app: only while the controller reports it used and available.
+    used_required=True,
 )
+
+# R-01: the name of the switch alone. The generic reading of the path keeps
+# the name it had before the switch came ("Heat generator - Enabled") and its
+# entity ID; next to the switch it says "(state)" (K-E3, ``state_twins``).
+HEAT_SOURCE_SWITCH_NAME: Final = ("Wärmeerzeuger verbunden", "Heat generator connected")
+
+
+def switch_label(path: str, language: str) -> str | None:
+    """The name of a switch of this contract that its reading does not
+    share; None for every other path."""
+    if path == HEAT_SOURCE_ENABLED:
+        return localize(language, *HEAT_SOURCE_SWITCH_NAME)
+    return None
+
 
 # The paths that get an entity of their own in ``rrc_system_entities``.
 OWN_ENTITY_PATHS: Final = (
@@ -177,12 +194,10 @@ CONTRACT = RrcContract(
                 "Temperatur-Offset des Reglers",
                 "Controller temperature offset",
             ),
-            HEAT_SOURCE_ENABLED_PATTERN: (
-                "Wärmeerzeuger verbunden",
-                "Heat generator connected",
-            ),
         }
     ),
+    # R-01: the name of the switch, built from data (``switch_label``).
+    texts=(HEAT_SOURCE_SWITCH_NAME,),
     entity_keys=MappingProxyType(
         {
             SYSTEM_OFFSET_PATTERN: MappingProxyType(

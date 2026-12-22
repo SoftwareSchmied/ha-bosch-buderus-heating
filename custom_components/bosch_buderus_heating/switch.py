@@ -17,6 +17,7 @@ from . import (
     BoschBuderusConfigEntry,
     family_controls,
     hybrid_settings,
+    rrc_contract_system,
     rrc_contracts,
     rrc_platforms,
     variable_tariff_controls,
@@ -272,7 +273,9 @@ def _contract_switch(
     path = resource.path
     return BoschBuderusSwitchEntityDescription(
         key=_semantic_key(path, None),
-        name=rrc_contracts.name(path, "de") or resource_name(path),
+        name=rrc_contract_system.switch_label(path, "de")
+        or rrc_contracts.name(path, "de")
+        or resource_name(path),
         resource_path=path,
         write_policy=policy,
         on_value=on_value,
@@ -304,7 +307,16 @@ class BoschBuderusSwitch(
         language = coordinator.hass.config.language
         display_name = (
             variable_tariff_controls.switch_label(description.write_policy, language)
-            or (contract and rrc_contracts.name(description.resource_path, language))
+            # R-01: a switch named apart from its reading.
+            or (
+                contract
+                and (
+                    rrc_contract_system.switch_label(
+                        description.resource_path, language
+                    )
+                    or rrc_contracts.name(description.resource_path, language)
+                )
+            )
             or resource_name(description.resource_path, language=language)
         )
         self._attr_name = control_name(

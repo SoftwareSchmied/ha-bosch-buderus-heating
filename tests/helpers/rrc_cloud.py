@@ -13,6 +13,8 @@ method and path. Failure modes are set per path:
   answers 429 with that ``Retry-After`` (``None`` without one);
   ``rate_limit_writes`` the same for its writes only.
 - ``forbidden``: the path answers 403, for reads and writes.
+- ``write_errors[path]``: the error a write of the path raises (after it
+  is counted), such as a 404 or 500 answer; its reads stay as they are.
 - a missing path answers 404 for a root and 500 otherwise, as these
   controllers do (``missing_as_500``).
 - ``down[path]``: an HTTP status (a path error) or an error instance (such
@@ -146,6 +148,7 @@ class RrcCloud:
         self.writes: list[tuple[str, str, Any]] = []
         self.adopt_after: dict[str, int] = {}
         self.ignore_writes: set[str] = set()
+        self.write_errors: dict[str, PointTError] = {}
         self.timeout_after_write: dict[str, bool] = {}
         self.rate_limit: dict[str, float | None] = {}
         self.rate_limit_writes: dict[str, float | None] = {}
@@ -338,6 +341,8 @@ class RrcCloud:
             raise RateLimited(retry_after=self.rate_limit_writes[path])
         if path in self.forbidden:
             raise ResourceError(path, 403)
+        if path in self.write_errors:
+            raise self.write_errors[path]
 
     def _settle(self, path: str, value: Any) -> None:
         """Apply a write now or after ``adopt_after`` reads."""

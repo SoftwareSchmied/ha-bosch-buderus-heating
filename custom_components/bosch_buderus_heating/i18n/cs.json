@@ -1023,6 +1023,8 @@
     "Presence sensor": "Senzor přítomnosti",
     "Room icon": "Ikona místnosti",
     "Room name": "Název místnosti",
+    "Room": "Místnost",
+    "Device name": "Název zařízení",
     "General message (code {code})": "Obecné hlášení (kód {code})",
     "General message": "Obecné hlášení",
     "Wi-Fi signal strength": "Síla signálu Wi-Fi",

@@ -1023,6 +1023,8 @@
     "Presence sensor": "Capteur de présence",
     "Room icon": "Icône de la pièce",
     "Room name": "Nom de la pièce",
+    "Room": "Pièce",
+    "Device name": "Nom de l'appareil",
     "General message (code {code})": "Message général (code {code})",
     "General message": "Message général",
     "Wi-Fi signal strength": "Intensité du signal Wi-Fi",

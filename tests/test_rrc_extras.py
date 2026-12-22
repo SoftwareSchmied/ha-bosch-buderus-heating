@@ -183,8 +183,6 @@ async def test_the_leaves_become_entities_with_the_agreed_defaults(
             BINARY_HYDRAULIC: (False, "diagnostic"),
             SENSOR_PREDICTION: (False, "diagnostic"),
             SENSOR_PIR: (False, "diagnostic"),
-            # R-15: the presence sensor as a switch, disabled by default.
-            SWITCH_PIR: (False, "config"),
             SENSOR_SOLAR: (True, None),
             SENSOR_HOT_WATER: (False, "diagnostic"),
         }
@@ -195,6 +193,8 @@ async def test_the_leaves_become_entities_with_the_agreed_defaults(
                 key
             )
             assert item.translation_key and item.translation_key.startswith("rrc_")
+        # R-15: the level "medium" without a list gets no presence switch.
+        assert SWITCH_PIR not in found
 
         solar = _state(hass, entry, SENSOR_SOLAR)
         assert float(solar.state) == 1234.5
@@ -393,7 +393,7 @@ def test_switch_policies_need_exactly_the_two_strings() -> None:
 
 def test_the_presence_setting_is_a_switch_of_high_and_disable() -> None:
     """R-15: on writes "high", off "disable"; every other level reads off."""
-    resource = _wire(PIR, type="stringValue", writeable=1, value="medium")
+    resource = _wire(PIR, type="stringValue", writeable=1, value="high")
     assessment = assess_control(resource, RRC_CONTEXT)
     assert assessment.policy is PRESENCE_POLICY
     assert assessment.supports_switch
@@ -401,6 +401,9 @@ def test_the_presence_setting_is_a_switch_of_high_and_disable() -> None:
     (description,) = build_switch_descriptions({PIR: resource}, RRC_CONTEXT)
     assert (description.on_value, description.off_value) == ("high", "disable")
     assert description.entity_registry_enabled_default is False
+    # Another level without a list gets no switch: a click would replace it.
+    medium = _wire(PIR, type="stringValue", writeable=1, value="medium")
+    assert not build_switch_descriptions({PIR: medium}, RRC_CONTEXT)
     # Nowhere else: not on another gateway, not when not writable.
     assert assess_control(resource, GENERIC_CONTEXT).policy is None
     fixed = _wire(PIR, type="stringValue", writeable=0, value="high")

@@ -1023,6 +1023,8 @@
     "Presence sensor": "Tilstedeværelsessensor",
     "Room icon": "Rumikon",
     "Room name": "Rumnavn",
+    "Room": "Rum",
+    "Device name": "Enhedsnavn",
     "General message (code {code})": "Generel meddelelse (kode {code})",
     "General message": "Generel meddelelse",
     "Wi-Fi signal strength": "Wi-Fi-signalstyrke",

@@ -2815,6 +2815,9 @@
     "isrc_icon_unknown": {
       "message": "Lämmitysjärjestelmä ei tarjoa tätä symbolia vyöhykkeilleen. Mitään ei lähetetty."
     },
+    "isrc_name_coding_unknown": {
+      "message": "Lämmitysjärjestelmä ilmoittaa vyöhykkeidensä nimille tuntemattoman koodauksen. Mitään ei lähetetty."
+    },
     "isrc_list_unreadable": {
       "message": "Huonekohtaisen säädön luetteloa ei voitu lukea. Mitään ei lähetetty."
     },
@@ -2826,6 +2829,12 @@
     },
     "rrc_room_name_changed": {
       "message": "Huoneen nimeä on sillä välin muutettu säätimessä tai sitä ei voi enää kirjoittaa; mitään ei lähetetty. Tarkista nykyinen nimi ja yritä uudelleen."
+    },
+    "rrc_device_name_invalid": {
+      "message": "Laitteen nimen on oltava 1–32 tavua tulostettavaa tekstiä (UTF-8)."
+    },
+    "rrc_device_name_changed": {
+      "message": "Laitteen nimeä on sillä välin muutettu säätimessä tai sitä ei voi enää kirjoittaa; mitään ei lähetetty. Tarkista nykyinen nimi ja yritä uudelleen."
     }
   },
   "selector": {
@@ -3769,6 +3778,9 @@
       },
       "zone_assignment": {
         "name": "Vyöhykkeen liitos"
+      },
+      "rrc_device_room": {
+        "name": "Huone"
       },
       "rrc_splash_screen": {
         "name": "Näytönsäästäjä",
@@ -6286,6 +6298,9 @@
       },
       "rrc_room_name": {
         "name": "Huoneen nimi"
+      },
+      "rrc_device_name": {
+        "name": "Laitteen nimi"
       }
     },
     "date": {

@@ -2815,6 +2815,9 @@
     "isrc_icon_unknown": {
       "message": "Het verwarmingssysteem biedt dit symbool niet aan voor zijn zones. Er is niets verzonden."
     },
+    "isrc_name_coding_unknown": {
+      "message": "Het verwarmingssysteem meldt een onbekende codering voor de namen van zijn zones. Er is niets verzonden."
+    },
     "isrc_list_unreadable": {
       "message": "De lijst van de individuele kamerregeling kon niet worden gelezen. Er is niets verzonden."
     },
@@ -2826,6 +2829,12 @@
     },
     "rrc_room_name_changed": {
       "message": "De naam van de ruimte is intussen op de regelaar gewijzigd of is niet meer schrijfbaar; er is niets verzonden. Controleer de huidige naam en probeer het opnieuw."
+    },
+    "rrc_device_name_invalid": {
+      "message": "De apparaatnaam moet 1 tot 32 bytes afdrukbare tekst (UTF-8) zijn."
+    },
+    "rrc_device_name_changed": {
+      "message": "De apparaatnaam is intussen op de regelaar gewijzigd of is niet meer schrijfbaar; er is niets verzonden. Controleer de huidige naam en probeer het opnieuw."
     }
   },
   "selector": {
@@ -3769,6 +3778,9 @@
       },
       "zone_assignment": {
         "name": "Zonetoewijzing"
+      },
+      "rrc_device_room": {
+        "name": "Ruimte"
       },
       "rrc_splash_screen": {
         "name": "Schermbeveiliging",
@@ -6286,6 +6298,9 @@
       },
       "rrc_room_name": {
         "name": "Naam van de ruimte"
+      },
+      "rrc_device_name": {
+        "name": "Apparaatnaam"
       }
     },
     "date": {

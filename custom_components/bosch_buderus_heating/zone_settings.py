@@ -3,8 +3,10 @@ zone controller (K30/K40 with an MX400 or similar; pure, no Home Assistant).
 
 - The symbol of a zone (``/zones/zoneN/icon``) is a selection over exactly
   the values the gateway advertises (``allowedValues``), only where it
-  reports the symbol as writable; disabled by default, written once and read
-  back like every selection.
+  reports the symbol as writable and only on a K30/K40 gateway (its reported
+  device type, ``select.build_select_descriptions``), like the zone name
+  and the zone assignment; disabled by default, written once and read back
+  like every selection.
 - The zone a radio device belongs to (``/devices/deviceN/zoneId``) is a
   selection over the zones the gateway lists (``/zones/list``), named after
   them (``/zones/zoneN/name``), only where it reports the value as

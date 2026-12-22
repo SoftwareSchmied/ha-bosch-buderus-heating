@@ -4,25 +4,23 @@ Where the gateway reports ``/gateway/tzInfo/timeZone`` as a writable text,
 it becomes a selection: a configuration entity, disabled by default. Its
 options are the values the gateway lists (``allowedValues``); without such
 a list, the IANA time zone names Python knows (read once, outside the event
-loop). One choice writes the name once as a text, like the app does, and
-reads it back; nothing is ever repeated. The holidays, the time programs
-and the water softener log of the gateway then read their times in the new
-zone at once (the zone is resolved again). The reading of the time zone
-stays as it is. Only through the cloud: a local access never writes below
-``/gateway``.
+loop, by ``time_zone_names``). One choice writes the name once as a text,
+like the app does, and reads it back; nothing is ever repeated. The
+holidays, the time programs and the water softener log of the gateway then
+read their times in the new zone at once (the zone is resolved again). The
+reading of the time zone stays as it is. Only through the cloud: a local
+access never writes below ``/gateway``.
 
 Expected, untested on a real installation.
 """
 
 from __future__ import annotations
 
-import zoneinfo
 from collections.abc import Mapping
 from typing import Final
 
 from homeassistant.components.select import SelectEntity, SelectEntityDescription
 from homeassistant.const import EntityCategory
-from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -35,44 +33,12 @@ from .holiday_timezones import async_resolve_holiday_timezones
 from .holidays import HOLIDAY_TIMEZONE_PATH
 from .pointt import Resource
 from .single_value_write import async_write_single_value
+from .time_zone_names import async_load_zone_names, loaded_zone_names
+from .time_zone_names import valid_name as _valid_name
 from .writes import ControlContext
 
 PATH: Final = HOLIDAY_TIMEZONE_PATH
 KEY: Final = "gateway_time_zone"
-_MAX_NAME_LENGTH: Final = 64
-
-# The IANA names, read once in the executor (``async_load_zone_names``).
-_ZONE_NAMES: list[tuple[str, ...]] = []
-
-
-def _valid_name(value: object) -> bool:
-    return (
-        isinstance(value, str)
-        and 0 < len(value) <= _MAX_NAME_LENGTH
-        and value.isprintable()
-        and value == value.strip()
-    )
-
-
-def _read_zone_names() -> tuple[str, ...]:
-    """Every IANA name of the time zone database, sorted (disk access)."""
-    try:
-        names = zoneinfo.available_timezones()
-    except OSError:
-        return ()
-    return tuple(sorted(name for name in names if _valid_name(name)))
-
-
-async def async_load_zone_names(hass: HomeAssistant) -> tuple[str, ...]:
-    """The IANA names; read once in the executor, then kept."""
-    if not _ZONE_NAMES:
-        _ZONE_NAMES.append(await hass.async_add_executor_job(_read_zone_names))
-    return _ZONE_NAMES[0]
-
-
-def loaded_zone_names() -> tuple[str, ...]:
-    """The IANA names once loaded, else none."""
-    return _ZONE_NAMES[0] if _ZONE_NAMES else ()
 
 
 def writable(resource: Resource | None) -> bool:
