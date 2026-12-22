@@ -386,20 +386,77 @@ async def test_a_cloud_outage_and_its_recovery(hass: HomeAssistant) -> None:
         assert coordinator.last_update_success is False
         assert len(_unavailable(coordinator, paths)) == 26
         # The breaker may pause requests; wait until the cloud is asked again.
-        cloud.down = False
-        for _ in range(10):
-            before = len(cloud.batches)
-            await _minutes(coordinator, clock, 1)
-            if len(cloud.batches) > before and coordinator.last_update_success:
-                break
-        assert coordinator.last_update_success is True
-        recovered = clock.now
+        recovered = await _recover(coordinator, cloud, clock)
         assert len(cloud.devices_at(recovered)) == 13
         assert _unavailable(coordinator, paths) == []
         await _minutes(coordinator, clock, 6)
     stamps = sorted({at for at, _ in cloud.batches if at > recovered})
     assert stamps and all(len(cloud.devices_at(at)) <= 5 for at in stamps)
     assert coordinator.cloud_rate_summary()["radio_rotation"]["catch_up_devices"] >= 13
+
+
+async def _recover(coordinator, cloud: Cloud, clock: Clock) -> float:
+    """Wakes up each minute until the cloud is asked again and answers."""
+    cloud.down = False
+    for _ in range(10):
+        before = len(cloud.batches)
+        await _minutes(coordinator, clock, 1)
+        if len(cloud.batches) > before and coordinator.last_update_success:
+            break
+    assert coordinator.last_update_success is True
+    return clock.now
+
+
+@pytest.mark.parametrize("minutes", [5, 6, 7])
+async def test_a_short_outage_makes_no_device_unavailable(
+    hass: HomeAssistant, minutes: int
+) -> None:
+    """Failed cycles take back their turns: after an outage longer than a
+    round and a wake-up every device is read, none expires in between."""
+    clock = Clock()
+    resources = _resources(13)
+    coordinator, cloud, _client = _coordinator(hass, clock, resources)
+    paths = [path for path in resources if device_of(path) is not None]
+    seen: list[list[str]] = []
+    with _patched(clock)[0], _patched(clock)[1], _patched(clock)[2]:
+        await _minutes(coordinator, clock, 5)
+        taken = coordinator.cloud_rate_summary()["radio_rotation"]["turns_taken"]
+        cloud.down = True
+        await _minutes(coordinator, clock, minutes)
+        # The failed cycles took their turns back.
+        summary = coordinator.cloud_rate_summary()["radio_rotation"]
+        assert summary["turns_taken"] == taken
+        recovered = await _recover(coordinator, cloud, clock)
+        assert len(cloud.devices_at(recovered)) == 13
+        await _minutes(
+            coordinator,
+            clock,
+            9,
+            check=lambda: seen.append(_unavailable(coordinator, paths)),
+        )
+    assert seen and all(found == [] for found in seen)
+
+
+async def test_a_server_error_after_a_long_outage_keeps_an_expired_value_expired(
+    hass: HomeAssistant,
+) -> None:
+    clock = Clock()
+    resources = _resources(3)
+    coordinator, cloud, _client = _coordinator(hass, clock, resources)
+    failing = "/devices/device2/roomtemperature"
+    with _patched(clock)[0], _patched(clock)[1], _patched(clock)[2]:
+        await _minutes(coordinator, clock, 2)
+        cloud.down = True
+        await _minutes(coordinator, clock, 10)
+        assert _unavailable(coordinator, [failing]) == [failing]
+        cloud.statuses[failing] = 503
+        await _recover(coordinator, cloud, clock)
+        for _ in range(5):
+            assert _unavailable(coordinator, [failing]) == [failing]
+            await _minutes(coordinator, clock, 1)
+    assert (
+        coordinator.cloud_rate_summary()["radio_rotation"]["server_error_pauses"] >= 1
+    )
 
 
 async def test_a_gap_in_the_wake_ups_reads_every_device(hass: HomeAssistant) -> None:
