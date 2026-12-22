@@ -101,7 +101,7 @@ verweist auf seine Einzelheiten.
   hinzufügen, seine Passwörter festlegen und die Nutzungsbedingungen
   annehmen ([Einrichtung](setup.de.md#voraussetzungen)). Die Teilenummer, die
   die Cloud für das Gateway führt, wird als deaktivierter Diagnosesensor
-  angezeigt ([Gateway und System](entities.de.md#gateway-und-system)).
+  angezeigt ([Gateway und Anlage](entities.de.md#gateway-und-anlage)).
 - **Funk-Raumgeräte eines K30/K40-Zonenreglers anlernen:** Dazu braucht es den
   Geräteschlüssel. Zonen anlegen und löschen, ihre Namen und Symbole, die Zone
   eines Funkgeräts und ein Funkgerät entfernen gehen in Home Assistant

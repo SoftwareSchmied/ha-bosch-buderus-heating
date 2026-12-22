@@ -257,7 +257,7 @@ der Luftreiniger `onTimestamp` oder `offTimestamp` deklariert, zeigen die
 Sensoren *Einschaltzeit* und *Ausschaltzeit* diesen Zeitpunkt (ganze Sekunden
 seit 1970, 0 ist keiner), und wo er das Feld als beschreibbar deklariert, setzt
 eine Zahl *Einschalten in* oder *Ausschalten in* ihn als Minuten ab jetzt, wie
-bei den [Luftentfeuchtern](bacon-dehumidifiers.md#switching-times-and-laundry-end)
+bei den [Luftentfeuchtern](bacon-dehumidifiers.md#schaltzeiten-und-ende-der-wäschetrocknung)
 beschrieben. Diese Entitäten sind standardmäßig deaktiviert, weil die
 Minuten-Timer oben sie schon abdecken. Die Integration fragt außerdem bei jeder
 Runde des Zustandslesens den Zeitplan jedes Luftreinigers ab
