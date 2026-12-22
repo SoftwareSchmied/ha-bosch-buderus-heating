@@ -88,7 +88,7 @@ def test_provenance_roundtrip_is_private_and_does_not_invent_scope_or_ownership(
 @pytest.mark.parametrize(
     "value", [None, "", " ", "x y", "x\r\nY:z", "ä", "x" * 8193, False, 123]
 )
-def test_invalid_tokens_have_no_sensitive_error(value):
+def test_invalid_keys_have_no_sensitive_error(value):
     with pytest.raises(LocalCredentialError, match="invalid_local_token"):
         import_local_token(value)
 
@@ -108,7 +108,7 @@ def test_invalid_tokens_have_no_sensitive_error(value):
         "open_api.read " + "a" * 2048,
     ],
 )
-def test_a_created_token_with_another_scope_is_kept_without_a_scope(scope):
+def test_a_created_key_with_another_scope_is_kept_without_a_scope(scope):
     # The token exists on the gateway once it was answered; the read check
     # shows whether it may read. Its scope is kept as not reported.
     credentials = created_local_token(
@@ -130,12 +130,12 @@ def test_a_created_token_with_another_scope_is_kept_without_a_scope(scope):
         {"token_type": "Bearer", "scope": "open_api.read"},
     ],
 )
-def test_invalid_creation_response_is_not_a_credential(value):
+def test_invalid_creation_response_is_not_access_data(value):
     with pytest.raises(LocalCredentialError):
         created_local_token(value)
 
 
-def test_unknown_response_fields_cannot_claim_token_ownership_or_enable_writes():
+def test_unknown_response_fields_cannot_claim_key_ownership_or_enable_writes():
     payload = {
         "access_token": PRIVATE_TOKEN,
         "token_type": "bearer",
@@ -163,7 +163,7 @@ def test_unknown_response_fields_cannot_claim_token_ownership_or_enable_writes()
         (TokenOrigin.CREATED, (1,)),
     ],
 )
-def test_direct_credentials_cannot_mix_imported_and_issuer_evidence(origin, scope):
+def test_direct_access_data_cannot_mix_imported_and_issuer_evidence(origin, scope):
     with pytest.raises(LocalCredentialError):
         LocalCredentials(PRIVATE_TOKEN, origin, scope)
 
@@ -188,7 +188,7 @@ def test_invalid_persisted_evidence_is_rejected(field, value):
         replace(access_record(), **{field: value})
 
 
-def test_created_token_requires_authentication_certificate_evidence():
+def test_created_key_requires_authentication_certificate_evidence():
     with pytest.raises(LocalCredentialError, match="authentication_binding_required"):
         replace(access_record(created=True), authentication_sha256=None)
 
@@ -196,13 +196,36 @@ def test_created_token_requires_authentication_certificate_evidence():
 @pytest.mark.parametrize(
     ("section", "field", "value"),
     [
-        ("credentials", "origin", "unknown"),
-        ("credentials", "token_type", "Basic"),
-        ("credentials", "reported_scope", "open_api.read"),
-        ("credentials", "reported_scope", [1]),
-        ("credentials", "reported_scope", ["open_api.read"]),
-        ("credentials", "scope", ["open_api.read"]),
-        ("credentials", "token_id", "not-proven"),
+        pytest.param(
+            "credentials", "origin", "unknown", id="access_data-origin-unknown"
+        ),
+        pytest.param(
+            "credentials", "token_type", "Basic", id="access_data-key_type-Basic"
+        ),
+        pytest.param(
+            "credentials",
+            "reported_scope",
+            "open_api.read",
+            id="access_data-reported_scope-open_api.read",
+        ),
+        pytest.param(
+            "credentials",
+            "reported_scope",
+            [1],
+            id="access_data-reported_scope-number_list",
+        ),
+        pytest.param(
+            "credentials",
+            "reported_scope",
+            ["open_api.read"],
+            id="access_data-reported_scope-list",
+        ),
+        pytest.param(
+            "credentials", "scope", ["open_api.read"], id="access_data-scope-list"
+        ),
+        pytest.param(
+            "credentials", "token_id", "not-proven", id="access_data-key_id-not-proven"
+        ),
         ("endpoint", "host", "https://private.local"),
         ("endpoint", "host", "Gateway.Example.Invalid"),
         ("endpoint", "host", 7),
@@ -234,7 +257,10 @@ def test_new_storage_fails_closed_without_rewriting_input(section, field, value)
     assert (data, options) == before
 
 
-@pytest.mark.parametrize("field", ["credentials", "endpoint", "local_access"])
+@pytest.mark.parametrize(
+    "field",
+    [pytest.param("credentials", id="access_data"), "endpoint", "local_access"],
+)
 def test_missing_storage_sections_are_not_inferred(field):
     raw = access_record().to_data()
     raw.pop(field)

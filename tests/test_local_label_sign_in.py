@@ -176,7 +176,12 @@ async def test_a_blank_form_without_the_switch_keeps_nothing_to_suggest(
 
 @pytest.mark.parametrize(
     ("status", "code"),
-    [(400, "local_invalid_credentials"), (412, "local_unlock_required")],
+    [
+        pytest.param(
+            400, "local_invalid_credentials", id="400-local_invalid_access_data"
+        ),
+        (412, "local_unlock_required"),
+    ],
 )
 async def test_a_rejection_names_its_reason_and_status(
     hass, supported, journal, auth_gateway, monkeypatch, status, code

@@ -540,7 +540,7 @@ def _token_probe(repository: _Repository) -> Path:
     return seen
 
 
-def test_the_token_reaches_only_the_request_to_github(
+def test_the_key_reaches_only_the_request_to_github(
     repository: _Repository,
 ) -> None:
     """ST094: the change script runs code of the branch or of a pull request;

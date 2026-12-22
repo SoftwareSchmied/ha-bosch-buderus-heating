@@ -158,7 +158,7 @@ async def _start(auth_gateway, gateway, *, certificate=0):
 # --- the list ---------------------------------------------------------------
 
 
-async def test_list_reads_once_with_the_access_token_and_keeps_no_values(
+async def test_list_reads_once_with_the_access_key_and_keeps_no_values(
     auth_gateway,
 ):
     gateway = Gateway()
@@ -224,7 +224,7 @@ FIRMWARE_15_ENTRY = {
 }
 
 
-async def test_the_token_list_of_firmware_15_is_read(auth_gateway):
+async def test_the_key_list_of_firmware_15_is_read(auth_gateway):
     assert len(CLIENT_NAME) == 27
     assert len(FIRMWARE_15_ENTRY["created_at"]) == 20
     gateway = Gateway()
@@ -277,7 +277,7 @@ def test_an_unreadable_entry_is_kept_but_never_offered(entry):
     assert next(t for t in tokens if t.token_id == OLD["token_id"]).own
 
 
-def test_a_numeric_token_id_is_kept_as_text():
+def test_a_numeric_key_id_is_kept_as_text():
     assert parse_token_list([{**OWN, "token_id": 1}]) == (
         GatewayToken("1", CLIENT_NAME, OWN["created_at"]),
     )
@@ -353,7 +353,7 @@ async def test_a_closed_dialog_sends_nothing(auth_gateway):
 # --- the revocation ---------------------------------------------------------
 
 
-async def test_an_old_token_is_refused_by_the_gateway_and_stays_listed(auth_gateway):
+async def test_an_old_key_is_refused_by_the_gateway_and_stays_listed(auth_gateway):
     # The gateway revokes only the token of the Authorization header; the
     # request for another ID is answered with 401. That is a refusal of this
     # request, not an invalid access: the list is read back with the same token.
@@ -377,7 +377,7 @@ async def test_an_old_token_is_refused_by_the_gateway_and_stays_listed(auth_gate
     ]
 
 
-async def test_a_token_that_the_gateway_honors_is_revoked_once_and_read_back(
+async def test_a_key_that_the_gateway_honors_is_revoked_once_and_read_back(
     auth_gateway,
 ):
     gateway = Gateway(strict=False)
@@ -398,7 +398,7 @@ async def test_a_token_that_the_gateway_honors_is_revoked_once_and_read_back(
     assert [t["token_id"] for t in gateway.tokens] == ["tid-own-current", "tid-foreign"]
 
 
-async def test_a_foreign_token_is_never_revoked(auth_gateway):
+async def test_a_foreign_key_is_never_revoked(auth_gateway):
     gateway = Gateway()
     requests, binding = await _start(auth_gateway, gateway)
     with pytest.raises(ValueError, match="foreign_token"):
@@ -488,7 +488,7 @@ async def test_a_pause_request_ends_without_a_read_back(auth_gateway):
     assert len(gateway.posts) == 1 and len(requests) == 2
 
 
-async def test_revoking_the_access_token_itself_ends_the_access(auth_gateway):
+async def test_revoking_the_access_key_itself_ends_the_access(auth_gateway):
     gateway = Gateway()
     requests, binding = await _start(auth_gateway, gateway)
     result = await revoke_gateway_token(
@@ -583,7 +583,7 @@ def _choices(result):
     return {}
 
 
-async def test_the_list_shows_only_our_tokens_as_choices(hass, dialog):
+async def test_the_list_shows_only_our_keys_as_choices(hass, dialog):
     gateway = Gateway()
     entry, requests = await dialog(gateway)
     before = deepcopy((dict(entry.data), dict(entry.options)))
@@ -619,7 +619,7 @@ async def test_the_list_shows_only_our_tokens_as_choices(hass, dialog):
     assert len(requests) == 1 and gateway.posts == []
 
 
-async def test_the_token_is_revoked_only_after_the_confirmation(hass, dialog):
+async def test_the_key_is_revoked_only_after_the_confirmation(hass, dialog):
     gateway = Gateway()
     entry, requests = await dialog(gateway)
     result = await _open_list(hass, entry)
@@ -649,7 +649,7 @@ async def test_the_token_is_revoked_only_after_the_confirmation(hass, dialog):
     assert entry.options["connections"]["local"]["enabled"] is False
 
 
-async def test_older_tokens_are_listed_but_never_offered(hass, dialog):
+async def test_older_keys_are_listed_but_never_offered(hass, dialog):
     gateway = Gateway()
     entry, _ = await dialog(gateway)
     result = await _open_list(hass, entry)
@@ -689,7 +689,7 @@ async def test_a_list_changed_before_the_confirmation_revokes_nothing(hass, dial
     assert gateway.posts == []
 
 
-async def test_revoking_the_used_token_switches_the_access_off(hass, dialog):
+async def test_revoking_the_used_key_switches_the_access_off(hass, dialog):
     gateway = Gateway()
     entry, _ = await dialog(gateway)
     result = await _open_list(hass, entry)
@@ -753,7 +753,7 @@ async def test_removing_with_the_choice_revokes_first(hass, dialog):
     assert len(gateway.posts) == 1
 
 
-async def test_removing_with_the_used_token_revoked_says_it_is_gone(hass, dialog):
+async def test_removing_with_the_used_key_revoked_says_it_is_gone(hass, dialog):
     gateway = Gateway()
     entry, _ = await dialog(gateway)
     flow, result = await _remove_with_revoke(hass, entry)
@@ -805,9 +805,7 @@ async def test_an_unconfirmed_revocation_keeps_the_access(hass, dialog):
     assert "local" in entry.data["connections"] and len(gateway.posts) == 1
 
 
-async def test_removing_with_the_choice_but_no_token_selected_only_removes(
-    hass, dialog
-):
+async def test_removing_with_the_choice_but_no_key_selected_only_removes(hass, dialog):
     gateway = Gateway()
     entry, _ = await dialog(gateway)
     result = await _open_menu(hass, entry)
@@ -823,7 +821,7 @@ async def test_removing_with_the_choice_but_no_token_selected_only_removes(
     assert "local" not in entry.data["connections"] and gateway.posts == []
 
 
-async def test_an_entered_token_uses_the_data_port_certificate(hass, dialog):
+async def test_an_entered_key_uses_the_data_port_certificate(hass, dialog):
     gateway = Gateway()
     entry, requests = await dialog(gateway, imported=True, auth_pin=False)
     result = await _open_list(hass, entry)
@@ -985,7 +983,7 @@ async def test_a_silent_gateway_times_out(auth_gateway, monkeypatch):
     assert result.problem == AuthProblem.TIMEOUT and len(requests) == 1
 
 
-async def test_tokens_with_the_same_time_get_distinct_labels(hass, dialog):
+async def test_keys_with_the_same_time_get_distinct_labels(hass, dialog):
     twin = {**OWN, "token_id": "tid-own-twin"}
     gateway = Gateway((OWN, OLD, twin))
     entry, _ = await dialog(gateway)
@@ -999,8 +997,10 @@ async def test_tokens_with_the_same_time_get_distinct_labels(hass, dialog):
 @pytest.mark.parametrize(
     "status,drop,note",
     [
-        (400, False, "local_token_revoke_rejected"),
-        (200, True, "local_token_revoke_unclear"),
+        pytest.param(
+            400, False, "local_token_revoke_rejected", id="400-False-rejected"
+        ),
+        pytest.param(200, True, "local_token_revoke_unclear", id="200-True-unclear"),
     ],
 )
 async def test_an_unconfirmed_revocation_is_reported(hass, dialog, status, drop, note):
@@ -1098,7 +1098,7 @@ async def test_an_unreachable_sign_in_port_is_shown(hass, dialog, monkeypatch):
 MARKER = "used by this access"
 
 
-async def test_the_likely_used_token_is_marked_without_values(hass, dialog):
+async def test_the_likely_used_key_is_marked_without_values(hass, dialog):
     gateway = Gateway()
     entry, _ = await dialog(gateway)
     result = await _open_list(hass, entry)
@@ -1120,13 +1120,13 @@ async def test_the_marker_follows_the_language(hass, dialog):
     assert next(iter(_choices(result))).endswith("(von diesem Zugang genutzt)")
 
 
-async def test_an_entered_token_marks_nothing(hass, dialog):
+async def test_an_entered_key_marks_nothing(hass, dialog):
     entry, _ = await dialog(Gateway(), imported=True, auth_pin=False)
     result = await _open_list(hass, entry)
     assert all(MARKER not in label for label in _choices(result))
 
 
-async def test_an_entered_token_is_explained_below_the_list(hass, dialog):
+async def test_an_entered_key_is_explained_below_the_list(hass, dialog):
     entry, _ = await dialog(Gateway((FOREIGN,)), imported=True, auth_pin=False)
     result = await _open_list(hass, entry)
     assert result["step_id"] == "local_tokens" and not result["errors"]
@@ -1139,7 +1139,7 @@ async def test_an_entered_token_is_explained_below_the_list(hass, dialog):
     assert {str(key) for key in result["data_schema"].schema} == set()
 
 
-async def test_the_entered_token_note_follows_the_language(hass, dialog):
+async def test_the_entered_key_note_follows_the_language(hass, dialog):
     hass.config.language = "de"
     entry, _ = await dialog(Gateway(), imported=True, auth_pin=False)
     result = await _open_list(hass, entry)
@@ -1147,14 +1147,14 @@ async def test_the_entered_token_note_follows_the_language(hass, dialog):
     assert note.startswith("\n\nDieser Zugang nutzt einen von Hand eingegebenen")
 
 
-async def test_the_entered_token_note_also_before_removing(hass, dialog):
+async def test_the_entered_key_note_also_before_removing(hass, dialog):
     entry, _ = await dialog(Gateway(), imported=True, auth_pin=False)
     _, result = await _remove_with_revoke(hass, entry)
     # No token of this access can be identified, so nothing is offered.
     assert result["step_id"] == "local_tokens_remove_none"
 
 
-async def test_a_created_token_has_no_note(hass, dialog):
+async def test_a_created_key_has_no_note(hass, dialog):
     entry, _ = await dialog(Gateway())
     result = await _open_list(hass, entry)
     assert result["description_placeholders"]["note"] == ""
@@ -1169,7 +1169,7 @@ async def test_an_unread_list_has_no_note(hass, dialog):
     assert result["description_placeholders"]["note"] == ""
 
 
-def test_every_token_list_text_has_the_note_placeholder():
+def test_every_key_list_text_has_the_note_placeholder():
     from pathlib import Path
 
     root = Path(__file__).parents[1] / "custom_components" / "bosch_buderus_heating"
@@ -1181,7 +1181,7 @@ def test_every_token_list_text_has_the_note_placeholder():
             assert steps[step]["description"].endswith("{note}"), (path.name, step)
 
 
-async def test_no_token_is_marked_when_all_were_created_later(hass, dialog):
+async def test_no_key_is_marked_when_all_were_created_later(hass, dialog):
     entry, _ = await dialog(Gateway(), verified_at=OLD["created_at"] - 10_000)
     result = await _open_list(hass, entry)
     assert all(MARKER not in label for label in _choices(result))
@@ -1202,7 +1202,7 @@ async def test_no_token_is_marked_when_all_were_created_later(hass, dialog):
         ([2000, 2000, 1000], 2600, [2000, 2000]),
     ],
 )
-def test_the_rule_for_the_likely_used_token(created, verified_at, expected):
+def test_the_rule_for_the_likely_used_key(created, verified_at, expected):
     from custom_components.bosch_buderus_heating.local_token_flow import (
         USED_TOKEN_TOLERANCE,
         likely_used_tokens,
@@ -1222,7 +1222,7 @@ async def _select(hass, dialog_result, index):
     )
 
 
-async def test_revoking_the_used_token_needs_the_second_confirmation(hass, dialog):
+async def test_revoking_the_used_key_needs_the_second_confirmation(hass, dialog):
     gateway = Gateway()
     entry, _ = await dialog(gateway)
     result = await _open_list(hass, entry)
@@ -1255,9 +1255,7 @@ async def test_revoking_the_used_token_needs_the_second_confirmation(hass, dialo
     assert len(gateway.posts) == 1
 
 
-async def test_a_wrong_mark_is_answered_by_the_gateway_not_by_a_wrong_token(
-    hass, dialog
-):
+async def test_a_wrong_mark_is_answered_by_the_gateway_not_by_a_wrong_key(hass, dialog):
     # The mark is an assumption. If the offered token is not the one in the
     # Authorization header, the gateway refuses (401), the access keeps
     # working and the token stays listed; nothing is reported as ended.
@@ -1272,7 +1270,7 @@ async def test_a_wrong_mark_is_answered_by_the_gateway_not_by_a_wrong_token(
     assert entry.options["connections"]["local"]["enabled"] is True
 
 
-async def test_the_revoke_dialog_says_whose_token_it_most_likely_is(hass, dialog):
+async def test_the_revoke_dialog_says_whose_key_it_most_likely_is(hass, dialog):
     entry, _ = await dialog(Gateway())
     result = await _open_list(hass, entry)
     used = await _select(hass, result, 0)
@@ -1305,7 +1303,7 @@ def _other_access(verified_at, *, created=True, gateway_id="000123", token="othe
     )
 
 
-async def test_the_token_of_another_access_is_marked_and_confirmed(
+async def test_the_key_of_another_access_is_marked_and_confirmed(
     hass, dialog, monkeypatch
 ):
     from custom_components.bosch_buderus_heating import local_token_flow
@@ -1344,7 +1342,7 @@ async def test_saved_accesses_of_every_entry_are_found(hass, dialog):
     assert found == [(entry.entry_id, "local", "000123", OWN["created_at"] + 30)]
 
 
-async def test_a_gateway_clock_ahead_marks_no_older_token(hass, dialog, monkeypatch):
+async def test_a_gateway_clock_ahead_marks_no_older_key(hass, dialog, monkeypatch):
     from custom_components.bosch_buderus_heating import local_token_flow
 
     # The token in use looks newer than the setup (the clocks differ): the
@@ -1415,7 +1413,7 @@ async def test_a_failed_switch_off_after_the_end_is_reported(hass, dialog, monke
     assert len(gateway.posts) == 1
 
 
-async def test_removing_with_the_used_token_needs_the_second_confirmation(hass, dialog):
+async def test_removing_with_the_used_key_needs_the_second_confirmation(hass, dialog):
     gateway = Gateway()
     entry, _ = await dialog(gateway)
     result = await _open_menu(hass, entry)
@@ -1452,8 +1450,9 @@ async def _remove_with_revoke(hass, entry):
         ((OWN, OLD, FOREIGN), 401),
         ((OWN, OLD, FOREIGN), 404),
     ],
+    ids=["foreign_only-None", "none-None", "all-401", "all-404"],
 )
-async def test_removing_without_an_own_token_asks_before_removing(
+async def test_removing_without_an_own_key_asks_before_removing(
     hass, dialog, tokens, list_status
 ):
     gateway = Gateway(tokens)
@@ -1489,7 +1488,9 @@ async def test_removing_without_revoking_after_the_explicit_choice(hass, dialog)
 
 
 @pytest.mark.parametrize(
-    "step", ["local_tokens_remove_without", "local_tokens_remove_cancel"]
+    "step",
+    ["local_tokens_remove_without", "local_tokens_remove_cancel"],
+    ids=["remove_without", "remove_cancel"],
 )
 async def test_the_removal_choice_is_only_valid_after_its_menu(hass, dialog, step):
     gateway = Gateway((FOREIGN,))
@@ -1504,14 +1505,14 @@ async def test_the_removal_choice_is_only_valid_after_its_menu(hass, dialog, ste
     assert "local" in entry.data["connections"] and gateway.posts == []
 
 
-async def test_the_plain_list_without_an_own_token_still_shows_the_form(hass, dialog):
+async def test_the_plain_list_without_an_own_key_still_shows_the_form(hass, dialog):
     gateway = Gateway((FOREIGN,))
     entry, _ = await dialog(gateway)
     result = await _open_list(hass, entry)
     assert result["type"] is FlowResultType.FORM and result["step_id"] == "local_tokens"
 
 
-def test_other_accesses_are_those_of_this_gateway_with_another_token(
+def test_other_accesses_are_those_of_this_gateway_with_another_key(
     monkeypatch,
 ) -> None:
     from types import SimpleNamespace

@@ -237,9 +237,11 @@ async def test_the_gateway_id_stays_strict(
 
 
 @pytest.mark.parametrize(
-    "typed", [f"Bearer {TOKEN}", f"  {TOKEN}\n", f"bearer   {TOKEN} \r\n"]
+    "typed",
+    [f"Bearer {TOKEN}", f"  {TOKEN}\n", f"bearer   {TOKEN} \r\n"],
+    ids=["bearer_prefix", "outer_spaces", "lowercase_bearer_and_line_end"],
 )
-async def test_a_pasted_token_is_taken_without_its_decoration(
+async def test_a_pasted_key_is_taken_without_its_decoration(
     hass, supported, journal, typed
 ):
     # The fixture's read check accepts only the token itself.
@@ -254,8 +256,12 @@ async def test_a_pasted_token_is_taken_without_its_decoration(
     assert result["step_id"] == "local_result"
 
 
-@pytest.mark.parametrize("typed", [f"Bearer{TOKEN}", f"{TOKEN} more", "Bearer x y"])
-async def test_a_token_with_other_text_inside_is_still_refused(
+@pytest.mark.parametrize(
+    "typed",
+    [f"Bearer{TOKEN}", f"{TOKEN} more", "Bearer x y"],
+    ids=["bearer_without_space", "trailing_word", "bearer_with_two_words"],
+)
+async def test_a_key_with_other_text_inside_is_still_refused(
     hass, supported, journal, typed
 ):
     entry, _, _, target = registered(hass)

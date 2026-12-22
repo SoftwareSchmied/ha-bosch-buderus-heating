@@ -636,7 +636,7 @@ def test_device_ids_come_only_from_the_list() -> None:
         "/devices/productLookup?sgtin=0",
         "/devices/device3/homematicip",
         "/devices/device3/homematicip/dlk",
-        "/gateway/userPassword",
+        pytest.param("/gateway/userPassword", id="/gateway/userCode"),
         "/gateway/user/email",
         "/gateway/installer",
         "/gateway/installer/phone",

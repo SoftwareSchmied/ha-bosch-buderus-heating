@@ -36,7 +36,7 @@ from tests.test_local_transport import wire_reply
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
 
 
-async def test_v1_created_token_requires_fresh_actual_tls_before_native_completion(
+async def test_v1_created_key_requires_fresh_actual_tls_before_native_completion(
     prepared,
     journal,
     auth_gateway,
@@ -90,7 +90,7 @@ async def test_v1_created_token_requires_fresh_actual_tls_before_native_completi
 
 
 @pytest.mark.parametrize("scope", ["owner", "connection"])
-async def test_removal_during_auth_response_prevents_late_token_restoration(
+async def test_removal_during_auth_response_prevents_late_key_restoration(
     hass, journal, auth_gateway, scope
 ):
     entry, management, _, target = registered(hass, local=scope == "connection")

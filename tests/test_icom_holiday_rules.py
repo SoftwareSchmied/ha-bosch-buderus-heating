@@ -101,7 +101,7 @@ def test_components_keep_only_bounded_type_numbers() -> None:
     assert not icom_components(None).hmi800_hp_light
 
 
-def test_token_16_hides_only_the_circuits_of_tokens_24_to_27() -> None:
+def test_code_16_hides_only_the_circuits_of_codes_24_to_27() -> None:
     components = icom_components(
         _info(
             {"Tok": "16", "Id": "1"}, {"Tok": "24", "Id": "2"}, {"Tok": "27", "Id": "3"}
@@ -165,7 +165,7 @@ def test_unreadable_settings_lock_the_dates_only_without_the_hmi800(hmi800) -> N
         assert configuration.heating_mode is None
 
 
-def test_token_16_removes_new_circuits_but_keeps_an_assigned_one() -> None:
+def test_code_16_removes_new_circuits_but_keeps_an_assigned_one() -> None:
     resources = {
         **RESOURCES,
         SYSTEM_INFO_PATH: _info({"Id": "1", "Tok": "16"}, {"Id": "2", "Tok": "25"}),

@@ -24,7 +24,7 @@ from custom_components.bosch_buderus_heating.local_transport import (
 from tests.helpers.options_menu import outcome
 from tests.test_connection_runtime import entry_for
 from tests.test_local_auth import auth_gateway as auth_gateway
-from tests.test_local_tokens import (
+from tests.test_local_keys import (
     BOTH,
     FOREIGN,
     OLD,
@@ -35,7 +35,7 @@ from tests.test_local_tokens import (
     _open_menu,
     _remove_with_revoke,
 )
-from tests.test_local_tokens import (
+from tests.test_local_keys import (
     dialog as dialog,
 )
 from tests.test_local_transport import certificates as certificates
@@ -89,7 +89,7 @@ async def test_the_list_of_a_cloud_access_aborts(hass, enable_custom_integration
     _aborted(await flow.async_step_local_tokens())
 
 
-async def test_an_access_without_a_usable_token_has_no_list(
+async def test_an_access_without_a_usable_key_has_no_list(
     hass, enable_custom_integrations
 ):
     from tests.test_managed_connections import choose_connection
@@ -180,7 +180,7 @@ async def test_an_answer_without_a_list_is_refused(hass, dialog):
     _aborted(await flow.async_step_local_tokens({"token": "token_1"}))
 
 
-async def test_a_token_that_is_not_ours_is_never_offered_for_revocation(hass, dialog):
+async def test_a_key_that_is_not_ours_is_never_offered_for_revocation(hass, dialog):
     gateway = Gateway()
     entry, _ = await dialog(gateway)
     result = await _open_list(hass, entry)
@@ -246,7 +246,7 @@ async def test_a_revocation_for_a_changed_context_ends_the_dialog(hass, dialog):
     assert gateway.posts == []
 
 
-async def test_an_access_set_up_again_meanwhile_keeps_its_new_token(hass, dialog):
+async def test_an_access_set_up_again_meanwhile_keeps_its_new_key(hass, dialog):
     gateway = Gateway()
     entry, _ = await dialog(gateway)
     result = await _open_list(hass, entry)

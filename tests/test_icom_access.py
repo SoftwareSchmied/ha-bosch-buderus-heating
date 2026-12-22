@@ -60,7 +60,7 @@ def test_a_stored_access_reads_back_and_derives_its_key():
     assert "private" not in repr(access) and "abcd" not in repr(access)
 
 
-def test_the_sticker_password_is_stored_without_dashes():
+def test_the_sticker_passcode_is_stored_without_dashes():
     assert stored()["credentials"]["gateway_password"] == "abcdefghijklmnop"
 
 
@@ -75,8 +75,16 @@ def test_the_sticker_password_is_stored_without_dashes():
         ({"endpoint__host": ""}, "invalid_icom_endpoint"),
         ({"endpoint__port": 0}, "invalid_icom_endpoint"),
         ({"endpoint__port": "80"}, "invalid_icom_endpoint"),
-        ({"credentials__gateway_password": ""}, "invalid_gateway_password"),
-        ({"credentials__private_password": None}, "invalid_private_password"),
+        pytest.param(
+            {"credentials__gateway_password": ""},
+            "invalid_gateway_password",
+            id="empty_gateway_code",
+        ),
+        pytest.param(
+            {"credentials__private_password": None},
+            "invalid_private_password",
+            id="missing_private_code",
+        ),
         ({"icom_access__gateway_id": "a b"}, "invalid_icom_identity"),
         ({"icom_access__gateway_id": "--"}, "invalid_icom_identity"),
         ({"icom_access__verified_at": float("nan")}, "invalid_icom_verification_time"),

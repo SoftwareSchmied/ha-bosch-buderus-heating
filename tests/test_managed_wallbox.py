@@ -389,7 +389,7 @@ async def test_disabling_wallbox_invalidates_sensors_and_retired_clients(hass):
 
 
 @pytest.mark.parametrize("status", [200, 401])
-async def test_late_wallbox_response_cannot_refresh_tokens_or_revive_old_source(
+async def test_late_wallbox_response_cannot_refresh_keys_or_revive_old_source(
     hass, status
 ):
     backend = WallboxBackend()

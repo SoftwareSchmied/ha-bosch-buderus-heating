@@ -381,7 +381,7 @@ async def test_source_retry_invalidates_previous_attempt_even_without_config_cha
         await runtime.close()
 
 
-async def test_runtime_ignores_token_rotation_and_display_options(hass):
+async def test_runtime_ignores_key_rotation_and_display_options(hass):
     entry, cloud, _, harness, runtime = build(hass)
     runtime.start()
     await settle(hass)
@@ -666,8 +666,11 @@ async def test_no_enabled_bindings_stops_only_the_unused_session(hass):
         await runtime.close()
 
 
-@pytest.mark.parametrize("mode", ["unknown_adapter", "empty", "malformed_tokens"])
-async def test_unverifiable_reauth_never_sends_credentials_to_backends(hass, mode):
+@pytest.mark.parametrize(
+    "mode",
+    ["unknown_adapter", "empty", pytest.param("malformed_tokens", id="malformed_keys")],
+)
+async def test_unverifiable_reauth_never_sends_access_data_to_backends(hass, mode):
     entry, cloud, _ = entry_for(hass)
     data, options = deepcopy(dict(entry.data)), deepcopy(dict(entry.options))
     tokens = AuthTokens("new", "new", 10**12)

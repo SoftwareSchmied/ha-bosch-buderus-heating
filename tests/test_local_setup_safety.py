@@ -28,14 +28,25 @@ INTEGRATION = Path(__file__).parents[1] / "custom_components" / "bosch_buderus_h
 @pytest.mark.parametrize(
     ("problem", "key"),
     [
-        ("invalid_credentials", "local_invalid_credentials"),
-        ("unauthorized", "local_invalid_credentials"),  # 401 from the sign-in port
+        pytest.param(
+            "invalid_credentials", "local_invalid_credentials", id="invalid_access_data"
+        ),
+        # 401 from the sign-in port
+        pytest.param("unauthorized", "local_invalid_credentials", id="unauthorized"),
         ("forbidden", "local_auth_forbidden"),  # 403 from the sign-in port
-        ("token_rejected", "local_token_rejected"),  # 401 from the data port
+        # 401 from the data port
+        pytest.param("token_rejected", "local_token_rejected", id="key_rejected"),
         ("resource_forbidden", "local_resource_forbidden"),  # 403 from the data port
         ("physical_confirmation_required", "local_unlock_required"),  # 412
-        ("token_database_full", "local_token_database_full"),  # 507
-        ("token_creation_uncertain", "local_creation_uncertain"),
+        # 507
+        pytest.param(
+            "token_database_full", "local_token_database_full", id="key_storage_full"
+        ),
+        pytest.param(
+            "token_creation_uncertain",
+            "local_creation_uncertain",
+            id="key_creation_uncertain",
+        ),
         ("enrollment_completion_uncertain", "local_completion_uncertain"),
         ("interface", "local_interface_required"),
         ("redirect_rejected", "local_invalid_response"),
@@ -89,7 +100,7 @@ def _handler(hass, *, stored: bool):
     return handler
 
 
-async def test_a_certificate_change_can_keep_the_current_token(hass) -> None:
+async def test_a_certificate_change_can_keep_the_current_key(hass) -> None:
     handler = _handler(hass, stored=True)
     journal = SimpleNamespace(import_token=AsyncMock(return_value="record"))
     access = SimpleNamespace(
@@ -119,7 +130,7 @@ async def test_a_certificate_change_can_keep_the_current_token(hass) -> None:
     handler._local_start.assert_awaited_once()
 
 
-async def test_without_a_stored_token_only_the_usual_methods_are_offered(
+async def test_without_a_stored_key_only_the_usual_methods_are_offered(
     hass,
 ) -> None:
     handler = _handler(hass, stored=False)
@@ -143,7 +154,7 @@ async def test_without_a_stored_token_only_the_usual_methods_are_offered(
     journal.import_token.assert_not_awaited()  # nothing to keep: nothing sent
 
 
-async def test_a_new_address_never_receives_the_stored_token(hass) -> None:
+async def test_a_new_address_never_receives_the_stored_key(hass) -> None:
     """Keep is offered only for the same gateway address (review P39)."""
     handler = _handler(hass, stored=True)
     access = SimpleNamespace(

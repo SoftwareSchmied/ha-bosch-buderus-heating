@@ -21,7 +21,7 @@ GATEWAY = "abcd-efgh-ijkl-mnop"
 PRIVATE = "pass word 1"
 
 
-def test_key_is_two_digests_of_the_passwords_with_the_constant():
+def test_key_is_two_digests_of_the_passcodes_with_the_constant():
     constant = bytes.fromhex(
         "867845e97c4e29dce522b9a7d3a3e07b152bffadddbed7f5ffd842e9895ad1e4"
     )
@@ -92,18 +92,18 @@ def test_unusable_answers_are_invalid_responses(body):
 @pytest.mark.parametrize(
     "value", [None, 5, "", " ", "- -", "ä" * 4, "x" * 200, "-", "a\x00b"]
 )
-def test_gateway_password_must_be_plain_text(value):
+def test_gateway_passcode_must_be_plain_text(value):
     with pytest.raises(IcomCryptoError, match="invalid_gateway_password"):
         normalize_gateway_password(value)
 
 
 @pytest.mark.parametrize("value", [None, 5, "", "x" * 200, "tab\there"])
-def test_private_password_must_be_printable_text(value):
+def test_private_passcode_must_be_printable_text(value):
     with pytest.raises(IcomCryptoError, match="invalid_private_password"):
         validate_private_password(value)
 
 
-def test_private_password_may_hold_any_printable_character():
+def test_private_passcode_may_hold_any_printable_character():
     assert validate_private_password("Ünï cödé §$% 1") == "Ünï cödé §$% 1"
     key = derive_key("abcd", "Ünï cödé")
     assert decrypt(key, encrypt(key, b"{}")) == b"{}"
@@ -119,24 +119,24 @@ def test_private_password_may_hold_any_printable_character():
         "abcdefghijklmnop",
     ],
 )
-def test_dashes_and_spaces_of_the_gateway_password_are_ignored(typed):
+def test_dashes_and_spaces_of_the_gateway_passcode_are_ignored(typed):
     # The sticker groups may be typed with dashes, spaces or both.
     assert normalize_gateway_password(typed) == "abcdefghijklmnop"
     assert derive_key(typed, PRIVATE) == derive_key("abcdefghijklmnop", PRIVATE)
 
 
-def test_the_case_of_the_gateway_password_is_kept():
+def test_the_case_of_the_gateway_passcode_is_kept():
     assert normalize_gateway_password("AbCd-efgh") == "AbCdefgh"
     assert derive_key("ABCD", "x") != derive_key("abcd", "x")
 
 
-def test_the_private_password_keeps_its_spaces():
+def test_the_private_passcode_keeps_its_spaces():
     # Spaces at the start or end may belong to a private password.
     assert validate_private_password(" pin ") == " pin "
     assert derive_key(GATEWAY, " pin ") != derive_key(GATEWAY, "pin")
 
 
-def test_the_reset_key_uses_an_empty_private_password():
+def test_the_reset_key_uses_an_empty_private_passcode():
     constant = bytes.fromhex(
         "867845e97c4e29dce522b9a7d3a3e07b152bffadddbed7f5ffd842e9895ad1e4"
     )

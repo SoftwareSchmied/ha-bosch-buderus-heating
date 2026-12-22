@@ -126,7 +126,7 @@ async def test_native_acceptance_recovery_does_not_replay_or_overwrite_cloud(
 @pytest.mark.parametrize(
     "startup", ["cold", "same_process", "running", "changed", "old", "invalid"]
 )
-async def test_only_matching_cold_loaded_configuration_clears_duplicate_token(
+async def test_only_matching_cold_loaded_configuration_clears_duplicate_key(
     prepared,
     journal,
     monkeypatch,
@@ -179,7 +179,7 @@ async def test_only_matching_cold_loaded_configuration_clears_duplicate_token(
 
 
 @pytest.mark.parametrize("change", ["interval", "disabled", "address_and_interval"])
-async def test_cold_start_clears_the_token_kept_by_a_changed_local_access(
+async def test_cold_start_clears_the_key_kept_by_a_changed_local_access(
     prepared, journal, monkeypatch, change
 ):
     """X84 (14-02): a change of the local access before the next restart no
@@ -251,7 +251,8 @@ async def test_identity_evidence_cannot_be_reused_outside_selected_target(
 
 
 @pytest.mark.parametrize(
-    "change", ["token", "endpoint", "basis", "expired", "inactive"]
+    "change",
+    [pytest.param("token", id="key"), "endpoint", "basis", "expired", "inactive"],
 )
 async def test_unverified_changes_never_arm_completion(
     prepared, journal, monkeypatch, change
@@ -305,7 +306,7 @@ async def test_import_stays_unverified_survives_reopen_and_blocks_duplicate(
 @pytest.mark.parametrize(
     "corruption", ["process", "fingerprint", "keys", "state", "imported_scope"]
 )
-async def test_malformed_completion_never_discards_recoverable_token(
+async def test_malformed_completion_never_discards_recoverable_key(
     prepared, journal, monkeypatch, corruption
 ):
     _, management, _, target = prepared

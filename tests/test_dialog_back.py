@@ -13,8 +13,8 @@ from homeassistant.data_entry_flow import FlowResultType
 from custom_components.bosch_buderus_heating.options_navigation import BACK
 from tests.test_config_flow import _entry_with_writable_holiday, _start_holiday_options
 from tests.test_local_auth import auth_gateway as auth_gateway
-from tests.test_local_tokens import OLD, OWN, Gateway, _open_list
-from tests.test_local_tokens import dialog as dialog
+from tests.test_local_keys import OLD, OWN, Gateway, _open_list
+from tests.test_local_keys import dialog as dialog
 from tests.test_local_transport import certificates as certificates
 from tests.test_rrc_flow import environment as environment
 from tests.test_rrc_flow import make_flow
@@ -80,9 +80,7 @@ async def test_operation_leads_back_and_names_systems_once(hass, environment) ->
 
 @pytest.mark.usefixtures("socket_enabled")
 @pytest.mark.parametrize("removal", [False, True])
-async def test_the_token_list_leads_back_without_a_change(
-    hass, dialog, removal
-) -> None:
+async def test_the_key_list_leads_back_without_a_change(hass, dialog, removal) -> None:
     gateway = Gateway((OWN, OLD))
     entry, _ = await dialog(gateway)
     result = await _open_list(hass, entry)

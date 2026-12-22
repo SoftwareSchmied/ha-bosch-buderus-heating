@@ -742,7 +742,7 @@ async def test_flow_aborts_when_account_has_no_gateways(
         (InvalidPayload("bad response"), "unknown"),
     ],
 )
-async def test_token_exchange_errors_restart_authorization(
+async def test_sign_in_exchange_errors_restart_authorization(
     hass: HomeAssistant,
     enable_custom_integrations: None,
     error: Exception,
@@ -762,7 +762,7 @@ async def test_token_exchange_errors_restart_authorization(
     assert result["errors"] == {"base": expected}
 
 
-async def test_token_exchange_requires_refresh_token(
+async def test_sign_in_exchange_requires_renewal_key(
     hass: HomeAssistant, enable_custom_integrations: None
 ) -> None:
     result = await _start_auth_flow(hass)
@@ -853,7 +853,7 @@ async def test_gateway_discovery_maps_additional_errors(
 
 
 @pytest.mark.parametrize("visible_gateway", ["gateway-one", "another-account"])
-async def test_reauthentication_updates_tokens(
+async def test_reauthentication_updates_keys(
     hass: HomeAssistant, enable_custom_integrations: None, visible_gateway: str
 ) -> None:
     original = AuthTokens("old-access", "old-refresh", expires_at=1000.0)

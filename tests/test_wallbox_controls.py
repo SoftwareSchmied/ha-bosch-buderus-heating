@@ -517,7 +517,7 @@ async def test_start_is_refused_in_states_the_app_does_not_offer(hass, state):
         ("", True),
         ("app", True),
         ("pv", True),
-        ("future-token", True),
+        pytest.param("future-token", True, id="future-name-True"),
     ],
 )
 async def test_station_pause_ends_only_for_the_app_limiters(hass, limiter, allowed):
@@ -1208,7 +1208,7 @@ def test_foreign_or_malformed_single_values_are_refused(payload):
         (None, None),
     ],
 )
-def test_all_limiter_tokens_and_unknown_ones(raw, expected):
+def test_all_limiter_names_and_unknown_ones(raw, expected):
     values = parse_section("telemetry", {"values": {"limiter": raw}}).values
     assert values["limiter"] == expected
 
