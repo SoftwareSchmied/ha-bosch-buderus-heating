@@ -29,6 +29,11 @@ Firmware ohne neue Suche erscheint.
 Die Gruppe ist diejenige, in der der Messwert tatsächlich abgefragt wird. Lokale
 Messwerte folgen auf dieselbe Weise ihren eigenen Abfrageklassen; siehe [lokale
 Abfragen](local-polling.md).
+Die Werte der Funk-Raumgeräte, die reihum gelesen werden (siehe
+[Abfrageverhalten](request-behavior.md#radio-devices-read-in-turn)), zählen die
+Runde ihres Geräts als Intervall: bei 13 Geräten drei Minuten, ihre Grenze
+also neun Minuten plus die Verlängerung um die Zyklusdauer, bei mehr als 20
+Geräten fünfzehn Minuten. Eine einzelne verpasste Runde beendet sie deshalb nie.
 
 Solange eine Entität den lokalen Wert eines gepaarten Messwerts zeigt, liest die
 Cloud diesen Messwert nur alle 15 Minuten (siehe

@@ -558,6 +558,11 @@ class LocalSource:
             "stored_ignored": list(self._fast_problems),
         }
 
+    def _rotation_diagnostics(self) -> dict[str, object] | None:
+        """#131: the radio devices read in turn; None while not running."""
+        state = getattr(self.service, "rotation_state", None)
+        return state() if callable(state) and self.current() else None
+
     def _read_pace(self, request: ReadRequest) -> dict[str, object]:
         inventory = getattr(self.service, "inventory", None)
         if inventory is None:
@@ -634,6 +639,8 @@ class LocalSource:
             "read_load": load.diagnostics() if load is not None else None,
             # LAT01 C: the readings chosen for reads every 10 s.
             "fast_reads": self.fast_diagnostics(),
+            # #131: the radio devices read in turn and the round length.
+            "radio_rotation": self._rotation_diagnostics(),
             # #186: probe and ramp-up after a pause, and the pause step.
             "recovery": self._recovery_diagnostics(),
             "discovery_cursor": snapshot.discovery_cursor if snapshot else 0,

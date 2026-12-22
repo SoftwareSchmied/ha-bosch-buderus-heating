@@ -76,6 +76,10 @@ the paths read every 10 seconds now (`active`), chosen paths that are not
 running. Each entry under `resources` adds `fast` and
 `read_interval_seconds` (how often the path is read now; its freshness keeps
 `target_interval_seconds`). These are resource paths, never values.
+Each such local access also reports `radio_rotation` (see
+[radio devices in turn](local-polling.md#radio-devices-in-turn)): `devices`,
+`devices_per_minute` and `round_seconds`; counts only, `null` while the
+local access is not running.
 
 Schema 54 counts a local answer that is the marker of a sensor that is not
 there as `sensor_missing` in `cloud_reasons` (before `local_invalid`; see
@@ -742,6 +746,14 @@ without paths, values or identifiers:
   controls); see
   [request behavior](request-behavior.md) and
   [source selection](source-selection.md#cloud-reads-while-local-values-are-shown);
+- each gateway `runtime` adds `radio_rotation` (#131, the radio devices read
+  in turn, see [request behavior](request-behavior.md#radio-devices-read-in-turn)):
+  `devices`, `paths`, `devices_per_turn`, `devices_per_minute`,
+  `turn_seconds`, `round_seconds` (`null` without radio devices),
+  `next_turn`, `turns_taken`, `catch_up_devices` (devices read outside
+  their turn after a missing or expired reading), `full_reads` (explicit
+  refreshes that read every device) and `server_error_pauses`; counts and
+  seconds only, never a device ID;
 - `inventory.polling_groups` and each capability's `poll_group` give the
   group a path is actually polled in, so a control read with the slow values
   counts as `slow`.

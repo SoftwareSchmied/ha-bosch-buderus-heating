@@ -25,6 +25,11 @@ corrected answer of a later firmware shows without a new discovery.
 
 The group is the one the reading is actually polled in. Local readings follow
 their own polling classes in the same way; see [local polling](local-polling.md).
+The readings of radio room devices that are read in turn (see
+[request behavior](request-behavior.md#radio-devices-read-in-turn)) count the
+round of their device as their interval: with 13 devices three minutes, so
+their limit is nine minutes plus the cycle extension, with more than 20
+devices fifteen minutes. A single missed turn therefore never ends them.
 
 While an entity shows the local value of a paired reading, the cloud reads
 that reading only every 15 minutes (see
