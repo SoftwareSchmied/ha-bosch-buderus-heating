@@ -1023,6 +1023,8 @@
     "Presence sensor": "Αισθητήρας παρουσίας",
     "Room icon": "Εικονίδιο χώρου",
     "Room name": "Όνομα χώρου",
+    "Room": "Χώρος",
+    "Device name": "Όνομα συσκευής",
     "General message (code {code})": "Γενικό μήνυμα (κωδικός {code})",
     "General message": "Γενικό μήνυμα",
     "Wi-Fi signal strength": "Ισχύς σήματος Wi-Fi",

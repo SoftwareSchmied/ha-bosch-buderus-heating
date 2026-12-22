@@ -22,6 +22,7 @@ from .const import DOMAIN
 from .control import cloud_down_error, refused_error, track_rrc_entities
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource, grouped_entity_name
+from .held_readings import cloud_usable, held_snapshot
 from .i18n import localize
 from .platform_scope import DiscoveryLifecycle
 from .pointt import (
@@ -35,7 +36,14 @@ from .pointt import (
 )
 from .rrc_events import MAX_NAME_BYTES
 from .rrc_platforms import Tracker
-from .rrc_zone_names import async_write_name, is_name_path, shown_name, writable_name
+from .rrc_zone_names import (
+    CHANGED,
+    INVALID,
+    async_write_name,
+    is_name_path,
+    shown_name,
+    writable_name,
+)
 from .write_policies import ContractRejected, ControlContext
 from .writes import WriteBusy
 
@@ -73,6 +81,9 @@ class RrcRoomName(CoordinatorEntity[BoschBuderusDataUpdateCoordinator], TextEnti
 
     _attr_has_entity_name = True
     entity_description: RoomNameDescription
+    # The refusals of a write.
+    _invalid_key: str = INVALID
+    _changed_key: str = CHANGED
 
     def __init__(
         self,
@@ -90,12 +101,13 @@ class RrcRoomName(CoordinatorEntity[BoschBuderusDataUpdateCoordinator], TextEnti
         self._attr_name = grouped_entity_name(
             coordinator,
             description.resource_path,
-            localize(coordinator.hass.config.language, "Raumname", "Room name"),
+            self._label(coordinator.hass.config.language),
         )
 
     def _reading(self) -> Resource | None:
-        snapshot = (self.coordinator.data or {}).get(
-            self.entity_description.resource_path
+        # X12: a reading held over a short cloud blip stays current.
+        snapshot = held_snapshot(
+            self.coordinator, self.entity_description.resource_path
         )
         if (
             snapshot is None
@@ -105,13 +117,16 @@ class RrcRoomName(CoordinatorEntity[BoschBuderusDataUpdateCoordinator], TextEnti
             return None
         return snapshot.resource
 
+    @staticmethod
+    def _label(language: str) -> str:
+        """The name of the entity in the user's language."""
+        return localize(language, "Raumname", "Room name")
+
     @property
     def available(self) -> bool:
-        return (
-            super().available
-            and cloud_down_error(self.coordinator) is None
-            and writable_name(self._reading())
-        )
+        # X12: kept over a short cloud blip like every control (a change
+        # during it is refused unsent); unavailable once the hold ends.
+        return cloud_usable(self.coordinator) and writable_name(self._reading())
 
     @property
     def native_value(self) -> str | None:
@@ -122,13 +137,19 @@ class RrcRoomName(CoordinatorEntity[BoschBuderusDataUpdateCoordinator], TextEnti
             raise down
         resource = self._reading()
         if resource is None:
-            raise _invalid("rrc_room_name_changed")
+            raise _invalid(self._changed_key)
         try:
-            await async_write_name(self.coordinator, resource, value)
+            await async_write_name(
+                self.coordinator,
+                resource,
+                value,
+                invalid=self._invalid_key,
+                changed=self._changed_key,
+            )
         except ContractRejected as err:
             raise _invalid(err.reason) from err
         except WriteValidationError as err:
-            raise _invalid("rrc_room_name_changed") from err
+            raise _invalid(self._changed_key) from err
         except WriteNotConfirmed as err:
             raise _failed("write_not_confirmed") from err
         except WriteBusy as err:

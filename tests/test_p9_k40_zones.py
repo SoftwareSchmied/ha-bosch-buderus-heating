@@ -27,6 +27,9 @@ from homeassistant.helpers import device_registry as dr
 from custom_components.bosch_buderus_heating import isrc_zone_admin, zone_settings
 from custom_components.bosch_buderus_heating import text as text_platform
 from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.diagnostics import (
+    switch_program_write_diagnostics,
+)
 from custom_components.bosch_buderus_heating.pointt import Gateway, Resource
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
 from custom_components.bosch_buderus_heating.program_names import (
@@ -58,6 +61,12 @@ from tests.helpers.write_contract import (
     SentWrite,
     applied_value,
     contract_coordinator,
+)
+from tests.test_p9_hkww_derived import (
+    _answers_again,
+    _cloud_down,
+    _cycling,
+    _real_cycle,
 )
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
@@ -271,6 +280,37 @@ async def test_the_zone_name_failure_paths(
     _sent_once(gateway, failure)
 
 
+@pytest.mark.parametrize(
+    ("device_type", "coded_issue", "plain_issue"),
+    [
+        pytest.param("k40", None, "name_no_value_config", id="k40"),
+        pytest.param("K30", None, "name_no_value_config", id="k30"),
+        pytest.param(None, "zone_name_not_offered", "zone_name_not_offered", id="none"),
+        pytest.param(
+            "commodule", "zone_name_not_offered", "zone_name_not_offered", id="other"
+        ),
+    ],
+)
+def test_the_diagnostics_name_why_a_zone_name_has_no_control(
+    hass: HomeAssistant, device_type, coded_issue, plain_issue
+) -> None:
+    gateway = ContractGateway(
+        zone_name(text="Living"),
+        res(NAME2, "Kitchen"),
+        res("/zones/zone3/name", coded("Bath"), writeable=0),
+    )
+    coordinator = contract_coordinator(hass, gateway, device_type=device_type)
+    names = switch_program_write_diagnostics(coordinator)["program_names"]
+    assert names[NAME1] == {"editable": coded_issue is None, "issue": coded_issue}
+    # A plain text without a coding gets no control, and the reason is named.
+    assert names[NAME2] == {"editable": False, "issue": plain_issue}
+    assert names["/zones/zone3/name"]["editable"] is False
+    # Never a name itself.
+    text = repr(names)
+    assert "Living" not in text and "Kitchen" not in text
+    assert coded("Living") not in text
+
+
 # ------------------------------------------------------------ L-20: symbol
 
 
@@ -293,6 +333,8 @@ def test_a_writable_zone_symbol_is_a_disabled_selection_of_the_advertised_values
             d.resource_path for d in build_select_descriptions({other.path: other})
         }
         assert ICON1 not in paths
+    # L-20: only on a K30/K40, like the zone name and the zone assignment.
+    assert not build_select_descriptions({ICON1: zone_icon()}, k30_k40=False)
 
 
 async def test_the_zone_symbol_is_written_once_and_read_back(hass: HomeAssistant):
@@ -413,6 +455,28 @@ async def test_the_device_zone_failure_paths(
     _sent_once(gateway, failure)
 
 
+async def test_the_zone_of_a_device_follows_real_cycles_and_the_outage(
+    hass: HomeAssistant, freezer
+) -> None:
+    gateway, coordinator = _cycling(hass, *assignment_plant())
+    entity = _assignment(hass, coordinator)
+    await _real_cycle(coordinator, freezer)
+    assert entity.available and entity.current_option == "1: Living"
+    # The cloud stops answering: unavailable, and nothing is sent.
+    await _cloud_down(coordinator, gateway, freezer)
+    assert not coordinator.last_update_success
+    assert not entity.available
+    with pytest.raises(HomeAssistantError):
+        await entity.async_select_option("2")
+    assert gateway.sent == []
+    # The cloud answers again: available, and a change is sent once.
+    await _answers_again(coordinator, gateway, freezer)
+    assert entity.available and entity.current_option == "1: Living"
+    await entity.async_select_option("2")
+    assert gateway.sent == [SentWrite("PUT", ZONE_ID, 2)]
+    await coordinator.async_shutdown()
+
+
 # ------------------------------------------------------- R-19: the actions
 
 
@@ -528,6 +592,28 @@ async def test_a_listed_zone_is_deleted_once(hass: HomeAssistant):
     assert answer["result"] == "deleted" and answer["zone"] == 2
 
 
+@pytest.mark.parametrize("zone", [2.7, 1.5, "2.7", True, "two"])
+async def test_a_zone_number_with_a_fraction_is_refused_not_cut(
+    hass: HomeAssistant, zone: object
+) -> None:
+    gateway, _coordinator, device_id = isrc_plant(hass)
+    reads = len(gateway.reads)
+    with pytest.raises(Exception):  # noqa: B017 - the schema refuses it
+        await call(hass, DELETE, device_id, zone=zone, confirm=True)
+    assert gateway.sent == [] and len(gateway.reads) == reads
+
+
+@pytest.mark.parametrize(
+    ("zone", "expected"), [(2, 2), (2.0, 2), (" 2 ", 2), ("12", 12)]
+)
+def test_a_whole_zone_number_is_taken(zone: object, expected: int) -> None:
+    assert isrc_zone_admin.whole_number(zone) == expected
+    assert (
+        isrc_zone_admin.DELETE_SCHEMA({"zone": zone, "device_id": "x"})["zone"]
+        == expected
+    )
+
+
 @pytest.mark.parametrize("radio_device", ["device5", "5", " Device5 "])
 async def test_a_listed_radio_device_is_removed_once(
     hass: HomeAssistant, radio_device: str
@@ -599,25 +685,60 @@ async def test_a_name_or_symbol_the_gateway_cannot_take_is_refused(hass: HomeAss
     assert gateway.sent == []
 
 
-async def test_a_symbol_needs_a_plain_name_without_advertised_ones(
+async def test_no_symbol_is_taken_without_advertised_ones(
     hass: HomeAssistant,
 ) -> None:
     gateway, coordinator, device_id = isrc_plant(hass)
     gateway.state.pop(ICON1)
     coordinator.resources.pop(ICON1)
     coordinator.data.pop(ICON1)
-    await refused(
-        hass,
-        CREATE,
-        device_id,
-        "isrc_icon_unknown",
-        name="Bad",
-        icon="a b",
-        confirm=True,
+    reads = len(gateway.reads)
+    for icon in ("sofa", "icon1", "a b"):
+        await refused(
+            hass,
+            CREATE,
+            device_id,
+            "isrc_icon_unknown",
+            name="Bad",
+            icon=icon,
+            confirm=True,
+        )
+    assert gateway.sent == [] and len(gateway.reads) == reads
+    # Without a symbol the zone is created.
+    await call(hass, CREATE, device_id, name="Bad", icon=" ", confirm=True)
+    assert gateway.sent == [SentWrite("POST", "/zones", {"name": coded("Bad")})]
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        pytest.param(
+            {"charset": "EBCDIC", "codingType": "base64", "maxLength": 20},
+            id="charset",
+        ),
+        pytest.param(
+            {"charset": "UTF-8", "codingType": "hex", "maxLength": 20}, id="coding"
+        ),
+        pytest.param({"charset": "UTF-8", "codingType": "base64"}, id="no_length"),
+        pytest.param("UTF-8", id="no_object"),
+    ],
+)
+async def test_a_reported_unknown_name_coding_refuses_a_new_zone(
+    hass: HomeAssistant, config: object
+) -> None:
+    gateway, coordinator, device_id = isrc_plant(
+        hass, res(NAME2, coded("Bad", "utf-8"), valueConfig=config)
     )
-    await call(hass, CREATE, device_id, name="Bad", icon="sofa", confirm=True)
+    reads = len(gateway.reads)
+    await refused(
+        hass, CREATE, device_id, "isrc_name_coding_unknown", name="Flur", confirm=True
+    )
+    assert gateway.sent == [] and len(gateway.reads) == reads
+    # A known coding of another zone name is taken.
+    coordinator.data[NAME1] = replace(coordinator.data[NAME1], resource=coded_name())
+    await call(hass, CREATE, device_id, name="Flur", confirm=True)
     assert gateway.sent == [
-        SentWrite("POST", "/zones", {"name": coded("Bad"), "icon": "sofa"})
+        SentWrite("POST", "/zones", {"name": coded("Flur", "utf-8")})
     ]
 
 
@@ -728,6 +849,28 @@ async def test_an_unconfirmed_change_blocks_the_same_action(
     assert caught.value.translation_key == "write_not_confirmed"
     await refused(hass, action, device_id, "isrc_change_pending", **data, confirm=True)
     assert [(item.method, item.path) for item in gateway.sent] == [(method, path)]
+
+
+async def test_an_open_creation_that_shows_later_is_the_answer(
+    hass: HomeAssistant,
+) -> None:
+    gateway, _coordinator, device_id = isrc_plant(hass, apply=False)
+    with pytest.raises(HomeAssistantError) as caught:
+        await call(hass, CREATE, device_id, name="Bad", confirm=True)
+    assert caught.value.translation_key == "write_not_confirmed"
+    # The zone shows on the gateway only later.
+    gateway.state[ZONE_LIST] = zone_list(1, 2, 3)
+    answer = await call(hass, CREATE, device_id, name="Bad", confirm=True)
+    assert answer["result"] == "created" and answer["zones"] == [3]
+    # Exactly one POST: the earlier request created the zone.
+    assert gateway.write_count("POST", "/zones") == 1
+    # The guard is released: a further creation is a new one.
+    gateway.apply = lambda method, path, value: gateway.state.__setitem__(
+        ZONE_LIST, zone_list(1, 2, 3, 4)
+    )
+    answer = await call(hass, CREATE, device_id, name="Flur", confirm=True)
+    assert answer["zones"] == [4]
+    assert gateway.write_count("POST", "/zones") == 2
 
 
 async def test_a_list_unreadable_after_the_request_leaves_it_unconfirmed(

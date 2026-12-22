@@ -2815,6 +2815,9 @@
     "isrc_icon_unknown": {
       "message": "Varmeanlægget tilbyder ikke dette symbol for sine zoner. Der blev ikke sendt noget."
     },
+    "isrc_name_coding_unknown": {
+      "message": "Varmeanlægget angiver en ukendt kodning for navnene på sine zoner. Der blev ikke sendt noget."
+    },
     "isrc_list_unreadable": {
       "message": "Listen over enkeltrumsreguleringen kunne ikke læses. Der blev ikke sendt noget."
     },
@@ -2826,6 +2829,12 @@
     },
     "rrc_room_name_changed": {
       "message": "Rumnavnet er i mellemtiden ændret på regulatoren eller kan ikke længere skrives; intet blev sendt. Kontrollér det aktuelle navn, og prøv igen."
+    },
+    "rrc_device_name_invalid": {
+      "message": "Enhedsnavnet skal være 1 til 32 byte udskrivbar tekst (UTF-8)."
+    },
+    "rrc_device_name_changed": {
+      "message": "Enhedsnavnet er i mellemtiden ændret på regulatoren eller kan ikke længere skrives; intet blev sendt. Kontrollér det aktuelle navn, og prøv igen."
     }
   },
   "selector": {
@@ -3769,6 +3778,9 @@
       },
       "zone_assignment": {
         "name": "Zonetilknytning"
+      },
+      "rrc_device_room": {
+        "name": "Rum"
       },
       "rrc_splash_screen": {
         "name": "Pauseskærm",
@@ -6286,6 +6298,9 @@
       },
       "rrc_room_name": {
         "name": "Rumnavn"
+      },
+      "rrc_device_name": {
+        "name": "Enhedsnavn"
       }
     },
     "date": {

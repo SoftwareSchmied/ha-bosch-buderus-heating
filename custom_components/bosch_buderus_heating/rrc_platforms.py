@@ -48,6 +48,8 @@ ENTITY_MODULES: Final = (
     "rrc_energy_entities",
     # R-16: the room names.
     "rrc_zone_name_entities",
+    # R-10: the room and the name of each radio device.
+    "rrc_device_room_entities",
 )
 # The platforms whose setup calls ``track``.
 PLATFORMS: Final = frozenset(

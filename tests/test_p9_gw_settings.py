@@ -16,7 +16,7 @@ import pytest
 from homeassistant.const import EntityCategory
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
-from custom_components.bosch_buderus_heating import gateway_settings
+from custom_components.bosch_buderus_heating import gateway_settings, time_zone_names
 from custom_components.bosch_buderus_heating import gateway_time_zone as module
 from custom_components.bosch_buderus_heating.gateway_time_zone import (
     GatewayTimeZoneSelect,
@@ -193,7 +193,7 @@ async def test_the_led_time_failure_paths(hass, failure, applied, read_back, key
 @pytest.fixture(autouse=True)
 def zone_names():
     with patch.object(
-        module, "_ZONE_NAMES", [("Europe/Berlin", "Europe/Vienna", "UTC")]
+        time_zone_names, "_ZONE_NAMES", [("Europe/Berlin", "Europe/Vienna", "UTC")]
     ):
         yield
 
@@ -221,21 +221,25 @@ def test_the_options_are_the_listed_values_else_the_zone_names():
 
 
 def test_the_zone_names_are_read_from_the_database():
-    names = module._read_zone_names()
+    names = time_zone_names._read_zone_names()
     assert "Europe/Berlin" in names
     assert list(names) == sorted(names)
-    with patch.object(module.zoneinfo, "available_timezones", side_effect=OSError):
-        assert module._read_zone_names() == ()
+    with patch.object(
+        time_zone_names.zoneinfo, "available_timezones", side_effect=OSError
+    ):
+        assert time_zone_names._read_zone_names() == ()
 
 
 async def test_the_zone_names_are_loaded_once_outside_the_loop(hass):
-    with patch.object(module, "_ZONE_NAMES", []):
-        assert module.loaded_zone_names() == ()
-        with patch.object(module, "_read_zone_names", return_value=("UTC",)) as reader:
-            assert await module.async_load_zone_names(hass) == ("UTC",)
-            assert await module.async_load_zone_names(hass) == ("UTC",)
+    with patch.object(time_zone_names, "_ZONE_NAMES", []):
+        assert time_zone_names.loaded_zone_names() == ()
+        with patch.object(
+            time_zone_names, "_read_zone_names", return_value=("UTC",)
+        ) as reader:
+            assert await time_zone_names.async_load_zone_names(hass) == ("UTC",)
+            assert await time_zone_names.async_load_zone_names(hass) == ("UTC",)
         assert reader.call_count == 1
-        assert module.loaded_zone_names() == ("UTC",)
+        assert time_zone_names.loaded_zone_names() == ("UTC",)
 
 
 def _select(hass, coordinator):
@@ -272,8 +276,8 @@ async def test_the_selection_loads_the_zone_names_when_added(hass):
     entity = _select(hass, coordinator)
     entity.entity_id = "select.synthetic_time_zone"
     with (
-        patch.object(module, "_ZONE_NAMES", []),
-        patch.object(module, "_read_zone_names", return_value=("UTC",)),
+        patch.object(time_zone_names, "_ZONE_NAMES", []),
+        patch.object(time_zone_names, "_read_zone_names", return_value=("UTC",)),
         patch.object(entity, "async_write_ha_state") as written,
     ):
         await entity.async_added_to_hass()

@@ -1023,6 +1023,8 @@
     "Presence sensor": "Сензор за присъствие",
     "Room icon": "Икона на помещението",
     "Room name": "Име на помещението",
+    "Room": "Помещение",
+    "Device name": "Име на устройството",
     "General message (code {code})": "Обща информация (код {code})",
     "General message": "Обща информация",
     "Wi-Fi signal strength": "Сила на Wi-Fi сигнала",

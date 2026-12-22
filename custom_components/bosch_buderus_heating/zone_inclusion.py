@@ -7,7 +7,8 @@ such as ``IUFH_24V``), the heating circuit it is assigned to
 (``assignedHC``, often "unassigned"), the devices registered
 (``actualDevices``) and the most it supports (``maxSupportedDevices``).
 Each number is a diagnostic sensor, disabled by default, named after the
-device kinds of its entry (or, without any, after its heating circuit). The
+device kinds of its entry and its heating circuit, where it names one (or,
+without any device kinds, after its heating circuit alone). The
 patterns themselves are radio identifiers and stay private: they are never
 shown. A whole number is also read when the gateway sends it as text ("3");
 a negative, fractional or missing number is no reading. Two entries with the
@@ -96,10 +97,14 @@ class InclusionEntry:
 
 
 def entry_key(row: Mapping[str, object]) -> str | None:
-    """The stable key of an entry: its device kinds, else its circuit."""
+    """The stable key of an entry: its device kinds and, where it names one,
+    its heating circuit (``etrv_hc1``); without device kinds its circuit
+    alone. Two entries of the same kinds on two circuits keep two keys."""
+    circuit = circuit_key(row.get("assignedHC"))
     if kinds := device_kinds(row):
-        return "_".join(kind.casefold() for kind in kinds)[:_MAX_KEY]
-    return circuit_key(row.get("assignedHC"))
+        key = "_".join(kind.casefold() for kind in kinds)[:_MAX_KEY]
+        return f"{key}_{circuit}" if circuit is not None else key
+    return circuit
 
 
 def _count(value: object) -> int | None:
@@ -163,7 +168,8 @@ class ZoneInclusionSensor(
         text = label(field, coordinator.hass.config.language)
         if entry.kinds:
             self._group_path = PATH
-            self._attr_name = f"{text} ({', '.join(entry.kinds)})"
+            parts = (*entry.kinds, *((entry.circuit.upper(),) if entry.circuit else ()))
+            self._attr_name = f"{text} ({', '.join(parts)})"
         else:
             # Without device kinds the key is the circuit (``entry_key``).
             self._group_path = f"/heatingCircuits/{key}/{field}"

@@ -993,6 +993,13 @@ def _contract_availability_issue(
     state = rrc.flag_state(resource)
     if state == "invalid":
         return "rrc_unavailable"
+    if (
+        isinstance(policy, EnumWritePolicy)
+        and policy.used_required
+        and resource.metadata.used is False
+    ):
+        # R-01: not used, no control (an existing entity goes unavailable).
+        return "rrc_unused"
     if policy.unused_writable:
         if state == "unavailable" and resource.metadata.used is not True:
             return "rrc_unavailable"
@@ -1377,14 +1384,10 @@ def _reported_options(
     list or with an empty one, whatever the current value is.
     """
     metadata = resource.metadata
+    if policy.fallback_any_current and policy.fallbacks and not metadata.allowed_values:
+        return policy.fallbacks
     if (
-        policy.fallback_any_current
-        and policy.fallback_options
-        and not metadata.allowed_values
-    ):
-        return policy.fallback_options
-    if (
-        policy.fallback_options
+        policy.fallbacks
         and metadata.allowed_values_missing
         and not metadata.allowed_values
         and resource.has_value
@@ -1396,16 +1399,16 @@ def _reported_options(
             if context is not None and context.heat_pump
             else ()
         )
-        options = tuple(dict.fromkeys((*policy.fallback_options, *heat_pump)))
+        options = tuple(dict.fromkeys((*policy.fallbacks, *heat_pump)))
         if heat_pump and any(policy.confirms(current, option) for option in options):
             return options
-        if any(policy.confirms(current, option) for option in policy.fallback_options):
-            return policy.fallback_options
+        if any(policy.confirms(current, option) for option in policy.fallbacks):
+            return policy.fallbacks
         if any(
             policy.confirms(current, option)
             for option in policy.fallback_current_options
         ):
-            return (*policy.fallback_options, *policy.fallback_current_options)
+            return (*policy.fallbacks, *policy.fallback_current_options)
     if policy.ignored_options:
         return tuple(
             value
@@ -1438,17 +1441,15 @@ def _enum_rejection_reason(
         for value in allowed
     ):
         return "invalid_options"
-    if policy.known_only and not policy.known_values.intersection(allowed):
+    if policy.known_only and not policy.known.intersection(allowed):
         return "unsupported_options"
     advertised = set(allowed)
-    if (policy.options_rule == "subset" and not advertised <= policy.known_values) or (
-        policy.options_rule == "exact" and advertised != policy.known_values
+    if (policy.options_rule == "subset" and not advertised <= policy.known) or (
+        policy.options_rule == "exact" and advertised != policy.known
     ):
         return "unsupported_options"
     usable = {
-        value
-        for value in advertised
-        if not policy.known_only or value in policy.known_values
+        value for value in advertised if not policy.known_only or value in policy.known
     }
     if len(usable) < policy.min_options:
         return "too_few_options"
@@ -1577,7 +1578,7 @@ def assess_control(
                     if isinstance(value, str)
                     and value
                     and value.isprintable()
-                    and (not policy.known_only or value in policy.known_values)
+                    and (not policy.known_only or value in policy.known)
                 )
             ),
             current_value_issue=current_issue,

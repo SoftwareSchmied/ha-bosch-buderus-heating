@@ -134,6 +134,17 @@ def ha_deprecation_guard() -> Iterator[DeprecationReports]:
     yield from guarded_test()
 
 
+@pytest.fixture(autouse=True, scope="session")
+def time_zone_names_loaded() -> Iterator[None]:
+    """L-21, R-34: the IANA names, as the select platform loads them once
+    outside the event loop before it builds a selection; a test that checks
+    the time before the loading empties them itself."""
+    from custom_components.bosch_buderus_heating import time_zone_names
+
+    time_zone_names._ZONE_NAMES[:] = [time_zone_names._read_zone_names()]
+    yield
+
+
 @pytest.fixture(autouse=True)
 def bacon_fields_left_open() -> Iterator[None]:
     """X134: own open command fields outlive a session; never a test."""

@@ -2815,6 +2815,9 @@
     "isrc_icon_unknown": {
       "message": "The heating system does not offer this symbol for its zones. Nothing was sent."
     },
+    "isrc_name_coding_unknown": {
+      "message": "The heating system reports an unknown coding for its zone names. Nothing was sent."
+    },
     "isrc_list_unreadable": {
       "message": "The list of the single-room control could not be read. Nothing was sent."
     },
@@ -2826,6 +2829,12 @@
     },
     "rrc_room_name_changed": {
       "message": "The room name was changed on the controller in the meantime or can no longer be written; nothing was sent. Check the current name and try again."
+    },
+    "rrc_device_name_invalid": {
+      "message": "The device name must be 1 to 32 bytes of printable text (UTF-8)."
+    },
+    "rrc_device_name_changed": {
+      "message": "The device name was changed on the controller in the meantime or can no longer be written; nothing was sent. Check the current name and try again."
     }
   },
   "selector": {
@@ -3769,6 +3778,9 @@
       },
       "zone_assignment": {
         "name": "Zone assignment"
+      },
+      "rrc_device_room": {
+        "name": "Room"
       },
       "rrc_splash_screen": {
         "name": "Splash screen",
@@ -6286,6 +6298,9 @@
       },
       "rrc_room_name": {
         "name": "Room name"
+      },
+      "rrc_device_name": {
+        "name": "Device name"
       }
     },
     "date": {

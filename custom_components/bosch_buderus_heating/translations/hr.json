@@ -2815,6 +2815,9 @@
     "isrc_icon_unknown": {
       "message": "Sustav grijanja ne nudi ovaj simbol za svoje zone. Ništa nije poslano."
     },
+    "isrc_name_coding_unknown": {
+      "message": "Sustav grijanja javlja nepoznato kodiranje za nazive svojih zona. Ništa nije poslano."
+    },
     "isrc_list_unreadable": {
       "message": "Popis regulacije pojedinačnih prostorija nije bilo moguće pročitati. Ništa nije poslano."
     },
@@ -2826,6 +2829,12 @@
     },
     "rrc_room_name_changed": {
       "message": "Naziv prostorije u međuvremenu je promijenjen na regulatoru ili se više ne može zapisati; ništa nije poslano. Provjerite trenutačni naziv i pokušajte ponovno."
+    },
+    "rrc_device_name_invalid": {
+      "message": "Naziv uređaja mora imati od 1 do 32 bajta ispisivog teksta (UTF-8)."
+    },
+    "rrc_device_name_changed": {
+      "message": "Naziv uređaja u međuvremenu je promijenjen na regulatoru ili se više ne može zapisati; ništa nije poslano. Provjerite trenutačni naziv i pokušajte ponovno."
     }
   },
   "selector": {
@@ -3769,6 +3778,9 @@
       },
       "zone_assignment": {
         "name": "Dodjela zone"
+      },
+      "rrc_device_room": {
+        "name": "Prostorija"
       },
       "rrc_splash_screen": {
         "name": "Čuvar zaslona",
@@ -6286,6 +6298,9 @@
       },
       "rrc_room_name": {
         "name": "Naziv prostorije"
+      },
+      "rrc_device_name": {
+        "name": "Naziv uređaja"
       }
     },
     "date": {

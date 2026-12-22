@@ -169,6 +169,10 @@ class EnumWritePolicy:
     # writable, ``available`` false with ``used`` true is shown and locked
     # (S8, ``ControlLocked``).
     unused_writable: bool = False
+    # R-01: a contract setting the controller marks as not used gets no
+    # control at all (``rrc_unused``), instead of one that refuses every
+    # write; missing flags count as used.
+    used_required: bool = False
     # No control while the current value is not one of the offered options
     # (``current_option_not_advertised``), instead of a selection without a
     # current option.
@@ -197,6 +201,27 @@ class EnumWritePolicy:
     # off for every other reading; a write is still confirmed by its own
     # value only.
     off_reads_any: bool = False
+    # Known values and fallback options read at run time instead of the two
+    # fixed tuples (L-21: the IANA names, loaded once outside the event loop
+    # by ``time_zone_names``); none before they are loaded.
+    known_source: Callable[[], frozenset[str]] | None = field(
+        default=None, compare=False, hash=False
+    )
+    fallback_source: Callable[[], tuple[str, ...]] | None = field(
+        default=None, compare=False, hash=False
+    )
+
+    @property
+    def known(self) -> frozenset[str]:
+        """The known values, read at run time where a source is declared."""
+        return self.known_values if self.known_source is None else self.known_source()
+
+    @property
+    def fallbacks(self) -> tuple[str, ...]:
+        """The fallback options, read at run time where a source is declared."""
+        if self.fallback_source is None:
+            return self.fallback_options
+        return self.fallback_source()
 
     @property
     def switch_values(self) -> tuple[str, str] | None:

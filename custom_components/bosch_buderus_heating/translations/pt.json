@@ -2815,6 +2815,9 @@
     "isrc_icon_unknown": {
       "message": "O sistema de aquecimento não oferece este símbolo para as suas zonas. Nada foi enviado."
     },
+    "isrc_name_coding_unknown": {
+      "message": "O sistema de aquecimento indica uma codificação desconhecida para os nomes das suas zonas. Nada foi enviado."
+    },
     "isrc_list_unreadable": {
       "message": "Não foi possível ler a lista da regulação por divisão. Nada foi enviado."
     },
@@ -2826,6 +2829,12 @@
     },
     "rrc_room_name_changed": {
       "message": "O nome da divisão foi entretanto alterado no regulador ou já não é gravável; nada foi enviado. Verifique o nome atual e tente novamente."
+    },
+    "rrc_device_name_invalid": {
+      "message": "O nome do dispositivo tem de ter de 1 a 32 bytes de texto imprimível (UTF-8)."
+    },
+    "rrc_device_name_changed": {
+      "message": "O nome do dispositivo foi entretanto alterado no regulador ou já não é gravável; nada foi enviado. Verifique o nome atual e tente novamente."
     }
   },
   "selector": {
@@ -3769,6 +3778,9 @@
       },
       "zone_assignment": {
         "name": "Atribuição da zona"
+      },
+      "rrc_device_room": {
+        "name": "Divisão"
       },
       "rrc_splash_screen": {
         "name": "Proteção de ecrã",
@@ -6286,6 +6298,9 @@
       },
       "rrc_room_name": {
         "name": "Nome da divisão"
+      },
+      "rrc_device_name": {
+        "name": "Nome do dispositivo"
       }
     },
     "date": {

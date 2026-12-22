@@ -2815,6 +2815,9 @@
     "isrc_icon_unknown": {
       "message": "Värmesystemet erbjuder inte den här symbolen för sina zoner. Inget skickades."
     },
+    "isrc_name_coding_unknown": {
+      "message": "Värmesystemet anger en okänd kodning för namnen på sina zoner. Inget skickades."
+    },
     "isrc_list_unreadable": {
       "message": "Listan för enrumsregleringen kunde inte läsas. Inget skickades."
     },
@@ -2826,6 +2829,12 @@
     },
     "rrc_room_name_changed": {
       "message": "Rumsnamnet har under tiden ändrats på regulatorn eller kan inte längre skrivas; ingenting skickades. Kontrollera det aktuella namnet och försök igen."
+    },
+    "rrc_device_name_invalid": {
+      "message": "Enhetsnamnet måste vara 1 till 32 byte utskrivbar text (UTF-8)."
+    },
+    "rrc_device_name_changed": {
+      "message": "Enhetsnamnet har under tiden ändrats på regulatorn eller kan inte längre skrivas; ingenting skickades. Kontrollera det aktuella namnet och försök igen."
     }
   },
   "selector": {
@@ -3769,6 +3778,9 @@
       },
       "zone_assignment": {
         "name": "Zontilldelning"
+      },
+      "rrc_device_room": {
+        "name": "Rum"
       },
       "rrc_splash_screen": {
         "name": "Skärmsläckare",
@@ -6286,6 +6298,9 @@
       },
       "rrc_room_name": {
         "name": "Rumsnamn"
+      },
+      "rrc_device_name": {
+        "name": "Enhetsnamn"
       }
     },
     "date": {
