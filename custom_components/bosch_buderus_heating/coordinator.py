@@ -233,6 +233,7 @@ from .program_names import (
     k30_k40_gateway,
     name_shows,
 )
+from .radio_rotation import CloudRotation, device_of
 from .refresh_outage import RefreshOutageLog
 from .refusal_wave import MIN_WAVE_ITEMS, NOT_FOUND, without_waves
 from .repair_scope import repair_data, repair_id
@@ -1008,6 +1009,20 @@ class BoschBuderusDataUpdateCoordinator(
         self._local_served: dict[str, float] = {}
         self._served_left: dict[str, datetime] = {}
         self._urgent_reads: set[str] = set()
+        # #131: the radio devices of the live group, read in turn; an explicit
+        # full refresh reads all of them once.
+        self._radio_rotation = CloudRotation()
+        self._radio_read_all = False
+        # #131 V3: radio device readings paused after a server error.
+        self._radio_server_error_pauses = 0
+        # #131: monotonic time of the last turn (or full read) of the devices.
+        self._radio_turn_at: float | None = None
+        # The turn state before the turn of the cycle in progress: a cycle
+        # that fails takes it back, so an outage reads every device after it.
+        self._radio_turn_undo: tuple[int, float | None, bool, int, int] | None = None
+        # #131 V3: per paused reading the success it held and the wall time
+        # its pause ends; that value stays valid through the first pause.
+        self._radio_held: dict[str, tuple[datetime, datetime]] = {}
         # FX7R: a heat source's collections of heating and hot water nothing
         # needs (not read), and those that may have an entity in this run.
         self._unread_collections: frozenset[str] = frozenset()
@@ -1347,6 +1362,8 @@ class BoschBuderusDataUpdateCoordinator(
             self._interrupted_progress.clear()
             for path in self._local_served:
                 self._local_served[path] = 0.0
+            # #131: and every radio device, outside its turn.
+            self._radio_read_all = True
         else:
             self._explicit_refreshes_control_only += 1
             self._spread_progress.pop(PollGroup.CONTROL, None)
@@ -2362,6 +2379,7 @@ class BoschBuderusDataUpdateCoordinator(
                 # them once soon, instead of locking them until their group.
                 self._follow_up_reads(_mode_target_paths(path))
             self._read_circuit_soon(path)
+            self._read_radio_device_soon(path)
             if self.local_selection is not None:
                 # Local readings of this circuit from before the confirmation
                 # must not override it; read them again soon. The write is
@@ -2426,6 +2444,14 @@ class BoschBuderusDataUpdateCoordinator(
         until then its control is unavailable. Nothing is written again."""
         if path in self.resources:
             self._urgent_reads.add(path)
+
+    def _read_radio_device_soon(self, path: str) -> None:
+        """#131: a confirmed change of a radio device reads the readings of
+        that device read in turn once soon, outside its turn (like the other
+        follow-up reads, about five seconds later)."""
+        device = device_of(path)
+        if device is not None:
+            self._follow_up_reads(self._radio_round().paths(device))
 
     def _follow_up_zone_write(self, path: str) -> None:
         """T2: a confirmed RRC write of a zone changes readings the
@@ -3635,7 +3661,12 @@ class BoschBuderusDataUpdateCoordinator(
                     discovery_cycle = True
                     snapshots = await self._async_rescan()
                 else:
-                    snapshots = await self._async_update_data_locked()
+                    self._radio_turn_undo = None
+                    try:
+                        snapshots = await self._async_update_data_locked()
+                    except BaseException:
+                        self._take_back_radio_turn()
+                        raise
                 self._watch_circuits(snapshots, discovery_cycle=discovery_cycle)
                 self.firmware.observe(
                     firmware_values(
@@ -3765,6 +3796,17 @@ class BoschBuderusDataUpdateCoordinator(
             self._validity_index_key = key
         return self._validity_index.get(resource.path) or self._poll_group(resource)
 
+    def _scheduled_period(self, resource: Resource) -> timedelta | None:
+        """The interval a reading is read at: its group's, and for a radio
+        device read in turn (#131) the length of its round."""
+        group = self._validity_group(resource)
+        interval = self._poll_intervals.get(group)
+        if interval is not None and group is PollGroup.FAST:
+            rotation = self._radio_round()
+            if rotation.device(resource.path) is not None:
+                return max(interval, timedelta(seconds=rotation.round_seconds))
+        return interval
+
     def scheduled_interval(self, path: str) -> tuple[bool, timedelta | None]:
         """Return whether the answer is final and the polling interval to match.
 
@@ -3780,7 +3822,7 @@ class BoschBuderusDataUpdateCoordinator(
             return bool(self.data), None
         if snapshot.resource.metadata.writable:
             return True, None
-        return True, self._poll_intervals.get(self._validity_group(snapshot.resource))
+        return True, self._scheduled_period(snapshot.resource)
 
     def schedule_token(self) -> tuple[object, ...]:
         """O13: objects replaced whenever ``scheduled_interval`` may answer
@@ -3803,13 +3845,18 @@ class BoschBuderusDataUpdateCoordinator(
         """
         if snapshot.source is SnapshotSource.LOCAL:
             return None
-        interval = self._poll_intervals.get(self._validity_group(snapshot.resource))
+        interval = self._scheduled_period(snapshot.resource)
         if interval is None:
             return None
         # A hanging cycle may extend each interval by at most one interval.
         cycle = min(self._longest_cycle_since(snapshot.last_success), interval)
         limit = (interval + cycle) * VALIDITY_INTERVALS
         path = snapshot.resource.path
+        held = self._radio_held.get(path)
+        if held is not None and held[0] == snapshot.last_success:
+            # #131 V3: paused after one server error; valid through the pause
+            # and the rounds after it, as if the pause had been a read.
+            limit = max(limit, (held[1] - snapshot.last_success) + limit)
         if path in self._local_served:
             # O45: read at the slower rate while the local reading is shown;
             # never expires only because of that rate.
@@ -4568,7 +4615,7 @@ class BoschBuderusDataUpdateCoordinator(
             or not eligible(path, snapshot)
         ):
             return None
-        interval = self._poll_intervals.get(self._validity_group(snapshot.resource))
+        interval = self._scheduled_period(snapshot.resource)
         if interval is None or not _slower_rate_applies(interval):
             return None
         return _slower_rate(interval)
@@ -4606,7 +4653,7 @@ class BoschBuderusDataUpdateCoordinator(
             snapshot = (self.data or {}).get(path)
             if snapshot is None:
                 continue
-            interval = self._poll_intervals.get(self._validity_group(snapshot.resource))
+            interval = self._scheduled_period(snapshot.resource)
             if interval is not None and not _slower_rate_applies(interval):
                 # Its own group is read this slowly now (O51: its entities
                 # were all disabled): no switch to the cloud value, that
@@ -4857,6 +4904,12 @@ class BoschBuderusDataUpdateCoordinator(
             "explicit_refresh_gap_seconds": self._explicit_refresh_gap(),
             # FX7R: a heat source's collections nothing needs, not read.
             "heat_source_collections_unread": len(self._unread_collections),
+            # #131: the radio devices read in turn and the round length;
+            # V3: their readings paused after a server error.
+            "radio_rotation": {
+                **self._radio_round().diagnostics(),
+                "server_error_pauses": self._radio_server_error_pauses,
+            },
             "controls_slowed_unused": sum(
                 1
                 for path in self._paths_by_group.get(PollGroup.SLOW, ())
@@ -4952,12 +5005,24 @@ class BoschBuderusDataUpdateCoordinator(
         self._update_local_served()
         # Paths of each due group already read in its current period.
         progress = {group: self._progress(group, now_monotonic) for group in due_groups}
+        # #131: the radio devices of the live group are read in turn (in
+        # their place in the group; read outside its wake-ups after the rest).
+        rotation = self._radio_round()
+        turn = self._radio_turn(due_groups, now_monotonic)
+        in_turn = set(turn)
         candidate_paths = [
             path
             for group in due_groups
             for path in paths_by_group.get(group, ())
             if path not in progress[group]
+            and (rotation.device(path) is None or path in in_turn)
             and not self._served_skip(path, now_monotonic)
+        ]
+        listed = set(candidate_paths)
+        candidate_paths += [
+            path
+            for path in turn
+            if path not in listed and not self._served_skip(path, now_monotonic)
         ]
         early = self._early_reads(paths_by_group, due_groups, now_monotonic)
         urgent = tuple(path for path in self._urgent_reads if path in self.resources)
@@ -6738,6 +6803,9 @@ class BoschBuderusDataUpdateCoordinator(
             (result.path, reason)
             for result in results
             if (reason := result.fallback_reason) is not None
+            # #131 V3: a server error of a radio device is not read again in
+            # the same cycle; the reading pauses instead.
+            and not self._radio_server_error(result)
         )
         if not recoverable:
             return ()
@@ -7545,6 +7613,28 @@ class BoschBuderusDataUpdateCoordinator(
         """
         if result.status is None:
             return
+        if self._radio_server_error(result):
+            # #131 V3: a radio device reading pauses after its first server
+            # error, without a single read in the same cycle.
+            self._server_error_streak.pop(result.path, None)
+            self._negative_until[result.path] = (
+                now_monotonic + GATEWAY_TIMEOUT_PAUSE.total_seconds()
+            )
+            self._radio_server_error_pauses += 1
+            snapshot = (self.data or {}).get(result.path)
+            held = self._radio_held.get(result.path)
+            if (
+                snapshot is not None
+                and (held is None or held[0] != snapshot.last_success)
+                and not self._expired(snapshot, dt_util.utcnow())
+            ):
+                # Only the first pause after a success keeps the value valid:
+                # a reading that keeps failing still expires.
+                self._radio_held[result.path] = (
+                    snapshot.last_success,
+                    dt_util.utcnow() + GATEWAY_TIMEOUT_PAUSE,
+                )
+            return
         if result.status != 500:
             self._server_error_streak.pop(result.path, None)
             return
@@ -7729,6 +7819,144 @@ class BoschBuderusDataUpdateCoordinator(
             self._poll_slots_key = key
         return self._poll_slots
 
+    def _radio_round(self) -> CloudRotation:
+        """#131: the turns of the radio devices of the live group, planned
+        again when its paths change. Not on an iCom gateway, whose
+        ``/devices`` are the devices of its bus, not radio devices."""
+        rotation = self._radio_rotation
+        interval = self._poll_intervals.get(PollGroup.FAST)
+        if interval is None or is_icom_gateway(self.gateway):
+            rotation.update((), interval.total_seconds() if interval else 60.0)
+        else:
+            rotation.update(
+                self._paths_by_group.get(PollGroup.FAST, ()), interval.total_seconds()
+            )
+        return rotation
+
+    def _radio_turn(
+        self, due_groups: tuple[PollGroup, ...], now_monotonic: float
+    ) -> tuple[str, ...]:
+        """#131: the readings of the radio devices to read in this cycle.
+
+        With each wake-up of the live group the devices of the next turn,
+        and any device with a reading that is missing or expired without an
+        explicit answer that ended it (as after a start or an outage: read at
+        once, not only in its turn). One turn per interval of the
+        live group. Every device is read when no turn was taken for longer
+        than a round and a wake-up (wake-ups were left out, for example
+        during a pause) and with an explicit full refresh.
+        Readings an interrupted cycle left over come first again.
+        Paused readings stay paused (the caller filters them).
+        """
+        rotation = self._radio_round()
+        if not rotation.devices:
+            return ()
+        devices: tuple[str, ...] = ()
+        interval = self._poll_intervals[PollGroup.FAST].total_seconds()
+        # The live group is due since longer than a round and a wake-up:
+        # wake-ups were left out (a pause of the cloud requests, a long gap
+        # after the discovery). A slow cycle never comes near it.
+        last = self._radio_turn_at
+        # Before the first turn: the live group has been due since longer.
+        since = (
+            last
+            if last is not None
+            else self._next_update.get(PollGroup.FAST, now_monotonic)
+        )
+        resumed = (
+            PollGroup.FAST in due_groups
+            and now_monotonic - since > rotation.round_seconds + interval
+        )
+        # One turn per interval of the live group, also while the group stays
+        # due (a batch that keeps failing, a cycle over its budget) and with
+        # wake-ups shorter than the interval (cloud-friendly profile).
+        turn_due = PollGroup.FAST in due_groups and (
+            last is None
+            or now_monotonic >= last + interval - POLL_DUE_TOLERANCE_SECONDS
+        )
+        if self._radio_read_all or resumed:
+            self._radio_turn_undo = self._radio_turn_state(last, self._radio_read_all)
+            self._radio_turn_at = now_monotonic
+            if self._radio_read_all:
+                rotation.full_reads += 1
+            else:
+                rotation.catch_up_devices += len(rotation.devices)
+            self._radio_read_all = False
+            devices = rotation.devices
+        elif turn_due:
+            self._radio_turn_undo = self._radio_turn_state(last, False)
+            self._radio_turn_at = now_monotonic
+            turn = set(rotation.take_turn())
+            data = self.data or {}
+            now = dt_util.utcnow()
+            late = {
+                device
+                for device in rotation.devices
+                if device not in turn
+                and any(
+                    (snapshot := data.get(path)) is None
+                    or (not snapshot.ended and self._expired(snapshot, now))
+                    for path in rotation.paths(device)
+                    if not self._resource_is_paused(path, now_monotonic)
+                )
+            }
+            rotation.catch_up_devices += len(late)
+            devices = tuple(
+                device
+                for device in rotation.devices
+                if device in turn or device in late
+            )
+        left = tuple(
+            path
+            for path in self._deferred_poll_paths
+            if rotation.device(path) is not None
+        )
+        return tuple(
+            dict.fromkeys(
+                (
+                    *left,
+                    *(path for device in devices for path in rotation.paths(device)),
+                )
+            )
+        )
+
+    def _take_back_radio_turn(self) -> None:
+        """#131: a failed cycle read none of its turn; the next one takes the
+        same turn again, and after an outage longer than a round and a
+        wake-up every device is read."""
+        undo, self._radio_turn_undo = self._radio_turn_undo, None
+        if undo is not None:
+            rotation = self._radio_round()
+            position, self._radio_turn_at, read_all = undo[:3]
+            rotation.turns_taken -= rotation.position - position
+            rotation.position = position
+            rotation.catch_up_devices, rotation.full_reads = undo[3:]
+            self._radio_read_all = self._radio_read_all or read_all
+
+    def _radio_turn_state(
+        self, turn_at: float | None, read_all: bool
+    ) -> tuple[int, float | None, bool, int, int]:
+        """#131: the turn state a failed cycle goes back to."""
+        rotation = self._radio_round()
+        return (
+            rotation.position,
+            turn_at,
+            read_all,
+            rotation.catch_up_devices,
+            rotation.full_reads,
+        )
+
+    def _radio_server_error(self, result: BatchItemResult) -> bool:
+        """#131 V3: a server error (5xx) of a radio device reading read in
+        turn (not the bus devices of an iCom gateway, not the room devices of
+        a room controller, not the fault lists of the devices)."""
+        return (
+            result.resource is None
+            and result.status is not None
+            and 500 <= result.status <= 599
+            and self._radio_round().device(result.path) is not None
+        )
+
     def _early_reads(
         self,
         paths_by_group: Mapping[PollGroup, tuple[str, ...]],
@@ -7742,6 +7970,7 @@ class BoschBuderusDataUpdateCoordinator(
         """
         slots = self._slot_plan()
         tick = self._tick_seconds
+        rotation = self._radio_round()
         early: list[tuple[PollGroup, str]] = []
         for group, paths in paths_by_group.items():
             deadline = self._next_update.get(group)
@@ -7759,6 +7988,8 @@ class BoschBuderusDataUpdateCoordinator(
                     or now_monotonic + POLL_DUE_TOLERANCE_SECONDS
                     < deadline - planned[1] * tick
                     or self._served_skip(path, now_monotonic)
+                    # #131: a radio device waits for its turn.
+                    or rotation.device(path) is not None
                 ):
                     continue
                 early.append((group, path))
@@ -7774,11 +8005,7 @@ class BoschBuderusDataUpdateCoordinator(
         if due is None:
             return False
         resource = self.resources.get(path)
-        interval = (
-            self._poll_intervals.get(self._validity_group(resource))
-            if resource is not None
-            else None
-        )
+        interval = self._scheduled_period(resource) if resource is not None else None
         if interval is None:
             return False
         return now_monotonic + interval.total_seconds() / 2 < due

@@ -142,6 +142,15 @@ nutzen konnte: `not_an_object`, `unknown_keys`, `invalid_enabled`,
 `fast` und `read_interval_seconds` (wie oft der Pfad jetzt gelesen wird; seine
 Aktualität richtet sich weiter nach `target_interval_seconds`). Das sind
 Ressourcenpfade, nie Werte.
+Jeder solche lokale Zugang meldet außerdem `radio_rotation` (siehe
+[Funkgeräte reihum](local-polling.md#radio-devices-in-turn)): `devices` (Zahl
+der Funkgeräte), `devices_per_minute` und `round_seconds` (Länge einer
+Runde); nur Zahlen, `null`, solange der lokale Zugang nicht läuft. Die
+`runtime` jedes Gateways meldet dasselbe für die Cloud als `radio_rotation`,
+dazu `paths`, `devices_per_turn`, `turn_seconds`, `next_turn`,
+`turns_taken`, `catch_up_devices` (außer der Reihe gelesene Geräte nach einem
+fehlenden oder abgelaufenen Wert), `full_reads` und `server_error_pauses`;
+nie eine Geräte-ID.
 
 ### Was Schema 54 ergänzt
 
