@@ -328,16 +328,15 @@ async def _zone_named(
 def _search_for_new_zones(
     coordinator: BoschBuderusDataUpdateCoordinator, numbers: frozenset[int]
 ) -> None:
-    """R-19: plan a search of the plant when a listed zone is new to the
-    regular readings (not in their zone list, no reading of its own), so a
-    zone that showed only now gets its entities also after a refusal."""
+    """R-19: plan a search of the plant when a listed zone has no resource of
+    its own yet (none found by a search and none read), so a zone that showed
+    only now gets its entities also after a refusal; a regular reading of the
+    zone list alone does not count, it gives the zone no entities."""
     data = coordinator.data or {}
-    snapshot = data.get(ZONE_LIST_PATH)
-    known = zone_numbers(snapshot.resource) if snapshot is not None else None
     for number in numbers:
         prefix = f"{ZONES_ROOT}/zone{number}/"
-        if (known is None or number not in known) and not any(
-            path.startswith(prefix) for path in data
+        if not any(path.startswith(prefix) for path in coordinator.resources) and (
+            not any(path.startswith(prefix) for path in data)
         ):
             coordinator.request_rescan()
             return
