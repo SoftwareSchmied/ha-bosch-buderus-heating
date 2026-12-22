@@ -169,6 +169,34 @@ Closing cancels owned work and waits for cleanup. Cancelling a close waiter does
 not cancel cleanup. Current identity must be confirmed explicitly before reads;
 old generations, authentication failures and certificate changes stop supply.
 
+### Radio devices in turn
+
+The live readings of the radio room devices (`/devices/{deviceId}/…` of the
+live class: room temperature, humidity, valve modulation and power, current
+setpoint, mode, radio connection state and errors) are read in turn (#131).
+At most five devices are read per minute, so each device is read every
+⌈N/5⌉ minutes and never less often than every five minutes; with more than 25
+devices more are read per minute (⌈N/5⌉). The devices are counted from their
+confirmed readings and ordered by device ID. Each device has a minute within
+the round, counted from the start of the polling plan, so its turn starts
+with a section; all its live readings are due at the start of that minute and
+are read together. A new device joins the minute with the fewest devices, a
+removed one leaves the others in their minutes. A longer period (the
+configured interval, or hourly while no entity shows the reading) spreads the
+devices over that period the same way; a paired cloud reading read in turn
+keeps the local one as frequent, never more often than the round. After a
+start every known reading is read once at once, as before, then each device
+in its minute. A failed read waits for the next turn of its device (a first
+timeout is repeated at once, as for every reading), and the freshness counts
+the round as the interval, so a missed turn never makes the reading expire.
+The battery, the signal and the other slower device values keep their
+classes, and a server error of a path that never gave a value keeps its steps
+of 15 minutes, one hour and then daily. [Fast reads](#fast-reads-10-s) never
+include a radio device. The diagnostics of the local access report
+`radio_rotation` with `devices`, `devices_per_minute` and `round_seconds`
+(`null` while the access is not running). Checked with a simulated clock and
+synthetic answers.
+
 ## Fast reads (10 s)
 
 A K40/MX400 local access can read up to ten chosen values every 10 seconds

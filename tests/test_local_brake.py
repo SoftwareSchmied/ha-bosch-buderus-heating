@@ -506,6 +506,10 @@ def simulate_plant(
         read_client = SimulatedClient(loop, profile, budget, rng)
         groups = {c: [] for c in PollClass}
         for request in candidates():
+            # #131: the radio devices are read in turn, at their own pace
+            # (test_radio_rotation_local); the plant here has none.
+            if request.definition.template.startswith("/devices/"):
+                continue
             groups[category(request)].append(request)
         fast = frozenset(r.path for r in groups[PollClass.LIVE][:fast_count])
         polling = module.LocalPollingService(

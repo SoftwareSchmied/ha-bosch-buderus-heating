@@ -368,6 +368,47 @@ pairing whitelist and the zone configuration) never become entities and are
 read hourly: a new room or radio device can show up to an hour later than in
 the app, while the values themselves keep their own rates.
 
+### Radio devices read in turn
+
+The readings of single radio room devices of a K30/K40 gateway (room
+thermostats and valves such as the RT10RF, below `/devices/{device}/`) are not
+all read with the operating values every minute (#131). At most five devices
+are read per minute, in turn, so each device is read every ⌈N/5⌉ minutes:
+with 13 devices every 3 minutes, with 16 every 4. No device waits longer than
+five minutes; with more than 25 devices more are read per minute (⌈N/5⌉).
+With the cloud-friendly profile a turn comes every two minutes with up to ten
+devices, and each device is read again after four minutes at most. All
+readings of a device that are read in turn come in the same batch.
+
+| Radio devices | Devices per minute | Each device every |
+| ---: | ---: | ---: |
+| 3 | 3 | 1 minute |
+| 13 | 5 | 3 minutes |
+| 16 | 4 | 4 minutes |
+| 30 | 6 | 5 minutes |
+
+The order follows the device IDs. A new device joins the turn with the fewest
+devices and a removed one leaves the others where they are; only a changed
+round length plans all devices again, evenly. The first cycle after a start
+reads every device (the discovery), then the turns start evenly. A device with
+a missing reading, or with one that expired without an explicit answer (after
+an outage), is read in the next cycle outside its turn. An explicit refresh
+(the "Update entity" action) reads every device, and a confirmed change of a
+device reads its readings about five seconds later. The zone readings (room
+temperature, setpoints and mode of a zone) keep the minute, the fault lists of
+the devices and their slower values (battery, signal, firmware) keep their own
+groups. The validity limit of these readings follows the round of their
+device (see [validity of readings](reading-validity.md)), so a missed turn
+never ends them. Writes are not changed. With 13 devices the device readings
+need 520 instead of 1,560 path reads an hour. The `/devices` of an iCom
+gateway (the devices on its bus) and the radio devices of a room controller
+(read with the slow values anyway) are not affected. The local access reads
+the live readings of its radio devices in turn the same way (see
+[local polling](local-polling.md#radio-devices-in-turn)). The diagnostics show
+the count of devices, the devices per minute and the round length
+(`radio_rotation`). Checked with simulated cloud answers; with a real gateway
+it is expected, untested.
+
 A control whose entities are all disabled in Home Assistant is polled with the
 slow values instead (900 or 1800 seconds). Controls that the climate, hot water,
 holiday and calendar entities read keep the control group. Enabling an entity
@@ -628,7 +669,11 @@ readings answer: it is paused for 15 minutes and read again afterwards; its
 last good value stays within its validity limit. A further HTTP 500 right after
 the pause pauses it again at once; any other answer of that reading starts the
 count from the beginning. Only this reading waits, the other readings keep
-their cadence. When every reading of a batch fails, the gateway itself does not
+their cadence. A radio device reading (`/devices/{device}/…`) waits 15 minutes
+after its first server error (HTTP 5xx) while other readings answer, without a
+single read in the same cycle; the other readings of the device keep their
+turn (diagnostics: `server_error_pauses` in `radio_rotation`). The local
+access keeps its steps of 15 minutes, one hour and then daily. When every reading of a batch fails, the gateway itself does not
 answer: nothing is paused or counted then, and the circuit breaker handles the
 outage. The same holds for a batch with this reading alone while no reading
 answered earlier in the cycle. A new discovery (on request or after a firmware update) forgets the
@@ -922,6 +967,15 @@ read back like a timeout. A request that certainly did not go out (no
 connection, or the sign-in failed before) is reported as not sent; the value
 shown stays current.
 
+The readings of single radio room devices (room thermostats and valves) are
+read in turn: at most five devices a minute, each device every ⌈N/5⌉ minutes
+and never less often than every five minutes (13 devices: every 3 minutes).
+All readings of a device come together; the zone readings stay every minute.
+The first cycle after a start reads every device, a missing or expired
+reading is read in the next cycle outside its turn, and a server error of a
+radio device reading pauses it for 15 minutes without a repeat in the same
+cycle.
+
 A value that answers HTTP 500 in three cycles in a row while other values
 answer pauses for 15 minutes, as with HTTP 504.
 Only this value waits; if all values of a batch answer with errors, nothing
@@ -1033,6 +1087,25 @@ Sperrt die Cloud einen Wert, den die Anlage schon geliefert hat, zweimal in
 Folge (403), fragt die Integration ihn nach höchstens einer Stunde
 wieder ab, danach höchstens stündlich, bis er wieder
 kommt. Ein Pfad, den die Anlage nie geliefert hat, wartet weiter einen Tag.
+
+Die Werte einzelner Funk-Raumgeräte eines K30/K40-Gateways (Raumthermostate
+und Ventile wie RT10RF) werden nicht mehr alle jede Minute gelesen: Jede Minute
+kommen höchstens fünf Geräte dran, reihum, jedes Gerät also alle ⌈N/5⌉
+Minuten (13 Geräte: alle 3 Minuten, 16: alle 4). Kein Gerät wartet länger als
+fünf Minuten; bei mehr als 25 Geräten steigt die Zahl pro Minute auf ⌈N/5⌉. Im
+cloudschonenden Profil sind es alle zwei Minuten bis zu zehn Geräte, jedes
+Gerät kommt spätestens nach vier Minuten wieder. Die Werte eines Geräts kommen
+zusammen, die Reihenfolge folgt den Geräte-IDs, und ein neues oder entferntes
+Gerät verschiebt die anderen nicht. Der erste Zyklus nach dem Start liest alle
+Geräte; ein fehlender oder abgelaufener Wert (nach einem Ausfall) wird im
+nächsten Zyklus außer der Reihe gelesen, eine ausdrückliche Aktualisierung
+liest alle Geräte, und eine bestätigte Änderung eines Geräts liest es etwa
+fünf Sekunden später. Die Zonenwerte (Raumtemperatur, Sollwerte, Modus) bleiben
+bei einer Minute, Fehlerlisten und langsame Gerätewerte behalten ihren Takt.
+Die Gültigkeitsgrenze folgt der Runde des Geräts. Ein Serverfehler (5xx) eines
+Funkgeräte-Werts wird nicht im selben Zyklus wiederholt; der Wert pausiert
+15 Minuten. Der lokale Zugang liest die Live-Werte seiner Funkgeräte genauso
+reihum; die schnellen 10-s-Lesungen schließen Funkgeräte weiter aus.
 
 Starts, Laufzeiten und Betriebsstunden werden alle 15 Minuten gelesen (30 im
 cloudschonenden Profil), und zwar dauernd, auch wenn niemand sie ansieht. Die
