@@ -69,7 +69,7 @@ from .humidity_reading import humidity_state
 from .icom_diagnostics import icom_diagnostics
 from .icom_profile import is_icom_gateway
 from .icom_supplements import display_with_code
-from .legacy_bus_controls import can_diagnostics
+from .legacy_bus_controls import can_diagnostics, reported_levels
 from .local_only import hybrid_detected_from, hybrid_evidence, volume_flow_path
 from .local_only_heal import diagnostics as local_only_heal_diagnostics
 from .local_probe import GatewayBrand
@@ -874,6 +874,8 @@ def _gateway_diagnostics(
 ) -> dict[str, object]:
     resources = tuple(coordinator.resources.values())
     context = context_of(coordinator)
+    # I194: the reported heating circuit levels, the entity builder's basis.
+    levels = reported_levels(coordinator.resources)
     resource_types = Counter(
         _safe_token(item.metadata.resource_type) for item in resources
     )
@@ -1111,7 +1113,7 @@ def _gateway_diagnostics(
                 group=coordinator.polling_group(resource),
                 context=context,
                 icom_tree=getattr(coordinator, "reads_gateway_tree", False) is True,
-                paths=coordinator.resources,
+                paths=levels,
             )
             for resource in sorted(
                 resources, key=lambda item: _path_template(item.path)
@@ -1433,7 +1435,8 @@ def _capability_diagnostics(
     ``context`` the gateway's write context (S11); ``icom_tree`` whether the
     gateway is an iCom gateway read in full through its local access (P94:
     then with the display code of the current answer); ``paths`` the
-    discovered paths (for the default of a control that depends on them)."""
+    reported heating circuit levels (``legacy_bus_controls.reported_levels``,
+    for the default of a control that depends on them)."""
     rrc_plant = context is not None and context.rrc_plant
     available: bool | None = None
     freshness: str | None = None
@@ -1669,8 +1672,9 @@ def _control_diagnostics(
 ) -> dict[str, object]:
     """Explain scalar control eligibility using the entity builders' checks.
 
-    ``paths``: the discovered paths; with them the default follows the
-    entity builder also where it depends on other paths (I194)."""
+    ``paths``: the reported heating circuit levels
+    (``legacy_bus_controls.reported_levels``); with them the default follows
+    the entity builder also where it depends on other paths (I194)."""
     assessment = assess_control(resource, context)
     policy = assessment.policy
     result: dict[str, object] = {
