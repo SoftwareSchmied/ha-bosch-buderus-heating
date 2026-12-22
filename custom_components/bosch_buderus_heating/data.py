@@ -34,6 +34,18 @@ def tokens_to_data(tokens: AuthTokens) -> dict[str, Any]:
     return data
 
 
+def merge_token_data(stored: Mapping[str, Any], tokens: AuthTokens) -> dict[str, Any]:
+    """Put new tokens over stored data (L-49).
+
+    A token address stored with the old tokens goes unless the new tokens
+    name one again: tokens from the fixed address remove it.
+    """
+    return {
+        **{key: value for key, value in stored.items() if key != CONF_TOKEN_ENDPOINT},
+        **tokens_to_data(tokens),
+    }
+
+
 def tokens_from_data(data: Mapping[str, Any]) -> AuthTokens:
     """Restore and validate tokens from config-entry data."""
     access_token = data.get(CONF_ACCESS_TOKEN)

@@ -7,7 +7,7 @@ Every value is synthetic.
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
 
 import pytest
@@ -63,6 +63,7 @@ from custom_components.bosch_buderus_heating.unit_contracts import (
 )
 from custom_components.bosch_buderus_heating.writes import assess_control
 from tests.ha_test_helpers import MockConfigEntry
+from tests.helpers.write_contract import ContractGateway, contract_coordinator
 
 NOW = datetime(2030, 1, 1, 12, 0, tzinfo=UTC)
 LANGUAGES = (
@@ -281,7 +282,13 @@ def test_network_and_terms_readings_are_private_disabled_diagnostics(path):
     assert is_opt_in_diagnostic_resource(path)
     assert is_private_resource(path)
     assert not supports_entity(resource)
-    assert poll_group(resource) is PollGroup.STATIC
+    # The signal and the system time change all the time: read every 15
+    # minutes; the addresses and the terms only at the start.
+    assert poll_group(resource) is (
+        PollGroup.SLOW
+        if path in ("/gateway/wifi/rssi", "/system/dateTime")
+        else PollGroup.STATIC
+    )
     (item,) = build_sensor_descriptions({path: resource})
     assert item.entity_registry_enabled_default is False
     assert item.entity_category is EntityCategory.DIAGNOSTIC
@@ -292,6 +299,41 @@ def test_network_and_terms_readings_are_private_disabled_diagnostics(path):
     assert stored_resource(resource).value is None
     assert safe_technical_value(resource) is None
     assert resource_name(path, language="en") == gateway_admin_name(path)
+
+
+@pytest.mark.parametrize("writable", [False, True])
+def test_the_signal_and_the_system_time_are_read_with_the_slow_readings(writable):
+    for path in ("/gateway/wifi/rssi", "/system/dateTime"):
+        resource = replace(
+            READINGS[path],
+            metadata=replace(READINGS[path].metadata, writable=writable),
+        )
+        assert poll_group(resource) is PollGroup.SLOW, path
+        assert poll_group(resource, icom=True) is PollGroup.SLOW, path
+    for path in ("/gateway/wifi/ip/ipv4", "/gateway/wifi/mac"):
+        assert poll_group(READINGS[path]) is PollGroup.STATIC, path
+
+
+async def test_the_signal_and_the_system_time_follow_real_cycles(hass, freezer):
+    signal, clock, mac = "/gateway/wifi/rssi", "/system/dateTime", "/gateway/wifi/mac"
+    gateway = ContractGateway(READINGS[signal], READINGS[clock], READINGS[mac])
+    coordinator = contract_coordinator(hass, gateway, device_type="K40")
+    coordinator._rebuild_poll_groups()
+    gateway.state[signal] = replace(READINGS[signal], value=-70.0)
+    gateway.state[clock] = replace(READINGS[clock], value="2030-01-01T12:20:00")
+    for _ in range(20):
+        freezer.tick(timedelta(minutes=1))
+        await coordinator.async_refresh()
+    assert coordinator.data[signal].resource.value == -70.0
+    assert coordinator.data[clock].resource.value == "2030-01-01T12:20:00"
+    # About every 15 minutes; the address is not read again.
+    for _ in range(40):
+        freezer.tick(timedelta(minutes=1))
+        await coordinator.async_refresh()
+    assert 3 <= gateway.reads.count(signal) <= 5
+    assert gateway.reads.count(clock) == gateway.reads.count(signal)
+    assert gateway.reads.count(mac) == 0
+    await coordinator.async_shutdown()
 
 
 def gateway_admin_name(path):
