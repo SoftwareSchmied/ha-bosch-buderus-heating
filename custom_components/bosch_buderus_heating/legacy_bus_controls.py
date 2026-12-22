@@ -230,6 +230,29 @@ _HC_LEVEL: Final = re.compile(
     r"(/heatingCircuits/hc[0-9]+)/temperatureLevels/([^/]+)", re.IGNORECASE
 )
 _DAY_NIGHT: Final = frozenset({"day", "night"})
+# The list of the temperature levels of a heating circuit.
+_HC_LEVEL_LIST: Final = re.compile(
+    r"/heatingCircuits/hc[0-9]+/temperatureLevels", re.IGNORECASE
+)
+
+
+def reported_levels(*sources: Mapping[str, Resource]) -> frozenset[str]:
+    """I194: the heating circuit levels the plant reports, for
+    ``permanent_levels_enabled``.
+
+    The levels among the discovered resources and those the list of a
+    circuit's levels (``hcN/temperatureLevels``) names. A level the list
+    names counts even while its own reading failed or is not current, so a
+    failed read of day never enables frost, low and high.
+    """
+    found: set[str] = set()
+    for source in sources:
+        for path, resource in source.items():
+            if _HC_LEVEL.fullmatch(path) is not None:
+                found.add(path)
+            elif _HC_LEVEL_LIST.fullmatch(path) is not None:
+                found.update(reference.path for reference in resource.references)
+    return frozenset(found)
 
 
 def permanent_levels_enabled(path: str, paths: Iterable[str]) -> bool:

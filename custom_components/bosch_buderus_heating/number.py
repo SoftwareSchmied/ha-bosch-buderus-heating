@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
 from homeassistant.components.number import (
@@ -24,6 +24,7 @@ from . import (
     gateway_settings,
     hybrid_controls,
     hybrid_settings,
+    legacy_bus_controls,
     rrc_contracts,
     rrc_platforms,
     setpoint_off,
@@ -142,7 +143,7 @@ def _setup_entities(
             entry,
             coordinator,
             async_add_entities,
-            build_number_descriptions,
+            _builder(coordinator),
             BoschBuderusNumber,
         )
         # P11.6: the heating setpoints of the variable tariff of a K30/K40.
@@ -150,16 +151,38 @@ def _setup_entities(
         rrc_platforms.track(Platform.NUMBER, entry, coordinator, async_add_entities)
 
 
+def _builder(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> Callable[
+    [Mapping[str, Resource], ControlContext],
+    tuple[BoschBuderusNumberEntityDescription, ...],
+]:
+    """The number builder of one coordinator, with all its discovered
+    resources for the defaults that depend on other paths (I194)."""
+
+    def build(
+        resources: Mapping[str, Resource], context: ControlContext
+    ) -> tuple[BoschBuderusNumberEntityDescription, ...]:
+        return build_number_descriptions(resources, context, coordinator.resources)
+
+    return build
+
+
 def build_number_descriptions(
     resources: Mapping[str, Resource],
     context: ControlContext | None = None,
+    discovered: Mapping[str, Resource] | None = None,
 ) -> tuple[BoschBuderusNumberEntityDescription, ...]:
     """Build controls using the gateway's own bounds within safe envelopes.
 
     On an RRC controller its contracts' numbers join them (S11); a contract
     policy without an entity of its own (``create_entity``) adds none.
+    ``discovered``: all resources the coordinator found, also those without
+    a current reading (I194: the levels a circuit reports).
     """
     descriptions: list[BoschBuderusNumberEntityDescription] = []
+    # I194: the reported heating circuit levels, worked out once when needed.
+    levels: frozenset[str] | None = None
     for resource in resources.values():
         policy = number_policy_for_resource(resource, context)
         # S-01: a price without limits takes the policy's fallback.
@@ -199,6 +222,8 @@ def build_number_descriptions(
             )
         assessment = assess_control(resource, context)
         unit = _policy_unit(policy, assessment.unit)
+        if levels is None and family_controls.follows_levels(policy):
+            levels = legacy_bus_controls.reported_levels(resources, discovered or {})
         descriptions.append(
             BoschBuderusNumberEntityDescription(
                 key=_semantic_key(resource.path, None),
@@ -229,7 +254,7 @@ def build_number_descriptions(
                 translation_key=key,
                 # I194: the permanent levels of an EMS1 circuit per circuit.
                 entity_registry_enabled_default=family_controls.enabled_by_default(
-                    policy, resource.path, resources
+                    policy, resource.path, levels or ()
                 )
                 and not scale_is_unclear(resource.path, resource.metadata),
             )
