@@ -29,12 +29,18 @@ from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.diagnostics import (
     async_get_config_entry_diagnostics,
 )
+from custom_components.bosch_buderus_heating.discovery_inventory import (
+    DiscoveryInventory,
+)
 from custom_components.bosch_buderus_heating.number import build_number_descriptions
-from custom_components.bosch_buderus_heating.pointt import Resource
+from custom_components.bosch_buderus_heating.pointt import (
+    Resource,
+    ServiceUnavailable,
+)
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
 from tests.test_icom_legacy_bus import EMS1, by_path, number
 from tests.test_icom_legacy_bus_readings import GATEWAY, Run
-from tests.test_x40_golden import _icom_tree
+from tests.test_x40_golden import PLANTS, _icom_tree
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
 
@@ -191,6 +197,18 @@ def test_a_level_the_list_names_counts_without_its_reading() -> None:
     assert "/heatingCircuits/hc1/temperatureLevels/day" in legacy.reported_levels(
         resources
     )
+
+
+def test_a_level_the_list_names_last_counts() -> None:
+    # Night is the last entry of the list; its reading is missing.
+    hc1_list = "/heatingCircuits/hc1/temperatureLevels"
+    names = ("frost", "low", "high", "night")
+    resources = {
+        **levels_of("hc1", FW100),
+        hc1_list: _reference_list(hc1_list, [f"{hc1_list}/{n}" for n in names]),
+    }
+    assert defaults(resources) == dict.fromkeys(PERMANENT, False)
+    assert f"{hc1_list}/night" in legacy.reported_levels(resources)
 
 
 def test_the_list_of_another_circuit_does_not_count() -> None:
@@ -406,3 +424,62 @@ async def test_the_diagnostics_show_an_fw100_circuit_enabled(
     async with Run(hass, *ems1_plant({"hc1": FW100})) as run:
         report = await async_get_config_entry_diagnostics(hass, run.entry)
         assert _frost_control(report)["enabled_by_default"] is True
+
+
+def _start_from_stored(
+    hass: HomeAssistant, hass_storage: dict[str, Any], names: tuple[str, ...]
+) -> Run:
+    """A run whose cloud does not answer at the start; the stored inventory
+    of the previous start lists `names` for hc1, without day and night
+    readings (their reads had failed then)."""
+    base = "/heatingCircuits/hc1/temperatureLevels"
+    tree, forbidden = ems1_plant({"hc1": names})
+    run = Run(hass, tree, forbidden)
+    previous = DiscoveryInventory(hass, "previous-start")
+    previous.store.async_delay_save = lambda data, delay: None
+    previous.record(
+        PLANTS["icom_gateway"].gateway,
+        {
+            path: item
+            for path, item in tree.items()
+            if path not in {f"{base}/day", f"{base}/night"}
+        },
+    )
+    key = f"{DOMAIN}.discovery_inventory.{run.entry.entry_id}"
+    hass_storage[key] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": key,
+        "data": previous._data(),
+    }
+    run.cloud.gateway_errors[GATEWAY] = ServiceUnavailable(503)
+    return run
+
+
+async def test_a_start_from_the_stored_inventory_keeps_them_disabled(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    # P47: the stored list of hc1 names day and night, their values do not.
+    base = "/heatingCircuits/hc1/temperatureLevels"
+    async with _start_from_stored(hass, hass_storage, WITH_DAY_NIGHT) as run:
+        coordinator = run.coordinator
+        assert coordinator.startup_mode == "inventory"
+        assert f"{base}/day" not in coordinator.resources
+        for name, entry in registered(run, "hc1").items():
+            assert entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION, name
+        assert f"{base}/day" in legacy.reported_levels(coordinator.resources)
+        # The cloud answers again: they stay disabled.
+        run.cloud.gateway_errors.clear()
+        await run.cycle()
+        assert coordinator.last_update_success
+        for name, entry in registered(run, "hc1").items():
+            assert entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION, name
+
+
+async def test_a_start_from_the_stored_inventory_of_an_fw100_enables_them(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    async with _start_from_stored(hass, hass_storage, FW100) as run:
+        assert run.coordinator.startup_mode == "inventory"
+        for name, entry in registered(run, "hc1").items():
+            assert entry.disabled_by is None, name
