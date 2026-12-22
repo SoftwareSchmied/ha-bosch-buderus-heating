@@ -586,7 +586,11 @@ async def test_179_a_gateway_without_an_answer_in_time_cannot_join(
 @pytest.mark.parametrize(
     ("problem", "reason"),
     [
-        (IcomProblem.UNDECRYPTABLE, "local_passwords_refused"),
+        pytest.param(
+            IcomProblem.UNDECRYPTABLE,
+            "local_passwords_refused",
+            id="undecryptable-local_passcodes_refused",
+        ),
         (IcomProblem.INVALID_RESPONSE, "local_invalid_answer"),
     ],
 )

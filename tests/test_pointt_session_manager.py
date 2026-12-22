@@ -30,7 +30,7 @@ class FakeOAuthClient:
         return AuthTokens("fresh", "rotated", expires_at=5000.0)
 
 
-async def test_valid_token_is_returned_without_refresh() -> None:
+async def test_valid_key_is_returned_without_refresh() -> None:
     oauth = FakeOAuthClient()
     persisted: list[AuthTokens] = []
     manager = TokenManager(
@@ -102,7 +102,7 @@ async def test_concurrent_forced_refreshes_share_one_rotation() -> None:
     assert oauth.calls == ["refresh", "rotated"]
 
 
-async def test_missing_refresh_token_is_rejected() -> None:
+async def test_missing_renewal_key_is_rejected() -> None:
     manager = TokenManager(
         FakeOAuthClient(),
         AuthTokens("old", expires_at=0.0),
@@ -113,7 +113,7 @@ async def test_missing_refresh_token_is_rejected() -> None:
         await manager.get_access_token()
 
 
-async def test_static_token_provider_normalizes_and_cannot_refresh() -> None:
+async def test_static_key_provider_normalizes_and_cannot_refresh() -> None:
     provider = StaticTokenProvider("Bearer token")
     assert await provider.get_access_token() == "token"
     with pytest.raises(RefreshTokenRejected):
@@ -245,7 +245,7 @@ async def test_failing_observer_does_not_change_refresh_result() -> None:
     assert persisted == [manager.tokens]
 
 
-async def test_missing_refresh_token_is_reported_as_rejection() -> None:
+async def test_missing_renewal_key_is_reported_as_rejection() -> None:
     attempts = []
     manager = TokenManager(
         FakeOAuthClient(),
@@ -260,7 +260,7 @@ async def test_missing_refresh_token_is_reported_as_rejection() -> None:
 
 
 @pytest.mark.parametrize(("remaining", "refreshed"), [(601.0, False), (599.0, True)])
-async def test_access_token_is_renewed_with_ten_minutes_left(
+async def test_access_key_is_renewed_with_ten_minutes_left(
     remaining: float, refreshed: bool
 ) -> None:
     """H-B3-1: renew while 600 s remain; the request goes on with the old token."""
@@ -307,7 +307,7 @@ def _paused_manager(client, clock: list[float]) -> TokenManager:
     )
 
 
-async def test_temporary_refresh_failure_pauses_further_token_requests() -> None:
+async def test_temporary_refresh_failure_pauses_further_key_requests() -> None:
     client = _FlakyClient(failures=10)
     clock = [0.0]
     manager = _paused_manager(client, clock)
@@ -363,7 +363,7 @@ async def test_successful_refresh_ends_the_pause_and_resets_the_wait() -> None:
     assert caught.value.retry_after == 30.0
 
 
-async def test_valid_token_is_served_during_a_pause() -> None:
+async def test_valid_key_is_served_during_a_pause() -> None:
     client = _FlakyClient(failures=1)
     clock = [0.0]
     manager = _paused_manager(client, clock)
@@ -446,7 +446,7 @@ class _ShortLivedOAuth:
 
 
 @pytest.mark.parametrize("lifetime", [1.0, 60.0, 119.0])
-async def test_a_short_token_lifetime_never_refreshes_before_every_request(
+async def test_a_short_session_lifetime_never_refreshes_before_every_request(
     lifetime: float,
 ) -> None:
     """D15: below the 600 s margin, the margin shrinks to half the lifetime."""
@@ -471,7 +471,7 @@ async def test_a_short_token_lifetime_never_refreshes_before_every_request(
     assert oauth.calls == 2
 
 
-async def test_a_long_token_lifetime_keeps_the_full_margin() -> None:
+async def test_a_long_session_lifetime_keeps_the_full_margin() -> None:
     clock = [1000.0]
     oauth = _ShortLivedOAuth(clock, 3600.0)
     manager = TokenManager(
@@ -489,7 +489,7 @@ async def test_a_long_token_lifetime_keeps_the_full_margin() -> None:
     assert await manager.get_access_token() == "access-2"
 
 
-async def test_stored_tokens_without_issue_time_keep_the_full_margin() -> None:
+async def test_stored_keys_without_issue_time_keep_the_full_margin() -> None:
     oauth = FakeOAuthClient()
     manager = TokenManager(
         oauth,
@@ -655,9 +655,7 @@ async def _settle(manager: TokenManager) -> None:
         await manager.async_wait_for_refresh()
 
 
-async def test_a_failed_early_renewal_serves_the_valid_token_and_paces_retries() -> (
-    None
-):
+async def test_a_failed_early_renewal_serves_the_valid_key_and_paces_retries() -> None:
     clock = [1000.0]
     client = _TimedClient(clock)
     manager = _timed_manager(client, clock, remaining=590.0)
@@ -687,7 +685,7 @@ async def test_a_failed_early_renewal_serves_the_valid_token_and_paces_retries()
     assert manager.refresh_rejected is False
 
 
-async def test_the_old_token_is_not_served_in_its_last_seconds() -> None:
+async def test_the_old_key_is_not_served_in_its_last_seconds() -> None:
     clock = [1000.0]
     client = _TimedClient(clock)
     manager = _timed_manager(client, clock, remaining=29.0)
@@ -701,7 +699,7 @@ async def test_the_old_token_is_not_served_in_its_last_seconds() -> None:
     assert client.requests == [1000.0]
 
 
-async def test_a_token_the_api_refused_is_never_served_during_a_renewal() -> None:
+async def test_a_key_the_api_refused_is_never_served_during_a_renewal() -> None:
     clock = [1000.0]
     client = _TimedClient(clock)
     manager = _timed_manager(client, clock, remaining=500.0)
@@ -772,7 +770,7 @@ async def test_many_requests_share_one_early_renewal_without_waiting() -> None:
     assert calls == ["refresh"]
 
 
-async def test_the_retry_wait_never_ends_after_the_token_that_still_works() -> None:
+async def test_the_retry_wait_never_ends_after_the_key_that_still_works() -> None:
     clock = [1000.0]
     client = _TimedClient(clock)
     manager = _timed_manager(client, clock, remaining=590.0)
@@ -793,9 +791,7 @@ async def test_the_retry_wait_never_ends_after_the_token_that_still_works() -> N
     assert len(client.requests) >= 5
 
 
-async def test_a_failed_early_renewal_leaves_the_refresh_token_for_the_next_try() -> (
-    None
-):
+async def test_a_failed_early_renewal_leaves_the_renewal_key_for_the_next_try() -> None:
     """The old refresh token stays until an answer rotates it: the next
     attempt presents it again, and only after the wait."""
     clock = [1000.0]

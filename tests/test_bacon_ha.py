@@ -201,7 +201,7 @@ async def test_discover_without_scope_does_not_connect():
 
 
 @pytest.mark.parametrize("mixed", [False, True])
-async def test_runtime_shares_tokens_and_keeps_pointt_separate(hass, mixed):
+async def test_runtime_shares_keys_and_keeps_pointt_separate(hass, mixed):
     configured = entry(hass, ["pointt"] if mixed else [])
 
     async def wait():
@@ -366,7 +366,7 @@ async def test_runtime_rejects_a_changed_account(hass):
 
 
 @pytest.mark.parametrize("category", ["authentication", "invalid_payload"])
-async def test_runtime_token_failures_distinguish_signin_from_retry(hass, category):
+async def test_runtime_key_failures_distinguish_signin_from_retry(hass, category):
     from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 
     configured = entry(hass)

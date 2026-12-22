@@ -182,7 +182,13 @@ async def test_selection_change_preserves_healthy_pending_reads_and_publication(
 
 
 @pytest.mark.parametrize(
-    "change", ["identity", "local_address", "local_token", "cloud_login"]
+    "change",
+    [
+        "identity",
+        "local_address",
+        pytest.param("local_token", id="local_key"),
+        "cloud_login",
+    ],
 )
 async def test_real_context_changes_reject_old_publications(
     hass, monkeypatch, combined, change

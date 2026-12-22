@@ -82,9 +82,10 @@ FULL_WIDTH = "".join(chr(0xFF10 + int(digit)) for digit in "12345678")
         ("Gateway 123-456-789 updated", "Gateway [id] updated"),
         ("unit 1234 5678 90 x", "unit [id] x"),
         ("pair a=1234,b=5678 x", "pair [id] x"),
-        (
+        pytest.param(
             "GET https://update.example.invalid/fw/pkg.bin?token=Zk9xQ2&sig=XY done",
             "GET [url] done",
+            id="download_address_with_query",
         ),
         (
             "mirror www.example.invalid/x?y=1 and host.example.invalid/path",
@@ -94,7 +95,11 @@ FULL_WIDTH = "".join(chr(0xFF10 + int(digit)) for digit in "12345678")
         ("Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abc", "Bearer [id]"),
         ("id 6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b", "id [id]"),
         ("user: Jane Roe, step 2", "user: [redacted] , step 2"),
-        ("password hunter2 token abcdef", "password [id] token [id]"),
+        pytest.param(
+            "password hunter2 token abcdef",
+            "password [id] token [id]",
+            id="sign_in_words_with_values",
+        ),
         ("location: Main Street 12; ok", "location: [redacted] ; ok"),
         (
             "2024-07-24T12:49:14.359Z state=done code=0x1F HTTP_404",

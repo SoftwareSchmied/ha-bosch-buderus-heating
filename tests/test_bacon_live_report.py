@@ -76,7 +76,7 @@ async def test_a_415_is_its_own_category_and_does_not_disable_the_report():
 
 
 @pytest.mark.parametrize(("second", "accepted"), [(204, True), (401, False)])
-async def test_a_401_renews_the_token_once(second, accepted):
+async def test_a_401_renews_the_key_once(second, accepted):
     """X80: as every other request of this cloud, a 401 of the report renews
     the token once; only a second 401 is a rejected report."""
     seen = []
@@ -106,7 +106,7 @@ async def test_a_401_renews_the_token_once(second, accepted):
     assert renewals == [{"force_refresh": True, "rejected_token": token()}]
 
 
-async def test_the_session_keeps_the_report_after_a_renewed_token():
+async def test_the_session_keeps_the_report_after_a_renewed_key():
     """X80: in the session a renewed token that is accepted keeps the report;
     a 403 still stops it for the session without a renewal."""
     statuses = [401, 204, 403]

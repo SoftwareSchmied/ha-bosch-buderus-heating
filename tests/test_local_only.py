@@ -651,8 +651,8 @@ async def test_local_only_readings_are_reused_while_unchanged(
         "X.IPAddress",
         "X.Fingerprint",
         "X.Key",
-        "X.Token",
-        "X.Password",
+        pytest.param("X.Token", id="X.AccessKey"),
+        pytest.param("X.Password", id="X.Passcode"),
         "X.CertHash",
     ],
 )

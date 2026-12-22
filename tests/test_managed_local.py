@@ -436,7 +436,7 @@ async def test_invalid_interval_never_changes_configuration(hass, prepared, inte
     assert management.current() == before
 
 
-async def test_local_diagnostics_have_freshness_and_no_values_or_credentials(
+async def test_local_diagnostics_have_freshness_and_no_values_or_access_data(
     hass, prepared
 ):
     p = prepared

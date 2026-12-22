@@ -110,7 +110,7 @@ async def test_legacy_pause_migration_ignores_wall_clock_and_runs_only_once(
     assert fresh.attempt_id != record.attempt_id
 
 
-async def test_received_token_survives_restart_then_requires_fresh_tls_reads(
+async def test_received_key_survives_restart_then_requires_fresh_tls_reads(
     journal, auth_gateway, gateways
 ):
     snapshot, cloud, target = starting()
@@ -424,7 +424,7 @@ async def test_corrupt_journal_never_looks_empty(journal, auth_gateway, corrupti
     assert not calls and journal._path.read_bytes() == corruption
 
 
-async def test_wrong_owner_changed_target_and_role_cannot_use_pending_token(
+async def test_wrong_owner_changed_target_and_role_cannot_use_pending_key(
     journal, auth_gateway
 ):
     snapshot, _, target = starting()
@@ -452,7 +452,7 @@ async def test_no_silent_success_when_write_helper_does_not_persist(
     assert not calls
 
 
-async def test_received_token_persisted_before_cancelled_session_cleanup(
+async def test_received_key_persisted_before_cancelled_session_cleanup(
     journal, auth_gateway, monkeypatch
 ):
     snapshot, _, target = starting()
@@ -489,7 +489,7 @@ async def test_received_token_persisted_before_cancelled_session_cleanup(
         ("retry_not_before", float("nan")),
         ("resolved", 1),
         ("host", "https://wrong.invalid"),
-        (
+        pytest.param(
             "credentials",
             {
                 "token": "private",
@@ -497,8 +497,9 @@ async def test_received_token_persisted_before_cancelled_session_cleanup(
                 "origin": "imported",
                 "reported_scope": ["open_api.read"],
             },
+            id="access_data-changed",
         ),
-        ("credentials", None),
+        pytest.param("credentials", None, id="access_data-None"),
         ("state", "invented"),
         ("owner_id", ""),
         ("problem", "private backend error"),

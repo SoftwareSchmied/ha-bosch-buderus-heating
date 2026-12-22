@@ -90,7 +90,7 @@ async def a_system_without_a_cloud(hass):
 # ----------------------------------------------------------------- running
 
 
-async def test_new_passwords_bring_a_stopped_access_of_the_system_back(
+async def test_new_passcodes_bring_a_stopped_access_of_the_system_back(
     hass, gateway, loopback, fast
 ):
     form = await open_form(hass)
@@ -218,10 +218,16 @@ async def test_the_dialog_keeps_the_system_and_restarts_its_access(
 @pytest.mark.parametrize(
     ("change", "error"),
     [
-        ("wrong_password", "icom_invalid_auth"),
+        pytest.param(
+            "wrong_password", "icom_invalid_auth", id="wrong_passcode-icom_invalid_auth"
+        ),
         ("other_gateway", "icom_other_gateway"),
         # Without the ID path the passwords are proved on another answer.
-        ("no_id_path_wrong_password", "icom_invalid_auth"),
+        pytest.param(
+            "no_id_path_wrong_password",
+            "icom_invalid_auth",
+            id="no_id_path_wrong_passcode-icom_invalid_auth",
+        ),
         # Another device at the address refuses every path: no answer
         # decrypts, so it is never taken for the gateway.
         ("other_device", "icom_no_gateway_answer"),

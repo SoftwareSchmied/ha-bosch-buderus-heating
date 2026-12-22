@@ -542,7 +542,7 @@ def test_unknown_field_names_are_listed_without_values():
     assert "secret-value" not in repr(parsed.unknown_names)
 
 
-def test_only_plain_tokens_become_names_and_the_list_is_bounded():
+def test_only_plain_words_become_names_and_the_list_is_bounded():
     values = {f"field{number:03}": "x" for number in range(100)}
     values.update(
         {
@@ -868,7 +868,7 @@ def test_the_charge_log_field_names_are_names_only():
     assert not any(secret in repr(names) for secret in PRIVATE)
 
 
-def test_charge_log_field_names_follow_the_plain_token_rule():
+def test_charge_log_field_names_follow_the_plain_name_rule():
     entry = {f"field{index:02d}": 1 for index in range(70)}
     entry.update({"begin": "x", "2026-11-10": 1, "id123456": 1, "with space": 1})
     names, unnamed = wallbox_history.chargelog_field_names({"values": [entry, 7]})

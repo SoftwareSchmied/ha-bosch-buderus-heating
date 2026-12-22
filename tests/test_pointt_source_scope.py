@@ -24,7 +24,11 @@ class Scope:
             raise SourceStopped()
 
 
-@pytest.mark.parametrize("stage", ["before_token", "during_token", "waiting_for_slot"])
+@pytest.mark.parametrize(
+    "stage",
+    ["before_token", "during_token", "waiting_for_slot"],
+    ids=["before_sign_in", "during_sign_in", "waiting_for_slot"],
+)
 async def test_stopped_source_does_not_reach_http(stage):
     scope = Scope()
     entered, release = asyncio.Event(), asyncio.Event()
@@ -69,7 +73,7 @@ async def test_stopped_source_does_not_reach_http(stage):
         provider.get_access_token.assert_not_awaited()
 
 
-async def test_stale_401_does_not_force_another_token_refresh():
+async def test_stale_401_does_not_force_another_key_refresh():
     scope = Scope()
     calls = []
 

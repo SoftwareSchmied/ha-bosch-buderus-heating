@@ -104,7 +104,13 @@ async def test_cold_gateway_and_period_zones_load_only_in_worker_threads():
 
 
 @pytest.mark.parametrize(
-    "bad_zone", ["Unknown/Zone", "../etc/passwd", "/etc/passwd", "A//B"]
+    "bad_zone",
+    [
+        "Unknown/Zone",
+        pytest.param("../etc/passwd", id="../etc/users"),
+        pytest.param("/etc/passwd", id="/etc/users"),
+        "A//B",
+    ],
 )
 async def test_invalid_names_fall_back_and_are_not_retried_on_every_poll(bad_zone):
     resources = _resources(gateway_zone=bad_zone, period_zone=bad_zone)

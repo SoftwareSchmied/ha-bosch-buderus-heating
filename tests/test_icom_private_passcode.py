@@ -127,7 +127,7 @@ def test_an_undecryptable_answer_is_kept_with_the_error_but_never_shown():
 # ------------------------------------------------------------------ setup
 
 
-async def test_a_private_password_with_outer_spaces_is_used_as_typed(gateway, session):
+async def test_a_private_passcode_with_outer_spaces_is_used_as_typed(gateway, session):
     set_private(gateway, " private-secret ")
     proof_ = await verify(session, gateway, private_password=" private-secret ")
     assert proof_.private_password == " private-secret "
@@ -136,7 +136,12 @@ async def test_a_private_password_with_outer_spaces_is_used_as_typed(gateway, se
 
 
 @pytest.mark.parametrize(
-    "typed", [" private-secret", "private-secret  ", "  private-secret "]
+    "typed",
+    [
+        pytest.param(" private-secret", id="leading_space"),
+        pytest.param("private-secret  ", id="trailing_spaces"),
+        pytest.param("  private-secret ", id="spaces_on_both_sides"),
+    ],
 )
 async def test_outer_spaces_the_gateway_does_not_have_are_left_out(
     gateway, session, typed
@@ -164,8 +169,10 @@ def test_the_working_form_is_stored_and_named():
     assert access.key == derive_key("abcdefghijklmnop", "pin")
 
 
-@pytest.mark.parametrize("typed", ["private-secret", " any ", "   "])
-async def test_a_reset_private_password_is_named_and_saves_nothing(
+@pytest.mark.parametrize(
+    "typed", [pytest.param("private-secret", id="private-value"), " any ", "   "]
+)
+async def test_a_reset_private_passcode_is_named_and_saves_nothing(
     gateway, session, typed
 ):
     set_private(gateway, "")
@@ -175,8 +182,10 @@ async def test_a_reset_private_password_is_named_and_saves_nothing(
     assert gateway.requests == [UUID_PATH]
 
 
-@pytest.mark.parametrize("typed", ["wrong", " wrong ", "Private-Secret"])
-async def test_a_password_that_fits_no_form_stays_undecryptable(
+@pytest.mark.parametrize(
+    "typed", ["wrong", " wrong ", pytest.param("Private-Secret", id="Private-Value")]
+)
+async def test_a_passcode_that_fits_no_form_stays_undecryptable(
     gateway, session, typed
 ):
     with pytest.raises(IcomSetupError) as raised:
@@ -185,7 +194,7 @@ async def test_a_password_that_fits_no_form_stays_undecryptable(
     assert gateway.requests == [UUID_PATH]
 
 
-async def test_the_gateway_password_may_be_typed_with_spaces(gateway, session):
+async def test_the_gateway_passcode_may_be_typed_with_spaces(gateway, session):
     proof_ = await verify(session, gateway, gateway_password=" abcd efgh - ijkl  mnop ")
     assert proof_.private_password_variant == "exact"
     before, _, target = starting()
@@ -315,7 +324,7 @@ async def test_a_running_access_notices_a_reset_gateway_without_using_it(
         await p.runtime.close()
 
 
-async def test_a_wrong_stored_password_is_no_reset(hass, gateway, fast):
+async def test_a_wrong_stored_passcode_is_no_reset(hass, gateway, fast):
     p = build(hass, gateway, password="wrong")
     p.runtime.start()
     try:

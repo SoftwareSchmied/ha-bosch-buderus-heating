@@ -689,7 +689,7 @@ async def test_the_own_id_is_the_method_unless_a_fingerprint_was_stored(
 # --------------------------------------------------------------- password
 
 
-async def test_a_wrong_password_stops_the_access_without_further_requests(
+async def test_a_wrong_passcode_stops_the_access_without_further_requests(
     hass, gateway, fast
 ):
     p = build(hass, gateway, password="wrong")
@@ -709,7 +709,7 @@ async def test_a_wrong_password_stops_the_access_without_further_requests(
         await p.runtime.close()
 
 
-async def test_a_password_changed_later_stops_the_access(hass, gateway, running):
+async def test_a_passcode_changed_later_stops_the_access(hass, gateway, running):
     p = running
     from custom_components.bosch_buderus_heating.icom_crypto import derive_key
 
@@ -733,7 +733,7 @@ async def test_one_noisy_answer_does_not_stop_the_access(hass, gateway, running)
     assert state(p).problem is None
 
 
-async def test_two_noisy_answers_in_a_row_are_a_wrong_password(hass, gateway, running):
+async def test_two_noisy_answers_in_a_row_are_a_wrong_passcode(hass, gateway, running):
     p = running
     gateway.noise_next = 2
     await until(
@@ -867,7 +867,7 @@ async def test_an_unusable_answer_of_one_path_fails_only_this_path(
     )
 
 
-async def test_unusable_answers_everywhere_pause_but_never_ask_for_the_passwords(
+async def test_unusable_answers_everywhere_pause_but_never_ask_for_the_passcodes(
     hass, gateway, running
 ):
     # Readable texts of this gateway that are no JSON object: the key fits,
@@ -883,7 +883,7 @@ async def test_unusable_answers_everywhere_pause_but_never_ask_for_the_passwords
     await until(hass, lambda: state(p).condition is LocalCondition.READY, seconds=15)
 
 
-async def test_noise_after_unusable_answers_is_still_a_wrong_password(
+async def test_noise_after_unusable_answers_is_still_a_wrong_passcode(
     hass, gateway, running
 ):
     # The key check stays: noise of another key twice in a row stops the
@@ -938,7 +938,7 @@ async def test_readings_expire_when_no_answer_comes(hass, gateway, running):
 # ----------------------------------------------------- interface and health
 
 
-async def test_diagnostics_have_counts_and_codes_but_no_secret_or_identifier(
+async def test_diagnostics_have_counts_and_codes_but_no_private_value_or_identifier(
     hass, gateway, running
 ):
     p = running
@@ -1483,7 +1483,7 @@ async def test_a_text_of_the_gateway_that_is_no_object_confirms_the_access(
         await p.runtime.close()
 
 
-async def test_an_undecryptable_answer_instead_of_the_id_counts_for_the_passwords(
+async def test_an_undecryptable_answer_instead_of_the_id_counts_for_the_passcodes(
     hass, gateway, fast
 ):
     # No ID path, and every other answer is undecryptable: the passwords

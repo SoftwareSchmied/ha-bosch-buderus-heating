@@ -23,7 +23,7 @@ def test_the_unlock_error_names_the_way_out_for_another_network(path):
 
 
 @pytest.mark.parametrize("path", FILES, ids=lambda path: path.stem)
-def test_the_token_dialogs_do_not_promise_the_revocation_of_older_tokens(path):
+def test_the_key_dialogs_do_not_promise_the_revocation_of_older_keys(path):
     steps = _load(path)["options"]["step"]
     for step in ("local_tokens", "local_tokens_remove"):
         text = steps[step]["description"]
@@ -42,7 +42,7 @@ def test_the_token_dialogs_do_not_promise_the_revocation_of_older_tokens(path):
     )
 
 
-def test_the_icom_password_hint_names_who_sets_the_private_password():
+def test_the_icom_passcode_hint_names_who_sets_the_private_passcode():
     options = _load(PACKAGE / "strings.json")["options"]
     for text in (
         options["error"]["icom_invalid_auth"],
@@ -57,7 +57,7 @@ def test_the_icom_password_hint_names_who_sets_the_private_password():
         assert "never sets" not in text and "never saved" not in text
 
 
-def test_the_icom_password_hints_name_both_ways_to_set_it():
+def test_the_icom_passcode_hints_name_both_ways_to_set_it():
     # X141 (without a stored private password) and P65 (wrong private
     # password): the old device app that connects only locally first, since
     # pairing in the cloud app does not always set it on the gateway (#157).
@@ -86,7 +86,7 @@ def test_the_icom_password_hints_name_both_ways_to_set_it():
 
 
 @pytest.mark.parametrize("path", FILES, ids=lambda path: path.stem)
-def test_the_missing_password_hint_names_the_old_device_app_first(path):
+def test_the_missing_passcode_hint_names_the_old_device_app_first(path):
     """X141: in every language, the old device apps come before the current
     app, and the setup and the access dialog give the same hint."""
     data = _load(path)
@@ -103,7 +103,7 @@ def test_the_missing_password_hint_names_the_old_device_app_first(path):
 
 
 @pytest.mark.parametrize("path", FILES, ids=lambda path: path.stem)
-def test_the_wrong_password_hint_names_the_old_device_app_first(path):
+def test_the_wrong_passcode_hint_names_the_old_device_app_first(path):
     """P65: when the private password does not fit, the advice to set it
     again names the old device apps before the current app as well."""
     options = _load(path)["options"]
@@ -118,7 +118,7 @@ def test_the_wrong_password_hint_names_the_old_device_app_first(path):
 
 
 @pytest.mark.parametrize("path", FILES, ids=lambda path: path.stem)
-def test_both_icom_password_hints_give_the_same_explanation(path):
+def test_both_icom_passcode_hints_give_the_same_explanation(path):
     options = _load(path)["options"]
     hints = [
         options["error"]["icom_invalid_auth"],

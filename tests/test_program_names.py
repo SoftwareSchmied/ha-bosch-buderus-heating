@@ -140,7 +140,7 @@ def test_icom_gateway_gets_no_name_control(environment):
     track.assert_not_called()
 
 
-def test_icom_name_token_in_diagnostics(environment):
+def test_icom_name_part_in_diagnostics(environment):
     gateway = gateway_for(environment, "ascii_plain")
     gateway.coordinator.gateway = Gateway("synthetic-gateway", device_type="icom")
     names = switch_program_write_diagnostics(gateway.coordinator)["program_names"]

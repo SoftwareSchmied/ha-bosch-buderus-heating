@@ -119,7 +119,7 @@ def test_manual_endpoints_normalize_without_changing_fixed_port_roles(raw, expec
         "ftp://gateway.local",
         "user:pass@gateway.local",
         "gateway/path",
-        "gateway?token=private",
+        pytest.param("gateway?token=private", id="gateway?query=private"),
         "gateway#fragment",
         "gateway\\path",
         "gate way",
@@ -447,7 +447,7 @@ def test_an_error_answer_for_the_brand_only_leaves_the_brand_unknown(status):
 @pytest.mark.parametrize(
     ("status", "problem"),
     [
-        (401, ProbeProblem.AUTH_REJECTED),
+        pytest.param(401, ProbeProblem.AUTH_REJECTED, id="401-auth_rejected"),
         (429, ProbeProblem.RATE_LIMITED),
         (500, ProbeProblem.SERVICE_UNAVAILABLE),
         (503, ProbeProblem.SERVICE_UNAVAILABLE),
@@ -455,7 +455,7 @@ def test_an_error_answer_for_the_brand_only_leaves_the_brand_unknown(status):
         (204, ProbeProblem.HTTP_ERROR),
     ],
 )
-def test_a_refused_token_or_a_pause_on_the_brand_still_counts(status, problem):
+def test_a_refused_key_or_a_pause_on_the_brand_still_counts(status, problem):
     result = assess_changed(response(ProbePath.BRAND, status=status))
     assert result.status == ProbeStatus.FAILED
     assert result.issues == (ProbeIssue(ProbePath.BRAND, problem),)
@@ -569,7 +569,7 @@ def test_duplicate_responses_do_not_select_the_last_gateway_identity():
 @pytest.mark.parametrize(
     ("status", "problem"),
     [
-        (401, ProbeProblem.AUTH_REJECTED),
+        pytest.param(401, ProbeProblem.AUTH_REJECTED, id="401-auth_rejected"),
         (403, ProbeProblem.FORBIDDEN),
         (404, ProbeProblem.NOT_FOUND),
         (429, ProbeProblem.RATE_LIMITED),
