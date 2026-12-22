@@ -156,7 +156,9 @@ operation are enabled by default. Technical, sensitive, and control-duplicate
 sensors are created disabled by default. The everyday
 controls are enabled by default as well (boost, cooling and season settings,
 silent mode, pool, hybrid strategy and tariff optimisation, the modes and
-levels of iCom systems on an EMS1 or CAN bus, WDDW2, the room controller's
+levels of iCom systems on an EMS1 or CAN bus (the levels of the permanent
+modes `frost`, `low` and `high` only on a circuit without `day` and
+`night`), WDDW2, the room controller's
 fireplace, absence and window settings, air conditioner functions, wallbox
 charging); installer and expert settings (heating curve and supply limits,
 valve calibration, hydraulic balancing, offsets, energy prices and tariff
