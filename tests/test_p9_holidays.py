@@ -321,13 +321,19 @@ def test_an_empty_mode_is_left_out_of_the_payload(field, key):
     assert "heatingMode" not in both and "dhwMode" not in both
 
 
-async def test_a_holiday_with_an_empty_mode_is_updated_without_it():
-    """The read path: the stored holiday has an empty heating mode; the
-    change leaves it out, and whatever mode the gateway keeps confirms it."""
-    previous = _list(_entry(heatingMode=""))
+@pytest.mark.parametrize(
+    ("field", "other", "kept"),
+    [("heatingMode", "dhwMode", "ECO"), ("dhwMode", "heatingMode", "LOW")],
+    ids=["heating", "hot_water"],
+)
+async def test_a_holiday_with_an_empty_mode_is_updated_without_it(field, other, kept):
+    """The read path: the stored holiday has an empty heating or hot water
+    mode; the change leaves it out, and whatever mode the gateway keeps
+    confirms it."""
+    previous = _list(_entry(**{field: ""}))
     period = _period(previous)
     desired = replace(period.write_values, end_date="2030-08-09T18:00:00")
-    confirmed = _list(_entry(endDate="2030-08-09T18:00:00", heatingMode="ECO"))
+    confirmed = _list(_entry(endDate="2030-08-09T18:00:00", **{field: kept}))
     client = AsyncMock()
     client.get_resource.side_effect = [previous, confirmed]
     result = await HolidayWriteService(client, sleep=AsyncMock()).async_update(
@@ -339,9 +345,18 @@ async def test_a_holiday_with_an_empty_mode_is_updated_without_it():
     )
     assert result is confirmed
     payload = client.update_holiday_period.await_args.args[2]
-    assert "heatingMode" not in payload
-    assert payload["dhwMode"] == "OFF"
+    assert field not in payload
+    assert payload[other] == _values().as_payload()[other]
     client.update_holiday_period.assert_awaited_once()
+    # A mode that was sent must come back as sent.
+    differing = {"heatingMode": "ECO", "dhwMode": "LOW"}[other]
+    sent = _period(_list(_entry(**{other: differing})))
+    assert not _period_matches_values(sent, _values())
+    assert _period_matches_values(sent, replace(_values(), **_mode_left_out(other)))
+
+
+def _mode_left_out(field):
+    return {"heating_mode" if field == "heatingMode" else "dhw_mode": None}
 
 
 def test_an_empty_thermal_disinfection_still_locks_the_holiday():

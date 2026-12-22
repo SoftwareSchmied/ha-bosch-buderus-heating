@@ -4,15 +4,19 @@ Home Assistant can generate a diagnostics report for Bosch/Buderus Home Comfort.
 It is intended for troubleshooting and support and does not make additional
 cloud requests.
 
-Each local access under `connections[].local[]` (K40/MX400) also reports
-`recovery`, the start after a pause (#186): `stage` (`probe` while the
+Schema 57 adds `recovery` to each local access under
+`connections[].local[]` (K40/MX400), the start after a pause (#186): `stage` (`probe` while the
 single check read after a pause is due or runs, `ramp_up` while the next
 reads still run one at a time, otherwise `normal`), `ramp_up_reads_left`,
 `successes_in_row`, `pause_step` (the failures in a row that set the length
 of the next pause; it goes back to 0 only after ten working reads in a row, at
 least a minute after the check read), `ramp_ups` and `ramp_ups_interrupted`
 (ramp-ups that a new pause cut short). Fixed codes and counts only;
-`null` while the access does not run.
+`null` while the access does not run. The connection reuse of such an
+access adds `fallbacks_ended_by_link_failure` and
+`reuse_failures_with_link_failures` (see the read health below). Schema 57
+also adds `gateways[].cooling_gateway_update` and, in the sign-in record,
+`access_token_expiry_source`; both are described below.
 
 Schema 56 adds to the read health of each local access under
 `connections[].local[]` (K40/MX400) where a connection to the gateway
@@ -663,7 +667,7 @@ and contains only counts, durations and fixed codes:
   fallback for one and then two hours. The first fallback is logged once as a
   warning;
 - `fallbacks_ended_by_link_failure` and `reuse_failures_with_link_failures`
-  (#186): failures on kept connections within 15 minutes after a new
+  (schema 57, #186): failures on kept connections within 15 minutes after a new
   connection failed (no TCP connection or TLS handshake in time, or refused)
   belong to a weak link and start no fallback; they are counted here. Such a
   failure also ends a running fallback at once, counted in the first one;
