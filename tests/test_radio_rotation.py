@@ -420,12 +420,14 @@ async def test_a_short_outage_makes_no_device_unavailable(
     seen: list[list[str]] = []
     with _patched(clock)[0], _patched(clock)[1], _patched(clock)[2]:
         await _minutes(coordinator, clock, 5)
-        taken = coordinator.cloud_rate_summary()["radio_rotation"]["turns_taken"]
+        before = coordinator.cloud_rate_summary()["radio_rotation"]
+        taken, caught = before["turns_taken"], before["catch_up_devices"]
         cloud.down = True
         await _minutes(coordinator, clock, minutes)
         # The failed cycles took their turns back.
         summary = coordinator.cloud_rate_summary()["radio_rotation"]
         assert summary["turns_taken"] == taken
+        assert summary["catch_up_devices"] == caught
         recovered = await _recover(coordinator, cloud, clock)
         assert len(cloud.devices_at(recovered)) == 13
         await _minutes(

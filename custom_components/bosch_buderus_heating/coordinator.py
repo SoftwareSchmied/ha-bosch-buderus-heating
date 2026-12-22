@@ -1019,7 +1019,7 @@ class BoschBuderusDataUpdateCoordinator(
         self._radio_turn_at: float | None = None
         # The turn state before the turn of the cycle in progress: a cycle
         # that fails takes it back, so an outage reads every device after it.
-        self._radio_turn_undo: tuple[int, float | None, bool] | None = None
+        self._radio_turn_undo: tuple[int, float | None, bool, int, int] | None = None
         # #131 V3: per paused reading the success it held and the wall time
         # its pause ends; that value stays valid through the first pause.
         self._radio_held: dict[str, tuple[datetime, datetime]] = {}
@@ -7875,7 +7875,7 @@ class BoschBuderusDataUpdateCoordinator(
             or now_monotonic >= last + interval - POLL_DUE_TOLERANCE_SECONDS
         )
         if self._radio_read_all or resumed:
-            self._radio_turn_undo = (rotation.position, last, self._radio_read_all)
+            self._radio_turn_undo = self._radio_turn_state(last, self._radio_read_all)
             self._radio_turn_at = now_monotonic
             if self._radio_read_all:
                 rotation.full_reads += 1
@@ -7884,7 +7884,7 @@ class BoschBuderusDataUpdateCoordinator(
             self._radio_read_all = False
             devices = rotation.devices
         elif turn_due:
-            self._radio_turn_undo = (rotation.position, last, False)
+            self._radio_turn_undo = self._radio_turn_state(last, False)
             self._radio_turn_at = now_monotonic
             turn = set(rotation.take_turn())
             data = self.data or {}
@@ -7927,10 +7927,24 @@ class BoschBuderusDataUpdateCoordinator(
         undo, self._radio_turn_undo = self._radio_turn_undo, None
         if undo is not None:
             rotation = self._radio_round()
-            position, self._radio_turn_at, read_all = undo
+            position, self._radio_turn_at, read_all = undo[:3]
             rotation.turns_taken -= rotation.position - position
             rotation.position = position
+            rotation.catch_up_devices, rotation.full_reads = undo[3:]
             self._radio_read_all = self._radio_read_all or read_all
+
+    def _radio_turn_state(
+        self, turn_at: float | None, read_all: bool
+    ) -> tuple[int, float | None, bool, int, int]:
+        """#131: the turn state a failed cycle goes back to."""
+        rotation = self._radio_round()
+        return (
+            rotation.position,
+            turn_at,
+            read_all,
+            rotation.catch_up_devices,
+            rotation.full_reads,
+        )
 
     def _radio_server_error(self, result: BatchItemResult) -> bool:
         """#131 V3: a server error (5xx) of a radio device reading read in
