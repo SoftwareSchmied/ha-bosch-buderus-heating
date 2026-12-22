@@ -566,8 +566,10 @@ counters—not holiday dates, names, or raw configuration data.
 | Automatic gateway updates (switch; disabled; only where the firmware update list reports the setting changeable; see [firmware update](#firmware-update)) | Switch, configuration | the firmware update list of the cloud, no resource path | — | Yes | with the firmware update list |
 | Start gateway update (button; disabled; available only while an update is offered; see [firmware update](#firmware-update)) | Button, configuration | `/gateway/update/triggerRequest` | — | Yes | — |
 | LED switch-off time (disabled; only on gateways that report it). Where the gateway reports it writable, also a number (*Configuration*, disabled) within the limits and step it reports, without limits 0 to 180; the unit only as reported. Expected, untested | Diagnostic sensor; number | `/gateway/leds/inactivityTimeout` | Where reported | Where writable | 1 h |
-| Wi-Fi signal strength, Wi-Fi IPv4 address, Wi-Fi IPv6 address, Wi-Fi MAC address (disabled; the signal strength in dB or dBm as reported) | Diagnostic sensors | `/gateway/wifi/rssi`, `/gateway/wifi/ip/ipv4`, `/gateway/wifi/ip/ipv6`, `/gateway/wifi/mac` | No | No | startup only |
-| Terms of use accepted, System time (disabled; shown only, never written) | Diagnostic sensors | `/gateway/tosAccepted`, `/system/dateTime` | Yes | No | startup only |
+| Wi-Fi signal strength (disabled; in dB or dBm as reported) | Diagnostic sensor | `/gateway/wifi/rssi` | No | No | 15 min |
+| Wi-Fi IPv4 address, Wi-Fi IPv6 address, Wi-Fi MAC address (disabled) | Diagnostic sensors | `/gateway/wifi/ip/ipv4`, `/gateway/wifi/ip/ipv6`, `/gateway/wifi/mac` | No | No | startup only |
+| Terms of use accepted (disabled; shown only, never written) | Diagnostic sensor | `/gateway/tosAccepted` | Yes | No | startup only |
+| System time (disabled; shown only, never written) | Diagnostic sensor | `/system/dateTime` | Yes | No | 15 min |
 | Completed setup steps (disabled; the steps as one text, separated by commas; shown only, never written) | Diagnostic sensor | `/gateway/wizardStepsDone` | Yes | No | 15 min |
 | Gateway clock deviation (calculated; disabled) | Diagnostic sensor, seconds | `/gateway/DateTime` against the time of Home Assistant | No | No | 15 min |
 | Gateway part number (disabled; not without a cloud account) | Diagnostic sensor, text | the part number the cloud keeps for the gateway (`GET gateways/{id}/partnumber`); the last value stays over a restart (expected, untested) | No | No | once per start while enabled; never again after a failed answer |

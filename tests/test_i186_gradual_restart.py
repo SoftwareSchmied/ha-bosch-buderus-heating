@@ -220,6 +220,70 @@ async def test_the_pause_steps_need_a_run_of_working_reads(setup) -> None:
     assert service._failures == 0
 
 
+async def test_a_long_interval_still_needs_the_run_of_working_reads(setup) -> None:
+    """A long interval (one read a minute): STEADY_SECONDS pass after the
+    probe long before STEADY_READS working reads; the pause step stays until
+    the last of them, then starts again from the first."""
+    service, clock, _client, _ = setup
+    await service.start()
+    service.confirm_identity(CONTEXT.identity)
+    await settle()
+    lost = ReadResult(REQUEST, ReadState.ACCESS_ERROR, problem=TransportFailure.CONNECT)
+    await service._access_error(lost)
+    await advance(service, clock, CONNECTION_BACKOFF[0] + 1)
+    probed_at = clock()
+    assert service.recovery_diagnostics()["successes_in_row"] == 1
+    while service.recovery_diagnostics()["successes_in_row"] < STEADY_READS - 1:
+        await advance(service, clock, 61)
+        assert clock() - probed_at > STEADY_SECONDS
+        assert service._failures == 1
+        assert service.recovery_diagnostics()["pause_step"] == 1
+    await advance(service, clock, 61)
+    assert service.recovery_diagnostics()["successes_in_row"] == STEADY_READS
+    assert service._failures == 0
+
+
+@pytest.mark.parametrize(
+    ("broke_off", "restarts"),
+    [(False, False), (True, True)],
+    ids=["another_form", "broke_off"],
+)
+async def test_an_answer_of_another_form_counts_during_the_ramp_up(
+    setup, broke_off, restarts
+) -> None:
+    """An answer the gateway sent complete, only in another form (another
+    content type or charset), shows the link working: the ramp-up goes on.
+    An answer that broke off starts the ramp-up again, like no answer."""
+    service, clock, client, _ = setup
+    await service.start()
+    service.confirm_identity(CONTEXT.identity)
+    await settle()
+    lost = ReadResult(REQUEST, ReadState.ACCESS_ERROR, problem=TransportFailure.CONNECT)
+    await service._access_error(lost)
+    await advance(service, clock, CONNECTION_BACKOFF[0] + 1)
+    await advance(service, clock, 61)
+    before = service.recovery_diagnostics()
+    assert before["ramp_up_reads_left"] == RAMP_UP_READS - 1
+    client.result = ReadResult(
+        REQUEST,
+        ReadState.PATH_ERROR,
+        200,
+        TransportFailure.INVALID_RESPONSE,
+        http_requests=1,
+        broke_off=broke_off,
+    )
+    await advance(service, clock, 61)
+    client.result = None
+    diagnostics = service.recovery_diagnostics()
+    if restarts:
+        assert diagnostics["ramp_up_reads_left"] == RAMP_UP_READS
+        assert diagnostics["successes_in_row"] == 0
+    else:
+        assert diagnostics["ramp_up_reads_left"] == RAMP_UP_READS - 2
+        assert diagnostics["successes_in_row"] == before["successes_in_row"]
+    assert service.condition is LocalCondition.READY
+
+
 # ------------------------------------- real cycles: a flapping link
 
 
@@ -302,10 +366,11 @@ async def test_a_new_connection_has_the_connect_time_only(
     """A new connection fails after the connect time, well before the time
     of the whole read, and names its stage; also the separate certificate
     inspection of the first read (a wide margin of its deadline: the
-    inspection itself has the connect time only)."""
-    monkeypatch.setattr(local_read, "INSPECTION_MARGIN", 1.5)
+    inspection itself has the connect time only). The limits leave seconds
+    of room for a busy machine on both sides."""
+    monkeypatch.setattr(local_read, "INSPECTION_MARGIN", 3.0)
     transport_client, budget, _state = await _client(keepalive_gateway, clock, front)
-    transport_client._limits = LocalReadLimits(timeout=2.0, connect=0.3)
+    transport_client._limits = LocalReadLimits(timeout=6.0, connect=1.0)
     async with transport_client:
         if not inspected:
             assert (
@@ -316,7 +381,9 @@ async def test_a_new_connection_has_the_connect_time_only(
         assert result.problem == TransportFailure.TIMEOUT
         (case,) = _cases(transport_client)
         assert case["stage"] == stage and case["inspection"] is inspected
-        assert 250 <= case["after_ms"] < 1500, case
+        # After the connect time (1 s); well before the inspection's own
+        # deadline (4 s) and the time of the whole read (6 s).
+        assert 950 <= case["after_ms"] < 3500, case
 
 
 async def test_a_stuck_inspection_ends_with_the_connect_time(
@@ -328,16 +395,17 @@ async def test_a_stuck_inspection_ends_with_the_connect_time(
     async def stuck(*args, **kwargs):
         await asyncio.sleep(30)
 
-    monkeypatch.setattr(local_read, "INSPECTION_MARGIN", 0.1)
+    monkeypatch.setattr(local_read, "INSPECTION_MARGIN", 0.2)
     transport_client, budget, _state = await _client(keepalive_gateway, clock, front)
-    transport_client._limits = LocalReadLimits(timeout=2.0, connect=0.3)
+    transport_client._limits = LocalReadLimits(timeout=6.0, connect=1.0)
     monkeypatch.setattr(transport, "_inspect", stuck)
     async with transport_client:
         result = await _read(transport_client, budget, clock)
         assert result.problem == TransportFailure.TIMEOUT
         (case,) = _cases(transport_client)
         assert case["inspection"] is True
-        assert 300 <= case["after_ms"] < 1000, case
+        # The connect time and its margin (1.2 s), far from the whole read.
+        assert 950 <= case["after_ms"] < 3500, case
 
 
 async def test_after_the_connection_the_gateway_has_the_time_of_the_read(
@@ -347,14 +415,14 @@ async def test_after_the_connection_the_gateway_has_the_time_of_the_read(
     than the connect time still succeed within the time of the read."""
 
     async def slow(raw, writer, number):
-        await asyncio.sleep(0.5)
+        await asyncio.sleep(1.5)
         answer(writer)
 
     transport_client, budget, _state = await _client(
         keepalive_gateway, clock, front, slow
     )
-    transport_client._limits = LocalReadLimits(timeout=2.0, connect=0.3)
-    front.set("slow_tls", 0.15)
+    transport_client._limits = LocalReadLimits(timeout=6.0, connect=1.0)
+    front.set("slow_tls", 0.3)
     async with transport_client:
         result = await _read(transport_client, budget, clock)
         assert result.state is ReadState.SUCCESS, result

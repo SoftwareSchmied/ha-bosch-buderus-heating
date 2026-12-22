@@ -17,6 +17,7 @@ from . import rrc, rrc_contract_dhw, rrc_contracts
 from .circuit_watch import CIRCUIT_LIST_PATHS
 from .dhw_safety import assess_dhw_safety, is_dhw_safety_path
 from .energy_contracts import assess_energy, is_energy_collection
+from .gateway_admin import CHANGING_PATHS as GATEWAY_CHANGING_PATHS
 from .gateway_admin import OPT_IN_PATHS as GATEWAY_ADMIN_PATHS
 from .gateway_admin import WIZARD_STEPS_PATH
 from .heat_source_lists import ENTRY_LIST_PATTERN
@@ -2923,6 +2924,10 @@ def _poll_group(resource: Resource, rrc_plant: bool = False) -> PollGroup:
     if rrc_plant and (group := rrc_contracts.poll_group(resource.path)) is not None:
         return group
     if resource.path in FIRMWARE_PATHS:
+        return PollGroup.SLOW
+    if resource.path in GATEWAY_CHANGING_PATHS:
+        # R-39: the Wi-Fi signal and the system time change all the time; the
+        # gateway's addresses stay read once at the start.
         return PollGroup.SLOW
     if resource.path in CIRCUIT_LIST_PATHS and resource.references:
         # L-26: a circuit fitted later shows in its list; read once an hour.

@@ -4,13 +4,17 @@ The configuration is read once per sign-in dialog, only from the SingleKey ID
 host; any failure or another address keeps the fixed addresses. A discovered
 token address other than the fixed one is stored with the tokens and used
 for the renewal, which never reads the configuration; stored entries without
-it keep working unchanged. Every answer and token is synthetic.
+it keep working unchanged. Tokens from the fixed address remove a stored
+address again, and an address that does not exist (404/405) falls back once
+to the fixed one, for the renewal and for the exchange of the code. Every
+answer and token is synthetic.
 """
 
 from __future__ import annotations
 
 import json
 from contextlib import asynccontextmanager
+from copy import deepcopy
 from unittest.mock import AsyncMock, patch
 from urllib.parse import urlparse
 
@@ -21,6 +25,9 @@ from homeassistant.data_entry_flow import FlowResultType
 
 from custom_components.bosch_buderus_heating.configuration_access import (
     EntryConfiguration,
+)
+from custom_components.bosch_buderus_heating.configuration_management import (
+    ConfigurationManagement,
 )
 from custom_components.bosch_buderus_heating.const import (
     CONF_BRAND,
@@ -34,6 +41,8 @@ from custom_components.bosch_buderus_heating.data import (
     tokens_to_data,
 )
 from custom_components.bosch_buderus_heating.pointt import (
+    AuthenticationError,
+    AuthorizationGrant,
     AuthTokens,
     Brand,
     Gateway,
@@ -53,6 +62,9 @@ from custom_components.bosch_buderus_heating.pointt.oidc_discovery import (
     async_discover_sign_in,
     sign_in_address,
 )
+from tests.ha_test_helpers import MockConfigEntry
+from tests.helpers.options_menu import outcome as flow_outcome
+from tests.test_connection_runtime import entry_for
 
 OTHER_AUTHORIZE = "https://singlekey-id.com/auth/connect/authorize-v2"
 OTHER_TOKEN = "https://singlekey-id.com/auth/connect/token-v2"
@@ -60,6 +72,7 @@ DISCOVERED = SignInEndpoints(OTHER_AUTHORIZE, OTHER_TOKEN, discovered=True)
 DISCOVER = (
     "custom_components.bosch_buderus_heating.cloud_auth_flow.async_discover_sign_in"
 )
+MANAGEMENT = "custom_components.bosch_buderus_heating.configuration_management"
 
 
 class _Content:
@@ -429,3 +442,214 @@ async def test_a_renewal_never_reads_the_configuration():
     )
     await manager.get_access_token()
     assert DISCOVERY_URL not in [url for _method, url, _ in session.requests]
+
+
+# --- a stored address goes with the sign-in that used it ------------------------
+
+
+def _stored_entry(hass, layout: str):
+    """An entry whose tokens came from another token address (L-49)."""
+    stored = tokens_to_data(AuthTokens("old", "refresh", 100.0, token_url=OTHER_TOKEN))
+    if layout == "legacy":
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            unique_id="buderus:test",
+            data={
+                CONF_BRAND: Brand.BUDERUS.value,
+                CONF_GATEWAY_IDS: ["gateway-one"],
+                **stored,
+            },
+        )
+        entry.add_to_hass(hass)
+        return entry, None
+    entry, cloud, _ = entry_for(hass)
+    data = deepcopy(dict(entry.data))
+    data["connections"][cloud]["credentials"].update(stored)
+    hass.config_entries.async_update_entry(entry, data=data)
+    return entry, cloud
+
+
+def _stored_credentials(entry, connection):
+    if connection is None:
+        return entry.data
+    return entry.data["connections"][connection]["credentials"]
+
+
+@pytest.mark.parametrize("layout", ["legacy", "connections"])
+async def test_a_renewal_at_the_fixed_address_removes_the_stored_one(hass, layout):
+    entry, connection = _stored_entry(hass, layout)
+    configuration = EntryConfiguration(entry, connection)
+    previous = configuration.tokens()
+    assert previous.token_url == OTHER_TOKEN
+    session = _Session(
+        {OTHER_TOKEN: (404, {}), OAUTH_TOKEN_URL: _refresh_answer("fixed-rotated")}
+    )
+    manager = TokenManager(
+        OAuthClient(session),
+        previous,
+        lambda tokens: hass.config_entries.async_update_entry(
+            entry,
+            data=configuration.rotated_data(configuration.context(), previous, tokens),
+        ),
+        clock=lambda: 1000.0,
+    )
+    assert await manager.get_access_token() == "new"
+    assert CONF_TOKEN_ENDPOINT not in _stored_credentials(entry, connection)
+    after = EntryConfiguration(entry, connection).tokens()
+    assert after.refresh_token == "fixed-rotated"
+    assert after.token_url is None
+    # The next renewal asks only the fixed address.
+    session.requests.clear()
+    await OAuthClient(session).refresh("fixed-rotated", token_url=after.token_url)
+    assert [url for _method, url, _ in session.requests] == [OAUTH_TOKEN_URL]
+
+
+@pytest.mark.parametrize("layout", ["legacy", "connections"])
+async def test_a_renewal_at_the_stored_address_keeps_it(hass, layout):
+    entry, connection = _stored_entry(hass, layout)
+    configuration = EntryConfiguration(entry, connection)
+    previous = configuration.tokens()
+    renewed = await OAuthClient(_Session({OTHER_TOKEN: _refresh_answer()})).refresh(
+        "refresh", token_url=previous.token_url
+    )
+    data = configuration.rotated_data(configuration.context(), previous, renewed)
+    hass.config_entries.async_update_entry(entry, data=data)
+    assert _stored_credentials(entry, connection)[CONF_TOKEN_ENDPOINT] == OTHER_TOKEN
+
+
+async def test_a_new_sign_in_without_another_address_removes_the_stored_one(
+    hass, enable_custom_integrations
+):
+    """The sign-in of an older entry, through the dialog of the integration."""
+    entry, _ = _stored_entry(hass, "legacy")
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": config_entries.SOURCE_REAUTH, "entry_id": entry.entry_id},
+        data=dict(entry.data),
+    )
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["step_id"] == "auth"
+    with (
+        patch.object(hass.config_entries, "async_reload", AsyncMock()),
+        patch.object(
+            OAuthClient,
+            "exchange_code",
+            AsyncMock(return_value=AuthTokens("new", "new-refresh", 9000.0)),
+        ),
+        patch(
+            "custom_components.bosch_buderus_heating.config_flow.PointTClient.get_gateways",
+            AsyncMock(return_value=(Gateway("gateway-one"),)),
+        ),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_REDIRECT_URL: _redirect(result)}
+        )
+    assert result["type"] is FlowResultType.ABORT
+    assert await flow_outcome(hass, result) == "reauth_successful"
+    assert entry.data["refresh_token"] == "new-refresh"
+    assert CONF_TOKEN_ENDPOINT not in entry.data
+    assert EntryConfiguration(entry).tokens().token_url is None
+
+
+@pytest.mark.parametrize(
+    ("token_url", "kept"),
+    [(None, None), (OTHER_TOKEN, OTHER_TOKEN)],
+    ids=["fixed_address", "other_address"],
+)
+async def test_a_confirmed_sign_in_of_an_access_replaces_the_stored_address(
+    hass, token_url, kept
+):
+    entry, cloud = _stored_entry(hass, "connections")
+    management = ConfigurationManagement(hass, entry)
+    tokens = AuthTokens("new", "new-refresh", 10**12, token_url=token_url)
+    account = EntryConfiguration(entry, cloud).cloud_data()["bacon_account"]
+    with (
+        patch(
+            MANAGEMENT + ".PointTClient.get_gateways",
+            AsyncMock(return_value=(Gateway("000123"),)),
+        ),
+        patch(MANAGEMENT + ".discover", AsyncMock(return_value=((), account))),
+    ):
+        await management.async_reauthenticate(management.edit(cloud), tokens)
+    credentials = _stored_credentials(entry, cloud)
+    assert credentials["refresh_token"] == "new-refresh"
+    assert credentials.get(CONF_TOKEN_ENDPOINT) == kept
+    assert EntryConfiguration(entry, cloud).tokens().token_url == kept
+
+
+# --- the exchange of the code ---------------------------------------------------
+
+_GRANT = AuthorizationGrant("one-time-code", "verifier")
+
+
+def _code_answer():
+    return (200, {"access_token": "a", "refresh_token": "r", "expires_in": 3600})
+
+
+@pytest.mark.parametrize("status", [404, 405])
+async def test_a_found_address_that_does_not_exist_exchanges_at_the_fixed_one(
+    status,
+):
+    session = _Session({OTHER_TOKEN: (status, {}), OAUTH_TOKEN_URL: _code_answer()})
+    tokens = await OAuthClient(session, token_url=OTHER_TOKEN).exchange_code(
+        Brand.BUDERUS, _GRANT
+    )
+    assert [url for _method, url, _ in session.requests] == [
+        OTHER_TOKEN,
+        OAUTH_TOKEN_URL,
+    ]
+    # The same one-time code goes to the fixed address; nothing is stored.
+    assert [kwargs["data"]["code"] for _m, _u, kwargs in session.requests] == [
+        "one-time-code",
+        "one-time-code",
+    ]
+    assert tokens.refresh_token == "r"
+    assert CONF_TOKEN_ENDPOINT not in tokens_to_data(tokens)
+
+
+@pytest.mark.parametrize(
+    ("address", "answer", "error"),
+    [
+        pytest.param(OTHER_TOKEN, (400, {}), AuthenticationError, id="other-400"),
+        pytest.param(OTHER_TOKEN, (418, {}), UnexpectedHttpStatus, id="other-418"),
+        pytest.param(OAUTH_TOKEN_URL, (404, {}), UnexpectedHttpStatus, id="fixed-404"),
+    ],
+)
+async def test_other_exchange_answers_never_fall_back(address, answer, error):
+    session = _Session({address: answer})
+    with pytest.raises(error):
+        await OAuthClient(session, token_url=address).exchange_code(
+            Brand.BUDERUS, _GRANT
+        )
+    assert [url for _method, url, _ in session.requests] == [address]
+
+
+async def test_the_dialog_signs_in_when_the_found_exchange_address_does_not_exist(
+    hass, enable_custom_integrations
+):
+    session = _Session(
+        {
+            OTHER_TOKEN: (404, {}),
+            OAUTH_TOKEN_URL: _code_answer(),
+        }
+    )
+    with (
+        patch(DISCOVER, AsyncMock(return_value=DISCOVERED)),
+        patch(
+            "custom_components.bosch_buderus_heating.cloud_auth_flow.async_get_clientsession",
+            return_value=session,
+        ),
+    ):
+        result = await _auth_form(hass)
+        with patch(
+            "custom_components.bosch_buderus_heating.config_flow.PointTClient.get_gateways",
+            AsyncMock(return_value=(Gateway("gateway-one"),)),
+        ):
+            result = await hass.config_entries.flow.async_configure(
+                result["flow_id"], {CONF_REDIRECT_URL: _redirect(result)}
+            )
+    assert result["step_id"] == "gateways"
+    assert [url for _method, url, _ in session.requests] == [
+        OTHER_TOKEN,
+        OAUTH_TOKEN_URL,
+    ]

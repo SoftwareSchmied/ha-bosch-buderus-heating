@@ -586,7 +586,14 @@ async def test_rejected_sign_in_after_a_long_outage_reaches_the_sensor_by_listen
 
         coordinator.client.get_resources_bulk.side_effect = rejected
         coordinator._circuit_open_until = 0.0
-        await _cycle(coordinator, clock)
+        # Home Assistant asks for a new sign-in on the rejection. Its dialog
+        # needs a complete entry, which this bare plant does not have; it is
+        # recorded instead of running as a task that may still be pending
+        # (or failing) when the test ends.
+        with patch.object(coordinator.config_entry, "async_start_reauth") as reauth:
+            await _cycle(coordinator, clock)
+            await hass.async_block_till_done()
+        reauth.assert_called_once()
         assert coordinator.sign_in_rejected is True
         assert sensor.is_on is None
         assert sensor.extra_state_attributes["cloud"] == "sign_in_required"

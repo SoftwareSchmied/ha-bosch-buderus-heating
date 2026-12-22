@@ -526,6 +526,33 @@ async def test_a_bridge_server_error_falls_back_and_retries_hourly(
     )
 
 
+async def test_a_bridge_server_error_is_retried_after_a_sign_in_of_the_other_way(
+    hass, freezer, clock, monkeypatch
+):
+    """The last way asking for a sign-in does not end the day while the
+    other way failed only for now: the bridge is asked again after an hour,
+    the resource way not before the next day."""
+    freezer.move_to(dt_util.as_utc(NOW.replace(tzinfo=dt_util.get_default_time_zone())))
+    _heat_pump(monkeypatch)
+    coordinator = _plant(hass)
+    client = coordinator.client
+    client.get_tariff_bridge.side_effect = ServiceUnavailable(503)
+    client.get_tariff_hours.side_effect = AccessTokenRejected("rejected")
+    await _cycle(coordinator)
+    assert _counts(client) == (1, 1)
+    report = circuit_control_diagnostics(coordinator)["optimised_hours"]
+    assert report["outcome"] == "sign_in_required" and report["hours"] is None
+    clock.now += 3599
+    await _cycle(coordinator)
+    assert _counts(client) == (1, 1)
+    clock.now += 2
+    client.get_tariff_bridge.side_effect = None
+    client.get_tariff_bridge.return_value = HOURS["answer"]
+    await _cycle(coordinator)
+    assert _counts(client) == (2, 1)
+    assert tbso_hours.status_known(coordinator)
+
+
 async def test_a_rate_limit_on_the_bridge_asks_no_other_way(
     hass, freezer, clock, monkeypatch
 ):

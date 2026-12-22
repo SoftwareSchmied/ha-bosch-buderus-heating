@@ -380,6 +380,25 @@ def test_a_reading_next_to_its_control_says_state(controls_first):
     assert not found["low_salt", "binary_sensor"]._state_twin
 
 
+def test_a_field_that_becomes_writable_later_names_its_reading_state():
+    """The reading exists first while the field is read only; once the unit
+    declares it writable, the control is added and the reading, created
+    before, gets "(state)" after its name."""
+    account, _entity, data = configured("we_800i")
+    declare(account, data, "state", "holidayEnabled", {"ro": True})
+    added = {"binary_sensor": [], "switch": []}
+    track_entities(scope(), account, added["binary_sensor"].extend, "binary_sensor")
+    track_controls(scope(), account, added["switch"].extend, "switch")
+    (holiday,) = (e for e in added["binary_sensor"] if e.key == "holiday")
+    assert added["switch"] == []
+    assert not holiday._state_twin
+    declare(account, data, "state", "holidayEnabled", {"ro": False})
+    report(account, data, holidayEnabled=True)
+    assert [e.key for e in added["switch"]] == ["holiday_mode"]
+    assert holiday._state_twin
+    assert holiday.unique_id.endswith(":softener_holiday")
+
+
 def test_a_reading_without_a_writable_field_keeps_its_name():
     account, _entity, data = configured("we_800i")
     declare(account, data, "state", "holidayEnabled", {"ro": True})

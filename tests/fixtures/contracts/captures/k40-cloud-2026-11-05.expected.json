@@ -30,6 +30,7 @@
    "gateway:uuid",
    "gateway:versionFirmware",
    "gateway:versionHardware",
+   "gateway:wifi:ip:ipv4",
    "heatSources:Source:eHeater:status",
    "heatSources:actualHeatDemand:values",
    "heatSources:additionalHeater:operationMode",

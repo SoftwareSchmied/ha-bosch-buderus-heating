@@ -691,7 +691,41 @@ async def test_an_answer_that_breaks_off_is_a_response_failure(
     async with transport_client:
         result = await _read(transport_client, budget, clock)
         assert result.state is ReadState.PATH_ERROR
+        assert result.problem == TransportFailure.INVALID_RESPONSE
+        assert result.broke_off
         assert transport_client.health()["failure_stages"] == {"response": 1}
+        # No sign of a working link, and no answer either.
+        assert not service_module._answered(result)
+        assert service_module._unanswered(result)
+
+
+@pytest.mark.parametrize(
+    "content_type", ["text/html", "application/json; charset=latin-1"]
+)
+async def test_an_answer_of_another_form_shows_the_link_working(
+    keepalive_gateway, clock, front, content_type
+) -> None:
+    """A complete answer with another content type or charset: the same
+    problem code as an answer that broke off, but the gateway answered."""
+
+    async def other(raw, writer, number):
+        writer.write(
+            b"HTTP/1.1 200 OK\r\nContent-Type: "
+            + content_type.encode()
+            + b"\r\nContent-Length: 2\r\n\r\n{}"
+        )
+        await writer.drain()
+        return False
+
+    transport_client, budget, _ = await _client(keepalive_gateway, clock, front, other)
+    async with transport_client:
+        result = await _read(transport_client, budget, clock)
+        assert result.state is ReadState.PATH_ERROR
+        assert result.problem == TransportFailure.INVALID_RESPONSE
+        assert result.status == 200
+        assert not result.broke_off
+        assert service_module._answered(result)
+        assert not service_module._unanswered(result)
 
 
 async def test_a_changed_certificate_is_a_certificate_failure(
@@ -777,7 +811,7 @@ def _answered_reads(gateway) -> int:
         (ReadState.PATH_ERROR, 403, ReadProblem.FORBIDDEN, False),
         (ReadState.PATH_ERROR, 408, TransportFailure.TIMEOUT, False),
         (ReadState.PATH_ERROR, 200, TransportFailure.TIMEOUT, False),
-        (ReadState.PATH_ERROR, 200, TransportFailure.INVALID_RESPONSE, False),
+        (ReadState.PATH_ERROR, 200, TransportFailure.INVALID_RESPONSE, True),
         (ReadState.PATH_ERROR, None, TransportFailure.TIMEOUT, False),
         (ReadState.PATH_ERROR, 500, ReadProblem.SERVICE_UNAVAILABLE, False),
         (ReadState.PATH_ERROR, 503, ReadProblem.SERVICE_UNAVAILABLE, False),
@@ -792,6 +826,31 @@ def test_which_answers_show_the_gateway_reachable(
 ) -> None:
     result = local_read.ReadResult(REQUEST, state, status, problem)
     assert service_module._answered(result) is answered
+
+
+@pytest.mark.parametrize(
+    ("status", "problem", "broke_off", "unanswered"),
+    [
+        (408, ReadProblem.HTTP_ERROR, False, True),
+        (None, TransportFailure.TIMEOUT, False, True),
+        (200, TransportFailure.TIMEOUT, False, True),
+        (200, TransportFailure.INVALID_RESPONSE, True, True),
+        (200, TransportFailure.INVALID_RESPONSE, False, False),
+        (200, TransportFailure.BODY_TOO_LARGE, False, False),
+        (404, ReadProblem.NOT_FOUND, False, False),
+        (503, ReadProblem.SERVICE_UNAVAILABLE, False, False),
+    ],
+)
+def test_which_answers_count_as_unanswered(
+    status, problem, broke_off, unanswered
+) -> None:
+    """Only no answer in time (also 408) and an answer that broke off."""
+    result = local_read.ReadResult(
+        REQUEST, ReadState.PATH_ERROR, status, problem, broke_off=broke_off
+    )
+    assert service_module._unanswered(result) is unanswered
+    if broke_off:
+        assert not service_module._answered(result)
 
 
 @pytest.mark.parametrize(
@@ -886,11 +945,34 @@ async def test_a_direct_read_waits_for_the_probe_read(
         assert service.condition is LocalCondition.READY
         assert not service.probing and source.pause_reason is None
         # p9-i186: during the ramp-up after the probe a direct read still
-        # waits; the reads go one at a time.
-        if service.ramping:
+        # waits while one of its reads runs; the reads go one at a time. A
+        # held read makes that moment certain.
+        assert service.recovery_diagnostics()["stage"] == "ramp_up"
+        held = asyncio.Event()
+        read = client.read
+
+        async def held_read(*args, **kwargs):
+            await held.wait()
+            return await read(*args, **kwargs)
+
+        client.read = held_read
+        try:
+            service.request(LIVE)
+            for _ in range(5000):
+                await asyncio.sleep(0)
+                if service._workers:
+                    break
+                # Time passes up to the next due read of the ramp-up.
+                now = clock()
+                clock.advance(min(max(service.planner.next_wake(now) - now, 0.01), 1.0))
+                service.wake()
+            assert service.ramping
             busy = source._probe_wait(LIVE[0])
             assert busy is not None and busy.problem == ReadProblem.BUSY
-        service.request(LIVE)
+            assert len(service._workers) == 1
+        finally:
+            held.set()
+            client.read = read
         await run.run(10)
         assert service.recovery_diagnostics()["stage"] == "normal"
         assert source._probe_wait(LIVE[0]) is None

@@ -34,7 +34,7 @@ from .configuration import (
 )
 from .configuration_access import EntryConfiguration
 from .const import DOMAIN, PollingProfile
-from .data import tokens_to_data
+from .data import merge_token_data, tokens_to_data
 from .icom_access import is_icom_connection
 from .icom_profile import ICOM_PROFILE_KEY, ICOM_PROFILE_REVISION
 from .pointt import AuthTokens, PointTClient
@@ -882,10 +882,9 @@ class ConfigurationManagement:
         latest = self._checked(edit)
         data, options = latest.to_data(), latest.to_options()
         connection = section(data, "connections")[edit.connection_id]
-        connection["credentials"] = {
-            **cast(JsonObject, connection["credentials"]),
-            **tokens_to_data(tokens),
-        }
+        connection["credentials"] = merge_token_data(
+            cast(JsonObject, connection["credentials"]), tokens
+        )
         connection["auth_epoch"] = latest.connections[edit.connection_id].auth_epoch + 1
         if connection.get("account_evidence") is None and signed_in is not None:
             # Accepted by the stored account or its systems: later sign-ins
