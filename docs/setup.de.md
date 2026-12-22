@@ -237,9 +237,10 @@ Skizzen):
 6. Füge die vollständige Adresse in den Dialog ein und wähle **OK**. Die ganze
    Zeile aus der Konsole geht auch; Home Assistant entnimmt ihr die Adresse.
 
-In Firefox, oder wenn Chrome sich mit einem gespeicherten Passkey anmeldet und
-keine App-Adresse zeigt, nutze stattdessen die
-[Netzwerk-Methode](#netzwerk-methode-firefox-und-chrome).
+In Firefox, wenn Chrome sich mit einem gespeicherten Passkey anmeldet und keine
+App-Adresse zeigt, oder wenn die Meldung nur das Schema zeigt, etwa
+`Failed to launch 'com.bosch.tt.dashtt.pointt:'` ohne Pfad und Code, nutze
+stattdessen die [Netzwerk-Methode](#netzwerk-methode-firefox-und-chrome).
 
 Es folgen die ausführlichen Schritte. Verwende dafür Google Chrome auf einem
 Computer. Öffne die Entwicklertools vor der Anmeldung und behalte ihre Meldungen
@@ -282,6 +283,12 @@ Computer. Öffne die Entwicklertools vor der Anmeldung und behalte ihre Meldunge
 
    - Bosch: `com.bosch.tt.dashtt.pointt://app/login?code=...`
    - Buderus: `com.buderus.tt.dashtt://app/login?code=...`
+
+   Manche Chrome-Versionen zeigen nur das Schema, etwa
+   `Failed to launch 'com.bosch.tt.dashtt.pointt:'` oder
+   `Failed to launch 'com.buderus.tt.dashtt:'`, ohne Pfad und Code. Diese
+   Zeile ist nicht verwendbar; melde dich mit der
+   [Netzwerk-Methode](#netzwerk-methode-firefox-und-chrome) erneut an.
 
    ![Chrome-Konsole: Rechtsklick auf die App-Adresse und Copy link address wählen](images/setup/05-copy-link-address.png)
 
@@ -763,7 +770,10 @@ abgelaufenen Token zu erkennen.
 4. Suche nach **Failed to launch** oder **Connecting to** und der Adresse
    `com.bosch...://` beziehungsweise `com.buderus...://`. Erscheint sie, nutze
    **Link-Adresse kopieren** (**Copy link address**) und füge die vollständige
-   Adresse in den noch geöffneten Dialog von Home Assistant ein.
+   Adresse in den noch geöffneten Dialog von Home Assistant ein. Zeigt die
+   Meldung nur das Schema, etwa `Failed to launch 'com.bosch.tt.dashtt.pointt:'`
+   ohne Pfad und Code, nutze die
+   [Netzwerk-Methode](#netzwerk-methode-firefox-und-chrome).
 5. Andere Browser, etwa Firefox oder Edge, zeigen diese Meldung manchmal gar
    nicht. Nutze dort die
    [Netzwerk-Methode](#netzwerk-methode-firefox-und-chrome); sie funktioniert in
@@ -801,8 +811,8 @@ beschrieben.
 
 Die App-Adresse ist auch das Ziel einer Weiterleitung, die der Browser in seinem
 Tab **Netzwerk** (**Network**) festhält. Das funktioniert in Firefox und Chrome,
-auch wenn die Konsole nichts oder nur ein blockiertes Absenden eines Formulars
-zeigt (zum Beispiel mit einem in Chrome gespeicherten Passkey).
+auch wenn die Konsole nichts, nur das Schema der Adresse oder nur ein
+blockiertes Absenden eines Formulars zeigt (zum Beispiel mit einem in Chrome gespeicherten Passkey).
 
 1. Starte in Home Assistant einen neuen Anmeldeversuch. Lass diesen Dialog
    geöffnet und öffne seinen Link **SingleKey ID** in einem neuen Tab.
@@ -868,6 +878,9 @@ sofort ein.
   Chrome-Konsole.
 - Die ganze Meldungszeile, zum Beispiel `Failed to launch '…' because …`, kann
   unverändert eingefügt werden; Home Assistant entnimmt ihr die App-Adresse.
+- Eine Zeile nur mit dem Schema, etwa
+  `Failed to launch 'com.bosch.tt.dashtt.pointt:'`, enthält keine Adresse.
+  Nutze die [Netzwerk-Methode](#netzwerk-methode-firefox-und-chrome).
 - Ein Code, dessen abschließendes `-1` beim Kopieren verloren ging, wird
   ergänzt; der Rest der Adresse muss vollständig sein.
 - Nur der Code ohne die Adresse reicht nicht: Die Adresse trägt auch den Zustand

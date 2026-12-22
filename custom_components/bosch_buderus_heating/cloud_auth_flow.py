@@ -58,14 +58,16 @@ _SUCCESS_ABORTS: Final = frozenset(
 )
 # Attempts of a first setup wait in the dialog until its entry exists.
 _MAX_PENDING: Final = 10
-# P13.2: the illustrated guide and its section on tablets and phones.
-GUIDE_URL: Final = (
-    "https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/blob/main/"
-    "docs/setup.md#sign-in-with-singlekey-id"
-)
+# P13.2: the illustrated guide and its sections on tablets and phones and on
+# the network method (#195: Chrome may show only the scheme of the address).
+DOCS_SITE_URL: Final = "https://softwareschmied.github.io/ha-bosch-buderus-heating/"
+GUIDE_URL: Final = f"{DOCS_SITE_URL}get-started/sign-in/"
 PHONE_HELP_URL: Final = (
-    "https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/blob/main/"
-    "docs/setup.md#signing-in-with-a-tablet-or-phone-does-not-work"
+    f"{DOCS_SITE_URL}help/troubleshooting/"
+    "#signing-in-with-a-tablet-or-phone-does-not-work"
+)
+NETWORK_HELP_URL: Final = (
+    f"{DOCS_SITE_URL}help/troubleshooting/#network-method-firefox-and-chrome"
 )
 # P13.2: the sketches of the sign-in steps, delivered by Home Assistant
 # itself (nothing is loaded from elsewhere); the dialog texts refer to them.
@@ -320,6 +322,7 @@ class CloudAuthorizationFlow(ConfigEntryBaseFlow):
                 "redirect_scheme": urlparse(self._oauth_flow.brand.redirect_uri).scheme,
                 "guide_url": GUIDE_URL,
                 "phone_help_url": PHONE_HELP_URL,
+                "network_help_url": NETWORK_HELP_URL,
             },
             errors={"base": error} if error else None,
         )

@@ -273,11 +273,14 @@ def test_other_codes_stay_as_they_are(code: str) -> None:
     assert parse_redirect_url(Brand.BOSCH, address, expected_state=STATE) == code
 
 
-def test_the_sign_in_dialog_names_another_browser() -> None:
+def test_the_sign_in_dialog_names_the_network_method_without_a_message() -> None:
     package = Path(__file__).parents[1] / "custom_components" / "bosch_buderus_heating"
     for name, word in (
-        ("strings.json", "Chrome does"),
-        ("translations/de.json", "Chrome schon"),
+        ("strings.json", "or does not appear, sign in again with the [network method]"),
+        (
+            "translations/de.json",
+            "oder erscheint sie nicht, melde dich mit der [Netzwerk-Methode]",
+        ),
     ):
         strings = json.loads((package / name).read_text("utf-8"))
         assert word in strings["config"]["step"]["auth"]["description"]
