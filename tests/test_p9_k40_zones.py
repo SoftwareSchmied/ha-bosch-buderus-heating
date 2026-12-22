@@ -902,18 +902,25 @@ async def test_a_creation_of_another_zone_is_refused_while_one_is_open(
         hass, CREATE, device_id, "isrc_change_pending", name=" Bad ", confirm=True
     )
     assert gateway.write_count("POST", "/zones") == 1
-    # "Bad" shows only now: a call for "Flur" is not answered with its zone.
+    # Still open and not shown: nothing new, no search of the plant.
+    assert _coordinator.rescan_result is None
+    # "Bad" shows only now: a call for "Flur" is not answered with its zone,
+    # but the new zone gets a search of the plant (nothing is sent).
     gateway.state[ZONE_LIST] = zone_list(1, 2, 3)
     await refused(
         hass, CREATE, device_id, "isrc_create_other_open", name="Flur", confirm=True
     )
     assert gateway.write_count("POST", "/zones") == 1
+    assert _coordinator.rescan_result == "planned"
+    _coordinator.rescan_result = None
+    _coordinator._rescan_due = None
     # The guard is released; "Bad" is listed now and is not created again.
     gateway.state[NAME3] = zone_name(NAME3, "Bad")
     await refused(
         hass, CREATE, device_id, "isrc_zone_name_taken", name="Bad", confirm=True
     )
     assert gateway.write_count("POST", "/zones") == 1
+    assert _coordinator.rescan_result == "planned"  # zone 3 is new to it
     # "Flur" is a new zone: sent once.
     gateway.apply = lambda method, path, value: gateway.state.__setitem__(
         ZONE_LIST, zone_list(1, 2, 3, 4)
@@ -943,12 +950,15 @@ async def test_a_zone_that_shows_after_the_block_is_not_created_twice(
     gateway.state[NAME3] = zone_name(NAME3, "Bad")
     assert NAME3 not in coordinator.data
     reads = len(gateway.reads)
+    assert coordinator.rescan_result is None
     await refused(
         hass, CREATE, device_id, "isrc_zone_name_taken", name=" Bad ", confirm=True
     )
     # Read fresh: the list and the name of the zone the readings do not know.
     assert NAME3 in gateway.reads[reads:]
     assert gateway.write_count("POST", "/zones") == 1
+    # The zone is new to the readings: the plant is searched again.
+    assert coordinator.rescan_result == "planned"
 
 
 async def test_a_name_a_listed_zone_has_is_refused(hass: HomeAssistant) -> None:
@@ -956,13 +966,17 @@ async def test_a_name_a_listed_zone_has_is_refused(hass: HomeAssistant) -> None:
         hass, coded_name(NAME2, "Bad"), apply=True
     )
     reads = len(gateway.reads)
-    # Known from the regular readings (in their coding): not read again.
+    # Known from the regular readings (in their coding): a match is read
+    # fresh once, a name without a match is not read.
     for name in ("Living", "Bad"):
         await refused(
             hass, CREATE, device_id, "isrc_zone_name_taken", name=name, confirm=True
         )
-    assert NAME1 not in gateway.reads[reads:] and NAME2 not in gateway.reads[reads:]
+    assert gateway.reads[reads:].count(NAME1) == 1
+    assert gateway.reads[reads:].count(NAME2) == 1
     assert gateway.sent == []
+    # Known zones: no search of the plant.
+    assert coordinator.rescan_result is None
     # A name that cannot be decoded, or another name, is no match.
     coordinator.data[NAME2] = replace(
         coordinator.data[NAME2],
@@ -974,6 +988,23 @@ async def test_a_name_a_listed_zone_has_is_refused(hass: HomeAssistant) -> None:
     )
     answer = await call(hass, CREATE, device_id, name="Bad", confirm=True)
     assert answer["result"] == "created"
+    assert gateway.sent == [
+        SentWrite("POST", "/zones", {"name": coded("Bad", "utf-8")})
+    ]
+
+
+async def test_a_zone_renamed_in_the_app_does_not_block_its_old_name(
+    hass: HomeAssistant,
+) -> None:
+    gateway, _coordinator, device_id = isrc_plant(
+        hass, coded_name(NAME2, "Bad"), apply=True
+    )
+    # Renamed in the app; the regular readings still know "Bad".
+    gateway.state[NAME2] = coded_name(NAME2, "Bath")
+    reads = len(gateway.reads)
+    answer = await call(hass, CREATE, device_id, name="Bad", confirm=True)
+    assert answer["result"] == "created"
+    assert gateway.reads[reads:].count(NAME2) == 1
     assert gateway.sent == [
         SentWrite("POST", "/zones", {"name": coded("Bad", "utf-8")})
     ]
