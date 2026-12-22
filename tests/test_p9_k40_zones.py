@@ -1010,6 +1010,52 @@ async def test_an_unreadable_list_after_the_refusal_keeps_the_refusal(
     assert gateway.write_count("POST", "/zones") == 1
 
 
+async def test_a_broken_list_after_the_refusal_keeps_the_refusal(
+    hass: HomeAssistant,
+) -> None:
+    gateway, coordinator, device_id = isrc_plant(hass, apply=False)
+    with pytest.raises(HomeAssistantError) as caught:
+        await call(hass, CREATE, device_id, name="Bad", confirm=True)
+    assert caught.value.translation_key == "write_not_confirmed"
+    gateway.state[ZONE_LIST] = zone_list(1, 2, 3)
+    single = gateway.client.get_resource.side_effect
+    list_reads = 0
+
+    async def broken(gateway_id: str, path: str):
+        nonlocal list_reads
+        reading = await single(gateway_id, path)
+        if path == ZONE_LIST:
+            list_reads += 1
+            if list_reads > 1:  # the read after the refusal: no valid list
+                return replace(reading, values=("broken",))
+        return reading
+
+    gateway.client.get_resource.side_effect = broken
+    await refused(
+        hass, CREATE, device_id, "isrc_create_other_open", name="Flur", confirm=True
+    )
+    assert list_reads == 2
+    # A broken list names no new zone: no search, left to the next one.
+    assert coordinator.rescan_result is None
+    assert gateway.write_count("POST", "/zones") == 1
+
+
+async def test_without_readings_a_listed_name_is_refused_and_searched(
+    hass: HomeAssistant,
+) -> None:
+    gateway, coordinator, device_id = isrc_plant(hass, apply=False)
+    gateway.state[ZONE_LIST] = zone_list(1, 2, 3)
+    gateway.state[NAME3] = zone_name(NAME3, "Bad")
+    # No regular reading yet (the first cycle has not ended).
+    coordinator.data = None
+    await refused(
+        hass, CREATE, device_id, "isrc_zone_name_taken", name="Bad", confirm=True
+    )
+    assert gateway.sent == []
+    # Zone 3 has no resource of its own: the plant is searched.
+    assert coordinator.rescan_result == "planned"
+
+
 async def test_a_known_name_unreadable_now_still_counts(
     hass: HomeAssistant,
 ) -> None:
