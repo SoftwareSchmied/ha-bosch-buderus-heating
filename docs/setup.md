@@ -219,9 +219,10 @@ sketches):
 6. Paste the complete address into the dialog and select **OK**. The whole
    console line works too; Home Assistant takes the address from it.
 
-In Firefox, or when Chrome signs in with a saved passkey and shows no app
-address, use the [network method](#network-method-firefox-and-chrome)
-instead.
+In Firefox, when Chrome signs in with a saved passkey and shows no app
+address, or when the message shows only the scheme, for example
+`Failed to launch 'com.bosch.tt.dashtt.pointt:'` without path and code, use
+the [network method](#network-method-firefox-and-chrome) instead.
 
 The detailed steps follow. Use Google Chrome on a computer for the steps below. Open Developer Tools
 before signing in and keep its messages across page changes:
@@ -259,6 +260,12 @@ before signing in and keep its messages across page changes:
 
    - Bosch: `com.bosch.tt.dashtt.pointt://app/login?code=...`
    - Buderus: `com.buderus.tt.dashtt://app/login?code=...`
+
+   Some Chrome versions show only the scheme, such as
+   `Failed to launch 'com.bosch.tt.dashtt.pointt:'` or
+   `Failed to launch 'com.buderus.tt.dashtt:'`, without path and code. That
+   line cannot be used; sign in again with the
+   [network method](#network-method-firefox-and-chrome).
 
    ![Chrome Console: right-click the app address and select Copy link address](images/setup/05-copy-link-address.png)
 
@@ -687,7 +694,9 @@ to open the app address. It is not enough to identify an expired token.
 4. Look for **Failed to launch** or **Connecting to** and the
    `com.bosch...://` or `com.buderus...://` address. If it appears, use
    **Copy link address** and paste the full address into the still-open
-   Home Assistant dialog.
+   Home Assistant dialog. If the message shows only the scheme, for example
+   `Failed to launch 'com.bosch.tt.dashtt.pointt:'` without path and code,
+   use the [network method](#network-method-firefox-and-chrome).
 5. Other browsers, for example Firefox or Edge, sometimes show no such
    message at all. Use the [network method](#network-method-firefox-and-chrome)
    there; it works in Firefox and Chrome alike. If Chrome signs in with a
@@ -720,7 +729,7 @@ for the setting.
 
 The app address is also the target of a redirect that the browser records in
 its **Network** tab. This works in Firefox and Chrome, also when the Console
-shows nothing or only a blocked form submission (for example with a passkey
+shows nothing, only the scheme of the address or only a blocked form submission (for example with a passkey
 saved in Chrome).
 
 1. Start a fresh sign-in attempt in Home Assistant. Keep that dialog open and
@@ -778,6 +787,9 @@ or `com.buderus...://` address from the console and paste it straight away.
   **Failed to launch** or **Connecting to** message in the Chrome console.
 - The whole message line, for example `Failed to launch '…' because …`, can
   be pasted as it is; Home Assistant takes the app address from it.
+- A line with only the scheme, such as
+  `Failed to launch 'com.bosch.tt.dashtt.pointt:'`, holds no address. Use the
+  [network method](#network-method-firefox-and-chrome).
 - A code whose final `-1` was lost while copying is completed; the rest of
   the address must be complete.
 - Only the code, without the address, is not enough: the address also carries
