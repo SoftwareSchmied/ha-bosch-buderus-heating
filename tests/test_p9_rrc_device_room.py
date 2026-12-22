@@ -17,9 +17,17 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.bosch_buderus_heating import rrc, rrc_events
+from custom_components.bosch_buderus_heating import rrc, rrc_device_room, rrc_events
 from custom_components.bosch_buderus_heating.pointt import Resource
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
+from custom_components.bosch_buderus_heating.rrc_contract_device_room import (
+    CONTROLLER_KIND,
+)
+from custom_components.bosch_buderus_heating.rrc_device_room_entities import (
+    build_names,
+    build_rooms,
+)
+from custom_components.bosch_buderus_heating.write_policies import ControlContext
 from tests.helpers.rrc_cloud import RrcCloud, load_tree
 from tests.test_cloud_hold_families import _entity, _hold_window
 from tests.test_p9_rrcwrite_controls import (
@@ -104,6 +112,33 @@ async def test_each_radio_device_gets_a_disabled_room_and_name(
         assert cloud.written() == []
     finally:
         await teardown(hass, entry, stack)
+
+
+def _leaf_copy(tree: dict[str, Resource], path: str, source: str) -> None:
+    tree[path] = replace(tree[source], path=path)
+
+
+def test_the_controller_and_an_unlisted_device_get_no_room_or_name() -> None:
+    """The leaves of the controller (device1) and of a device the list does
+    not hold give no control, also when they are read and writable."""
+    tree = _tree()
+    assert ROOM in tree and NAME in tree
+    controller = rrc_device_room._list_entry(tree, 1)
+    assert controller is not None
+    assert str(controller["type"]).casefold() == CONTROLLER_KIND
+    assert rrc_device_room._list_entry(tree, 77) is None
+    for device in ("device1", "device77"):
+        _leaf_copy(tree, f"/devices/{device}/zone", ROOM)
+        _leaf_copy(tree, f"/devices/{device}/name", NAME)
+    context = ControlContext(rrc_plant=True)
+    rooms = {item.resource_path for item in build_rooms(tree, context)}
+    names = {item.resource_path for item in build_names(tree, context)}
+    assert ROOM in rooms and NAME in names
+    for device in ("device1", "device77"):
+        assert f"/devices/{device}/zone" not in rooms
+        assert f"/devices/{device}/name" not in names
+    assert not rrc_device_room.listed_radio_device(tree, "/devices/device1/name")
+    assert not rrc_device_room.movable(tree, "/devices/device77/zone")
 
 
 async def test_the_room_is_written_once_and_read_back(hass: HomeAssistant) -> None:

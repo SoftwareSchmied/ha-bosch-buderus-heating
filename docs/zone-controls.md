@@ -190,7 +190,9 @@ radio room device (for example `IUFH_24V`). Each entry gets two diagnostic
 sensors, disabled by default: **Single-room devices registered** and
 **Single-room devices maximum**, named after the device kinds of the entry
 and its heating circuit where one is assigned (for example "IUFH_24V, HC1"),
-or after its heating circuit alone when it names no kinds. The device
+or after its heating circuit alone when it names no kinds. An entry keeps its
+sensors when it is assigned to a heating circuit later; the circuit tells
+two entries apart only when they take the same device kinds. The device
 patterns are never shown.
 
 ### Actions for zones and radio devices
@@ -219,7 +221,11 @@ until it shows the change. Nothing is sent again, also not after a request
 without an answer: only the reading decides. An outcome that stays open
 blocks the same action until a reading shows it or a few minutes have passed;
 a new zone that shows by the next call answers that call with its number,
-and nothing is sent again.
+and nothing is sent again. A call for another name or symbol is refused
+while an earlier creation is open, and also when that zone shows only then;
+nothing is sent. A name a listed zone already has is refused too (also a zone
+that showed only after the block ended or after a restart), and nothing is
+sent.
 A refusal of the gateway (HTTP 4xx) is reported and not read back. After a
 change the plant is searched again, so a new zone gets its entities.
 
@@ -568,8 +574,10 @@ von Funk-Raumgerät (zum Beispiel `IUFH_24V`). Jeder Eintrag bekommt zwei
 Diagnosesensoren, standardmäßig deaktiviert: **Einzelraumgeräte angemeldet**
 und **Einzelraumgeräte maximal**, benannt nach den Gerätearten des Eintrags
 und seinem Heizkreis, wo ihm einer zugeordnet ist (zum Beispiel „IUFH_24V,
-HC1“), oder nur nach seinem Heizkreis, wenn er keine Arten nennt. Die
-Gerätemuster werden nie angezeigt.
+HC1“), oder nur nach seinem Heizkreis, wenn er keine Arten nennt. Ein
+Eintrag behält seine Sensoren, wenn er später einem Heizkreis zugeordnet
+wird; der Heizkreis unterscheidet zwei Einträge nur, wenn sie dieselben
+Gerätearten haben. Die Gerätemuster werden nie angezeigt.
 
 #### Aktionen für Zonen und Funkgeräte
 
@@ -599,7 +607,12 @@ zeigt. Es wird nichts erneut gesendet, auch nicht nach einer Anfrage ohne
 Antwort: nur das Lesen entscheidet. Ein offener Ausgang sperrt dieselbe
 Aktion, bis ein Lesewert ihn zeigt oder einige Minuten vergangen sind; eine
 neue Zone, die sich bis zum nächsten Aufruf zeigt, beantwortet diesen Aufruf
-mit ihrer Nummer, und nichts wird erneut gesendet. Eine
+mit ihrer Nummer, und nichts wird erneut gesendet. Ein Aufruf mit einem
+anderen Namen oder Symbol wird abgelehnt, solange eine frühere Anlage offen
+ist, und auch dann, wenn sich deren Zone erst dabei zeigt; nichts wird
+gesendet. Ein Name, den eine aufgeführte Zone schon hat, wird ebenfalls
+abgelehnt (auch bei einer Zone, die sich erst nach Ende der Sperre oder nach
+einem Neustart zeigt), und nichts wird gesendet. Eine
 Ablehnung des Gateways (HTTP 4xx) wird gemeldet und nicht zurückgelesen.
 Nach einer Änderung wird die Anlage erneut durchsucht, sodass eine neue Zone
 ihre Entitäten bekommt.

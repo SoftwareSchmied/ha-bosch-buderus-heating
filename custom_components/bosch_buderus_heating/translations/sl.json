@@ -2824,6 +2824,12 @@
     "isrc_change_pending": {
       "message": "Prejšnja sprememba regulacije posameznih prostorov je bila poslana, a še ni potrjena. Nič ni bilo poslano; poskusite znova, ko se pokaže, ali čez nekaj minut."
     },
+    "isrc_create_other_open": {
+      "message": "Prejšnje ustvarjanje cone z drugim imenom ali simbolom je bilo poslano in še ni potrjeno ali se je pokazalo šele zdaj. Nič ni bilo poslano; preverite cone in poskusite znova, ko se prejšnja cona pokaže, ali čez nekaj minut."
+    },
+    "isrc_zone_name_taken": {
+      "message": "Navedena cona že ima to ime. Nič ni bilo poslano; izberite drugo ime ali uporabite obstoječo cono."
+    },
     "rrc_room_name_invalid": {
       "message": "Ime prostora mora imeti od 1 do 32 bajtov natisljivega besedila (UTF-8)."
     },

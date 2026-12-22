@@ -2824,6 +2824,12 @@
     "isrc_change_pending": {
       "message": "En tidligere ændring af enkeltrumsreguleringen blev sendt, men er endnu ikke bekræftet. Der blev ikke sendt noget; prøv igen, når den vises, eller om nogle minutter."
     },
+    "isrc_create_other_open": {
+      "message": "En tidligere oprettelse af en zone med et andet navn eller symbol blev sendt og er endnu ikke bekræftet eller vises først nu. Der blev ikke sendt noget; kontrollér zonerne, og prøv igen, når den tidligere zone vises, eller om nogle minutter."
+    },
+    "isrc_zone_name_taken": {
+      "message": "En vist zone har allerede dette navn. Der blev ikke sendt noget; vælg et andet navn, eller brug den eksisterende zone."
+    },
     "rrc_room_name_invalid": {
       "message": "Rumnavnet skal være 1 til 32 byte udskrivbar tekst (UTF-8)."
     },

@@ -73,6 +73,8 @@ class _Pending:
     # The unresolved write's own state and read-back, not the next one's.
     confirm: Callable[[], Awaitable[object]]
     sent_at: float
+    # What the write asked for (R-19: a creation names its zone), if given.
+    request: object = None
 
 
 def never_sent(err: BaseException) -> bool:
@@ -121,6 +123,8 @@ class RrcStructWrite:
         pending_reason: str = "rrc_write_pending_confirmation",
         on_sent: Callable[[], None] | None = None,
         earlier_settles: bool = False,
+        request: object = None,
+        other_request_reason: str | None = None,
     ) -> R:
         """Run one write; return what ``confirm`` read, or raise.
 
@@ -133,17 +137,31 @@ class RrcStructWrite:
         reading then shows took effect: by default a fresh preflight follows;
         with ``earlier_settles`` (a creation that must not happen twice) what
         that reading confirmed is returned and nothing is sent.
+
+        With ``other_request_reason``, the ``request`` (what this write asks
+        for) is kept with an open write; a write asking for something else
+        is refused with that reason while the earlier one is open, and also
+        when the reading shows the earlier one only now (with
+        ``earlier_settles``): its result is not this write's answer. Nothing
+        is sent in either case.
         """
         if guard is not None and (entry := self._pending.get(guard)) is not None:
             if self._clock() - entry.sent_at >= self._expiry:
                 del self._pending[guard]
             else:
+                other = (
+                    other_request_reason
+                    if other_request_reason is not None and entry.request != request
+                    else None
+                )
                 earlier = await entry.confirm()
                 if earlier is None:
-                    raise RrcWritePending(pending_reason)
+                    raise RrcWritePending(other or pending_reason)
                 # The earlier write did take effect; a fresh preflight sees it.
                 del self._pending[guard]
                 if earlier_settles:
+                    if other is not None:
+                        raise RrcWritePending(other)
                     return cast(R, earlier)
         state = await preflight()
         # D25: refused before sending (and before the guard is recorded) when
@@ -152,7 +170,9 @@ class RrcStructWrite:
         if guard is not None:
             # Recorded before sending: a lost answer or a cancellation must
             # not allow a second non-idempotent write.
-            self._pending[guard] = _Pending(lambda: confirm(state), self._clock())
+            self._pending[guard] = _Pending(
+                lambda: confirm(state), self._clock(), request
+            )
         try:
             await send(state)
         except BaseException as err:

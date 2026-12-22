@@ -2824,6 +2824,12 @@
     "isrc_change_pending": {
       "message": "Una modifica precedente della regolazione per singolo ambiente è stata inviata ma non è ancora confermata. Non è stato inviato nulla; riprova quando compare o tra qualche minuto."
     },
+    "isrc_create_other_open": {
+      "message": "Una creazione di zona precedente con un altro nome o simbolo è stata inviata e non è ancora confermata, oppure compare solo ora. Non è stato inviato nulla; controlla le zone e riprova quando compare la zona precedente o tra qualche minuto."
+    },
+    "isrc_zone_name_taken": {
+      "message": "Una zona dell'elenco ha già questo nome. Non è stato inviato nulla; scegli un altro nome o usa la zona esistente."
+    },
     "rrc_room_name_invalid": {
       "message": "Il nome della stanza deve avere da 1 a 32 byte di testo stampabile (UTF-8)."
     },

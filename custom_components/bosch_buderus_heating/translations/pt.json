@@ -2824,6 +2824,12 @@
     "isrc_change_pending": {
       "message": "Uma alteração anterior da regulação por divisão foi enviada, mas ainda não está confirmada. Nada foi enviado; tente novamente quando aparecer ou dentro de alguns minutos."
     },
+    "isrc_create_other_open": {
+      "message": "Uma criação de zona anterior com outro nome ou símbolo foi enviada e ainda não está confirmada, ou só aparece agora. Nada foi enviado; verifique as zonas e tente novamente quando a zona anterior aparecer ou dentro de alguns minutos."
+    },
+    "isrc_zone_name_taken": {
+      "message": "Uma zona da lista já tem este nome. Nada foi enviado; escolha outro nome ou use a zona existente."
+    },
     "rrc_room_name_invalid": {
       "message": "O nome da divisão tem de ter de 1 a 32 bytes de texto imprimível (UTF-8)."
     },

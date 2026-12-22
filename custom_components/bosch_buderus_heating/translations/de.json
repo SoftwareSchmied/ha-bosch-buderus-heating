@@ -2824,6 +2824,12 @@
     "isrc_change_pending": {
       "message": "Eine frühere Änderung der Einzelraumregelung wurde gesendet, ist aber noch nicht bestätigt. Es wurde nichts gesendet; versuche es erneut, sobald sie sichtbar ist, oder in einigen Minuten."
     },
+    "isrc_create_other_open": {
+      "message": "Eine frühere Zonenanlage mit einem anderen Namen oder Symbol wurde gesendet und ist noch nicht bestätigt oder erst jetzt sichtbar. Es wurde nichts gesendet; prüfe die Zonen und versuche es erneut, sobald die frühere Zone sichtbar ist, oder in einigen Minuten."
+    },
+    "isrc_zone_name_taken": {
+      "message": "Eine aufgeführte Zone hat bereits diesen Namen. Es wurde nichts gesendet; wähle einen anderen Namen oder nutze die vorhandene Zone."
+    },
     "rrc_room_name_invalid": {
       "message": "Der Raumname muss 1 bis 32 Byte druckbarer Text (UTF-8) sein."
     },
