@@ -8,7 +8,10 @@ such as ``IUFH_24V``), the heating circuit it is assigned to
 (``actualDevices``) and the most it supports (``maxSupportedDevices``).
 Each number is a diagnostic sensor, disabled by default, named after the
 device kinds of its entry and its heating circuit, where it names one (or,
-without any device kinds, after its heating circuit alone). The
+without any device kinds, after its heating circuit alone). Its key (and
+unique ID) names the heating circuit only where two entries take the same
+device kinds, so an entry without such a twin keeps its sensors when it is
+assigned to a circuit later (from "unassigned" to hc1). The
 patterns themselves are radio identifiers and stay private: they are never
 shown. A whole number is also read when the gateway sends it as text ("3");
 a negative, fractional or missing number is no reading. Two entries with the
@@ -20,6 +23,7 @@ untested on a real installation.
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import ClassVar, Final
@@ -96,14 +100,15 @@ class InclusionEntry:
     circuit: str | None
 
 
-def entry_key(row: Mapping[str, object]) -> str | None:
-    """The stable key of an entry: its device kinds and, where it names one,
-    its heating circuit (``etrv_hc1``); without device kinds its circuit
-    alone. Two entries of the same kinds on two circuits keep two keys."""
+def entry_key(row: Mapping[str, object], *, twin: bool = False) -> str | None:
+    """The stable key of an entry: its device kinds (``etrv``); for a ``twin``
+    (another entry takes the same kinds) also its heating circuit, where it
+    names one (``etrv_hc1``), so two entries of the same kinds on two circuits
+    keep two keys. Without device kinds its circuit alone."""
     circuit = circuit_key(row.get("assignedHC"))
     if kinds := device_kinds(row):
         key = "_".join(kind.casefold() for kind in kinds)[:_MAX_KEY]
-        return f"{key}_{circuit}" if circuit is not None else key
+        return f"{key}_{circuit}" if twin and circuit is not None else key
     return circuit
 
 
@@ -122,10 +127,14 @@ def entries(resource: Resource | None) -> dict[str, InclusionEntry]:
     rows = resource.value
     if not isinstance(rows, list | tuple):
         return {}
+    valid = [row for row in rows[:_MAX_ENTRIES] if isinstance(row, dict)]
+    # L-27: only entries of the same device kinds are told apart by circuit.
+    kinds_seen = Counter(kinds for row in valid if (kinds := device_kinds(row)))
     result: dict[str, InclusionEntry] = {}
     twice: set[str] = set()
-    for row in rows[:_MAX_ENTRIES]:
-        if not isinstance(row, dict) or (key := entry_key(row)) is None:
+    for row in valid:
+        twin = kinds_seen[device_kinds(row)] > 1
+        if (key := entry_key(row, twin=twin)) is None:
             continue
         if key in result:
             twice.add(key)

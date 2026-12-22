@@ -2824,6 +2824,12 @@
     "isrc_change_pending": {
       "message": "Een eerdere wijziging van de individuele kamerregeling is verzonden maar nog niet bevestigd. Er is niets verzonden; probeer het opnieuw zodra die zichtbaar is of over een paar minuten."
     },
+    "isrc_create_other_open": {
+      "message": "Een eerdere aanmaak van een zone met een andere naam of een ander symbool is verzonden en nog niet bevestigd, of is pas nu zichtbaar. Er is niets verzonden; controleer de zones en probeer het opnieuw zodra de eerdere zone zichtbaar is of over een paar minuten."
+    },
+    "isrc_zone_name_taken": {
+      "message": "Een vermelde zone heeft deze naam al. Er is niets verzonden; kies een andere naam of gebruik de bestaande zone."
+    },
     "rrc_room_name_invalid": {
       "message": "De naam van de ruimte moet 1 tot 32 bytes afdrukbare tekst (UTF-8) zijn."
     },

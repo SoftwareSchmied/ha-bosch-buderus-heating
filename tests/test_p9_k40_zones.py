@@ -39,6 +39,7 @@ from custom_components.bosch_buderus_heating.program_names import (
     is_zone_name_path,
     name_config,
 )
+from custom_components.bosch_buderus_heating.rrc_write import PENDING_EXPIRY_SECONDS
 from custom_components.bosch_buderus_heating.runtime import BoschBuderusRuntimeData
 from custom_components.bosch_buderus_heating.select import (
     BoschBuderusSelect,
@@ -871,6 +872,111 @@ async def test_an_open_creation_that_shows_later_is_the_answer(
     answer = await call(hass, CREATE, device_id, name="Flur", confirm=True)
     assert answer["zones"] == [4]
     assert gateway.write_count("POST", "/zones") == 2
+
+
+NAME3 = "/zones/zone3/name"
+
+
+async def test_a_creation_of_another_zone_is_refused_while_one_is_open(
+    hass: HomeAssistant,
+) -> None:
+    gateway, _coordinator, device_id = isrc_plant(hass, apply=False)
+    with pytest.raises(HomeAssistantError) as caught:
+        await call(hass, CREATE, device_id, name="Bad", confirm=True)
+    assert caught.value.translation_key == "write_not_confirmed"
+    # Another name or another symbol while "Bad" is open: refused, nothing sent.
+    await refused(
+        hass, CREATE, device_id, "isrc_create_other_open", name="Flur", confirm=True
+    )
+    await refused(
+        hass,
+        CREATE,
+        device_id,
+        "isrc_create_other_open",
+        name="Bad",
+        icon="icon2",
+        confirm=True,
+    )
+    # The same name (blanks around it do not count): the usual refusal.
+    await refused(
+        hass, CREATE, device_id, "isrc_change_pending", name=" Bad ", confirm=True
+    )
+    assert gateway.write_count("POST", "/zones") == 1
+    # "Bad" shows only now: a call for "Flur" is not answered with its zone.
+    gateway.state[ZONE_LIST] = zone_list(1, 2, 3)
+    await refused(
+        hass, CREATE, device_id, "isrc_create_other_open", name="Flur", confirm=True
+    )
+    assert gateway.write_count("POST", "/zones") == 1
+    # The guard is released; "Bad" is listed now and is not created again.
+    gateway.state[NAME3] = zone_name(NAME3, "Bad")
+    await refused(
+        hass, CREATE, device_id, "isrc_zone_name_taken", name="Bad", confirm=True
+    )
+    assert gateway.write_count("POST", "/zones") == 1
+    # "Flur" is a new zone: sent once.
+    gateway.apply = lambda method, path, value: gateway.state.__setitem__(
+        ZONE_LIST, zone_list(1, 2, 3, 4)
+    )
+    answer = await call(hass, CREATE, device_id, name="Flur", confirm=True)
+    assert answer["result"] == "created" and answer["zones"] == [4]
+    assert gateway.sent[-1] == SentWrite("POST", "/zones", {"name": coded("Flur")})
+    assert gateway.write_count("POST", "/zones") == 2
+
+
+@pytest.mark.parametrize("ended", ["expired", "restart"])
+async def test_a_zone_that_shows_after_the_block_is_not_created_twice(
+    hass: HomeAssistant, ended: str
+) -> None:
+    gateway, coordinator, device_id = isrc_plant(hass, apply=False)
+    with pytest.raises(HomeAssistantError) as caught:
+        await call(hass, CREATE, device_id, name="Bad", confirm=True)
+    assert caught.value.translation_key == "write_not_confirmed"
+    writes = coordinator.rrc_struct_writes
+    if ended == "expired":
+        clock = writes._clock
+        writes._clock = lambda: clock() + PENDING_EXPIRY_SECONDS
+    else:
+        writes._pending.clear()  # a restart keeps no open creation
+    # The zone shows with its name, which no regular reading knows yet.
+    gateway.state[ZONE_LIST] = zone_list(1, 2, 3)
+    gateway.state[NAME3] = zone_name(NAME3, "Bad")
+    assert NAME3 not in coordinator.data
+    reads = len(gateway.reads)
+    await refused(
+        hass, CREATE, device_id, "isrc_zone_name_taken", name=" Bad ", confirm=True
+    )
+    # Read fresh: the list and the name of the zone the readings do not know.
+    assert NAME3 in gateway.reads[reads:]
+    assert gateway.write_count("POST", "/zones") == 1
+
+
+async def test_a_name_a_listed_zone_has_is_refused(hass: HomeAssistant) -> None:
+    gateway, coordinator, device_id = isrc_plant(
+        hass, coded_name(NAME2, "Bad"), apply=True
+    )
+    reads = len(gateway.reads)
+    # Known from the regular readings (in their coding): not read again.
+    for name in ("Living", "Bad"):
+        await refused(
+            hass, CREATE, device_id, "isrc_zone_name_taken", name=name, confirm=True
+        )
+    assert NAME1 not in gateway.reads[reads:] and NAME2 not in gateway.reads[reads:]
+    assert gateway.sent == []
+    # A name that cannot be decoded, or another name, is no match.
+    coordinator.data[NAME2] = replace(
+        coordinator.data[NAME2],
+        resource=res(
+            NAME2,
+            "%%%",
+            valueConfig={"charset": "UTF-8", "codingType": "base64", "maxLength": 20},
+        ),
+    )
+    answer = await call(hass, CREATE, device_id, name="Bad", confirm=True)
+    assert answer["result"] == "created"
+    assert gateway.sent == [
+        SentWrite("POST", "/zones", {"name": coded("Bad", "utf-8")})
+    ]
 
 
 async def test_a_list_unreadable_after_the_request_leaves_it_unconfirmed(

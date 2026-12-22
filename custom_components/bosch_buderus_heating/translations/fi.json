@@ -2824,6 +2824,12 @@
     "isrc_change_pending": {
       "message": "Aiempi huonekohtaisen säädön muutos lähetettiin, mutta sitä ei ole vielä vahvistettu. Mitään ei lähetetty; yritä uudelleen, kun se näkyy, tai muutaman minuutin kuluttua."
     },
+    "isrc_create_other_open": {
+      "message": "Aiempi vyöhykkeen luonti toisella nimellä tai symbolilla lähetettiin, eikä sitä ole vielä vahvistettu tai se näkyy vasta nyt. Mitään ei lähetetty; tarkista vyöhykkeet ja yritä uudelleen, kun aiempi vyöhyke näkyy, tai muutaman minuutin kuluttua."
+    },
+    "isrc_zone_name_taken": {
+      "message": "Luettelossa olevalla vyöhykkeellä on jo tämä nimi. Mitään ei lähetetty; valitse toinen nimi tai käytä olemassa olevaa vyöhykettä."
+    },
     "rrc_room_name_invalid": {
       "message": "Huoneen nimen on oltava 1–32 tavua tulostettavaa tekstiä (UTF-8)."
     },

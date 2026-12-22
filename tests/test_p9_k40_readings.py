@@ -286,13 +286,13 @@ ENTRIES = [
 ]
 
 
-def test_each_entry_is_keyed_by_its_device_kinds_and_circuit() -> None:
+def test_each_entry_is_keyed_by_its_device_kinds() -> None:
     found = entries(_inclusion(ENTRIES))
-    assert set(found) == {"smartplug_repeater", "iufh_240v_iufh_24v_hc1"}
+    assert set(found) == {"smartplug_repeater", "iufh_240v_iufh_24v"}
     first = found["smartplug_repeater"]
     assert dict(first.numbers) == {"actualDevices": 0, "maxSupportedDevices": 16}
     assert first.kinds == ("SMARTPLUG_REPEATER",) and first.circuit is None
-    second = found["iufh_240v_iufh_24v_hc1"]
+    second = found["iufh_240v_iufh_24v"]
     # A whole number sent as text is read.
     assert dict(second.numbers) == {"actualDevices": 3, "maxSupportedDevices": 16}
     assert second.circuit == "hc1"
@@ -352,10 +352,10 @@ async def test_two_disabled_diagnostics_per_entry(hass: HomeAssistant) -> None:
     assert set(by_id) == {
         f"{key}:smartplug_repeater:actualDevices",
         f"{key}:smartplug_repeater:maxSupportedDevices",
-        f"{key}:iufh_240v_iufh_24v_hc1:actualDevices",
-        f"{key}:iufh_240v_iufh_24v_hc1:maxSupportedDevices",
+        f"{key}:iufh_240v_iufh_24v:actualDevices",
+        f"{key}:iufh_240v_iufh_24v:maxSupportedDevices",
     }
-    entity = by_id[f"{key}:iufh_240v_iufh_24v_hc1:actualDevices"]
+    entity = by_id[f"{key}:iufh_240v_iufh_24v:actualDevices"]
     assert entity.name == "Single-room devices registered (IUFH_240V, IUFH_24V, HC1)"
     assert entity.entity_registry_enabled_default is False
     assert entity.native_value == 3 and entity.available
@@ -402,6 +402,38 @@ async def test_two_entries_of_the_same_kinds_on_two_circuits_keep_four_sensors(
     # The same kinds and the same circuit twice: no guess, no sensor.
     twins = [ETRV_ON_TWO_CIRCUITS[0], {**ETRV_ON_TWO_CIRCUITS[1], "assignedHC": "1"}]
     assert entries(_inclusion(twins)) == {}
+
+
+async def test_an_entry_without_a_twin_keeps_its_sensors_on_a_circuit(
+    hass: HomeAssistant, freezer
+) -> None:
+    unassigned = {**ENTRIES[1], "assignedHC": "unassigned"}
+    assert entry_key(ENTRIES[1]) == entry_key(unassigned) == "iufh_240v_iufh_24v"
+    assert entry_key(ENTRIES[1], twin=True) == "iufh_240v_iufh_24v_hc1"
+    gateway, coordinator = _cycling(hass, _inclusion([ENTRIES[0], unassigned]))
+    added = _track(hass, coordinator)
+    key = "synthetic-gateway:devices:inclusionWhitelist"
+    ids = {entity.unique_id for entity in added}
+    entity = next(
+        item
+        for item in added
+        if item.unique_id == f"{key}:iufh_240v_iufh_24v:actualDevices"
+    )
+    await _real_cycle(coordinator, freezer)
+    assert entity.available and entity.native_value == 3
+    # L-27: the entry is assigned to hc1 later: the same sensors go on.
+    gateway.state[INCLUSION] = _inclusion(ENTRIES)
+    await _real_cycle(coordinator, freezer)
+    assert {item.unique_id for item in added} == ids and len(added) == 4
+    assert entity.available and entity.native_value == 3
+    # A twin of the same kinds on hc2: each is told apart by its circuit.
+    twin = {**ENTRIES[1], "assignedHC": "hc2", "actualDevices": 1}
+    gateway.state[INCLUSION] = _inclusion([*ENTRIES, twin])
+    await _real_cycle(coordinator, freezer)
+    by_id = {item.unique_id: item for item in added}
+    assert by_id[f"{key}:iufh_240v_iufh_24v_hc1:actualDevices"].native_value == 3
+    assert by_id[f"{key}:iufh_240v_iufh_24v_hc2:actualDevices"].native_value == 1
+    await coordinator.async_shutdown()
 
 
 def _inclusion_with(**flags: object) -> Any:

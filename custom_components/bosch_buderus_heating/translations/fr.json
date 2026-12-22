@@ -2824,6 +2824,12 @@
     "isrc_change_pending": {
       "message": "Une modification précédente de la régulation pièce par pièce a été envoyée mais n'est pas encore confirmée. Rien n'a été envoyé ; réessayez lorsqu'elle apparaît ou dans quelques minutes."
     },
+    "isrc_create_other_open": {
+      "message": "Une création de zone précédente avec un autre nom ou symbole a été envoyée et n'est pas encore confirmée, ou n'apparaît que maintenant. Rien n'a été envoyé ; vérifiez les zones et réessayez lorsque la zone précédente apparaît ou dans quelques minutes."
+    },
+    "isrc_zone_name_taken": {
+      "message": "Une zone de la liste porte déjà ce nom. Rien n'a été envoyé ; choisissez un autre nom ou utilisez la zone existante."
+    },
     "rrc_room_name_invalid": {
       "message": "Le nom de la pièce doit comporter de 1 à 32 octets de texte imprimable (UTF-8)."
     },

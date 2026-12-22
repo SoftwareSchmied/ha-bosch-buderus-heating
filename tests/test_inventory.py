@@ -5,14 +5,28 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime
 from pathlib import Path
+from unittest.mock import AsyncMock
 
 import pytest
+from homeassistant.core import HomeAssistant
 
+from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.coordinator import (
+    BoschBuderusDataUpdateCoordinator,
+)
+from custom_components.bosch_buderus_heating.diagnostics import (
+    DIAGNOSTICS_SCHEMA_VERSION,
+    async_get_config_entry_diagnostics,
+)
 from custom_components.bosch_buderus_heating.inventory import (
     InventoryError,
     build_anonymized_inventory,
     main,
 )
+from custom_components.bosch_buderus_heating.pointt import Gateway, PointTClient
+from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
+from custom_components.bosch_buderus_heating.runtime import BoschBuderusRuntimeData
+from tests.ha_test_helpers import MockConfigEntry
 
 
 def _diagnostics() -> dict[str, object]:
@@ -67,7 +81,7 @@ def _diagnostics() -> dict[str, object]:
 
 @pytest.mark.parametrize(
     "schema",
-    [*range(14, 30), *range(44, 54)],
+    [*range(14, 30), *range(44, DIAGNOSTICS_SCHEMA_VERSION + 1)],
 )
 def test_reviewed_schemas_drop_technical_and_counter_details(schema: int) -> None:
     diagnostics = _diagnostics()
@@ -84,9 +98,37 @@ def test_reviewed_schemas_drop_technical_and_counter_details(schema: int) -> Non
     assert "private-counter" not in serialized
 
 
+async def test_current_diagnostics_give_an_inventory(hass: HomeAssistant) -> None:
+    """The diagnostics of this version, with reviewed technical values, pass."""
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    client = PointTClient(AsyncMock(), "synthetic-access")
+    coordinator = BoschBuderusDataUpdateCoordinator(
+        hass, client, Gateway("synthetic-gateway"), entry
+    )
+    firmware = parse_resource(
+        {"id": "/gateway/versionFirmware", "type": "stringValue", "value": "9.8.7"}
+    )
+    coordinator.resources = {firmware.path: firmware}
+    entry.runtime_data = BoschBuderusRuntimeData(
+        client, AsyncMock(), (coordinator.gateway,), (coordinator,)
+    )
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["diagnostics_schema"] == DIAGNOSTICS_SCHEMA_VERSION
+    assert diagnostics["privacy"]["contains_raw_resource_values"] is True
+    inventory = build_anonymized_inventory(diagnostics)
+    assert inventory["source_diagnostics_schema"] == DIAGNOSTICS_SCHEMA_VERSION
+    assert inventory["gateway_count"] == 1
+    assert inventory["privacy"]["contains_raw_resource_values"] is False
+    assert "9.8.7" not in json.dumps(inventory)
+    # Wrapped as Home Assistant downloads it.
+    wrapped = build_anonymized_inventory({"data": diagnostics})
+    assert wrapped["gateway_count"] == 1
+
+
 def test_future_schema_cannot_bypass_raw_value_restrictions() -> None:
     diagnostics = _diagnostics()
-    diagnostics["diagnostics_schema"] = 58
+    diagnostics["diagnostics_schema"] = DIAGNOSTICS_SCHEMA_VERSION + 1
     diagnostics["privacy"].update(
         contains_raw_resource_values=True,
         raw_resource_values_scope="allowlisted_technical_metadata",

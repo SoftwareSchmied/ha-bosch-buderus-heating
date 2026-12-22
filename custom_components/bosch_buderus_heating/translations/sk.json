@@ -2824,6 +2824,12 @@
     "isrc_change_pending": {
       "message": "Predchádzajúca zmena regulácie jednotlivých miestností bola odoslaná, ale zatiaľ nie je potvrdená. Nič sa neodoslalo; skúste to znova, keď sa prejaví, alebo o niekoľko minút."
     },
+    "isrc_create_other_open": {
+      "message": "Predchádzajúce vytvorenie zóny s iným názvom alebo symbolom bolo odoslané a zatiaľ nie je potvrdené, alebo sa prejavilo až teraz. Nič sa neodoslalo; skontrolujte zóny a skúste to znova, keď sa predchádzajúca zóna objaví, alebo o niekoľko minút."
+    },
+    "isrc_zone_name_taken": {
+      "message": "Uvedená zóna už má tento názov. Nič sa neodoslalo; zvoľte iný názov alebo použite existujúcu zónu."
+    },
     "rrc_room_name_invalid": {
       "message": "Názov miestnosti musí mať 1 až 32 bajtov tlačiteľného textu (UTF-8)."
     },

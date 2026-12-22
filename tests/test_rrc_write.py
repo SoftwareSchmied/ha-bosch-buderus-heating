@@ -151,6 +151,53 @@ async def test_the_guard_expires() -> None:
     assert controller.sent == ["away", "again"]
 
 
+async def run_asking(
+    struct: RrcStructWrite, controller: Controller, name: str, *, settles: bool
+):
+    return await struct.async_write(
+        preflight=controller.preflight,
+        send=controller.sender(name),
+        confirm=controller.confirmer(name),
+        guard="events",
+        pending_reason="rrc_event_pending",
+        earlier_settles=settles,
+        request=name,
+        other_request_reason="rrc_event_other",
+    )
+
+
+@pytest.mark.parametrize("settles", [True, False], ids=["settles", "fresh"])
+async def test_an_open_write_keeps_what_it_asked_for(settles: bool) -> None:
+    controller = Controller(shows_after=100)
+    struct = writer([])
+    with pytest.raises(RrcWriteNotConfirmed):
+        await run_asking(struct, controller, "away", settles=settles)
+    # R-19: another request while the first is open: its own refusal.
+    with pytest.raises(RrcWritePending) as pending:
+        await run_asking(struct, controller, "other", settles=settles)
+    assert pending.value.translation_key == "rrc_event_other"
+    # The same request: the usual refusal.
+    with pytest.raises(RrcWritePending) as pending:
+        await run_asking(struct, controller, "away", settles=settles)
+    assert pending.value.translation_key == "rrc_event_pending"
+    assert controller.sent == ["away"]
+    # The first one shows only now.
+    controller.shows_after = 1
+    if settles:
+        # Its result is not the answer to another request: refused, nothing
+        # sent, and the guard is released.
+        with pytest.raises(RrcWritePending) as pending:
+            await run_asking(struct, controller, "other", settles=settles)
+        assert pending.value.translation_key == "rrc_event_other"
+        assert controller.sent == ["away"] and not struct.pending("events")
+    # Without an earlier one open, the other request is sent once.
+    assert await run_asking(struct, controller, "other", settles=settles) == (
+        "away",
+        "other",
+    )
+    assert controller.sent == ["away", "other"]
+
+
 async def test_timeout_after_sending_is_resolved_by_reading_only() -> None:
     controller = Controller(shows_after=2)
     controller.send_error = RequestTimeout("lost answer")
