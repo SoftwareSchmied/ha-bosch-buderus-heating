@@ -180,7 +180,9 @@ Sensoren, die ein Bedienelement doppeln, werden standardmäßig deaktiviert
 angelegt. Auch die alltäglichen Bedienelemente sind
 standardmäßig aktiviert (Boost-, Kühl- und Saisoneinstellungen, Silent-Modus,
 Pool, Hybridstrategie und Tarifoptimierung, die Betriebsarten und Stufen von
-iCom-Anlagen an einem EMS1- oder CAN-Bus, WDDW2, die Kamin-, Abwesenheits- und
+iCom-Anlagen an einem EMS1- oder CAN-Bus (die Stufen der Dauerbetriebsarten
+`frost`, `low` und `high` nur bei einem Kreis ohne `day` und `night`),
+WDDW2, die Kamin-, Abwesenheits- und
 Fenstereinstellungen des Raumreglers, Funktionen von Klimageräten, Laden an
 der Wallbox); Installateur- und Experteneinstellungen (Heizkurve und
 Vorlaufgrenzen, Ventilkalibrierung, hydraulischer Abgleich, Versätze,

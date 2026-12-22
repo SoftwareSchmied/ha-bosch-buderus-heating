@@ -13,7 +13,7 @@ Pure data without Home Assistant imports, like ``write_policies``.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Final
@@ -198,6 +198,26 @@ def _rules_for(
         for rule in RULES
         if rule.applies(family, bus) and re.fullmatch(rule.policy.path_pattern, path)
     )
+
+
+# I194: the policies of the levels of the permanent modes of an EMS1 circuit.
+_PERMANENT_LEVEL_POLICIES: Final = tuple(
+    legacy.HC_LEVEL_POLICIES[level] for level in legacy.PERMANENT_HC_LEVELS
+)
+
+
+def enabled_by_default(
+    policy: EnumWritePolicy | NumberWritePolicy, path: str, paths: Iterable[str]
+) -> bool:
+    """Whether the entity of a control is enabled by default.
+
+    The policy's own default, except for the levels of the permanent modes
+    of an EMS1 circuit (I194): those follow the levels of their own circuit
+    among `paths` (``legacy_bus_controls.permanent_levels_enabled``).
+    """
+    if any(policy is known for known in _PERMANENT_LEVEL_POLICIES):
+        return legacy.permanent_levels_enabled(path, paths)
+    return policy.enabled_by_default
 
 
 def owns(policy: object) -> bool:

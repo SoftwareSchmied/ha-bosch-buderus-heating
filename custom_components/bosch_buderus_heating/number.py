@@ -227,7 +227,10 @@ def build_number_descriptions(
                     resource.path, numeric=True, contract=contract
                 ),
                 translation_key=key,
-                entity_registry_enabled_default=policy.enabled_by_default
+                # I194: the permanent levels of an EMS1 circuit per circuit.
+                entity_registry_enabled_default=family_controls.enabled_by_default(
+                    policy, resource.path, resources
+                )
                 and not scale_is_unclear(resource.path, resource.metadata),
             )
         )

@@ -1095,8 +1095,15 @@ untested on a real installation):
   limits and step. Changing a level changes the stored level permanently;
   it is no temporary override. Each level keeps its own limits from the
   gateway; day and night do not limit each other. On EMS1 the levels of the
-  permanent modes (`frost`, `low`, `high`) are numbers as well, disabled
-  by default.
+  permanent modes (`frost`, `low`, `high`) are numbers as well
+  (*Frost protection temperature*, *Reduced temperature*, *Comfort
+  temperature*). They are disabled by default on a circuit that also
+  reports `day` or `night`, and enabled on a circuit that reports neither
+  (for example with a controller FW100, which has only `high`, `low` and
+  `frost` and the modes `auto`, `permanentlyFrost`, `permanentlyLow` and
+  `permanentlyHigh`). Each circuit decides by its own levels. This default
+  applies when the entity is created; an entity that already exists keeps
+  its state.
 - EMS1 only: the **hot water levels** (`temperatureLevels/on` and, where
   the gateway reports it, `off`) with the gateway's limits and step,
   enabled like day and night.
@@ -2846,7 +2853,14 @@ echten Anlage getestet):
   sie ist keine vorübergehende Übersteuerung. Jede Stufe behält ihre eigenen
   Grenzen vom Gateway; Tag und Nacht begrenzen sich nicht gegenseitig. Bei
   EMS1 sind auch die Stufen der Dauerbetriebsarten (`frost`, `low`,
-  `high`) Zahlen, standardmäßig deaktiviert.
+  `high`) Zahlen (*Frostschutztemperatur*, *Absenktemperatur*,
+  *Komforttemperatur*). Sie sind standardmäßig deaktiviert bei einem Kreis,
+  der auch `day` oder `night` meldet, und aktiviert bei einem Kreis, der
+  keine der beiden meldet (zum Beispiel mit einem Regler FW100, der nur
+  `high`, `low` und `frost` und die Betriebsarten `auto`,
+  `permanentlyFrost`, `permanentlyLow` und `permanentlyHigh` hat). Jeder
+  Kreis entscheidet nach seinen eigenen Stufen. Das gilt beim Anlegen der
+  Entität; eine schon vorhandene Entität behält ihren Zustand.
 - Nur EMS1: die **Warmwasserstufen** (`temperatureLevels/on` und, wenn das
   Gateway sie meldet, `off`) mit Grenzen und Schritt des Gateways,
   standardmäßig aktiviert wie Tag und Nacht.

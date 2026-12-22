@@ -6,7 +6,7 @@ import logging
 import math
 import re
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from time import monotonic, time
 from typing import TYPE_CHECKING, Any
 
@@ -17,6 +17,7 @@ from homeassistant.util import dt as dt_util
 from . import (
     BoschBuderusConfigEntry,
     cooling_gateway_update,
+    family_controls,
     hc_controls_extra,
     hybrid_controls,
     recordings,
@@ -1110,6 +1111,7 @@ def _gateway_diagnostics(
                 group=coordinator.polling_group(resource),
                 context=context,
                 icom_tree=getattr(coordinator, "reads_gateway_tree", False) is True,
+                paths=coordinator.resources,
             )
             for resource in sorted(
                 resources, key=lambda item: _path_template(item.path)
@@ -1425,11 +1427,13 @@ def _capability_diagnostics(
     group: PollGroup | None = None,
     context: ControlContext | None = None,
     icom_tree: bool = False,
+    paths: Collection[str] | None = None,
 ) -> dict[str, object]:
     """``group`` is the group the path is actually polled in, if known;
     ``context`` the gateway's write context (S11); ``icom_tree`` whether the
     gateway is an iCom gateway read in full through its local access (P94:
-    then with the display code of the current answer)."""
+    then with the display code of the current answer); ``paths`` the
+    discovered paths (for the default of a control that depends on them)."""
     rrc_plant = context is not None and context.rrc_plant
     available: bool | None = None
     freshness: str | None = None
@@ -1485,7 +1489,7 @@ def _capability_diagnostics(
             if resource.metadata.metadata_issues
             else {}
         ),
-        "control": _control_diagnostics(resource, context),
+        "control": _control_diagnostics(resource, context, paths),
         **(
             {
                 "rrc_contract": {
@@ -1659,17 +1663,24 @@ def _start_counter_diagnostics(
 
 
 def _control_diagnostics(
-    resource: Resource, context: ControlContext | None = None
+    resource: Resource,
+    context: ControlContext | None = None,
+    paths: Collection[str] | None = None,
 ) -> dict[str, object]:
-    """Explain scalar control eligibility using the entity builders' checks."""
+    """Explain scalar control eligibility using the entity builders' checks.
+
+    ``paths``: the discovered paths; with them the default follows the
+    entity builder also where it depends on other paths (I194)."""
     assessment = assess_control(resource, context)
+    policy = assessment.policy
     result: dict[str, object] = {
         "platform": assessment.platform,
         "eligible": assessment.eligible,
         "rejection_reason": assessment.rejection_reason,
-        "enabled_by_default": assessment.enabled_by_default,
+        "enabled_by_default": assessment.enabled_by_default
+        if policy is None or paths is None
+        else family_controls.enabled_by_default(policy, resource.path, paths),
     }
-    policy = assessment.policy
     metadata = resource.metadata
     if policy is not None:
         result.update(
