@@ -113,6 +113,11 @@ class ResourceRecord:
     retries: int = 0
 
 
+def _withdrawn(record: ResourceRecord) -> bool:
+    """P83: a path that gave a value and is missing for now (403/404/406)."""
+    return record.confirmed and record.invalid and record.problem in NOT_FOUND_PROBLEMS
+
+
 @dataclass(frozen=True, slots=True)
 class ResourceView:
     request: ReadRequest = field(repr=False)
@@ -239,6 +244,7 @@ class ResourceInventory:
                 for record in self.records.values()
                 if record.confirmed
                 and record.active
+                and not _withdrawn(record)
                 and (device := self.rotating_device(record.request)) is not None
             }
             self._devices = tuple(sorted(found, key=device_order))
@@ -435,6 +441,20 @@ class ResourceInventory:
     def accept(
         self, result: ReadResult, now: float, *, started: float | None = None
     ) -> bool:
+        """Record a read that ended at ``now`` (see ``_accept``)."""
+        record = self.records[result.request.target]
+        withdrawn = _withdrawn(record)
+        try:
+            return self._accept(result, now, started=started)
+        finally:
+            if _withdrawn(record) != withdrawn:
+                # #131: a withdrawn radio device leaves the turns, and joins
+                # them again with its next value.
+                self._members += 1
+
+    def _accept(
+        self, result: ReadResult, now: float, *, started: float | None = None
+    ) -> bool:
         """Record a read that ended at ``now``.
 
         T3: the next read is due one period after the read *started*, so the
@@ -451,9 +471,7 @@ class ResourceInventory:
         # P83: a path that gave a value and is missing for now (X153): other
         # failures in between (a server error, a timeout) say nothing new
         # about it; it stays withdrawn and is asked again within the hour.
-        missing_for_now = (
-            record.confirmed and record.invalid and record.problem in NOT_FOUND_PROBLEMS
-        )
+        missing_for_now = _withdrawn(record)
         began = now if started is None else min(started, now)
         record.last_attempt = began
         turn = self._turn_due(record, began, interval)

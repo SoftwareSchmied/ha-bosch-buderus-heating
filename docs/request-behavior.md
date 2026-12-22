@@ -669,10 +669,14 @@ readings answer: it is paused for 15 minutes and read again afterwards; its
 last good value stays within its validity limit. A further HTTP 500 right after
 the pause pauses it again at once; any other answer of that reading starts the
 count from the beginning. Only this reading waits, the other readings keep
-their cadence. A radio device reading (`/devices/{device}/…`) waits 15 minutes
-after its first server error (HTTP 5xx) while other readings answer, without a
-single read in the same cycle; the other readings of the device keep their
-turn (diagnostics: `server_error_pauses` in `radio_rotation`). The local
+their cadence. A radio device reading read in turn (`/devices/{device}/…`; not
+the fault lists, not the devices of an iCom gateway or a room controller)
+waits 15 minutes after its first server error (HTTP 5xx) while other readings
+answer, without a single read in the same cycle; the other readings of the
+device keep their turn (diagnostics: `server_error_pauses` in
+`radio_rotation`). Its last good value stays valid through this first pause
+and the rounds after it; a reading that fails again right after the pause
+expires as usual. The local
 access keeps its steps of 15 minutes, one hour and then daily. When every reading of a batch fails, the gateway itself does not
 answer: nothing is paused or counted then, and the circuit breaker handles the
 outage. The same holds for a batch with this reading alone while no reading
@@ -1096,7 +1100,7 @@ fünf Minuten; bei mehr als 25 Geräten steigt die Zahl pro Minute auf ⌈N/5⌉
 cloudschonenden Profil sind es alle zwei Minuten bis zu zehn Geräte, jedes
 Gerät kommt spätestens nach vier Minuten wieder. Die Werte eines Geräts kommen
 zusammen, die Reihenfolge folgt den Geräte-IDs, und ein neues oder entferntes
-Gerät verschiebt die anderen nicht. Der erste Zyklus nach dem Start liest alle
+Gerät verschiebt die anderen nicht, solange die Rundenlänge gleich bleibt. Der erste Zyklus nach dem Start liest alle
 Geräte; ein fehlender oder abgelaufener Wert (nach einem Ausfall) wird im
 nächsten Zyklus außer der Reihe gelesen, eine ausdrückliche Aktualisierung
 liest alle Geräte, und eine bestätigte Änderung eines Geräts liest es etwa
