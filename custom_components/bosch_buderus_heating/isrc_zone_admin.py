@@ -21,8 +21,10 @@ and sends nothing; a call with another name or symbol is refused while that
 creation is open, and also when it shows only then (nothing is sent). A new
 zone is also refused, with nothing sent, when a listed zone already has the
 same name (decoded): this covers a creation that showed only after the block
-ended or after a restart. The names of zones known from the regular readings
-count; a listed zone without one is read fresh. A refusal of the gateway
+ended or after a restart. A listed zone without a name in the regular readings
+is read fresh, and a match from them is read fresh once more (a zone renamed
+in the app does not block its old name); a zone that showed only now gets a
+new search of the plant also after such a refusal. A refusal of the gateway
 (HTTP 4xx) is reported as such and not read back.
 
 The name of a new zone is coded as the zones of the gateway report it
@@ -296,21 +298,64 @@ async def _zone_named(
     text: str,
 ) -> int | None:
     """R-19: the listed zone that already has the name ``text`` (decoded),
-    else None. The name known from the regular readings counts; a listed zone
-    without one (a zone that shows only now) is read fresh, and a zone
-    without a name resource has none."""
+    else None. A listed zone without a name in the regular readings (a zone
+    that shows only now) is read fresh, and a zone without a name resource
+    has none. A match from the regular readings is read fresh once more: a
+    zone renamed in the app since then does not block its old name."""
     for number in sorted(listed):
         path = f"{ZONES_ROOT}/zone{number}/name"
-        resource = readings.get(path)
+        known = readings.get(path)
+        resource = known
         if resource is None:
             try:
                 resource = await client.get_resource(gateway_id, path)
             except ResourceError:
                 continue
         name = decoded_name(resource)
-        if name is not None and name.strip() == text:
-            return number
+        if name is None or name.strip() != text:
+            continue
+        if known is not None:
+            try:
+                fresh = decoded_name(await client.get_resource(gateway_id, path))
+            except ResourceError:
+                fresh = name  # unreadable now: the known name still counts
+            if fresh is None or fresh.strip() != text:
+                continue
+        return number
     return None
+
+
+def _search_for_new_zones(
+    coordinator: BoschBuderusDataUpdateCoordinator, numbers: frozenset[int]
+) -> None:
+    """R-19: plan a search of the plant when a listed zone is new to the
+    regular readings (not in their zone list, no reading of its own), so a
+    zone that showed only now gets its entities also after a refusal."""
+    data = coordinator.data or {}
+    snapshot = data.get(ZONE_LIST_PATH)
+    known = zone_numbers(snapshot.resource) if snapshot is not None else None
+    for number in numbers:
+        prefix = f"{ZONES_ROOT}/zone{number}/"
+        if (known is None or number not in known) and not any(
+            path.startswith(prefix) for path in data
+        ):
+            coordinator.request_rescan()
+            return
+
+
+async def _search_after_refusal(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> None:
+    """R-19: after ``isrc_create_other_open`` the list is read once more (a
+    read, nothing is sent); an unreadable list leaves it to the next search."""
+    try:
+        reading = await coordinator.client.get_resource(
+            coordinator.gateway.gateway_id, ZONE_LIST_PATH
+        )
+        listed = _listed_zones(reading)
+    except PointTError, WriteValidationError:
+        return
+    _search_for_new_zones(coordinator, listed)
 
 
 async def _run(
@@ -407,7 +452,10 @@ async def async_create_zone(call: ServiceCall) -> ServiceResponse:
         listed = _listed_zones(await client.get_resource(gateway_id, ZONE_LIST_PATH))
         # R-19: a zone of this name is listed already (a creation that showed
         # after the block ended or after a restart): none is created twice.
-        if await _zone_named(client, gateway_id, readings, listed, text) is not None:
+        if (
+            number := await _zone_named(client, gateway_id, readings, listed, text)
+        ) is not None:
+            _search_for_new_zones(coordinator, frozenset({number}))
             raise ContractRejected("isrc_zone_name_taken")
         before[:] = [listed]
         return listed
@@ -432,20 +480,27 @@ async def async_create_zone(call: ServiceCall) -> ServiceResponse:
         numbers = zone_numbers(reading)
         return bool(before) and numbers is not None and bool(numbers - before[0])
 
-    result = await _run(
-        coordinator,
-        SERVICE_CREATE_ZONE,
-        ZONE_LIST_PATH,
-        preflight,
-        send,
-        confirm,
-        late_check,
-        # R-19: a creation that stayed open and shows now is the answer; a
-        # second POST would create a second zone. Only for the same name and
-        # symbol: a call asking for another zone is refused, nothing sent.
-        earlier_settles=True,
-        request=value,
-    )
+    try:
+        result = await _run(
+            coordinator,
+            SERVICE_CREATE_ZONE,
+            ZONE_LIST_PATH,
+            preflight,
+            send,
+            confirm,
+            late_check,
+            # R-19: a creation that stayed open and shows now is the answer; a
+            # second POST would create a second zone. Only for the same name
+            # and symbol: a call asking for another zone is refused, nothing
+            # sent.
+            earlier_settles=True,
+            request=value,
+        )
+    except HomeAssistantError as err:
+        if err.translation_key == _OTHER_CREATION:
+            # The open creation may show now: its zone gets its entities.
+            await _search_after_refusal(coordinator)
+        raise
     return {
         "result": "created",
         "zones": list(result[1]) if result else [],

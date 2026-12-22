@@ -225,9 +225,11 @@ and nothing is sent again. A call for another name or symbol is refused
 while an earlier creation is open, and also when that zone shows only then;
 nothing is sent. A name a listed zone already has is refused too (also a zone
 that showed only after the block ended or after a restart), and nothing is
-sent.
+sent; the name of that zone is read fresh first, so a zone renamed in the app
+does not block its old name.
 A refusal of the gateway (HTTP 4xx) is reported and not read back. After a
-change the plant is searched again, so a new zone gets its entities.
+change the plant is searched again, so a new zone gets its entities; this also
+holds when a call is refused because of a zone that shows only now.
 
 ```yaml
 action: bosch_buderus_heating.create_room_zone
@@ -612,10 +614,13 @@ anderen Namen oder Symbol wird abgelehnt, solange eine frühere Anlage offen
 ist, und auch dann, wenn sich deren Zone erst dabei zeigt; nichts wird
 gesendet. Ein Name, den eine aufgeführte Zone schon hat, wird ebenfalls
 abgelehnt (auch bei einer Zone, die sich erst nach Ende der Sperre oder nach
-einem Neustart zeigt), und nichts wird gesendet. Eine
+einem Neustart zeigt), und nichts wird gesendet; der Name dieser Zone wird
+vorher frisch gelesen, sodass eine in der App umbenannte Zone ihren alten
+Namen nicht sperrt. Eine
 Ablehnung des Gateways (HTTP 4xx) wird gemeldet und nicht zurückgelesen.
 Nach einer Änderung wird die Anlage erneut durchsucht, sodass eine neue Zone
-ihre Entitäten bekommt.
+ihre Entitäten bekommt; das gilt auch, wenn ein Aufruf wegen einer Zone
+abgelehnt wird, die sich erst jetzt zeigt.
 
 ```yaml
 action: bosch_buderus_heating.create_room_zone
