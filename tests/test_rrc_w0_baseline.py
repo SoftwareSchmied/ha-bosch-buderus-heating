@@ -121,7 +121,10 @@ enabled sensor only, so no request here), and for the K40 heat pump the
 registered single-room devices per device kind (L-27) and the calculated
 total power limitation (L-01) and hot water state (L-06), which read only
 values the cycle already has. The file was recorded again after these
-packages were merged; it pins their setup and cycle requests.
+packages were merged; it pins their setup and cycle requests. The time zone
+selection of the gateway offers the fixed names of ``tests/conftest.py``
+(``TEST_ZONE_NAMES``), not the time zone database of the machine; recording
+that change altered only its options.
 """
 
 from __future__ import annotations

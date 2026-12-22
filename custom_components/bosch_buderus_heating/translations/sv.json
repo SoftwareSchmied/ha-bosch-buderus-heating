@@ -2824,6 +2824,12 @@
     "isrc_change_pending": {
       "message": "En tidigare ändring av enrumsregleringen skickades men är inte bekräftad ännu. Inget skickades; försök igen när den syns eller om några minuter."
     },
+    "isrc_create_other_open": {
+      "message": "En tidigare skapad zon med ett annat namn eller en annan symbol skickades och är inte bekräftad ännu, eller syns först nu. Inget skickades; kontrollera zonerna och försök igen när den tidigare zonen syns eller om några minuter."
+    },
+    "isrc_zone_name_taken": {
+      "message": "En listad zon har redan det här namnet. Inget skickades; välj ett annat namn eller använd den befintliga zonen."
+    },
     "rrc_room_name_invalid": {
       "message": "Rumsnamnet måste vara 1 till 32 byte utskrivbar text (UTF-8)."
     },

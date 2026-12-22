@@ -2824,6 +2824,12 @@
     "isrc_change_pending": {
       "message": "An earlier change of the single-room control was sent but is not confirmed yet. Nothing was sent; try again once it shows or in a few minutes."
     },
+    "isrc_create_other_open": {
+      "message": "An earlier zone creation with another name or symbol was sent and is not confirmed yet, or shows only now. Nothing was sent; check the zones and try again once the earlier zone shows or in a few minutes."
+    },
+    "isrc_zone_name_taken": {
+      "message": "A listed zone already has this name. Nothing was sent; choose another name or use the existing zone."
+    },
     "rrc_room_name_invalid": {
       "message": "The room name must be 1 to 32 bytes of printable text (UTF-8)."
     },
