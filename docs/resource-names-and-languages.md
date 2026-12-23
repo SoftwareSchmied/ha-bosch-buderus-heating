@@ -204,6 +204,8 @@ Namen N ist.
 | `/dhwCircuits/*/sensor/heatExchangerFlueGasTemperature` | Abgastemperatur am Wärmetauscher | Heat exchanger flue gas temperature |
 | `/dhwCircuits/*/sensor/heatExchangerTemperature` | Wärmetauschertemperatur | Heat exchanger temperature |
 | `/dhwCircuits/*/monitorValues` | Warmwasser-Messwerte | Hot water monitoring values |
+| `/dhwCircuits/*/outTemp` | Zapftemperatur | Tap water temperature |
+| `/dhwCircuits/*/volumeFlow` | Zapfmenge | Tap water flow |
 | `/solarCircuits/*/dhwTankTemperature` | Speichertemperatur Solar | Solar tank temperature |
 | `/gateway/wifi/versionFirmware` | WLAN-Firmwareversion | Wi-Fi firmware version |
 | `/gateway/wifi/versionFirmwareBuild` | WLAN-Firmware-Build | Wi-Fi firmware build |
