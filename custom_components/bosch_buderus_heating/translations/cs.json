@@ -5887,7 +5887,7 @@
         "name": "Vyžadováno ověření"
       },
       "wallbox_rfid_lock_active": {
-        "name": "Zámek RFID"
+        "name": "Zámek RFID aktivní"
       },
       "wallbox_light": {
         "name": "Světlo"

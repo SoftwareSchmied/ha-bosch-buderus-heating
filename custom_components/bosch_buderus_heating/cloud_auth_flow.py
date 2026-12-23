@@ -69,6 +69,38 @@ PHONE_HELP_URL: Final = (
 NETWORK_HELP_URL: Final = (
     f"{DOCS_SITE_URL}help/troubleshooting/#network-method-firefox-and-chrome"
 )
+# The same sections of the German pages (below "de/", with the anchors of
+# their German headings). The dialog offers both; only the German dialog
+# texts use these, so the link follows the language of the person, not the
+# one of the server. Every other language links the English pages.
+DOCS_SITE_URL_DE: Final = f"{DOCS_SITE_URL}de/"
+GUIDE_URL_DE: Final = f"{DOCS_SITE_URL_DE}get-started/sign-in/"
+PHONE_HELP_URL_DE: Final = (
+    f"{DOCS_SITE_URL_DE}help/troubleshooting/"
+    "#die-anmeldung-mit-tablet-oder-telefon-funktioniert-nicht"
+)
+NETWORK_HELP_URL_DE: Final = (
+    f"{DOCS_SITE_URL_DE}help/troubleshooting/#netzwerk-methode-firefox-und-chrome"
+)
+# The links of the sign-in dialog by placeholder: English, German.
+DOCS_LINKS: Final = {
+    "guide_url": (GUIDE_URL, GUIDE_URL_DE),
+    "phone_help_url": (PHONE_HELP_URL, PHONE_HELP_URL_DE),
+    "network_help_url": (NETWORK_HELP_URL, NETWORK_HELP_URL_DE),
+}
+# The placeholder of the German link of each placeholder above.
+GERMAN_LINK_SUFFIX: Final = "_de"
+
+
+def docs_link_placeholders() -> dict[str, str]:
+    """The placeholders of the documentation links, English and German."""
+    placeholders: dict[str, str] = {}
+    for name, (english, german) in DOCS_LINKS.items():
+        placeholders[name] = english
+        placeholders[name + GERMAN_LINK_SUFFIX] = german
+    return placeholders
+
+
 # P13.2: the sketches of the sign-in steps, delivered by Home Assistant
 # itself (nothing is loaded from elsewhere); the dialog texts refer to them.
 SKETCH_URL: Final = "/bosch_buderus_heating/sign-in"
@@ -320,9 +352,7 @@ class CloudAuthorizationFlow(ConfigEntryBaseFlow):
             description_placeholders={
                 "authorization_url": self._oauth_flow.authorization_url,
                 "redirect_scheme": urlparse(self._oauth_flow.brand.redirect_uri).scheme,
-                "guide_url": GUIDE_URL,
-                "phone_help_url": PHONE_HELP_URL,
-                "network_help_url": NETWORK_HELP_URL,
+                **docs_link_placeholders(),
             },
             errors={"base": error} if error else None,
         )

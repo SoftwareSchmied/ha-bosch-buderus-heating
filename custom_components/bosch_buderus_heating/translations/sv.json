@@ -5887,7 +5887,7 @@
         "name": "Autentisering krävs"
       },
       "wallbox_rfid_lock_active": {
-        "name": "RFID-lås"
+        "name": "RFID-lås aktivt"
       },
       "wallbox_light": {
         "name": "Lampa"

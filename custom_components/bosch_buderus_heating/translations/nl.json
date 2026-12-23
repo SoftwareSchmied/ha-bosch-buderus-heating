@@ -5887,7 +5887,7 @@
         "name": "Authenticatie vereist"
       },
       "wallbox_rfid_lock_active": {
-        "name": "RFID-vergrendeling"
+        "name": "RFID-vergrendeling actief"
       },
       "wallbox_light": {
         "name": "Licht"

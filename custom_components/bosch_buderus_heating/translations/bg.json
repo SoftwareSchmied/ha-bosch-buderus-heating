@@ -5887,7 +5887,7 @@
         "name": "Изисква се удостоверяване"
       },
       "wallbox_rfid_lock_active": {
-        "name": "RFID заключване"
+        "name": "RFID заключване активно"
       },
       "wallbox_light": {
         "name": "Светлина"

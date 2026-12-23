@@ -5887,7 +5887,7 @@
         "name": "Απαιτείται ταυτοποίηση"
       },
       "wallbox_rfid_lock_active": {
-        "name": "Κλείδωμα RFID"
+        "name": "Κλείδωμα RFID ενεργό"
       },
       "wallbox_light": {
         "name": "Φως"

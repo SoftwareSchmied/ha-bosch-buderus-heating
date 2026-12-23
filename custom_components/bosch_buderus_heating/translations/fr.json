@@ -5887,7 +5887,7 @@
         "name": "Authentification requise"
       },
       "wallbox_rfid_lock_active": {
-        "name": "Verrouillage RFID"
+        "name": "Verrouillage RFID actif"
       },
       "wallbox_light": {
         "name": "Lumière"

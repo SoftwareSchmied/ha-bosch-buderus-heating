@@ -5887,7 +5887,7 @@
         "name": "Tunnistautuminen vaaditaan"
       },
       "wallbox_rfid_lock_active": {
-        "name": "RFID-lukitus"
+        "name": "RFID-lukitus aktiivinen"
       },
       "wallbox_light": {
         "name": "Valo"

@@ -1967,6 +1967,11 @@ _APP_PATH_NAMES = {
         "Warmwasser-Messwerte",
         "Hot water monitoring values",
     ),
+    # The temperature and the flow of the water drawn at the taps of a hot
+    # water circuit (a fresh water station); the same parts of other paths,
+    # such as the flow of a brine circuit, keep their general names.
+    "/dhwCircuits/*/outTemp": ("Zapftemperatur", "Tap water temperature"),
+    "/dhwCircuits/*/volumeFlow": ("Zapfmenge", "Tap water flow"),
     "/solarCircuits/*/dhwTankTemperature": (
         "Speichertemperatur Solar",
         "Solar tank temperature",

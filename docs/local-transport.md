@@ -39,18 +39,29 @@ It does not change Home Assistant's shared TLS configuration or cloud sessions.
 
 ## Request limits and failure handling
 
-- A managed setup probe has a 120-second budget including waiting for the
-  [shared gateway budget](local-budget.md), DNS, TLS inspection and HTTP.
-  Each admitted path of this probe has five seconds for inspection and HTTP
-  together. Standalone probes used by isolated callers retain the original
-  15-second overall limit. Each candidate peer gets at most two seconds for its
-  initial connection and TLS handshake. The [read client](local-read-client.md)
-  of the regular reads works differently, with the times of the vendor apps:
-  a read without an inspection has 10 seconds, of which a new connection
-  (TCP and TLS) has 6; a read that inspects the certificate first gives the
-  inspection the time of a new connection plus half a second (6.5 seconds,
-  shared by the peers) and the request after it again 10 seconds, so such a
-  read takes about 16.5 seconds at most.
+- The setup uses the times of the [read client](local-read-client.md) of the
+  regular reads, which are those of the vendor apps, from one source
+  (`local_transport.CONNECT_TIMEOUT` and `REQUEST_TIMEOUT`, also the defaults
+  of `LocalReadLimits`): a new connection (TCP connection and TLS handshake)
+  has 6 seconds, a request 10 seconds in all, of which a new connection has
+  6. A certificate inspection has the time of a new connection plus half a
+  second (6.5 seconds); the candidate peers share the 6 seconds, so a single
+  address gets all of them. A request on the sign-in port after its
+  inspection has 16.5 seconds at most.
+- The setup probe has one inspection and one request per setup resource,
+  36.5 seconds at most (`PROBE_TIMEOUT`), so a slow but reachable gateway
+  that answers each step within its time is never cut off by the whole. A
+  managed setup probe also waits for the
+  [shared gateway budget](local-budget.md), within 120 seconds including that
+  wait. Each of its paths is admitted on its own; the first inspects the
+  certificate (6.5 seconds) and its request then has 10 seconds, the later
+  paths use the inspected address while the endpoint still resolves to it
+  (the pin of each new connection refuses another certificate before the
+  token is sent), with 10 seconds each, and inspect anew at another address.
+- A gateway that does not answer the connection at all fails the check after
+  about 6 seconds. The longest wait until an error is that of a gateway that
+  answers each step slowly and then stops: 36.5 seconds for the probe, and
+  16.5 seconds for a request on the sign-in port.
 - TLS stream cleanup has a separate quarter-second bound and can briefly extend
   cancellation cleanup. Cancelled requests propagate cancellation.
 - At most the first 16 resolver results are considered. Unsafe addresses are

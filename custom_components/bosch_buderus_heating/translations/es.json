@@ -5887,7 +5887,7 @@
         "name": "Autenticación necesaria"
       },
       "wallbox_rfid_lock_active": {
-        "name": "Bloqueo RFID"
+        "name": "Bloqueo RFID activo"
       },
       "wallbox_light": {
         "name": "Luz"

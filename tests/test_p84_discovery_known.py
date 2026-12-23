@@ -67,8 +67,8 @@ async def silent(lan, monkeypatch):
         servers.append(server)
         lan.routes[announced] = server.sockets[0].getsockname()[1]
 
-    monkeypatch.setattr(transport, "PEER_TIMEOUT", 0.3)
-    monkeypatch.setattr(transport, "REQUEST_TIMEOUT", 1.0)
+    monkeypatch.setattr(transport, "CONNECT_TIMEOUT", 0.3)
+    monkeypatch.setattr(transport, "INSPECTION_TIMEOUT", 1.0)
     yield start
     for handler in handlers:
         handler.cancel()

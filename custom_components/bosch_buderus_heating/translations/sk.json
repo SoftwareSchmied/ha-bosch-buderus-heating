@@ -5887,7 +5887,7 @@
         "name": "Vyžaduje sa overenie"
       },
       "wallbox_rfid_lock_active": {
-        "name": "Zámok RFID"
+        "name": "Zámok RFID aktívny"
       },
       "wallbox_light": {
         "name": "Svetlo"
