@@ -396,7 +396,7 @@ async def test_a_lone_slow_reading_waits_for_its_group(hass: HomeAssistant) -> N
         await _follow_up(run)
         del run.cloud.down[PROGRAM_B]
         run.cloud.requests.clear()
-        run.clock.now += 61
+        run.clock.now += 121
         await run.coordinator.async_refresh()
         await hass.async_block_till_done()
         assert run.cloud.requests, "the fast group was due"
@@ -446,17 +446,24 @@ async def test_a_cloud_outage_at_the_follow_up_and_the_recovery(
         run.cloud.bulk_error = ServiceUnavailable(503)
         run.cloud.requests.clear()
         await _follow_up(run)
-        # The request went out once and failed with the cloud.
+        # The request went out once and failed with the cloud. A follow-up
+        # alone is no outage; the next regular cycle finds it.
         assert run.cloud.requested(PROGRAM_B) == 1
-        assert not run.coordinator.last_update_success
+        assert run.coordinator.last_update_success
         assert not run.has(SENSOR_B)
+        _available(run)
+        run.clock.now += 3600
+        await run.coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert not run.coordinator.last_update_success
+        failed = run.cloud.requested(PROGRAM_B)
         # The cloud answers again: the next cycle with the programs reads it.
         run.cloud.bulk_error = None
         run.clock.now += 2 * 86400
         await run.coordinator.async_refresh()
         await hass.async_block_till_done()
         assert run.coordinator.last_update_success
-        assert run.cloud.requested(PROGRAM_B) == 2
+        assert run.cloud.requested(PROGRAM_B) == failed + 1
         assert _points_b(run) == ["00:00 off", "18:00 on", "20:00 off"]
         _available(run)
 

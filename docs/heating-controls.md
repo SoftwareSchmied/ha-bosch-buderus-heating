@@ -1151,9 +1151,15 @@ a read-back. About five seconds after a confirmed switch the newly active
 program is read once, together with the name again, and shown with its own
 sensor; the program sensors and the schedule dialog then hold its switch
 points. A switch that is not confirmed reads no program. If this reading
-fails, it is not repeated at once: the program is read again with the
-regular reading of the programs (after a refusal of access, HTTP 403, only
-after its usual pause), and the next search of the system reads it as well.
+fails, that is no outage (no entity becomes unavailable) and it is not
+repeated at once: the program is read again with the regular reading of the
+programs (after a refusal of access, HTTP 403, only after its usual pause),
+and the next search of the system reads it as well. Each program sensor
+carries its program in its name, for example **Hot water 1 – Hot-water time
+program A (CAN bus)**, and the attribute `active`: `true` for the program
+the gateway names as active, `false` for the others. After a confirmed
+switch it moves at once; without a current name of the active program the
+attribute is missing. The entity IDs of existing sensors stay as they are.
 Expected, untested on a real installation.
 
 The **holiday of a heating circuit** of a CAN system (`holidayMode/startStop`
@@ -2918,9 +2924,16 @@ einem bestätigten Wechsel wird das neu aktive Programm einmal gelesen,
 zusammen mit dem Namen noch einmal, und mit einem eigenen Sensor gezeigt; die
 Programm-Sensoren und der Zeitprogramm-Dialog haben dann seine Schaltpunkte.
 Ein nicht bestätigter Wechsel liest kein Programm. Scheitert dieses Lesen,
-wird es nicht sofort wiederholt: Das Programm wird mit dem regulären Lesen der
-Programme erneut gelesen (nach einer Zugriffsverweigerung, HTTP 403, erst nach
-deren üblicher Pause), und die nächste Suche der Anlage liest es ebenfalls.
+ist das kein Ausfall (keine Entität wird unverfügbar), und es wird nicht
+sofort wiederholt: Das Programm wird mit dem regulären Lesen der Programme
+erneut gelesen (nach einer Zugriffsverweigerung, HTTP 403, erst nach deren
+üblicher Pause), und die nächste Suche der Anlage liest es ebenfalls. Jeder
+Programm-Sensor trägt sein Programm im Namen, zum Beispiel
+**Warmwasser-Zeitprogramm A (CAN-Bus)** hinter dem Namen des
+Warmwasserkreises, und das Attribut `active`: `true` für das Programm, das
+das Gateway als aktiv nennt, `false` für die anderen. Nach einem bestätigten
+Wechsel wechselt es sofort; ohne aktuellen Namen des aktiven Programms fehlt
+das Attribut. Die Entitäts-IDs bestehender Sensoren bleiben, wie sie sind.
 Erwartet, an keiner echten Anlage getestet.
 
 Der **Urlaub eines Heizkreises** einer CAN-Anlage (`holidayMode/startStop`

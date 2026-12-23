@@ -229,7 +229,6 @@ from .state_twins import StateTwinName
 from .switch_programs import (
     assess_switch_program,
     is_switch_program_path,
-    program_circuit,
 )
 from .unit_contracts import (
     DURATION_UNITS,
@@ -3254,8 +3253,11 @@ class BoschBuderusSensor(
             return None
         now = self._program_clock()
         # P06.1: the circuit's active program, only from a fresh reading.
-        active = (self.coordinator.data or {}).get(
-            f"{program_circuit(snapshot.resource.path)}/activeSwitchProgram"
+        active_path = switch_program_sensor.active_path(snapshot.resource.path)
+        active = (
+            None
+            if active_path is None
+            else (self.coordinator.data or {}).get(active_path)
         )
         return switch_program_sensor.attributes(
             snapshot.resource,
