@@ -585,3 +585,55 @@ def test_the_test_environment_pins_the_bluetooth_stack_of_home_assistant() -> No
     ):
         runs = "\n".join(step.get("run", "") for step in _jobs(workflow)[job]["steps"])
         assert 'python -m pip install -e ".[test]"' in runs, (workflow, job)
+
+
+# The Bluetooth stack that homeassistant/package_constraints.txt pins for the
+# release of each pytest-homeassistant-custom-component version a job installs.
+# Raise an entry together with the version in the workflows.
+CUSTOM_COMPONENT_BLUETOOTH = {
+    "0.13.365": ("2026.9.2", "6.26.11", "1.6.4"),
+    "0.13.333": ("2026.5.4", "6.1.0", "1.5.3"),
+}
+
+
+@pytest.mark.parametrize(
+    ("workflow", "job"),
+    [
+        ("ci.yml", "compatibility-tests"),
+        ("ci.yml", "minimum-version-tests"),
+        ("release.yml", "compatibility"),
+        ("release.yml", "minimum-version"),
+    ],
+)
+def test_older_home_assistant_jobs_pin_its_bluetooth_stack(
+    workflow: str, job: str
+) -> None:
+    """pytest-homeassistant-custom-component has no bluetooth extra: the jobs
+    on older Home Assistant releases pin habluetooth and
+    bluetooth-auto-recovery themselves, to the versions of the release they
+    install; without them every test ends in an error."""
+    installs = [
+        step
+        for step in _jobs(workflow)[job]["steps"]
+        if "pytest-homeassistant-custom-component==" in step.get("run", "")
+    ]
+    assert len(installs) == 1, (workflow, job)
+    words = installs[0]["run"].split()
+    plugin = [
+        word.split("==", 1)[1]
+        for word in words
+        if word.startswith("pytest-homeassistant-custom-component==")
+    ]
+    assert len(plugin) == 1, (workflow, job)
+    assert plugin[0] in CUSTOM_COMPONENT_BLUETOOTH, (workflow, job, plugin[0])
+    release, habluetooth, recovery = CUSTOM_COMPONENT_BLUETOOTH[plugin[0]]
+    assert f"Home Assistant {release} " in installs[0]["name"], (workflow, job)
+    bluetooth = sorted(
+        word
+        for word in words
+        if word.startswith(("habluetooth", "bluetooth-auto-recovery"))
+    )
+    assert bluetooth == [
+        f"bluetooth-auto-recovery=={recovery}",
+        f"habluetooth=={habluetooth}",
+    ], (workflow, job)

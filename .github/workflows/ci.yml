@@ -358,10 +358,14 @@ jobs:
             pyproject.toml
             .github/workflows/*.yml
       - name: Install Home Assistant 2026.9.2 test environment
+        # The Bluetooth stack as Home Assistant 2026.9.2 pins it: the Bluetooth
+        # fixture of every test patches parts that a newer habluetooth no
+        # longer has (every test would end in an error).
         run: >-
           python -m pip install
           pytest-homeassistant-custom-component==0.13.365
           hypothesis==6.170.15 aiomqtt==2.5.1
+          habluetooth==6.26.11 bluetooth-auto-recovery==1.6.4
       - name: Run this part of the full suite on Home Assistant 2026.9.2
         env:
           SHARD: ${{ matrix.shard }}
@@ -409,10 +413,14 @@ jobs:
             pyproject.toml
             .github/workflows/*.yml
       - name: Install Home Assistant 2026.5.4 test environment
+        # The Bluetooth stack as Home Assistant 2026.5.4 pins it: the Bluetooth
+        # fixture of every test patches parts that a newer habluetooth no
+        # longer has (every test would end in an error).
         run: >-
           python -m pip install
           pytest-homeassistant-custom-component==0.13.333
           hypothesis==6.170.15 aiomqtt==2.5.1
+          habluetooth==6.1.0 bluetooth-auto-recovery==1.5.3
       - name: Run this part of the full suite on the minimum supported Home Assistant
         env:
           SHARD: ${{ matrix.shard }}
