@@ -1,8 +1,11 @@
 """The reading right after a confirmed change of an air conditioner: without
 an answer it is no outage, the next regular cycle reads the values."""
 
+from time import monotonic
+
 import pytest
 
+from custom_components.bosch_buderus_heating.aircon import FOLLOW_UP_WINDOW_SECONDS
 from custom_components.bosch_buderus_heating.aircon_policies import (
     POLL_PATHS,
     SETPOINT_POLICY,
@@ -67,7 +70,7 @@ async def test_a_failed_reading_after_a_change_is_no_outage(hass, failure):
     assert coordinator.current()
     assert coordinator.value(TEMPERATURE_SETPOINT) == 24.0
     assert coordinator.error == error
-    assert not coordinator._follow_up_due
+    assert coordinator._follow_up_due is None
     # Counter-check: the next regular cycle without an answer is an outage.
     await coordinator.async_refresh()
     assert unit.cycles == 2
@@ -104,6 +107,17 @@ async def test_a_refusal_after_a_change_keeps_its_rules(hass, failure):
     await coordinator.async_write(TEMPERATURE_SETPOINT, 24, SETPOINT_POLICY)
     assert unit.cycles == 1
     assert not coordinator.last_update_success
+
+
+async def test_a_late_cycle_after_a_change_is_a_regular_one(hass):
+    """The rule holds only for the cycle the change asked for; a request
+    left over from long ago makes no later cycle a follow-up."""
+    coordinator, unit, _ = await make_coordinator(hass)
+    coordinator._follow_up_due = monotonic() - FOLLOW_UP_WINDOW_SECONDS - 1
+    unit.bulk_error = ServiceUnavailable(503)
+    await coordinator.async_refresh()
+    assert not coordinator.last_update_success
+    assert coordinator._follow_up_due is None
 
 
 async def test_a_regular_cycle_without_an_answer_stays_an_outage(hass):

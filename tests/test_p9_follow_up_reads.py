@@ -36,6 +36,12 @@ from custom_components.bosch_buderus_heating.pointt import (
     ServiceUnavailable,
     WriteNotConfirmed,
 )
+from custom_components.bosch_buderus_heating.pointt.exceptions import (
+    ResourceForbidden,
+    ResourceNotFound,
+    ResourcePreconditionRequired,
+    UnexpectedHttpStatus,
+)
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
 from custom_components.bosch_buderus_heating.poll_group import PollGroup
 from custom_components.bosch_buderus_heating.resource_catalog import (
@@ -319,12 +325,19 @@ async def test_a_switch_moves_the_attribute_at_once(hass: HomeAssistant) -> None
         assert _running(run, SENSOR_B) is False
 
 
-async def test_no_attribute_without_a_current_name(hass: HomeAssistant) -> None:
+async def test_the_attribute_follows_the_current_name(hass: HomeAssistant) -> None:
     async with Run(hass, *can_plant()) as run:
+        # Without an answer the last name stays within its validity.
         run.cloud.down[PROGRAM] = 500
         await run.cycle()
-        assert _running(run, SENSOR_A) == "none"
+        assert _running(run, SENSOR_A) is True
         del run.cloud.down[PROGRAM]
+        # A reading without a name: no attribute.
+        tree = run.cloud.tree
+        tree[PROGRAM] = replace(tree[PROGRAM], value="")
+        await run.cycle()
+        assert _running(run, SENSOR_A) == "none"
+        tree[PROGRAM] = replace(tree[PROGRAM], value="A")
         await run.cycle()
         assert _running(run, SENSOR_A) is True
 
@@ -436,6 +449,10 @@ async def test_a_lone_follow_up_read_that_fails_is_no_outage(
         assert run.cloud.calls["GET", ACTIVE] == 0
         assert ACTIVE not in run.coordinator._negative_until
         assert ACTIVE not in run.coordinator._urgent_reads
+        # Nothing answered: the cycle ends no outage (like one without
+        # requests), and the server error is no outage warning either.
+        assert run.coordinator._cycle_idle
+        assert ACTIVE not in run.coordinator._bulk_server_error_paths
         # The last value stays until the next regular reading brings the new.
         assert run.coordinator.data[ACTIVE].resource.value == "A"
         del run.cloud.down[ACTIVE]
@@ -535,6 +552,35 @@ async def test_a_failed_program_read_with_its_name_is_no_outage(
         ] or [item for item in requests if PROGRAM_B in item] == [(PROGRAM_B, PROGRAM)]
         _no_outage(run, before)
         assert run.coordinator._programs_to_find() == (PROGRAM_B,)
+        # The switch named the new program: the old one keeps "not running"
+        # over the failed reading of the name.
+        assert _running(run, SENSOR_A) is False
+
+
+REFUSED_REQUESTS = {
+    "403": ResourceForbidden(ACTIVE, 403),
+    "404": ResourceNotFound(ACTIVE, 404),
+    "428": ResourcePreconditionRequired(ACTIVE, 428),
+    "400": UnexpectedHttpStatus(400),
+}
+
+
+@pytest.mark.parametrize(
+    "failure", list(REFUSED_REQUESTS.values()), ids=list(REFUSED_REQUESTS)
+)
+async def test_a_refused_request_of_follow_up_reads_keeps_its_rules(
+    hass: HomeAssistant, failure: Exception
+) -> None:
+    """An explicit answer to the whole request (a refusal, a missing path,
+    a precondition, another client error) is no "no answer": the request
+    fails as before."""
+    async with Run(hass, *ems_plant()) as run:
+        requests = await _release_b(
+            run, lambda: run.cloud.request_errors.__setitem__(ACTIVE, failure)
+        )
+        assert requests == [(ACTIVE,)]
+        assert not run.coordinator.last_update_success
+        assert not run.coordinator._cycle_idle
 
 
 async def test_the_read_after_an_open_write_is_no_outage(hass: HomeAssistant) -> None:
@@ -565,6 +611,7 @@ async def test_a_read_follow_up_leaves_the_rule_with_it(hass: HomeAssistant) -> 
     async with Run(hass, *ems_plant()) as run:
         assert await _release_b(run) == [(ACTIVE,)]
         assert run.coordinator.last_update_success
+        assert not run.coordinator._cycle_idle
         run.cloud.down[ACTIVE] = 503
         run.coordinator._urgent_reads.add(ACTIVE)
         run.cloud.requests.clear()
