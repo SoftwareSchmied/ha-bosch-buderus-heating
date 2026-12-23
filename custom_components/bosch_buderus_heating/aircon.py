@@ -142,6 +142,9 @@ WRITE_DEADLINE_SECONDS: Final = 2 * WRITE_TOTAL_TIMEOUT + sum(READ_BACK_DELAYS)
 # A program change reads the program and its configuration, reads the program
 # once more right before the PUT, then sends and reads back.
 PROGRAM_WRITE_DEADLINE_SECONDS: Final = 3 * WRITE_TOTAL_TIMEOUT + sum(READ_BACK_DELAYS)
+# The cycle a confirmed change asks for runs within so many seconds (the
+# refresh request waits at most for the ten seconds of the debouncer).
+FOLLOW_UP_WINDOW_SECONDS: Final = 15.0
 
 
 def is_aircon_gateway(gateway: Gateway | None) -> bool:
@@ -386,9 +389,9 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
         self._held_paths: tuple[str, ...] = ()
         self._list_states: dict[str, str] = {}
         self._lists_read: dict[str, datetime] = {}
-        # The reading right after a confirmed change is due; a refusal came in
-        # the cycle in progress.
-        self._follow_up_due = False
+        # When the reading right after a confirmed change was asked for; a
+        # refusal came in the cycle in progress.
+        self._follow_up_due: float | None = None
         self._cycle_refused = False
 
     # Readings
@@ -467,7 +470,10 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
 
     async def _async_update_data(self) -> AirconSnapshot:
         async with self._lock:
-            follow_up, self._follow_up_due = self._follow_up_due, False
+            due, self._follow_up_due = self._follow_up_due, None
+            follow_up = (
+                due is not None and monotonic() - due <= FOLLOW_UP_WINDOW_SECONDS
+            )
             try:
                 return await self.hold_cycle(lambda: self._read_cycle(follow_up))
             except Exception as err:
@@ -906,7 +912,7 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
         # Other values may follow a change (a mode resets the fan, for
         # example): read them again instead of trusting the cache. Without an
         # answer this reading is no outage (``_read_cycle``).
-        self._follow_up_due = True
+        self._follow_up_due = monotonic()
         await self.async_request_refresh()
         return result.resource
 
