@@ -33,7 +33,9 @@ from custom_components.bosch_buderus_heating.pointt.models import ResourceMetada
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
 from custom_components.bosch_buderus_heating.poll_group import PollGroup
 from custom_components.bosch_buderus_heating.write_follow_up import (
+    SecondPass,
     after_write_paths,
+    is_program_switch,
     program_after_switch,
 )
 from tests.ha_test_helpers import async_fire_time_changed
@@ -69,6 +71,8 @@ def test_a_switch_reads_the_name_again_with_the_program() -> None:
         "/dhwCircuits/dhw12/activeDhwTimeProgram",
     )
     assert after_write_paths("/dhwCircuits/dhw0/activeDhwTimeProgram") == ()
+    assert is_program_switch(PROGRAM)
+    assert not is_program_switch("/dhwCircuits/dhw1/activeSwitchProgram")
     assert program_after_switch(PROGRAM, _active(), _active("A")) == PROGRAM_B
     assert (
         program_after_switch(
@@ -265,11 +269,11 @@ async def test_switching_back_stops_looking_for_the_other_program(
 async def test_a_new_switch_reads_a_program_refused_before(
     hass: HomeAssistant,
 ) -> None:
-    """A "not found" of the program pauses its reading; a later switch to it
-    reads it at once all the same."""
+    """A refusal (403) of the program pauses its reading; a later switch to
+    it reads it at once all the same."""
     async with Run(hass, *plant()) as run:
         await _switch(run)
-        run.cloud.down[PROGRAM_B] = 404
+        run.cloud.down[PROGRAM_B] = 403
         await _follow_up(run)
         del run.cloud.down[PROGRAM_B]
         await _switch(run, "A")
@@ -279,6 +283,76 @@ async def test_a_new_switch_reads_a_program_refused_before(
         _one_request(requests, PROGRAM_B)
         assert run.cloud.requested(PROGRAM_B) == 2
         assert run.has(SENSOR_B)
+
+
+async def test_a_refused_program_waits_for_its_pause(hass: HomeAssistant) -> None:
+    async with Run(hass, *plant()) as run:
+        await _switch(run)
+        run.cloud.down[PROGRAM_B] = 403
+        await _follow_up(run)
+        del run.cloud.down[PROGRAM_B]
+        _available(run)
+        run.clock.now += 3600
+        await run.coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert run.cloud.requested(PROGRAM_B) == 1
+        run.clock.now += 2 * 86400
+        await run.coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert run.cloud.requested(PROGRAM_B) == 2
+        assert run.has(SENSOR_B)
+
+
+async def test_a_rate_limit_of_the_reading_pauses_and_it_comes_after(
+    hass: HomeAssistant,
+) -> None:
+    async with Run(hass, *plant()) as run:
+        await _switch(run)
+        run.cloud.down[PROGRAM_B] = 429
+        await _follow_up(run)
+        assert run.cloud.requested(PROGRAM_B) == 1
+        assert run.coordinator._cloud_backoff_until > run.clock.now
+        del run.cloud.down[PROGRAM_B]
+        run.clock.now += 3600
+        await run.coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert run.cloud.requested(PROGRAM_B) == 2
+        assert _points_b(run) == ["00:00 off", "18:00 on", "20:00 off"]
+        _available(run)
+
+
+async def test_a_search_that_finds_the_program_ends_the_lookup(
+    hass: HomeAssistant,
+) -> None:
+    async with Run(hass, *plant()) as run:
+        await _switch(run)
+        run.cloud.down[PROGRAM_B] = 500
+        await _follow_up(run)
+        del run.cloud.down[PROGRAM_B]
+        coordinator = run.coordinator
+        assert coordinator.request_rescan() is not None
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        # Read by the search (no group was due).
+        assert run.cloud.requested(PROGRAM_B) == 2
+        assert PROGRAM_B in coordinator.resources
+        assert coordinator._programs_to_find() == ()
+        assert _points_b(run) == ["00:00 off", "18:00 on", "20:00 off"]
+        _available(run)
+
+
+async def test_a_switch_keeps_the_second_reading_of_an_earlier_change(
+    hass: HomeAssistant,
+) -> None:
+    """The second reading a mode change with a variable tariff may need is
+    not dropped by a switch of the program."""
+    async with Run(hass, *plant()) as run:
+        coordinator = run.coordinator
+        earlier = SecondPass((OUTDOOR,))
+        coordinator._second_pass = earlier
+        await _switch(run)
+        assert coordinator._second_pass is earlier
+        assert {PROGRAM, PROGRAM_B} <= coordinator._zone_follow_up
 
 
 @pytest.mark.parametrize(
@@ -301,9 +375,10 @@ async def test_a_failed_reading_is_not_repeated_and_comes_later(
         assert not run.has(SENSOR_B)
         _available(run)
         assert run.coordinator._programs_to_find() == (PROGRAM_B,)
-        # The gateway answers again: read with the programs' group.
+        # The gateway answers again: read with the programs' group, also
+        # after a "not found" (no pause of a day).
         del run.cloud.down[PROGRAM_B]
-        run.clock.now += 2 * 86400  # beyond any pause of the reading
+        run.clock.now += 3600
         await run.coordinator.async_refresh()
         await hass.async_block_till_done()
         assert run.cloud.requested(PROGRAM_B) == 2
@@ -326,7 +401,7 @@ async def test_a_lone_slow_reading_waits_for_its_group(hass: HomeAssistant) -> N
         await hass.async_block_till_done()
         assert run.cloud.requests, "the fast group was due"
         assert not run.cloud.requested(PROGRAM_B)
-        run.clock.now += 2 * 86400
+        run.clock.now += 3600
         await run.coordinator.async_refresh()
         await hass.async_block_till_done()
         assert run.cloud.requested(PROGRAM_B) == 1
@@ -402,6 +477,21 @@ async def test_a_pause_holds_the_reading_back_until_it_ends(
         await hass.async_block_till_done()
         assert run.cloud.requested(PROGRAM_B) == 1
         assert _points_b(run) == ["00:00 off", "18:00 on", "20:00 off"]
+
+
+async def test_switching_back_during_a_pause_drops_the_waiting_read(
+    hass: HomeAssistant,
+) -> None:
+    async with Run(hass, *plant()) as run:
+        coordinator = run.coordinator
+        await _switch(run)
+        coordinator._cloud_backoff_until = run.clock.now + 600
+        await _follow_up(run)
+        assert PROGRAM_B in coordinator._urgent_reads
+        coordinator._cloud_backoff_until = 0.0
+        await _switch(run, "A")
+        assert PROGRAM_B not in coordinator._urgent_reads
+        assert coordinator._programs_after_switch == {}
 
 
 async def test_no_double_read_when_the_programs_group_is_due_too(

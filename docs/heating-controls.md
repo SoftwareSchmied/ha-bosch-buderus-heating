@@ -1150,10 +1150,11 @@ gateway allows (at least two, the current one among them) with one write and
 a read-back. About five seconds after a confirmed switch the newly active
 program is read once, together with the name again, and shown with its own
 sensor; the program sensors and the schedule dialog then hold its switch
-points. A switch that fails reads nothing more. If this reading fails, it is
-not repeated at once: the program is read again with the regular reading of
-the programs, and the next search of the system reads it as well. Expected,
-untested on a real installation.
+points. A switch that is not confirmed reads no program. If this reading
+fails, it is not repeated at once: the program is read again with the
+regular reading of the programs (after a refusal of access, HTTP 403, only
+after its usual pause), and the next search of the system reads it as well.
+Expected, untested on a real installation.
 
 The **holiday of a heating circuit** of a CAN system (`holidayMode/startStop`
 and `holidayMode/activated`) shows in the circuit's holiday state: on while
@@ -2916,9 +2917,10 @@ darunter), mit einem Schreibvorgang und Rücklesen. Etwa fünf Sekunden nach
 einem bestätigten Wechsel wird das neu aktive Programm einmal gelesen,
 zusammen mit dem Namen noch einmal, und mit einem eigenen Sensor gezeigt; die
 Programm-Sensoren und der Zeitprogramm-Dialog haben dann seine Schaltpunkte.
-Ein gescheiterter Wechsel liest nichts weiter. Scheitert dieses Lesen, wird
-es nicht sofort wiederholt: Das Programm wird mit dem regulären Lesen der
-Programme erneut gelesen, und die nächste Suche der Anlage liest es ebenfalls.
+Ein nicht bestätigter Wechsel liest kein Programm. Scheitert dieses Lesen,
+wird es nicht sofort wiederholt: Das Programm wird mit dem regulären Lesen der
+Programme erneut gelesen (nach einer Zugriffsverweigerung, HTTP 403, erst nach
+deren üblicher Pause), und die nächste Suche der Anlage liest es ebenfalls.
 Erwartet, an keiner echten Anlage getestet.
 
 Der **Urlaub eines Heizkreises** einer CAN-Anlage (`holidayMode/startStop`
