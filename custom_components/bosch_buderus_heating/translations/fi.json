@@ -5312,6 +5312,9 @@
       "name_part_program_hot_water": {
         "name": "Lämpimän käyttöveden aikaohjelma"
       },
+      "name_part_program_can_hot_water": {
+        "name": "Lämpimän käyttöveden aikaohjelma {program} (CAN-väylä)"
+      },
       "wallbox_last_session_cost": {
         "name": "Viimeisen latauksen hinta"
       },

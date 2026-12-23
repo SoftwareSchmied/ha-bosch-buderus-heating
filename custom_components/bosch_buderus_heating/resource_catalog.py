@@ -36,7 +36,7 @@ from .read_contracts import assess_runtime, is_monitor_collection, is_runtime_pa
 from .softener_log import is_softener_log_path
 from .start_counters import assess_start_counter, is_start_counter_path
 from .startup_data import is_static_startup_resource
-from .switch_programs import assess_switch_program, is_switch_program_path
+from .switch_programs import assess_switch_program, is_switch_program_path, program_kind
 from .unit_contracts import canonical_unit, implied_unit, read_types, schema_units
 from .water_softener import softener_capability, softener_schema_issue
 from .write_policies import rrc_kwargs
@@ -1707,6 +1707,18 @@ _FURTHER_PROGRAM_NAMES = {
     "/dhwCircuits/*/switchPrograms/program1": "name_part_program_hot_water",
 }
 
+
+def can_dhw_program_name(path: str) -> str | None:
+    """The name of a CAN system's hot water program
+    (``/dhwCircuits/dhwN/dhwTimePrograms/<name>``) as the gateway reports
+    it; None for any other path."""
+    kind = program_kind(path)
+    if kind is None or kind.key != "legacy_bus_dhw":
+        return None
+    match = kind.pattern.fullmatch(path)
+    return None if match is None else match["program"]
+
+
 # Reviewed names whose meaning depends on the parent resource. A wildcard
 # occupies exactly one circuit/zone ID, never an arbitrary suffix or subtree.
 # Keep both languages together so a technical leaf such as "on" or "gas"
@@ -3170,6 +3182,11 @@ def resource_name(
         program := _FURTHER_PROGRAM_NAMES.get(_PROGRAM_ROOT.sub(r"/\1/*/", path))
     ) is not None:
         base = name_part(language, program)
+    elif (can_program := can_dhw_program_name(path)) is not None:
+        # Each hot water program of a CAN system carries its own name.
+        base = name_part(
+            language, "name_part_program_can_hot_water", program=can_program
+        )
     elif "/heatingCircuits/" in path and "/temperatureLevels/" in path:
         temperature_names = {
             "comfort2": name_part(language, "name_part_heating_temperature"),

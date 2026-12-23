@@ -5312,6 +5312,9 @@
       "name_part_program_hot_water": {
         "name": "Tidsprogram for varmtvann"
       },
+      "name_part_program_can_hot_water": {
+        "name": "Tidsprogram {program} for varmtvann (CAN-buss)"
+      },
       "wallbox_last_session_cost": {
         "name": "Kostnad for siste lading"
       },

@@ -5312,6 +5312,9 @@
       "name_part_program_hot_water": {
         "name": "Χρονοπρόγραμμα ζεστού νερού"
       },
+      "name_part_program_can_hot_water": {
+        "name": "Χρονοπρόγραμμα {program} ζεστού νερού (δίαυλος CAN)"
+      },
       "wallbox_last_session_cost": {
         "name": "Κόστος τελευταίας φόρτισης"
       },

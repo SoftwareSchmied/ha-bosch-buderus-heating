@@ -139,6 +139,7 @@ from .gateway_part_number import track_part_number_sensor
 from .given_entity_ids import move_given_entity_ids, reading_name
 from .heat_generator_sensor import track_heat_generator_sensor
 from .heat_source_list_sensor import track_heat_source_list_sensors
+from .held_readings import held_snapshot
 from .holidays import (
     HolidayPeriod,
     HolidayState,
@@ -229,7 +230,6 @@ from .state_twins import StateTwinName
 from .switch_programs import (
     assess_switch_program,
     is_switch_program_path,
-    program_circuit,
 )
 from .unit_contracts import (
     DURATION_UNITS,
@@ -3253,9 +3253,14 @@ class BoschBuderusSensor(
         if snapshot is None or not snapshot.available:
             return None
         now = self._program_clock()
-        # P06.1: the circuit's active program, only from a fresh reading.
-        active = (self.coordinator.data or {}).get(
-            f"{program_circuit(snapshot.resource.path)}/activeSwitchProgram"
+        # P06.1: the circuit's active program, only from a current reading;
+        # a reading whose request got no answer (such as a failed reading
+        # after a switch) keeps its last value within its validity.
+        active_path = switch_program_sensor.active_path(snapshot.resource.path)
+        active = (
+            None
+            if active_path is None
+            else held_snapshot(self.coordinator, active_path)
         )
         return switch_program_sensor.attributes(
             snapshot.resource,

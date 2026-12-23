@@ -215,12 +215,14 @@ from .pointt.bulk import chunk_resource_paths
 from .pointt.const import MAX_BULK_PATHS
 from .pointt.exceptions import (
     ProtocolError,
+    RefreshRefused,
     RequestTimeout,
     ResourceForbidden,
     ResourceNotFound,
     ServiceUnavailable,
     SignInRateLimited,
     SourceStopped,
+    TransportError,
     UnexpectedHttpStatus,
 )
 from .pointt.models import BatchItemResult, no_answer_in_time
@@ -549,6 +551,21 @@ _FALLBACK_PRIORITY_PATHS = (
     "/heatSources/systemPressure",
     "/system/sensors/temperatures/outdoor_t1",
 )
+
+
+def _follow_up_unanswered(err: PointTError) -> bool:
+    """A failed request of follow-up reads alone that got no answer: no
+    connection, a timeout or a server error (also HTTP 408 or 499 of the
+    cloud), as ``_no_usable_item`` for the items of an answered request. A
+    refusal, a missing path, a stopped source or a sign-in that cannot be
+    renewed keeps its rules."""
+    if isinstance(err, SignInUnavailable | RefreshRefused):
+        return False
+    if isinstance(err, RequestTimeout):
+        return True
+    if isinstance(err, ServiceUnavailable | UnexpectedHttpStatus):
+        return err.status is None or err.status >= 500 or no_answer_in_time(err.status)
+    return type(err) is TransportError
 
 
 class SnapshotSource(StrEnum):
@@ -1037,6 +1054,12 @@ class BoschBuderusDataUpdateCoordinator(
         # one timer for a series of writes.
         self._zone_follow_up: set[str] = set()
         self._zone_follow_up_unsub: CALLBACK_TYPE | None = None
+        # Readings read again after a write (the follow-up reads above and
+        # the read of a write whose outcome is open), waiting for a cycle; a
+        # failure of one fails no cycle (``_follow_up_only``).
+        self._follow_up_pending: set[str] = set()
+        # The follow-up reads of the cycle in progress no group reads in it.
+        self._follow_up_only: frozenset[str] = frozenset()
         # Readings kept after a firmware rediscovery; a 404 drops them.
         self._kept_after_firmware: set[str] = set()
         # Managed setups attach a per-target view; legacy setups keep None.
@@ -2459,6 +2482,7 @@ class BoschBuderusDataUpdateCoordinator(
         until then its control is unavailable. Nothing is written again."""
         if path in self.resources:
             self._urgent_reads.add(path)
+            self._follow_up_pending.add(path)
 
     def _read_radio_device_soon(self, path: str) -> None:
         """#131: a confirmed change of a radio device reads the readings of
@@ -2529,9 +2553,9 @@ class BoschBuderusDataUpdateCoordinator(
         self._zone_follow_up_unsub = None
         if self._second_pass is not None:
             self._second_pass.armed = True
-        self._urgent_reads.update(
-            path for path in self._zone_follow_up if self._follow_up_known(path)
-        )
+        due = {path for path in self._zone_follow_up if self._follow_up_known(path)}
+        self._urgent_reads.update(due)
+        self._follow_up_pending.update(due)
         self._zone_follow_up.clear()
         self._request_switch_read()
 
@@ -2558,6 +2582,7 @@ class BoschBuderusDataUpdateCoordinator(
         # A program named before for this circuit is no longer looked for.
         if (earlier := self._programs_after_switch.pop(path, None)) is not None:
             self._urgent_reads.discard(earlier)
+            self._follow_up_pending.discard(earlier)
         if program not in self.resources:
             self._programs_after_switch[path] = program
         # A refusal from before the switch no longer holds.
@@ -4729,6 +4754,7 @@ class BoschBuderusDataUpdateCoordinator(
             )
             self._served_left.pop(path, None)
             self._urgent_reads.discard(path)
+            self._follow_up_pending.discard(path)
         return urgent
 
     @callback
@@ -5088,6 +5114,16 @@ class BoschBuderusDataUpdateCoordinator(
         urgent = tuple(
             path for path in self._urgent_reads if self._follow_up_known(path)
         )
+        # A reading read again after a write that no group reads in this
+        # cycle: its failure (a server error, no answer in time) is no outage
+        # of the gateway; it is not read again in this cycle and comes with
+        # its next regular reading.
+        regular = {*candidate_paths, *(path for _, path in early)}
+        follow_up_only = frozenset(
+            path
+            for path in urgent
+            if path in self._follow_up_pending and path not in regular
+        )
         fault_sources = set(paths_by_group.get(PollGroup.NOTIFICATIONS, ()))
         fault_reread = self._fault_reread_due and bool(fault_sources)
         candidate_paths = list(
@@ -5199,6 +5235,9 @@ class BoschBuderusDataUpdateCoordinator(
         # P21.6: the gateway answered a reading of this cycle (data or an
         # explicit refusal); only then does a lasting HTTP 500 count.
         gateway_answered = False
+        # Requests of follow-up reads alone that failed (``follow_up_only``).
+        follow_up_failures = 0
+        self._follow_up_only = follow_up_only
         # U-07: before each request a waiting write goes first; the time it
         # takes is not counted against the cycle budget.
         self._open_cycle_reading(snapshots)
@@ -5225,6 +5264,7 @@ class BoschBuderusDataUpdateCoordinator(
             self._cycle_writes.requesting(chunk)
             attempted_at = datetime.now(UTC)
             result_source = SnapshotSource.BATCH
+            follow_up_chunk = bool(follow_up_only) and follow_up_only.issuperset(chunk)
             # CHAOS-5: a request the pause of the cloud access holds back is
             # no rate limit of the cloud.
             held_back = self._shared_pause_remaining() > 0
@@ -5263,6 +5303,27 @@ class BoschBuderusDataUpdateCoordinator(
                 failed_chunks += 1
                 break
             except PointTError as err:
+                if follow_up_chunk and _follow_up_unanswered(err):
+                    # A request of follow-up reads alone failed: no outage, no
+                    # fallback read; the readings keep their last values
+                    # within their validity and come with their groups.
+                    follow_up_failures += 1
+                    failed = tuple(
+                        BatchItemResult(self.gateway.gateway_id, path, None, error=err)
+                        for path in chunk
+                    )
+                    cycle_results.extend(failed)
+                    self._apply_results(
+                        snapshots,
+                        failed,
+                        attempted_at=attempted_at,
+                        now_monotonic=now_monotonic,
+                        source=SnapshotSource.BATCH,
+                        whole_request=True,
+                        timeout_pause=False,
+                        count_server_errors=False,
+                    )
+                    continue
                 interrupted_paths.update(chunk)
                 cycle_timed_out = cycle_timed_out or isinstance(err, RequestTimeout)
                 cycle_results.extend(
@@ -5315,7 +5376,10 @@ class BoschBuderusDataUpdateCoordinator(
             if result_source is SnapshotSource.BATCH:
                 self._log_unusable_bulk_results(results)
                 bulk_server_errors.extend(
-                    item for item in results if _server_error_item(item)
+                    item
+                    for item in results
+                    # A failed follow-up read is no outage (see below).
+                    if _server_error_item(item) and item.path not in follow_up_only
                 )
                 if not gateway_unanswered and not any(
                     result.status == 429 for result in results
@@ -5335,9 +5399,14 @@ class BoschBuderusDataUpdateCoordinator(
                 faults_last and successful > 0 and not fault_sources.isdisjoint(chunk)
             )
             cycle_results.extend(results)
+            follow_up_results = tuple(
+                result for result in results if result.path in follow_up_only
+            )
             successful += self._apply_results(
                 snapshots,
-                results,
+                tuple(result for result in results if result.path not in follow_up_only)
+                if follow_up_results
+                else results,
                 attempted_at=attempted_at,
                 now_monotonic=now_monotonic,
                 source=result_source,
@@ -5345,6 +5414,20 @@ class BoschBuderusDataUpdateCoordinator(
                 timeout_pause=timeout_pause,
                 count_server_errors=gateway_answered,
             )
+            if follow_up_results:
+                # A follow-up read that failed is not paused for being slow
+                # and adds to no series of server errors; refusals (403) and
+                # missing readings (404) keep their rules.
+                successful += self._apply_results(
+                    snapshots,
+                    follow_up_results,
+                    attempted_at=attempted_at,
+                    now_monotonic=now_monotonic,
+                    source=result_source,
+                    pause_readings=not gateway_unanswered,
+                    timeout_pause=False,
+                    count_server_errors=False,
+                )
             if bulk_item_fallback:
                 cycle_results.extend(bulk_item_fallback)
                 successful += self._apply_results(
@@ -5376,6 +5459,10 @@ class BoschBuderusDataUpdateCoordinator(
             if _no_usable_item(results) and not any(
                 _answered(item) for item in bulk_item_fallback
             ):
+                if follow_up_chunk:
+                    # Only follow-up reads, none answered: no outage.
+                    follow_up_failures += 1
+                    continue
                 # No reading of the request answered, nor a single read of
                 # one: the gateway did not answer. A single read that answered
                 # (a batch with one reading, such as the fault list read
@@ -5388,6 +5475,7 @@ class BoschBuderusDataUpdateCoordinator(
                 break
 
         self._close_cycle_reading(snapshots)
+        self._follow_up_only = frozenset()
         self._log_bulk_server_errors(
             bulk_server_errors,
             answered={
@@ -5417,15 +5505,18 @@ class BoschBuderusDataUpdateCoordinator(
         self._urgent_reads -= attempted_paths
         # Unless a write asked for it while the cycle gave way to it.
         self._urgent_reads |= self._cycle_writes.urgent
+        self._follow_up_pending &= self._urgent_reads
         self._check_second_pass(attempted_paths, snapshots)
         if self._icom_bulk is not None:
             # I1: halve once after a timeout; recover after good cycles.
             if cycle_timed_out:
                 self._icom_bulk.record_timeout()
-            elif not failed_chunks:
+            elif not failed_chunks and not follow_up_failures:
                 self._icom_bulk.record_good_cycle()
         self._main_cycle_failed = bool(failed_chunks) or any(
-            not result.ok and result.status not in (403, 404, 406)
+            not result.ok
+            and result.status not in (403, 404, 406)
+            and result.path not in follow_up_only
             for result in cycle_results
         )
         if successful == 0 and (refusal := _precondition_refused(cycle_results)):
@@ -5505,6 +5596,22 @@ class BoschBuderusDataUpdateCoordinator(
                 "The cloud returned no usable resources ("
                 f"{failure_category or _cycle_failure_category(cycle_results)})"
             )
+        if (
+            successful == 0
+            and not gateway_answered
+            and attempted_paths
+            and attempted_paths <= follow_up_only
+        ):
+            # Only follow-up reads, and none answered: as a cycle that
+            # requested nothing it ends no outage and no hold (#60); after a
+            # failure the failure goes on (B03).
+            self._cycle_idle = True
+            if not self.last_update_success:
+                self.data = snapshots
+                raise IdleAfterFailure(
+                    "The cloud cycle after a failure read only follow-up "
+                    "readings, without an answer"
+                )
         confirmed_paths = {
             path
             for path in attempted_paths
@@ -5851,6 +5958,7 @@ class BoschBuderusDataUpdateCoordinator(
         self._failing_batch_paths = frozenset()
         for path in successful_resources:
             self._urgent_reads.discard(path)
+            self._follow_up_pending.discard(path)
             self._note_cloud_read(path, now_monotonic)
         updated_at = datetime.now(UTC)
         snapshots = {
@@ -6871,6 +6979,8 @@ class BoschBuderusDataUpdateCoordinator(
             # R-07: nor is a program a switch made active and not read yet;
             # its group reads it later.
             and result.path not in self._programs_after_switch.values()
+            # Nor a follow-up read after a write: its group reads it.
+            and result.path not in self._follow_up_only
         )
         if not recoverable:
             return ()

@@ -5312,6 +5312,9 @@
       "name_part_program_hot_water": {
         "name": "Programme horaire de l'eau chaude"
       },
+      "name_part_program_can_hot_water": {
+        "name": "Programme horaire {program} de l'eau chaude (bus CAN)"
+      },
       "wallbox_last_session_cost": {
         "name": "Coût de la dernière charge"
       },

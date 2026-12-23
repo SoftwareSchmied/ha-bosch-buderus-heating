@@ -528,7 +528,15 @@ seconds: its read-back tells whether a slow write took effect. Inside a write
 (its fresh reads and read-backs) every request gets 30 seconds, and at most the
 time the write has left. What a change only sets off for later (the next
 regular cycle, the follow-up read a few seconds after it) reads with the 60
-seconds of a read again. The sign-in keeps 90 seconds. The diagnostics list
+seconds of a read again. A follow-up read that gets no answer (a server
+error, a timeout, no connection) is no outage of the gateway: no entity
+becomes unavailable, the reading is not read again in the same cycle, and its
+value comes with its next regular reading; until then the last value stays
+within its validity limit. This applies to every reading read again after a
+confirmed write, to the reading after a write whose outcome stays open, and
+to the cycle after a change of an air conditioner. A refusal (HTTP 403), a
+missing path (HTTP 404) and a rate limit keep their usual rules, and an
+outage of the cloud still shows in the next regular cycle. The sign-in keeps 90 seconds. The diagnostics list
 these limits under the request metrics (`timeouts_seconds`). A hanging cloud
 makes a failed cycle and an outage of an iCom gateway correspondingly longer.
 
@@ -944,7 +952,9 @@ waits up to 60 seconds for the answer; slow but successful answers of almost
 whether it took effect. Within a write (fresh check, read-back) each request
 gets 30 seconds, at most the remaining time of the write. What a write only
 triggers for later (the next regular cycle, the follow-up read a few seconds
-after) reads again with the 60 seconds of a read request. The sign-in keeps
+after) reads again with the 60 seconds of a read request. If such a follow-up
+read gets no answer, that is no outage: nothing becomes unavailable, and the
+value comes with the next regular reading. The sign-in keeps
 90 seconds. A running polling cycle lets a waiting write go first before each
 of its requests and then reads on; a write therefore waits at most for the
 request currently running instead of the whole cycle. A cycle without a
@@ -1157,7 +1167,17 @@ Sekunden, das Zurücklesen klärt, ob sie gewirkt hat. Innerhalb eines
 Schreibvorgangs (frische Prüfung, Zurücklesen) gelten für jede Anfrage 30
 Sekunden, höchstens die verbleibende Zeit des Vorgangs. Was ein Schreibvorgang
 nur für später anstößt (der nächste reguläre Zyklus, das Nachlesen wenige
-Sekunden danach), liest wieder mit den 60 Sekunden einer Leseanfrage. Die
+Sekunden danach), liest wieder mit den 60 Sekunden einer Leseanfrage. Bekommt
+ein solches Nachlesen keine Antwort (Serverfehler, Zeitüberschreitung, keine
+Verbindung), ist das kein Ausfall des Gateways: Keine Entität wird
+unverfügbar, der Wert wird im selben Zyklus nicht noch einmal gelesen und
+kommt mit seiner nächsten regulären Lesung; bis dahin bleibt der letzte Wert
+innerhalb seiner Gültigkeitsgrenze. Das gilt für jedes Nachlesen nach einem
+bestätigten Schreibvorgang, für das Lesen nach einem Schreibvorgang mit
+offenem Ausgang und für den Zyklus nach einer Änderung an einer Klimaanlage.
+Eine Zugriffsverweigerung (HTTP 403), ein fehlender Pfad (HTTP 404) und ein
+Anfragelimit behalten ihre üblichen Regeln, und ein Ausfall der Cloud zeigt
+sich weiterhin im nächsten regulären Zyklus. Die
 Anmeldung behält 90 Sekunden. Ein laufender Abfragezyklus lässt einem wartenden Schreibvorgang vor
 jeder seiner Anfragen den Vortritt und liest danach weiter; ein
 Schreibvorgang wartet so höchstens auf die gerade laufende Anfrage statt auf den
