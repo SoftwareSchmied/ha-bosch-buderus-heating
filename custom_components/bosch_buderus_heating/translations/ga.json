@@ -5312,6 +5312,9 @@
       "name_part_program_hot_water": {
         "name": "Clár ama an uisce te"
       },
+      "name_part_program_can_hot_water": {
+        "name": "Clár ama {program} an uisce te (bus CAN)"
+      },
       "wallbox_last_session_cost": {
         "name": "Costas an luchtaithe dheiridh"
       },
