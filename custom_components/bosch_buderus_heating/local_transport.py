@@ -240,15 +240,15 @@ async def _inspect(
 
     The peers share the time of a new connection (``CONNECT_TIMEOUT``, or
     ``shared_seconds`` of the read client, #186) for the connection and the
-    handshake, so a single address gets all of it. The TCP connection and the
+    handshake: each peer gets an equal part of the time left, so a single
+    address gets all of it and a peer that refuses at once leaves its part to
+    the next ones. The TCP connection and the
     TLS handshake are separate steps, so a failure names its stage; ``stage``
     is told each step as it begins.
     """
     _current(is_current)
     peers = await _resolve(context.endpoint)
-    peer_timeout = (
-        CONNECT_TIMEOUT if shared_seconds is None else shared_seconds
-    ) / len(peers)
+    shared = CONNECT_TIMEOUT if shared_seconds is None else shared_seconds
     if budget is not None:
         assert lease is not None
         await budget.bind_peers(peers)
@@ -256,8 +256,17 @@ async def _inspect(
     tls = await asyncio.to_thread(_inspection_context)
     last_failure = TransportFailure.CONNECT
     last_stage = FailureStage.TCP_CONNECT
-    for peer in peers:
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + shared
+    for index, peer in enumerate(peers):
         _current(is_current)
+        peer_timeout = (deadline - loop.time()) / (len(peers) - index)
+        if peer_timeout <= 0:
+            last_failure, last_stage = (
+                TransportFailure.TIMEOUT,
+                FailureStage.TCP_CONNECT,
+            )
+            break
         writer: asyncio.StreamWriter | None = None
         step = FailureStage.TCP_CONNECT
         if stage is not None:
@@ -620,12 +629,12 @@ async def _budgeted_probe(
         async with asyncio.timeout(120):
             for path in ProbePath:
                 async with budget.slot(is_current=is_current) as lease:
-                    # The inspection has the time of a new connection, the
-                    # request after it the full time of a request, so the
-                    # three resources together stay within PROBE_TIMEOUT.
-                    async with asyncio.timeout(
-                        INSPECTION_TIMEOUT if peer is None else REQUEST_TIMEOUT
-                    ) as limit:
+                    # Finding the peer (with an inspection when the address is
+                    # new) has the time of an inspection, the request after
+                    # it the full time of a request: with the inspected
+                    # address kept, the three resources stay within
+                    # PROBE_TIMEOUT; a change of address adds one inspection.
+                    async with asyncio.timeout(INSPECTION_TIMEOUT) as limit:
                         peer = await _probe_peer(
                             context, binding, is_current, budget, lease, peer
                         )

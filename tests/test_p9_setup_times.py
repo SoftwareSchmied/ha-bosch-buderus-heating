@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -55,6 +56,8 @@ SLACK = 1.0
 # deadline of more than 5 seconds up to the next full second, so the answer
 # comes more than 6 seconds after the request.
 LATE_ANSWER = 6.5
+# An address that refuses the connection (a documentation address).
+REFUSING = "192.0.2.1"
 
 
 @pytest.fixture
@@ -136,8 +139,8 @@ def test_the_setup_has_the_times_of_the_regular_reads() -> None:
     assert len(ProbePath) == 3
     assert transport.PROBE_TIMEOUT == 36.5
     # The sign-in port uses the same values, not copies of its own.
-    assert local_auth.REQUEST_TIMEOUT is transport.REQUEST_TIMEOUT
-    assert local_auth.CONNECT_TIMEOUT is transport.CONNECT_TIMEOUT
+    assert local_auth.request_timeout is transport.request_timeout
+    assert not hasattr(local_auth, "REQUEST_TIMEOUT")
     assert local_auth.EXCHANGE_TIMEOUT is transport.EXCHANGE_TIMEOUT
     assert not hasattr(transport, "PEER_TIMEOUT")
     timeout = transport.request_timeout()
@@ -166,6 +169,36 @@ async def test_a_handshake_after_more_than_two_seconds_passes_the_check(
     )
     assert observation.sha256 == binding.sha256
     assert loop.time() - started >= 2.4
+
+
+async def test_an_address_that_refuses_leaves_its_time_to_the_next(
+    gateways, front, monkeypatch
+) -> None:
+    """Two addresses share the time of a new connection by what is left: the
+    first refuses at once, the second has more than half of it."""
+    _, _, _, binding = await gateways()
+    await front.start(LocalEndpoint.resource_port)
+    front.set("slow_tls", 4.0)
+    refused: list[str] = []
+    connect = asyncio.open_connection
+
+    async def open_connection(host, port, **kwargs):
+        # The documentation address refuses at once, as without a listener.
+        if host == REFUSING:
+            refused.append(host)
+            raise ConnectionRefusedError(host)
+        return await connect(host, port, **kwargs)
+
+    monkeypatch.setattr(asyncio, "open_connection", open_connection)
+    monkeypatch.setattr(
+        transport, "_resolve", AsyncMock(return_value=(REFUSING, "127.0.0.1"))
+    )
+    observation = await inspect_local_certificate(
+        CONTEXT, PortRole.RESOURCES, is_current=lambda: True
+    )
+    assert observation.sha256 == binding.sha256
+    assert observation.peer == "127.0.0.1"
+    assert refused == [REFUSING]
 
 
 @pytest.mark.parametrize(
