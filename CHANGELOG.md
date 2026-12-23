@@ -5,6 +5,21 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+## [0.9.6-beta.1] - 2026-12-24
+
+> [!IMPORTANT]
+> **Before you update**
+>
+> - Pre-release for testing; 0.9.5 stays the stable release. Make a backup before the update. The Marketplace offers this version once beta versions are shown for the integration (*Show beta versions*).
+> - **New names, same entity IDs:** on a fresh water station *Output temperature* and *Volume flow* become *Tap water temperature* and *Tap water flow*; the program sensors of a CAN hot water circuit carry their program in their name; on a water softener of the additional cloud the raw regeneration sensor becomes *Regeneration active (raw value)*, and the readings of holiday mode and of the salt alert threshold say "(state)" once their control exists. Names you set yourself stay.
+> - **Radio room devices of a K30/K40 read in turn (#131):** single radio thermostats and valves update every few minutes instead of every minute (13 devices: every 3 minutes, never later than every 5 minutes); the zone readings stay at one minute.
+> - **General messages are warnings:** a notification of class 21 and above, or named `GENERIC_ERROR`, no longer turns on *System fault*; automations that react to *System fault* no longer see it.
+> - **Room controllers:** the calculated boiler efficiency divides by the gas alone, so existing values may rise a little.
+
+This beta brings many more readings and controls for every device class: water softeners, water heaters, air purifiers, dehumidifiers and air conditioners of the additional cloud, wallboxes, room controllers, iCom and CAN systems, ventilation, solar circuits, zones and gateways. Radio room devices of a K30/K40 are read in turn (#131), the K40/MX400 local access starts slowly after a pause on a weak Wi-Fi link (#186), iCom EMS1 systems get their temperature levels as numbers (#194), the sign-in dialog handles the short Chrome message (#195), and a failed reading after a confirmed change no longer makes entities unavailable. The diagnostics use schema 57.
+
+Unless an item says otherwise, I tested it with simulated gateways and answers only.
+
 ### Added
 
 - **Water softeners of the additional cloud: controls:** I added holiday mode (switch), the salt alert threshold (number) and, disabled by default, the days until a scheduled regeneration (number) and a button that starts a regeneration. Each appears only where the softener declares the field writable and reports a valid value, sends that one field from a fresh state read and counts as done only once the softener reports the new value; holiday mode and a new start are refused while a regeneration runs. The readings of holiday mode and of the salt alert threshold then say "(state)" after their name, like other readings next to their control; their entity IDs stay. I tested this with simulated answers.
