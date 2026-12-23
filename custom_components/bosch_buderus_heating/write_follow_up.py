@@ -17,8 +17,11 @@ the current setpoint, the remaining boost time and the hot water status of
 a variable tariff); with a variable tariff in use and its hot water status
 not off, once more like a heating circuit's mode. A changed release of time
 program B (L-12) reads the circuit's active program again. R-04: the energy
-price reminder of a hybrid plant reads its date again. Only discovered paths
-are read; pure logic without Home Assistant imports.
+price reminder of a hybrid plant reads its date again. R-07: a switch of the
+active hot water program of a CAN system reads the program now active once
+(``program_after_switch``), in the same request as the name again, so a
+lone failure of the program read fails no cycle. Only discovered paths are
+read, and that program; pure logic without Home Assistant imports.
 """
 
 from __future__ import annotations
@@ -28,7 +31,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Final
 
+from .legacy_bus_controls import ACTIVE_DHW_PROGRAM, active_program_path
 from .pointt.models import Resource
+from .switch_programs import is_switch_program_path
 
 # The second reading after a mode change with a variable tariff in use. Home
 # Assistant runs a requested refresh at most once in ten seconds (the cooldown
@@ -102,7 +107,32 @@ def after_write_paths(path: str) -> tuple[str, ...]:
         return (f"{match.group(1)}/activeSwitchProgram",)
     if path == _REMINDER_ENABLE:
         return (_REMINDER_DATE,)
+    if ACTIVE_DHW_PROGRAM.fullmatch(path) is not None:
+        # R-07: the name once more, with the program it names (the caller).
+        return (path,)
     return ()
+
+
+def program_after_switch(
+    path: str, confirmed: Resource, before: Resource | None
+) -> str | None:
+    """R-07: the hot water program a confirmed switch of a CAN circuit's
+    ``activeDhwTimeProgram`` (`path`) made active, to be read once.
+
+    Only the name the gateway answered with, when it lists that name (the
+    names of the answer, else those reported before the switch) and it is a
+    program name it can report; None for any other path or name.
+    """
+    if ACTIVE_DHW_PROGRAM.fullmatch(path) is None or not confirmed.has_value:
+        return None
+    name = confirmed.value
+    listed = confirmed.metadata.allowed_values or (
+        before.metadata.allowed_values if before is not None else ()
+    )
+    if not isinstance(name, str) or name not in listed:
+        return None
+    program = active_program_path(path, name)
+    return program if program is not None and is_switch_program_path(program) else None
 
 
 def second_pass_candidate(path: str, value: object) -> bool:

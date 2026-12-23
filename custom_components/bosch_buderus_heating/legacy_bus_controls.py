@@ -105,10 +105,27 @@ def can_discovery_reads(resources: Mapping[str, Resource]) -> tuple[str, ...]:
                 f"{path}{ACTIVE_DHW_PROGRAM_SUFFIX}",
             )
             active = resources.get(f"{path}{ACTIVE_DHW_PROGRAM_SUFFIX}")
-            name = active.value if active is not None else None
-            if isinstance(name, str) and _PROGRAM_NAME.fullmatch(name):
-                paths.append(f"{path}{DHW_PROGRAMS_SUFFIX}/{name}")
+            program = active_program_path(
+                f"{path}{ACTIVE_DHW_PROGRAM_SUFFIX}",
+                active.value if active is not None else None,
+            )
+            if program is not None:
+                paths.append(program)
     return tuple(paths)
+
+
+def active_program_path(active_path: str, name: object) -> str | None:
+    """The hot water program a CAN circuit's ``activeDhwTimeProgram``
+    (`active_path`) names with `name`; None for another path or a name the
+    gateway cannot report (never a guessed one)."""
+    if (
+        ACTIVE_DHW_PROGRAM.fullmatch(active_path) is None
+        or not isinstance(name, str)
+        or _PROGRAM_NAME.fullmatch(name) is None
+    ):
+        return None
+    circuit = active_path.removesuffix(ACTIVE_DHW_PROGRAM_SUFFIX)
+    return f"{circuit}{DHW_PROGRAMS_SUFFIX}/{name}"
 
 
 # P17b (P17.2 l): the parts of a CAN system in the diagnostics.
