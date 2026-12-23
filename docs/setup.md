@@ -361,6 +361,12 @@ minutes; on a K40RF with firmware 15.00.01 it took about nine minutes during
 the first local setup. Wait a few minutes and try the read check again; there
 is no need to start over.
 
+The setup waits for the gateway as long as the regular reads do: a new
+connection has 6 seconds and each request 10 seconds, so a gateway on a weak
+Wi-Fi link that answers slowly still completes the steps. If the gateway does
+not answer at all, the dialog shows the error after about 6 seconds; the read
+check takes at most about 40 seconds before it reports one.
+
 If Home Assistant shows more than one "Discovered" card for the gateway, open
 the one of Bosch/Buderus Home Comfort.
 

@@ -5887,7 +5887,7 @@
         "name": "Godkendelse påkrævet"
       },
       "wallbox_rfid_lock_active": {
-        "name": "RFID-lås"
+        "name": "RFID-lås aktiv"
       },
       "wallbox_light": {
         "name": "Lys"

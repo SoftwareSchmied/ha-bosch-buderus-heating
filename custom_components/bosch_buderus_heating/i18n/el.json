@@ -338,6 +338,8 @@
     "Hot water 3-way valve (VW1)": "Τρίοδη βαλβίδα ζεστού νερού (VW1)",
     "Hot water 3-way valve relay (signal)": "Ρελέ τρίοδης βαλβίδας ζεστού νερού (σήμα)",
     "Hot water monitoring values": "Τιμές παρακολούθησης ζεστού νερού",
+    "Tap water temperature": "Θερμοκρασία νερού κατανάλωσης",
+    "Tap water flow": "Παροχή νερού κατανάλωσης",
     "Hot water setpoint": "Τιμή ρύθμισης ζεστού νερού",
     "Hot water temperature": "Θερμοκρασία ζεστού νερού",
     "Hybrid control strategy": "Στρατηγική υβριδικής ρύθμισης",

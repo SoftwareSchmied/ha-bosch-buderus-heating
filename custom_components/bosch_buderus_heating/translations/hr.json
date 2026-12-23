@@ -5887,7 +5887,7 @@
         "name": "Potrebna autentifikacija"
       },
       "wallbox_rfid_lock_active": {
-        "name": "RFID zaključavanje"
+        "name": "RFID zaključavanje aktivno"
       },
       "wallbox_light": {
         "name": "Svjetlo"

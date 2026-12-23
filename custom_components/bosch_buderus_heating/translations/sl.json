@@ -5887,7 +5887,7 @@
         "name": "Potrebno preverjanje pristnosti"
       },
       "wallbox_rfid_lock_active": {
-        "name": "Zaklepanje RFID"
+        "name": "Zaklepanje RFID aktivno"
       },
       "wallbox_light": {
         "name": "Luč"

@@ -45,10 +45,10 @@ from .local_transport import (
 )
 
 DEFAULT_FAILURE_PAUSE = 60.0
-# #186: a separate certificate inspection gets the time of a read; the read's
-# deadline then allows for it and a little more, and the request after it has
-# the full time of a read again.
-INSPECTION_MARGIN = 0.5
+# #186: a separate certificate inspection gets the time of a new connection;
+# the read's deadline then allows for it and this margin (the one of the
+# setup), and the request after it has the full time of a read again.
+INSPECTION_MARGIN = transport.INSPECTION_MARGIN
 # A resolved address list is used again for this long (O48). Every new
 # resolution runs the address checks; a connection failure resolves anew.
 RESOLVE_REUSE_SECONDS = 60.0
@@ -193,9 +193,10 @@ class LocalReadLimits:
     time of a new connection.
     """
 
-    timeout: float = 10.0
+    # The same values as the setup (local_transport), one source for both.
+    timeout: float = transport.REQUEST_TIMEOUT
     json: JsonLimits = DEFAULT_LIMITS
-    connect: float = 6.0
+    connect: float = transport.CONNECT_TIMEOUT
 
     def __post_init__(self) -> None:
         values = (self.timeout, self.connect)

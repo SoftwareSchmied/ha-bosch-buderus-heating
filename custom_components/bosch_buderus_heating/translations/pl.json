@@ -5887,7 +5887,7 @@
         "name": "Wymagane uwierzytelnienie"
       },
       "wallbox_rfid_lock_active": {
-        "name": "Blokada RFID"
+        "name": "Blokada RFID aktywna"
       },
       "wallbox_light": {
         "name": "Światło"

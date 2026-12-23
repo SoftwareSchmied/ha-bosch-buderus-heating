@@ -5887,7 +5887,7 @@
         "name": "Autenticazione richiesta"
       },
       "wallbox_rfid_lock_active": {
-        "name": "Blocco RFID"
+        "name": "Blocco RFID attivo"
       },
       "wallbox_light": {
         "name": "Luce"
