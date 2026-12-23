@@ -559,3 +559,29 @@ def test_the_key_reaches_only_the_request_to_github(
     assert repository.scope("pull_request", "refs/pull/1/merge")["code"] == "false"
     assert repository.tokens.read_text(encoding="utf-8") == ""
     assert seen.read_text(encoding="utf-8") == "none"
+
+
+def test_the_test_environment_pins_the_bluetooth_stack_of_home_assistant() -> None:
+    """The Bluetooth fixture of the Home Assistant test plugin (autouse, for
+    every test) patches parts of habluetooth that a newer release no longer
+    has (habluetooth 10, 2026-12-20): an environment that resolves the
+    newest habluetooth ends every test in an error. The test environment of
+    the current Home Assistant takes Home Assistant's own pins of its
+    Bluetooth stack through the bluetooth extra of pytest-homeassistant."""
+    config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    test = config["project"]["optional-dependencies"]["test"]
+    plugin = [name for name in test if name.startswith("pytest-homeassistant")]
+    assert len(plugin) == 1
+    assert re.fullmatch(
+        r"pytest-homeassistant\[bluetooth\]==\d{4}\.\d+\.\d+", plugin[0]
+    )
+    assert not any(name.startswith("habluetooth") for name in test)
+    # CI, the browser tests and the release install exactly this environment.
+    for workflow, job in (
+        ("ci.yml", "quality-tests"),
+        ("ci.yml", "frontend-tests"),
+        ("release.yml", "verify-tests"),
+        ("release.yml", "frontend"),
+    ):
+        runs = "\n".join(step.get("run", "") for step in _jobs(workflow)[job]["steps"])
+        assert 'python -m pip install -e ".[test]"' in runs, (workflow, job)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
 import pytest
@@ -77,3 +78,22 @@ def test_the_privacy_check_of_the_log_sees_debug_lines(assert_not_logged):
     assert_not_logged("not logged anywhere")
     with pytest.raises(AssertionError, match="account secret"):
         assert_not_logged("unrelated", SECRET)
+
+
+async def test_slow_steps_of_the_event_loop_stay_out_of_the_captured_log(caplog):
+    """F of the final test before 0.9.6: the debug event loop of the tests
+    warns about every slow step, with the task and its result. The warning
+    depends on how busy the machine is, so tests/conftest.py leaves it out;
+    other warnings of asyncio stay."""
+    loop = asyncio.get_running_loop()
+    assert loop.get_debug()
+    caplog.set_level(logging.WARNING, logger="asyncio")
+    before = loop.slow_callback_duration
+    loop.slow_callback_duration = 0
+    try:
+        for _ in range(3):
+            await asyncio.sleep(0)
+    finally:
+        loop.slow_callback_duration = before
+    logging.getLogger("asyncio").warning("something else")
+    assert [record.getMessage() for record in caplog.records] == ["something else"]

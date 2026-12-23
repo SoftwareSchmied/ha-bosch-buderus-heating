@@ -50,8 +50,19 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     ci_selection.addoption(parser)
 
 
+def _not_a_slow_step(record: logging.LogRecord) -> bool:
+    return not str(record.msg).startswith("Executing %s took")
+
+
 def pytest_configure(config: pytest.Config) -> None:
     ci_selection.configure(config)
+    # The debug event loop of the Home Assistant tests warns about every step
+    # slower than 0.1 s, a matter of how busy the machine is. Tests that count
+    # warnings or look for a secret in the log text would fail at random, also
+    # through the task the warning shows with its result. Only this log line
+    # goes: Home Assistant switches on its blocking-call check only at a real
+    # start, so a search for blocking calls in tests needs the filter removed.
+    logging.getLogger("asyncio").addFilter(_not_a_slow_step)
     # Reports outside a test, such as a class defined while collecting
     # (tests/helpers/deprecation_guard.py).
     guard_the_whole_run()
