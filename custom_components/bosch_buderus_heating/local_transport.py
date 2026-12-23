@@ -38,10 +38,23 @@ from .local_probe import (
 
 # #186: whether aiohttp accepts a socket factory (aiohttp 3.12 and later).
 SOCKET_FACTORY = "socket_factory" in inspect.signature(aiohttp.TCPConnector).parameters
-# Setup budgets, not manufacturer limits or polling intervals.
-REQUEST_TIMEOUT = 5.0
-PROBE_TIMEOUT = 15.0
-PEER_TIMEOUT = 2.0
+# The times of a connection to the gateway, like the vendor apps: a new
+# connection (TCP and TLS) has CONNECT_TIMEOUT seconds and a request
+# REQUEST_TIMEOUT seconds in all. The regular reads (local_read.LocalReadLimits,
+# #186) and the setup (its probes, the checks in the dialogs and the sign-in
+# port) use these same values; they are not polling intervals.
+CONNECT_TIMEOUT = 6.0
+REQUEST_TIMEOUT = 10.0
+# A certificate inspection alone has the time of a new connection, shared by
+# the addresses of the endpoint, and this margin (6.5 seconds).
+INSPECTION_MARGIN = 0.5
+INSPECTION_TIMEOUT = CONNECT_TIMEOUT + INSPECTION_MARGIN
+# One request on the sign-in port after its inspection (16.5 seconds).
+EXCHANGE_TIMEOUT = INSPECTION_TIMEOUT + REQUEST_TIMEOUT
+# The setup probe: one inspection and a request per setup resource, so a slow
+# gateway that answers each step within its time is never cut off by the
+# whole (36.5 seconds).
+PROBE_TIMEOUT = INSPECTION_TIMEOUT + len(ProbePath) * REQUEST_TIMEOUT
 _CLOSE_TIMEOUT = 0.25
 # An open connection to the gateway is used again only within this idle time
 # (G4). It stays below the short idle limits common in small HTTP servers, so
@@ -225,17 +238,17 @@ async def _inspect(
 ) -> CertificateObservation:
     """Observe the certificate of the first peer that completes a handshake.
 
-    Each peer has ``PEER_TIMEOUT`` for the connection and the handshake;
-    with ``shared_seconds`` (the read client, #186) the peers share that time, so a
-    single address gets as long as a read. The TCP connection and the TLS
-    handshake are separate steps, so a failure names its stage; ``stage`` is
-    told each step as it begins.
+    The peers share the time of a new connection (``CONNECT_TIMEOUT``, or
+    ``shared_seconds`` of the read client, #186) for the connection and the
+    handshake: each peer gets an equal part of the time left, so a single
+    address gets all of it and a peer that refuses at once leaves its part to
+    the next ones. The TCP connection and the
+    TLS handshake are separate steps, so a failure names its stage; ``stage``
+    is told each step as it begins.
     """
     _current(is_current)
     peers = await _resolve(context.endpoint)
-    peer_timeout = (
-        PEER_TIMEOUT if shared_seconds is None else shared_seconds / len(peers)
-    )
+    shared = CONNECT_TIMEOUT if shared_seconds is None else shared_seconds
     if budget is not None:
         assert lease is not None
         await budget.bind_peers(peers)
@@ -243,8 +256,17 @@ async def _inspect(
     tls = await asyncio.to_thread(_inspection_context)
     last_failure = TransportFailure.CONNECT
     last_stage = FailureStage.TCP_CONNECT
-    for peer in peers:
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + shared
+    for index, peer in enumerate(peers):
         _current(is_current)
+        peer_timeout = (deadline - loop.time()) / (len(peers) - index)
+        if peer_timeout <= 0:
+            last_failure, last_stage = (
+                TransportFailure.TIMEOUT,
+                FailureStage.TCP_CONNECT,
+            )
+            break
         writer: asyncio.StreamWriter | None = None
         step = FailureStage.TCP_CONNECT
         if stage is not None:
@@ -305,13 +327,13 @@ async def inspect_local_certificate(
         if budget is not None:
             budget.check_scope(context)
             async with budget.slot(
-                is_current=is_current, active_reserve=REQUEST_TIMEOUT
+                is_current=is_current, active_reserve=INSPECTION_TIMEOUT
             ) as lease:
-                async with asyncio.timeout(REQUEST_TIMEOUT):
+                async with asyncio.timeout(INSPECTION_TIMEOUT):
                     return await _inspect(
                         context, role, is_current, budget=budget, lease=lease
                     )
-        async with asyncio.timeout(REQUEST_TIMEOUT):
+        async with asyncio.timeout(INSPECTION_TIMEOUT):
             return await _inspect(context, role, is_current)
     except TimeoutError:
         _current(is_current)
@@ -340,6 +362,14 @@ def _retry_after(value: str | None) -> float | None:
 
 class _RepeatBlocked(Exception):
     pass
+
+
+def request_timeout() -> aiohttp.ClientTimeout:
+    """The time of one request: ``REQUEST_TIMEOUT`` in all, of which a new
+    connection (TCP and TLS) has ``CONNECT_TIMEOUT``."""
+    return aiohttp.ClientTimeout(
+        total=REQUEST_TIMEOUT, connect=min(CONNECT_TIMEOUT, REQUEST_TIMEOUT)
+    )
 
 
 def single_attempt(
@@ -459,7 +489,7 @@ async def _read(
         headers={"Authorization": f"Bearer {token}", "Accept-Encoding": "identity"},
         server_hostname=context.endpoint.host.partition("%")[0],
         allow_redirects=False,
-        timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
+        timeout=request_timeout(),
         middlewares=(single_attempt(is_current),),
     ) as response:
         retry_after = (
@@ -516,7 +546,7 @@ async def read_local_probe(
     failure: TransportFailure | None = None
     try:
         async with asyncio.timeout(PROBE_TIMEOUT):
-            async with asyncio.timeout(REQUEST_TIMEOUT):
+            async with asyncio.timeout(INSPECTION_TIMEOUT):
                 peer = await _inspect(
                     context, PortRole.RESOURCES, is_current, binding.sha256
                 )
@@ -550,6 +580,38 @@ async def read_local_probe(
     return LocalProbeExchange(tuple(responses), retry_after)
 
 
+async def _probe_peer(
+    context: ProbeContext,
+    binding: CertificateBinding,
+    is_current: Callable[[], bool],
+    budget: LocalReadBudget,
+    lease: BudgetLease,
+    inspected: CertificateObservation | None,
+) -> CertificateObservation:
+    """The peer of the next setup resource: the inspected one while the
+    endpoint still resolves to it, else a new inspection.
+
+    Like the regular reads, a later request needs no inspection of its own:
+    its own pin refuses another certificate before anything is sent. The
+    addresses are bound to the budget for this admission all the same.
+    """
+    if inspected is not None:
+        _current(is_current)
+        peers = await _resolve(context.endpoint)
+        await budget.bind_peers(peers)
+        budget.check_lease(lease)
+        if inspected.peer in peers:
+            return inspected
+    return await _inspect(
+        context,
+        PortRole.RESOURCES,
+        is_current,
+        binding.sha256,
+        budget=budget,
+        lease=lease,
+    )
+
+
 async def _budgeted_probe(
     context: ProbeContext,
     token: str,
@@ -561,19 +623,22 @@ async def _budgeted_probe(
     retry_after = None
     path = ProbePath.BRAND
     failure = None
+    peer: CertificateObservation | None = None
+    loop = asyncio.get_running_loop()
     try:
         async with asyncio.timeout(120):
             for path in ProbePath:
                 async with budget.slot(is_current=is_current) as lease:
-                    async with asyncio.timeout(REQUEST_TIMEOUT):
-                        peer = await _inspect(
-                            context,
-                            PortRole.RESOURCES,
-                            is_current,
-                            binding.sha256,
-                            budget=budget,
-                            lease=lease,
+                    # Finding the peer (with an inspection when the address is
+                    # new) has the time of an inspection, the request after
+                    # it the full time of a request: with the inspected
+                    # address kept, the three resources stay within
+                    # PROBE_TIMEOUT; a change of address adds one inspection.
+                    async with asyncio.timeout(INSPECTION_TIMEOUT) as limit:
+                        peer = await _probe_peer(
+                            context, binding, is_current, budget, lease, peer
                         )
+                        limit.reschedule(loop.time() + REQUEST_TIMEOUT)
                         trace = aiohttp.TraceConfig()
 
                         async def headers_sent(

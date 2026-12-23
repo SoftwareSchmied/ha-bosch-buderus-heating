@@ -380,8 +380,10 @@ async def test_a_slow_handshake_no_longer_fails_the_certificate_inspection(
     keepalive_gateway, clock, front, monkeypatch
 ) -> None:
     """The 2-second case: the separate inspection had less time than a read
-    (2 of 5 seconds, here 0.1 of 0.4); a handshake in between failed it."""
-    monkeypatch.setattr(transport, "PEER_TIMEOUT", 0.1)
+    (2 of 5 seconds, here 0.1 of 0.4); a handshake in between failed it. The
+    read client gives it the time of its own new connection, whatever the
+    default of the setup is."""
+    monkeypatch.setattr(transport, "CONNECT_TIMEOUT", 0.1)
     transport_client, budget, state = await _client(keepalive_gateway, clock, front)
     front.set("slow_tls", 0.2)
     async with transport_client:

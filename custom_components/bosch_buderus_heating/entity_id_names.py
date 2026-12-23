@@ -161,6 +161,10 @@ NAMED_AFTER_094: Final = (
     # same names as the gateway's counters before, one of them with "_2").
     "/heatSources/hs*/emon/chConsumption/*",
     "/heatSources/hs*/emon/dhwConsumption/*",
+    # The tap water temperature and flow of a hot water circuit, named after
+    # 0.9.5 ("Output temperature" and "Volume flow" before).
+    "/dhwCircuits/*/outTemp",
+    "/dhwCircuits/*/volumeFlow",
 )
 _NAMED_READINGS: Final = re.compile(
     r"^.+?:(?:"

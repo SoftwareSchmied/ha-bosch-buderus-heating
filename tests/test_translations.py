@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from custom_components.bosch_buderus_heating import (
+    cloud_auth_flow,
     connection_status,
     control_presentation,
     fault_texts,
@@ -54,6 +55,21 @@ def _flat(data: dict[str, object], prefix: str = "") -> Iterator[tuple[str, str]
         else:
             assert isinstance(value, str), prefix + key
             yield prefix + key, value
+
+
+# The German dialog texts link the German pages of the documentation
+# (cloud_auth_flow.DOCS_LINKS); they count as the English links here,
+# tests/test_sign_in_sketches.py checks them.
+_GERMAN_LINKS = {
+    cloud_auth_flow.docs_link(german): cloud_auth_flow.docs_link(english)
+    for english, german in cloud_auth_flow.DOCS_LINKS.values()
+}
+
+
+def _as_english_links(text: str) -> str:
+    for german, english in _GERMAN_LINKS.items():
+        text = text.replace(german, english)
+    return text
 
 
 def _markup(text: str) -> tuple[list[str], list[str], list[str]]:
@@ -180,6 +196,8 @@ def test_translation_files_have_the_source_keys_and_markup() -> None:
             ], language
         for key, text in texts.items():
             assert text.strip(), (language, key)
+            if language == "de":
+                text = _as_english_links(text)
             assert _markup(text) == _markup(source[key]), (language, key)
 
 

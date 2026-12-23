@@ -338,6 +338,8 @@
     "Hot water 3-way valve (VW1)": "Valvola a 3 vie acqua calda (VW1)",
     "Hot water 3-way valve relay (signal)": "Relè valvola a 3 vie acqua calda (segnale)",
     "Hot water monitoring values": "Valori di monitoraggio acqua calda",
+    "Tap water temperature": "Temperatura di prelievo",
+    "Tap water flow": "Portata di prelievo",
     "Hot water setpoint": "Setpoint acqua calda",
     "Hot water temperature": "Temperatura acqua calda",
     "Hybrid control strategy": "Strategia di regolazione ibrida",

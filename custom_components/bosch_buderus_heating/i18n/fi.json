@@ -338,6 +338,8 @@
     "Hot water 3-way valve (VW1)": "Lämpimän käyttöveden 3-tieventtiili (VW1)",
     "Hot water 3-way valve relay (signal)": "Lämpimän käyttöveden 3-tieventtiilin rele (signaali)",
     "Hot water monitoring values": "Lämpimän käyttöveden valvonta-arvot",
+    "Tap water temperature": "Käyttöveden lämpötila",
+    "Tap water flow": "Käyttöveden virtaama",
     "Hot water setpoint": "Lämpimän käyttöveden asetusarvo",
     "Hot water temperature": "Lämpimän käyttöveden lämpötila",
     "Hybrid control strategy": "Hybridisäätöstrategia",

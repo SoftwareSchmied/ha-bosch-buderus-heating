@@ -16,10 +16,13 @@ exist only in the current call. The client name is a fixed application label;
 it does not prove token ownership.
 
 There are no redirects, HTTP retries, environment proxies, cookies or appliance
-write operations. The active request has a 15-second budget,
-5 seconds per stage and 2 seconds per peer inspection. Managed enrollment first
+write operations. The active request has a 16.5-second budget: the
+certificate inspection has 6.5 seconds (a new connection of 6 seconds, shared
+by the peers, and half a second), the request 10 seconds, of which a new
+connection has 6, the times of the regular reads (see
+[local transport](local-transport.md)). Managed enrollment first
 waits for an exclusive slot in the [shared gateway budget](local-budget.md).
-Admission reserves those 15 seconds within a total 120-second time budget.
+Admission reserves those 16.5 seconds within a total 120-second time budget.
 These are implementation
 budgets, not manufacturer limits. The response has a separate 16 KiB limit,
 strict UTF-8 JSON validation and the existing structure limits.

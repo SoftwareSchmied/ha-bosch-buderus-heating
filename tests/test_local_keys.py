@@ -13,6 +13,7 @@ import pytest
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
 
 from custom_components.bosch_buderus_heating import local_auth as auth
+from custom_components.bosch_buderus_heating import local_transport as transport
 from custom_components.bosch_buderus_heating.diagnostics import (
     async_get_config_entry_diagnostics,
 )
@@ -503,7 +504,7 @@ async def test_nothing_is_sent_when_the_time_left_is_too_short(
 ):
     gateway = Gateway()
     requests, binding = await _start(auth_gateway, gateway)
-    monkeypatch.setattr(auth, "TOKEN_REVOKE_DEADLINE", 2 * auth.PROBE_TIMEOUT - 1)
+    monkeypatch.setattr(auth, "TOKEN_REVOKE_DEADLINE", 2 * auth.EXCHANGE_TIMEOUT - 1)
     result = await revoke_gateway_token(
         CONTEXT, TOKEN, binding, _token(OLD), is_current=lambda: True
     )
@@ -923,7 +924,7 @@ async def test_an_admission_failure_sends_nothing(auth_gateway, monkeypatch, fai
         held = budget.claim(exclusive=True)
         assert held is not None
         monkeypatch.setattr(
-            local_budget, "SETUP_WAIT_LIMIT", 3 * auth.PROBE_TIMEOUT + 0.2
+            local_budget, "SETUP_WAIT_LIMIT", 3 * auth.EXCHANGE_TIMEOUT + 0.2
         )
     expected = {
         "stale": AuthProblem.CONTEXT_CHANGED,
@@ -935,7 +936,9 @@ async def test_an_admission_failure_sends_nothing(auth_gateway, monkeypatch, fai
     )
     assert revoked.state == RevokeState.NOT_SENT and revoked.problem == expected
     if failure == "wait":
-        monkeypatch.setattr(local_budget, "SETUP_WAIT_LIMIT", auth.PROBE_TIMEOUT + 0.2)
+        monkeypatch.setattr(
+            local_budget, "SETUP_WAIT_LIMIT", auth.EXCHANGE_TIMEOUT + 0.2
+        )
     listed = await list_gateway_tokens(
         CONTEXT, TOKEN, binding, is_current=lambda: active, budget=budget
     )
@@ -978,7 +981,7 @@ async def test_a_silent_gateway_times_out(auth_gateway, monkeypatch):
         await asyncio.sleep(5)
 
     requests, binding = await _start(auth_gateway, silent)
-    monkeypatch.setattr(auth, "REQUEST_TIMEOUT", 0.3)
+    monkeypatch.setattr(transport, "REQUEST_TIMEOUT", 0.3)
     result = await list_gateway_tokens(CONTEXT, TOKEN, binding, is_current=lambda: True)
     assert result.problem == AuthProblem.TIMEOUT and len(requests) == 1
 
