@@ -36,7 +36,9 @@ circuit). Without that reading
 `currentSetpoint` is shown. A cylinder shows `actualTemp` and
 `currentSetpoint`;
 the modes and their changes are the same for every kind. Expected, untested
-on a real installation.
+on a real installation. The outlet temperature and the flow of the water
+drawn at the taps are also sensors of their own: **Tap water temperature**
+(`outTemp`) and **Tap water flow** (`volumeFlow`).
 
 ### Temperature control
 
@@ -237,7 +239,9 @@ Warmwasser; dann zeigt es wie jeder andere Kreis `currentSetpoint`). Fehlt
 dieser Wert (oder ist er ungültig bzw. ein Platzhalter), erscheint das übliche
 `actualTemp` bzw. `currentSetpoint`. Ein Speicher zeigt `actualTemp` und
 `currentSetpoint`; Betriebsarten und ihre Änderung sind für jede Art gleich.
-Erwartet, an keiner echten Anlage getestet.
+Erwartet, an keiner echten Anlage getestet. Auslauftemperatur und Durchfluss
+des gezapften Wassers sind auch eigene Sensoren: **Zapftemperatur**
+(`outTemp`) und **Zapfmenge** (`volumeFlow`).
 
 ### Temperaturregler
 

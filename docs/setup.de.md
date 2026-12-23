@@ -395,6 +395,13 @@ an einem K40RF mit Firmware 15.00.01 dauerte es bei der ersten lokalen
 Einrichtung etwa neun Minuten. Warte einige Minuten und versuche die Leseprüfung
 erneut; du musst nicht von vorn beginnen.
 
+Die Einrichtung wartet so lange auf das Gateway wie die regelmäßigen
+Lesevorgänge: Eine neue Verbindung hat 6 Sekunden und jede Anfrage 10 Sekunden,
+ein langsam antwortendes Gateway an einem schwachen WLAN kommt also trotzdem
+durch die Schritte. Antwortet das Gateway gar nicht, zeigt der Dialog den Fehler
+nach etwa 6 Sekunden; die Leseprüfung braucht höchstens etwa 40 Sekunden, bis
+sie einen meldet.
+
 Zeigt Home Assistant mehr als eine Karte „Entdeckt“ für das Gateway, öffne die
 von Bosch/Buderus Home Comfort.
 

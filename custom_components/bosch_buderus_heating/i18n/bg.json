@@ -338,6 +338,8 @@
     "Hot water 3-way valve (VW1)": "3-пътен вентил за гореща вода (VW1)",
     "Hot water 3-way valve relay (signal)": "Реле на 3-пътния вентил за гореща вода (сигнал)",
     "Hot water monitoring values": "Стойности за наблюдение на горещата вода",
+    "Tap water temperature": "Температура на точената вода",
+    "Tap water flow": "Дебит на точената вода",
     "Hot water setpoint": "Зададена стойност за гореща вода",
     "Hot water temperature": "Температура на горещата вода",
     "Hybrid control strategy": "Стратегия за хибридно регулиране",

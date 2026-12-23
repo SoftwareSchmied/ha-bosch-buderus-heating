@@ -500,7 +500,7 @@ async def test_whole_probe_budget_includes_dns_and_tls(monkeypatch):
     monkeypatch.setattr(transport, "PROBE_TIMEOUT", 0.03)
     binding = CertificateBinding(CONTEXT, PortRole.RESOURCES, b"a" * 32)
     assert problem(await read(binding)) == ProbeProblem.TIMEOUT
-    monkeypatch.setattr(transport, "REQUEST_TIMEOUT", 0.03)
+    monkeypatch.setattr(transport, "INSPECTION_TIMEOUT", 0.03)
     with pytest.raises(LocalTransportError) as error:
         await inspect_local_certificate(
             CONTEXT, PortRole.RESOURCES, is_current=lambda: True

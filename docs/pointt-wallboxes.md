@@ -139,8 +139,8 @@ unknown), **Energy manager** (enabled; where the telemetry object lacks
 **Grid-friendly charging configured** and **active**, **Relays available**
 and **Authentication required** (enabled, from the objects already read),
 and, disabled by default, **Boost active**, **Grid-friendly input active**,
-**External meter maximum current**, **Currency symbol**, **RFID lock** (the
-reading of `conf/rfid/secure`), **Brand** (`info/brand`) and **Gateway
+**External meter maximum current**, **Currency symbol**, **RFID lock active**
+(the reading of `conf/rfid/secure`), **Brand** (`info/brand`) and **Gateway
 brand** (`/gateway/brand`, read like the connection states below). All are
 diagnostic entities; unknown codes stay unknown.
 
@@ -516,7 +516,7 @@ wird nicht erneut gefragt), **Netzdienliches Laden eingerichtet** und
 **aktiv**, **Relais vorhanden** und **Authentifizierung erforderlich**
 (aktiv, aus den ohnehin gelesenen Objekten) sowie standardmäßig deaktiviert
 **Boost aktiv**, **Netzdienlicher Eingang aktiv**, **Höchststrom externer
-Zähler**, **Währungssymbol**, **RFID-Sperre** (die Anzeige von
+Zähler**, **Währungssymbol**, **RFID-Sperre aktiv** (die Anzeige von
 `conf/rfid/secure`), **Marke** (`info/brand`) und **Marke des Gateways**
 (`/gateway/brand`, gelesen wie die Verbindungszustände unten). Alle sind
 Diagnose-Entitäten; unbekannte Codes bleiben unbekannt.

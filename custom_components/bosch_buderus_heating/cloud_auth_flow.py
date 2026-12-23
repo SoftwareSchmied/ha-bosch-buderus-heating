@@ -69,6 +69,39 @@ PHONE_HELP_URL: Final = (
 NETWORK_HELP_URL: Final = (
     f"{DOCS_SITE_URL}help/troubleshooting/#network-method-firefox-and-chrome"
 )
+# The same sections of the German pages (below "de/", with the anchors of
+# their German headings).
+DOCS_SITE_URL_DE: Final = f"{DOCS_SITE_URL}de/"
+GUIDE_URL_DE: Final = f"{DOCS_SITE_URL_DE}get-started/sign-in/"
+PHONE_HELP_URL_DE: Final = (
+    f"{DOCS_SITE_URL_DE}help/troubleshooting/"
+    "#die-anmeldung-mit-tablet-oder-telefon-funktioniert-nicht"
+)
+NETWORK_HELP_URL_DE: Final = (
+    f"{DOCS_SITE_URL_DE}help/troubleshooting/#netzwerk-methode-firefox-und-chrome"
+)
+# The links of the sign-in dialog: English, German. The German dialog texts
+# lead to the German pages, every other language to the English ones, so the
+# link follows the language of the person, not the one of the server. A text
+# writes each link as the placeholder of the site and the path of its page:
+# Home Assistant drops a translated text whose placeholders differ from the
+# English ones (helpers/translation.py), so a separate German placeholder
+# would show the English dialog instead.
+DOCS_LINKS: Final = {
+    "guide": (GUIDE_URL, GUIDE_URL_DE),
+    "phone_help": (PHONE_HELP_URL, PHONE_HELP_URL_DE),
+    "network_help": (NETWORK_HELP_URL, NETWORK_HELP_URL_DE),
+}
+DOCS_URL_PLACEHOLDER: Final = "docs_url"
+
+
+def docs_link(url: str) -> str:
+    """A link of the documentation site as the dialog texts write it."""
+    if not url.startswith(DOCS_SITE_URL):
+        raise ValueError(url)
+    return "{" + DOCS_URL_PLACEHOLDER + "}" + url.removeprefix(DOCS_SITE_URL)
+
+
 # P13.2: the sketches of the sign-in steps, delivered by Home Assistant
 # itself (nothing is loaded from elsewhere); the dialog texts refer to them.
 SKETCH_URL: Final = "/bosch_buderus_heating/sign-in"
@@ -320,9 +353,7 @@ class CloudAuthorizationFlow(ConfigEntryBaseFlow):
             description_placeholders={
                 "authorization_url": self._oauth_flow.authorization_url,
                 "redirect_scheme": urlparse(self._oauth_flow.brand.redirect_uri).scheme,
-                "guide_url": GUIDE_URL,
-                "phone_help_url": PHONE_HELP_URL,
-                "network_help_url": NETWORK_HELP_URL,
+                DOCS_URL_PLACEHOLDER: DOCS_SITE_URL,
             },
             errors={"base": error} if error else None,
         )
