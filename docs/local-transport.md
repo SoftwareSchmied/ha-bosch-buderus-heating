@@ -45,9 +45,11 @@ It does not change Home Assistant's shared TLS configuration or cloud sessions.
   of `LocalReadLimits`): a new connection (TCP connection and TLS handshake)
   has 6 seconds, a request 10 seconds in all, of which a new connection has
   6. A certificate inspection has the time of a new connection plus half a
-  second (6.5 seconds); the candidate peers share the 6 seconds, so a single
-  address gets all of them. A request on the sign-in port after its
-  inspection has 16.5 seconds at most.
+  second (6.5 seconds); the candidate peers share the 6 seconds, each an
+  equal part of the time left, so a single address gets all of them and an
+  address that refuses at once leaves its part to the next ones. A request on
+  the sign-in port after its inspection has 16.5 seconds at most. The check
+  of an address announced by discovery has the same 6.5 seconds.
 - The setup probe has one inspection and one request per setup resource,
   36.5 seconds at most (`PROBE_TIMEOUT`), so a slow but reachable gateway
   that answers each step within its time is never cut off by the whole. A
@@ -57,7 +59,9 @@ It does not change Home Assistant's shared TLS configuration or cloud sessions.
   certificate (6.5 seconds) and its request then has 10 seconds, the later
   paths use the inspected address while the endpoint still resolves to it
   (the pin of each new connection refuses another certificate before the
-  token is sent), with 10 seconds each, and inspect anew at another address.
+  token is sent), with 10 seconds each. Only if the endpoint resolves to
+  another address in between, that path inspects it anew, which adds up to
+  6.5 seconds to the 36.5.
 - A gateway that does not answer the connection at all fails the check after
   about 6 seconds. The longest wait until an error is that of a gateway that
   answers each step slowly and then stops: 36.5 seconds for the probe, and

@@ -13,6 +13,7 @@ import re
 from pathlib import Path
 
 import pytest
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.setup import async_setup_component
 
 from custom_components.bosch_buderus_heating import cloud_auth_flow
@@ -20,12 +21,12 @@ from custom_components.bosch_buderus_heating.cloud_auth_flow import (
     DOCS_LINKS,
     DOCS_SITE_URL,
     DOCS_SITE_URL_DE,
-    GERMAN_LINK_SUFFIX,
+    DOCS_URL_PLACEHOLDER,
     GUIDE_URL,
     SKETCH_DIRECTORY,
     SKETCH_URL,
     async_setup_sign_in_sketches,
-    docs_link_placeholders,
+    docs_link,
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from tests.test_config_flow import _start_auth_flow
@@ -37,6 +38,7 @@ PACKAGE = ROOT / "custom_components" / "bosch_buderus_heating"
 FILES = [PACKAGE / "strings.json", *sorted((PACKAGE / "translations").glob("*.json"))]
 IMAGE = re.compile(r"!\[[^\]]*\]\(([^)]*)\)")
 MARKER = re.compile(r"^<!--\s*site:([\w-]+)\s*-->\s*$", re.MULTILINE)
+SITE_LINK = re.compile(r"\]\((\{" + DOCS_URL_PLACEHOLDER + r"\}[^)\s]*)\)")
 SKETCHES = (
     "1-open-link.png",
     "2-console-settings.png",
@@ -64,8 +66,8 @@ def _slug(heading: str) -> str:
 
 
 def _link(name: str, language: str) -> str:
-    """The placeholder of a documentation link in the texts of a language."""
-    return name + GERMAN_LINK_SUFFIX if language == "de" else name
+    """A documentation link as the texts of a language write it."""
+    return docs_link(DOCS_LINKS[name][1 if language == "de" else 0])
 
 
 @pytest.mark.parametrize("path", FILES, ids=lambda path: path.name)
@@ -90,7 +92,7 @@ def test_both_dialogs_show_the_sketches_the_link_and_the_log_step(name: str) -> 
         SKETCHES
     )
     for placeholder in (
-        *(f"{{{_link(link, language)}}}" for link in DOCS_LINKS),
+        *(f"]({_link(link, language)})" for link in DOCS_LINKS),
         "{authorization_url}",
         "{redirect_scheme}",
     ):
@@ -108,32 +110,31 @@ def test_both_dialogs_show_the_sketches_the_link_and_the_log_step(name: str) -> 
 def test_the_short_chrome_message_leads_to_the_network_method(path: Path) -> None:
     """#195: Chrome may show only the scheme; the dialog names the way out."""
     strings = json.loads(path.read_text("utf-8"))
-    network = _link("network_help_url", path.stem)
+    network = _link("network_help", path.stem)
     for text in _dialogs(strings):
         (step,) = [line for line in text.splitlines() if line.startswith("5. ")]
         # The short message, the link and the steps of the network method.
         assert "`{redirect_scheme}:`" in step, path.name
-        assert f"]({{{network}}})" in step, path.name
+        assert f"]({network})" in step, path.name
         for part in ("**Network**", "**Preserve log**", "`callback`", "302"):
             assert part in step, (path.name, part)
         assert "`location`" in step and "Response Headers" in step, path.name
     for error in (strings["config"]["error"], strings["options"]["error"]):
         assert "`{redirect_scheme}:`" in error["invalid_redirect"], path.name
         for key in ("invalid_redirect", "code_without_address", "singlekey_page"):
-            assert error[key].endswith(f"]({{{network}}})."), (path.name, key)
+            assert error[key].endswith(f"]({network})."), (path.name, key)
 
 
 @pytest.mark.parametrize("path", FILES, ids=lambda path: path.name)
 def test_only_the_german_texts_link_the_german_pages(path: Path) -> None:
     """A German dialog leads to the German page and section; every other
-    language to the English one (the placeholder decides, not the server)."""
+    language to the English one (the text decides, not the server)."""
     text = path.read_text("utf-8")
-    for name in DOCS_LINKS:
-        german = f"{{{name}{GERMAN_LINK_SUFFIX}}}"
-        if path.stem == "de":
-            assert f"{{{name}}}" not in text and german in text, name
-        else:
-            assert german not in text and f"{{{name}}}" in text, (path.name, name)
+    language = "de" if path.stem == "de" else "en"
+    found = set(SITE_LINK.findall(text))
+    assert found == {_link(name, language) for name in DOCS_LINKS}, path.name
+    # No link to the site without the placeholder.
+    assert DOCS_SITE_URL.split("//", 1)[1] not in text, path.name
 
 
 def test_every_sketch_is_a_small_png_of_the_package() -> None:
@@ -186,8 +187,20 @@ def _site_pages(docs: Path = ROOT / "docs") -> dict[str, dict[str, set[str]]]:
                     text = (docs / source["file"]).read_text("utf-8")
                     pieces = MARKER.split(text)
                     parts = dict(zip(pieces[1::2], pieces[2::2], strict=True))
-                    for part in source.get("parts") or [None]:
-                        headings += _headings(text if part is None else parts[part])
+                    chosen = "".join(
+                        text if part is None else parts[part]
+                        for part in source.get("parts") or [None]
+                    )
+                    own = _headings(MARKER.sub("", chosen))
+                    # The page title replaces a heading that opens the source
+                    # (sync-docs.mjs), so the page has no anchor for it.
+                    if (
+                        source.get("dropHeading") is not False
+                        and own
+                        and re.match(r"#{1,6}\s", MARKER.sub("", chosen).lstrip())
+                    ):
+                        own = own[1:]
+                    headings += own
                 found[page["slug"]] = _anchors(headings)
     return pages
 
@@ -209,12 +222,9 @@ def test_the_links_lead_to_sections_of_the_documentation_site() -> None:
     site and to a heading of its source file in the same language."""
     pages = _site_pages()
     assert f"{DOCS_SITE_URL}get-started/sign-in/" == GUIDE_URL
-    assert "sign-in-with-singlekey-id" in pages["en"]["get-started/sign-in"]
-    assert "mit-singlekey-id-anmelden" in pages["de"]["get-started/sign-in"]
+    assert "network-method-firefox-and-chrome" in pages["en"]["help/troubleshooting"]
+    assert "netzwerk-methode-firefox-und-chrome" in pages["de"]["help/troubleshooting"]
     _check_links(pages)
-    assert set(docs_link_placeholders()) == {
-        f"{name}{suffix}" for name in DOCS_LINKS for suffix in ("", GERMAN_LINK_SUFFIX)
-    }
 
 
 @pytest.mark.parametrize(
@@ -297,9 +307,26 @@ async def test_a_first_setup_delivers_the_sketches_before_its_dialog(hass) -> No
     result = await _start_auth_flow(hass)
     assert hass.data[cloud_auth_flow._SKETCHES_KEY] == SKETCH_URL
     placeholders = result["description_placeholders"]
-    # Both links of each section: the German texts use the "_de" ones.
-    for name, (english, german) in DOCS_LINKS.items():
-        assert placeholders[name] == english
-        assert placeholders[name + GERMAN_LINK_SUFFIX] == german
-    assert placeholders["guide_url"] == GUIDE_URL
-    assert placeholders["guide_url_de"].startswith(DOCS_SITE_URL_DE)
+    # The site only: each text adds the page of its own language.
+    assert placeholders[DOCS_URL_PLACEHOLDER] == DOCS_SITE_URL
+    assert not any(name.endswith("_url_de") for name in placeholders)
+
+
+@pytest.mark.parametrize("category", ["config", "options"])
+async def test_home_assistant_keeps_the_translated_sign_in_texts(
+    hass, caplog, category
+) -> None:
+    """Home Assistant drops a translated text whose placeholders differ from
+    the English ones; the German dialog stays German with its German links."""
+    languages = sorted(path.stem for path in (PACKAGE / "translations").glob("*.json"))
+    for language in languages:
+        texts = await async_get_translations(hass, language, category, [DOMAIN])
+        step = "auth" if category == "config" else "cloud_auth"
+        dialog = texts[f"component.{DOMAIN}.{category}.step.{step}.description"]
+        error = texts[f"component.{DOMAIN}.{category}.error.invalid_redirect"]
+        for name in DOCS_LINKS:
+            assert f"]({_link(name, language)})" in dialog, (language, name)
+        assert error.endswith(f"]({_link('network_help', language)})."), language
+    assert "Validation of translation placeholders" not in caplog.text
+    german = await async_get_translations(hass, "de", category, [DOMAIN])
+    assert "**Protokoll beibehalten**" in "".join(german.values())

@@ -57,20 +57,19 @@ def _flat(data: dict[str, object], prefix: str = "") -> Iterator[tuple[str, str]
             yield prefix + key, value
 
 
-# The German dialog texts link the German pages of the documentation with
-# their own placeholders (cloud_auth_flow.DOCS_LINKS); they count as the
-# English ones here, tests/test_sign_in_sketches.py checks them.
-_GERMAN_LINKS = re.compile(
-    r"\{("
-    + "|".join(map(re.escape, cloud_auth_flow.DOCS_LINKS))
-    + ")"
-    + re.escape(cloud_auth_flow.GERMAN_LINK_SUFFIX)
-    + r"\}"
-)
+# The German dialog texts link the German pages of the documentation
+# (cloud_auth_flow.DOCS_LINKS); they count as the English links here,
+# tests/test_sign_in_sketches.py checks them.
+_GERMAN_LINKS = {
+    cloud_auth_flow.docs_link(german): cloud_auth_flow.docs_link(english)
+    for english, german in cloud_auth_flow.DOCS_LINKS.values()
+}
 
 
 def _as_english_links(text: str) -> str:
-    return _GERMAN_LINKS.sub(r"{\1}", text)
+    for german, english in _GERMAN_LINKS.items():
+        text = text.replace(german, english)
+    return text
 
 
 def _markup(text: str) -> tuple[list[str], list[str], list[str]]:

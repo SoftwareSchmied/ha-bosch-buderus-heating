@@ -13,6 +13,7 @@ import pytest
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
 
 from custom_components.bosch_buderus_heating import local_auth as auth
+from custom_components.bosch_buderus_heating import local_transport as transport
 from custom_components.bosch_buderus_heating.diagnostics import (
     async_get_config_entry_diagnostics,
 )
@@ -980,7 +981,7 @@ async def test_a_silent_gateway_times_out(auth_gateway, monkeypatch):
         await asyncio.sleep(5)
 
     requests, binding = await _start(auth_gateway, silent)
-    monkeypatch.setattr(auth, "REQUEST_TIMEOUT", 0.3)
+    monkeypatch.setattr(transport, "REQUEST_TIMEOUT", 0.3)
     result = await list_gateway_tokens(CONTEXT, TOKEN, binding, is_current=lambda: True)
     assert result.problem == AuthProblem.TIMEOUT and len(requests) == 1
 

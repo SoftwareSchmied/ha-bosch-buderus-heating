@@ -39,10 +39,8 @@ from .local_probe import (
     TransportFailure,
 )
 from .local_transport import (
-    CONNECT_TIMEOUT,
     EXCHANGE_TIMEOUT,
     INSPECTION_TIMEOUT,
-    REQUEST_TIMEOUT,
     CertificateBinding,
     LocalTransportError,
     PortRole,
@@ -52,6 +50,7 @@ from .local_transport import (
     _retry_after,
     create_local_session,
     read_response_body,
+    request_timeout,
 )
 
 MAX_AUTH_BODY = 16 * 1024
@@ -269,12 +268,8 @@ async def _sign_in_response(
                 ssl=aiohttp.Fingerprint(binding.sha256),
                 server_hostname=context.endpoint.host.partition("%")[0],
                 allow_redirects=False,
-                # Like every request to the gateway: a new connection has
-                # CONNECT_TIMEOUT of the REQUEST_TIMEOUT seconds.
-                timeout=aiohttp.ClientTimeout(
-                    total=REQUEST_TIMEOUT,
-                    connect=min(CONNECT_TIMEOUT, REQUEST_TIMEOUT),
-                ),
+                # The times of every request to the gateway.
+                timeout=request_timeout(),
                 middlewares=(attempt.once,),
             ) as response,
         ):
