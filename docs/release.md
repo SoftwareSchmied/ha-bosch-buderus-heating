@@ -12,8 +12,8 @@ minimum-version job does not collect them. Before a stable release I run them
 once more with the oldest supported version: install the test environment of
 the minimum-version job (`pytest-homeassistant-custom-component==0.13.333`,
 Home Assistant 2026.5.4, with `habluetooth==6.1.0` and
-`bluetooth-auto-recovery==1.5.3` as that release pins them) and the requirements of the frontend components as
-the frontend job does, then run the same `pytest --no-cov tests/frontend/ha_*.py`
+`bluetooth-auto-recovery==1.5.3` as that release pins them) and the
+requirements of the frontend components as the frontend job does, then run the same `pytest --no-cov tests/frontend/ha_*.py`
 command. The dialogs rely on parts of the frontend that can change between
 releases (the flow form, the dialog and its close button); a difference
 shows here before users see it.
@@ -23,11 +23,15 @@ shows here before users see it.
 The test pins in `pyproject.toml` follow the newest Home Assistant release,
 now 2026.12.2: `homeassistant` and `pytest-homeassistant` 2026.12.2 with the
 pytest 9.2 and pytest-asyncio 1.5 it pins. `pytest-homeassistant` comes with
-its `bluetooth` extra, which installs Home Assistant's own versions of its
-Bluetooth stack: the Bluetooth fixture of every test patches parts that a
-newer habluetooth no longer has (habluetooth 10), and without these versions
-every test ends in an error. CI also runs the suite on 2026.9.2
-and on the minimum version 2026.5.4. Tests read a device info through
+its `bluetooth` extra, which pins habluetooth, bluetooth-auto-recovery,
+bluetooth-adapters and bluetooth-data-tools to the versions of that release:
+the Bluetooth fixture of every test patches parts that a newer habluetooth no
+longer has (habluetooth 10), and without these versions every test ends in an
+error. CI also runs the suite on 2026.9.2 and on the minimum version 2026.5.4.
+`pytest-homeassistant-custom-component` has no such extra, so these two jobs
+pin habluetooth and bluetooth-auto-recovery themselves, to the versions in
+`homeassistant/package_constraints.txt` of their release; raise them together
+with the release. Tests read a device info through
 `device_info_dict` in `tests/ha_test_helpers.py`: from 2026.12 a device info
 is a dataclass, and reading it like a dictionary fails a test. Whether climate
 and water heater entities list the temperature unit among their capabilities
