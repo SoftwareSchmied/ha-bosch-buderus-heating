@@ -8694,6 +8694,18 @@
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Gateway \u2013 Wi-Fi IPv4 address",
+     "translation_key": null,
+     "unique_id": "gateway-one:gateway:wifi:ip:ipv4",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
      "original_icon": "mdi:barcode",
      "original_name": "Gateway part number",
      "translation_key": "gateway_part_number",
