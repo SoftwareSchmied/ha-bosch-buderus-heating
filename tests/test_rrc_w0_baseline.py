@@ -125,6 +125,10 @@ packages were merged; it pins their setup and cycle requests. The time zone
 selection of the gateway offers the fixed names of ``tests/conftest.py``
 (``TEST_ZONE_NAMES``), not the time zone database of the machine; recording
 that change altered only its options.
+The final test before 0.9.6-beta.1 found that the cleanup at the start
+removed the disabled Wi-Fi IPv4 address sensor of the K40 heat pump again
+(R-39, a reading the gateway keeps private); it now stays, and only this
+entry was added to the file.
 """
 
 from __future__ import annotations
