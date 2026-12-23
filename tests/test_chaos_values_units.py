@@ -51,7 +51,10 @@ from custom_components.bosch_buderus_heating.unit_contracts import (
     canonical_unit,
     energy_kwh_scale,
 )
-from custom_components.bosch_buderus_heating.writes import validate_control_value
+from custom_components.bosch_buderus_heating.writes import (
+    assess_control,
+    validate_control_value,
+)
 from tests.helpers.chaos_parsers import json_scalars
 from tests.test_local_selection import RETURN, TARGET, cloud, local
 
@@ -313,8 +316,15 @@ def test_a_numeric_write_is_accepted_within_its_limits_or_refused(
     assert refused == outcome("C")
     if refused is not None:
         return
-    assert minimum is not None and maximum is not None
-    assert math.isfinite(value) and minimum <= value <= maximum
+    # S-01: limits the gateway does not report count as the fallback of the
+    # write policy (the app's limits); a policy without one refuses.
+    low, high = (
+        (minimum, maximum)
+        if minimum is not None
+        else assess_control(resource("C")).policy.fallback_bounds or (None, None)
+    )
+    assert low is not None and high is not None
+    assert math.isfinite(value) and low <= value <= high
     if grid is not None:
         assert math.isclose(value / grid, round(value / grid), abs_tol=1e-7)
 
@@ -473,7 +483,9 @@ def test_the_component_list_reads_only_bounded_component_numbers(rows) -> None:
     for identifier, token in components.items:
         assert identifier.isdecimal() and len(identifier) <= 6
         assert token is None or (token.isdecimal() and len(token) <= 6)
+    # S-21: type 240 with token 9, or type 240 without a token.
     assert components.hmi800_hp_light == any(
-        identifier == "240" for identifier, _token in components.items
+        identifier == "240" and token in (None, "9")
+        for identifier, token in components.items
     )
     assert components.hidden_circuits <= {"hc1", "hc2", "hc3", "hc4"}
