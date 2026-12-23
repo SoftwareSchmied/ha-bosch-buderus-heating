@@ -107,10 +107,15 @@ def after_write_paths(path: str) -> tuple[str, ...]:
         return (f"{match.group(1)}/activeSwitchProgram",)
     if path == _REMINDER_ENABLE:
         return (_REMINDER_DATE,)
-    if ACTIVE_DHW_PROGRAM.fullmatch(path) is not None:
+    if is_program_switch(path):
         # R-07: the name once more, with the program it names (the caller).
         return (path,)
     return ()
+
+
+def is_program_switch(path: str) -> bool:
+    """R-07: a switch of the active hot water program of a CAN circuit."""
+    return ACTIVE_DHW_PROGRAM.fullmatch(path) is not None
 
 
 def program_after_switch(
@@ -123,7 +128,7 @@ def program_after_switch(
     names of the answer, else those reported before the switch) and it is a
     program name it can report; None for any other path or name.
     """
-    if ACTIVE_DHW_PROGRAM.fullmatch(path) is None or not confirmed.has_value:
+    if not is_program_switch(path) or not confirmed.has_value:
         return None
     name = confirmed.value
     listed = confirmed.metadata.allowed_values or (

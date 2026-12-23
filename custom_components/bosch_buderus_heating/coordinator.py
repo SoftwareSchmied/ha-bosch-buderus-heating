@@ -326,6 +326,7 @@ from .write_follow_up import (
     TARIFF_ID_PATH,
     SecondPass,
     after_write_paths,
+    is_program_switch,
     program_after_switch,
     second_pass_candidate,
     second_pass_due,
@@ -2376,17 +2377,18 @@ class BoschBuderusDataUpdateCoordinator(
             if contract is not None and sent:
                 self.rrc_write_stats.confirmed(contract, path)
                 self._follow_up_zone_write(path)
-            elif after := after_write_paths(path):
-                # P03.4/P03.6: the readings that follow this change, once;
-                # R-07: with the program a switch made active.
-                self._follow_up_after_write(
-                    path,
-                    confirmed.value,
+            elif is_program_switch(path):
+                # R-07: the name again with the program a switch made active,
+                # once; a second reading of an earlier change stays planned.
+                self._follow_up_reads(
                     (
-                        *after,
+                        *after_write_paths(path),
                         *self._program_after_switch(path, confirmed, snapshot.resource),
-                    ),
+                    )
                 )
+            elif after := after_write_paths(path):
+                # P03.4/P03.6: the readings that follow this change, once.
+                self._follow_up_after_write(path, confirmed.value, after)
             elif confirmed.value != snapshot.resource.value:
                 # A new mode may change whether its targets are used: read
                 # them once soon, instead of locking them until their group.
@@ -2542,10 +2544,11 @@ class BoschBuderusDataUpdateCoordinator(
     ) -> tuple[str, ...]:
         """R-07: the hot water program a confirmed switch of a CAN system made
         active (``program_after_switch``), read once with the switch's
-        follow-up, like the app reads it when its page opens. One no
-        discovery read yet is read with the programs' group from then on
-        until it answers (``_programs_to_find``), never twice in a cycle;
-        the next discovery reads it as well."""
+        follow-up instead of only at the next discovery. One no discovery
+        read yet is read with the programs' group from then on until it
+        answers (``_programs_to_find``), never twice in a cycle; a "not
+        found" does not pause it for a day. The next discovery reads it as
+        well."""
         context = self.control_context()
         if not context.icom or context.bus != BUS_CAN:
             return ()
@@ -2553,7 +2556,8 @@ class BoschBuderusDataUpdateCoordinator(
         if program is None:
             return ()
         # A program named before for this circuit is no longer looked for.
-        self._programs_after_switch.pop(path, None)
+        if (earlier := self._programs_after_switch.pop(path, None)) is not None:
+            self._urgent_reads.discard(earlier)
         if program not in self.resources:
             self._programs_after_switch[path] = program
         # A refusal from before the switch no longer holds.
@@ -5046,7 +5050,8 @@ class BoschBuderusDataUpdateCoordinator(
             *paths_by_group.get(PollGroup.CONTROL, ()),
             *pending_manual,
         )
-        # R-07: a program a switch made active, with the programs until read.
+        # R-07: a program a switch made active, with the programs until read
+        # (every program is read with the slow group, ``poll_group``).
         paths_by_group[PollGroup.SLOW] = (
             *paths_by_group.get(PollGroup.SLOW, ()),
             *self._programs_to_find(),
@@ -7529,11 +7534,13 @@ class BoschBuderusDataUpdateCoordinator(
                     result.path in self._manual_setpoint_candidates
                     or result.path in self.registered_start_counter_paths
                     or is_season_dependent(result.path)
+                    or result.path in self._programs_after_switch.values()
                 ):
                     # Registered counters and pending manual targets recover
                     # through their regular groups. A 404 must not introduce
                     # a day-long pause for either established recovery path.
-                    # So does a leaf that only some season mode offers.
+                    # So does a leaf that only some season mode offers, and
+                    # (R-07) a program the gateway just named as active.
                     self._negative_until.pop(result.path, None)
                 else:
                     pause = self._refusal_pause(result.path, result.status)
