@@ -5312,6 +5312,9 @@
       "name_part_program_hot_water": {
         "name": "Warmwatertijdprogramma"
       },
+      "name_part_program_can_hot_water": {
+        "name": "Warmwatertijdprogramma {program} (CAN-bus)"
+      },
       "wallbox_last_session_cost": {
         "name": "Kosten van de laatste lading"
       },

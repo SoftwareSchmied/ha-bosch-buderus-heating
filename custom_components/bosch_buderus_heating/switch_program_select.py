@@ -25,6 +25,7 @@ from .control import HeldCapabilities, async_set_control
 from .control_presentation import control_name
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource
+from .held_readings import held_snapshot
 from .pointt import Resource
 from .resource_catalog import resource_name
 from .switch_program_selection import (
@@ -120,11 +121,25 @@ class SwitchProgramSelect(
         )
 
     def _readings(self) -> dict[str, Resource]:
-        return {
+        readings = {
             path: snapshot.resource
             for path, snapshot in (self.coordinator.data or {}).items()
             if snapshot.available and snapshot.freshness is Freshness.FRESH
         }
+        # A reading of this selection whose request got no answer (such as a
+        # failed reading after a change) keeps its last value within its
+        # validity, as every other control shows it (``held_snapshot``).
+        for path in (self.entity_description.resource_path, *self.extra_resource_paths):
+            if path in readings:
+                continue
+            held = held_snapshot(self.coordinator, path)
+            if (
+                held is not None
+                and held.available
+                and held.freshness is Freshness.FRESH
+            ):
+                readings[path] = held.resource
+        return readings
 
     def _programs(self) -> tuple[str, ...]:
         readings = self._readings()
