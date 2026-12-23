@@ -594,31 +594,50 @@ CUSTOM_COMPONENT_BLUETOOTH = {
     "0.13.365": ("2026.9.2", "6.26.11", "1.6.4"),
     "0.13.333": ("2026.5.4", "6.1.0", "1.5.3"),
 }
+OLDER_HOME_ASSISTANT_JOBS = [
+    ("ci.yml", "compatibility-tests"),
+    ("ci.yml", "minimum-version-tests"),
+    ("release.yml", "compatibility"),
+    ("release.yml", "minimum-version"),
+]
 
 
-@pytest.mark.parametrize(
-    ("workflow", "job"),
-    [
-        ("ci.yml", "compatibility-tests"),
-        ("ci.yml", "minimum-version-tests"),
-        ("release.yml", "compatibility"),
-        ("release.yml", "minimum-version"),
-    ],
-)
-def test_older_home_assistant_jobs_pin_its_bluetooth_stack(
+def test_only_the_known_jobs_install_an_older_home_assistant() -> None:
+    """A new job with pytest-homeassistant-custom-component falls under the
+    check of its Bluetooth pins."""
+    found = [
+        (path.name, job_name)
+        for path in sorted(WORKFLOWS.glob("*.yml"))
+        for job_name, job in _jobs(path.name).items()
+        if any(
+            "pytest-homeassistant-custom-component" in step.get("run", "")
+            for step in job.get("steps", [])
+        )
+    ]
+    assert sorted(found) == sorted(OLDER_HOME_ASSISTANT_JOBS)
+
+
+@pytest.mark.parametrize(("workflow", "job"), OLDER_HOME_ASSISTANT_JOBS)
+def test_older_home_assistant_jobs_pin_their_bluetooth_stack(
     workflow: str, job: str
 ) -> None:
     """pytest-homeassistant-custom-component has no bluetooth extra: the jobs
     on older Home Assistant releases pin habluetooth and
     bluetooth-auto-recovery themselves, to the versions of the release they
     install; without them every test ends in an error."""
+    steps = _jobs(workflow)[job]["steps"]
     installs = [
         step
-        for step in _jobs(workflow)[job]["steps"]
+        for step in steps
         if "pytest-homeassistant-custom-component==" in step.get("run", "")
     ]
     assert len(installs) == 1, (workflow, job)
     words = installs[0]["run"].split()
+    # One plain command: in a folded block "#" is no YAML comment but cuts the
+    # rest of the command off in the shell.
+    assert not any(
+        word.startswith("#") or word in {";", "&&", "||", "|"} for word in words
+    ), (workflow, job)
     plugin = [
         word.split("==", 1)[1]
         for word in words
@@ -637,3 +656,9 @@ def test_older_home_assistant_jobs_pin_its_bluetooth_stack(
         f"bluetooth-auto-recovery=={recovery}",
         f"habluetooth=={habluetooth}",
     ], (workflow, job)
+    # No other step installs another version.
+    for step in steps:
+        if step is not installs[0]:
+            run = step.get("run", "")
+            assert "habluetooth" not in run, (workflow, job, step.get("name"))
+            assert "bluetooth-auto-recovery" not in run, (workflow, job)
