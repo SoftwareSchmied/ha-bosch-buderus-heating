@@ -10,7 +10,10 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.bosch_buderus_heating import _remove_retired_entities
+from custom_components.bosch_buderus_heating import (
+    _remove_retired_entities,
+    gateway_admin,
+)
 from custom_components.bosch_buderus_heating.binary_sensor import (
     BoschBuderusBinarySensor,
     build_binary_sensor_descriptions,
@@ -36,7 +39,11 @@ from custom_components.bosch_buderus_heating.pointt import (
     ResourceReference,
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import resource_error
-from custom_components.bosch_buderus_heating.resource_catalog import supports_entity
+from custom_components.bosch_buderus_heating.resource_catalog import (
+    CapabilityMaturity,
+    capability_maturity,
+    supports_entity,
+)
 from custom_components.bosch_buderus_heating.sensor import (
     BoschBuderusSensor,
     build_sensor_descriptions,
@@ -693,6 +700,65 @@ def test_managed_views_remove_entries_that_can_never_be_entities(
     assert (registry.async_get(plain.entity_id) is None) is removed
     assert registry.async_get(named.entity_id) is not None  # customised: kept
     assert registry.async_get(kept.entity_id) is not None
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_managed_views_keep_the_opt_in_gateway_readings(
+    hass: HomeAssistant, enabled: bool
+) -> None:
+    """B1 of the final test before 0.9.6: the network and terms readings of a
+    gateway are private, but opt-in sensors of their own (R-39). The cleanup
+    of every start keeps their registry entries, disabled or switched on,
+    instead of removing them for the sensor platform to add them again; a
+    private value without a sensor of its own still goes."""
+    from custom_components.bosch_buderus_heating import remove_never_entities
+    from tests.test_p9_gw_readings import READINGS, _value
+
+    assert set(READINGS) == set(gateway_admin.OPT_IN_PATHS)
+    entry = MockConfigEntry(domain=DOMAIN, version=4)
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    disabled_by = None if enabled else er.RegistryEntryDisabler.INTEGRATION
+    kept = [
+        registry.async_get_or_create(
+            "sensor",
+            DOMAIN,
+            "gateway-one:" + path.strip("/").replace("/", ":"),
+            config_entry=entry,
+            disabled_by=disabled_by,
+        )
+        for path in READINGS
+    ]
+    private = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        "gateway-one:heatSources:hs1:installerPinCode",
+        config_entry=entry,
+        disabled_by=disabled_by,
+    )
+    # The network name is a private Wi-Fi value too, but no sensor of its own.
+    ssid = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        "gateway-one:gateway:wifi:ssid",
+        config_entry=entry,
+        disabled_by=disabled_by,
+    )
+    view = _managed_view(hass, entry)
+    view.resources.update(READINGS)
+    view.resources["/gateway/wifi/ssid"] = _value("/gateway/wifi/ssid", "home")
+    # The Wi-Fi readings are not catalogued: the cleanup looks at them.
+    assert {
+        path
+        for path in READINGS
+        if capability_maturity(path) is CapabilityMaturity.OBSERVED
+    } == set(gateway_admin.NETWORK_PATHS)
+
+    remove_never_entities(view)
+
+    assert [registry.async_get(item.entity_id) for item in kept] == kept
+    assert registry.async_get(private.entity_id) is None
+    assert registry.async_get(ssid.entity_id) is None
 
 
 def _snapshot(*targets, bindings=()):

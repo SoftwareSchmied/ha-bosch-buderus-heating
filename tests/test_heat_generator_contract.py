@@ -1024,7 +1024,15 @@ async def test_without_a_component_table_the_sensor_is_as_before(
             await _start(hass, icom)
             assert _tracked(icom) == []
             await icom.async_shutdown()
-        warnings = [r for r in caplog.records if r.levelno >= logging.WARNING]
+        # Only the integration's own warnings: under load the debug event loop
+        # of the test also warns about any step slower than 0.1 s ("Executing
+        # <Task ...> took ... seconds", logger asyncio).
+        warnings = [
+            r
+            for r in caplog.records
+            if r.levelno >= logging.WARNING
+            and r.name.startswith("custom_components.bosch_buderus_heating")
+        ]
         assert len(warnings) == 1
         assert "system component table" in warnings[0].getMessage()
         assert state.state == INDOOR
