@@ -363,9 +363,8 @@ async def test_any_answer_of_the_sign_in_is_keys_or_a_pointt_error(
             with fixed:
                 tokens = await _sign_in(client, refresh=refresh)
     fallback = not refresh and answer.status in (404, 405)
-    assert server.requests in (
-        [("POST", "/token")],
-        [("POST", "/token"), ("POST", "/fixed-token")] if fallback else None,
+    assert server.requests == [("POST", "/token")] + (
+        [("POST", "/fixed-token")] if fallback else []
     )
     assert not [record for record in records if SECRET in record.getMessage()]
     if tokens is not None:
