@@ -66,6 +66,7 @@ from .discovery_inventory import (
     is_transient_result,
 )
 from .entity_id_names import async_start_entity_id_names
+from .gateway_admin import OPT_IN_PATHS as GATEWAY_OPT_IN_PATHS
 from .ha_compat import device_by_identifier, identifier_owned_elsewhere
 from .holiday_ui import (
     async_setup_controls_ui,
@@ -1073,7 +1074,14 @@ def _remove_retired_entities(
                 is CapabilityMaturity.OBSERVED
             ):
                 semantic_path = resource.path.strip("/").replace("/", ":")
-                if unknown_never_entity(resource):
+                if (
+                    unknown_never_entity(resource)
+                    # R-39: the network and terms readings of a gateway are
+                    # private, but opt-in sensors of their own; removing
+                    # them here would remove and add them again at every
+                    # start.
+                    and resource.path not in GATEWAY_OPT_IN_PATHS
+                ):
                     # Private data, a structure or configuration: never an
                     # entity. Any other unknown resource keeps its entity
                     # (create-all), also while its value is missing, invalid
