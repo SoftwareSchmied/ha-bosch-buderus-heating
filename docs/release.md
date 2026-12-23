@@ -20,8 +20,8 @@ shows here before users see it.
 
 ## Tests on a new Home Assistant release
 
-The test pins in `pyproject.toml` follow the newest Home Assistant release,
-now 2026.12.2: `homeassistant` and `pytest-homeassistant` 2026.12.2 with the
+The test pins in `pyproject.toml` follow the newest Home Assistant release;
+they are now at `homeassistant` and `pytest-homeassistant` 2026.12.2 with the
 pytest 9.2 and pytest-asyncio 1.5 it pins. `pytest-homeassistant` comes with
 its `bluetooth` extra, which pins habluetooth, bluetooth-auto-recovery,
 bluetooth-adapters and bluetooth-data-tools to the versions of that release:
