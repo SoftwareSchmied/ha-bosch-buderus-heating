@@ -176,6 +176,7 @@ from .icom_profile import (
     GrowingCircuitPause,
     is_icom_gateway,
 )
+from .legacy_bus_controls import BUS_CAN
 from .legacy_holiday_writes import IcomHolidayWriteService
 from .legacy_holidays import (
     SYSTEM_INFO_PATH,
@@ -325,6 +326,8 @@ from .write_follow_up import (
     TARIFF_ID_PATH,
     SecondPass,
     after_write_paths,
+    is_program_switch,
+    program_after_switch,
     second_pass_candidate,
     second_pass_due,
     second_pass_status_path,
@@ -950,6 +953,9 @@ class BoschBuderusDataUpdateCoordinator(
         # P03.6: the second reading a mode change with a variable tariff may
         # need after its first one came in.
         self._second_pass: SecondPass | None = None
+        # R-07: per CAN hot water circuit (its ``activeDhwTimeProgram``), the
+        # program a switch made active that no discovery has read yet.
+        self._programs_after_switch: dict[str, str] = {}
         # L-05: what the gateway reports about loading its heating system;
         # None until the first cycle checked it.
         self._system_state: SystemState | None = None
@@ -2371,6 +2377,15 @@ class BoschBuderusDataUpdateCoordinator(
             if contract is not None and sent:
                 self.rrc_write_stats.confirmed(contract, path)
                 self._follow_up_zone_write(path)
+            elif is_program_switch(path):
+                # R-07: the name again with the program a switch made active,
+                # once; a second reading of an earlier change stays planned.
+                self._follow_up_reads(
+                    (
+                        *after_write_paths(path),
+                        *self._program_after_switch(path, confirmed, snapshot.resource),
+                    )
+                )
             elif after := after_write_paths(path):
                 # P03.4/P03.6: the readings that follow this change, once.
                 self._follow_up_after_write(path, confirmed.value, after)
@@ -2468,7 +2483,7 @@ class BoschBuderusDataUpdateCoordinator(
         """P03.4/P03.6: read the readings that follow a confirmed change once
         about five seconds later; after a mode change with a variable tariff
         in use, once more about ten seconds after they came in."""
-        paths = tuple(item for item in candidates if item in self.resources)
+        paths = tuple(item for item in candidates if self._follow_up_known(item))
         self._second_pass = (
             SecondPass(paths, status_path=second_pass_status_path(path))
             if paths and second_pass_candidate(path, value)
@@ -2500,7 +2515,7 @@ class BoschBuderusDataUpdateCoordinator(
         """Read these discovered paths once about five seconds (``delay``)
         from now, through the urgent reads of a regular cycle
         (``_follow_up_zone_write``)."""
-        paths = [item for item in candidates if item in self.resources]
+        paths = [item for item in candidates if self._follow_up_known(item)]
         if not paths or self.hass.is_stopping:
             return
         self._zone_follow_up.update(paths)
@@ -2515,10 +2530,49 @@ class BoschBuderusDataUpdateCoordinator(
         if self._second_pass is not None:
             self._second_pass.armed = True
         self._urgent_reads.update(
-            path for path in self._zone_follow_up if path in self.resources
+            path for path in self._zone_follow_up if self._follow_up_known(path)
         )
         self._zone_follow_up.clear()
         self._request_switch_read()
+
+    def _follow_up_known(self, path: str) -> bool:
+        """A discovered path, or (R-07) a program a switch made active."""
+        return path in self.resources or path in self._programs_after_switch.values()
+
+    def _program_after_switch(
+        self, path: str, confirmed: Resource, before: Resource
+    ) -> tuple[str, ...]:
+        """R-07: the hot water program a confirmed switch of a CAN system made
+        active (``program_after_switch``), read once with the switch's
+        follow-up instead of only at the next discovery. One no discovery
+        read yet is read with the programs' group from then on until it
+        answers (``_programs_to_find``), never twice in a cycle; a "not
+        found" does not pause it for a day. The next discovery reads it as
+        well."""
+        context = self.control_context()
+        if not context.icom or context.bus != BUS_CAN:
+            return ()
+        program = program_after_switch(path, confirmed, before)
+        if program is None:
+            return ()
+        # A program named before for this circuit is no longer looked for.
+        if (earlier := self._programs_after_switch.pop(path, None)) is not None:
+            self._urgent_reads.discard(earlier)
+        if program not in self.resources:
+            self._programs_after_switch[path] = program
+        # A refusal from before the switch no longer holds.
+        self._negative_until.pop(program, None)
+        return (program,)
+
+    def _programs_to_find(self) -> tuple[str, ...]:
+        """R-07: the programs a switch made active that are not read yet; one
+        a discovery or a reading found meanwhile is no longer looked for."""
+        self._programs_after_switch = {
+            path: program
+            for path, program in self._programs_after_switch.items()
+            if program not in self.resources
+        }
+        return tuple(self._programs_after_switch.values())
 
     @callback
     def _cancel_zone_follow_up(self) -> None:
@@ -4996,6 +5050,12 @@ class BoschBuderusDataUpdateCoordinator(
             *paths_by_group.get(PollGroup.CONTROL, ()),
             *pending_manual,
         )
+        # R-07: a program a switch made active, with the programs until read
+        # (every program is read with the slow group, ``poll_group``).
+        paths_by_group[PollGroup.SLOW] = (
+            *paths_by_group.get(PollGroup.SLOW, ()),
+            *self._programs_to_find(),
+        )
         # L-05: while the gateway loads its system, its status every cycle.
         paths_by_group[PollGroup.FAST] = (
             *paths_by_group.get(PollGroup.FAST, ()),
@@ -5025,7 +5085,9 @@ class BoschBuderusDataUpdateCoordinator(
             if path not in listed and not self._served_skip(path, now_monotonic)
         ]
         early = self._early_reads(paths_by_group, due_groups, now_monotonic)
-        urgent = tuple(path for path in self._urgent_reads if path in self.resources)
+        urgent = tuple(
+            path for path in self._urgent_reads if self._follow_up_known(path)
+        )
         fault_sources = set(paths_by_group.get(PollGroup.NOTIFICATIONS, ()))
         fault_reread = self._fault_reread_due and bool(fault_sources)
         candidate_paths = list(
@@ -6806,6 +6868,9 @@ class BoschBuderusDataUpdateCoordinator(
             # #131 V3: a server error of a radio device is not read again in
             # the same cycle; the reading pauses instead.
             and not self._radio_server_error(result)
+            # R-07: nor is a program a switch made active and not read yet;
+            # its group reads it later.
+            and result.path not in self._programs_after_switch.values()
         )
         if not recoverable:
             return ()
@@ -7414,6 +7479,8 @@ class BoschBuderusDataUpdateCoordinator(
                 if (
                     result.path in self._manual_setpoint_candidates
                     or is_start_counter_path(result.path)
+                    # R-07: a program a switch made active, read for the first time.
+                    or result.path in self._programs_after_switch.values()
                 ):
                     # Both a targeted read and a later regular read can discover
                     # the value for the first time. Register normal polling once.
@@ -7467,11 +7534,13 @@ class BoschBuderusDataUpdateCoordinator(
                     result.path in self._manual_setpoint_candidates
                     or result.path in self.registered_start_counter_paths
                     or is_season_dependent(result.path)
+                    or result.path in self._programs_after_switch.values()
                 ):
                     # Registered counters and pending manual targets recover
                     # through their regular groups. A 404 must not introduce
                     # a day-long pause for either established recovery path.
-                    # So does a leaf that only some season mode offers.
+                    # So does a leaf that only some season mode offers, and
+                    # (R-07) a program the gateway just named as active.
                     self._negative_until.pop(result.path, None)
                 else:
                     pause = self._refusal_pause(result.path, result.status)
