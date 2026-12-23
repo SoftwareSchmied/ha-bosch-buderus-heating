@@ -42,6 +42,42 @@ browser tests also need the requirements of the `hassio` component
 Assistant release comes out, I raise these pins together and run the full
 suite and the browser tests on it.
 
+## 0.9.6-beta.1 verification
+
+<!-- Fill in at the release: the date, if it is published on another day,
+the GitHub checks and the observations on the real installation. -->
+
+I am preparing **0.9.6-beta.1 as a pre-release** for testing; **0.9.5 stays
+Stable/Latest**. It collects the work since 0.9.5 in one
+[CHANGELOG section](../CHANGELOG.md#096-beta1---2026-12-24): many more
+readings and controls in every device class, radio room devices of a K30/K40
+read in turn (#131), a slow start of the K40/MX400 local access after a pause
+(#186), the temperature levels of iCom EMS1 systems as numbers (#194), the
+short Chrome message in the sign-in dialog (#195), and no unavailable
+entities after a failed reading that follows a confirmed change. Storage
+format 4 and Home Assistant 2026.5.0 as the minimum stay; updating from 0.9.x
+needs no new setup. The diagnostics use schema 57.
+
+Automated checks on the release state (2026-12-23, run locally unless noted):
+
+| Check | Environment | Result |
+|---|---|---|
+| Full suite with coverage | Home Assistant 2026.12.0, local, four parallel workers | 32252 passed, 7 skipped (among them the test of the update notes at the end of stable release notes); coverage 97.28 % |
+| Documentation tests (`--docs-tests`) | Home Assistant 2026.12.0, local | 1112 passed, 3 skipped |
+| Strict Mypy, Ruff lint and formatting | local, Mypy 2.5.0, Ruff 0.17.7 | Mypy without findings in 479 files; Ruff clean, 1471 files formatted |
+| hassfest | Home Assistant 2026.12.3, the version of the hassfest image, local | no invalid integration |
+| Frontend tests and dialog browser tests | Home Assistant 2026.12.2 with its frontend, local | npm tests (6 files) passed; 17 browser tests passed |
+| Documentation site | `node scripts/sync-docs.mjs --check`, local | 132 pages checked |
+| Release archive and SHA-256 | local build on a clean clone | built twice for version 0.9.6-beta.1 without tests or bytecode, with the same files: 538 files; the release notes come from this version's CHANGELOG section; the checksum is published with the release |
+| GitHub checks | CI and release workflow | pending: the compatibility, minimum version, frontend, hassfest and HACS jobs run on the release commit; the release workflow runs the minimum version, frontend, hassfest and HACS jobs again before publishing |
+
+Not yet confirmed on real hardware: the round of radio room devices with many
+thermostats (#131), the slow start after a pause on a weak Wi-Fi link (#186),
+the iCom EMS1 temperature levels (#194), the new controls of room controllers,
+K30/K40 zones, wallboxes, ventilation units and devices of the additional
+cloud, the hot water programs of CAN systems, the repair for a new private
+password of an iCom gateway and the gateway update controls.
+
 ## 0.9.5 verification
 
 <!-- Fill in at the release: the date, the numbers of the final checks and
