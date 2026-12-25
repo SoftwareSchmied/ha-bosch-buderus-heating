@@ -13,7 +13,7 @@ Results are cached per hash of the tag commit, the Python and Home Assistant
 versions, the case and both runner sources, so only a changed case starts
 the process again. Without the tag (a shallow checkout) and without a cache
 the tests skip; BBH_REQUIRE_OLD_CODE=1 turns that into a failure (required
-before every beta; the CI job "old-code" sets it). BBH_OLD_CODE_DIR moves
+before every beta; the CI job "quality-old-code" sets it). BBH_OLD_CODE_DIR moves
 the cache (default ~/.cache/bosch-old-code). Parallel test workers share the
 cache: trees are unpacked into a directory of each worker and renamed into
 place, results are written atomically.
