@@ -1,0 +1,36 @@
+{
+  "source": "https://github.com/bosch-home-comfort/api-docs",
+  "commit": "9b278213c8bdde530615a903338874babcdb5d71",
+  "tag": "openapi@2026-12-16",
+  "license": "Apache-2.0",
+  "note": "Byte-exact copies (as git stores them, LF line ends) of the published OpenAPI files; moved only after scripts/compare_local_api_spec.py",
+  "profiles": {
+    "k40-local": {
+      "source_file": "openapi/k40-local.yaml",
+      "info_version": "v16.00.01",
+      "sha256": "e0ee6627aee16b7a6ebcb56cd79723a4c8d2deb43cbf22d19a35946f7cf825b5",
+      "operations": {
+        "get": 264,
+        "put": 0
+      }
+    },
+    "k40-web": {
+      "source_file": "openapi/k40-web.yaml",
+      "info_version": "v16.00.01",
+      "sha256": "d583ee10859ffcda66b86e28393a7c4307db78f0e203d946bddbceb8b790e50b",
+      "operations": {
+        "get": 369,
+        "put": 10
+      }
+    },
+    "k30-web": {
+      "source_file": "openapi/k30-web.yaml",
+      "info_version": "v16.00.01",
+      "sha256": "84c263f2489067170a307cb81a3b1f0bfa016737259d90f9129328e697c43606",
+      "operations": {
+        "get": 360,
+        "put": 10
+      }
+    }
+  }
+}

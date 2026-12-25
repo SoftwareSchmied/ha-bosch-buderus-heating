@@ -1,0 +1,9 @@
+k40-local.yaml, k40-web.yaml and k30-web.yaml in this directory are unchanged
+copies of openapi/k40-local.yaml, openapi/k40-web.yaml and openapi/k30-web.yaml
+(version v16.00.01) of the Bosch Home Comfort Group API documentation.
+Copyright Bosch Thermotechnik GmbH 2026.
+Source: https://github.com/bosch-home-comfort/api-docs/tree/9b278213c8bdde530615a903338874babcdb5d71
+(tag openapi@2026-12-16). Commit and SHA-256 of each file: PIN.json.
+Licensed under Apache License 2.0; see LICENSE in this directory.
+They are the input of scripts/update_local_api_catalog.py and are not part of
+the integration's release archive.

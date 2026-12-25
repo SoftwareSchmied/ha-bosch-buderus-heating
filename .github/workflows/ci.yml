@@ -203,6 +203,10 @@ jobs:
         run: ruff check .
       - name: Type-check
         run: mypy
+      - name: Check the pinned API specifications
+        # SHA-256, operation counts and examples of scripts/api_spec/, and
+        # that the generated catalogs are current.
+        run: python scripts/update_local_api_catalog.py --check
 
   quality-tests:
     name: quality tests (${{ matrix.shard }}/4)
