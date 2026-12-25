@@ -41,6 +41,7 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.util import dt as dt_util
 
+from .access_guide_flow import AccessGuideSteps, access_guide_entry
 from .access_steps import AccessSteps
 from .auth_lifecycle import clear_answer_lost_issue, entry_auth
 from .bacon import flow as bacon_flow
@@ -242,6 +243,7 @@ _CONFIG_NEXT_STEPS = frozenset(
 
 
 class BoschBuderusConfigFlow(
+    AccessGuideSteps,
     AccessSteps[ConfigFlowResult],
     LocalSetupFlow,
     CloudAuthorizationFlow,
@@ -295,9 +297,11 @@ class BoschBuderusConfigFlow(
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Choose the accesses: cloud, cloud and local, or local only."""
+        """Choose the accesses: cloud, cloud and local, or local only (or ask
+        the guide, while it is shown)."""
         return self.async_show_menu(
-            step_id="user", menu_options=["cloud", "cloud_local", "local_only"]
+            step_id="user",
+            menu_options=["cloud", "cloud_local", "local_only", *access_guide_entry()],
         )
 
     async def async_step_cloud_local(
