@@ -19,6 +19,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
+from custom_components.bosch_buderus_heating.capabilities import ViewSource
 from custom_components.bosch_buderus_heating.connection_runtime import ConnectionPhase
 from custom_components.bosch_buderus_heating.const import DOMAIN, PollingProfile
 from custom_components.bosch_buderus_heating.coordinator import (
@@ -678,7 +679,9 @@ async def test_a_known_device_keeps_its_registry_metadata(hass: HomeAssistant) -
         "identifiers": info["identifiers"]
     }
     # A cloud view still sends everything.
-    coordinator.read_only_view = False
+    coordinator.view_capabilities = replace(
+        coordinator.view_capabilities, source=ViewSource.CLOUD
+    )
     assert device_info_dict(device_info_for_resource(coordinator, CURRENT)).get(
         "manufacturer"
     )

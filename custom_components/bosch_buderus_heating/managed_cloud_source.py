@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any, Protocol, TypeGuard, cast
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 
-from .configuration import JsonObject, StoredBinding
+from .configuration import StoredBinding
 from .connection_runtime import ConnectionPhase, SourceContext, SourceFailure
 from .discovery import error_category
 from .discovery_inventory import DiscoveryInventory, discovery_inventory
@@ -32,6 +32,7 @@ from .pointt.exceptions import (
     RateLimited,
     SourceStopped,
 )
+from .storage_shape import JsonObject
 
 if TYPE_CHECKING:
     from .connection_runtime import ConnectionRuntime

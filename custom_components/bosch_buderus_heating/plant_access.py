@@ -83,6 +83,30 @@ class PlantAccess:
 NO_ACCESS: Final = PlantAccess()
 
 
+# Plan 3.13 and 4.2: the state of a binding at gateway errors, independent of
+# the phase of its access; owner ``ConnectionRuntime``, never stored. An
+# error of one gateway changes only its own binding (INV-35). These facet types
+# live here, without Home Assistant, for the request gate and the health of a
+# plant (R-15).
+type BindingState = Literal[
+    "ok", "gateway_offline", "gateway_unsupported", "not_listed", "access_denied"
+]
+BINDING_STATES: Final[tuple[BindingState, ...]] = (
+    "ok",
+    "gateway_offline",
+    "gateway_unsupported",
+    "not_listed",
+    "access_denied",
+)
+# Plan 3.7 and 3.12: the level of the request budget of an access and what
+# its key may do. An access keeps them itself (the Open Web API); no access of
+# this version has them.
+type QuotaLevel = Literal["normal", "low", "critical", "exhausted"]
+QUOTA_LEVELS: Final[tuple[QuotaLevel, ...]] = ("normal", "low", "critical", "exhausted")
+type Permission = Literal["unknown", "read_only", "read_write"]
+PERMISSIONS: Final[tuple[Permission, ...]] = ("unknown", "read_only", "read_write")
+
+
 def _no_facts() -> Mapping[str, Any]:
     return MappingProxyType({})
 
@@ -99,7 +123,7 @@ class PlantHealth:
     """
 
     phases: Mapping[str, str] = field(default_factory=_no_facts)
-    binding_states: Mapping[str, str] = field(default_factory=_no_facts)
+    binding_states: Mapping[str, BindingState] = field(default_factory=_no_facts)
     pauses: Mapping[str, float] = field(default_factory=_no_facts)
 
 
