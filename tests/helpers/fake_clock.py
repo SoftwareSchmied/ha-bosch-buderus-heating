@@ -100,6 +100,14 @@ class SteadyClock:
         await asyncio.sleep(0)
 
 
+# Home Assistant compares the fired wall time with timers on its monotonic
+# loop clock; both run for real between a timer and the bridge. A timer set
+# just before the bridge has only microseconds to spare, so a tiny drift
+# between the two clocks could hold it back by a whole step (seen once in a
+# parallel run). 10 ms is far below any step a test uses.
+_SLACK = timedelta(milliseconds=10)
+
+
 class LoopBridge:
     """Advance a clock and Home Assistant's time together."""
 
@@ -126,6 +134,6 @@ class LoopBridge:
             remaining -= part
             self.elapsed += part
             async_fire_time_changed(
-                self.hass, self.start + timedelta(seconds=self.elapsed)
+                self.hass, self.start + timedelta(seconds=self.elapsed) + _SLACK
             )
             await self.hass.async_block_till_done()

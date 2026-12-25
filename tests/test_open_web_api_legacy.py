@@ -11,8 +11,12 @@ tests skip; BBH_REQUIRE_OLD_CODE=1 makes that a failure (before every beta).
 from __future__ import annotations
 
 import hashlib
+import io
 import json
+import os
 import subprocess
+import sys
+import tarfile
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -23,10 +27,13 @@ from tests.helpers import legacy_loader
 from tests.helpers.legacy_loader import build
 from tests.helpers.old_code_process import (
     FIXTURES,
+    MARKER,
+    REPO,
     TAGS,
     load_fixture,
     require_tree,
 )
+from tests.helpers.old_code_process import _stable as stable_case
 from tests.helpers.old_code_process import replay as old_replay
 from tests.helpers.upgrade_cases import (
     CASES,
@@ -302,3 +309,90 @@ async def test_the_old_code_loads_what_the_current_code_wrote(
             if entity_id in now - kept
         }
         assert after <= before and before - after <= dropped, sorted(before - after)[:5]
+
+
+# ------------------------------------------------------- parallel test workers
+_RACER = """
+import os, sys, time
+from pathlib import Path
+from tests.helpers import old_code_process
+archive, ready, count, index = sys.argv[1:]
+Path(ready, index).touch()
+while len(os.listdir(ready)) < int(count):
+    time.sleep(0.001)
+print(old_code_process.extract("v0.9.5", "c0ffee", Path(archive).read_bytes()))
+"""
+
+
+def _tar(files: int) -> bytes:
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w") as archive:
+        for index in range(files):
+            data = f"file {index}\n".encode()
+            info = tarfile.TarInfo(f"tree/dir{index % 20}/f{index}.txt")
+            info.size = len(data)
+            archive.addfile(info, io.BytesIO(data))
+    return buffer.getvalue()
+
+
+def test_parallel_workers_unpack_the_same_tag_safely(tmp_path: Path) -> None:
+    """OA-T0-S28: several processes that unpack the same tag at the same time
+    (xdist workers, cold cache) all get the one finished tree; none fails,
+    nothing half-made stays behind."""
+    files = 1500
+    archive = tmp_path / "tag.tar"
+    archive.write_bytes(_tar(files))
+    ready = tmp_path / "ready"
+    ready.mkdir()
+    cache = tmp_path / "cache"
+    env = {**os.environ, "BBH_OLD_CODE_DIR": str(cache), "PYTHONPATH": str(REPO)}
+    count = 6
+    racers = [
+        subprocess.Popen(
+            [
+                sys.executable,
+                "-c",
+                _RACER,
+                str(archive),
+                str(ready),
+                str(count),
+                str(i),
+            ],
+            cwd=REPO,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+        )
+        for i in range(count)
+    ]
+    outputs = [racer.communicate(timeout=120)[0].decode() for racer in racers]
+    assert [racer.returncode for racer in racers] == [0] * count, outputs
+    tree = cache / "v0.9.5"
+    assert {output.strip() for output in outputs} == {str(tree)}
+    assert json.loads((tree / MARKER).read_text(encoding="utf-8"))["commit"] == "c0ffee"
+    assert len(list((tree / "tree").rglob("*.txt"))) == files
+    assert sorted(path.name for path in cache.iterdir()) == ["v0.9.5"]
+
+
+def test_the_result_cache_key_ignores_only_volatile_places() -> None:
+    """OA-T0-S28: registry IDs and times, setup attempt times and the sign-in
+    history stay out of the cache key; the same field names in other stores
+    (an "id" in the discovery inventory) stay in it."""
+    case = {
+        "storage": {
+            "core.entity_registry": {
+                "key": "core.entity_registry",
+                "data": {"entities": [{"id": "a", "entity_id": "sensor.x"}]},
+            },
+            f"{DOMAIN}.local_setup_history.e": {"data": {"attempts": [{"at": 1}]}},
+            f"{DOMAIN}.auth_history.e": {"data": {"events": [1]}},
+            f"{DOMAIN}.discovery_inventory.e": {"data": {"program": {"id": "p1"}}},
+        }
+    }
+    stored = stable_case(case)["storage"]
+    assert stored["core.entity_registry"] == {
+        "data": {"entities": [{"entity_id": "sensor.x"}]}
+    }
+    assert stored[f"{DOMAIN}.local_setup_history.e"] == {"data": {"attempts": [{}]}}
+    assert f"{DOMAIN}.auth_history.e" not in stored
+    assert stored[f"{DOMAIN}.discovery_inventory.e"]["data"]["program"] == {"id": "p1"}

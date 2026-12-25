@@ -43,14 +43,29 @@ ACCOUNT: Final = re.compile(
 _SENTENCE: Final = re.compile(r"(?<=[.!?])\s+|\n+")
 
 
+_ACCOUNT_TERM: Final = re.compile(
+    r"sign-in|sign in|account|login|Anmeldung|Konto|Kontos", re.IGNORECASE
+)
+
+
 def flagged(text: str) -> list[str]:
-    """The sentences that name a cloud access and the account or sign-in."""
+    """The sentences that name a cloud access and the account or sign-in.
+
+    A cloud term that is itself an account variant ("cloud sign-in",
+    "Cloud-Konto") is enough; after a neutral term ("cloud access",
+    "Cloud-Verbindung") the rest of the sentence must name the account.
+    """
     found = []
     for sentence in _SENTENCE.split(text):
         sentence = " ".join(sentence.split())
-        if CLOUD.search(sentence) and ACCOUNT.search(
-            sentence.replace(CLOUD.search(sentence).group(0), "")
-        ):
+        terms = [match.group(0) for match in CLOUD.finditer(sentence)]
+        if not terms:
+            continue
+        if any(_ACCOUNT_TERM.search(term) for term in terms):
+            found.append(sentence[:300])
+            continue
+        rest = CLOUD.sub("", sentence)
+        if ACCOUNT.search(rest):
             found.append(sentence[:300])
     return found
 

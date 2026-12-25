@@ -9,11 +9,14 @@ into a cache directory; a separate pytest process then runs there:
   and reports whether the entry loads, its warnings, its entity IDs and the
   files after one cycle.
 
-Results are cached per hash of the tag commit, the case and both runner
-sources, so only a changed case starts the process again. Without the tag
-(a shallow checkout) and without a cache the tests skip;
-BBH_REQUIRE_OLD_CODE=1 turns that into a failure (required before every
-beta). BBH_OLD_CODE_DIR moves the cache (default ~/.cache/bosch-old-code).
+Results are cached per hash of the tag commit, the Python and Home Assistant
+versions, the case and both runner sources, so only a changed case starts
+the process again. Without the tag (a shallow checkout) and without a cache
+the tests skip; BBH_REQUIRE_OLD_CODE=1 turns that into a failure (required
+before every beta; the CI job "old-code" sets it). BBH_OLD_CODE_DIR moves
+the cache (default ~/.cache/bosch-old-code). Parallel test workers share the
+cache: trees are unpacked into a directory of each worker and renamed into
+place, results are written atomically.
 """
 
 from __future__ import annotations
@@ -110,17 +113,42 @@ def tag_tree(tag: str) -> Path | None:
         check=True,
         timeout=300,
     )
-    partial = base_dir() / (tag + ".partial")
-    if partial.exists():
-        shutil.rmtree(partial)
-    partial.mkdir(parents=True)
-    with tarfile.open(fileobj=io.BytesIO(done.stdout), mode="r:") as archive:
-        archive.extractall(partial, filter="data")
-    (partial / MARKER).write_text(
-        json.dumps({"tag": tag, "commit": commit.strip()}), encoding="utf-8"
-    )
-    partial.rename(tree)
+    return extract(tag, commit.strip(), done.stdout)
+
+
+def extract(tag: str, commit: str, archive: bytes) -> Path:
+    """Unpack the tag into the cache. Parallel test workers may do this at the
+    same time: each one unpacks into a directory of its own and renames it into
+    place; the one that comes second finds the finished tree and drops its
+    copy."""
+    tree = base_dir() / tag
+    tree.parent.mkdir(parents=True, exist_ok=True)
+    own = Path(tempfile.mkdtemp(prefix=f"{tag}.partial-", dir=tree.parent))
+    try:
+        with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as tar:
+            tar.extractall(own, filter="data")
+        (own / MARKER).write_text(
+            json.dumps({"tag": tag, "commit": commit}), encoding="utf-8"
+        )
+        try:
+            own.rename(tree)
+        except OSError:
+            if not (tree / MARKER).is_file():
+                raise
+        else:
+            return tree
+    except BaseException:
+        shutil.rmtree(own, ignore_errors=True)
+        raise
+    shutil.rmtree(own, ignore_errors=True)
     return tree
+
+
+def _write_atomic(path: Path, text: str) -> None:
+    """Readers in other workers see the old file or the whole new one."""
+    partial = path.with_name(f".{path.name}.{os.getpid()}.partial")
+    partial.write_text(text, encoding="utf-8")
+    os.replace(partial, path)
 
 
 def require_tree(tag: str) -> Path:
@@ -183,7 +211,7 @@ def _pytest(
 def _failure(what: str, done: subprocess.CompletedProcess) -> AssertionError:
     text = done.stdout.decode(errors="replace")
     log = base_dir() / "last-failure.log"
-    log.write_text(text, encoding="utf-8")
+    _write_atomic(log, text)
     return AssertionError(
         f"{what} failed (exit {done.returncode}, log {log}):\n{text[-3000:]}"
     )
@@ -261,51 +289,68 @@ def load_fixture(tag: str, name: str) -> dict[str, Any]:
 
 
 # Values that differ from run to run without changing what the old code
-# loads stay out of the cache key: wall-clock times of the run, the random
-# registry IDs of newly made entities and devices, the sign-in history.
+# loads stay out of the cache key, each only where it is volatile: the whole
+# sign-in history, the random IDs and times of the registry rows, the times
+# of the setup attempts and the name of the store wrapper. The same field
+# names elsewhere (an "id" in the discovery inventory) stay in the key.
 _VOLATILE_FILES: Final = (".auth_history.",)
-_VOLATILE_FIELDS: Final = frozenset(
-    {
-        "at",
-        "created_at",
-        "first_seen_at",
-        "modified_at",
-        "age_s",
-        "access_token_remaining_s",
-        "seconds_since_previous_event",
-        "id",
-        "device_id",
-        "fingerprint",
-        "key",
-    }
-)
+_REGISTRIES: Final = ("core.entity_registry", "core.device_registry")
+_REGISTRY_LISTS: Final = ("entities", "devices", "deleted_entities", "deleted_devices")
+_REGISTRY_FIELDS: Final = frozenset({"id", "device_id", "created_at", "modified_at"})
+_HISTORIES: Final = ("_history.",)
+_ATTEMPT_FIELDS: Final = frozenset({"at", "age_s"})
 
 
-def _without_volatile(value: Any) -> Any:
-    if isinstance(value, dict):
-        return {
-            key: _without_volatile(item)
-            for key, item in value.items()
-            if key not in _VOLATILE_FIELDS
+def _drop(rows: Any, fields: frozenset[str]) -> Any:
+    if not isinstance(rows, list):
+        return rows
+    return [
+        {key: item for key, item in row.items() if key not in fields}
+        if isinstance(row, dict)
+        else row
+        for row in rows
+    ]
+
+
+def _stable_store(name: str, value: Any) -> Any:
+    if not isinstance(value, dict):
+        return value
+    store = {key: item for key, item in value.items() if key != "key"}
+    data = store.get("data")
+    if not isinstance(data, dict):
+        return store
+    if name in _REGISTRIES:
+        data = {
+            key: _drop(item, _REGISTRY_FIELDS) if key in _REGISTRY_LISTS else item
+            for key, item in data.items()
         }
-    if isinstance(value, list):
-        return [_without_volatile(item) for item in value]
-    return value
+    elif any(part in name for part in _HISTORIES) and "attempts" in data:
+        data = {**data, "attempts": _drop(data["attempts"], _ATTEMPT_FIELDS)}
+    return {**store, "data": data}
 
 
 def _stable(case: dict[str, Any]) -> dict[str, Any]:
     storage = {
-        key: _without_volatile(value)
+        key: _stable_store(key, value)
         for key, value in case.get("storage", {}).items()
         if not any(part in key for part in _VOLATILE_FILES)
     }
     return {**case, "storage": storage}
 
 
+def _runtime() -> bytes:
+    """The Python and Home Assistant versions: a result of one test
+    environment does not count for another."""
+    from homeassistant.const import __version__ as ha_version
+
+    return f"{sys.version}|{ha_version}".encode()
+
+
 def _key(tree: Path, case: dict[str, Any]) -> str:
     digest = hashlib.sha256()
     for part in (
         commit_of(tree).encode(),
+        _runtime(),
         CASES_SOURCE.read_bytes(),
         REPLAY_TEST.encode(),
         json.dumps(_stable(case), sort_keys=True).encode(),
@@ -342,7 +387,7 @@ def replay(tag: str, cases: dict[str, dict[str, Any]]) -> dict[str, dict[str, An
                 raise _failure(f"replay with {tag}", done)
             for name in todo:
                 text = (results_dir / (name + ".json")).read_text("utf-8")
-                (cache / (keys[name] + ".json")).write_text(text, "utf-8")
+                _write_atomic(cache / (keys[name] + ".json"), text)
                 results[name] = json.loads(text)
     return results
 
