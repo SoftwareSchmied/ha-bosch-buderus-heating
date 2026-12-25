@@ -58,6 +58,7 @@ from .discovery import DiscoveryPathSource
 from .energy_contracts import energy_diagnostics, is_energy_collection
 from .entity_gaps import entities_without_value
 from .entry_reloads import diagnostics as entry_setup_diagnostics
+from .entry_runtime import runtime_of
 from .firmware_updates import existing_tracker
 from .heat_generator_sensor import heat_generator_diagnostics
 from .heat_source_lists import resource_structure
@@ -186,7 +187,7 @@ async def async_get_config_entry_diagnostics(
 
     # The known time zone names of the selections (L-21), read once.
     await async_load_zone_names(hass)
-    runtime = getattr(entry, "runtime_data", None)
+    runtime = runtime_of(entry)
     try:
         cloud_data = EntryConfiguration(entry).cloud_data()
     except ValueError:
