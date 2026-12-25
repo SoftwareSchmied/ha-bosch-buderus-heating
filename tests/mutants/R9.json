@@ -1,0 +1,186 @@
+{
+  "package": "R9",
+  "note": "Mutants of R9 (plan 7.3, test catalogue M-R9). Run only in a copy: python -m tests.helpers.mutation --data tests/mutants/R9.json",
+  "mutants": [
+    {
+      "id": "M-R9",
+      "description": "a command of the command layer stores twice (set_enabled commits its change twice)",
+      "file": "custom_components/bosch_buderus_heating/configuration_management.py",
+      "search": "        return self._commit(plan_set_enabled(before, edit.connection_id, enabled))\n",
+      "replace": "        self._commit(plan_set_enabled(before, edit.connection_id, enabled))\n        return self._commit(plan_set_enabled(before, edit.connection_id, enabled))\n",
+      "killers": [
+        "tests/test_access_commands.py::test_ch06_each_command_stores_the_entry_once[set_enabled]"
+      ]
+    },
+    {
+      "id": "M-R9-1",
+      "description": "the commit of the command layer saves twice",
+      "file": "custom_components/bosch_buderus_heating/configuration_management.py",
+      "search": "        return self._save(\n            change.data, change.options, minor_version=change.minor_version\n        )\n",
+      "replace": "        self._save(dict(change.data), dict(change.options))\n        return self._save(\n            change.data, change.options, minor_version=change.minor_version\n        )\n",
+      "killers": [
+        "tests/test_access_commands.py::test_ch06_each_command_stores_the_entry_once[set_polling_profile]"
+      ]
+    },
+    {
+      "id": "M-R9-2",
+      "description": "a repair spec ignores that its issue data must not name a binding",
+      "file": "custom_components/bosch_buderus_heating/repairs.py",
+      "search": "        if self.binding == \"absent\" and binding is not None:\n            return False\n",
+      "replace": "",
+      "killers": [
+        "tests/test_display_ch07.py::test_ch07_repairs_open_the_flows_of_before"
+      ]
+    },
+    {
+      "id": "M-R9-3",
+      "description": "a repair spec for some kinds of access opens its flow for any access",
+      "file": "custom_components/bosch_buderus_heating/repairs.py",
+      "search": "        if self.kinds is not None:\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_repair_specs.py::test_r9_s05_a_spec_for_some_kinds_refuses_another_access"
+      ]
+    },
+    {
+      "id": "M-R9-4",
+      "description": "every changed field of a plant access counts the epoch up (not only cloud, local, view mode)",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "            if cached is None or _arbitration(cached[2]) != _arbitration(accesses):\n",
+      "replace": "            if cached is None or dict(cached[2]) != dict(accesses):\n",
+      "killers": [
+        "tests/test_runtime_hooks.py::test_r9_s09_only_cloud_local_and_view_mode_count_the_epoch[reason-False]"
+      ]
+    },
+    {
+      "id": "M-R9-5",
+      "description": "the generation of the health is not part of the cache key of plant accesses",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "        key = (icom_source.LOCAL_PLANT_TREE, self._health_generation)\n",
+      "replace": "        key = (icom_source.LOCAL_PLANT_TREE, 0)\n",
+      "killers": [
+        "tests/test_runtime_hooks.py::test_r9_s07_health_is_a_key_of_the_cache_of_plant_accesses"
+      ]
+    },
+    {
+      "id": "M-R9-6",
+      "description": "reevaluate makes every run follow, not only those of the changed plants",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "            if binding.target_id in changed\n        }\n",
+      "replace": "        }\n",
+      "killers": [
+        "tests/test_runtime_hooks.py::test_r9_s10_reevaluate_follows_only_the_changed_plant_and_saves_nothing"
+      ]
+    },
+    {
+      "id": "M-R9-7",
+      "description": "plant_access does not get the runtime facts",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "                self.snapshot, self._options(), icom_tree=key[0], health=self._health\n",
+      "replace": "                self.snapshot, self._options(), icom_tree=key[0]\n",
+      "killers": [
+        "tests/test_runtime_hooks.py::test_r9_s07_health_is_a_key_of_the_cache_of_plant_accesses"
+      ]
+    },
+    {
+      "id": "M-R9-8",
+      "description": "a changed binding state is not told to the listeners",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "        else:\n            self._binding_states[binding_id] = state\n        self._notify()\n",
+      "replace": "        else:\n            self._binding_states[binding_id] = state\n",
+      "killers": [
+        "tests/test_runtime_hooks.py::test_r9_s12_a_binding_state_stays_with_its_binding"
+      ]
+    },
+    {
+      "id": "M-R9-9",
+      "description": "the diagnostics name the binding state of every binding, also \"ok\"",
+      "file": "custom_components/bosch_buderus_heating/diagnostics.py",
+      "search": "        if (binding_state := binding_states.get(key, \"ok\")) != \"ok\":\n",
+      "replace": "        if (binding_state := binding_states.get(key, \"ok\")) != \"never\":\n",
+      "killers": [
+        "tests/test_display_ch07.py::test_ch07_diagnostics_report_accesses_as_before"
+      ]
+    },
+    {
+      "id": "M-R9-10",
+      "description": "the facets accept an unknown level of the request budget",
+      "file": "custom_components/bosch_buderus_heating/connection_status.py",
+      "search": "        level=level if level in QUOTA_LEVELS else None,\n",
+      "replace": "        level=level,\n",
+      "killers": [
+        "tests/test_runtime_hooks.py::test_r9_s13_the_facets_of_an_access"
+      ]
+    },
+    {
+      "id": "M-R9-11",
+      "description": "B-076: after an aborted sign-in the same access starts again, the waiting one never",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "                # The dialog ended without a new sign-in (it was aborted).\n                self._reauth_declined.pop(offered, None)\n                self._reauth_declined[offered] = None\n",
+      "replace": "                pass\n",
+      "killers": [
+        "tests/test_runtime_hooks.py::test_r9_s16_after_an_abort_the_waiting_access_signs_in"
+      ]
+    },
+    {
+      "id": "M-R9-12",
+      "description": "the order of new sign-ins ignores roles (stored order with two kinds)",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "            pending.sort(key=self._reauthentication_rank)\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_runtime_hooks.py::test_r9_s15_the_app_serving_the_plant_signs_in_first"
+      ]
+    },
+    {
+      "id": "M-R9-13",
+      "description": "B-076: the waiting access gets no fixable note",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "            [key for key in pending if key != current] if mixed else []\n",
+      "replace": "            []\n",
+      "killers": [
+        "tests/test_runtime_hooks.py::test_r9_s15_the_app_serving_the_plant_signs_in_first"
+      ]
+    },
+    {
+      "id": "M-R9-14",
+      "description": "the order and notes of B-076 apply also with accesses of one kind",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "        mixed = len({connections[key].kind for key in pending}) > 1\n",
+      "replace": "        mixed = bool(pending)\n",
+      "killers": [
+        "tests/test_runtime_hooks.py::test_r9_s14_one_kind_keeps_the_stored_order_and_raises_no_note"
+      ]
+    },
+    {
+      "id": "M-R9-15",
+      "description": "the note of a waiting access does not end the open sign-in",
+      "file": "custom_components/bosch_buderus_heating/repairs.py",
+      "search": "        for flow in entry.async_get_active_flows(self.hass, {SOURCE_REAUTH}):\n            self.hass.config_entries.flow.async_abort(flow[\"flow_id\"])\n",
+      "replace": "",
+      "killers": [
+        "tests/test_runtime_hooks.py::test_r9_s17_the_note_signs_in_to_the_waiting_access"
+      ]
+    },
+    {
+      "id": "M-R9-16",
+      "description": "an options writer drops the other options (accesses and bindings with them)",
+      "file": "custom_components/bosch_buderus_heating/wallbox_flow.py",
+      "search": "        options = dict(self._entry.options)\n        blocks = stored_blocks(options)\n",
+      "replace": "        options = {}\n        blocks = stored_blocks(dict(self._entry.options))\n",
+      "killers": [
+        "tests/test_storage_writers.py::test_ar14_every_options_writer_keeps_the_other_options"
+      ]
+    },
+    {
+      "id": "M-R9-17",
+      "description": "RequestDeferred counts as a transport error (an outage)",
+      "file": "custom_components/bosch_buderus_heating/pointt/exceptions.py",
+      "search": "    of the access go on. The existing catchers of ``RateLimited`` take it as\n    before. The app cloud never raises it.\n    \"\"\"\n",
+      "replace": "    of the access go on. The existing catchers of ``RateLimited`` take it as\n    before. The app cloud never raises it.\n    \"\"\"\n\n\nRequestDeferred.__bases__ = (TransportError,)\n",
+      "killers": [
+        "tests/test_error_taxonomy.py::test_ar07_request_deferred_is_no_transport_error"
+      ]
+    }
+  ]
+}

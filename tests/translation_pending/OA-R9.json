@@ -1,0 +1,10 @@
+{
+  "package": "OA-R9",
+  "keys": [
+    "issues.reauth_waiting.title",
+    "issues.reauth_waiting.fix_flow.step.confirm.title",
+    "issues.reauth_waiting.fix_flow.step.confirm.description",
+    "issues.reauth_waiting.fix_flow.abort.entry_not_found",
+    "issues.reauth_waiting.fix_flow.abort.not_waiting"
+  ]
+}

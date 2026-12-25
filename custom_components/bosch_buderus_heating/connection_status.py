@@ -9,9 +9,11 @@ check. Texts never contain tokens, gateway IDs or plant values.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from time import monotonic
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, cast
 
 from homeassistant.util import dt as dt_util
@@ -143,6 +145,52 @@ class TreeReadings:
     known: int
     available: int
     last_success: datetime | None
+
+
+@dataclass(frozen=True, slots=True)
+class AccessFacets:
+    """R9 (plan 3.13): what an access shows besides its status line: its
+    phase, the state of each of its bindings at gateway errors, the level of
+    its request budget and what its key may do. Derived only; nothing is
+    written back. Level and permission come from an access that keeps them
+    (the Open Web API); every other access has neither (None)."""
+
+    phase: str
+    binding_states: Mapping[str, str]
+    level: str | None = None
+    permission: str | None = None
+
+
+def access_facets(connections: Any, connection_id: str) -> AccessFacets | None:
+    """The facets of one access of a running entry, None for an unknown one."""
+    from .connection_runtime import PERMISSIONS, QUOTA_LEVELS, ConnectionPhase
+
+    if connections is None or connection_id not in connections.snapshot.connections:
+        return None
+    state = getattr(connections, "binding_state", None)
+    driver = connections.connection_driver(connection_id)
+    level = getattr(driver, "quota_level", None)
+    permission = getattr(driver, "permission", None)
+    phase = connections.connection_phase(connection_id)
+    return AccessFacets(
+        phase=phase.value if isinstance(phase, ConnectionPhase) else "stopped",
+        binding_states=MappingProxyType(
+            {
+                key: state(key) if callable(state) else "ok"
+                for key, binding in connections.snapshot.bindings.items()
+                if binding.connection_id == connection_id
+            }
+        ),
+        level=level if level in QUOTA_LEVELS else None,
+        permission=permission if permission in PERMISSIONS else None,
+    )
+
+
+def entry_access_facets(
+    entry: ConfigEntry[Any], connection_id: str
+) -> AccessFacets | None:
+    """The facets of an access of a running entry, None when it does not run."""
+    return access_facets(_runtime(entry), connection_id)
 
 
 def tree_readings(connections: Any, connection_id: str) -> TreeReadings | None:

@@ -1861,6 +1861,21 @@
         }
       }
     },
+    "reauth_waiting": {
+      "title": "Ein zweiter Zugang wartet auf eine neue Anmeldung: {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Jetzt beim wartenden Zugang anmelden",
+            "description": "Zwei Zugänge dieses Eintrags brauchen eine neue Anmeldung. Home Assistant fragt nacheinander, deshalb wartet dieser Zugang, bis die andere Anmeldung erledigt oder abgebrochen ist. Wähle **OK**, um dich stattdessen jetzt bei diesem Zugang anzumelden; die andere Anmeldung wird danach wieder angeboten."
+          }
+        },
+        "abort": {
+          "entry_not_found": "Der betroffene Eintrag existiert nicht mehr.",
+          "not_waiting": "Dieser Zugang wartet nicht mehr auf eine neue Anmeldung."
+        }
+      }
+    },
     "incompatible_firmware": {
       "title": "Fähigkeiten haben sich nach einem Firmwareupdate geändert",
       "fix_flow": {

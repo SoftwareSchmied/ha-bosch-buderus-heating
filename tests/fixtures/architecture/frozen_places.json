@@ -1,5 +1,15 @@
 {
   "R-1": {
+    "access_commands.py": {
+      "attribute:adapter": 5,
+      "name:CLOUD_KIND": 2,
+      "name:LOCAL_KIND": 6,
+      "value:bacon": 1,
+      "value:icom_access": 2,
+      "value:k40_local": 1,
+      "value:local_plant": 2,
+      "value:pointt": 3
+    },
     "access_precondition.py": {
       "value:bosch": 1,
       "value:buderus": 1
@@ -44,14 +54,10 @@
       "value:local_plant": 1
     },
     "configuration_management.py": {
-      "attribute:adapter": 10,
-      "name:CLOUD_KIND": 3,
-      "name:LOCAL_KIND": 6,
-      "value:bacon": 4,
-      "value:icom_access": 2,
-      "value:k40_local": 1,
-      "value:local_plant": 2,
-      "value:pointt": 6
+      "attribute:adapter": 5,
+      "name:CLOUD_KIND": 1,
+      "value:bacon": 3,
+      "value:pointt": 3
     },
     "connection_flow.py": {
       "attribute:adapter": 1,
