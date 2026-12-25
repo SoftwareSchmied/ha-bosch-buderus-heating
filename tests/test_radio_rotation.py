@@ -19,8 +19,6 @@ from homeassistant.core import HomeAssistant
 
 from custom_components.bosch_buderus_heating.const import DOMAIN, PollingProfile
 from custom_components.bosch_buderus_heating.coordinator import (
-    GATEWAY_TIMEOUT_PAUSE,
-    VALIDITY_INTERVALS,
     BoschBuderusDataUpdateCoordinator,
     ResourceSnapshot,
 )
@@ -42,6 +40,7 @@ from custom_components.bosch_buderus_heating.radio_rotation import (
     plan_round,
     round_turns,
 )
+from custom_components.bosch_buderus_heating.read_plan import APP_READ_PLAN
 from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
 from tests.ha_test_helpers import MockConfigEntry
 from tests.test_cloud_polling_plan import CYCLE, TICK, Clock, _patched
@@ -329,11 +328,11 @@ async def test_validity_follows_the_round(hass: HomeAssistant) -> None:
         timedelta(minutes=4),
     )
     assert coordinator.validity_limit(snapshot) == timedelta(minutes=4) * (
-        VALIDITY_INTERVALS
+        APP_READ_PLAN.validity(False)
     )
     zone = coordinator.data[ZONES[0]]
     assert coordinator.validity_limit(zone) == timedelta(minutes=1) * (
-        VALIDITY_INTERVALS
+        APP_READ_PLAN.validity(False)
     )
     # The battery keeps its own group and is not read in turn.
     battery = coordinator.data["/devices/device1/battery"].resource
@@ -630,7 +629,10 @@ async def test_a_server_error_of_a_device_pauses_it_without_a_single_read(
     reads = cloud.reads()[failing]
     # Read once, paused 15 minutes, then read again (still in its turn).
     assert reads[0] == first
-    assert all(at >= first + GATEWAY_TIMEOUT_PAUSE.total_seconds() for at in reads[1:])
+    assert all(
+        at >= first + APP_READ_PLAN.gateway_timeout_pause.total_seconds()
+        for at in reads[1:]
+    )
     assert len(reads) == 2
     assert client.get_resource.await_count == 0
     # The humidity of the same device keeps its turn.

@@ -1,41 +1,47 @@
-"""Bounded, sanitized aiohttp transport for PointT requests."""
+"""The app cloud's transport: the shared cloud transport with the app's rules.
+
+The rules of the app (PointT) are its status table, the retries of reads,
+the account brake (``RateLimitBackoff``) and the access token as a bearer
+header. The context of a write transaction (its send window, the trace of
+its requests and the yield of a polling cycle to a waiting write) lives here
+as well and is handed to the shared transport as its request scope.
+"""
 
 from __future__ import annotations
 
 import asyncio
+import logging
 import math
 import random
 from collections.abc import Awaitable, Callable, Iterator, Mapping
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from contextvars import ContextVar, Token
 from dataclasses import dataclass, field
 from time import monotonic, time
 from typing import Any
 
 import aiohttp
-from aiohttp import (
-    ClientHandlerType,
-    ClientMiddlewareType,
-    ClientRequest,
-    ClientResponse,
-)
 
-from ..json_answer import JsonAnswerError, load_answer
+from ..cloud_http import (
+    CloudHttpTransport,
+    HttpErrorFactory,
+    SecretValue,
+    TransportRules,
+    is_read_request,
+    raise_http_error,
+)
 from .const import (
     DEFAULT_CONCURRENCY,
     DEFAULT_CONNECT_TIMEOUT,
     DEFAULT_USER_AGENT,
-    MAX_RESPONSE_BYTES,
     POINTT_BASE_URL,
     READ_TOTAL_TIMEOUT,
     WRITE_TOTAL_TIMEOUT,
 )
 from .exceptions import (
     AccessTokenRejected,
-    InvalidPayload,
     PointTError,
     RateLimited,
-    RequestTimeout,
     ResourceError,
     ResourceForbidden,
     ResourceNotAcceptable,
@@ -43,11 +49,8 @@ from .exceptions import (
     ResourcePasswordChanged,
     ResourcePreconditionRequired,
     ServerTimeout,
-    ServiceUnavailable,
-    TransportError,
-    UnexpectedHttpStatus,
 )
-from .metrics import RequestMetrics, bulk_resource_count, request_category
+from .metrics import RequestMetrics
 from .models import JsonValue
 from .redaction import diagnostic_resource_path
 from .retry_after import (
@@ -56,12 +59,10 @@ from .retry_after import (
     parse_retry_after,
 )
 
-# An HTTP error status and the error it raises: built from the status, the
-# response headers and the resource path ("/" without one). A status that is
-# not listed raises ServiceUnavailable from 500 on, else UnexpectedHttpStatus.
-# A new status is one more line here; a new error goes at the end of
-# exceptions.py.
-type HttpErrorFactory = Callable[[int, Mapping[str, str], str], PointTError]
+_LOGGER = logging.getLogger(__name__)
+
+# The status table of the app (see HttpErrorFactory in cloud_http). A new
+# status is one more line here; a new error goes at the end of exceptions.py.
 
 
 def _resource_error(
@@ -252,12 +253,6 @@ async def between_requests() -> None:
         await hook()
 
 
-def is_read_request(method: str, path: str) -> bool:
-    """A GET or the bulk read (``POST bulk``); every other request writes."""
-    verb = method.upper()
-    return verb == "GET" or (verb == "POST" and path.strip("/") == "bulk")
-
-
 def request_timeout(method: str, path: str) -> aiohttp.ClientTimeout:
     """P03.1: 60 s for a read, 30 s for a write; inside a write transaction
     every request gets the write limit, at most the time it has left."""
@@ -271,39 +266,44 @@ def request_timeout(method: str, path: str) -> aiohttp.ClientTimeout:
     )
 
 
-async def _single_http_attempt(
-    request: ClientRequest, handler: ClientHandlerType
-) -> ClientResponse:
-    """Keep connection retries in our measured, read-only retry loop."""
-    try:
-        return await handler(request)
-    except aiohttp.ClientConnectorError as err:
-        # P16c: the connection could not be made; the request never left.
-        raise ServiceUnavailable(request_sent=False) from err
-    except (aiohttp.ClientOSError, aiohttp.ServerDisconnectedError) as err:
-        # aiohttp otherwise retries these errors internally, including PUT and
-        # DELETE after the server may already have applied the operation.
-        raise ServiceUnavailable() from err
+class _WriteTransactionScope:
+    """The request scope of the app transport: a request inside a write
+    transaction gets its time limit and is traced; a repeated attempt of a
+    read first lets a waiting write go (U-07)."""
+
+    def timeout(self, method: str, path: str) -> aiohttp.ClientTimeout:
+        return request_timeout(method, path)
+
+    async def between_attempts(self) -> None:
+        hook = _BETWEEN_ATTEMPTS.get()
+        if hook is not None:
+            await hook()
+
+    def record(
+        self,
+        *,
+        method: str,
+        category: str,
+        resource_path: str | None,
+        status: int | None,
+        outcome: str,
+        duration_ms: float,
+        attempt: int,
+        bulk_size: int,
+    ) -> None:
+        _trace_request(
+            method=method,
+            category=category,
+            resource_path=resource_path,
+            status=status,
+            outcome=outcome,
+            duration_ms=duration_ms,
+            attempt=attempt,
+            bulk_size=bulk_size,
+        )
 
 
-def _session_middlewares(
-    session: aiohttp.ClientSession,
-) -> tuple[ClientMiddlewareType, ...]:
-    """Return the shared session's own middleware chain (D14).
-
-    Per-request middleware replaces the chain of the session, so the chain is
-    carried over; it holds Home Assistant's URL checks. aiohttp offers no
-    public accessor, and dropping the chain silently would drop those checks.
-    A renamed attribute therefore stops the request with a clear error.
-    """
-    try:
-        chain = session._middlewares
-    except AttributeError as err:
-        raise TransportError(
-            "The HTTP session has no readable middleware chain; the cloud "
-            "request is not sent without the session's own URL checks"
-        ) from err
-    return tuple(chain)
+WRITE_TRANSACTION_SCOPE = _WriteTransactionScope()
 
 
 class RateLimitBackoff:
@@ -311,7 +311,9 @@ class RateLimitBackoff:
 
     A server-requested pause is honored in full up to the safety bound in
     ``retry_after``. Activations only extend the deadline. An optional change
-    listener lets the integration persist the pause across restarts.
+    listener lets the integration persist the pause across restarts; more
+    parts follow a change through ``add_listener`` (R6, Fakt T3 of the
+    backup access), and ``remaining`` tells the rest of the pause.
     """
 
     def __init__(
@@ -324,6 +326,21 @@ class RateLimitBackoff:
         self._until = 0.0
         self.restored = False
         self.on_change = on_change
+        self._listeners: list[Callable[[], None]] = []
+
+    def add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
+        """Call ``listener`` after every start or extension of the pause,
+        after ``on_change``; returns the call that removes it again.
+
+        A failing listener is logged and never stops the brake.
+        """
+        self._listeners.append(listener)
+
+        def remove() -> None:
+            with suppress(ValueError):
+                self._listeners.remove(listener)
+
+        return remove
 
     def activate(self, retry_after: float | None) -> None:
         """Extend the shared deadline without shortening an existing pause."""
@@ -356,6 +373,11 @@ class RateLimitBackoff:
         self.restored = False
         if self.on_change is not None:
             self.on_change()
+        for listener in tuple(self._listeners):
+            try:
+                listener()
+            except Exception:
+                _LOGGER.debug("A listener of the cloud pause failed", exc_info=True)
 
 
 @dataclass(frozen=True, slots=True)
@@ -371,8 +393,8 @@ class RetryPolicy:
             raise ValueError("Retry attempts must be positive")
 
 
-class PointTTransport:
-    """HTTP transport with bounded concurrency and no sensitive error bodies."""
+class PointTTransport(CloudHttpTransport):
+    """The shared cloud transport with the rules of the app cloud."""
 
     def __init__(
         self,
@@ -389,22 +411,31 @@ class PointTTransport:
         request_guard: Callable[[], None] | None = None,
         request_semaphore: asyncio.Semaphore | None = None,
     ) -> None:
-        if concurrency < 1:
-            raise ValueError("Transport concurrency must be positive")
-        self._session = session
-        self._base_url = base_url.rstrip("/")
-        self._user_agent = user_agent
-        self._semaphore = (
-            request_semaphore
-            if request_semaphore is not None
-            else asyncio.Semaphore(concurrency)
+        self._backoff = backoff if backoff is not None else RateLimitBackoff()
+        super().__init__(
+            session,
+            TransportRules(
+                status_table=HTTP_STATUS_ERRORS,
+                retry=retry_policy or RetryPolicy(),
+                brake=self._backoff,
+                scope=WRITE_TRANSACTION_SCOPE,
+                credential_header="Authorization",
+                credential_scheme="Bearer ",
+            ),
+            base_url=base_url,
+            user_agent=user_agent,
+            concurrency=concurrency,
+            sleep=sleep,
+            random_value=random_value,
+            metrics=metrics,
+            request_guard=request_guard,
+            request_semaphore=request_semaphore,
         )
-        self._request_guard = request_guard or (lambda: None)
-        self._retry_policy = retry_policy or RetryPolicy()
-        self._sleep = sleep
-        self._random_value = random_value
-        self.metrics = metrics or RequestMetrics()
-        self.backoff = backoff if backoff is not None else RateLimitBackoff()
+
+    @property
+    def backoff(self) -> RateLimitBackoff:
+        """The account brake of the app cloud."""
+        return self._backoff
 
     async def request_json(
         self,
@@ -447,254 +478,20 @@ class PointTTransport:
         attempt_offset: int = 0,
     ) -> tuple[JsonValue, int]:
         """Perform one JSON request and return its metrics sequence number."""
-        attempts = self._retry_policy.attempts if retryable else 1
-        last_error: RequestTimeout | ServiceUnavailable | None = None
-        for attempt in range(attempts):
-            if attempt or attempt_offset:
-                # U-07: a repeated attempt is a request of its own; a write
-                # waiting for the polling cycle goes first.
-                hook = _BETWEEN_ATTEMPTS.get()
-                if hook is not None:
-                    await hook()
-            try:
-                self._request_guard()
-                try:
-                    result = await self._request_once(
-                        method,
-                        path,
-                        access_token,
-                        json_body=json_body,
-                        resource_path=resource_path,
-                        request_type=request_type,
-                        fallback_reason=fallback_reason,
-                        attempt=attempt_offset + attempt + 1,
-                    )
-                except Exception:
-                    self._request_guard()
-                    raise
-                self._request_guard()
-                return result
-            except (RequestTimeout, ServiceUnavailable) as err:
-                last_error = err
-                if attempt + 1 == attempts:
-                    raise
-                delay = min(
-                    self._retry_policy.base_delay * (2**attempt),
-                    self._retry_policy.maximum_delay,
-                )
-                await self._sleep(delay + delay * self._random_value())
-        if last_error is not None:  # pragma: no cover - loop always raises or returns
-            raise last_error
-        raise RuntimeError("PointT retry loop did not execute")  # pragma: no cover
-
-    async def _request_once(
-        self,
-        method: str,
-        path: str,
-        access_token: str,
-        *,
-        json_body: JsonValue,
-        resource_path: str | None,
-        request_type: str | None,
-        fallback_reason: str | None,
-        attempt: int,
-    ) -> tuple[JsonValue, int]:
-        self.backoff.raise_if_active()
-        waiting = monotonic()
-        async with self._semaphore:
-            self.metrics.record_slot_wait(monotonic() - waiting)
-            self._request_guard()
-            # A preceding request may have activated backoff while this waited.
-            self.backoff.raise_if_active()
-            return await self._request_once_locked(
-                method,
-                path,
-                access_token,
-                json_body=json_body,
-                resource_path=resource_path,
-                request_type=request_type,
-                fallback_reason=fallback_reason,
-                attempt=attempt,
-            )
-
-    async def _request_once_locked(
-        self,
-        method: str,
-        path: str,
-        access_token: str,
-        *,
-        json_body: JsonValue,
-        resource_path: str | None,
-        request_type: str | None,
-        fallback_reason: str | None,
-        attempt: int,
-    ) -> tuple[JsonValue, int]:
-        started = monotonic()
-        status: int | None = None
-        outcome = "success"
-        result: JsonValue = None
-        try:
-            url = f"{self._base_url}/{path.lstrip('/')}"
-            headers = {
-                "Accept": "application/json",
-                "Accept-Charset": "UTF-8",
-                "Authorization": f"Bearer {access_token}",
-                "Content-Type": "application/json",
-                "User-Agent": self._user_agent,
-            }
-            try:
-                async with (
-                    self._session.request(
-                        method,
-                        url,
-                        headers=headers,
-                        json=json_body if json_body is not None else None,
-                        timeout=request_timeout(method, path),
-                        allow_redirects=False,
-                        # Per-request middleware replaces the session chain.
-                        # Preserve HA's middleware, including its URL checks,
-                        # without changing the shared session's retry settings.
-                        middlewares=(
-                            *_session_middlewares(self._session),
-                            _single_http_attempt,
-                        ),
-                    ) as response,
-                ):
-                    status = response.status
-                    if not 200 <= response.status < 300:
-                        self._raise_http_error(
-                            response.status, response.headers, resource_path
-                        )
-                    if response.status == 204:
-                        raw = b""
-                    else:
-                        raw = await _read_limited(response)
-            except TimeoutError as err:
-                # P16c: a timeout of the connection itself sent nothing.
-                raise RequestTimeout(
-                    "PointT request timed out",
-                    request_sent=(
-                        False
-                        if isinstance(err, aiohttp.ConnectionTimeoutError)
-                        else None
-                    ),
-                ) from err
-            except aiohttp.ClientError as err:
-                raise ServiceUnavailable(
-                    request_sent=(
-                        False if isinstance(err, aiohttp.ClientConnectorError) else None
-                    )
-                ) from err
-
-            if raw:
-                try:
-                    parsed: object = load_answer(raw)
-                except JsonAnswerError as err:
-                    raise InvalidPayload("PointT response was not valid JSON") from err
-                result = _validate_json(parsed)
-        except asyncio.CancelledError:
-            outcome = "cancelled"
-            raise
-        except AccessTokenRejected:
-            outcome = "authentication_error"
-            raise
-        except RateLimited as err:
-            self.backoff.activate(err.retry_after)
-            outcome = "rate_limited"
-            raise
-        except RequestTimeout:
-            outcome = "timeout"
-            raise
-        except ServiceUnavailable:
-            outcome = "service_unavailable"
-            raise
-        except (
-            ResourceForbidden,
-            ResourceNotFound,
-            ResourceNotAcceptable,
-            ResourcePreconditionRequired,
-            ResourcePasswordChanged,
-        ):
-            outcome = "resource_error"
-            raise
-        except InvalidPayload:
-            outcome = "invalid_payload"
-            raise
-        except UnexpectedHttpStatus:
-            outcome = "unexpected_http_status"
-            raise
-        except Exception:
-            outcome = "internal_error"
-            raise
-        finally:
-            duration_ms = (monotonic() - started) * 1000
-            category = request_category(path)
-            bulk_size = bulk_resource_count(json_body) if category == "bulk" else 0
-            request_sequence = self.metrics.record_request(
-                category=category,
-                method=method,
-                status=status,
-                outcome=outcome,
-                duration_ms=duration_ms,
-                bulk_size=bulk_size,
-                request_type=request_type,
-                attempt=attempt,
-                retry=attempt > 1,
-                fallback_reason=fallback_reason,
-                resource_path=resource_path,
-            )
-            _trace_request(
-                method=method,
-                category=category,
-                resource_path=resource_path,
-                status=status,
-                outcome=outcome,
-                duration_ms=duration_ms,
-                attempt=attempt,
-                bulk_size=bulk_size,
-            )
-        return result, request_sequence
+        return await self.request(
+            method,
+            path,
+            SecretValue(access_token),
+            json_body=json_body,
+            retryable=retryable,
+            resource_path=resource_path,
+            request_type=request_type,
+            fallback_reason=fallback_reason,
+            attempt_offset=attempt_offset,
+        )
 
     @staticmethod
     def _raise_http_error(
         status: int, headers: Mapping[str, str], resource_path: str | None
     ) -> None:
-        path = resource_path or "/"
-        error = HTTP_STATUS_ERRORS.get(status)
-        if error is not None:
-            raise error(status, headers, path)
-        if status >= 500:
-            raise ServiceUnavailable(status)
-        raise UnexpectedHttpStatus(status)
-
-
-async def _read_limited(response: aiohttp.ClientResponse) -> bytes:
-    """Bound the decompressed response while reading, including chunked bodies."""
-    body = bytearray()
-    while chunk := await response.content.read(
-        min(65536, MAX_RESPONSE_BYTES + 1 - len(body))
-    ):
-        body.extend(chunk)
-        if len(body) > MAX_RESPONSE_BYTES:
-            raise InvalidPayload("PointT response exceeded the size limit")
-    return bytes(body)
-
-
-def _validate_json(value: object) -> JsonValue:
-    """The answer as plain JSON values.
-
-    X60: a number no reading can have (NaN, an infinite number, or a whole
-    number beyond the range of a float, which the reader makes infinite)
-    voids only itself: it becomes null, so a value with it is no new reading
-    and keeps the last good one, and a limit with it is not reported. The
-    rest of the answer, also the other readings of a bulk answer, stays.
-    """
-    if isinstance(value, float) and not math.isfinite(value):
-        return None
-    if value is None or isinstance(value, str | int | float | bool):
-        return value
-    if isinstance(value, list):
-        return [_validate_json(item) for item in value]
-    if isinstance(value, dict) and all(isinstance(key, str) for key in value):
-        return {str(key): _validate_json(item) for key, item in value.items()}
-    raise InvalidPayload("PointT response contained an unsupported JSON value")
+        raise_http_error(HTTP_STATUS_ERRORS, status, headers, resource_path)

@@ -21,6 +21,7 @@ from custom_components.bosch_buderus_heating.local_read import (
     ReadState,
 )
 from custom_components.bosch_buderus_heating.pointt import UnexpectedHttpStatus
+from custom_components.bosch_buderus_heating.read_plan import APP_READ_PLAN
 from custom_components.bosch_buderus_heating.recordings import (
     Period,
     RecordingsView,
@@ -444,7 +445,7 @@ async def test_a_cloud_server_error_ends_the_run_without_marking_paths(
     cloud = Cloud(fail=UnexpectedHttpStatus(status))
     rec = await manager(hass, clock, [], cloud)
     await rec.async_run("start")
-    failures = module.CLOUD_FAILURES_PER_RUN
+    failures = APP_READ_PLAN.recordings.failures_per_run
     assert len(cloud.calls) == failures, "a few errors end the plan"
     assert rec.cloud_paths == {}
     assert rec.runs[-1]["outcomes"] == {"cloud_failed": failures}

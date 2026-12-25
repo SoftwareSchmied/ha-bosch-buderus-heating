@@ -10,7 +10,6 @@ from unittest.mock import AsyncMock, Mock, patch
 import pytest
 from homeassistant.core import HomeAssistant
 
-from custom_components.bosch_buderus_heating import coordinator as coordinator_module
 from custom_components.bosch_buderus_heating.pointt import (
     BatchItemResult,
     RefusalWave,
@@ -19,6 +18,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     ServiceUnavailable,
 )
 from custom_components.bosch_buderus_heating.pointt.transport import RateLimitBackoff
+from custom_components.bosch_buderus_heating.read_plan import APP_READ_PLAN
 from custom_components.bosch_buderus_heating.refusal_wave import (
     MIN_WAVE_ITEMS,
     is_refusal_wave,
@@ -167,7 +167,7 @@ async def test_repeated_waves_open_only_the_circuit_breaker(
     coordinator = _polling(hass, client, *PATHS)
     client.get_resources_bulk.return_value = _wave(*PATHS)
     with clock() as now:
-        for _ in range(coordinator_module.CIRCUIT_FAILURE_THRESHOLD):
+        for _ in range(APP_READ_PLAN.circuit_failures):
             await coordinator.async_refresh()
             now.now += 60
         assert coordinator._circuit_open_until > now.now

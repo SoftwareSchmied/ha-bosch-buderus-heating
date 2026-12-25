@@ -12,7 +12,6 @@ from homeassistant.core import HomeAssistant
 from custom_components.bosch_buderus_heating import coordinator as coordinator_module
 from custom_components.bosch_buderus_heating import refresh_outage
 from custom_components.bosch_buderus_heating.coordinator import (
-    GATEWAY_TIMEOUT_PAUSE,
     IdleAfterFailure,
 )
 from custom_components.bosch_buderus_heating.pointt import (
@@ -20,6 +19,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     ServiceUnavailable,
 )
 from custom_components.bosch_buderus_heating.pointt.exceptions import ServerTimeout
+from custom_components.bosch_buderus_heating.read_plan import APP_READ_PLAN
 from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
 from tests.test_coordinator import _coordinator, _resource, _snapshot, _success
 
@@ -104,7 +104,7 @@ async def test_repeated_gateway_wide_errors_open_only_the_circuit_breaker(
     coordinator = _polling(hass, client, *paths)
     client.get_resources_bulk.return_value = tuple(_timeout(path) for path in paths)
     with clock() as now:
-        for _ in range(coordinator_module.CIRCUIT_FAILURE_THRESHOLD):
+        for _ in range(APP_READ_PLAN.circuit_failures):
             await coordinator.async_refresh()
             now.now += 60
         assert coordinator._circuit_open_until > now.now
@@ -141,7 +141,7 @@ async def test_single_slow_reading_keeps_its_gateway_timeout_pause(
         remaining = coordinator.resource_pause_remaining_seconds(CORE)
 
     assert coordinator.last_update_success
-    assert remaining == GATEWAY_TIMEOUT_PAUSE.total_seconds()
+    assert remaining == APP_READ_PLAN.gateway_timeout_pause.total_seconds()
     assert coordinator.resource_pause_remaining_seconds(OTHER) == 0
     # The bounded per-item fallback still tries the slow reading once.
     client.get_resource.assert_awaited_once()
@@ -189,7 +189,7 @@ async def test_idle_cycle_after_failure_stays_failure(
 
         # Only an answered request ends the failure.
         client.get_resources_bulk.return_value = (_success(CORE, 2.0),)
-        now.now = 1000.0 + GATEWAY_TIMEOUT_PAUSE.total_seconds() + 60
+        now.now = 1000.0 + APP_READ_PLAN.gateway_timeout_pause.total_seconds() + 60
         await coordinator.async_refresh()
 
     assert coordinator.last_update_success
@@ -239,7 +239,7 @@ async def test_no_answer_in_time_for_every_reading_is_an_outage(
         for path, status in zip(paths, statuses, strict=True)
     )
     client.get_resource.return_value = _resource(CORE, 5.0)
-    threshold = coordinator_module.CIRCUIT_FAILURE_THRESHOLD
+    threshold = APP_READ_PLAN.circuit_failures
     with clock() as now:
         for cycle in range(threshold + 2):
             await coordinator.async_refresh()
@@ -338,7 +338,7 @@ async def test_a_lone_reading_without_any_answer_waits_like_a_gateway_timeout(
     assert [len(batch) for batch in batches] == [30, 1]
     assert client.get_resource.await_count == 1
     assert coordinator._gateway_failure_count == 0
-    assert remaining == GATEWAY_TIMEOUT_PAUSE.total_seconds() - 600
+    assert remaining == APP_READ_PLAN.gateway_timeout_pause.total_seconds() - 600
     snapshot = coordinator.data[CORE]
     assert not snapshot.available
     assert not snapshot.ended
@@ -358,7 +358,10 @@ async def test_a_lone_reading_answering_http_500_keeps_its_own_count(
     # Each further cycle until the pause adds one answered probe.
     assert len(batches) == 2 * threshold
     paused_at = 10 - threshold + 1  # minutes before the end of the ten cycles
-    assert remaining == GATEWAY_TIMEOUT_PAUSE.total_seconds() - paused_at * 60
+    assert (
+        remaining
+        == APP_READ_PLAN.gateway_timeout_pause.total_seconds() - paused_at * 60
+    )
 
 
 async def test_a_lone_reading_whose_single_read_answers_keeps_its_cadence(

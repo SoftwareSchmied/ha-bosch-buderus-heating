@@ -19,6 +19,9 @@ import pytest
 from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.bosch_buderus_heating import icom_source
+from custom_components.bosch_buderus_heating.cloud_http import (
+    _single_http_attempt,
+)
 from custom_components.bosch_buderus_heating.control import async_set_control
 from custom_components.bosch_buderus_heating.coordinator import Freshness
 from custom_components.bosch_buderus_heating.icom_client import (
@@ -50,9 +53,6 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     ServiceUnavailable,
     WriteNotConfirmed,
     WriteRefused,
-)
-from custom_components.bosch_buderus_heating.pointt.transport import (
-    _single_http_attempt,
 )
 from custom_components.bosch_buderus_heating.writes import WriteNotSent
 from tests.helpers.write_contract import (

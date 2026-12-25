@@ -22,8 +22,8 @@ from custom_components.bosch_buderus_heating.pointt import (
     Resource,
     ResourceMetadata,
 )
+from custom_components.bosch_buderus_heating.read_plan import APP_READ_PLAN
 from custom_components.bosch_buderus_heating.recordings import gating
-from custom_components.bosch_buderus_heating.recordings.manager import CLOUD_BUDGET
 from custom_components.bosch_buderus_heating.recordings.measures import (
     entity_name,
     measures,
@@ -210,7 +210,7 @@ async def test_the_budget_of_a_run_leaves_the_temperatures_for_the_next(
     clock = Clock(NOW)
     manager, calls = await recordings(hass, coordinator, clock, {})
     await manager.async_run("start")
-    assert len(calls) == CLOUD_BUDGET
+    assert len(calls) == APP_READ_PLAN.recordings.reads_per_run
     assert manager.runs[-1]["cloud_budget_used"] is True
     kinds = [BY_KEY[key].quantity for key in _keys(calls)]
     first_temperature = kinds.index(Quantity.TEMPERATURE)
@@ -218,7 +218,7 @@ async def test_the_budget_of_a_run_leaves_the_temperatures_for_the_next(
     expected = {BY_KEY[key].path for key in gating.extra_cloud_keys(coordinator)} | set(
         CLOUD_PATHS
     )
-    assert len(expected) > CLOUD_BUDGET
+    assert len(expected) > APP_READ_PLAN.recordings.reads_per_run
     # The next run asks the rest (each once, to find the series).
     release = manager.acquire()
     clock.now += timedelta(hours=1)
