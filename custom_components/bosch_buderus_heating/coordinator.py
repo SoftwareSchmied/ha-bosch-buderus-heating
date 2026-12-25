@@ -61,7 +61,7 @@ from .circuit_temporary_lookup import (
     target_mode,
 )
 from .circuit_watch import CircuitWatch, circuit_entries
-from .cloud_hold import GRACE_CYCLES, CloudHold, LastFailedRefresh
+from .cloud_hold import CloudHold, LastFailedRefresh
 from .cloud_results import (
     NO_ANSWER_PREFIX,
     _answered,
@@ -212,10 +212,10 @@ from .pointt import (
     WriteValidationError,
 )
 from .pointt.bulk import chunk_resource_paths
-from .pointt.const import MAX_BULK_PATHS
 from .pointt.exceptions import (
     ProtocolError,
     RefreshRefused,
+    RequestDeferred,
     RequestTimeout,
     ResourceForbidden,
     ResourceNotFound,
@@ -237,6 +237,7 @@ from .program_names import (
     name_shows,
 )
 from .radio_rotation import CloudRotation, device_of
+from .read_plan import PauseOwner, ReadPlan, app_read_plan, apply_read_plan
 from .refresh_outage import RefreshOutageLog
 from .refusal_wave import MIN_WAVE_ITEMS, NOT_FOUND, without_waves
 from .repair_scope import repair_data, repair_id
@@ -336,9 +337,11 @@ from .write_follow_up import (
     second_pass_status_path,
 )
 from .write_policies import (
+    APP_WRITE_PLAN,
     CONNECTKEY_READ_BACK_DELAYS,
     RRC_HEAT_PUMP_CONTEXT,
     UNCHECKED_CONTEXT,
+    WritePlan,
     rrc_kwargs,
 )
 from .write_trace import (
@@ -381,26 +384,10 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
-POLL_INTERVALS: dict[PollGroup, timedelta] = {
-    PollGroup.FAST: timedelta(seconds=60),
-    PollGroup.NOTIFICATIONS: timedelta(minutes=5),
-    PollGroup.CONTROL: timedelta(minutes=5),
-    PollGroup.ENERGY: timedelta(minutes=5),
-    PollGroup.SLOW: timedelta(minutes=15),
-    PollGroup.HOURLY: timedelta(hours=1),
-}
-POLL_INTERVALS_CLOUD_FRIENDLY: dict[PollGroup, timedelta] = {
-    PollGroup.FAST: timedelta(minutes=2),
-    PollGroup.NOTIFICATIONS: timedelta(minutes=5),
-    PollGroup.CONTROL: timedelta(minutes=10),
-    PollGroup.ENERGY: timedelta(minutes=10),
-    PollGroup.SLOW: timedelta(minutes=30),
-    PollGroup.HOURLY: timedelta(hours=1),
-}
-# A cloud reading stays valid for three polling intervals of its group, the
-# same rule as for local readings. Static resources are read once and do not
-# expire while the connection exists.
-VALIDITY_INTERVALS = 3
+# The intervals of the poll groups, the validity of a cloud reading (three
+# intervals of its group, the same rule as for local readings) and every other
+# cadence value come from the read plan (``read_plan``). Static resources are
+# read once and do not expire while the connection exists.
 # Cloud cycle durations kept for the 95th percentile in diagnostics.
 RECENT_POLL_DURATIONS = 200
 # Cycle durations kept for the validity limits: longer than the longest limit
@@ -461,18 +448,14 @@ FORBIDDEN_PAUSE = timedelta(hours=24)
 # again, at most hourly, until it answers. A reading never given keeps the
 # pauses above, so it adds no requests.
 KNOWN_READING_PAUSE = timedelta(hours=1)
-GATEWAY_TIMEOUT_PAUSE = timedelta(minutes=15)
 # X55: fault sources of a discovery that got no answer (a server error, a
-# timeout, left out of the answer) are read again after 15 minutes, one hour
-# and six hours, and then every six hours until they answer or the next
-# discovery. From the third read without an answer on they no longer count as
-# waiting for one, so the local error list of an iCom gateway decides alone. A
-# rate limit reads them right after its pause, as before.
-FAULT_CANDIDATE_RETRY_DELAYS = (
-    GATEWAY_TIMEOUT_PAUSE,
-    timedelta(hours=1),
-    timedelta(hours=6),
-)
+# timeout, left out of the answer) are read again after the gateway timeout
+# pause of the read plan (15 minutes), one hour and six hours, and then every
+# six hours until they answer or the next discovery. From the third read
+# without an answer on they no longer count as waiting for one, so the local
+# error list of an iCom gateway decides alone. A rate limit reads them right
+# after its pause, as before.
+FAULT_CANDIDATE_LATER_DELAYS = (timedelta(hours=1), timedelta(hours=6))
 FORBIDDEN_PAUSE_THRESHOLD = 2
 # P21.6: a reading that keeps answering HTTP 500 in the bulk answer while the
 # gateway answers other readings is paused like a gateway timeout, from the
@@ -483,18 +466,7 @@ SERVER_ERROR_PAUSE_THRESHOLD = 3
 # timeout from the third such cycle in a row, instead of a single read in
 # every cycle.
 MALFORMED_PAUSE_THRESHOLD = 3
-CIRCUIT_FAILURE_THRESHOLD = 3
-CIRCUIT_OPEN_INTERVAL = timedelta(minutes=5)
 MAX_FALLBACK_PATHS = 5
-RATE_LIMIT_REPAIR_THRESHOLD = 3
-# COORD-5/CHAOS-5: the repair counts only rate limits the cloud itself
-# answered within this window, not requests the shared pause held back.
-RATE_LIMIT_REPAIR_WINDOW = timedelta(hours=24)
-ACTIVE_NOTIFICATION_INTERVAL = timedelta(seconds=60)
-# X78: with the cloud-friendly profile an active fault is checked every two
-# minutes. Maintenance, warning and information notices keep the group's own
-# interval in both profiles.
-ACTIVE_FAULT_INTERVAL_CLOUD_FRIENDLY = timedelta(minutes=2)
 # Short, bounded recovery of controls temporarily absent in automatic mode.
 # Delays are incremental: at most three targeted reads per unavailability episode.
 MANUAL_SETPOINT_RETRY_DELAYS = (3.0, 10.0, 20.0)
@@ -532,9 +504,9 @@ POLL_DUE_TOLERANCE_SECONDS = 1.0
 # remaining readings keep their values (validity rules) and come first next.
 CYCLE_BUDGET_SECONDS = 50.0
 # O45: while a paired reading is shown from the local access, its cloud copy
-# is read at this rate at most (a whole number of its group's intervals), and
-# at once again at its normal rate when the cloud value is shown instead.
-LOCAL_SERVED_INTERVAL = timedelta(minutes=15)
+# is read at the slower rate of the read plan at most (a whole number of its
+# group's intervals), and at once again at its normal rate when the cloud
+# value is shown instead.
 # Paired readings whose cloud copy also feeds a control or a calculated entity
 # keep their normal cloud rate: the hot-water target and the summer/winter
 # check before a heating change read the cloud copy, and so does the
@@ -704,17 +676,17 @@ def _pause_end(seconds: float) -> datetime:
     return end
 
 
-def _slower_rate(interval: timedelta) -> timedelta:
+def _slower_rate(interval: timedelta, served: timedelta) -> timedelta:
     """O45: the cloud rate of a locally shown reading of this group: the most
-    whole intervals within ``LOCAL_SERVED_INTERVAL``, so reads stay in step
+    whole intervals within the slower rate ``served``, so reads stay in step
     with the group's own wake-ups."""
-    return interval * max(1, LOCAL_SERVED_INTERVAL // interval)
+    return interval * max(1, served // interval)
 
 
-def _slower_rate_applies(interval: timedelta) -> bool:
-    """O45: only groups read more often than ``LOCAL_SERVED_INTERVAL`` (in
-    whole intervals) get the slower rate; slower groups keep their own."""
-    return interval * 2 <= LOCAL_SERVED_INTERVAL
+def _slower_rate_applies(interval: timedelta, served: timedelta) -> bool:
+    """O45: only groups read more often than the slower rate ``served`` (in
+    whole intervals) get it; slower groups keep their own."""
+    return interval * 2 <= served
 
 
 def _manual_setpoint_mode_path(path: str) -> str | None:
@@ -805,11 +777,14 @@ class CapabilityMetrics:
 
 
 def write_read_back_schedule(
-    gateway: Gateway, *, icom: bool
+    gateway: Gateway, *, icom: bool, plan: WritePlan = APP_WRITE_PLAN
 ) -> tuple[float, ...] | None:
-    """The fixed read-back schedule of a gateway's writes: the slower one of
-    an iCom gateway (I1), S-08 the longer one of a K30/K40 gateway by its
-    reported type; None keeps the default one (0.5, 1 and 2 seconds)."""
+    """The fixed read-back schedule of a gateway's writes: the one of the
+    access's write plan (plan 3.10), else the slower one of an iCom gateway
+    (I1), S-08 the longer one of a K30/K40 gateway by its reported type; None
+    keeps the default one (0.5, 1 and 2 seconds)."""
+    if plan.read_back_delays is not None:
+        return plan.read_back_delays
     if icom:
         return ICOM_READ_BACK_DELAYS
     if k30_k40_gateway(gateway.device_type):
@@ -854,23 +829,18 @@ class BoschBuderusDataUpdateCoordinator(
         connection_id: str | None = None,
         target_id: str | None = None,
     ) -> None:
-        poll_intervals = (
-            POLL_INTERVALS_CLOUD_FRIENDLY
-            if polling_profile is PollingProfile.CLOUD_FRIENDLY
-            else POLL_INTERVALS
-        )
+        # Every cadence value of this binding (the app cloud's, by profile).
+        read_plan = apply_read_plan(app_read_plan(polling_profile), {}, None)
         super().__init__(
             hass,
             _LOGGER,
             name=f"{DOMAIN}-{gateway.gateway_id[-4:]}",
-            # Wake every minute so an active notification can use its promised
-            # cadence even when all ordinary groups use the cloud-friendly
-            # profile. A wake-up with no due group performs no cloud request.
-            update_interval=min(
-                min(poll_intervals.values()), ACTIVE_NOTIFICATION_INTERVAL
-            ),
+            # A wake-up with no due group performs no cloud request.
+            update_interval=read_plan.wake_interval,
             config_entry=config_entry,
         )
+        self.read_plan: ReadPlan = read_plan
+        self.write_plan: WritePlan = APP_WRITE_PLAN
         self.client = client
         self.connection_id = connection_id
         self.gateway = gateway
@@ -889,7 +859,7 @@ class BoschBuderusDataUpdateCoordinator(
         self._clock_listeners: dict[object, CALLBACK_TYPE] = {}
         self._config_entry = config_entry
         self.polling_profile = polling_profile
-        self._poll_intervals = poll_intervals
+        self._poll_intervals = dict(read_plan.intervals)
         self.resources: dict[str, Resource] = {}
         # X105: the answers shared by the entities of one update pass.
         self.pass_memo: PassMemo | None = None
@@ -953,9 +923,11 @@ class BoschBuderusDataUpdateCoordinator(
         # after their state was lost to a failure (see ``_fault_order``).
         self._fault_reread_due = False
         # #60: failed refreshes are an error only once the outage lasts.
-        self._refresh_outage = RefreshOutageLog(_LOGGER, self.name)
+        self._refresh_outage = RefreshOutageLog(_LOGGER, self.name, read_plan)
         # H-B3-2: the last values stay shown over a short cloud blip.
-        self.cloud_hold = CloudHold()
+        self.cloud_hold = CloudHold(
+            cycles=read_plan.hold_cycles, max_seconds=read_plan.hold_max.total_seconds()
+        )
         # True once the entities were told a value is shown over a failure.
         self._hold_displayed = False
         # F: which readings failed in the last refresh with failures.
@@ -1010,9 +982,7 @@ class BoschBuderusDataUpdateCoordinator(
         self._budget_progress: dict[PollGroup, dict[str, float]] = {}
         # O41: one wake-up per tick; paths of longer groups read a few ticks
         # before their group's deadline (their slot) wait here until it.
-        self._tick_seconds = min(
-            min(poll_intervals.values()), ACTIVE_NOTIFICATION_INTERVAL
-        ).total_seconds()
+        self._tick_seconds = read_plan.wake_interval.total_seconds()
         self._spread_progress: dict[PollGroup, dict[str, float]] = {}
         # COORD-3: paths of a group that a failed batch kept from completing,
         # read in that cycle -> monotonic read time. Each waits one interval
@@ -1113,7 +1083,7 @@ class BoschBuderusDataUpdateCoordinator(
         # Fault sources of the last discovery whose read met a rate limit:
         # read once more after the next cycle that returned data. X55: also
         # those that got no answer (a server error, a timeout, left out),
-        # then after a delay (``FAULT_CANDIDATE_RETRY_DELAYS``), the last
+        # then after a delay (``_fault_candidate_delays``), the last
         # one again without a limit.
         self._fault_candidates_pending: tuple[str, ...] = ()
         self._fault_candidates_retry_at: float | None = None
@@ -1148,7 +1118,10 @@ class BoschBuderusDataUpdateCoordinator(
         self._assume_stored = False
         self._inventory_confirmed_at: float | None = None
         self._write_service = WriteService(
-            client, read_back_schedule=write_read_back_schedule(gateway, icom=icom)
+            client,
+            read_back_schedule=write_read_back_schedule(
+                gateway, icom=icom, plan=self.write_plan
+            ),
         )
         # P16c.3: the controls' readings through the local access of an iCom
         # gateway while its cloud cannot be used.
@@ -1180,7 +1153,9 @@ class BoschBuderusDataUpdateCoordinator(
         self._holiday_write_service = HolidayWriteService(self.app_client)
         self._icom_holiday_write_service = IcomHolidayWriteService(
             self.app_client,
-            read_back_delays=write_read_back_schedule(gateway, icom=icom),
+            read_back_delays=write_read_back_schedule(
+                gateway, icom=icom, plan=self.write_plan
+            ),
         )
         # Z2: the weekly switch program writes and their value-free counters.
         self._switch_program_service = SwitchProgramService(self.app_client)
@@ -3940,7 +3915,9 @@ class BoschBuderusDataUpdateCoordinator(
             return None
         # A hanging cycle may extend each interval by at most one interval.
         cycle = min(self._longest_cycle_since(snapshot.last_success), interval)
-        limit = (interval + cycle) * VALIDITY_INTERVALS
+        limit = (interval + cycle) * self.read_plan.validity(
+            snapshot.resource.metadata.writable
+        )
         path = snapshot.resource.path
         held = self._radio_held.get(path)
         if held is not None and held[0] == snapshot.last_success:
@@ -3950,14 +3927,14 @@ class BoschBuderusDataUpdateCoordinator(
         if path in self._local_served:
             # O45: read at the slower rate while the local reading is shown;
             # never expires only because of that rate.
-            return _slower_rate(interval) + limit
+            return _slower_rate(interval, self.read_plan.paired_interval) + limit
         left = self._served_left.get(path)
         if left is not None and snapshot.last_success < left:
             # Read at the slower rate before the cloud value was shown again:
             # its normal limit counts from the switch, until the copy is read
             # again, but never beyond the limit of that slower rate.
             return min(
-                _slower_rate(interval) + limit,
+                _slower_rate(interval, self.read_plan.paired_interval) + limit,
                 (left - snapshot.last_success) + limit,
             )
         return limit
@@ -4009,7 +3986,7 @@ class BoschBuderusDataUpdateCoordinator(
             return None
         interval = self._group_interval(PollGroup.NOTIFICATIONS)
         cycle = min(self._longest_cycle_since(confirmed_at), interval)
-        return (interval + cycle) * VALIDITY_INTERVALS
+        return (interval + cycle) * self.read_plan.validity(False)
 
     def _cloud_auth_required(self) -> bool:
         """Managed sources report a pending sign-in of their access."""
@@ -4399,7 +4376,7 @@ class BoschBuderusDataUpdateCoordinator(
 
         The stored reading when it is current. A reading whose own request
         got no answer (no connection, timeout, server error) in a cycle that
-        succeeded otherwise, at most ``GRACE_CYCLES`` times in a row and
+        succeeded otherwise, at most ``ReadPlan.hold_cycles`` times in a row and
         within its validity limit, counts with its last good value, as its
         control shows it (``held_readings.held_snapshot``): the change reads
         it live in its own request before anything is sent. A failed cycle
@@ -4411,7 +4388,7 @@ class BoschBuderusDataUpdateCoordinator(
             snapshot is None
             or _snapshot_is_fresh(snapshot)
             or not self.last_update_success
-            or snapshot.consecutive_failures > GRACE_CYCLES
+            or snapshot.consecutive_failures > self.read_plan.hold_cycles
         ):
             return snapshot
         shown = self.displayed_cloud_snapshot(path)
@@ -4694,7 +4671,7 @@ class BoschBuderusDataUpdateCoordinator(
 
         Only paired readings that are no counter, cannot be adjusted through
         the cloud, are not read by a control or calculated entity, and whose
-        group is read more often than ``LOCAL_SERVED_INTERVAL``.
+        group is read more often than the slower rate of the read plan.
         """
         from .local_selection import eligible
 
@@ -4706,9 +4683,10 @@ class BoschBuderusDataUpdateCoordinator(
         ):
             return None
         interval = self._scheduled_period(snapshot.resource)
-        if interval is None or not _slower_rate_applies(interval):
+        served = self.read_plan.paired_interval
+        if interval is None or not _slower_rate_applies(interval, served):
             return None
-        return _slower_rate(interval)
+        return _slower_rate(interval, served)
 
     def _update_local_served(self) -> bool:
         """Follow which cloud copies the shown local readings make optional.
@@ -4744,7 +4722,9 @@ class BoschBuderusDataUpdateCoordinator(
             if snapshot is None:
                 continue
             interval = self._scheduled_period(snapshot.resource)
-            if interval is not None and not _slower_rate_applies(interval):
+            if interval is not None and not _slower_rate_applies(
+                interval, self.read_plan.paired_interval
+            ):
                 # Its own group is read this slowly now (O51: its entities
                 # were all disabled): no switch to the cloud value, that
                 # group's rate and validity simply apply.
@@ -4917,7 +4897,8 @@ class BoschBuderusDataUpdateCoordinator(
                 for item in snapshots
             ),
             "validity_limits_seconds": {
-                group.value: interval.total_seconds() * VALIDITY_INTERVALS
+                # Of a measurement; a setting's is the same for the app cloud.
+                group.value: interval.total_seconds() * self.read_plan.validity(False)
                 for group, interval in self._poll_intervals.items()
             },
             "resources_fresh": sum(
@@ -4932,7 +4913,7 @@ class BoschBuderusDataUpdateCoordinator(
             "rate_limit_backoff_active": now < self._cloud_backoff_until,
             "rate_limit_events": self._rate_limit_events,
             "rate_limit_events_last_24h": sum(
-                now - seen < RATE_LIMIT_REPAIR_WINDOW.total_seconds()
+                now - seen < self.read_plan.rate_limit_window.total_seconds()
                 for seen in self._rate_limit_times
             ),
             "energy_counter_resets_detected": self._energy_counter_resets,
@@ -4986,7 +4967,9 @@ class BoschBuderusDataUpdateCoordinator(
                 1 for _, slot in self._slot_plan().values() if slot
             ),
             "local_served_paths": len(self._local_served),
-            "local_served_interval_seconds": LOCAL_SERVED_INTERVAL.total_seconds(),
+            "local_served_interval_seconds": (
+                self.read_plan.paired_interval.total_seconds()
+            ),
             "switch_reads_pending": len(self._urgent_reads),
             # SEC-2: explicit refreshes that read everything, those within the
             # minimum gap that read only the controls, and that gap.
@@ -5189,6 +5172,8 @@ class BoschBuderusDataUpdateCoordinator(
         attempted_paths: set[str] = set()
         interrupted_paths: set[str] = set()
         over_budget = False
+        # A request gate held a request back (``RequestDeferred``): not sent.
+        deferred = False
         # FAULT-1: the fault sources form the first batch, so the cycle budget
         # never splits them over two cycles. They share it with no other
         # reading, so a failing reading elsewhere never fails them with it.
@@ -5229,10 +5214,14 @@ class BoschBuderusDataUpdateCoordinator(
         # I1: an iCom gateway reads smaller batches after a timeout; the
         # fault sources stay one batch (FAULT-1).
         bulk_size = (
-            self._icom_bulk.size if self._icom_bulk is not None else MAX_BULK_PATHS
+            self._icom_bulk.size
+            if self._icom_bulk is not None
+            else self.read_plan.max_batch
         )
         cycle_timed_out = False
-        fault_chunks = tuple(chunk_resource_paths(faults, size=MAX_BULK_PATHS))
+        fault_chunks = tuple(
+            chunk_resource_paths(faults, size=self.read_plan.max_batch)
+        )
         reading_chunks = (
             *chunk_resource_paths(others, size=bulk_size),
             *chunk_resource_paths(failing, size=bulk_size),
@@ -5283,6 +5272,12 @@ class BoschBuderusDataUpdateCoordinator(
                 results = await self.client.get_resources_bulk(
                     self.gateway.gateway_id, chunk
                 )
+            except RequestDeferred:
+                # Not sent: as with the cycle budget, the readings keep their
+                # values and come first in the next cycle; no failure counts.
+                attempted_paths.difference_update(chunk)
+                deferred = True
+                break
             except AuthenticationError as err:
                 self._record_chunk_failure(
                     chunk, "authentication_error", SnapshotSource.BATCH
@@ -5544,7 +5539,7 @@ class BoschBuderusDataUpdateCoordinator(
             # failing beside working ones stays one outage.
             self._batch_failure_logged = False
             self._sign_in_failure_logged = False
-        for path in () if over_budget else self._deferred_poll_paths:
+        for path in () if over_budget or deferred else self._deferred_poll_paths:
             # Readings skipped only for the cycle budget keep their values.
             if (previous := snapshots.get(path)) is not None:
                 # No request was made: retain the attempt timestamp and counters.
@@ -5635,7 +5630,15 @@ class BoschBuderusDataUpdateCoordinator(
             # O41: read before its group's deadline; not again until then.
             if path in completed_paths:
                 self._spread_progress.setdefault(group, {})[path] = now_monotonic
-        if successful == 0 and not over_budget:
+        if deferred and not attempted_paths:
+            # Nothing of this cycle was sent: as a cycle that requested
+            # nothing, it ends no outage (#60, B03) and advances no group.
+            self._cycle_idle = True
+            if not self.last_update_success:
+                self.data = snapshots
+                raise IdleAfterFailure("The cloud cycle after a failure sent nothing")
+            return snapshots
+        if successful == 0 and not (over_budget or deferred):
             self._advance_groups(due_groups, now_monotonic)
             return snapshots
         self._record_gateway_recovery(monotonic())
@@ -5659,7 +5662,7 @@ class BoschBuderusDataUpdateCoordinator(
         for group in due_groups:
             if group in completed_groups:
                 self._budget_progress.pop(group, None)
-            elif over_budget:
+            elif over_budget or deferred:
                 # Remember what this group already got; the rest comes next.
                 self._budget_progress.setdefault(group, {}).update(
                     (path, now_monotonic)
@@ -6622,7 +6625,7 @@ class BoschBuderusDataUpdateCoordinator(
         the next discovery. Returns the sources that still count as waiting
         for an answer (``_fault_candidates_waiting``).
         """
-        delays = FAULT_CANDIDATE_RETRY_DELAYS
+        delays = self._fault_candidate_delays
         if pending and not rate_limited:
             delay = delays[min(self._fault_candidate_failures, len(delays) - 1)]
             self._fault_candidate_failures += 1
@@ -6642,9 +6645,14 @@ class BoschBuderusDataUpdateCoordinator(
         later reads. From the third later read without an answer on they are
         still read every six hours, but the local error list of an iCom
         gateway no longer waits for them and decides alone."""
-        if self._fault_candidate_failures > len(FAULT_CANDIDATE_RETRY_DELAYS):
+        if self._fault_candidate_failures > len(self._fault_candidate_delays):
             return ()
         return self._fault_candidates_pending
+
+    @property
+    def _fault_candidate_delays(self) -> tuple[timedelta, ...]:
+        """X55: the waits before the later reads of the fault sources."""
+        return (self.read_plan.gateway_timeout_pause, *FAULT_CANDIDATE_LATER_DELAYS)
 
     async def _async_read_fault_candidates(
         self, snapshots: dict[str, ResourceSnapshot]
@@ -6971,6 +6979,8 @@ class BoschBuderusDataUpdateCoordinator(
         self, chunk: tuple[str, ...]
     ) -> tuple[BatchItemResult, ...]:
         """Read only a small set of essential paths after one batch failure."""
+        if not self.read_plan.follow_up_reads:
+            return ()
         prioritized = tuple(path for path in _FALLBACK_PRIORITY_PATHS if path in chunk)[
             :MAX_FALLBACK_PATHS
         ]
@@ -6980,6 +6990,8 @@ class BoschBuderusDataUpdateCoordinator(
         self, results: tuple[BatchItemResult, ...]
     ) -> tuple[BatchItemResult, ...]:
         """Retry a bounded set of recoverable bulk items with individual GETs."""
+        if not self.read_plan.follow_up_reads:
+            return ()
         recoverable = tuple(
             (result.path, reason)
             for result in results
@@ -7745,7 +7757,7 @@ class BoschBuderusDataUpdateCoordinator(
             pause = self._refusal_pause(snapshot.resource.path, status)
         elif no_answer_in_time(status):
             # P03.2: no answer in time (408, 499) waits like a gateway timeout.
-            pause = GATEWAY_TIMEOUT_PAUSE
+            pause = self.read_plan.gateway_timeout_pause
         if pause is not None:
             self._negative_until[snapshot.resource.path] = (
                 now_monotonic + pause.total_seconds()
@@ -7788,7 +7800,7 @@ class BoschBuderusDataUpdateCoordinator(
         if result.status == 500:
             return
         self._negative_until[result.path] = (
-            now_monotonic + GATEWAY_TIMEOUT_PAUSE.total_seconds()
+            now_monotonic + self.read_plan.gateway_timeout_pause.total_seconds()
         )
 
     def _pause_lasting_server_error(
@@ -7808,7 +7820,7 @@ class BoschBuderusDataUpdateCoordinator(
             # error, without a single read in the same cycle.
             self._server_error_streak.pop(result.path, None)
             self._negative_until[result.path] = (
-                now_monotonic + GATEWAY_TIMEOUT_PAUSE.total_seconds()
+                now_monotonic + self.read_plan.gateway_timeout_pause.total_seconds()
             )
             self._radio_server_error_pauses += 1
             snapshot = (self.data or {}).get(result.path)
@@ -7822,7 +7834,7 @@ class BoschBuderusDataUpdateCoordinator(
                 # a reading that keeps failing still expires.
                 self._radio_held[result.path] = (
                     snapshot.last_success,
-                    dt_util.utcnow() + GATEWAY_TIMEOUT_PAUSE,
+                    dt_util.utcnow() + self.read_plan.gateway_timeout_pause,
                 )
             return
         if result.status != 500:
@@ -7832,7 +7844,7 @@ class BoschBuderusDataUpdateCoordinator(
         self._server_error_streak[result.path] = streak
         if streak >= SERVER_ERROR_PAUSE_THRESHOLD:
             self._negative_until[result.path] = (
-                now_monotonic + GATEWAY_TIMEOUT_PAUSE.total_seconds()
+                now_monotonic + self.read_plan.gateway_timeout_pause.total_seconds()
             )
 
     def _pause_lasting_malformed(
@@ -7862,7 +7874,7 @@ class BoschBuderusDataUpdateCoordinator(
             self._malformed_streak[item.path] = streak
             if streak >= MALFORMED_PAUSE_THRESHOLD:
                 self._negative_until[item.path] = (
-                    now_monotonic + GATEWAY_TIMEOUT_PAUSE.total_seconds()
+                    now_monotonic + self.read_plan.gateway_timeout_pause.total_seconds()
                 )
                 self._malformed_pauses += 1
 
@@ -7885,7 +7897,7 @@ class BoschBuderusDataUpdateCoordinator(
             if item.resource is not None
             or _explicit_client_error(item.status, item.path)
         }
-        until = now_monotonic + GATEWAY_TIMEOUT_PAUSE.total_seconds()
+        until = now_monotonic + self.read_plan.gateway_timeout_pause.total_seconds()
         for item in results:
             if (
                 item.path in fault_sources
@@ -7983,12 +7995,7 @@ class BoschBuderusDataUpdateCoordinator(
             return interval
         # X78: shorter only while a real fault (fault, critical, unknown) is
         # active, never for maintenance or information notices.
-        active = (
-            ACTIVE_FAULT_INTERVAL_CLOUD_FRIENDLY
-            if self.polling_profile is PollingProfile.CLOUD_FRIENDLY
-            else ACTIVE_NOTIFICATION_INTERVAL
-        )
-        return min(interval, active)
+        return min(interval, self.read_plan.active_fault_interval)
 
     def _slot_plan(self) -> dict[str, tuple[PollGroup, int]]:
         """O41: the slot of each path, planned again when the groups change."""
@@ -8001,7 +8008,7 @@ class BoschBuderusDataUpdateCoordinator(
                     group: max(1, round(interval.total_seconds() / tick))
                     for group, interval in self._poll_intervals.items()
                 },
-                capacity=MAX_BULK_PATHS,
+                capacity=self.read_plan.max_batch,
                 previous=self._poll_slots,
                 # FAULT-1: the fault sources only count when read together.
                 atomic=(PollGroup.NOTIFICATIONS,),
@@ -8212,13 +8219,13 @@ class BoschBuderusDataUpdateCoordinator(
 
     def _record_gateway_failure(self, now_monotonic: float) -> None:
         self._gateway_failure_count += 1
-        if self._gateway_failure_count >= CIRCUIT_FAILURE_THRESHOLD:
+        if self._gateway_failure_count >= self.read_plan.circuit_failures:
             # I1: on an iCom gateway each further opening of one outage
             # pauses longer (5, 10, 20, then 30 minutes).
             pause = (
                 self._icom_circuit_pause.next_pause_seconds()
                 if self._icom_circuit_pause is not None
-                else CIRCUIT_OPEN_INTERVAL.total_seconds()
+                else self.read_plan.circuit_open.total_seconds()
             )
             self._circuit_open_until = now_monotonic + pause
             if self._circuit_outage_since is None:
@@ -8354,7 +8361,11 @@ class BoschBuderusDataUpdateCoordinator(
 
         P03-F2: the pause of the sign-in service is no rate limit of this
         cloud either: the polling waits for the token, uncounted.
+
+        Plan 3.12: with a request gate as the owner of the pauses
+        (``RecoveryPolicy.pause_owner``) the event is only counted.
         """
+        owns_pause = self.read_plan.recovery.pause_owner is PauseOwner.COORDINATOR
         if isinstance(error, SignInRateLimited):
             counted = False
         requested = (
@@ -8368,19 +8379,21 @@ class BoschBuderusDataUpdateCoordinator(
             MAX_RATE_LIMIT_BACKOFF.total_seconds(),
         )
         if not counted:
-            self._cloud_backoff_until = max(
-                self._cloud_backoff_until, now_monotonic + delay
-            )
+            if owns_pause:
+                self._cloud_backoff_until = max(
+                    self._cloud_backoff_until, now_monotonic + delay
+                )
             return
-        self._cloud_backoff_until = now_monotonic + delay
+        if owns_pause:
+            self._cloud_backoff_until = now_monotonic + delay
         self._rate_limit_events += 1
         # CHAOS-5: repeated means within the window; older limits expire.
         self._rate_limit_times.append(now_monotonic)
-        window = RATE_LIMIT_REPAIR_WINDOW.total_seconds()
+        window = self.read_plan.rate_limit_window.total_seconds()
         while now_monotonic - self._rate_limit_times[0] >= window:
             self._rate_limit_times.popleft()
         if (
-            len(self._rate_limit_times) >= RATE_LIMIT_REPAIR_THRESHOLD
+            len(self._rate_limit_times) >= self.read_plan.rate_limit_repair
             # The repair offers the cloud-friendly profile; with it in use
             # already, it would change nothing and only come back.
             and self.polling_profile is not PollingProfile.CLOUD_FRIENDLY

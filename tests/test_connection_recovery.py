@@ -1,6 +1,7 @@
 """Connection lifecycle checks with synthetic credentials and cloud responses."""
 
 import asyncio
+from dataclasses import replace
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock, patch
 
@@ -20,7 +21,6 @@ from custom_components.bosch_buderus_heating.auth_lifecycle import (
 from custom_components.bosch_buderus_heating.config_flow import BoschBuderusConfigFlow
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.coordinator import (
-    CIRCUIT_FAILURE_THRESHOLD,
     BoschBuderusDataUpdateCoordinator,
     Freshness,
     ResourceSnapshot,
@@ -42,6 +42,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     TokenManager,
 )
 from custom_components.bosch_buderus_heating.pointt.transport import RateLimitBackoff
+from custom_components.bosch_buderus_heating.read_plan import APP_READ_PLAN
 from custom_components.bosch_buderus_heating.repairs import RateLimitRepairFlow
 from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
 from custom_components.bosch_buderus_heating.runtime import BoschBuderusRuntimeData
@@ -355,16 +356,16 @@ async def test_gateway_returns_after_breaker_without_reload_or_reauthentication(
             patch.object(entry, "async_start_reauth") as reauth,
             patch.object(hass.config_entries, "async_schedule_reload") as reload_entry,
         ):
-            for _ in range(CIRCUIT_FAILURE_THRESHOLD):
+            for _ in range(APP_READ_PLAN.circuit_failures):
                 await coordinator.async_refresh()
                 assert not coordinator.last_update_success
                 assert not coordinator.data[path].available
                 now += 60
-            assert len(calls) == 2 * CIRCUIT_FAILURE_THRESHOLD
+            assert len(calls) == 2 * APP_READ_PLAN.circuit_failures
             until = coordinator._circuit_open_until
             now = until - 1
             await coordinator.async_refresh()
-            assert len(calls) == 2 * CIRCUIT_FAILURE_THRESHOLD
+            assert len(calls) == 2 * APP_READ_PLAN.circuit_failures
             healthy = True
             now = until
             await coordinator.async_refresh()
@@ -372,7 +373,7 @@ async def test_gateway_returns_after_breaker_without_reload_or_reauthentication(
             assert coordinator.data[path].available
             assert coordinator.data[path].freshness is Freshness.FRESH
             assert coordinator.data[path].resource.value == 21
-            assert len(calls) == 2 * CIRCUIT_FAILURE_THRESHOLD + 1
+            assert len(calls) == 2 * APP_READ_PLAN.circuit_failures + 1
             assert client.metrics.snapshot()["requests_total"] == len(calls)
             assert coordinator._gateway_failure_count == 0
             assert coordinator._circuit_open_until == 0
@@ -444,7 +445,11 @@ async def test_sign_in_outage_sends_no_gateway_requests_and_keeps_values(hass, e
         coordinator._paths_by_group = {PollGroup.FAST: tuple(paths)}
         coordinator._next_update = {PollGroup.FAST: 0}
         with (
-            patch(ROOT + ".coordinator.MAX_BULK_PATHS", 2),
+            patch.object(
+                coordinator,
+                "read_plan",
+                replace(coordinator.read_plan, max_batch=2),
+            ),
             patch.object(
                 client,
                 "get_resources_bulk",

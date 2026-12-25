@@ -32,6 +32,27 @@ CONNECTKEY_READ_BACK_DELAYS: Final[tuple[float, ...]] = (0.5, 1.0, 2.0, 3.0, 4.0
 # 8 seconds (14 s in all), never write twice.
 SOFTENER_READ_BACK_DELAYS: Final[tuple[float, ...]] = (2.0, 4.0, 8.0)
 
+
+@dataclass(frozen=True, slots=True)
+class WritePlan:
+    """The writes of a kind of access (plan 3.10): its read-back schedule.
+
+    The schedule of the access comes first; None leaves it to the type of
+    the gateway (``coordinator.write_read_back_schedule``).
+    """
+
+    read_back_delays: tuple[float, ...] | None = None
+
+    def __post_init__(self) -> None:
+        if self.read_back_delays is not None and (
+            not self.read_back_delays or min(self.read_back_delays) <= 0
+        ):
+            raise ValueError("a read-back schedule needs positive delays")
+
+
+# The app cloud: the read-back schedule follows the type of the gateway.
+APP_WRITE_PLAN: Final = WritePlan()
+
 # A contract rule: the resource to write, the requested wire value and the
 # current readings the coordinator holds (fresh snapshots and the live reads
 # of ``expected``). Returns a refusal token, which is also the translation key
