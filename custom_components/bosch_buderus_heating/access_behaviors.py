@@ -113,8 +113,10 @@ def credential_check(kind: str) -> CredentialCheck | None:
     return None if access is None else CREDENTIAL_CHECKS[access.credentials_schema]
 
 
-# Factory name of a registry row -> "module:class" in this package; the
-# module is imported only when the factories are built.
+# Factory name of a registry row -> "module:class" in this package. The
+# modules are loaded with the integration (managed_entry.py imports them, in
+# Home Assistant's import executor), so building the factories in the event
+# loop finds them in sys.modules and reads no file.
 DRIVER_FACTORIES: Mapping[str, str] = MappingProxyType(
     {
         "cloud": "managed_cloud:CloudDriverFactory",
@@ -124,12 +126,21 @@ DRIVER_FACTORIES: Mapping[str, str] = MappingProxyType(
 
 
 def driver_factory_class(name: str) -> Callable[..., DriverFactory]:
-    """The factory class of a name in DRIVER_FACTORIES, imported now."""
-    module, _, attribute = DRIVER_FACTORIES[name].partition(":")
+    """The factory class of a name in DRIVER_FACTORIES.
+
+    The full module name: Home Assistant lets import_module run in the event
+    loop only for a name already in sys.modules, and a relative name never
+    is one, so it warned about a blocking call on every start."""
+    attribute = DRIVER_FACTORIES[name].partition(":")[2]
     return cast(
         "Callable[..., DriverFactory]",
-        getattr(import_module(f".{module}", __package__), attribute),
+        getattr(import_module(factory_module(name)), attribute),
     )
+
+
+def factory_module(name: str) -> str:
+    """The full name of the module of a factory in DRIVER_FACTORIES."""
+    return f"{__package__}.{DRIVER_FACTORIES[name].partition(':')[0]}"
 
 
 def driver_factories(

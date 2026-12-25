@@ -14,7 +14,10 @@ place is removed, lower its count there (the test names it).
 from __future__ import annotations
 
 import ast
+import importlib
 import json
+import subprocess
+import sys
 from collections import Counter
 from collections.abc import Iterator
 from dataclasses import fields
@@ -352,6 +355,44 @@ def test_ar01_driver_factories_follow_the_registry() -> None:
     assert isinstance(factories[LOCAL_KIND], LocalDriverFactory)
     assert all(
         (factory.hass, factory.entry) == (hass, entry) for factory in factories.values()
+    )
+
+
+def test_ar01_factories_load_with_the_integration_not_in_the_event_loop(
+    monkeypatch,
+) -> None:
+    """AR-01: Home Assistant lets import_module run in the event loop only for
+    a name already in sys.modules. Importing the integration (in a fresh
+    process, as Home Assistant does in its executor) loads the module of every
+    driver factory, and building the factories asks only for those full
+    names; a relative name is never in sys.modules and warned on every start."""
+    code = (
+        "import sys, custom_components.bosch_buderus_heating\n"
+        "from custom_components.bosch_buderus_heating import access_behaviors as a\n"
+        "print(sorted(a.factory_module(n) in sys.modules for n in a.DRIVER_FACTORIES))"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=PACKAGE.parents[1],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+    assert done.stdout.strip() == "[True, True]", done.stderr[-2000:]
+
+    asked: list[str] = []
+
+    def as_home_assistant_allows(name: str, package: str | None = None) -> Any:
+        assert package is None and name in sys.modules, name
+        asked.append(name)
+        return importlib.import_module(name)
+
+    monkeypatch.setattr(access_behaviors, "import_module", as_home_assistant_allows)
+    access_behaviors.driver_factories(object(), object(), lambda: object())
+    assert sorted(asked) == sorted(
+        access_behaviors.factory_module(access.driver_factory)
+        for access in ACCESS_TYPES.values()
     )
 
 
