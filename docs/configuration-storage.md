@@ -317,13 +317,15 @@ cause. Fresh, validated source records can rebuild it. Saving and
 whole-owner removal are serialized to prevent a pending save from resurrecting
 deleted inventory.
 
-0.9.5 and 0.9.6-beta.1 read the inventory only when every record has their
-fields, platforms and adapters. Records they cannot read, such as a date
-entity, are therefore kept in a separate list (`later_entities`) of the same
+0.9.5 reads the inventory only when every record has its fields, platforms
+and adapters. Records it cannot read, such as a date entity, are therefore
+kept in a separate list (`later_entities`) of the same
 file, and records of a later version that this version cannot use stay there
-unchanged. Going back to 0.9.5 keeps the inventory usable; 0.9.5 drops that
-list when it saves, and after updating again the entities are recorded anew
-from their source. The Wi-Fi IPv4 address sensor of a gateway is a value 0.9.5
+unchanged. An inventory that 0.9.6-beta.1 wrote with a date entity among
+the other records is changed this way the first time it is saved. Going back
+to 0.9.5 keeps the inventory usable; 0.9.5 drops that list when it saves but
+keeps the entities in its registry, and after updating again they are
+recorded anew from their source under the same entity IDs. The Wi-Fi IPv4 address sensor of a gateway is a value 0.9.5
 removes from its registry on its own; that cannot be changed in 0.9.5, and
 the sensor is registered again after the update.
 
