@@ -421,9 +421,6 @@ class PointTTransport(CloudHttpTransport):
                 scope=WRITE_TRANSACTION_SCOPE,
                 credential_header="Authorization",
                 credential_scheme="Bearer ",
-                # Today the own retry loop would repeat a write a caller asks
-                # to repeat; no request of the app client asks for it.
-                write_once=False,
             ),
             base_url=base_url,
             user_agent=user_agent,

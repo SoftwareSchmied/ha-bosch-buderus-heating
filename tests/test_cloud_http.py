@@ -244,6 +244,33 @@ async def test_a_dropped_write_reaches_the_server_once(method: str) -> None:
     assert metrics["retry_attempts"] == 0
 
 
+@pytest.mark.parametrize("answer", ["drop", 503])
+async def test_the_app_never_repeats_a_write_even_when_asked(answer: str | int) -> None:
+    """R6-S16 (BA-4 proposal): the app rules send a write once too, also when
+    a caller asks for retries; a dropped connection or a server error after
+    the write is reported, never repeated."""
+    received = 0
+
+    async def handler(request: web.Request) -> web.StreamResponse:
+        nonlocal received
+        received += 1
+        await request.read()
+        if answer == "drop":
+            assert request.transport is not None
+            request.transport.close()
+            return web.Response(status=204)
+        return web.Response(status=int(answer))
+
+    async with aiohttp.ClientSession() as session, loopback(handler) as url:
+        transport = PointTTransport(session, base_url=url, sleep=no_sleep)
+        with pytest.raises(ServiceUnavailable):
+            await transport.request_json(
+                "PUT", "a", "synthetic", json_body={"value": 1}, retryable=True
+            )
+    assert received == 1
+    assert transport.rules.write_once
+
+
 @pytest.mark.parametrize("status", [500, 503, 504])
 async def test_a_write_with_a_server_error_is_not_repeated(status: int) -> None:
     """R6-S10: with ``write_once`` a server error after a write is reported,
