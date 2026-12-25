@@ -42,7 +42,7 @@ from tests.test_local_transport import certificates as certificates
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
-FLOW = "custom_components.bosch_buderus_heating.local_token_flow"
+FLOW = "custom_components.bosch_buderus_heating.local_key_flow"
 MANAGEMENT = (
     "custom_components.bosch_buderus_heating.configuration_management"
     ".ConfigurationManagement"

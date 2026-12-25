@@ -15,7 +15,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     TokenEndpointRejection,
     TokenManager,
 )
-from custom_components.bosch_buderus_heating.pointt.token_manager import (
+from custom_components.bosch_buderus_heating.pointt.session_manager import (
     StaticTokenProvider,
 )
 

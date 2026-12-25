@@ -1049,14 +1049,14 @@ class IcomSource:
 
     def _show_reset_note(self) -> None:
         """R-12: the repair that sets a new private password (reset state)."""
-        from .icom_private_password import show_issue
+        from .icom_private_passcode import show_issue
 
         factory = self.connection.factory
         show_issue(factory.hass, factory.entry.entry_id, self.connection.identifier)
         self._reset_note = True
 
     def _withdraw_reset_note(self) -> None:
-        from .icom_private_password import withdraw_issue
+        from .icom_private_passcode import withdraw_issue
 
         factory = self.connection.factory
         withdraw_issue(factory.hass, factory.entry.entry_id, self.connection.identifier)

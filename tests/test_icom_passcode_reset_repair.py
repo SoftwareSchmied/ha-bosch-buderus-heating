@@ -17,7 +17,7 @@ from aiohttp import web
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from custom_components.bosch_buderus_heating import icom_private_password, repairs
+from custom_components.bosch_buderus_heating import icom_private_passcode, repairs
 from custom_components.bosch_buderus_heating.configuration_management import (
     ConfigurationManagement,
 )
@@ -28,7 +28,7 @@ from custom_components.bosch_buderus_heating.icom_crypto import (
     derive_key,
     reset_key,
 )
-from custom_components.bosch_buderus_heating.icom_private_password import (
+from custom_components.bosch_buderus_heating.icom_private_passcode import (
     NOT_CONFIRMED,
     NOT_RESET,
     REFUSED,
@@ -407,7 +407,7 @@ class _Answers:
 )
 async def test_which_answer_decides_the_key(outcomes, fits, reads) -> None:
     client = _Answers(*outcomes)
-    assert await icom_private_password._key_fits(client) is fits  # type: ignore[arg-type]
+    assert await icom_private_passcode._key_fits(client) is fits  # type: ignore[arg-type]
     assert len(client.reads) == reads
 
 
@@ -426,7 +426,7 @@ async def test_a_request_that_never_left_changes_nothing(monkeypatch) -> None:
             sent.append(method)
             raise IcomError(IcomProblem.CONNECT, sent=False)
 
-    monkeypatch.setattr(icom_private_password, "IcomClient", _Client)
+    monkeypatch.setattr(icom_private_passcode, "IcomClient", _Client)
     access = SimpleNamespace(
         host="127.0.0.1", port=80, gateway_password=GATEWAY_PASSWORD
     )

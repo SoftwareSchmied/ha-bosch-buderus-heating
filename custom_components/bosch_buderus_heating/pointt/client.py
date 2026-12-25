@@ -26,7 +26,7 @@ from .parsers import (
     parse_part_number,
     parse_resource,
 )
-from .token_manager import StaticTokenProvider
+from .session_manager import StaticTokenProvider
 from .transport import PointTTransport, RateLimitBackoff, RetryPolicy
 
 _LOGGER = logging.getLogger(__name__)

@@ -34,7 +34,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     ServiceUnavailable,
     TokenManager,
 )
-from custom_components.bosch_buderus_heating.pointt.token_manager import (
+from custom_components.bosch_buderus_heating.pointt.session_manager import (
     NOT_SENT_RETRIES,
     REFRESH_RETRY_MAXIMUM_SECONDS,
 )

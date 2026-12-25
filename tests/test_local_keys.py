@@ -871,7 +871,7 @@ def test_only_a_usable_stored_access_offers_the_list():
 
 
 def test_texts_for_unknown_values():
-    from custom_components.bosch_buderus_heating import local_token_flow as flow
+    from custom_components.bosch_buderus_heating import local_key_flow as flow
 
     assert flow._problem_error(None) == "local_unexpected"
     assert flow._problem_error(AuthProblem.MEDIA_TYPE) == "local_unexpected"
@@ -1206,7 +1206,7 @@ async def test_no_key_is_marked_when_all_were_created_later(hass, dialog):
     ],
 )
 def test_the_rule_for_the_likely_used_key(created, verified_at, expected):
-    from custom_components.bosch_buderus_heating.local_token_flow import (
+    from custom_components.bosch_buderus_heating.local_key_flow import (
         USED_TOKEN_TOLERANCE,
         likely_used_tokens,
     )
@@ -1309,7 +1309,7 @@ def _other_access(verified_at, *, created=True, gateway_id="000123", token="othe
 async def test_the_key_of_another_access_is_marked_and_confirmed(
     hass, dialog, monkeypatch
 ):
-    from custom_components.bosch_buderus_heating import local_token_flow
+    from custom_components.bosch_buderus_heating import local_key_flow
 
     others = [
         _other_access(OLD["created_at"] + 30),
@@ -1318,7 +1318,7 @@ async def test_the_key_of_another_access_is_marked_and_confirmed(
         _other_access(OLD["created_at"] + 30, token=TOKEN),
     ]
     monkeypatch.setattr(
-        local_token_flow, "saved_local_accesses", lambda hass: iter(others)
+        local_key_flow, "saved_local_accesses", lambda hass: iter(others)
     )
     gateway = Gateway()
     entry, _ = await dialog(gateway)
@@ -1346,7 +1346,7 @@ async def test_saved_accesses_of_every_entry_are_found(hass, dialog):
 
 
 async def test_a_gateway_clock_ahead_marks_no_older_key(hass, dialog, monkeypatch):
-    from custom_components.bosch_buderus_heating import local_token_flow
+    from custom_components.bosch_buderus_heating import local_key_flow
 
     # The token in use looks newer than the setup (the clocks differ): the
     # older token must not be marked as the one in use.
@@ -1355,7 +1355,7 @@ async def test_a_gateway_clock_ahead_marks_no_older_key(hass, dialog, monkeypatc
     assert all("used by" not in label for label in _choices(result))
     # Explained by another access, the older one is this access's again.
     monkeypatch.setattr(
-        local_token_flow,
+        local_key_flow,
         "saved_local_accesses",
         lambda hass: iter([_other_access(OWN["created_at"] + 30)]),
     )
@@ -1384,7 +1384,7 @@ async def test_a_gateway_clock_ahead_marks_no_older_key(hass, dialog, monkeypatc
     ],
 )
 def test_the_rule_for_the_marks(created, verified_at, others, this, other):
-    from custom_components.bosch_buderus_heating.local_token_flow import token_use
+    from custom_components.bosch_buderus_heating.local_key_flow import token_use
 
     tokens = [GatewayToken(f"t{n}", CLIENT_NAME, at) for n, at in enumerate(created)]
     use = token_use(tokens, verified_at, created=True, other_accesses=others)
@@ -1520,14 +1520,14 @@ def test_other_accesses_are_those_of_this_gateway_with_another_key(
 ) -> None:
     from types import SimpleNamespace
 
-    from custom_components.bosch_buderus_heating import local_token_flow
+    from custom_components.bosch_buderus_heating import local_key_flow
 
     def saved(verified_at, *, entry_id="other-entry", key="local", **kwargs):
         _, _, access = _other_access(verified_at, **kwargs)
         return entry_id, key, access
 
     monkeypatch.setattr(
-        local_token_flow,
+        local_key_flow,
         "saved_local_accesses",
         lambda hass: iter(
             [
@@ -1546,7 +1546,7 @@ def test_other_accesses_are_those_of_this_gateway_with_another_key(
     access = SimpleNamespace(
         edit=SimpleNamespace(connection_id="local"), gateway_id="000123", token=TOKEN
     )
-    assert local_token_flow.LocalTokenFlow._token_other_accesses(flow, access) == [
+    assert local_key_flow.LocalTokenFlow._token_other_accesses(flow, access) == [
         (1.0, True),
         (2.0, False),
         (6.0, True),

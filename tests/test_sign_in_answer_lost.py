@@ -43,7 +43,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     TokenManager,
 )
 from custom_components.bosch_buderus_heating.pointt import (
-    token_manager as token_module,
+    session_manager as token_module,
 )
 from custom_components.bosch_buderus_heating.pointt.const import (
     DEFAULT_CONNECT_TIMEOUT,

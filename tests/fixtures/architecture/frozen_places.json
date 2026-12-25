@@ -163,7 +163,7 @@
       "name:LOCAL_KIND": 5,
       "value:local_plant": 1
     },
-    "local_token_flow.py": {
+    "local_key_flow.py": {
       "name:LOCAL_KIND": 1
     },
     "managed_cloud.py": {
