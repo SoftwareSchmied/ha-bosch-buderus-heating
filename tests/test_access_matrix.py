@@ -25,7 +25,7 @@ from custom_components.bosch_buderus_heating.access_matrix import (
 
 MODULE = Path(access_matrix.__file__)
 
-# "+" offered, "-" not offered; the second part is the note or the reason.
+# "+" offered with its note, "-" not offered with its reason.
 EXPECTED = {
     "k40": {
         "L": ("+", "local_read_only"),
@@ -85,12 +85,16 @@ def test_the_matrix_is_the_constellation_matrix() -> None:
     assert MODES == ("L", "AL", "OL", "A", "O")
     actual = {
         gateway: {
-            mode: ("+" if cell.offered else "-", cell.note)
+            mode: ("+", cell.note) if cell.offered else ("-", cell.reason)
             for mode, cell in row.items()
         }
         for gateway, row in ACCESS_MATRIX.items()
     }
     assert actual == EXPECTED
+    for row in ACCESS_MATRIX.values():
+        for cell in row.values():
+            # A note only on an offered mode, a reason only on another one.
+            assert (cell.reason if cell.offered else cell.note) is None
     assert set(GATEWAY_MODELS) == set(EXPECTED)
     assert "MX300" in GATEWAY_MODELS["k30"]
     assert "MX400" in GATEWAY_MODELS["k40"]

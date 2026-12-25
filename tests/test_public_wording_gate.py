@@ -150,24 +150,32 @@ RULED_OUT = {
     "app_account": [
         ("de", "Die Integration nutzt die Cloud-Schnittstelle der Heizungs-Apps."),
         ("de", "Melde dich über den App-Eingang an."),
+        ("de", "Die Cloud-Schnittstellen der Heizungs-Apps."),
         ("en", "The integration uses the cloud interface of the heating apps."),
         ("en", "Sign in through the app entrance."),
+        ("en", "The cloud interfaces of the heating apps."),
     ],
     "open_web_api": [
         ("all", "Einen Schlüssel für die Open API holen."),
         ("all", "Get a key for the Open-API."),
         ("all", "Die OpenAPI des Herstellers."),
+        ("all", "Keys for the Open APIs."),
         ("de", "Die offizielle Schnittstelle statt des App-Kontos."),
         ("de", "Über die offizielle API."),
+        ("de", "Die offiziellen Schnittstellen des Herstellers."),
         ("en", "The official API instead of the app account."),
+        ("en", "The official interfaces of the manufacturer."),
     ],
     "local_access": [
         ("de", "Gib einen Zugriffstoken für die lokale API ein."),
+        ("de", "Die lokalen APIs der Gateways."),
         ("en", "Enter a local API access token."),
+        ("en", "The local APIs of the gateways."),
     ],
     "key": [
         ("de", "Füge den API-Token ein."),
         ("de", "Der Schlüssel-Token läuft ab."),
+        ("de", "Die API-Tokens laufen ab."),
         ("en", "Paste the API token."),
         ("en", "The key token expires."),
     ],
@@ -180,6 +188,7 @@ RULED_OUT = {
     "polling": [
         ("de", "Der Leseplan der Anlage."),
         ("de", "Die Lesepläne der Anlagen."),
+        ("de", "Die Stufen des Leseplans."),
         ("en", "The read plan of the system."),
     ],
     "daily_requests": [
@@ -252,12 +261,13 @@ def glossary() -> tuple[dict[str, Any], ...]:
 def _checks(
     glossary: tuple[dict[str, Any], ...], language: str | None
 ) -> list[tuple[str, re.Pattern[str]]]:
-    """The checks for texts of one language; None: every check (the
-    documentation mixes English and German)."""
+    """The checks for texts of one language: the English checks apply to every
+    language but German, whose untranslated fallback texts are English; None:
+    every check (the documentation mixes English and German)."""
     fields = ["check_all"]
     if language in (None, "de"):
         fields.append("check_de")
-    if language in (None, "en"):
+    if language != "de":
         fields.append("check_en")
     return [
         (term["key"], re.compile(pattern))
