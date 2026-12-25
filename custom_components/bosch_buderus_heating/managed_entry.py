@@ -22,7 +22,12 @@ from .access_types import reauthenticates
 from .configuration import ConfigurationError
 from .configuration_management import sync_not_found_issues
 from .connection_inventory import ConnectionInventory
-from .connection_runtime import ConnectionPhase, ConnectionRuntime, DriverFactory
+from .connection_runtime import (
+    ConnectionPhase,
+    ConnectionRuntime,
+    DriverFactory,
+    PlantViewBuilder,
+)
 from .const import DOMAIN, PLATFORMS
 from .log_helpers import log_failure
 from .managed_platforms import ManagedPlatforms
@@ -64,20 +69,25 @@ class ManagedEntry:
         hass: HomeAssistant,
         entry: ConfigEntry[Any],
         factories: Mapping[str, DriverFactory] | None = None,
+        plant_views: PlantViewBuilder | None = None,
     ) -> None:
         self.hass = hass
         self.entry = entry
         if factories is None:
             from .access_behaviors import driver_factories
+            from .managed_local_plant import PlantViewFactory
 
             factories = driver_factories(hass, entry, lambda: self.connections)
-        self.connections = ConnectionRuntime(hass, entry, factories)
+            plant_views = PlantViewFactory(hass, entry, lambda: self.connections)
+        self.connections = ConnectionRuntime(
+            hass, entry, factories, plant_views=plant_views
+        )
         self.inventory = ConnectionInventory(hass, entry)
         self.platforms = ManagedPlatforms(self)
         self.services = ManagedServices(self)
         self._platforms_started = False
         self._unsubscribe: list[Callable[[], None]] = []
-        self._unavailable: set[str] = set()
+        self._unavailable: set[tuple[str, str]] = set()
         self._closed = False
 
     async def start(self) -> None:
@@ -131,18 +141,14 @@ class ManagedEntry:
 
     @callback
     def _state_changed(self) -> None:
-        # R1 (P49b): entities of a target shown alone stay with that view.
-        shown = self.connections.target_views()
-        unavailable = {
-            item.binding_id
-            for item in self.inventory.entities
-            if item.target_id not in shown
-            and self.connections.source_phase(item.binding_id)
-            is not ConnectionPhase.READY
-            and self.connections.display_data(item.binding_id) is None
-        }
+        # Plan 3.14: per plant, never per recorded binding (a local access's
+        # own entities stay with their binding).
+        gone = self.connections.unavailable_entities(self.inventory.entities)
+        unavailable = set(gone.values())
         if changed := unavailable - self._unavailable:
-            self.inventory.restore_unavailable(bindings=changed)
+            self.inventory.restore_unavailable(
+                records={record for record, key in gone.items() if key in changed}
+            )
         self._unavailable = unavailable
         self._sync_setup_issue()
         self._sync_not_found_issues()

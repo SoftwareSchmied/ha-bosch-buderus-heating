@@ -15,6 +15,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 
+from .access_types import inventory_family
 from .configuration import (
     ConfigurationError,
     JsonObject,
@@ -23,7 +24,7 @@ from .configuration import (
     require_identifier,
 )
 from .configuration_management import ConfigurationManagement
-from .connection_runtime import SourceContext
+from .connection_runtime import SourceContext, shown_per_plant
 from .const import DOMAIN, PLATFORMS
 from .storage_compat import LATER_ENTITIES, project_inventory
 
@@ -193,8 +194,21 @@ class ConnectionInventory:
             self._writable = False
 
     @callback
-    def record(self, item: RetainedEntity, context: SourceContext) -> bool:
-        """Only a current, correctly bound source can extend the known inventory."""
+    def record(
+        self,
+        item: RetainedEntity,
+        context: SourceContext,
+        *,
+        rewrite_binding: bool = True,
+    ) -> bool:
+        """Only a current, correctly bound source can extend the known inventory.
+
+        Plan 3.14: a record belongs to its plant; ``binding_id`` is the
+        binding that wrote it last. Another binding of the same plant and
+        resource family takes it over (``rewrite_binding``), or only
+        confirms it and leaves it with its binding (``rewrite_binding``
+        false: a backup access switches only for a while).
+        """
         if (
             self._removed
             or not context.current
@@ -205,7 +219,8 @@ class ConnectionInventory:
         binding = context.runtime.snapshot.bindings.get(
             context.generation.binding_id or ""
         )
-        if binding is None or (item.binding_id, item.target_id, item.adapter) != (
+        adapter = item.adapter
+        if binding is None or (item.binding_id, item.target_id, adapter) != (
             context.generation.binding_id,
             binding.target_id,
             binding.adapter,
@@ -214,11 +229,14 @@ class ConnectionInventory:
         key = item.platform, item.unique_id
         old = self._entities.get(key)
         if old is not None and (
-            old.target_id != item.target_id or old.adapter != item.adapter
+            old.target_id != item.target_id
+            or inventory_family(old.adapter) != inventory_family(adapter)
         ):
             raise ConfigurationError("inventory_identity_conflict")
         if old is None and len(self._entities) >= MAX_ENTITY_RECORDS:
             raise ConfigurationError("inventory_limit")
+        if old is not None and not rewrite_binding:
+            return True  # kept with the binding that wrote it
         self._entities[key] = item
         self._writable = True
         return True
@@ -243,26 +261,25 @@ class ConnectionInventory:
                 self.healthy = False
 
     @callback
-    def restore_unavailable(self, *, bindings: set[str] | None = None) -> None:
+    def restore_unavailable(
+        self, *, records: Collection[tuple[str, str]] | None = None
+    ) -> None:
         """Keep owned registry entries visible even when inventory is unavailable.
 
         The HA registry remains authoritative for entity IDs, device assignments
         and user customizations. No new device or control is created from a cache.
+        With ``records``, only these recorded entities (platform, unique ID).
         """
         ConfigurationManagement(self.hass, self.entry).current()
         registry = er.async_get(self.hass)
-        selected = {
-            (item.platform, item.unique_id)
-            for item in self.entities
-            if bindings is not None and item.binding_id in bindings
-        }
+        selected = frozenset(records or ())
         for registered in er.async_entries_for_config_entry(
             registry, self.entry.entry_id
         ):
             if registered.platform != DOMAIN or registered.disabled:
                 continue
             if (
-                bindings is not None
+                records is not None
                 and (registered.domain, registered.unique_id) not in selected
             ):
                 continue
@@ -286,11 +303,13 @@ class ConnectionInventory:
                     registered.entity_id, STATE_UNAVAILABLE, attributes
                 )
 
-    async def rekey(self, binding_id: str, old_prefix: str, new_prefix: str) -> bool:
-        """Move one binding's records to new unique IDs (P50, gateway exchange).
+    async def rekey(self, target_id: str, old_prefix: str, new_prefix: str) -> bool:
+        """Move one plant's records to new unique IDs (P50, gateway exchange).
 
-        Only while the owner is stopped: the stored file is rewritten. A record
-        whose new key already exists is dropped. True when something changed.
+        Plan 3.14: the records of the plant, whichever of its bindings wrote
+        them last; a local access's own records stay as they are. Only while
+        the owner is stopped: the stored file is rewritten. A record whose new
+        key already exists is dropped. True when something changed.
         """
         await self.load()
         if not self.healthy:
@@ -298,7 +317,11 @@ class ConnectionInventory:
         changed = False
         entities: dict[tuple[str, str], RetainedEntity] = {}
         for item in self._entities.values():
-            if item.binding_id == binding_id and item.unique_id.startswith(old_prefix):
+            if (
+                item.target_id == target_id
+                and shown_per_plant(item.adapter)
+                and item.unique_id.startswith(old_prefix)
+            ):
                 item = RetainedEntity.from_data(
                     {
                         **item.to_data(),

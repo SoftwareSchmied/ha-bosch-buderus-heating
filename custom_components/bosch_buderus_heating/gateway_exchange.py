@@ -1139,7 +1139,7 @@ async def _async_finish(
         (
             "inventory",
             lambda: ConnectionInventory(hass, entry).rekey(
-                plan.binding_id, f"{plan.old}:", f"{plan.new}:"
+                plan.target_id, f"{plan.old}:", f"{plan.new}:"
             ),
         ),
         (
