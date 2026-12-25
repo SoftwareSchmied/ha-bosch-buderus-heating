@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any, Protocol, cast
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Any, Final, Literal, Protocol, cast
 
 from homeassistant.components.repairs import RepairsFlow
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.selector import BooleanSelector
@@ -17,7 +20,11 @@ if TYPE_CHECKING:
 
 from .configuration import CLOUD_KIND, ConfigurationError
 from .configuration_access import EntryConfiguration
-from .configuration_management import ConfigurationManagement, ConnectionEdit
+from .configuration_management import (
+    TARGETS_NOT_FOUND_PREFIX,
+    ConfigurationManagement,
+    ConnectionEdit,
+)
 from .connection_runtime import SourceContext
 from .const import (
     DOMAIN,
@@ -25,7 +32,11 @@ from .const import (
     GATEWAY_EXCHANGE_ISSUE_PREFIX,
     LOCAL_ADDRESS_ISSUE_PREFIX,
     LOCAL_START_ISSUE_PREFIX,
+    MISSING_CONTROLS_ISSUE_PREFIX,
+    PRECONDITION_ISSUE_PREFIX,
     RATE_LIMIT_ISSUE_PREFIX,
+    SIGN_IN_ANSWER_LOST_ISSUE_PREFIX,
+    SYSTEM_NOTICE_ISSUE_PREFIX,
     PollingProfile,
 )
 from .entry_reloads import OPTIONS as RELOAD_OPTIONS
@@ -43,6 +54,7 @@ from .ha_schema import validation as vol
 from .icom_address import ISSUE_PREFIX as ICOM_ADDRESS_PREFIX
 from .icom_address import issue_id as icom_issue_id
 from .icom_private_passcode import ISSUE_PREFIX as ICOM_PASSWORD_PREFIX
+from .icom_private_passcode import TRANSLATION_KEY as ICOM_PASSWORD_TRANSLATION_KEY
 from .icom_private_passcode import issue_id as icom_password_issue_id
 from .log_helpers import log_failure
 from .repair_scope import repair_id
@@ -55,90 +67,132 @@ async def async_create_fix_flow(
     issue_id: str,
     data: dict[str, str | int | float | None] | None,
 ) -> RepairsFlow:
-    """Create a repair flow for a supported issue."""
-    from .recordings.manager import ISSUE_PREFIX, statistics_issue_id
+    """Create the repair flow of a supported issue (plan 6.6, ``REPAIR_SPECS``).
 
-    if issue_id.startswith(ISSUE_PREFIX):
-        digest = data.get("digest") if data else None
-        if not isinstance(digest, str) or issue_id != statistics_issue_id(digest):
-            return InvalidRepairFlow()
-        return RecordingsStatisticsRepairFlow(issue_id, digest)
-    entry_id = data.get("entry_id") if data else None
+    The issue's prefix names its spec; an unknown prefix, a note without a
+    flow or data that do not fit the spec open ``InvalidRepairFlow``, never a
+    silent fallback.
+    """
+    spec = repair_spec(issue_id)
+    if spec is None:
+        return InvalidRepairFlow()
+    values: Mapping[str, Any] = data or {}
+    entry_id = values.get("entry_id")
+    entry = (
+        hass.config_entries.async_get_entry(entry_id)
+        if isinstance(entry_id, str)
+        else None
+    )
+    context = RepairContext(hass, issue_id, values, entry_id, entry)
+    if not spec.needs_entry:
+        # A note that outlives its entry (the imported recordings).
+        return spec.flow(context) if spec.flow is not None else InvalidRepairFlow()
     if not isinstance(entry_id, str):
         return InvalidRepairFlow()
-    entry = hass.config_entries.async_get_entry(entry_id)
-    if entry is not None and entry.version == 4:
-        connection = data.get("connection_id") if data else None
-        binding = data.get("binding_id") if data else None
-        if issue_id.startswith(GATEWAY_EXCHANGE_ISSUE_PREFIX):
-            new = data.get("new_gateway") if data else None
-            if (
-                not isinstance(connection, str)
-                or not isinstance(binding, str)
-                or not isinstance(new, str)
-                or issue_id
-                != repair_id(GATEWAY_EXCHANGE_ISSUE_PREFIX, entry, connection, binding)
-            ):
-                return InvalidRepairFlow()
-            return GatewayExchangeRepairFlow(
-                entry_id, issue_id, connection, binding, new
-            )
-        if issue_id.startswith(LOCAL_START_ISSUE_PREFIX):
-            problem = data.get("problem") if data else None
-            if (
-                not isinstance(connection, str)
-                or not isinstance(binding, str)
-                or not isinstance(problem, str)
-                or issue_id
-                != repair_id(LOCAL_START_ISSUE_PREFIX, entry, connection, binding)
-            ):
-                return InvalidRepairFlow()
-            return LocalStartRepairFlow(entry_id, binding, problem)
-        if issue_id.startswith(ICOM_PASSWORD_PREFIX):
-            if (
-                not isinstance(connection, str)
-                or binding is not None
-                or issue_id != icom_password_issue_id(entry_id, connection)
-            ):
-                return InvalidRepairFlow()
-            return IcomPrivatePasswordRepairFlow(entry_id, issue_id, connection)
-        if issue_id.startswith(ICOM_ADDRESS_PREFIX):
-            if not isinstance(connection, str) or issue_id != icom_issue_id(
-                entry_id, connection
-            ):
-                return InvalidRepairFlow()
-            return IcomAddressRepairFlow(issue_id)
-        if issue_id.startswith(LOCAL_ADDRESS_ISSUE_PREFIX):
-            if (
-                not isinstance(connection, str)
-                or binding is not None
-                or issue_id != repair_id(LOCAL_ADDRESS_ISSUE_PREFIX, entry, connection)
-            ):
-                return InvalidRepairFlow()
-            return LocalAddressRepairFlow(issue_id)
-        firmware = issue_id.startswith(FIRMWARE_ISSUE_PREFIX)
-        prefix = FIRMWARE_ISSUE_PREFIX if firmware else RATE_LIMIT_ISSUE_PREFIX
-        if (
-            not isinstance(connection, str)
-            or (firmware and not isinstance(binding, str))
-            or (not firmware and binding is not None)
-            or issue_id
-            != repair_id(
-                prefix, entry, connection, binding if isinstance(binding, str) else None
-            )
-        ):
-            return InvalidRepairFlow()
-        return ManagedRepairFlow(
-            entry_id,
-            issue_id,
-            connection,
-            binding if isinstance(binding, str) else None,
-        )
-    if issue_id.startswith(FIRMWARE_ISSUE_PREFIX):
-        return FirmwareCompatibilityRepairFlow(entry_id, issue_id)
-    if not issue_id.startswith(RATE_LIMIT_ISSUE_PREFIX):
+    if entry is None or entry.version != 4:
+        # An entry before version 4 (or one already removed) has its own
+        # notes, one per entry; the flow aborts for a removed entry.
+        builder = spec.legacy_flow
+        return builder(context) if builder is not None else InvalidRepairFlow()
+    if spec.flow is None or not spec.fits(context):
         return InvalidRepairFlow()
-    return RateLimitRepairFlow(entry_id, issue_id)
+    return spec.flow(context)
+
+
+type RepairScope = Literal["entry", "access", "binding", "gateway", "statistics"]
+type BindingRule = Literal["required", "absent", "any"]
+
+
+@dataclass(frozen=True, slots=True)
+class RepairContext:
+    """An issue as its repair is opened: its ID, its data and its entry."""
+
+    hass: HomeAssistant
+    issue_id: str
+    data: Mapping[str, Any]
+    entry_id: object
+    entry: ConfigEntry[Any] | None
+
+    @property
+    def connection(self) -> object:
+        return self.data.get("connection_id")
+
+    @property
+    def binding(self) -> object:
+        return self.data.get("binding_id")
+
+
+@dataclass(frozen=True, slots=True)
+class RepairSpec:
+    """One family of repair notes (plan 6.6).
+
+    ``prefix``: the start of each issue ID of the family; ``scope``: what one
+    note stands for; ``variants``: the translation key of each cause (the
+    texts differ, the flow is the same); ``extra_fields``: issue data the
+    flow needs besides entry, access and binding; ``kinds``: the kinds of
+    access the note is for (None: any); ``persistent``: whether the note
+    outlives a restart; ``binding``: whether the issue data name a binding;
+    ``issue_id``: how the issue ID is built (None: ``repair_id`` over entry,
+    access and binding); ``flow``: the flow for an entry of version 4,
+    ``legacy_flow``: for an entry before version 4 or one already removed
+    (None: the note is not fixable there); ``needs_entry``: False for a note
+    that outlives its entry.
+    """
+
+    prefix: str
+    scope: RepairScope
+    variants: Mapping[str, str]
+    extra_fields: tuple[str, ...] = ()
+    kinds: frozenset[str] | None = None
+    persistent: bool = False
+    binding: BindingRule = "absent"
+    issue_id: Callable[[RepairContext], str] | None = None
+    flow: Callable[[RepairContext], RepairsFlow] | None = None
+    legacy_flow: Callable[[RepairContext], RepairsFlow] | None = None
+    needs_entry: bool = True
+
+    def fits(self, context: RepairContext) -> bool:
+        """The issue data name what the flow needs and the issue ID is the
+        one the data give (an entry of version 4)."""
+        connection, binding = context.connection, context.binding
+        entry = context.entry
+        if entry is None or not isinstance(connection, str):
+            return False
+        if self.binding == "required" and not isinstance(binding, str):
+            return False
+        if self.binding == "absent" and binding is not None:
+            return False
+        if any(
+            not isinstance(context.data.get(name), str) for name in self.extra_fields
+        ):
+            return False
+        if self.kinds is not None:
+            try:
+                stored = ConfigurationManagement(context.hass, entry).current()
+            except ConfigurationError:
+                return False
+            access = stored.connections.get(connection)
+            if access is None or access.kind not in self.kinds:
+                return False
+        expected = (
+            self.issue_id(context)
+            if self.issue_id is not None
+            else repair_id(
+                self.prefix,
+                entry,
+                connection,
+                binding if isinstance(binding, str) else None,
+            )
+        )
+        return context.issue_id == expected
+
+
+def repair_spec(issue_id: str) -> RepairSpec | None:
+    """The spec whose prefix starts the issue ID (no prefix starts another)."""
+    return next(
+        (spec for prefix, spec in REPAIR_SPECS.items() if issue_id.startswith(prefix)),
+        None,
+    )
 
 
 # Every confirmation starts with its form: Home Assistant hands the issue to
@@ -693,3 +747,201 @@ class GatewayExchangeRepairFlow(RepairsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
         return self.async_abort(reason="later")
+
+
+# ------------------------------------------------------------- the notes
+
+
+def _recordings_flow(context: RepairContext) -> RepairsFlow:
+    from .recordings.manager import statistics_issue_id
+
+    digest = context.data.get("digest")
+    if not isinstance(digest, str) or context.issue_id != statistics_issue_id(digest):
+        return InvalidRepairFlow()
+    return RecordingsStatisticsRepairFlow(context.issue_id, digest)
+
+
+def _entry_id(context: RepairContext) -> str:
+    return cast(str, context.entry_id)
+
+
+def _connection(context: RepairContext) -> str:
+    return cast(str, context.connection)
+
+
+def _binding(context: RepairContext) -> str | None:
+    binding = context.binding
+    return binding if isinstance(binding, str) else None
+
+
+def _managed_flow(context: RepairContext) -> RepairsFlow:
+    return ManagedRepairFlow(
+        _entry_id(context), context.issue_id, _connection(context), _binding(context)
+    )
+
+
+def _spec(prefix: str, scope: RepairScope, *keys: str, **fields: Any) -> RepairSpec:
+    """A spec whose causes are its translation keys."""
+    return RepairSpec(prefix, scope, {key: key for key in keys}, **fields)
+
+
+# Every repair note of the integration (AR-06): its prefix, scope, causes with
+# their translation keys and, for a fixable one, its flow. No prefix starts
+# another. Issue IDs and translation keys are stored in Home Assistant and in
+# all languages: they never change.
+REPAIR_SPECS: Final[Mapping[str, RepairSpec]] = MappingProxyType(
+    {
+        spec.prefix: spec
+        for spec in (
+            _spec(
+                "recordings_statistics_",
+                "statistics",
+                "recordings_statistics_left",
+                extra_fields=("digest",),
+                flow=_recordings_flow,
+                needs_entry=False,
+            ),
+            _spec(
+                GATEWAY_EXCHANGE_ISSUE_PREFIX,
+                "binding",
+                "gateway_exchange",
+                extra_fields=("new_gateway",),
+                binding="required",
+                flow=lambda context: GatewayExchangeRepairFlow(
+                    _entry_id(context),
+                    context.issue_id,
+                    _connection(context),
+                    cast(str, context.binding),
+                    cast(str, context.data["new_gateway"]),
+                ),
+            ),
+            RepairSpec(
+                LOCAL_START_ISSUE_PREFIX,
+                "binding",
+                {
+                    "certificate": "local_start_certificate",
+                    "incomplete": "local_start_incomplete",
+                    "unrecognized": "local_start_unrecognized",
+                    "response": "local_start_response",
+                },
+                extra_fields=("problem",),
+                binding="required",
+                flow=lambda context: LocalStartRepairFlow(
+                    _entry_id(context),
+                    cast(str, context.binding),
+                    cast(str, context.data["problem"]),
+                ),
+            ),
+            _spec(
+                ICOM_PASSWORD_PREFIX,
+                "access",
+                ICOM_PASSWORD_TRANSLATION_KEY,
+                issue_id=lambda context: icom_password_issue_id(
+                    _entry_id(context), _connection(context)
+                ),
+                flow=lambda context: IcomPrivatePasswordRepairFlow(
+                    _entry_id(context), context.issue_id, _connection(context)
+                ),
+            ),
+            _spec(
+                ICOM_ADDRESS_PREFIX,
+                "access",
+                "p16_icom_address_moved",
+                binding="any",
+                issue_id=lambda context: icom_issue_id(
+                    _entry_id(context), _connection(context)
+                ),
+                flow=lambda context: IcomAddressRepairFlow(context.issue_id),
+            ),
+            _spec(
+                LOCAL_ADDRESS_ISSUE_PREFIX,
+                "access",
+                "local_address_moved",
+                flow=lambda context: LocalAddressRepairFlow(context.issue_id),
+            ),
+            RepairSpec(
+                FIRMWARE_ISSUE_PREFIX,
+                "binding",
+                {"managed": "managed_firmware", "legacy": "incompatible_firmware"},
+                binding="required",
+                flow=_managed_flow,
+                legacy_flow=lambda context: FirmwareCompatibilityRepairFlow(
+                    _entry_id(context), context.issue_id
+                ),
+            ),
+            RepairSpec(
+                RATE_LIMIT_ISSUE_PREFIX,
+                "access",
+                {"managed": "managed_rate_limit", "legacy": "repeated_rate_limit"},
+                flow=_managed_flow,
+                legacy_flow=lambda context: RateLimitRepairFlow(
+                    _entry_id(context), context.issue_id
+                ),
+            ),
+            # Notes without a flow: the cause ends them, or a dialog does.
+            _spec(
+                TARGETS_NOT_FOUND_PREFIX,
+                "access",
+                "cloud_targets_not_found",
+                persistent=True,
+            ),
+            _spec(SIGN_IN_ANSWER_LOST_ISSUE_PREFIX, "access", "sign_in_answer_lost"),
+            _spec("unknown_local_access_", "access", "unknown_local_access"),
+            _spec("local_certificate_changed_", "binding", "local_certificate_changed"),
+            _spec("icom_address_refused_", "access", "icom_address_refused"),
+            RepairSpec(
+                PRECONDITION_ISSUE_PREFIX,
+                "gateway",
+                {
+                    "precondition": "gateway_precondition",
+                    "personal_password": "gateway_precondition_personal_password",
+                    "password_changed": "gateway_password_changed",
+                },
+            ),
+            _spec(
+                SYSTEM_NOTICE_ISSUE_PREFIX,
+                "gateway",
+                "system_loading",
+                "system_not_detected",
+            ),
+            _spec(
+                "room_controller_not_supported_",
+                "gateway",
+                "room_controller_not_supported",
+            ),
+            _spec(
+                "hybrid_gateway_update_required_",
+                "gateway",
+                "hybrid_gateway_update_required",
+            ),
+            _spec(
+                "cooling_gateway_update_required_",
+                "gateway",
+                "cooling_gateway_update_required",
+            ),
+            _spec(
+                MISSING_CONTROLS_ISSUE_PREFIX,
+                "gateway",
+                "missing_controls",
+                "missing_controls_pages",
+            ),
+            _spec("fault_source_removed_", "gateway", "fault_source_removed"),
+            _spec("setup_unfinished_", "entry", "setup_unfinished"),
+            _spec(
+                "entity_ids_renamed_",
+                "entry",
+                "entity_ids_renamed",
+                "entity_ids_renamed_pages",
+            ),
+            _spec(
+                "entity_ids_kept_", "entry", "entity_ids_kept", "entity_ids_kept_pages"
+            ),
+            _spec(
+                "local_only_entities_continued_",
+                "gateway",
+                "local_only_entities_continued",
+            ),
+            _spec("local_only_entities_kept_", "gateway", "local_only_entities_kept"),
+        )
+    }
+)
