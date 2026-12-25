@@ -17,7 +17,7 @@ from contextlib import suppress
 from dataclasses import dataclass, field, replace
 from enum import IntEnum, StrEnum
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Final, Literal, Protocol, cast
+from typing import TYPE_CHECKING, Any, Final, Protocol, cast
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -45,9 +45,11 @@ from .gateway_identity import GatewayNamespace, IdentityContext
 from .local_state import LocalCondition, LocalSourceState
 from .log_helpers import log_failure
 from .plant_access import (
+    BINDING_STATES,
     NO_ACCESS,
     NO_HEALTH,
     SHOWN_ALONE,
+    BindingState,
     PlantAccess,
     PlantHealth,
     plant_access,
@@ -82,26 +84,6 @@ RETRY_MAX_SECONDS = 1800.0
 _SOURCE_KINDS = {"pointt": "cloud", "bacon": "additional devices", LOCAL_KIND: "local"}
 _CONNECTION_KINDS = {CLOUD_KIND: "cloud", LOCAL_KIND: "local"}
 
-# Plan 3.13 and 4.2: the state of a binding at gateway errors, independent of
-# the phase of its access; owner ``ConnectionRuntime``, never stored. An
-# error of one gateway changes only its own binding (INV-35).
-type BindingState = Literal[
-    "ok", "gateway_offline", "gateway_unsupported", "not_listed", "access_denied"
-]
-BINDING_STATES: Final[tuple[BindingState, ...]] = (
-    "ok",
-    "gateway_offline",
-    "gateway_unsupported",
-    "not_listed",
-    "access_denied",
-)
-# Plan 3.7 and 3.12: the level of the request budget of an access and what
-# its key may do. An access keeps them itself (the Open Web API); no access of
-# this version has them.
-type QuotaLevel = Literal["normal", "low", "critical", "exhausted"]
-QUOTA_LEVELS: Final[tuple[QuotaLevel, ...]] = ("normal", "low", "critical", "exhausted")
-type Permission = Literal["unknown", "read_only", "read_write"]
-PERMISSIONS: Final[tuple[Permission, ...]] = ("unknown", "read_only", "read_write")
 # B-076: the fixable note of an access whose new sign-in waits while another
 # access of the entry signs in again first (only with accesses of two kinds).
 REAUTH_WAITING_PREFIX: Final = "reauth_waiting_"
