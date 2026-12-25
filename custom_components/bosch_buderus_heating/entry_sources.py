@@ -6,7 +6,8 @@ from typing import Any, Final
 
 from homeassistant.config_entries import ConfigEntry
 
-from .configuration import CLOUD_KIND, ConfigurationError, load_configuration
+from .access_types import is_cloud_kind
+from .configuration import ConfigurationError, load_configuration
 from .configuration_access import EntryConfiguration
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .entry_runtime import runtime_of
@@ -56,7 +57,7 @@ def without_cloud_account(entry: ConfigEntry[Any]) -> bool:
     except ConfigurationError:
         return False
     return not any(
-        connection.kind == CLOUD_KIND for connection in snapshot.connections.values()
+        is_cloud_kind(connection.kind) for connection in snapshot.connections.values()
     )
 
 
@@ -92,7 +93,7 @@ def notification_gateways(entry: ConfigEntry[Any]) -> tuple[str, ...]:
         version=entry.version,
         minor_version=entry.minor_version,
     )
-    from .connection_runtime import plant_gateway
+    from .plant_access import plant_gateway
 
     return tuple(
         dict.fromkeys(

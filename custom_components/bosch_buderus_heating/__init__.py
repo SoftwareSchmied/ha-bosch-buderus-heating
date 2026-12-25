@@ -908,7 +908,7 @@ def _remove_unconfigured_gateway_entries(
     Nothing happens when a system's gateway cannot be told.
     """
     from .configuration import load_configuration
-    from .connection_runtime import plant_gateway
+    from .plant_access import plant_gateway
 
     try:
         snapshot = load_configuration(
