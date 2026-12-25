@@ -82,6 +82,11 @@ R1_OWN_NAMES = {"pointt/": frozenset({"pointt"}), "bacon/": frozenset({"bacon"})
 R1_NAMES = frozenset({"CLOUD_KIND", "LOCAL_KIND"})
 R1_ATTRIBUTES = frozenset({"adapter", "local_plant", *R1_NAMES})
 R1_OPTIONS = frozenset({"local_plant"})
+# plant_access() is the one place that reads a binding's adapter (asking the
+# registry) and the mark "local_plant" for the other code (Plan 3.4, R-1);
+# it also names the view mode "local_plant". Fixed upper limits: a further
+# place there counts like anywhere else.
+R1_ANSWERS = {"plant_access.py": {"attribute:adapter": 2, "value:local_plant": 4}}
 # R-2: the configuration layer (ConfigurationSnapshot, ConfigurationManagement).
 R2_ALLOWED = frozenset({"configuration.py", "configuration_management.py"})
 R2_KEYS = frozenset({"connections", "targets", "bindings"})
@@ -130,6 +135,10 @@ def r1_places() -> dict[str, dict[str, int]]:
                 counts["name:" + node.id] += 1
             elif isinstance(node, ast.Attribute) and node.attr in R1_ATTRIBUTES:
                 counts["attribute:" + node.attr] += 1
+        for token, limit in R1_ANSWERS.get(rel, {}).items():
+            counts[token] -= min(counts[token], limit)
+            if not counts[token]:
+                del counts[token]
         if counts:
             found[rel] = dict(sorted(counts.items()))
     return found
