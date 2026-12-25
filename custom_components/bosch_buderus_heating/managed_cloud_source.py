@@ -524,14 +524,15 @@ class ManagedCloudSource:
             coordinator = self.coordinator
         if coordinator is None:
             return
-        if self._plant_coordinator(coordinator) and runtime.is_retained(
+        # Plan 3.14: also a view handed to another binding of the plant.
+        if self._plant_coordinator(coordinator) and runtime.holds_view(
             self.binding_id, coordinator
         ):
             await coordinator.async_stop_source(retain=True)
             if (
                 LOCAL_PLANT_VIEW
                 and coordinator.inventory_view
-                and runtime.is_retained(self.binding_id, coordinator)
+                and runtime.holds_view(self.binding_id, coordinator)
             ):
                 # S1/2A: after its 30 days the local plant view takes over.
                 coordinator.schedule_inventory_expiry()

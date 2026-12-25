@@ -810,6 +810,8 @@ class ConnectionRuntime:
             if (
                 item is None
                 or new in self._retained
+                # The new binding already publishes (it ran before, e.g. after
+                # a later re-evaluation of the plant, R9): nothing to hand.
                 or self.source_data(new) is not None
             ):
                 continue
@@ -1825,8 +1827,10 @@ class ConnectionRuntime:
         """End a retained dormant view and build the binding's view again.
 
         For example once its inventory passed its age limit (P49b): the new
-        build waits until the old view saved its fault baseline.
+        build waits until the old view saved its fault baseline. A view handed
+        to another binding of the plant counts for that binding.
         """
+        binding_id = self.view_holder(binding_id, data) or binding_id
         binding = self.snapshot.bindings.get(binding_id)
         connection = (
             self.snapshot.connections.get(binding.connection_id)
@@ -1993,6 +1997,31 @@ class ConnectionRuntime:
     def is_retained(self, binding_id: str, data: object) -> bool:
         item = self._retained.get(binding_id)
         return item is not None and item[0] is data
+
+    def view_holder(self, binding_id: str, data: object) -> str | None:
+        """The binding the runtime keeps the view ``data`` of ``binding_id``
+        for: that binding, or the binding of the same plant the view was
+        handed to (Plan 3.14); None once it keeps it no more."""
+        if self.is_retained(binding_id, data):
+            return binding_id
+        bindings = self.snapshot.bindings
+        binding = bindings.get(binding_id)
+        if binding is None:
+            return None
+        for key, item in self._retained.items():
+            held = bindings.get(key)
+            if (
+                item[0] is data
+                and held is not None
+                and held.target_id == binding.target_id
+            ):
+                return key
+        return None
+
+    def holds_view(self, binding_id: str, data: object) -> bool:
+        """Whether the runtime still keeps the view of ``binding_id`` for
+        its plant (also after it was handed to another binding)."""
+        return self.view_holder(binding_id, data) is not None
 
     def _release(self, binding_id: str) -> None:
         item = self._retained.pop(binding_id, None)
