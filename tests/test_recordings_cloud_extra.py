@@ -5,9 +5,10 @@ the local catalogue where the plant shows the matching reading (cooling,
 pool, a solar circuit, ventilation, the outdoor and supply temperature) and
 for the room temperature of each heating circuit and the temperature of each
 hot water circuit that the plant shows; the circuits' temperatures are read
-locally as well. Energy comes before temperatures, at most ``CLOUD_BUDGET``
-reads per run; after the start run only what something needs is read.
-Entities only for paths that answer, disabled by default. Synthetic answers.
+locally as well. Energy comes before temperatures, at most
+``RecordingAccess.reads_per_run`` reads per run; after the start run only
+what something needs is read. Entities only for paths that answer, disabled
+by default. Synthetic answers.
 """
 
 from __future__ import annotations

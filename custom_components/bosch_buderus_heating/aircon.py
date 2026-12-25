@@ -220,7 +220,7 @@ LIST_NAMES: Final = {
 # W1: the members of a list that does not answer in a cycle (server error,
 # timeout) keep their last reading from that list for three polling intervals
 # after its last answer, the validity limit of every cloud reading
-# (``coordinator.VALIDITY_INTERVALS``); the slack covers the cycle's own
+# (``ReadPlan.validity_intervals``); the slack covers the cycle's own
 # duration. An explicit refusal of the list (403, 404) ends them at once.
 LIST_HOLD_INTERVALS: Final = 3
 LIST_HOLD_SLACK_SECONDS: Final = 15

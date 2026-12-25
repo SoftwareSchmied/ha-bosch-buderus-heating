@@ -30,6 +30,7 @@ from . import (
     zone_settings,
 )
 from .aircon_policies import AIRCON_ENUM_POLICIES, AIRCON_NUMBER_POLICIES
+from .capabilities import AccessBlock
 from .dhw_levels import level_setpoint
 from .legacy_holidays import WDDW2_HOLIDAY_PATH
 from .pointt import (
@@ -543,6 +544,10 @@ class ControlAssessment:
     unit: str | None = None
     ui_step: float | None = None
     current_value_issue: str | None = None
+    # R8: why the active access does not take a change of this readable value
+    # (Plan 3.5, 3.10); never for the app cloud. It does not change which
+    # policy applies or whether the control is eligible.
+    blocked_by_access: AccessBlock | None = None
 
     @property
     def eligible(self) -> bool:
@@ -1519,8 +1524,19 @@ def assess_control(
     """Assess scalar controls without cloud requests or exposing raw values.
 
     S11: an RRC contract policy applies only with an RRC ``context``, and
-    before the generic policies.
+    before the generic policies. R8: the choice does not depend on the
+    access; ``blocked_by_access`` comes from the view's capabilities.
     """
+    assessment = _assess_control(resource, context)
+    blocked = _context(context).capabilities.blocked_by_access(resource.path)
+    if blocked is None:
+        return assessment
+    return replace(assessment, blocked_by_access=blocked)
+
+
+def _assess_control(
+    resource: Resource, context: ControlContext | None
+) -> ControlAssessment:
     # A known path and writable metadata do not make a compound response a
     # supported scalar. Share the read-side contract with every control caller.
     schema_issue = (

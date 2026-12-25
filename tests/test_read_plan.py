@@ -362,7 +362,7 @@ async def test_r5_s03_only_the_owner_of_the_pauses_pauses(
     owner the coordinator sets no pause of its own but counts the event."""
     clock = Clock()
     with _plant(hass, clock) as (coordinator, _cloud):
-        coordinator.read_plan = replace(
+        coordinator._read_plan = replace(
             coordinator.read_plan, recovery=RecoveryPolicy(owner)
         )
         coordinator.client.get_resources_bulk.side_effect = RateLimited(60)
@@ -487,7 +487,7 @@ async def test_r5_s05_follow_up_reads_only_where_the_plan_has_them(
     with ``follow_up_reads`` (the app cloud's plan)."""
     clock = Clock()
     with _plant(hass, clock) as (coordinator, cloud):
-        coordinator.read_plan = replace(
+        coordinator._read_plan = replace(
             coordinator.read_plan, follow_up_reads=follow_up
         )
         path = coordinator._paths_by_group[PollGroup.FAST][0]
@@ -531,7 +531,7 @@ async def test_r5_s06_the_validity_follows_the_class_of_the_reading(
         )
         setting_limit = coordinator.validity_limit(setting)
         measurement_limit = coordinator.validity_limit(measurement)
-        coordinator.read_plan = replace(
+        coordinator._read_plan = replace(
             coordinator.read_plan,
             validity_intervals={ValueClass.MEASUREMENT: 3, ValueClass.SETTING: 5},
         )
@@ -545,3 +545,11 @@ def test_r5_s06_a_write_plan_comes_before_the_gateway() -> None:
     plan = WritePlan((3.0, 10.0))
     k40 = Gateway("gateway-1", device_type="k40")
     assert write_read_back_schedule(k40, icom=True, plan=plan) == (3.0, 10.0)
+
+
+def test_r8_s10_a_read_plan_asks_no_more_than_a_bulk_request_carries() -> None:
+    """R8-S10 (RV-R5 K3): a read plan never asks more readings per request
+    than a bulk request carries."""
+    assert replace(APP_READ_PLAN, max_batch=MAX_BULK_PATHS).max_batch == 30
+    with pytest.raises(ValueError, match="at most 30"):
+        replace(APP_READ_PLAN, max_batch=MAX_BULK_PATHS + 1)
