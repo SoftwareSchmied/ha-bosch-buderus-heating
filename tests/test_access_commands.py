@@ -7,13 +7,20 @@ that stored twice would hand two configurations to the runtime.
 
 from __future__ import annotations
 
+import ast
 from collections.abc import Callable
 from copy import deepcopy
+from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
 import pytest
 
+from custom_components.bosch_buderus_heating import (
+    access_commands,
+    configuration_management,
+)
+from custom_components.bosch_buderus_heating.access_commands import COMMANDS
 from custom_components.bosch_buderus_heating.configuration_management import (
     ConfigurationManagement,
 )
@@ -270,3 +277,84 @@ async def test_ch06_each_command_stores_the_entry_once(hass, name, call) -> None
     assert result not in (None, False), name
     assert saves == 1, name
     assert manager.current().revision == revision + 1, name
+
+
+# ------------------------------------------------- the command layer (R9)
+
+
+def _commit_callers() -> dict[str, set[str]]:
+    """Per method of ``ConfigurationManagement`` that commits: the planners
+    of the command layer it calls."""
+    tree = ast.parse(Path(configuration_management.__file__).read_text("utf-8"))
+    manager = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.ClassDef) and node.name == "ConfigurationManagement"
+    )
+    found: dict[str, set[str]] = {}
+    for method in manager.body:
+        if not isinstance(method, ast.FunctionDef | ast.AsyncFunctionDef):
+            continue
+        names = {
+            node.func.id if isinstance(node.func, ast.Name) else node.func.attr
+            for node in ast.walk(method)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name | ast.Attribute)
+        }
+        if "_commit" in names:
+            found[method.name] = {name for name in names if name.startswith("plan_")}
+    return found
+
+
+def test_r9_s20_every_committing_command_has_its_planner() -> None:
+    """R9-S20 (CH-06): every method that commits is a command of the command
+    layer and calls exactly its planner; every recorded command is one."""
+    found = _commit_callers()
+    assert set(found) == set(COMMANDS)
+    assert {name: planners for name, planners in found.items()} == {
+        name: {planner} for name, planner in COMMANDS.items()
+    }
+    assert {name for name, _ in COMMAND_CALLS} | {"_save_reauthentication"} >= {
+        name for name in COMMANDS if name != "_save_reauthentication"
+    }
+
+
+def test_r9_s21_the_command_layer_never_stores() -> None:
+    """R9-S21 (CH-06): access_commands.py only works changes out; it never
+    calls ``_save``, ``_commit`` or ``async_update_entry`` and imports no
+    Home Assistant module."""
+    tree = ast.parse(Path(access_commands.__file__).read_text("utf-8"))
+    called = {
+        node.func.attr
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+    }
+    assert not called & {"_save", "_commit", "async_update_entry"}
+    imported = {
+        node.module or "" for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)
+    } | {
+        alias.name
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Import)
+        for alias in node.names
+    }
+    assert not any(name.startswith("homeassistant") for name in imported)
+    for planner in set(COMMANDS.values()):
+        assert callable(getattr(access_commands, planner)), planner
+
+
+async def test_r9_s22_a_planner_changes_nothing_it_is_given(hass) -> None:
+    """R9-S22 (CH-06): a planner returns a change and leaves the snapshot and
+    the entry as they are; only the commit stores it."""
+    entry, manager, cloud = managed(hass)
+    before = manager.current()
+    data, options = deepcopy(dict(entry.data)), deepcopy(dict(entry.options))
+    change, saves = count_saves(
+        hass, lambda: access_commands.plan_set_enabled(before, cloud, False)
+    )
+    assert saves == 0
+    assert isinstance(change, access_commands.ConfigurationChange)
+    assert change.options["connections"][cloud]["enabled"] is False
+    assert manager.current() is before or manager.current() == before
+    assert (dict(entry.data), dict(entry.options)) == (data, options)
+    assert before.to_options()["connections"][cloud]["enabled"] is True
