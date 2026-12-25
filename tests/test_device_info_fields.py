@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -25,6 +26,7 @@ from custom_components.bosch_buderus_heating import (
     wallbox_sensor,
 )
 from custom_components.bosch_buderus_heating.bacon import entity as bacon_entity
+from custom_components.bosch_buderus_heating.capabilities import ViewSource
 from custom_components.bosch_buderus_heating.const import DEFAULT_MANUFACTURER, DOMAIN
 from custom_components.bosch_buderus_heating.ha_compat import (
     device_by_identifier,
@@ -108,7 +110,9 @@ def test_a_heating_device_is_built_once_from_its_fields(hass: HomeAssistant) -> 
     assert registered.serial_number == "serial-123"
     known = _fields(device.device_info_for_resource(coordinator, "/system/brand"))
     assert "name" not in known  # an existing device keeps its name
-    coordinator.read_only_view = True
+    coordinator.view_capabilities = replace(
+        coordinator.view_capabilities, source=ViewSource.LOCAL_READINGS
+    )
     assert _fields(device.device_info_for_resource(coordinator, "/gateway")) == {
         "identifiers": {(DOMAIN, "gateway-one")}
     }

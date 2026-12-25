@@ -17,7 +17,7 @@ from contextlib import suppress
 from dataclasses import dataclass, field, replace
 from enum import IntEnum, StrEnum
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Final, Literal, Protocol
+from typing import TYPE_CHECKING, Any, Final, Literal, Protocol, cast
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -65,6 +65,7 @@ from .source_restarts import StartHistory, StartReason
 from .unknown_access import sync_unknown_access_issues
 
 if TYPE_CHECKING:
+    from .capabilities import ViewFlags
     from .connection_inventory import RetainedEntity
 
 _LOGGER = logging.getLogger(__name__)
@@ -1064,7 +1065,10 @@ class ConnectionRuntime:
                 # P85 (P74 4A): the switched-off cloud access was removed; one
                 # added again later starts anew, like after any removal (X152:
                 # only a cloud access switched on again takes the view over).
-                view.for_switched_off_cloud = False
+                flagged = cast("ViewFlags", view)
+                flagged.view_capabilities = replace(
+                    flagged.view_capabilities, switched_off_cloud=False
+                )
             outdated = getattr(view, "outdated", None)
             if target_id not in eligible:
                 self._end_target_view(target_id)

@@ -23,7 +23,7 @@ No Home Assistant import here: the module runs without Home Assistant.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from enum import Enum, StrEnum, auto
 from typing import Final
 
@@ -178,8 +178,8 @@ def capable_coordinators[T](
 class ViewFlags:
     """The flags of a coordinator, derived from its ``view_capabilities``.
 
-    A class or an instance sets only ``view_capabilities``; assigning a
-    flag replaces the capabilities with ones that have it.
+    A class or an instance sets only ``view_capabilities``; the flags have
+    no setter (Plan 3.5: they are set nowhere).
     """
 
     view_capabilities: ViewCapabilities = APP_VIEW
@@ -187,15 +187,6 @@ class ViewFlags:
     @property
     def read_only_view(self) -> bool:
         return self.view_capabilities.read_only_view
-
-    @read_only_view.setter
-    def read_only_view(self, value: bool) -> None:
-        current = self.view_capabilities.source
-        if value:
-            current = ViewSource.LOCAL_READINGS
-        elif current is ViewSource.LOCAL_READINGS:
-            current = ViewSource.CLOUD
-        self.view_capabilities = replace(self.view_capabilities, source=current)
 
     @property
     def reads_gateway_tree(self) -> bool:
@@ -205,22 +196,9 @@ class ViewFlags:
     def without_cloud(self) -> bool:
         return self.view_capabilities.without_cloud
 
-    @without_cloud.setter
-    def without_cloud(self, value: bool) -> None:
-        features = frozenset[str]() if value else None
-        self.view_capabilities = replace(
-            self.view_capabilities, account_features=features
-        )
-
     @property
     def for_switched_off_cloud(self) -> bool:
         return self.view_capabilities.switched_off_cloud
-
-    @for_switched_off_cloud.setter
-    def for_switched_off_cloud(self, value: bool) -> None:
-        self.view_capabilities = replace(
-            self.view_capabilities, switched_off_cloud=value
-        )
 
     def offers(self, path: str) -> bool:
         """Whether the active access delivers this path (Plan 3.5)."""

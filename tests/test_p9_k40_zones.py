@@ -784,7 +784,9 @@ async def test_one_gateway_device_exactly(hass: HomeAssistant):
 
 async def test_without_a_cloud_account_nothing_is_sent(hass: HomeAssistant):
     gateway, coordinator, device_id = isrc_plant(hass)
-    coordinator.without_cloud = True
+    coordinator.view_capabilities = replace(
+        coordinator.view_capabilities, account_features=frozenset()
+    )
     await refused(
         hass, CREATE, device_id, "action_needs_cloud_account", name="B", confirm=True
     )

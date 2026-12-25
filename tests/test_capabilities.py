@@ -115,9 +115,13 @@ def observed() -> dict[str, dict[str, Any]]:
     found = {name: _report(_view(name)) for name in VIEW_CLASSES}
     found["icom_plant_cloud_off"] = _report(_view("icom_plant", "off"))
     marked = _view("icom_plant", "off")
-    marked.for_switched_off_cloud = True
+    marked.view_capabilities = replace(
+        marked.view_capabilities, switched_off_cloud=True
+    )
     found["icom_plant_marked"] = _report(marked)
-    marked.for_switched_off_cloud = False
+    marked.view_capabilities = replace(
+        marked.view_capabilities, switched_off_cloud=False
+    )
     found["icom_plant_unmarked"] = _report(marked)
     return found
 
@@ -184,8 +188,8 @@ def test_r8_s02_the_views_carry_the_functions_of_their_account() -> None:
 
 def test_r8_s03_the_flags_of_a_coordinator_come_from_its_capabilities() -> None:
     """R8-S03: a coordinator sets only its capabilities; every flag the
-    other modules read is derived from them, and assigning a flag replaces
-    the capabilities."""
+    other modules read is derived from them, and a flag cannot be assigned
+    (W2 close-out: the setters are gone, Plan 3.5)."""
     view = object.__new__(coordinator.BoschBuderusDataUpdateCoordinator)
     assert view.view_capabilities is APP_VIEW
     view.view_capabilities = LOCAL_READINGS_VIEW
@@ -194,14 +198,12 @@ def test_r8_s03_the_flags_of_a_coordinator_come_from_its_capabilities() -> None:
     view.view_capabilities = replace(GATEWAY_TREE_VIEW, switched_off_cloud=True)
     assert view.reads_gateway_tree and view.without_cloud
     assert view.for_switched_off_cloud and not view.read_only_view
-    view.for_switched_off_cloud = False
+    view.view_capabilities = replace(view.view_capabilities, switched_off_cloud=False)
     assert view.view_capabilities == GATEWAY_TREE_VIEW
-    view.read_only_view = False  # a tree view stays one
+    for flag in FLAG_NAMES:
+        with pytest.raises(AttributeError):
+            setattr(view, flag, True)
     assert view.view_capabilities == GATEWAY_TREE_VIEW
-    view.without_cloud = False
-    view.read_only_view = True
-    assert view.view_capabilities.account_features is None
-    assert view.view_capabilities.read_only_view
     restricted = _only(MODE)
     view.view_capabilities = restricted
     assert view.offers(MODE) and not view.offers(CONTROL_TYPE)
@@ -573,13 +575,12 @@ def test_ar04_the_lint_sees_the_other_forms_of_r4(
     assert r4_branches((str(neutral),)) == []
 
 
-# The flags derived from the capabilities: no module sets them, except the one
-# place of today that clears a view's mark (connection_runtime.py, P85); it
-# goes through the derived setter.
+# The flags derived from the capabilities: no module sets them (Plan 3.5);
+# the runtime clears a view's mark through its capabilities (P85).
 FLAG_NAMES = frozenset(
     {"read_only_view", "reads_gateway_tree", "without_cloud", "for_switched_off_cloud"}
 )
-FLAG_SETTERS = {"connection_runtime.py": 1}
+FLAG_SETTERS: dict[str, int] = {}
 
 
 def test_r8_s09_no_module_sets_a_derived_flag() -> None:
