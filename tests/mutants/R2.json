@@ -97,8 +97,8 @@
       "id": "M-R2-8",
       "description": "the cache of plant_access ignores the switch of the iCom view",
       "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
-      "search": "        if cached is None or cached[0] is not self.snapshot or cached[1] != tree:\n",
-      "replace": "        if cached is None or cached[0] is not self.snapshot:\n",
+      "search": "        if cached is None or cached[0] is not self.snapshot or cached[1] != key:\n",
+      "replace": "        if cached is None or cached[0] is not self.snapshot or cached[1][1] != key[1]:\n",
       "killers": [
         "tests/test_plant_access.py::test_ch01_the_icom_switch_changes_the_view_without_a_new_snapshot"
       ]
