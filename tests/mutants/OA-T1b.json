@@ -1,0 +1,200 @@
+{
+  "package": "OA-T1b",
+  "note": "Mutants of OA-T1b (plan 7.3 W3, 8.4 MOD-02; TESTKATALOG MOD-02). The model and its check are test code: M-OA-T1b-1..12 break the reference model (tests/models/budget_model.py), M-OA-T1b-13..17 weaken the model check (tests/models/budget_machine.py), 18..19 the profiles. The planned mutants M-59, M-61, M-69 guard request_gate.py of OA-2a; their faults run here as broken systems through the model check (tests OA-T1b-S19..S24). Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
+  "mutants": [
+    {
+      "id": "M-OA-T1b-1",
+      "description": "read purposes use the write reserve (read ceiling at 0.8 q)",
+      "file": "tests/models/budget_model.py",
+      "search": "        if request.purpose in READ_PURPOSES and after > READ_CAP * self.quota:\n",
+      "replace": "        if request.purpose in READ_PURPOSES and after > TOTAL_CAP * self.quota:\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_read_purposes_end_at_three_quarters_and_leave_the_write_reserve",
+        "tests/models/test_budget_model.py::test_the_budget_model_holds_the_invariants_of_mod_02"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-2",
+      "description": "the reconciled shortfall goes into the oldest slot (gone two slots later)",
+      "file": "tests/models/budget_model.py",
+      "search": "                slot = self.slots.setdefault(current - age, Counter())\n",
+      "replace": "                slot = self.slots.setdefault(current - SLOTS_PER_DAY + 1, Counter())\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_the_first_header_reconciles_and_spreads_the_shortfall_over_the_day",
+        "tests/models/test_budget_model.py::test_the_budget_model_holds_the_invariants_of_mod_02"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-3",
+      "description": "a time-out after sending keeps the request in flight (the wait never ends)",
+      "file": "tests/models/budget_model.py",
+      "search": "        request = self.in_flight.pop(ticket)\n",
+      "replace": "        request = self.in_flight[ticket] if answer.status is None and answer.sent else self.in_flight.pop(ticket)\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_state_unknown_ends_with_every_answer_and_time_out",
+        "tests/models/test_budget_model.py::test_the_budget_model_holds_the_invariants_of_mod_02"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-4",
+      "description": "no hysteresis: a better stage right at its floor",
+      "file": "tests/models/budget_model.py",
+      "search": "        if share >= STAGE_FLOOR[stage] + HYSTERESIS:\n",
+      "replace": "        if share >= STAGE_FLOOR[stage]:\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_the_stages_follow_a_est_with_hysteresis"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-5",
+      "description": "the book keeps 96 slots only: a request leaves it before it is 24 h old",
+      "file": "tests/models/budget_model.py",
+      "search": "BOOK_SLOTS: Final = SLOTS_PER_DAY + 1\n",
+      "replace": "BOOK_SLOTS: Final = SLOTS_PER_DAY\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_the_book_keeps_every_request_for_a_full_day"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-6",
+      "description": "a late, higher header raises a_est",
+      "file": "tests/models/budget_model.py",
+      "search": "            self.a_base = observed if first else min(observed, booked)\n",
+      "replace": "            self.a_base = observed\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_a_late_header_never_shows_more_budget"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-7",
+      "description": "an answer without a usable header books no token",
+      "file": "tests/models/budget_model.py",
+      "search": "            self.a_base, self.t_base = booked, moment\n",
+      "replace": "            self.a_base, self.t_base = mirror, moment\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_state_unknown_ends_with_every_answer_and_time_out",
+        "tests/models/test_budget_model.py::test_the_budget_model_holds_the_invariants_of_mod_02"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-8",
+      "description": "the own-book mode only after four 2xx without header",
+      "file": "tests/models/budget_model.py",
+      "search": "                if self.headerless_2xx >= HEADERLESS_2XX_LIMIT:\n",
+      "replace": "                if self.headerless_2xx > HEADERLESS_2XX_LIMIT:\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_three_headerless_2xx_in_a_row_switch_to_the_own_book"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-9",
+      "description": "the access pause is not doubled",
+      "file": "tests/models/budget_model.py",
+      "search": "                length = min(ACCESS_PAUSE_FIRST * 2**cloud.step, ACCESS_PAUSE_MAX)\n",
+      "replace": "                length = ACCESS_PAUSE_FIRST\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_pauses_after_429_follow_the_header"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-10",
+      "description": "the gateway pause is written late (a crash loses it)",
+      "file": "tests/models/budget_model.py",
+      "search": "            self._save_pause()\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_the_store_keeps_pauses_at_once_and_the_book_a_minute_late"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-11",
+      "description": "OL reads poll_core in stage critical",
+      "file": "tests/models/budget_model.py",
+      "search": "        return None if policy.local_values else 3 * main\n",
+      "replace": "        return 3 * main\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_the_admission_table_of_plan_3_7"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-12",
+      "description": "the header parser takes negative values",
+      "file": "tests/models/budget_model.py",
+      "search": "_INTEGER = re.compile(r\"\\d{1,15}\")\n",
+      "replace": "_INTEGER = re.compile(r\"-?\\d{1,15}\")\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_the_header_parser_never_raises_and_unusable_means_no_header"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-13",
+      "description": "the model check no longer checks the ceilings",
+      "file": "tests/models/budget_machine.py",
+      "search": "        return count + 1 <= share * quota\n",
+      "replace": "        return True\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_the_check_catches_reads_in_the_write_reserve"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-14",
+      "description": "the model check no longer follows the stage path",
+      "file": "tests/models/budget_machine.py",
+      "search": "        if self.exact_stage_path:\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_the_check_catches_stages_without_hysteresis"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-15",
+      "description": "the model check no longer ages the reconciled shortfall",
+      "file": "tests/models/budget_machine.py",
+      "search": "                view.book_total >= own + kept,\n",
+      "replace": "                True,\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_the_check_catches_a_shortfall_in_one_slot"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-16",
+      "description": "the quiet day no longer fails without poll_core",
+      "file": "tests/models/budget_machine.py",
+      "search": "            \"no-lock\",\n            False,\n",
+      "replace": "            \"no-lock\",\n            True,\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_the_check_catches_a_lock_without_header"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-17",
+      "description": "the model check no longer asks for an empty flight after an answer",
+      "file": "tests/models/budget_machine.py",
+      "search": "        self.check(\"unknown-ends\", after.in_flight == 0, \"a request still in flight\")\n",
+      "replace": "        self.check(\"unknown-ends\", True, \"a request still in flight\")\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_the_check_catches_a_wait_that_outlives_a_time_out"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-18",
+      "description": "MOD-04 in the profile ci with 30 examples",
+      "file": "tests/models/framework.py",
+      "search": "        Profile(8, 12),\n",
+      "replace": "        Profile(30, 30),\n",
+      "killers": [
+        "tests/models/test_model_framework.py::test_every_model_of_plan_8_4_has_its_profiles"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-19",
+      "description": "every chaos test is exempt from the 20 s limit, also in the profile ci",
+      "file": "tests/helpers/runtime_rule.py",
+      "search": "    return _marked(item, CHAOS) and os.environ.get(\"BBH_HYPOTHESIS_PROFILE\") == CHAOS\n",
+      "replace": "    return _marked(item, CHAOS)\n",
+      "killers": [
+        "tests/models/test_model_framework.py::test_only_the_chaos_profile_lifts_the_wall_limit_of_a_model_run"
+      ]
+    }
+  ]
+}

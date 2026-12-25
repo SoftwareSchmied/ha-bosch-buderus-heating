@@ -46,7 +46,13 @@ from typing import Final
 
 DATA_DIR: Final = Path(__file__).parents[1] / "mutants"
 REQUIRED: Final = ("id", "package", "file", "search", "replace", "killers")
-ASSERTION_KINDS: Final = ("AssertionError", "Failed", "RealWaitError")
+# InvariantBroken: a broken invariant of a model check (tests/models/framework.py).
+ASSERTION_KINDS: Final = (
+    "AssertionError",
+    "Failed",
+    "RealWaitError",
+    "InvariantBroken",
+)
 KILLED, SURVIVED, INVALID = "killed", "survived", "invalid"
 
 
