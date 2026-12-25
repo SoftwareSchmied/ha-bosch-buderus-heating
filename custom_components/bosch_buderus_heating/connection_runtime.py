@@ -542,8 +542,10 @@ class ConnectionRuntime:
 
     @property
     def arbiter_epoch(self) -> int:
-        """Counts every change of ``plant_accesses``."""
-        self.plant_accesses()
+        """The epoch of the plant accesses worked out last (in the generation
+        fence, or on demand after the switch of the iCom view changed); it
+        counts each changed answer. It starts anew with every runtime, so it
+        is comparable only within one instance."""
         return self._arbiter_epoch
 
     @callback
@@ -558,7 +560,9 @@ class ConnectionRuntime:
         for key in changes.bindings:
             self._source_starts.note(key, StartReason.CONFIGURATION)
         self.snapshot = snapshot
-        self.plant_accesses()  # in the fence, before anything starts or stops
+        # Worked out early, so that the epoch stands before anything starts or
+        # stops; later reads of the same snapshot use the cache.
+        self.plant_accesses()
         for key in changes.connections:
             self._stop_connection(key, retain=True)
         for key in changes.bindings:
@@ -694,8 +698,13 @@ class ConnectionRuntime:
         """X152: the view of a switched-off cloud binding ends before the
         target's full view starts; the build waits until it saved its fault
         baseline (like the bindings of a removed cloud access, R1)."""
+        resting = resting_bindings(self.plant_accesses())
         for key, binding in self.snapshot.bindings.items():
-            if binding.target_id != target_id or not is_heating_cloud(binding.adapter):
+            if (
+                binding.target_id != target_id
+                or not is_heating_cloud(binding.adapter)
+                or key in resting  # never started: nothing to wait for
+            ):
                 continue
             self._target_waits.setdefault(target_id, set()).add(key)
             retained = self._retained.get(key)
@@ -887,13 +896,17 @@ class ConnectionRuntime:
         view = self._target_views.pop(target_id)
         self._next_target_generation(target_id)
         options = section(self.snapshot.to_options(), "bindings")
-        binding_id = next(
+        # The cloud binding that serves the target, or one of a switched-off
+        # access; never a resting one (it never starts or publishes).
+        resting = resting_bindings(self.plant_accesses())
+        binding_id = self.plant_access(target_id).active_cloud or next(
             (
                 key
                 for key, binding in self.snapshot.bindings.items()
                 if binding.target_id == target_id
                 and is_heating_cloud(binding.adapter)
                 and options[key]["enabled"]
+                and key not in resting
             ),
             None,
         )
@@ -1487,17 +1500,23 @@ class ConnectionRuntime:
 
         Without a running source there is nothing to keep, so the factory builds
         a never-polling view from the stored inventory (P49). Bindings that
-        already have a view, or whose build is running, are skipped.
+        already have a view, or whose build is running, are skipped, and so
+        are resting bindings (``PlantAccess.dormant``, never shown).
+
+        "Dormant" here is the view of a switched-off access (P49); a binding
+        that rests in ``PlantAccess.dormant`` (Plan 3.4) is another thing.
         """
         factory = self._factories.get(connection.kind)
         build = getattr(factory, "dormant_view", None)
         if build is None:
             return
         options = section(self._options(), "bindings")
+        resting = resting_bindings(self.plant_accesses())
         for binding_id, binding in self.snapshot.bindings.items():
             if (
                 binding.connection_id != connection_id
                 or not options[binding_id]["enabled"]
+                or binding_id in resting
                 or binding_id in self._retained
                 or binding_id in self._dormant
                 # X152: the system is read in full through its iCom access.

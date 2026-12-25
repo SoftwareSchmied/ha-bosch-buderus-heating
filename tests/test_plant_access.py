@@ -188,6 +188,17 @@ def random_configuration(rng):
         for key, binding in list(data["bindings"].items()):
             if binding["adapter"] == "pointt" and rng.random() < 0.15:
                 _remove_binding(data, options, key)  # this system removed
+        for key, binding in list(data["bindings"].items()):
+            if binding["adapter"] == "pointt" and rng.random() < 0.15:
+                # A cloud binding of an adapter of a later version: not
+                # judged by plant_access, it runs like today.
+                later = f"later-{key}"
+                data["bindings"][later] = {
+                    **deepcopy(binding),
+                    "adapter": "later_cloud",
+                }
+                options["bindings"][later] = {"enabled": True}
+                options["targets"][binding["target_id"]]["read_order"].append(later)
     for target_id in options["targets"]:
         if rng.random() < 0.5:
             options["targets"][target_id]["local_plant"] = True
@@ -324,7 +335,11 @@ def _frozen_derivations(snapshot: Any, tree: bool) -> dict[str, Any]:
 # ------------------------------------------- the same answers, asked today
 
 
-def _runtime(data: dict[str, Any], options: dict[str, Any]) -> ConnectionRuntime:
+def _runtime(
+    data: dict[str, Any],
+    options: dict[str, Any],
+    factories: dict[str, Any] | None = None,
+) -> ConnectionRuntime:
     """A runtime of the entry, never started (no task, no request)."""
     entry = SimpleNamespace(
         entry_id=OWNER, data=data, options=options, version=4, minor_version=2
@@ -332,7 +347,8 @@ def _runtime(data: dict[str, Any], options: dict[str, Any]) -> ConnectionRuntime
     hass = SimpleNamespace(
         config_entries=SimpleNamespace(async_get_entry=lambda entry_id: entry)
     )
-    factories = {CLOUD: object(), LOCAL_KIND: object()}
+    if factories is None:
+        factories = {CLOUD: object(), LOCAL_KIND: object()}
     return ConnectionRuntime(hass, entry, factories)
 
 
@@ -638,6 +654,113 @@ async def test_ch01_the_epoch_counts_each_change_of_plant_access(hass) -> None:
     finally:
         await runtime.close()
     await asyncio.sleep(0)
+
+
+# ------------------------------- resting bindings elsewhere in the runtime
+
+
+def _reserve_first() -> tuple[dict, dict, str, str]:
+    """The plant's first stored cloud binding has an unknown role (it rests),
+    a second app account serves the plant."""
+    data, options, cloud = _entry()
+    first = _second_cloud(data, options, cloud, adapter="pointt")
+    options["bindings"][first]["role"] = "reserve"
+    return data, options, first, data["bindings"][first]["target_id"]
+
+
+def test_ch01_a_resting_binding_never_takes_a_view_over() -> None:
+    """CH-01: when a target stops being shown alone, its view goes to the
+    cloud binding that serves it, never to a resting one stored before it
+    (it would never start or publish)."""
+    data, options, first, target = _reserve_first()
+    runtime = _runtime(data, options)
+    assert runtime.plant_access(target).active_cloud == "second"
+    assert runtime.plant_access(target).dormant == (
+        RestingBinding(first, "unknown_role"),
+    )
+    runtime._target_views[target] = SimpleNamespace(retain_for_local=lambda: True)
+    runtime._end_target_view(target)
+    assert set(runtime._retained) == {"second"}
+
+
+def test_ch01_the_full_view_waits_for_no_resting_binding() -> None:
+    """CH-01: before an iCom system is read in full, the view waits for the
+    cloud bindings to stop; of two clouds the junior never started, so
+    nothing waits for it."""
+    data, options, cloud = _entry()
+    first = _second_cloud(data, options, cloud, adapter="pointt")
+    target = data["bindings"][first]["target_id"]
+    runtime = _runtime(data, options)
+    assert runtime.plant_access(target).conflict
+    runtime._hand_to_tree(target)
+    assert runtime._target_waits[target] == {first}
+
+
+def test_ch01_a_resting_binding_of_a_switched_off_access_gets_no_view() -> None:
+    """CH-01: a switched-off access shows a view without requests (P49) for
+    each selected binding, not for one that rests (unknown role)."""
+    data, options, cloud = _entry(gateways=("000123", "gateway-b"))
+    options["connections"][cloud]["enabled"] = False
+    serving, resting = sorted(data["bindings"])
+    options["bindings"][resting]["role"] = "reserve"
+    runtime = _runtime(data, options, {CLOUD: SimpleNamespace(dormant_view=object())})
+    builds: list[Any] = []
+    runtime._build = builds.append  # type: ignore[method-assign]
+    runtime._start_dormant(cloud, runtime.snapshot.connections[cloud])
+    for work in builds:
+        work.close()
+    assert runtime._dormant == {serving} and len(builds) == 1
+
+
+def _icom_without_cloud() -> tuple[dict, dict, str]:
+    """An iCom system whose cloud access was removed (shown alone)."""
+    data, options, cloud = _entry()
+    target = next(iter(data["targets"]))
+    for key in list(data["bindings"]):
+        _remove_binding(data, options, key)
+    data["connections"].pop(cloud)
+    options["connections"].pop(cloud)
+    _add_local(data, options, target, "000123", "icom", 0)
+    options["targets"][target]["local_plant"] = True
+    return data, options, target
+
+
+def test_ch01_the_icom_switch_changes_the_view_without_a_new_snapshot() -> None:
+    """CH-01: the switch of the iCom view is an input of plant_access; with
+    the same snapshot the view mode follows it and the epoch counts up."""
+    data, options, target = _icom_without_cloud()
+    with patch.object(icom_source, "LOCAL_PLANT_TREE", True):
+        runtime = _runtime(data, options)
+        snapshot = runtime.snapshot
+        assert runtime.plant_access(target).view_mode == "icom_tree"
+        epoch = runtime.arbiter_epoch
+    with patch.object(icom_source, "LOCAL_PLANT_TREE", False):
+        assert runtime.plant_access(target).view_mode == "local_plant"
+        assert runtime.snapshot is snapshot
+        assert runtime.arbiter_epoch == epoch + 1
+
+
+async def test_ch01_plant_access_stands_before_anything_stops(hass) -> None:
+    """CH-01: synchronize works plant_access out first (generation fence):
+    when the switched-off access stops, the new epoch already stands."""
+    _entry, cloud, _target, _harness, runtime = build(hass)
+    runtime.start()
+    await settle(hass)
+    try:
+        epoch = runtime.arbiter_epoch
+        seen: list[int] = []
+        stop = runtime._stop_connection
+
+        def stopping(key: str, *, retain: bool = False) -> None:
+            seen.append(runtime.arbiter_epoch)
+            stop(key, retain=retain)
+
+        runtime._stop_connection = stopping  # type: ignore[method-assign]
+        runtime.management.set_enabled(runtime.management.edit(cloud), False)
+        await settle(hass)
+        assert seen and seen[0] == epoch + 1 == runtime.arbiter_epoch
+    finally:
+        await runtime.close()
 
 
 # --------------------------------------------------------------------- AR-15
