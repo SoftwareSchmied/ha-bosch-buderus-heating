@@ -19,8 +19,8 @@ from homeassistant.helpers import issue_registry as ir
 
 from . import rrc_platforms
 from .access_types import reauthenticates
-from .configuration import ConfigurationError, JsonObject
-from .configuration_management import section, sync_not_found_issues
+from .configuration import ConfigurationError
+from .configuration_management import sync_not_found_issues
 from .connection_inventory import ConnectionInventory
 from .connection_runtime import ConnectionPhase, ConnectionRuntime, DriverFactory
 from .const import DOMAIN, PLATFORMS
@@ -172,15 +172,11 @@ class ManagedEntry:
         if self._closed or not inventory.loaded:
             return
         try:
-            snapshot = self.connections.snapshot
-            bindings = section(snapshot.to_options(), "bindings")
-            kept = {
-                cast(str, cast(JsonObject, binding.to_data()["locator"])["value"])
-                for key, binding in snapshot.bindings.items()
-                if binding.adapter == "pointt" and bindings[key]["enabled"]
-            }
-            # 6B-a: also systems shown from their local readings alone (R1).
-            kept.update(self.connections.target_view_gateways(marked=True).values())
+            # Per plant: its selected cloud bindings and (6B-a) a system whose
+            # cloud access was removed, shown from its local readings (R1).
+            kept: set[str] = set()
+            for access in self.connections.plant_accesses().values():
+                kept.update(access.keep_descriptions)
             inventory.keep_templates(kept)
         except Exception as err:  # descriptions are optional; never block the entry
             log_failure(
