@@ -37,8 +37,8 @@
       "id": "M-R6-3",
       "description": "the header observer is not called",
       "file": "custom_components/bosch_buderus_heating/cloud_http.py",
-      "search": "                        rules.header_observer(response.status, response.headers)\n",
-      "replace": "                        pass\n",
+      "search": "            observer(status, headers)\n",
+      "replace": "            pass\n",
       "killers": [
         "tests/test_cloud_http.py::test_the_header_observer_sees_every_answer_before_its_error"
       ]

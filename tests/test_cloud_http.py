@@ -10,6 +10,7 @@ the connection after it read the request, so the write may have been applied.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import pickle
 import traceback
@@ -24,8 +25,11 @@ import pytest
 from aiohttp import web
 
 from custom_components.bosch_buderus_heating.cloud_http import (
+    MAX_PROBLEM_BYTES,
     REDACTED,
     CloudHttpTransport,
+    ErrorAnswer,
+    ProblemDetails,
     SecretValue,
     TransportRules,
     build_query,
@@ -40,6 +44,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     ServiceUnavailable,
     UnexpectedHttpStatus,
 )
+from custom_components.bosch_buderus_heating.pointt.exceptions import ResourceNotFound
 from custom_components.bosch_buderus_heating.pointt.models import AuthTokens
 from custom_components.bosch_buderus_heating.pointt.redaction import safe_log_line
 from custom_components.bosch_buderus_heating.pointt.session_manager import (
@@ -537,7 +542,8 @@ def test_the_rest_of_the_app_pause_is_readable_and_heard_by_each_listener(
 ) -> None:
     """R6-S14 (OA-RES T3): ``remaining`` tells the rest of the pause; every
     start or extension reaches the store's ``on_change`` and each listener,
-    a shorter pause and a restored one none; a failing listener changes
+    a shorter pause none; a pause restored after a restart reaches each
+    listener but not the store (OA-1, RV-R6 K3); a failing listener changes
     nothing."""
     now = [1000.0]
     backoff = RateLimitBackoff(clock=lambda: now[0])
@@ -562,9 +568,15 @@ def test_the_rest_of_the_app_pause_is_readable_and_heard_by_each_listener(
     now[0] += 600
     assert backoff.remaining == 1200
     backoff.activate(100)  # shorter than what is left: no change
-    backoff.restore(7200)  # a pause loaded from storage: no change event
     assert calls == []
+    backoff.restore(600)  # loaded from storage, shorter than what is left
+    assert calls == []
+    backoff.restore(7200)  # loaded from storage: the listeners hear it
+    assert calls == ["a:7200", "broken", "b"]
+    assert backoff.restored
     assert round(backoff.remaining) == 7200
+
+    calls.clear()
 
     remove_b()
     remove_b()  # removing twice is harmless
@@ -654,3 +666,120 @@ async def test_a_listener_works_without_the_diagnostics_observer() -> None:
     manager.add_refresh_listener(lambda attempt: heard.append(attempt.outcome))
     assert await manager.get_access_token() == "fresh"
     assert heard == ["success"]
+
+
+# ------------------------------------------------- OA-1: problem+json, observer
+
+
+def _problem_answer(body: bytes | None, *, content_type: str, headers=None):
+    async def handler(_request: web.Request) -> web.StreamResponse:
+        return web.Response(
+            status=404, body=body, headers=headers or {}, content_type=content_type
+        )
+
+    return handler
+
+
+async def test_the_problem_details_reach_the_error_factory_without_text(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """OA-1-S01 (Plan 3.12, 3.19): with an error factory the transport reads
+    status, type and request ID of a problem+json body (the ID also from
+    x-request-id); detail and title reach neither the error nor a log line,
+    the request ID shows only masked at DEBUG."""
+    caplog.set_level(logging.DEBUG)
+    seen: list[ErrorAnswer] = []
+
+    def factory(answer: ErrorAnswer) -> PointTError:
+        seen.append(answer)
+        return UnexpectedHttpStatus(answer.status)
+
+    request_id = "a" * 32
+    body = json.dumps(
+        {
+            "type": "about:blank",
+            "title": "synthetic-title-text",
+            "status": 404,
+            "detail": "synthetic-detail-text",
+            "requestId": request_id,
+        }
+    ).encode()
+    cases = [
+        (body, "application/problem+json", None),
+        (
+            b"<html>synthetic-detail-text</html>",
+            "text/html",
+            {"x-request-id": "b" * 32},
+        ),
+        (b"x" * (MAX_PROBLEM_BYTES + 1), "application/problem+json", None),
+        (b"{broken", "application/json", None),
+    ]
+    async with aiohttp.ClientSession() as session:
+        for raw, content_type, headers in cases:
+            handler = _problem_answer(raw, content_type=content_type, headers=headers)
+            async with loopback(handler) as url:
+                transport = transport_for(
+                    session, url, other_cloud(error_factory=factory)
+                )
+                with pytest.raises(UnexpectedHttpStatus) as caught:
+                    await transport.request(
+                        "put", "g/resource/a", SecretValue(SECRET), resource_path="/a"
+                    )
+                assert "synthetic-" not in _all_texts(caught.value)
+    assert [answer.method for answer in seen] == ["PUT"] * 4
+    assert [answer.path for answer in seen] == ["/a"] * 4
+    assert seen[0].problem == ProblemDetails(404, "about:blank", request_id)
+    assert seen[1].problem == ProblemDetails(None, None, "b" * 32)
+    assert seen[2].problem is None and seen[3].problem is None
+    assert seen[0].headers["Content-Type"].startswith("application/problem+json")
+    assert "synthetic-detail-text" not in caplog.text
+    assert "synthetic-title-text" not in caplog.text
+    assert request_id not in caplog.text and "b" * 32 not in caplog.text
+    assert caplog.text.count("Cloud answer HTTP 404, request [") == 2
+
+
+async def test_the_app_rules_keep_their_status_table() -> None:
+    """OA-1-S01: without an error factory (the app cloud) the status table
+    decides as before, whatever problem body the answer has."""
+    reads: list[int] = []
+
+    async def handler(request: web.Request) -> web.StreamResponse:
+        reads.append(1)
+        return web.Response(
+            status=404, body=b'{"detail": "x"}', content_type="application/problem+json"
+        )
+
+    async with aiohttp.ClientSession() as session, loopback(handler) as url:
+        transport = transport_for(
+            session, url, other_cloud(status_table=HTTP_STATUS_ERRORS)
+        )
+        with pytest.raises(PointTError) as caught:
+            await transport.request("GET", "g/resource/a", SecretValue(SECRET))
+    assert type(caught.value) is ResourceNotFound
+    assert reads == [1]
+
+
+async def test_a_failing_header_observer_never_stops_a_request(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """OA-1-S02 (RV-R6): an exception of the header observer is caught and
+    logged at DEBUG with its type only; the answer is used."""
+    caplog.set_level(logging.DEBUG)
+
+    async def handler(_request: web.Request) -> web.StreamResponse:
+        return web.json_response({"value": 7})
+
+    def observe(_status: int, _headers: Mapping[str, str]) -> None:
+        raise RuntimeError("synthetic-observer-failure")
+
+    async with aiohttp.ClientSession() as session, loopback(handler) as url:
+        transport = transport_for(session, url, other_cloud(header_observer=observe))
+        try:
+            answer, _sequence = await transport.request(
+                "GET", "g/resource/a", SecretValue(SECRET)
+            )
+        except RuntimeError:
+            pytest.fail("the error of the observer stopped the request")
+    assert answer == {"value": 7}
+    assert "observer of the answer headers failed (RuntimeError)" in caplog.text
+    assert "synthetic-observer-failure" not in caplog.text
