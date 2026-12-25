@@ -17,7 +17,9 @@ from homeassistant.config_entries import (
 from homeassistant.core import HassJob, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 
-from . import rrc_platforms
+# The driver factories of access_behaviors.DRIVER_FACTORIES: loaded here, with
+# the integration in Home Assistant's import executor, never in the event loop.
+from . import managed_cloud, managed_local, rrc_platforms  # noqa: F401
 from .access_types import reauthenticates
 from .configuration import ConfigurationError
 from .configuration_management import sync_not_found_issues
