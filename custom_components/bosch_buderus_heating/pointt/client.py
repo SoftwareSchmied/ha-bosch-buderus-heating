@@ -8,10 +8,10 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from datetime import date, datetime
 from typing import Literal, Protocol
-from urllib.parse import quote, urlencode
 
 import aiohttp
 
+from ..cloud_http import build_query, encode_gateway_id, encode_path
 from . import wallbox_paths
 from .bulk import chunk_resource_paths, normalize_query, normalize_resource_path
 from .const import DEFAULT_USER_AGENT, MAX_BULK_PATHS, POINTT_BASE_URL
@@ -148,9 +148,7 @@ class PointTClient:
         """Read and parse one resource path."""
         gateway = self._encode_gateway(gateway_id)
         normalized = normalize_resource_path(path)
-        encoded_path = "/".join(
-            quote(segment, safe="") for segment in normalized.lstrip("/").split("/")
-        )
+        encoded_path = encode_path(normalized)
         payload = await self._request(
             "GET",
             f"gateways/{gateway}/resource/{encoded_path}",
@@ -278,7 +276,7 @@ class PointTClient:
         gateway.
         """
         self._encode_gateway(gateway_id)
-        query = urlencode({"gatewayId": gateway_id.strip()})
+        query = build_query({"gatewayId": gateway_id.strip()})
         payload = await self._request(
             "GET", f"firmwareUpdates?{query}", retryable=False
         )
@@ -310,9 +308,7 @@ class PointTClient:
         """Write one scalar value without retrying a potentially applied PUT."""
         gateway = self._encode_gateway(gateway_id)
         normalized = normalize_resource_path(path)
-        encoded_path = "/".join(
-            quote(segment, safe="") for segment in normalized.lstrip("/").split("/")
-        )
+        encoded_path = encode_path(normalized)
         payload = await self._request(
             "PUT",
             f"gateways/{gateway}/resource/{encoded_path}",
@@ -350,7 +346,7 @@ class PointTClient:
         normalized = normalize_resource_path(path)
         await self._request(
             "PUT",
-            f"gateways/{gateway}/resource/{_encode_path(normalized)}",
+            f"gateways/{gateway}/resource/{encode_path(normalized)}",
             json_body=body,
             retryable=False,
             resource_path=normalized,
@@ -372,7 +368,7 @@ class PointTClient:
         normalized = normalize_resource_path(path)
         await self._request(
             "PUT",
-            f"gateways/{gateway}/resource/{_encode_path(normalized)}",
+            f"gateways/{gateway}/resource/{encode_path(normalized)}",
             json_body=body,
             retryable=False,
             resource_path=normalized,
@@ -387,7 +383,7 @@ class PointTClient:
         normalized = normalize_resource_path(path)
         return await self._request(
             "POST",
-            f"gateways/{gateway}/resource/{_encode_path(normalized)}",
+            f"gateways/{gateway}/resource/{encode_path(normalized)}",
             json_body={"value": value},
             retryable=False,
             resource_path=normalized,
@@ -399,7 +395,7 @@ class PointTClient:
         normalized = normalize_resource_path(path)
         await self._request(
             "DELETE",
-            f"gateways/{gateway}/resource/{_encode_path(normalized)}",
+            f"gateways/{gateway}/resource/{encode_path(normalized)}",
             retryable=False,
             resource_path=normalized,
         )
@@ -414,10 +410,10 @@ class PointTClient:
         """
         gateway = self._encode_gateway(gateway_id)
         normalized = normalize_resource_path(path)
-        parameters = urlencode(normalize_query(query))
+        parameters = build_query(normalize_query(query))
         payload = await self._request(
             "GET",
-            f"gateways/{gateway}/resource/{_encode_path(normalized)}?{parameters}",
+            f"gateways/{gateway}/resource/{encode_path(normalized)}?{parameters}",
             retryable=True,
             resource_path=normalized,
         )
@@ -437,10 +433,10 @@ class PointTClient:
         """
         gateway = self._encode_gateway(gateway_id)
         normalized = normalize_resource_path(path)
-        suffix = f"?{urlencode(normalize_query(query))}" if query else ""
+        suffix = f"?{build_query(normalize_query(query))}" if query else ""
         return await self._request(
             "GET",
-            f"gateways/{gateway}/resource/{_encode_path(normalized)}{suffix}",
+            f"gateways/{gateway}/resource/{encode_path(normalized)}{suffix}",
             retryable=True,
             resource_path=normalized,
         )
@@ -462,8 +458,8 @@ class PointTClient:
         gateway = self._encode_gateway(gateway_id)
         return await self._request(
             "GET",
-            f"gateways/{gateway}/resource/{_encode_path(normalized)}"
-            f"?{urlencode({'interval': interval})}",
+            f"gateways/{gateway}/resource/{encode_path(normalized)}"
+            f"?{build_query({'interval': interval})}",
             retryable=True,
             resource_path=normalized,
         )
@@ -493,8 +489,8 @@ class PointTClient:
         gateway = self._encode_gateway(gateway_id)
         return await self._request(
             "GET",
-            f"gateways/{gateway}/resource/{_encode_path(normalized)}"
-            f"?{urlencode({'interval': day.isoformat()})}",
+            f"gateways/{gateway}/resource/{encode_path(normalized)}"
+            f"?{build_query({'interval': day.isoformat()})}",
             retryable=True,
             resource_path=normalized,
         )
@@ -511,8 +507,8 @@ class PointTClient:
         gateway = self._encode_gateway(gateway_id)
         payload = await self._request(
             "GET",
-            f"gateways/{gateway}/resource/{_encode_path(path)}"
-            f"?{urlencode({'interval': day.isoformat()})}",
+            f"gateways/{gateway}/resource/{encode_path(path)}"
+            f"?{build_query({'interval': day.isoformat()})}",
             retryable=True,
             resource_path=path,
         )
@@ -546,7 +542,7 @@ class PointTClient:
             "GET",
             f"tariff/gateways/{gateway}/hcRetroBridge/gservice_tariff/"
             f"relativePrice/{tariff_id}"
-            f"?{urlencode({'recording-type': recording_type})}",
+            f"?{build_query({'recording-type': recording_type})}",
             retryable=True,
             resource_path=f"/hcRetroBridge/gservice_tariff/relativePrice/{tariff_id}",
         )
@@ -573,7 +569,7 @@ class PointTClient:
         )
         gateway = self._encode_gateway(gateway_id)
         text = day.isoformat()
-        query = urlencode(
+        query = build_query(
             {
                 "interval": f"{text}T00:00:00/{text}T23:59:59",
                 "sample-rate": "P1H",
@@ -583,7 +579,7 @@ class PointTClient:
         )
         return await self._request(
             "GET",
-            f"gateways/{gateway}/resource/{_encode_path(normalized)}?{query}",
+            f"gateways/{gateway}/resource/{encode_path(normalized)}?{query}",
             retryable=True,
             resource_path=normalized,
         )
@@ -768,25 +764,7 @@ class PointTClient:
         self._request_guard()
         if self._gateway_id is not None and gateway_id != self._gateway_id:
             raise ValueError("Gateway does not match the source binding")
-        return _encode_gateway_id(gateway_id)
-
-
-def _encode_path(normalized: str) -> str:
-    return "/".join(
-        quote(segment, safe="") for segment in normalized.lstrip("/").split("/")
-    )
-
-
-def _encode_gateway_id(gateway_id: str) -> str:
-    value = gateway_id.strip()
-    if not value:
-        raise ValueError("Gateway ID must not be empty")
-    # quote() keeps dots, and the URL library resolves "." and ".." as path
-    # steps: "gateways/../resource" would reach another endpoint with the
-    # token (D45). Control and other invisible characters are never an ID.
-    if value in {".", ".."} or not value.isprintable():
-        raise ValueError("Gateway ID is not a valid path segment")
-    return quote(value, safe="")
+        return encode_gateway_id(gateway_id)
 
 
 def _validate_holiday_id(holiday_id: int) -> int:

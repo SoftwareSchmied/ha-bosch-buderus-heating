@@ -12,6 +12,7 @@ from dataclasses import replace
 
 import pytest
 
+from custom_components.bosch_buderus_heating.cloud_http import _validate_json
 from custom_components.bosch_buderus_heating.diagnostics import (
     _control_diagnostics,
 )
@@ -21,7 +22,6 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     WriteValidationError,
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
-from custom_components.bosch_buderus_heating.pointt.transport import _validate_json
 from custom_components.bosch_buderus_heating.writes import validate_control_value
 
 
