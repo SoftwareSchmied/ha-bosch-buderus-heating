@@ -712,14 +712,17 @@ async def async_migrate_entry(
 ) -> bool:
     """Keep dispatch aligned with the version advertised by the setup flow."""
     from .config_flow import BoschBuderusConfigFlow
+    from .storage_compat import KNOWN_MAX_MINOR
 
     if entry.version > BoschBuderusConfigFlow.VERSION:
         return False
     if BoschBuderusConfigFlow.VERSION == 4 and entry.version == 4:
-        if entry.minor_version > BoschBuderusConfigFlow.MINOR_VERSION:
+        if entry.minor_version > KNOWN_MAX_MINOR:
             # A newer minor version is read like this version's format where
             # it can be (docs/configuration-storage.md): unknown fields stay
-            # stored and unused, and the stored data and version stay.
+            # stored and unused, and the stored data and version stay. A
+            # known minor version above the advertised one (K06) is no
+            # migration: nothing is rewritten.
             _LOGGER.warning(
                 "The configuration was saved by a newer version of this "
                 "integration; settings this version does not know are kept "

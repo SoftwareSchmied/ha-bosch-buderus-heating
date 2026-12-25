@@ -43,6 +43,10 @@ A minor version adds data that older code ignores where it can; an
 incompatible change needs a new major version. The loader therefore reads a
 later minor version of 4, such as 4.3, like 4.2: unknown fields stay stored
 and unused, and the entry keeps its minor version, so saving never lowers it.
+Minor version 3 is known to this version: an entry is saved as 4.3 only when
+it holds settings that 4.2 cannot express, and reading 4.3 is no migration and
+logs no warning. Only a later minor version logs that the configuration was
+saved by a newer version.
 A later major version is not loaded. A new kind of connection is not data
 older code can ignore: the local access of an iCom gateway (since
 0.9.3-beta.1, still minor version 2) is read by 0.9.2 as the access of a K40
@@ -312,6 +316,16 @@ version and one without its storage envelope; the entry starts and logs the
 cause. Fresh, validated source records can rebuild it. Saving and
 whole-owner removal are serialized to prevent a pending save from resurrecting
 deleted inventory.
+
+0.9.5 and 0.9.6-beta.1 read the inventory only when every record has their
+fields, platforms and adapters. Records they cannot read, such as a date
+entity, are therefore kept in a separate list (`later_entities`) of the same
+file, and records of a later version that this version cannot use stay there
+unchanged. Going back to 0.9.5 keeps the inventory usable; 0.9.5 drops that
+list when it saves, and after updating again the entities are recorded anew
+from their source. The Wi-Fi IPv4 address sensor of a gateway is a value 0.9.5
+removes from its registry on its own; that cannot be changed in 0.9.5, and
+the sensor is registered again after the update.
 
 The inventory supports identity descriptions for all current platforms.
 During an offline restart, the HA registry supplies unavailable states; entity
