@@ -433,7 +433,7 @@ class RrcEventCalendar(
                 _check_unchanged(original, state)
 
             async def send(_prepared: None) -> None:
-                await self.coordinator.client.delete_resource(
+                await self.coordinator.app_client.delete_resource(
                     self.coordinator.gateway.gateway_id, original.path
                 )
 
@@ -548,7 +548,7 @@ async def _async_create(
         return tuple(event.fields for event in state.events)
 
     async def send(_before: tuple[EventFields, ...]) -> None:
-        await coordinator.client.post_resource(
+        await coordinator.app_client.post_resource(
             coordinator.gateway.gateway_id, rrc_events.EVENTS_ROOT, fields.wire()
         )
 
@@ -575,7 +575,7 @@ async def _async_change(
         rrc_events.check_overlap(fields, state, ignore=original.identifier)
 
     async def send(_prepared: None) -> None:
-        await coordinator.client.put_resource_json(
+        await coordinator.app_client.put_resource_json(
             coordinator.gateway.gateway_id, original.path, fields.wire()
         )
 

@@ -28,6 +28,7 @@ from homeassistant.helpers.selector import (
 from . import icom_setup
 from .configuration import ConfigurationError
 from .configuration_management import ConfigurationManagement, ConnectionEdit
+from .entry_runtime import runtime_of
 from .gateway_identity import GatewayNamespace
 from .ha_schema import validation as vol
 from .icom_access import (
@@ -264,7 +265,7 @@ class IcomSetupFlow(NavigatingOptionsFlow):
                 private_password=private_password,
             )
         else:
-            owner = getattr(self._entry, "runtime_data", None)
+            owner = runtime_of(self._entry)
             verification = await verify_icom_access(
                 async_get_clientsession(self.hass),
                 target_id=target_id,

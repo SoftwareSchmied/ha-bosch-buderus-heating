@@ -268,7 +268,7 @@ class FirmwareAutoUpdateSwitch(_FirmwareControl, SwitchEntity):
             self._check_cloud()
             gateway_id = self.coordinator.gateway.gateway_id
             try:
-                answer = await self.coordinator.client.post_firmware_auto_update(
+                answer = await self.coordinator.app_client.post_firmware_auto_update(
                     gateway_id, enabled
                 )
             except ProtocolError:

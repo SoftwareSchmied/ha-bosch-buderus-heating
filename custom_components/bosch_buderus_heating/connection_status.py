@@ -22,6 +22,7 @@ from .configuration import (
     local_values_choice_applies,
     local_values_enabled,
 )
+from .entry_runtime import runtime_of
 from .i18n import localize_all
 from .icom_access import is_icom_connection
 
@@ -206,7 +207,7 @@ def _options(entry: ConfigEntry[Any], name: str) -> dict[str, Any]:
 def _runtime(entry: ConfigEntry[Any]) -> Any | None:
     from .managed_entry import ManagedEntry
 
-    runtime = getattr(entry, "runtime_data", None)
+    runtime = runtime_of(entry)
     return runtime.connections if isinstance(runtime, ManagedEntry) else None
 
 

@@ -48,6 +48,7 @@ from ..pointt.exceptions import (
     TransportError,
     UnexpectedHttpStatus,
 )
+from ..resource_client import ResourceClient
 from .series import Series
 
 _LOGGER = logging.getLogger(__name__)
@@ -129,7 +130,7 @@ async def read_local(
 
 
 async def read_cloud(
-    client: Any, gateway_id: str, series: Series, interval: str
+    client: ResourceClient, gateway_id: str, series: Series, interval: str
 ) -> Answer:
     try:
         payload = await client.get_recording(gateway_id, series.path, interval)
