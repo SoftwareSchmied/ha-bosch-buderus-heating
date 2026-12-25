@@ -25,8 +25,14 @@ exception the released versions need: a record of the entity inventory of a
 platform 0.9.5 does not have (the date entity of 0.9.6) is stored in
 ``later_entities`` beside the records, because 0.9.5 reads only
 ``entities`` and discards the whole inventory for one record it cannot
-read. 0.9.5 rewrites the file without that field; the record comes back
-when the entity is set up again after the upgrade.
+read. 0.9.5 rewrites the file without that field; its registry entry
+stays, and the record comes back under the same entity ID when the entity
+is set up again after the upgrade. An inventory 0.9.6-beta.1 wrote with a
+date record in ``entities`` (a hybrid plant) is therefore not written as
+it was stored: the first save moves that record to ``later_entities`` and
+keeps every other record as it was. The comparison with the recorded
+formats covers the content of the files, not the order of their keys; the
+order of the records is kept.
 
 Not solvable here: 0.9.5 removes the entity of the Wi-Fi IPv4 address of
 0.9.6 from the entity registry, because for 0.9.5 that path is private (a
@@ -142,21 +148,23 @@ RULES: Final = (
         "inventory",
         ("0.9.5",),
         "a record of a platform 0.9.5 does not have (date) is stored in "
-        "later_entities, which 0.9.5 ignores",
+        "later_entities, which 0.9.5 ignores; the first save moves such a "
+        "record of an inventory 0.9.6-beta.1 wrote out of entities",
     ),
     CompatRule(
         "counter_source",
         "counters",
         RELEASED,
-        "a row keeps a source the older versions know (local, cloud); other "
-        "fields are added beside it",
+        "a row this version writes has a source the older versions know "
+        "(local, cloud); unknown fields of a stored row and rows of another "
+        "source stay as they were stored",
     ),
     CompatRule(
         "description_fields",
         "descriptions",
         RELEASED,
-        "a description keeps the fields the older versions read; other "
-        "fields are added beside them",
+        "a description keeps the fields the older versions read, as this "
+        "version writes them",
     ),
 )
 

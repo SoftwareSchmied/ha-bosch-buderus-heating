@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
@@ -44,6 +45,7 @@ from custom_components.bosch_buderus_heating.counter_selection import (
     CounterSourceStore,
     ShownCounter,
 )
+from custom_components.bosch_buderus_heating.hybrid_controls import REMINDER_DATE_PATH
 from custom_components.bosch_buderus_heating.storage_compat import (
     ADVERTISED_MINOR,
     KNOWN_MAX_MINOR,
@@ -69,6 +71,7 @@ from tests.helpers.upgrade_cases import (
     DOMAIN,
     INVENTORY_WARNING,
     dump,
+    load_registries,
     prepare_storage,
     replay,
 )
@@ -493,21 +496,29 @@ def test_unknown_records_of_the_entity_inventory_stay(unknown, value) -> None:
     }
 
 
+def _gateway(case: dict[str, Any]) -> str:
+    records = _stored(case, "inventory.")[1]["data"]["entities"]
+    return str(records[0]["unique_id"]).split(":", 1)[0]
+
+
 def _date_record(case: dict[str, Any]) -> RetainedEntity:
+    """The record of the reminder date of a hybrid plant, as date.py names it."""
     (entry,) = case["entries"]
     binding_id, binding = next(
         (key, item)
         for key, item in entry["data"]["bindings"].items()
         if item["adapter"] == "pointt"
     )
+    key = REMINDER_DATE_PATH.strip("/").replace("/", ":")
+    unique_id = f"{_gateway(case)}:{key}:control"
     return RetainedEntity(
         "date",
-        "synthetic-gateway_energy_price_reminder",
+        unique_id,
         binding["target_id"],
         binding_id,
         "pointt",
-        "synthetic-gateway_energy_price_reminder",
-        None,
+        unique_id,
+        REMINDER_DATE_PATH,
     )
 
 
@@ -555,6 +566,51 @@ async def test_an_inventory_with_a_date_entity_is_read_by_both_old_loaders(
     await again.load()
     assert again.healthy and date not in again.entities
     assert len(again.entities) == len(known)
+
+
+async def test_a_hybrid_inventory_of_beta_1_moves_its_date_record_on_save(
+    hass, hass_storage
+) -> None:
+    """AR-05, OA-M-02 (the one exception to unchanged files): 0.9.6-beta.1
+    stored the date record of a hybrid plant among the other records. This
+    version loads it, and its first save moves only that record to
+    later_entities; every other record stays as it was, in its order. Both
+    released loaders then read the inventory, and the current loader gets
+    the date record back."""
+    case = load_fixture("v0.9.6-beta.1", "A")
+    entry = _entry(hass, case)
+    key, stored = _stored(case, "inventory.")
+    date = _date_record(case).to_data()
+    records = stored["data"]["entities"]
+    hybrid = deepcopy(stored)
+    hybrid["data"]["entities"] = [*records[:5], date, *records[5:]]
+    targets = sorted(entry.data["targets"])
+    assert (
+        legacy_loader.load_inventory("v0.9.6-beta.1", hybrid, entry.entry_id, targets)[
+            0
+        ]
+        == "ok"
+    )
+    hass_storage[key] = deepcopy(hybrid)
+    inventory = ConnectionInventory(hass, entry)
+    await inventory.load()
+    assert inventory.healthy
+    await inventory.save()
+    written = hass_storage[key]["data"]
+    assert written["entities"] == records
+    assert written[LATER_ENTITIES] == [date]
+    known = sorted((row["platform"], row["unique_id"]) for row in records)
+    for tag in TAGS:
+        assert legacy_loader.load_inventory(
+            tag, hass_storage[key], entry.entry_id, targets
+        ) == ("ok", known), tag
+    again = ConnectionInventory(hass, entry)
+    await again.load()
+    assert again.healthy
+    assert ("date", date["unique_id"]) in {
+        (item.platform, item.unique_id) for item in again.entities
+    }
+    assert len(again.entities) == len(records) + 1
 
 
 async def test_later_records_of_the_inventory_are_read_one_by_one(
@@ -664,13 +720,44 @@ async def test_counters_written_from_both_sources_are_read_by_the_old_loaders(
         }
 
 
+def _date_registry_entry(case: dict[str, Any], date: RetainedEntity) -> dict:
+    """A registry entry of the reminder date with a name the user gave it."""
+    (entry,) = case["entries"]
+    registry = case["storage"]["core.entity_registry"]["data"]["entities"]
+    sample = next(
+        row
+        for row in registry
+        if row["config_entry_id"] == entry["entry_id"]
+        and row["unique_id"].startswith(f"{_gateway(case)}:")
+    )
+    return {
+        **deepcopy(sample),
+        "capabilities": None,
+        "device_class": None,
+        "entity_category": "config",
+        "entity_id": "date.heating_energy_price_reminder",
+        "id": "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+        "name": "Synthetic reminder name",
+        "object_id_base": "Energy price reminder",
+        "original_device_class": None,
+        "original_name": "Energy price reminder",
+        "translation_key": "reminder_date",
+        "unique_id": date.unique_id,
+        "unit_of_measurement": None,
+    }
+
+
 async def test_the_old_code_keeps_an_inventory_with_a_date_entity(
     hass, enable_custom_integrations, hass_storage, request, caplog, freezer
 ) -> None:
     """AR-05 (OA-M-06 frame): the current code runs the v0.9.6-beta.1 fixture
     of a cloud plant and stores a date entity, as 0.9.6 does for a hybrid
-    plant; v0.9.5 in its own process then loads the entity inventory
-    without a warning instead of discarding it."""
+    plant, with a registry entry the user named. v0.9.5 in its own process
+    loads the entity inventory without a warning instead of discarding it,
+    writes it again without later_entities and keeps the registry entry
+    (same entity ID and name, not deleted). Back on this version the
+    inventory loads, and the entity set up again under its unique ID gets
+    that entity ID and name back."""
     require_tree("v0.9.5")
     case = load_fixture("v0.9.6-beta.1", "A")
     freezer.move_to(FROZEN)
@@ -686,11 +773,36 @@ async def test_the_old_code_keeps_an_inventory_with_a_date_entity(
     inventory._entities[("date", date.unique_id)] = date
     await inventory.save()
     written = dump(hass, hass_storage, "A")
+    named = _date_registry_entry(case, date)
+    written["storage"]["core.entity_registry"]["data"]["entities"].append(named)
     assert _stored(written, "inventory.")[1]["data"][LATER_ENTITIES] == [date.to_data()]
     old = (await hass.async_add_executor_job(old_replay, "v0.9.5", {"A": written}))["A"]
     assert old["state"] == "loaded", old["warnings"]
     assert not [w for w in old["warnings"] if INVENTORY_WARNING in w]
-    assert _stored(old["dump"], "inventory.")[1]["data"]["entities"]
+    key, rewritten = _stored(old["dump"], "inventory.")
+    assert rewritten["data"]["entities"]
+    assert LATER_ENTITIES not in rewritten["data"]
+    registry = old["dump"]["storage"]["core.entity_registry"]["data"]
+    (kept,) = [
+        row for row in registry["entities"] if row["unique_id"] == date.unique_id
+    ]
+    assert (kept["entity_id"], kept["name"]) == (named["entity_id"], named["name"])
+    assert date.unique_id not in {
+        row["unique_id"] for row in registry.get("deleted_entities", [])
+    }
+    # Back on this version.
+    hass_storage[key] = deepcopy(rewritten)
+    hass_storage["core.entity_registry"] = deepcopy(
+        old["dump"]["storage"]["core.entity_registry"]
+    )
+    await load_registries(hass, old["dump"])
+    back = ConnectionInventory(hass, entry)
+    await back.load()
+    assert back.healthy and date not in back.entities
+    again = er.async_get(hass).async_get_or_create(
+        "date", DOMAIN, date.unique_id, config_entry=entry
+    )
+    assert (again.entity_id, again.name) == (named["entity_id"], named["name"])
 
 
 def _unique_ids(case: dict[str, Any]) -> set[tuple[str, str]]:
