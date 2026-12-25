@@ -16,6 +16,7 @@ import json
 import subprocess
 import sys
 import threading
+import types
 from dataclasses import fields
 from pathlib import Path
 
@@ -176,9 +177,9 @@ def test_oa_u_08_write_limits_come_from_the_pin_for_display_only() -> None:
     assert WriteLimit.__dataclass_params__.frozen
 
 
-def test_oa_u_29_positive_list_has_exactly_the_28_put_paths_and_the_pinned_url() -> (
-    None
-):
+def test_oa_u_29_positive_list_has_exactly_the_28_put_paths_and_the_pinned_url(
+    monkeypatch,
+) -> None:
     """OA-U-29: the positive list holds exactly the 28 PUT paths of the 10
     templates (K40 and K30), no other path may be written, and the base URL
     is the one of the pin."""
@@ -197,6 +198,21 @@ def test_oa_u_29_positive_list_has_exactly_the_28_put_paths_and_the_pinned_url()
         assert catalog.server_url == (PLATFORM_BASE_URL + "/gateways/{gatewayId}")
         assert catalog.api_key_header == "x-api-key"
         assert catalog.rate_limits == contract.rate_limits
+    # A PUT template whose path parameter has no enumeration (a $ref, say)
+    # stops the catalog instead of leaving the template unwritable.
+    tables = _spec_catalog._tables(K40_WEB)
+    puts = copy.deepcopy(tables.PUTS)
+    template = next(name for name in puts if "{" in name)
+    for parameter in puts[template]["parameters"]:
+        parameter["schema"] = {"$ref": "#/components/parameters/Circuit"}
+    names = ("INFO_VERSION", "SOURCE_COMMIT", "SOURCE_SHA256", "SERVER_URL")
+    names += ("API_KEY_HEADER", "RATE_LIMITS", "OPERATIONS", "SCHEMAS", "LOCAL_ONLY")
+    changed = types.SimpleNamespace(PUTS=puts, **{n: getattr(tables, n) for n in names})
+    monkeypatch.setattr(local_catalog, "_CATALOGS", dict(local_catalog._CATALOGS))
+    with pytest.raises(ValueError, match="no concrete path for PUT"):
+        _spec_catalog.WebCatalog(
+            "oa-u-29", changed, load_web_catalog(K40_WEB).reads.schemas
+        )
     assert is_platform_endpoint("GET", "/gateways")
     assert not is_platform_endpoint("PUT", "/gateways")
     assert not is_platform_endpoint("GET", "/gateways/101010101")
@@ -320,40 +336,131 @@ def test_oa_1b_s02_the_pin_and_the_generated_catalogs_are_current(capsys) -> Non
         assert pinned["profiles"][profile]["sha256"] in text
 
 
-def test_oa_1b_s03_the_local_catalog_keeps_its_behaviour_under_the_shared_form() -> (
-    None
-):
+def _local_probe_paths() -> set[str]:
+    """Every local path from the enumerations, plus foreign values and the
+    literal segments of other templates in each parameter position."""
+    literals: dict[int, set[str]] = {}
+    for definition in CATALOG:
+        for index, part in enumerate(definition.template.split("/")):
+            if not part.startswith("{"):
+                literals.setdefault(index, set()).add(part)
+    paths: set[str] = set()
+    for definition in CATALOG:
+        names = [p for p in definition.parameters if p.location == "path"]
+        parts = definition.template.split("/")
+        position = {part[1:-1]: i for i, part in enumerate(parts) if part[:1] == "{"}
+        keys = [p.name for p in names]
+        own = [[str(o) for o in p.options] + ["x9", "hc5", "hs7"] for p in names]
+        for combo in itertools.product(*own):
+            paths.add(
+                definition.template.format_map(dict(zip(keys, combo, strict=True)))
+            )
+        for index, parameter in enumerate(names):
+            for value in literals.get(position[parameter.name], ()):
+                combo = [pool[0] for pool in own]
+                combo[index] = value
+                paths.add(
+                    definition.template.format_map(dict(zip(keys, combo, strict=True)))
+                )
+    return paths
+
+
+def _first_match(templates, path: str) -> tuple[str | None, bool]:
+    """The template a path belongs to by the rule of the shared form: the
+    first whose enumerations hold its values, else the first that matches
+    (which refuses the values)."""
+    first = None
+    for pattern, item in templates:
+        if matched := pattern.fullmatch(path):
+            names = [p for p in item.parameters if p.location == "path"]
+            held = all(
+                not p.options or value in {str(o) for o in p.options}
+                for p, value in zip(names, matched.groups(), strict=True)
+            )
+            if held:
+                return item.template, True
+            first = first or item.template
+    return first, False
+
+
+def test_oa_1b_s03_the_local_catalog_keeps_its_behaviour_under_the_shared_form(
+    monkeypatch,
+) -> None:
     """OA-1b-S03: the shared form changes nothing for the local catalog: its
     definitions belong to it and keep their repr (the schema keys of stored
-    schedules hash it), the first template a local path matches is its own
-    one (so trying the next template on an enumeration miss changes no local
-    outcome), and a value outside an enumeration is refused as before."""
+    schedules hash it). Every local path from the enumerations, with foreign
+    values and literal segments, goes to the template the rule names: the
+    first one whose enumerations hold the values, else the first that
+    matches, which refuses them as before (invalid parameter); a path no
+    template matches is an invalid path. Two overlapping templates that both
+    refuse a value leave the refusal to the first."""
     assert len(CATALOG) == 264
     assert {item.catalog for item in CATALOG} == {LOCAL_CATALOG}
     assert "catalog" not in repr(CATALOG[0])
-    for definition in CATALOG:
-        names = [p for p in definition.parameters if p.location == "path"]
-        if any(not p.options for p in names):
+    asked: list[str] = []
+    make_request = local_catalog.ResourceCatalog.make_request
+
+    def recording(self, template, **kwargs):
+        asked.append(template)
+        return make_request(self, template, **kwargs)
+
+    monkeypatch.setattr(local_catalog.ResourceCatalog, "make_request", recording)
+    paths = _local_probe_paths()
+    assert len(paths) > 5000
+    refused = 0
+    for path in sorted(paths):
+        expected, held = _first_match(local_catalog._PATTERNS, path)
+        asked.clear()
+        try:
+            request = request_for_path(path)
+        except LocalResourceError as error:
+            if expected is None:
+                assert error.problem == "invalid_path", path
+                assert asked == [], path
+                continue
+            assert asked == [expected], path
+            if not held:
+                refused += 1
+                assert error.problem == "invalid_parameter", path
             continue
-        values = {p.name: str(p.options[-1]) for p in names}
-        path = definition.template.format_map(values)
-        matching = [
-            item.template
-            for pattern, item in local_catalog._PATTERNS
-            if pattern.fullmatch(path)
-        ]
+        assert held and request.definition.template == expected, path
         # The first template that matches is the path's own one.
-        assert matching[0] == definition.template, path
-    with pytest.raises(LocalResourceError, match="invalid_parameter"):
-        request_for_path("/heatingCircuits/hc5/currentRoomSetpoint")
-    with pytest.raises(LocalResourceError, match="invalid_parameter"):
-        request_for_path("/heatSources/hs7/refrigerant/status")
+        assert (
+            next(
+                item.template
+                for pattern, item in local_catalog._PATTERNS
+                if pattern.fullmatch(path)
+            )
+            == expected
+        ), path
+    assert refused > 500
     assert (
         request_for_path("/heatSources/hs1/refrigerant/status").definition.template
         == "/heatSources/hs1/refrigerant/status"
     )
-    with pytest.raises(LocalResourceError, match="invalid_path"):
-        request_for_path("/no/such/resource")
+    # Two templates take /zones/zn9; neither holds zn9: the first refuses.
+    monkeypatch.setattr(local_catalog, "_CATALOGS", dict(local_catalog._CATALOGS))
+
+    def operation(name: str, values: list[str]) -> dict[str, object]:
+        schema = {"type": "string", "enum": values}
+        parameter = {"name": name, "in": "path", "required": True, "schema": schema}
+        return {"group": "zones", "parameters": [parameter], "response": {}}
+
+    overlap = local_catalog.ResourceCatalog(
+        "oa-1b-s03",
+        {
+            "/zones/{zoneId}": operation("zoneId", ["zn1"]),
+            "/zones/{area}": operation("area", ["zn2"]),
+        },
+        {},
+    )
+    assert overlap.request_for_path("/zones/zn2").definition.template == (
+        "/zones/{area}"
+    )
+    asked.clear()
+    with pytest.raises(LocalResourceError, match="invalid_parameter"):
+        overlap.request_for_path("/zones/zn9")
+    assert asked == ["/zones/{zoneId}"]
 
 
 def test_oa_1b_s04_shared_schemas_stay_equal() -> None:
@@ -537,10 +644,13 @@ def test_oa_1b_s09_the_comparison_rates_write_limits_puts_and_rate_rules() -> No
     assert ("adapt", "rate limit", "x-rate-limits") in found
 
 
-def test_oa_1b_s10_the_watch_reports_only_a_published_difference(tmp_path) -> None:
+def test_oa_1b_s10_the_watch_reports_only_a_published_difference(
+    tmp_path, monkeypatch, capsys
+) -> None:
     """OA-1b-S10 (B-045): the weekly watch finds nothing while the published
     files are the pinned ones; a changed or missing file is reported with
-    its comparison and the output line changed=true."""
+    its comparison and the output line changed=true, and so is a file that
+    is no YAML (not readable) or one the comparison fails on."""
     for name in ("k40-local.yaml", "k40-web.yaml", "k30-web.yaml"):
         (tmp_path / name).write_bytes((SPEC_DIR / name).read_bytes())
     report = tmp_path / "report.md"
@@ -558,6 +668,22 @@ def test_oa_1b_s10_the_watch_reports_only_a_published_difference(tmp_path) -> No
     assert "openapi/k30-web.yaml is not published" in text
     assert spec_watch.main([str(tmp_path), str(report)]) == 0
     assert report.read_text(encoding="utf-8").startswith("The weekly comparison")
+    assert capsys.readouterr().out.splitlines()[-1] == "changed=true"
+    (tmp_path / "k40-local.yaml").write_bytes(b"openapi: 3.0.3\npaths: [unclosed\n")
+    changed, text = spec_watch.report(tmp_path)
+    assert changed == ["k40-local", "k40-web", "k30-web"]
+    assert "k40-local.yaml is not readable (YAML error in line 3)." in text
+    assert "API specification comparison (k40-web)" in text
+
+    def failing(*args, **kwargs):
+        raise KeyError("paths")
+
+    monkeypatch.setattr("scripts.compare_local_api_spec.run", failing)
+    changed, text = spec_watch.report(tmp_path)
+    assert changed == ["k40-local", "k40-web", "k30-web"]
+    assert "k40-web.yaml could not be compared (KeyError)." in text
+    assert spec_watch.main([str(tmp_path), str(report)]) == 0
+    assert capsys.readouterr().out.splitlines()[-1] == "changed=true"
 
 
 def test_oa_1b_s11_the_weekly_watch_only_reads_and_one_job_writes_issues() -> None:
@@ -571,7 +697,20 @@ def test_oa_1b_s11_the_weekly_watch_only_reads_and_one_job_writes_issues() -> No
     assert workflow["permissions"] == {"contents": "read"}
     compare, report = workflow["jobs"]["compare"], workflow["jobs"]["report"]
     assert "permissions" not in compare
-    assert any("scripts.spec_watch" in step.get("run", "") for step in compare["steps"])
+    steps = {step.get("id"): step for step in compare["steps"]}
+    # A failing comparison fails the run: bash with pipefail before the tee.
+    assert "scripts.spec_watch" in steps["compare"]["run"]
+    assert steps["compare"]["shell"] == "bash"
+    assert steps["compare"]["run"].startswith("set -o pipefail\n")
+    # Only a missing file (HTTP 404) counts as not published.
+    assert steps["download"]["shell"] == "bash"
+    assert "|| rm -f" not in steps["download"]["run"]
+    assert 'grep -q "HTTP 404" download-error.txt || exit 1' in steps["download"]["run"]
+    assert compare["outputs"]["commit"] == "${{ steps.download.outputs.commit }}"
+    # The open issue gets a comment only for a published state it lacks.
+    issue = report["steps"][-1]
+    assert issue["env"]["COMMIT"] == "${{ needs.compare.outputs.commit }}"
+    assert 'grep -qF "api-docs@${COMMIT}"' in issue["run"]
     assert report["permissions"] == {"issues": "write"}
     assert report["if"] == "needs.compare.outputs.changed == 'true'"
     assert not any("checkout" in step.get("uses", "") for step in report["steps"])

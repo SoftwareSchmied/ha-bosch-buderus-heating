@@ -111,6 +111,46 @@
       "killers": [
         "tests/test_open_web_api_spec_catalog.py::test_oa_1b_s10_the_watch_reports_only_a_published_difference"
       ]
+    },
+    {
+      "id": "M-OA-1b-9",
+      "description": "a path no template holds is refused by the last matching template, not the first",
+      "file": "custom_components/bosch_buderus_heating/local_api/catalog.py",
+      "search": "                first = first or (definition, values)\n",
+      "replace": "                first = (definition, values)\n",
+      "killers": [
+        "tests/test_open_web_api_spec_catalog.py::test_oa_1b_s03_the_local_catalog_keeps_its_behaviour_under_the_shared_form"
+      ]
+    },
+    {
+      "id": "M-OA-1b-10",
+      "description": "the comparison step runs without pipefail, so a failing comparison leaves the run green",
+      "file": ".github/workflows/spec-watch.yml",
+      "search": "          set -o pipefail\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_spec_catalog.py::test_oa_1b_s11_the_weekly_watch_only_reads_and_one_job_writes_issues"
+      ]
+    },
+    {
+      "id": "M-OA-1b-11",
+      "description": "a published file that is no YAML is passed over without a report",
+      "file": "scripts/spec_watch.py",
+      "search": "            sections.append(f\"## {profile}\\n\\n{name} is not readable{where}.\\n\")\n",
+      "replace": "            changed.remove(profile)\n",
+      "killers": [
+        "tests/test_open_web_api_spec_catalog.py::test_oa_1b_s10_the_watch_reports_only_a_published_difference"
+      ]
+    },
+    {
+      "id": "M-OA-1b-12",
+      "description": "a PUT template without a concrete path is accepted silently",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/_spec_catalog.py",
+      "search": "            if not paths:\n",
+      "replace": "            if False:\n",
+      "killers": [
+        "tests/test_open_web_api_spec_catalog.py::test_oa_u_29_positive_list_has_exactly_the_28_put_paths_and_the_pinned_url"
+      ]
     }
   ]
 }

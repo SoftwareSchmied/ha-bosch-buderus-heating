@@ -134,7 +134,12 @@ class WebCatalog:
                 for parameter in write["parameters"]
                 if parameter["in"] == "path"
             }
-            templates |= dict.fromkeys(_expand(template, options), template)
+            paths = dict.fromkeys(_expand(template, options), template)
+            if not paths:
+                # A path parameter without an enumeration (a $ref, say) would
+                # leave the template unwritable without a word.
+                raise ValueError(f"no concrete path for PUT {template}")
+            templates |= paths
         self.write_limits: Mapping[str, WriteLimit] = limits
         self._write_templates = templates
         self.put_paths = frozenset(templates)

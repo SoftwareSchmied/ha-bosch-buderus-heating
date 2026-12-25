@@ -8,7 +8,9 @@ files of bosch-home-comfort/api-docs (branch main) into a directory::
 For every pinned profile the SHA-256 of the published file is compared with
 scripts/api_spec/PIN.json. A difference is assessed with
 scripts/compare_local_api_spec.py and written to REPORT.md, the body of the
-issue the workflow opens. The last line on standard output is
+issue the workflow opens; a file that is not YAML is reported as not
+readable, one the comparison fails on as not comparable. The last line on
+standard output is
 ``changed=true`` or ``changed=false`` (a step output). Nothing in the
 repository changes: moving the pin stays a reviewed step
 (scripts/update_local_api_catalog.py, release checklist in docs/release.md).
@@ -52,11 +54,24 @@ def report(directory: Path, commit: str | None = None) -> tuple[list[str], str]:
         if hashlib.sha256(raw).hexdigest() == facts["sha256"]:
             continue
         changed.append(profile)
-        spec = yaml.safe_load(raw)
+        try:
+            spec = yaml.safe_load(raw)
+        except yaml.YAMLError as error:
+            mark = getattr(error, "problem_mark", None)
+            where = "" if mark is None else f" (YAML error in line {mark.line + 1})"
+            sections.append(f"## {profile}\n\n{name} is not readable{where}.\n")
+            continue
         if not isinstance(spec, dict):
             sections.append(f"## {profile}\n\n{name} is not an OpenAPI document.\n")
             continue
-        changes, header = run(spec, raw, profile)
+        try:
+            changes, header = run(spec, raw, profile)
+        except Exception as error:  # the issue names the comparison failure
+            sections.append(
+                f"## {profile}\n\n{name} could not be compared "
+                f"({type(error).__name__}).\n"
+            )
+            continue
         sections.append(render(changes, header))
     lines = [
         f"The weekly comparison found a published specification that differs "

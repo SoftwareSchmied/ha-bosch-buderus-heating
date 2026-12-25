@@ -23,6 +23,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       changed: ${{ steps.compare.outputs.changed }}
+      commit: ${{ steps.download.outputs.commit }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,20 +40,33 @@ jobs:
       - name: Install development dependencies
         run: python -m pip install -e ".[test]"
       - name: Download the published specifications
+        id: download
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
           mkdir -p published
           gh api repos/bosch-home-comfort/api-docs/commits/main --jq .sha > published/commit.txt
           commit="$(cat published/commit.txt)"
+          echo "commit=${commit}" >> "${GITHUB_OUTPUT}"
           for name in k40-local k40-web k30-web; do
-            gh api -H "Accept: application/vnd.github.raw+json" \
+            # Only a file that is not there (HTTP 404) counts as not
+            # published; any other failure stops the run.
+            if ! gh api -H "Accept: application/vnd.github.raw+json" \
               "repos/bosch-home-comfort/api-docs/contents/openapi/${name}.yaml?ref=${commit}" \
-              > "published/${name}.yaml" || rm -f "published/${name}.yaml"
+              > "published/${name}.yaml" 2> download-error.txt; then
+              cat download-error.txt >&2
+              grep -q "HTTP 404" download-error.txt || exit 1
+              rm -f "published/${name}.yaml"
+            fi
           done
       - name: Compare with the pin
         id: compare
+        # bash with pipefail: a failing comparison fails the run, tee does not
+        # hide it.
+        shell: bash
         run: |
+          set -o pipefail
           python -m scripts.spec_watch published spec-report.md \
             --commit "$(cat published/commit.txt)" | tee spec-watch.txt
           tail -n 1 spec-watch.txt >> "${GITHUB_OUTPUT}"
@@ -83,11 +97,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TITLE: Published API specification differs from the pin
+          COMMIT: ${{ needs.compare.outputs.commit }}
         run: |
           number="$(gh issue list --state open --search "\"${TITLE}\" in:title" \
             --json number,title --jq "map(select(.title == env.TITLE)) | .[0].number // empty")"
           if [ -n "${number}" ]; then
-            gh issue comment "${number}" --body-file spec-report.md
+            # A new comment only for a published state the issue does not
+            # name yet.
+            seen="$(gh issue view "${number}" --json body,comments \
+              --jq '[.body, .comments[].body] | join("\n")')"
+            if [ -n "${COMMIT}" ] && printf '%s' "${seen}" | grep -qF "api-docs@${COMMIT}"; then
+              echo "Issue #${number} already names api-docs@${COMMIT}."
+            else
+              gh issue comment "${number}" --body-file spec-report.md
+            fi
           else
             gh issue create --title "${TITLE}" --body-file spec-report.md
           fi
