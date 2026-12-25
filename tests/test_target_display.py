@@ -13,23 +13,42 @@ entities the state listener reports unavailable stay the same.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import random
+from copy import deepcopy
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+
+from custom_components.bosch_buderus_heating.configuration import (
+    ConfigurationError,
+    load_configuration,
+)
+from custom_components.bosch_buderus_heating.connection_inventory import (
+    ConnectionInventory,
+    RetainedEntity,
+)
 from custom_components.bosch_buderus_heating.connection_runtime import (
     ConnectionPhase,
     ConnectionRuntime,
+    DisplayRank,
+    SourceMode,
+    TargetDisplay,
 )
 from custom_components.bosch_buderus_heating.managed_entry import ManagedEntry
+from tests.test_configuration import OWNER
+from tests.test_connection_runtime import Driver, Harness, Source, build, settle
 from tests.test_plant_access import RECORDED as CH01_RECORDED
-from tests.test_plant_access import _runtime
+from tests.test_plant_access import _runtime, _second_cloud, random_configuration
 
 ROOT = Path(__file__).resolve().parents[1]
-CH05_RECORDED = ROOT / "tests" / "fixtures" / "characterization" / (
-    "target_display_ch05.json"
+CH05_RECORDED = (
+    ROOT / "tests" / "fixtures" / "characterization" / ("target_display_ch05.json")
 )
 # The adapters whose sources publish entities (and record them) today.
 _RECORDING = ("pointt", "bacon")
@@ -98,10 +117,34 @@ def _state(runtime: ConnectionRuntime, rng: random.Random) -> dict[str, Any]:
     }
 
 
-def _items(runtime: ConnectionRuntime) -> list[SimpleNamespace]:
+def _items(runtime: ConnectionRuntime, *, local: bool = False) -> list[SimpleNamespace]:
     """One recorded entity per binding that records entities, and one of a
-    removed binding for each plant whose cloud binding is gone."""
+    removed binding for each plant whose cloud binding is gone. With
+    ``local``, also one per local binding and one of a removed local
+    binding per plant (the recording of CH-05 has none)."""
     items = []
+    if local:
+        for target_id in runtime.snapshot.targets:
+            items.append(
+                SimpleNamespace(
+                    platform="sensor",
+                    unique_id=f"gone-local-{target_id}:value",
+                    target_id=target_id,
+                    binding_id=f"gone-local-{target_id}",
+                    adapter=_LOCAL,
+                )
+            )
+        for key, binding in runtime.snapshot.bindings.items():
+            if binding.adapter == _LOCAL:
+                items.append(
+                    SimpleNamespace(
+                        platform="sensor",
+                        unique_id=f"{key}:local",
+                        target_id=binding.target_id,
+                        binding_id=key,
+                        adapter=_LOCAL,
+                    )
+                )
     for key, binding in runtime.snapshot.bindings.items():
         if binding.adapter in _RECORDING:
             items.append(
@@ -110,6 +153,7 @@ def _items(runtime: ConnectionRuntime) -> list[SimpleNamespace]:
                     unique_id=f"{key}:value",
                     target_id=binding.target_id,
                     binding_id=key,
+                    adapter=binding.adapter,
                 )
             )
     for target_id in runtime.snapshot.targets:
@@ -123,6 +167,7 @@ def _items(runtime: ConnectionRuntime) -> list[SimpleNamespace]:
                     unique_id=f"gone-{target_id}:value",
                     target_id=target_id,
                     binding_id=f"gone-{target_id}",
+                    adapter="pointt",
                 )
             )
     return items
@@ -136,22 +181,18 @@ class _Inventory:
         self.restored: list[str] = []
 
     def restore_unavailable(
-        self,
-        *,
-        bindings: set[str] | None = None,
-        targets: set[str] | None = None,
+        self, *, records: set[tuple[str, str]] | None = None
     ) -> None:
         self.restored.extend(
             item.unique_id
             for item in self.entities
-            if (bindings is not None and item.binding_id in bindings)
-            or (targets is not None and item.target_id in targets)
+            if records is None or (item.platform, item.unique_id) in records
         )
 
 
-def _restored(runtime: ConnectionRuntime) -> list[str]:
+def _restored(runtime: ConnectionRuntime, *, local: bool = False) -> list[str]:
     """The entities the state listener reports unavailable at its first call."""
-    inventory = _Inventory(_items(runtime))
+    inventory = _Inventory(_items(runtime, local=local))
     owner = SimpleNamespace(
         connections=runtime,
         inventory=inventory,
@@ -188,3 +229,435 @@ def record(seeds: int = 3) -> dict[str, Any]:
             for seed in range(seeds)
         ],
     }
+
+
+# ------------------------------------------------------------------- CH-05
+
+
+def _expected_display(
+    runtime: ConnectionRuntime, recorded: dict[str, Any], target_id: str
+) -> tuple[DisplayRank, str | None, str] | None:
+    """What the plant shows by the recorded views of today: published data
+    of its cloud bindings (the active one first), else a kept view, else the
+    view of the plant shown alone. Local bindings never count."""
+    access = runtime.plant_access(target_id)
+    local = {
+        key
+        for key, binding in runtime.snapshot.bindings.items()
+        if binding.adapter == _LOCAL
+    }
+    bindings = sorted(
+        (key for key in recorded["bindings"] if key not in local),
+        key=lambda key: key != access.active_cloud,
+    )
+    for key in bindings:
+        if (label := recorded["bindings"][key]["source"]) is not None:
+            return DisplayRank.CLOUD, key, label
+    for key in bindings:
+        if (label := recorded["bindings"][key]["display"]) is not None:
+            return DisplayRank.RETAINED, key, label
+    if (label := recorded["target_view"]) is not None:
+        return DisplayRank.LOCAL, None, label
+    return None
+
+
+def _shown(display: TargetDisplay | None) -> tuple[DisplayRank, str | None, str] | None:
+    if display is None:
+        return None
+    assert isinstance(display.data, _View)
+    return display.rank, display.binding_id, display.data.label
+
+
+def test_ch05_recorded_views_are_shown_through_display_for() -> None:
+    """CH-05: for every recorded entry and runtime state of today, the state
+    listener reports the same entities unavailable (now per plant), and
+    display_for shows the view of today: the cloud data, else the kept view,
+    else the view of the plant shown alone."""
+    cases = json.loads(CH01_RECORDED.read_text("utf-8"))["cases"]
+    recorded = json.loads(CH05_RECORDED.read_text("utf-8"))["cases"]
+    assert len(recorded) >= 300
+    ranks: set[DisplayRank | None] = set()
+    for item in recorded:
+        case = cases[item["case"]]
+        runtime = _runtime(deepcopy_json(case["data"]), deepcopy_json(case["options"]))
+        targets = _state(runtime, random.Random(item["seed"]))
+        assert targets == item["expected"]["targets"]
+        assert _restored(runtime) == item["expected"]["restored"]
+        for target_id, views in targets.items():
+            expected = _expected_display(runtime, views, target_id)
+            assert _shown(runtime.display_for(target_id)) == expected
+            ranks.add(None if expected is None else expected[0])
+    # The recording covers every rank and plants that show nothing.
+    assert ranks == {*DisplayRank, None}
+
+
+def _frozen_restored(runtime: ConnectionRuntime) -> list[str]:
+    """The state listener of today, frozen: per recorded binding."""
+    items = _items(runtime, local=True)
+    shown = runtime.target_views()
+    unavailable = {
+        item.binding_id
+        for item in items
+        if item.target_id not in shown
+        and runtime.source_phase(item.binding_id) is not ConnectionPhase.READY
+        and runtime.display_data(item.binding_id) is None
+    }
+    return sorted(item.unique_id for item in items if item.binding_id in unavailable)
+
+
+@given(seed=st.integers(0, 2**32 - 1))
+def test_ch05_random_states_report_like_the_frozen_listener(seed: int) -> None:
+    """CH-05: for random entries of today in random runtime states, the
+    state listener per plant reports the entities the frozen listener per
+    binding reported, also those of local accesses (they stay per binding)."""
+    rng = random.Random(seed)
+    data, options = random_configuration(rng)
+    runtime = _runtime(data, options)
+    _state(runtime, rng)
+    assert _restored(runtime, local=True) == _frozen_restored(runtime)
+
+
+# ------------------------------------------- OA-I-26, OA-T-29 (app form)
+
+
+class _KeptView(_View):
+    """A view a binding publishes; kept for local readings when it stops."""
+
+    def __init__(self, label: str, values: dict[str, object] | None = None) -> None:
+        super().__init__(label, local=True)
+        self.data = values or {}
+        self.released = 0
+
+    async def async_release_retention(self) -> None:
+        self.released += 1
+
+
+class _ViewSource(Source):
+    async def run(self, context):
+        self.context = context
+        self.view = _KeptView(f"view-{self.binding_id}")
+        assert context.publish(self.view)
+        await asyncio.Future()
+
+
+class _ViewDriver(Driver):
+    def source(self, binding_id, binding):
+        source = _ViewSource(binding_id)
+        self.sources.setdefault(binding_id, []).append(source)
+        return source
+
+
+class _ViewHarness(Harness):
+    def factory(self, key, record):
+        driver = _ViewDriver(key, self)
+        self.drivers.setdefault(key, []).append(driver)
+        return driver
+
+
+def _two_clouds(hass):
+    """An app account and a second one binding the same plant (only after a
+    downgrade or from a backup); the first serves, the second rests."""
+    entry, cloud, _target, _harness, _runtime = build(hass)
+    data, options = deepcopy(dict(entry.data)), deepcopy(dict(entry.options))
+    first = _second_cloud(data, options, cloud, adapter="pointt")
+    hass.config_entries.async_update_entry(entry, data=data, options=options)
+    harness = _ViewHarness()
+    runtime = ConnectionRuntime(
+        hass,
+        entry,
+        {"singlekey_cloud": harness.factory, "k40_local": harness.factory},
+        sleep=harness.sleep,
+    )
+    return entry, cloud, first, data["bindings"][first]["target_id"], harness, runtime
+
+
+def _listener(runtime: ConnectionRuntime, items: list[SimpleNamespace]):
+    """The state listener of the owner on a recorded inventory."""
+    inventory = _Inventory(items)
+    owner = SimpleNamespace(
+        connections=runtime,
+        inventory=inventory,
+        _unavailable=set(),
+        _sync_setup_issue=lambda: None,
+        _sync_not_found_issues=lambda: None,
+        schedule_reauthentication=lambda: None,
+        _keep_templates=lambda: None,
+    )
+
+    def changed() -> None:
+        ManagedEntry._state_changed(owner)  # type: ignore[arg-type]
+
+    return inventory, changed
+
+
+async def test_oa_i_26_the_view_follows_the_active_cloud_without_a_gap(hass) -> None:
+    """OA-I-26 (app form): the active cloud of a plant changes from one
+    binding to another: the view kept for the previous binding goes to the
+    plant's new binding at once and shows until that publishes; then the new
+    data shows and the kept view is released. Nothing is saved."""
+    entry, cloud, first, target, harness, runtime = _two_clouds(hass)
+    harness.gates["second"] = asyncio.Event()
+    runtime.start()
+    await settle(hass)
+    try:
+        assert runtime.plant_access(target).active_cloud == first
+        shown = runtime.display_for(target)
+        assert shown is not None and shown.rank is DisplayRank.CLOUD
+        assert shown.binding_id == first
+        old = shown.data
+        saved = (deepcopy(dict(entry.data)), deepcopy(dict(entry.options)))
+        management = runtime.management
+        # The first access is switched off: the second serves the plant.
+        management.set_enabled(management.edit(cloud), False)
+        await settle(hass)
+        assert runtime.plant_access(target).active_cloud == "second"
+        handed = runtime.display_for(target)
+        assert handed == TargetDisplay(DisplayRank.RETAINED, old, "second")
+        assert runtime.retained_data(first) is None
+        assert runtime.display_data(first) is None
+        # The new binding publishes: its data shows, the kept view ends.
+        harness.gates["second"].set()
+        await settle(hass)
+        new = runtime.display_for(target)
+        assert new is not None and new.rank is DisplayRank.CLOUD
+        assert new.binding_id == "second" and new.data is not old
+        assert runtime.retained_data("second") is None and old.released == 1
+        # Only the switch itself was saved: no binding was rewritten.
+        assert entry.data["bindings"] == saved[0]["bindings"]
+    finally:
+        await runtime.close()
+
+
+async def test_oa_t_29_no_entity_with_a_value_goes_unavailable(hass) -> None:
+    """OA-T-29 (app form): while the active cloud of a plant changes, the
+    state listener reports no entity of the plant unavailable (its records
+    still name the previous binding); a plant that shows nothing does."""
+    _entry, cloud, first, target, harness, runtime = _two_clouds(hass)
+    harness.gates["second"] = asyncio.Event()
+    items = [
+        SimpleNamespace(
+            platform="sensor",
+            unique_id=f"{target}:value",
+            target_id=target,
+            binding_id=first,
+            adapter="pointt",
+        )
+    ]
+    inventory, changed = _listener(runtime, items)
+    runtime.subscribe(changed)
+    runtime.start()
+    await settle(hass)
+    try:
+        # Before the first data the plant shows nothing (as before R7).
+        assert inventory.restored == [f"{target}:value"]
+        inventory.restored.clear()
+        assert runtime.display_for(target) is not None
+        management = runtime.management
+        management.set_enabled(management.edit(cloud), False)
+        await settle(hass)
+        assert runtime.display_for(target) is not None
+        harness.gates["second"].set()
+        await settle(hass)
+        assert inventory.restored == []
+        # Both accesses off and no local view kept: now it is unavailable.
+        management.set_enabled(management.edit("second"), False)
+        await settle(hass)
+        runtime._release("second")
+        runtime._retained.clear()
+        changed()
+        assert runtime.display_for(target) is None
+        assert inventory.restored == [f"{target}:value"]
+    finally:
+        await runtime.close()
+
+
+# ---------------------------------------------------------- the R7 hooks
+
+
+async def test_r7_s01_an_access_with_probing_bindings_never_turns_idle(hass) -> None:
+    """R7-S01 (RESERVE.md 6.1): every running binding runs NORMAL today; a
+    binding in the mode PROBE starts with that mode in its context, and an
+    access whose bindings all probe is not set idle. A change of mode starts
+    the source anew."""
+    _entry, cloud, _target, harness, runtime = build(hass)
+    bindings = runtime._bindings
+    runtime.start()
+    await settle(hass)
+    try:
+        assert {mode for _, mode in bindings(cloud).values()} == {SourceMode.NORMAL}
+        key = next(iter(bindings(cloud)))
+        assert harness.source(cloud, key).context.mode is SourceMode.NORMAL
+
+        def probing(connection_id):
+            return {
+                name: (binding, SourceMode.PROBE)
+                for name, (binding, _) in bindings(connection_id).items()
+            }
+
+        runtime._bindings = probing  # type: ignore[method-assign]
+        runtime.synchronize(runtime.management.current())
+        await settle(hass)
+        assert runtime.connection_phase(cloud) is ConnectionPhase.READY
+        assert len(harness.drivers[cloud][-1].sources[key]) == 2
+        assert harness.source(cloud, key).context.mode is SourceMode.PROBE
+    finally:
+        await runtime.close()
+
+
+def test_r7_s02_display_for_ranks_per_path_and_leaves_out_skipped_ranks() -> None:
+    """R7-S02 (OA-RES hook): with a path, a view counts only if it has the
+    path, so each path may come from another rank; skipped ranks never
+    show. By default nothing is skipped."""
+    cases = json.loads(CH01_RECORDED.read_text("utf-8"))["cases"]
+    case = next(
+        case
+        for case in cases
+        if any(
+            binding["adapter"] == "pointt"
+            for binding in case["data"]["bindings"].values()
+        )
+    )
+    runtime = _runtime(deepcopy_json(case["data"]), deepcopy_json(case["options"]))
+    key, binding = next(
+        (key, binding)
+        for key, binding in runtime.snapshot.bindings.items()
+        if binding.adapter == "pointt"
+    )
+    target = binding.target_id
+    published = _KeptView("cloud", {"/a": 1})
+    kept = _KeptView("kept", {"/a": 0, "/b": 2})
+    runtime.source_data = {key: published}.get  # type: ignore[method-assign]
+    runtime._target_views[target] = kept
+    assert runtime.display_for(target) == TargetDisplay(
+        DisplayRank.CLOUD, published, key
+    )
+    assert runtime.display_for(target, "/b") == TargetDisplay(
+        DisplayRank.LOCAL, kept, None
+    )
+    assert runtime.display_for(target, "/c") is None
+    assert runtime.display_for(target, skip={DisplayRank.CLOUD}) == TargetDisplay(
+        DisplayRank.LOCAL, kept, None
+    )
+    assert runtime.display_for(target, skip=set(DisplayRank)) is None
+
+
+def test_r7_s03_a_record_belongs_to_its_plant_and_family() -> None:
+    """R7-S03 (Plan 3.14): another binding of the same plant and resource
+    family takes a record over (it names the binding that wrote it last), or
+    only confirms it with rewrite_binding false; another plant or family is
+    a conflict. No new field."""
+    data, options = _entry_data()
+    cloud = next(iter(data["connections"]))
+    first = _second_cloud(data, options, cloud, adapter="pointt")
+    snapshot = load_configuration(OWNER, data, options)
+    target = snapshot.bindings[first].target_id
+    entry = SimpleNamespace(entry_id=OWNER)
+    runtime = SimpleNamespace(entry=entry, snapshot=snapshot)
+
+    def context(binding_id):
+        return SimpleNamespace(
+            current=True,
+            runtime=runtime,
+            generation=SimpleNamespace(binding_id=binding_id),
+        )
+
+    def item(binding_id, adapter="pointt", target_id=target):
+        return RetainedEntity(
+            "sensor", "gw:value", target_id, binding_id, adapter, "gw:value", "/a"
+        )
+
+    inventory = ConnectionInventory.__new__(ConnectionInventory)
+    inventory.entry = entry
+    inventory._entities = {}
+    inventory._removed = False
+    inventory._writable = False
+    assert inventory.record(item(first), context(first))
+    assert inventory.record(item("second"), context("second"), rewrite_binding=False)
+    assert [record.binding_id for record in inventory.entities] == [first]
+    assert inventory.record(item("second"), context("second"))
+    assert [record.binding_id for record in inventory.entities] == ["second"]
+    assert set(inventory.entities[0].to_data()) == set(item(first).to_data())
+    local = next(
+        key
+        for key, binding in snapshot.bindings.items()
+        if binding.target_id == target and binding.adapter == _LOCAL
+    )
+    with pytest.raises(ConfigurationError, match="inventory_identity_conflict"):
+        inventory.record(item(local, adapter=_LOCAL), context(local))
+
+
+def _entry_data() -> tuple[dict[str, Any], dict[str, Any]]:
+    from custom_components.bosch_buderus_heating.configuration_migration import (
+        convert_legacy_configuration,
+    )
+    from tests.test_configuration import add_local, legacy
+
+    snapshot = convert_legacy_configuration(OWNER, legacy(["000123"]), {})
+    data, options = deepcopy(snapshot.to_data()), deepcopy(snapshot.to_options())
+    add_local(data, options)
+    return data, options
+
+
+def test_r7_s04_a_switched_off_binding_gets_no_view_while_another_serves() -> None:
+    """R7-S04 (Plan 3.14, one view per plant): a switched-off access builds
+    no view without requests (P49) for a binding whose plant another cloud
+    binding serves; with no other binding serving, it does."""
+    data, options = _entry_data()
+    cloud = next(iter(data["connections"]))
+    first = _second_cloud(data, options, cloud, adapter="pointt")
+    options["connections"][cloud]["enabled"] = False
+    second = "second"  # the binding of the second account (_second_cloud)
+    assert data["bindings"][second]["adapter"] == "pointt"
+
+    def dormant(options) -> tuple[set[str], str | None]:
+        probe = _runtime(deepcopy_json(data), deepcopy_json(options))
+        kind = probe.snapshot.connections[cloud].kind
+        runtime = _runtime(
+            deepcopy_json(data),
+            deepcopy_json(options),
+            {kind: SimpleNamespace(dormant_view=object())},
+        )
+        builds: list[Any] = []
+        runtime._build = builds.append  # type: ignore[method-assign]
+        runtime._start_dormant(cloud, runtime.snapshot.connections[cloud])
+        for work in builds:
+            work.close()
+        target = runtime.snapshot.bindings[first].target_id
+        return set(runtime._dormant), runtime.plant_access(target).active_cloud
+
+    assert dormant(options) == (set(), second)
+    options["bindings"][second]["enabled"] = False
+    assert dormant(options) == ({first}, None)
+
+
+async def test_r7_s05_a_gateway_exchange_moves_the_records_of_the_plant(hass) -> None:
+    """R7-S05 (Plan 3.14, P50): the gateway exchange moves the records of
+    the plant, also one a previous cloud binding of the plant wrote last; a
+    local access's own record and another plant's record stay."""
+    entry, cloud, _target, _harness, _runtime = build(hass)
+    data, options = deepcopy(dict(entry.data)), deepcopy(dict(entry.options))
+    first = _second_cloud(data, options, cloud, adapter="pointt")
+    hass.config_entries.async_update_entry(entry, data=data, options=options)
+    target = data["bindings"][first]["target_id"]
+    local = "local"  # the binding of a local access (it may be gone)
+    other = next(key for key in data["targets"] if key != target)
+    inventory = ConnectionInventory(hass, entry)
+    for unique_id, target_id, binding_id, adapter in (
+        ("old:a", target, first, "pointt"),
+        ("old:b", target, "second", "pointt"),
+        ("old:c", target, local, _LOCAL),
+        ("old:d", other, first, "pointt"),
+    ):
+        inventory._entities[("sensor", unique_id)] = RetainedEntity(
+            "sensor", unique_id, target_id, binding_id, adapter, "value"
+        )
+    await inventory.save()
+    assert await ConnectionInventory(hass, entry).rekey(target, "old:", "new:")
+    again = ConnectionInventory(hass, entry)
+    await again.load()
+    assert sorted(item.unique_id for item in again.entities) == [
+        "new:a",
+        "new:b",
+        "old:c",
+        "old:d",
+    ]
