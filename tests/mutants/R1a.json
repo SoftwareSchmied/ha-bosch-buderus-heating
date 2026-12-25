@@ -1,0 +1,57 @@
+{
+  "package": "R1a",
+  "note": "Refactor mutants of package R1a (test catalogue, section 3). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "mutants": [
+    {
+      "id": "M-R1a",
+      "description": "is_heating_cloud(\"pointt\") returns False",
+      "file": "custom_components/bosch_buderus_heating/access_types.py",
+      "search": "    \"\"\"Whether bindings with this adapter are the cloud of a heating plant.\"\"\"\n",
+      "replace": "    \"\"\"Whether bindings with this adapter are the cloud of a heating plant.\"\"\"\n    if adapter == \"pointt\":\n        return False\n",
+      "killers": [
+        "tests/test_access_registry_rules.py::test_ar01_registry_matches_todays_values"
+      ]
+    },
+    {
+      "id": "M-R1c",
+      "description": "the registry row singlekey_cloud without reauth_step",
+      "file": "custom_components/bosch_buderus_heating/access_types.py",
+      "search": "            reauth_step=\"reauth_confirm\",\n",
+      "replace": "",
+      "killers": [
+        "tests/test_access_registry_rules.py::test_ar01_every_kind_names_its_steps_and_behaviour",
+        "tests/test_dialog_reauth.py"
+      ]
+    },
+    {
+      "id": "M-R1a-1",
+      "description": "the reauthentication filter of the owner lets every kind through",
+      "file": "custom_components/bosch_buderus_heating/managed_entry.py",
+      "search": "            if reauthenticates(self.connections.snapshot.connections[key].kind)\n",
+      "replace": "            if True\n",
+      "killers": [
+        "tests/test_access_registry_rules.py::test_ar01_only_kinds_with_a_reauth_step_start_a_reauthentication"
+      ]
+    },
+    {
+      "id": "M-R1a-2",
+      "description": "\"Forget gateway\" offers bindings of every adapter",
+      "file": "custom_components/bosch_buderus_heating/connection_flow.py",
+      "search": "            and forgettable_adapter(binding.adapter)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_access_registry_rules.py::test_ar01_forget_offers_only_the_adapters_of_the_registry"
+      ]
+    },
+    {
+      "id": "M-R1a-3",
+      "description": "adapter_conflict without the namespace check of the locator",
+      "file": "custom_components/bosch_buderus_heating/configuration.py",
+      "search": "        connections[connection_id].kind != known[0]\n        or locator[0] not in known[1].namespaces\n",
+      "replace": "        connections[connection_id].kind != known[0]\n",
+      "killers": [
+        "tests/test_access_registry_rules.py::test_ar01_binding_locator_namespace_must_fit_the_adapter"
+      ]
+    }
+  ]
+}
