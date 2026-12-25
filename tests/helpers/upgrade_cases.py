@@ -16,6 +16,14 @@ A case file holds the config entry (version, minor version, data, options)
 and the stored files of the integration and of the entity and device
 registries, as one version wrote them. Every value comes from the synthetic
 test plants of the tag; no real data.
+
+The files of the integration go into the test storage unchanged. The two
+registry files are in the format of the Home Assistant that made the case
+(2026.12 writes the device registry as version 3, 2026.5 reads only 1), so
+they are only a description: load_registries() builds the same devices and
+entities through the registry API of the running Home Assistant, which then
+writes its own format. That keeps the cases usable on every supported
+version.
 """
 
 from __future__ import annotations
@@ -134,26 +142,198 @@ async def owa_capture(
 
 
 # ----------------------------------------------------------------- replay mode
+REGISTRY_FILES = ("core.entity_registry", "core.device_registry")
+
+
 def prepare_storage(hass_storage: dict[str, Any], case: dict[str, Any]) -> None:
-    """The stored files of the case (before the hass fixture or after it)."""
-    hass_storage.update(copy.deepcopy(case["storage"]))
+    """The stored files of the integration (before the hass fixture or after
+    it); the registries come from load_registries() after the entry."""
+    hass_storage.update(
+        {
+            key: copy.deepcopy(value)
+            for key, value in case["storage"].items()
+            if key not in REGISTRY_FILES
+        }
+    )
+
+
+def _accepted(function: Any) -> frozenset[str]:
+    """The keyword names a registry method of the running version takes."""
+    import annotationlib
+    import inspect
+
+    signature = inspect.signature(
+        function, annotation_format=annotationlib.Format.FORWARDREF
+    )
+    return frozenset(signature.parameters)
+
+
+def _call(function: Any, *args: Any, **kwargs: Any) -> Any:
+    """Call with the arguments this version knows; unset values stay out."""
+    names = _accepted(function)
+    return function(
+        *args,
+        **{
+            key: value
+            for key, value in kwargs.items()
+            if key in names and value is not None
+        },
+    )
+
+
+def _rows(case: dict[str, Any], key: str, name: str) -> list[dict[str, Any]]:
+    return list(case["storage"].get(key, {}).get("data", {}).get(name, []))
+
+
+def _enum(kind: Any, value: Any) -> Any:
+    return None if value is None else kind(value)
+
+
+def _in_via_order(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Devices behind their via device: it must exist first."""
+    by_id = {row["id"]: row for row in rows}
+    done: list[dict[str, Any]] = []
+    seen: set[str] = set()
+
+    def visit(row: dict[str, Any]) -> None:
+        if row["id"] in seen:
+            return
+        seen.add(row["id"])
+        if (via := by_id.get(row.get("via_device_id"))) is not None:
+            visit(via)
+        done.append(row)
+
+    for row in rows:
+        visit(row)
+    return done
+
+
+def _area(hass: HomeAssistant, area_id: str | None) -> str | None:
+    """The area of a stored device or entity. The case keeps no area file:
+    an area that is missing is made under the same ID (its name is the ID)."""
+    if not area_id:
+        return None
+    from homeassistant.helpers import area_registry as ar
+
+    areas = ar.async_get(hass)
+    if areas.async_get_area(area_id) is None:
+        made = areas.async_create(area_id)
+        if made.id != area_id:
+            areas.async_delete(made.id)
+            return None
+    return area_id
+
+
+def _load_devices(hass: HomeAssistant, case: dict[str, Any]) -> dict[str, str]:
+    from homeassistant.helpers import device_registry as dr
+
+    registry = dr.async_get(hass)
+    ids: dict[str, str] = {}
+    for row in _in_via_order(_rows(case, "core.device_registry", "devices")):
+        # 2026.5 stores "config_entries", 2026.12 one "config_entry_id".
+        named = row.get("config_entries") or [row.get("config_entry_id")]
+        entries = [
+            entry_id
+            for entry_id in named
+            if entry_id and hass.config_entries.async_get_entry(entry_id)
+        ]
+        if not entries:
+            continue
+        device = _call(
+            registry.async_get_or_create,
+            config_entry_id=entries[0],
+            identifiers={tuple(item) for item in row.get("identifiers", [])},
+            connections={tuple(item) for item in row.get("connections", [])},
+            manufacturer=row.get("manufacturer"),
+            model=row.get("model"),
+            model_id=row.get("model_id"),
+            name=row.get("name"),
+            serial_number=row.get("serial_number"),
+            sw_version=row.get("sw_version"),
+            hw_version=row.get("hw_version"),
+            configuration_url=row.get("configuration_url"),
+            entry_type=_enum(dr.DeviceEntryType, row.get("entry_type")),
+        )
+        for entry_id in entries[1:]:
+            registry.async_update_device(device.id, add_config_entry_id=entry_id)
+        _call(
+            registry.async_update_device,
+            device.id,
+            via_device_id=ids.get(row.get("via_device_id")),
+            name_by_user=row.get("name_by_user"),
+            area_id=_area(hass, row.get("area_id")),
+            labels=set(row["labels"]) if row.get("labels") else None,
+            disabled_by=_enum(dr.DeviceEntryDisabler, row.get("disabled_by")),
+        )
+        ids[row["id"]] = device.id
+    return ids
+
+
+def _load_entities(
+    hass: HomeAssistant, case: dict[str, Any], devices: dict[str, str]
+) -> None:
+    from homeassistant.helpers.entity import EntityCategory
+
+    registry = er.async_get(hass)
+    for row in _rows(case, "core.entity_registry", "entities"):
+        entry_id = row.get("config_entry_id")
+        entry = hass.config_entries.async_get_entry(entry_id) if entry_id else None
+        domain, object_id = row["entity_id"].split(".", 1)
+        disabled_by = _enum(er.RegistryEntryDisabler, row.get("disabled_by"))
+        hidden_by = _enum(er.RegistryEntryHider, row.get("hidden_by"))
+        entity_id = registry.async_get_entity_id(
+            domain, row["platform"], row["unique_id"]
+        )
+        if entity_id is None:
+            entity_id = _call(
+                registry.async_get_or_create,
+                domain,
+                row["platform"],
+                row["unique_id"],
+                config_entry=entry,
+                device_id=devices.get(row.get("device_id")),
+                suggested_object_id=object_id,
+                object_id_base=row.get("object_id_base"),
+                disabled_by=disabled_by,
+                hidden_by=hidden_by,
+                capabilities=row.get("capabilities"),
+                entity_category=_enum(EntityCategory, row.get("entity_category")),
+                has_entity_name=row.get("has_entity_name"),
+                original_device_class=row.get("original_device_class"),
+                original_icon=row.get("original_icon"),
+                original_name=row.get("original_name"),
+                supported_features=row.get("supported_features"),
+                translation_key=row.get("translation_key"),
+                unit_of_measurement=row.get("unit_of_measurement"),
+            ).entity_id
+        aliases = [alias for alias in row.get("aliases") or [] if alias]
+        _call(
+            registry.async_update_entity,
+            entity_id,
+            new_entity_id=row["entity_id"] if row["entity_id"] != entity_id else None,
+            name=row.get("name"),
+            icon=row.get("icon"),
+            device_class=row.get("device_class"),
+            area_id=_area(hass, row.get("area_id")),
+            aliases=set(aliases) if aliases else None,
+            labels=set(row["labels"]) if row.get("labels") else None,
+            disabled_by=disabled_by,
+            hidden_by=hidden_by,
+        )
+        for option_domain, options in (row.get("options") or {}).items():
+            registry.async_update_entity_options(
+                row["entity_id"], option_domain, options
+            )
 
 
 async def load_registries(hass: HomeAssistant, case: dict[str, Any]) -> None:
-    """The test Home Assistant starts with empty registries; load the stored
-    ones of the case (devices first: entities refer to them)."""
-    from homeassistant.helpers import device_registry as dr
-
-    for key, registry in (
-        ("core.device_registry", dr.async_get(hass)),
-        ("core.entity_registry", er.async_get(hass)),
-    ):
-        if key not in case["storage"]:
-            continue
-        loaded = getattr(registry, "_loaded_event", None)
-        if loaded is not None:
-            loaded.clear()  # loaded empty by the test harness; load again
-        await registry.async_load()
+    """Build the devices and entities of the case's registry files through
+    the registry API of the running version (its own storage format; see
+    the module docstring). Entries that exist already are brought to the
+    stored values. Call it after the config entry was added."""
+    devices = _load_devices(hass, case)
+    _load_entities(hass, case, devices)
+    await hass.async_block_till_done()
 
 
 def _replay_patches(stack: ExitStack, case: dict[str, Any], request: Any) -> Any:
