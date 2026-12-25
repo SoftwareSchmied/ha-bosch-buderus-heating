@@ -8,7 +8,46 @@
         "menu_options": {
           "cloud": "Cloud-Zugang",
           "cloud_local": "Cloud und lokaler Zugang (empfohlen)",
-          "local_only": "Nur lokaler Zugang"
+          "local_only": "Nur lokaler Zugang",
+          "access_guide": "Unsicher, welcher Zugang? Hier klicken"
+        }
+      },
+      "access_guide": {
+        "title": "Unsicher, welcher Zugang?",
+        "description": "Diese Zugänge erreichen deine Anlage. Kurz gefasst:\n\n**App-Konto (SingleKey ID)**: meldet sich über die Hersteller-Cloud mit dem Konto deiner Heizungs-App an.\n- Vorteil: Bedienung, Zeitprogramme, Urlaube und Systeminformationen.\n- Vorteil: Funktioniert mit jedem Gateway und Gerät, das die Heizungs-App zeigt.\n- Nachteil: Braucht die Anlage in der Heizungs-App und das Internet.{app_account_hints}\n\n{open_web_api}**Nur lokaler Zugang**: liest im Heimnetz, ohne die Hersteller-Cloud.\n- Vorteil: Aktualisiert viele Werte häufiger und ergänzt technische Werte.\n- Nachteil: Nur mit {local_gateways}; meist nur Anzeigen (ein iCom-Gateway lässt sich darüber auch bedienen).\n- Nachteil: Keine Zeitprogramme und keine Urlaube.{local_hints}\n\n[Ausführlich mit Bild]({explainer_url})",
+        "menu_options": {
+          "access_guide_questions": "Drei kurze Fragen",
+          "go_app": "App-Konto einrichten",
+          "go_open_web_api": "Open Web API einrichten",
+          "go_local": "Nur lokalen Zugang einrichten",
+          "user": "← Zurück"
+        }
+      },
+      "access_guide_questions": {
+        "title": "Drei kurze Fragen",
+        "description": "Deine Antworten führen zu einer Empfehlung; sie werden nirgendwohin gesendet.",
+        "data": {
+          "gateway": "Welches Gerät verbindet die Anlage mit dem Internet?",
+          "in_app": "Ist die Anlage in der Heizungs-App?",
+          "home_network": "Ist die Anlage im selben Heimnetz wie Home Assistant?",
+          "back": "← Zurück zur ersten Seite"
+        },
+        "data_description": {
+          "gateway": "Der Modellname steht auf dem Gerät selbst.",
+          "home_network": "Zählt nur bei einem Gateway mit lokalem Zugang.",
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht zurück zur ersten Seite."
+        }
+      },
+      "access_guide_result": {
+        "title": "Unsere Empfehlung",
+        "description": "**{recommendation}**\n\n{reason}{hints}\n\nDie erste Wahl unten führt direkt in ihre Einrichtung; die übrigen sind Alternativen.",
+        "menu_options": {
+          "go_app_local": "Cloud und lokalen Zugang mit dem App-Konto einrichten",
+          "go_app": "App-Konto einrichten",
+          "go_open_web_api_local": "Cloud und lokalen Zugang mit der Open Web API einrichten",
+          "go_open_web_api": "Open Web API einrichten",
+          "go_local": "Nur lokalen Zugang einrichten",
+          "user": "← Zurück"
         }
       },
       "local_only": {
@@ -3112,6 +3151,22 @@
       "options": {
         "true": "Ein",
         "false": "Aus"
+      }
+    },
+    "access_guide_gateway": {
+      "options": {
+        "k40": "K40 oder K40RF (MX400)",
+        "k30": "K30 oder K30RF (MX300)",
+        "k21": "K21 oder K21RF",
+        "icom": "iCom-Gateway (zum Beispiel KM200, IP inside, MB LAN 2 oder IP-Modul)",
+        "unknown": "Weiß ich nicht"
+      }
+    },
+    "access_guide_answer": {
+      "options": {
+        "yes": "Ja",
+        "no": "Nein",
+        "unknown": "Weiß ich nicht"
       }
     }
   },

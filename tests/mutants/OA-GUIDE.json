@@ -1,0 +1,127 @@
+{
+  "package": "OA-GUIDE",
+  "note": "Mutants of OA-GUIDE (plan 6.2/7.3; the catalogue names none for OA-UX-15/OA-UX-20, so these are extra checks M-OA-GUIDE-n). Run only in a copy: python -m tests.helpers.mutation --data tests/mutants/OA-GUIDE.json",
+  "mutants": [
+    {
+      "id": "M-OA-GUIDE-1",
+      "description": "the local access is recommended when the home network is not known",
+      "file": "custom_components/bosch_buderus_heating/access_matrix.py",
+      "search": "    local = answers.home_network == ANSWER_YES and _offers(gateway, MODE_LOCAL)\n",
+      "replace": "    local = answers.home_network != ANSWER_NO and _offers(gateway, MODE_LOCAL)\n",
+      "killers": [
+        "tests/test_access_guide.py::test_oa_ux_15_the_recommendation_follows_the_handwritten_table"
+      ]
+    },
+    {
+      "id": "M-OA-GUIDE-2",
+      "description": "alternatives are named without asking the matrix (iCom gets the Open Web API)",
+      "file": "custom_components/bosch_buderus_heating/access_matrix.py",
+      "search": "            other for other in _ALTERNATIVES.get(mode, ()) if _offers(gateway, other)\n",
+      "replace": "            other for other in _ALTERNATIVES.get(mode, ())\n",
+      "killers": [
+        "tests/test_access_guide.py::test_oa_ux_15_every_recommendation_is_possible_by_the_matrix"
+      ]
+    },
+    {
+      "id": "M-OA-GUIDE-3",
+      "description": "a system not in the heating app is treated as registered",
+      "file": "custom_components/bosch_buderus_heating/access_matrix.py",
+      "search": "    if not answers.in_app:\n",
+      "replace": "    if False:\n",
+      "killers": [
+        "tests/test_access_guide.py::test_oa_ux_15_the_recommendation_follows_the_handwritten_table"
+      ]
+    },
+    {
+      "id": "M-OA-GUIDE-4",
+      "description": "the guide is shown on the first page although the registry offers no way only the guide leads to",
+      "file": "custom_components/bosch_buderus_heating/access_guide_flow.py",
+      "search": "    return any(mode_offered(mode) for mode in GUIDE_TARGET_MODES)\n",
+      "replace": "    return True\n",
+      "killers": [
+        "tests/test_access_guide.py::test_oa_ux_20_the_first_page_offers_the_guide_only_while_it_is_shown"
+      ]
+    },
+    {
+      "id": "M-OA-GUIDE-5",
+      "description": "the guide offers the Open Web API although the registry does not",
+      "file": "custom_components/bosch_buderus_heating/access_guide_flow.py",
+      "search": "    return access is not None and access.offered\n",
+      "replace": "    return True\n",
+      "killers": [
+        "tests/test_access_guide.py::test_oa_ux_20_without_the_switch_the_guide_names_no_open_web_api"
+      ]
+    },
+    {
+      "id": "M-OA-GUIDE-6",
+      "description": "the questions ignore the way back",
+      "file": "custom_components/bosch_buderus_heating/access_guide_flow.py",
+      "search": "            if user_input.get(BACK):\n                return await self.async_step_user()\n",
+      "replace": "",
+      "killers": [
+        "tests/test_access_guide.py::test_oa_ux_20_back_leads_to_the_first_page_from_every_step"
+      ]
+    },
+    {
+      "id": "M-OA-GUIDE-7",
+      "description": "the jump into cloud and local forgets the local access",
+      "file": "custom_components/bosch_buderus_heating/access_guide_flow.py",
+      "search": "        self._then_local = access.local\n",
+      "replace": "        self._then_local = False\n",
+      "killers": [
+        "tests/test_access_guide.py::test_oa_ux_20_one_click_leads_into_each_setup",
+        "tests/test_access_guide.py::test_oa_ux_20_after_the_jump_the_setup_goes_on_as_from_the_first_page"
+      ]
+    },
+    {
+      "id": "M-OA-GUIDE-8",
+      "description": "the overview sends a request",
+      "file": "custom_components/bosch_buderus_heating/access_guide_flow.py",
+      "search": "        self._access_guide_gateway = None\n        options = [STEP_QUESTIONS]\n",
+      "replace": "        import aiohttp\n\n        async with aiohttp.ClientSession() as session:\n            await session.get(\"https://guide.invalid/\")\n        self._access_guide_gateway = None\n        options = [STEP_QUESTIONS]\n",
+      "killers": [
+        "tests/test_access_guide.py::test_oa_ux_20_back_leads_to_the_first_page_from_every_step"
+      ]
+    },
+    {
+      "id": "M-OA-GUIDE-9",
+      "description": "the hints of the matrix are never shown",
+      "file": "custom_components/bosch_buderus_heating/access_guide_flow.py",
+      "search": "        f\"\\n\\n{localize(language, *texts[hint])}\" for hint in hints if hint in texts\n",
+      "replace": "        \"\" for hint in hints if hint in texts\n",
+      "killers": [
+        "tests/test_access_guide.py::test_oa_ux_20_the_hints_of_the_matrix_appear_with_their_mode"
+      ]
+    },
+    {
+      "id": "M-OA-GUIDE-10",
+      "description": "the overview names another number of settings than the Open Web API changes",
+      "file": "custom_components/bosch_buderus_heating/access_matrix.py",
+      "search": "OPEN_WEB_API_SETTINGS: Final = 10\n",
+      "replace": "OPEN_WEB_API_SETTINGS: Final = 12\n",
+      "killers": [
+        "tests/test_access_guide.py::test_oa_ux_20_the_overview_names_the_facts_of_the_matrix"
+      ]
+    },
+    {
+      "id": "M-OA-GUIDE-11",
+      "description": "an iCom gateway answered in the questions gets the menu of the local gateways instead of its setup",
+      "file": "custom_components/bosch_buderus_heating/access_guide_flow.py",
+      "search": "                return await self.async_step_p16_icom_local()\n",
+      "replace": "                return await self.async_step_local_only()\n",
+      "killers": [
+        "tests/test_access_guide.py::test_oa_ux_20_one_click_leads_into_each_setup"
+      ]
+    },
+    {
+      "id": "M-OA-GUIDE-12",
+      "description": "the overview keeps the gateway answered before (\"local access only\" sets up that K40 at once)",
+      "file": "custom_components/bosch_buderus_heating/access_guide_flow.py",
+      "search": "        self._access_guide_gateway = None\n        options = [STEP_QUESTIONS]\n",
+      "replace": "        options = [STEP_QUESTIONS]\n",
+      "killers": [
+        "tests/test_access_guide.py::test_oa_ux_20_the_overview_forgets_the_gateway_answered_before"
+      ]
+    }
+  ]
+}

@@ -8,7 +8,46 @@
         "menu_options": {
           "cloud": "Cloud access",
           "cloud_local": "Cloud and local access (recommended)",
-          "local_only": "Local access only"
+          "local_only": "Local access only",
+          "access_guide": "Not sure which access? Click here"
+        }
+      },
+      "access_guide": {
+        "title": "Not sure which access?",
+        "description": "These accesses reach your system. In short:\n\n**App account (SingleKey ID)**: signs in through the manufacturer's cloud with the account of your heating app.\n- Pro: Controls, time programs, holidays and system information.\n- Pro: Works with every gateway and device the heating app shows.\n- Con: Needs the system in the heating app and the internet.{app_account_hints}\n\n{open_web_api}**Local access only**: reads in your home network, without the manufacturer's cloud.\n- Pro: Updates many values more often and adds technical values.\n- Con: Only with {local_gateways}; mostly shows values (an iCom gateway can also be controlled through it).\n- Con: No time programs and no holidays.{local_hints}\n\n[More with a picture]({explainer_url})",
+        "menu_options": {
+          "access_guide_questions": "Three short questions",
+          "go_app": "Set up the app account",
+          "go_open_web_api": "Set up the Open Web API",
+          "go_local": "Set up local access only",
+          "user": "← Back"
+        }
+      },
+      "access_guide_questions": {
+        "title": "Three short questions",
+        "description": "Your answers lead to a recommendation; they are not sent anywhere.",
+        "data": {
+          "gateway": "Which device connects the system to the internet?",
+          "in_app": "Is the system in the heating app?",
+          "home_network": "Is the system in the same home network as Home Assistant?",
+          "back": "← Back to the first page"
+        },
+        "data_description": {
+          "gateway": "The model name is printed on the device itself.",
+          "home_network": "Matters only for a gateway with a local access.",
+          "back": "Switch on and press the button below: the dialog goes back to the first page."
+        }
+      },
+      "access_guide_result": {
+        "title": "Our recommendation",
+        "description": "**{recommendation}**\n\n{reason}{hints}\n\nThe first choice below leads straight into its setup; the others are alternatives.",
+        "menu_options": {
+          "go_app_local": "Set up cloud and local access with the app account",
+          "go_app": "Set up the app account",
+          "go_open_web_api_local": "Set up cloud and local access with the Open Web API",
+          "go_open_web_api": "Set up the Open Web API",
+          "go_local": "Set up local access only",
+          "user": "← Back"
         }
       },
       "local_only": {
@@ -3112,6 +3151,22 @@
       "options": {
         "true": "On",
         "false": "Off"
+      }
+    },
+    "access_guide_gateway": {
+      "options": {
+        "k40": "K40 or K40RF (MX400)",
+        "k30": "K30 or K30RF (MX300)",
+        "k21": "K21 or K21RF",
+        "icom": "iCom gateway (for example KM200, IP inside, MB LAN 2 or an IP module)",
+        "unknown": "I don't know"
+      }
+    },
+    "access_guide_answer": {
+      "options": {
+        "yes": "Yes",
+        "no": "No",
+        "unknown": "I don't know"
       }
     }
   },

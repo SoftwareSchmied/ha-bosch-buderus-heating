@@ -13,6 +13,8 @@ Two tables that the dialogs, the documentation and its explainer share:
   supports (L = local only, AL = app account and local, OL = Open Web API and
   local, A = app account only, O = Open Web API only), and why a mode is not
   offered.
+* ``recommend()``: the recommendation of the guide "Not sure which access?"
+  from three answers, for the dialog and the explainer of the documentation.
 
 ``GLOSSARY`` is written as literals, so that a test can read it without
 importing the integration. Pure data without Home Assistant imports.
@@ -330,11 +332,15 @@ class Constellation:
     API within the daily requests of the gateway, the settings it offers
     change through it. ``rejected_by_open_web_api``: the Open Web API answers
     422 for this gateway.
+
+    ``hint``: an optional line the guide "Not sure which access?" shows with
+    this mode for this gateway (none today), with its text in ``HINT_TEXTS``.
     """
 
     offered: bool
     note: str | None = None
     reason: str | None = None
+    hint: str | None = None
 
 
 _YES: Final = Constellation(True)
@@ -402,3 +408,139 @@ def offered_modes(gateway_class: str) -> tuple[str, ...]:
     if row is None:
         return ()
     return tuple(mode for mode in MODES if row[mode].offered)
+
+
+# The guide "Not sure which access?" (Plan 6.2, N6). The facts its overview
+# names: the Open Web API reads about every 15 minutes and changes up to ten
+# settings.
+OPEN_WEB_API_POLLING_MINUTES: Final = 15
+OPEN_WEB_API_SETTINGS: Final = 10
+
+# The answers of its three questions: the gateway (a class of the matrix
+# without "other", or "unknown"), whether the system is in the heating app,
+# and whether it is in the same home network as Home Assistant.
+GUIDE_UNKNOWN: Final = "unknown"
+GUIDE_GATEWAYS: Final[tuple[str, ...]] = (
+    GATEWAY_K40,
+    GATEWAY_K30,
+    GATEWAY_K21,
+    GATEWAY_ICOM,
+    GUIDE_UNKNOWN,
+)
+ANSWER_YES: Final = "yes"
+ANSWER_NO: Final = "no"
+HOME_NETWORK_ANSWERS: Final[tuple[str, ...]] = (ANSWER_YES, ANSWER_NO, GUIDE_UNKNOWN)
+
+# Why the guide recommends a mode.
+WHY_APP_AND_LOCAL: Final = "app_and_local"
+WHY_OTHER_NETWORK: Final = "other_network"
+WHY_NO_LOCAL_ACCESS: Final = "no_local_access"
+WHY_LOCAL_WITHOUT_APP: Final = "local_without_app"
+WHY_REGISTER_FIRST: Final = "register_first"
+WHY_UNKNOWN_GATEWAY: Final = "unknown_gateway"
+GUIDE_REASONS: Final[tuple[str, ...]] = (
+    WHY_APP_AND_LOCAL,
+    WHY_OTHER_NETWORK,
+    WHY_NO_LOCAL_ACCESS,
+    WHY_LOCAL_WITHOUT_APP,
+    WHY_REGISTER_FIRST,
+    WHY_UNKNOWN_GATEWAY,
+)
+# The alternatives worth naming below a recommended mode, as far as the
+# matrix offers them for the gateway.
+_ALTERNATIVES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
+    {
+        MODE_APP_LOCAL: (MODE_OPEN_WEB_API_LOCAL, MODE_LOCAL),
+        MODE_APP: (MODE_OPEN_WEB_API,),
+    }
+)
+
+
+@dataclass(frozen=True, slots=True)
+class GuideAnswers:
+    """The three answers of the guide."""
+
+    gateway: str
+    in_app: bool
+    home_network: str
+
+
+@dataclass(frozen=True, slots=True)
+class Recommendation:
+    """The recommended mode with its reason, the alternatives worth naming
+    (best first) and the hint of the matrix cell, if any."""
+
+    mode: str
+    reason: str
+    alternatives: tuple[str, ...] = ()
+    hint: str | None = None
+
+
+def _offers(gateway: str, mode: str) -> bool:
+    row = ACCESS_MATRIX.get(gateway)
+    return row is not None and row[mode].offered
+
+
+def recommend(answers: GuideAnswers) -> Recommendation:
+    """The recommendation of the guide (Plan 6.2, rule of recommendation).
+
+    Both cloud accesses need the system in the heating app; the local access
+    needs a gateway with a local access in the same home network. An unknown
+    gateway (or one the guide does not ask for) gets the app account, which
+    every gateway supports; the Open Web API is never the recommendation.
+    """
+    gateway = answers.gateway
+    if gateway not in GUIDE_GATEWAYS or gateway == GUIDE_UNKNOWN:
+        return Recommendation(MODE_APP, WHY_UNKNOWN_GATEWAY)
+    local = answers.home_network == ANSWER_YES and _offers(gateway, MODE_LOCAL)
+    if not answers.in_app:
+        if local:
+            return _recommendation(gateway, MODE_LOCAL, WHY_LOCAL_WITHOUT_APP, ())
+        return _recommendation(gateway, MODE_APP, WHY_REGISTER_FIRST, ())
+    if local:
+        return _recommendation(gateway, MODE_APP_LOCAL, WHY_APP_AND_LOCAL)
+    reason = WHY_OTHER_NETWORK if _offers(gateway, MODE_LOCAL) else WHY_NO_LOCAL_ACCESS
+    return _recommendation(gateway, MODE_APP, reason)
+
+
+def _recommendation(
+    gateway: str,
+    mode: str,
+    reason: str,
+    alternatives: tuple[str, ...] | None = None,
+) -> Recommendation:
+    if alternatives is None:
+        alternatives = tuple(
+            other for other in _ALTERNATIVES.get(mode, ()) if _offers(gateway, other)
+        )
+    return Recommendation(mode, reason, alternatives, ACCESS_MATRIX[gateway][mode].hint)
+
+
+def guide_gateways(mode: str) -> tuple[str, ...]:
+    """The classes of gateways among the guide's answers that support a mode,
+    in the order of ``GUIDE_GATEWAYS``."""
+    return tuple(gateway for gateway in GUIDE_GATEWAYS if _offers(gateway, mode))
+
+
+# The texts of the hints of the matrix cells (``Constellation.hint``): hint ->
+# (German, English), for the guide and the explainer of the documentation;
+# none today.
+HINT_TEXTS: Final[Mapping[str, tuple[str, str]]] = MappingProxyType({})
+
+
+def guide_hints(mode: str) -> tuple[str, ...]:
+    """The distinct hints of a mode's cells, in the order of ``GUIDE_GATEWAYS``."""
+    found: list[str] = []
+    for gateway in guide_gateways(mode):
+        hint = ACCESS_MATRIX[gateway][mode].hint
+        if hint is not None and hint not in found:
+            found.append(hint)
+    return tuple(found)
+
+
+def gateway_label(gateway: str) -> str:
+    """A class of gateway as the dialogs name it: "K40/K40RF (MX400)", "iCom"."""
+    models = GATEWAY_MODELS.get(gateway, ())
+    if gateway == GATEWAY_ICOM or len(models) < 3:
+        return models[0] if models else gateway
+    return f"{'/'.join(models[:2])} ({models[2]})"

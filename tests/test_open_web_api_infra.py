@@ -297,7 +297,8 @@ def test_the_refactor_mutant_data_is_valid() -> None:
     belongs to an R package; written mutants load without error, each carries
     a planned ID (or one with a "-<n>" suffix) or is an extra check of its
     own package ("M-<package>-<n>", for packages the catalogue gives no
-    mutant), and belongs to an R package."""
+    mutant), and belongs to an R package or a package of the Open Web API
+    ("OA-<name>")."""
     data = json.loads((mutation.DATA_DIR / "refactor.json").read_text(encoding="utf-8"))
     assert sorted(data["planned"]) == sorted(
         [
@@ -325,7 +326,7 @@ def test_the_refactor_mutant_data_is_valid() -> None:
             mutation.planned_id(m.id, data["planned"]) is None
             and not re.fullmatch(rf"M-{re.escape(m.package)}-\d+", m.id)
         )
-        or not re.fullmatch(r"R\d+[a-z]?", m.package)
+        or not re.fullmatch(r"R\d+[a-z]?|OA-[0-9A-Z]+[a-z]?", m.package)
     ]
     assert not strays
 
