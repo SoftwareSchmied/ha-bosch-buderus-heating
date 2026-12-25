@@ -25,6 +25,7 @@ from .configuration import ConfigurationSnapshot, StoredBinding, StoredTarget
 type CloudState = Literal["on", "off"]
 type ViewMode = Literal["cloud", "local_plant", "icom_tree", "none"]
 type RestReason = Literal["unknown_role", "conflict"]
+type AccessReason = Literal["two_cloud_accesses", "unknown_role"]
 
 # The role of a binding; a missing role is this one (Plan 3.1).
 PRIMARY_ROLE: Final = "primary"
@@ -60,6 +61,12 @@ class PlantAccess:
     ``view_mode``: how the plant is shown; ``keep_descriptions``: the gateways
     whose stored descriptions stay; ``reason``: why the plant is not served
     as stored, or None.
+
+    A cloud binding of an unknown role rests also when its access is switched
+    off; it then gives no cloud state ("off" only for a primary binding).
+    ``dormant`` here means "stored, never started" (Plan 3.4); the "dormant
+    view" of ``ConnectionRuntime`` (P49, a switched-off access shown without
+    requests) is another thing.
     """
 
     active_cloud: str | None = None
@@ -69,7 +76,7 @@ class PlantAccess:
     cloud_state: CloudState | None = None
     view_mode: ViewMode = "none"
     keep_descriptions: frozenset[str] = frozenset()
-    reason: str | None = None
+    reason: AccessReason | None = None
 
 
 NO_ACCESS: Final = PlantAccess()

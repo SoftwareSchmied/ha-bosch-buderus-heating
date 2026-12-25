@@ -82,6 +82,56 @@
       "killers": [
         "tests/test_plant_access.py::test_ar15_plant_access_imports_no_home_assistant"
       ]
+    },
+    {
+      "id": "M-R2-7",
+      "description": "synchronize no longer works plant_access out before anything starts or stops",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "        # stops; later reads of the same snapshot use the cache.\n        self.plant_accesses()\n",
+      "replace": "        # stops; later reads of the same snapshot use the cache.\n",
+      "killers": [
+        "tests/test_plant_access.py::test_ch01_plant_access_stands_before_anything_stops"
+      ]
+    },
+    {
+      "id": "M-R2-8",
+      "description": "the cache of plant_access ignores the switch of the iCom view",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "        if cached is None or cached[0] is not self.snapshot or cached[1] != tree:\n",
+      "replace": "        if cached is None or cached[0] is not self.snapshot:\n",
+      "killers": [
+        "tests/test_plant_access.py::test_ch01_the_icom_switch_changes_the_view_without_a_new_snapshot"
+      ]
+    },
+    {
+      "id": "M-R2-9",
+      "description": "a view moves to the first selected cloud binding, also a resting one (as before R2)",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "        binding_id = self.plant_access(target_id).active_cloud or next(\n            (\n                key\n                for key, binding in self.snapshot.bindings.items()\n                if binding.target_id == target_id\n                and is_heating_cloud(binding.adapter)\n                and options[key][\"enabled\"]\n                and key not in resting\n",
+      "replace": "        binding_id = next(\n            (\n                key\n                for key, binding in self.snapshot.bindings.items()\n                if binding.target_id == target_id\n                and is_heating_cloud(binding.adapter)\n                and options[key][\"enabled\"]\n",
+      "killers": [
+        "tests/test_plant_access.py::test_ch01_a_resting_binding_never_takes_a_view_over"
+      ]
+    },
+    {
+      "id": "M-R2-10",
+      "description": "the full view waits for a resting binding",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "                or key in resting  # never started: nothing to wait for\n",
+      "replace": "",
+      "killers": [
+        "tests/test_plant_access.py::test_ch01_the_full_view_waits_for_no_resting_binding"
+      ]
+    },
+    {
+      "id": "M-R2-11",
+      "description": "a resting binding of a switched-off access gets a view",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "                or binding_id in resting\n                or binding_id in self._retained\n",
+      "replace": "                or binding_id in self._retained\n",
+      "killers": [
+        "tests/test_plant_access.py::test_ch01_a_resting_binding_of_a_switched_off_access_gets_no_view"
+      ]
     }
   ]
 }
