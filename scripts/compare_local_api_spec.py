@@ -1,8 +1,9 @@
-"""Compare a new local API specification with the reviewed, pinned one (P44).
+"""Compare a new API specification with the reviewed, pinned one (P44).
 
-The integration only ever uses the pinned facts in ``local_api/_data.py``. This
-tool reads a candidate specification with the same rules and lists what changed,
-sorted by what it means for the integration:
+The integration only ever uses the pinned facts: ``local_api/_data.py`` for the
+Open Local API (k40-local) and ``open_web_api/_spec_*.py`` for the Open Web API
+(k40-web, k30-web). This tool reads a candidate specification with the same
+rules and lists what changed, sorted by what it means for the integration:
 
 - ``compatible``: additions that keep every known contract, such as new paths,
   new optional fields or new example variants;
@@ -17,13 +18,19 @@ shows (paired entity) or reads (polling plan) them. Nothing is changed, loaded
 at runtime, reported or published; moving the pin stays a deliberate, reviewed
 step with ``scripts/update_local_api_catalog.py``.
 
-Only the read contract is compared: the successful (200) JSON response, the
-parameters, the examples, the sign-in scheme and the server. Error responses
-and descriptions are not compared.
+Compared are the read contract (the successful JSON response, the
+parameters, the examples), the sign-in scheme and the server; for a web
+variant also the PUT templates (parameters and request body) and the rate
+rules (``x-rate-limits``): a changed write limit or request quota needs
+adaptation. Error responses and descriptions are not compared.
 
 Usage::
 
-    python -m scripts.compare_local_api_spec path/to/k-40-rf.yaml [--json]
+    python -m scripts.compare_local_api_spec path/to/k40-web.yaml [--json]
+        [--profile k40-local|k40-web|k30-web]
+
+Without ``--profile`` the variant follows from the candidate's server (the
+local API answers at the gateway's address) and title (K 30).
 
 Exit code 0: nothing or only compatible changes; 3: changes need adaptation;
 4: something breaks. A crash exits with 1.
@@ -78,17 +85,67 @@ class Facts:
     access: dict[str, Any] = field(
         default_factory=lambda: json.loads(json.dumps(PINNED_ACCESS))
     )
+    # Web variants: PUT templates and the general rate rules.
+    writes: dict[str, Any] = field(default_factory=dict)
+    limits: list[Any] = field(default_factory=list)
+
+
+LOCAL = "k40-local"
+WEB_PROFILES = ("k40-web", "k30-web")
+WEB_EXAMPLES = ROOT / "tests/fixtures/open_web_api_examples.json"
+# The name of the sign-in scheme of the web variants (pinned).
+WEB_SCHEME = "ApiKeyAuth"
+
+
+def profile_of(spec: Mapping[str, Any]) -> str:
+    """The variant of a candidate: local by its server, K30 by its title."""
+    servers = [s.get("url") for s in spec.get("servers") or () if isinstance(s, dict)]
+    if any("{gatewayAddress}" in str(url) for url in servers):
+        return LOCAL
+    title = str((spec.get("info") or {}).get("title", ""))
+    return "k30-web" if "K 30" in title or "MX300" in title else "k40-web"
 
 
 # ------------------------------------------------------------------- loading
 
 
-def pinned_facts() -> Facts:
+def pinned_facts(profile: str = LOCAL) -> Facts:
     """The reviewed facts the integration runs with."""
+    if profile != LOCAL:
+        return _pinned_web_facts(profile)
     from custom_components.bosch_buderus_heating.local_api import _data
 
     examples = json.loads(EXAMPLES.read_text(encoding="utf-8"))["examples"]
     return Facts(dict(_data.SCHEMAS), dict(_data.OPERATIONS), examples)
+
+
+def _pinned_web_facts(profile: str) -> Facts:
+    from custom_components.bosch_buderus_heating.open_web_api import _spec_schemas
+    from custom_components.bosch_buderus_heating.open_web_api._spec_catalog import (
+        _tables,
+    )
+
+    tables = _tables(profile)
+    fixture = json.loads(WEB_EXAMPLES.read_text(encoding="utf-8"))
+    access = {
+        "security": [{WEB_SCHEME: []}],
+        "securitySchemes": {
+            WEB_SCHEME: {
+                "type": "apiKey",
+                "in": "header",
+                "name": tables.API_KEY_HEADER,
+            }
+        },
+        "servers": [tables.SERVER_URL],
+    }
+    return Facts(
+        {**_spec_schemas.SCHEMAS, **tables.SCHEMAS},
+        dict(tables.OPERATIONS),
+        fixture["profiles"][profile]["examples"],
+        access,
+        dict(tables.PUTS),
+        [list(rule) for rule in tables.RATE_LIMITS],
+    )
 
 
 def _access(spec: Mapping[str, Any]) -> dict[str, Any]:
@@ -110,13 +167,21 @@ def _access(spec: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def candidate_facts(spec: Mapping[str, Any]) -> tuple[Facts, list[str]]:
+def candidate_facts(
+    spec: Mapping[str, Any], profile: str = LOCAL
+) -> tuple[Facts, list[str]]:
     """Facts of a new specification and what the extraction does not know."""
-    from scripts.update_local_api_catalog import extract
+    from scripts.update_local_api_catalog import extract, extract_web, rate_rules
 
     unknown: list[str] = []
-    schemas, operations, examples = extract(spec, unknown)
-    return Facts(schemas, operations, examples, _access(spec)), sorted(set(unknown))
+    if profile == LOCAL:
+        schemas, operations, examples = extract(spec, unknown)
+        facts = Facts(schemas, operations, examples, _access(spec))
+    else:
+        schemas, operations, writes, examples = extract_web(spec, unknown)
+        limits = rate_rules(spec.get("x-rate-limits"), unknown)
+        facts = Facts(schemas, operations, examples, _access(spec), writes, limits)
+    return facts, sorted(set(unknown))
 
 
 def used_templates() -> dict[str, str]:
@@ -492,6 +557,15 @@ def compare(
             add(level, "schema", name, detail, users.get(name, ()))
 
     _compare_examples(add, old, new, renamed)
+    _compare_writes(add, old, new)
+    if old.limits != new.limits:
+        add(
+            "adapt",
+            "rate limit",
+            "x-rate-limits",
+            f"{json.dumps(old.limits)} -> {json.dumps(new.limits)}; "
+            "check the request budget",
+        )
 
     for key in sorted(set(old.access) | set(new.access)):
         if old.access.get(key) != new.access.get(key):
@@ -557,6 +631,49 @@ def _compare_parameters(add, template, before, after, renamed_path) -> None:
             a["schema"], b["schema"], parameter=True, response=False
         ):
             add(level, "parameter", template, f"{name}: {detail}", (template,))
+
+
+def _compare_writes(add, old: Facts, new: Facts) -> None:
+    """PUT templates of a web variant: a removed one breaks a control, a new
+    one is a setting without a control yet; a changed body, parameter or
+    write limit needs adaptation (the limit is shown to users)."""
+    for template in sorted(set(old.writes) - set(new.writes)):
+        add("breaking", "write", template, "PUT removed", (template,))
+    for template in sorted(set(new.writes) - set(old.writes)):
+        add(
+            "compatible",
+            "write",
+            template,
+            "PUT added; needs a control before it can be written",
+            (template,),
+        )
+    for template in sorted(set(old.writes) & set(new.writes)):
+        before, after = old.writes[template], new.writes[template]
+        _compare_parameters(add, template, before, after, False)
+        # The body is what the integration sends: like a parameter.
+        for level, detail in _diff_schema(
+            before.get("body"), after.get("body"), parameter=True, response=False
+        ):
+            add(level, "write", template, f"body: {detail}", (template,))
+        if before.get("limits") != after.get("limits"):
+            add(
+                "adapt",
+                "write",
+                template,
+                f"write limit {json.dumps(before.get('limits'))} -> "
+                f"{json.dumps(after.get('limits'))}; adjust the shown limit",
+                (template,),
+            )
+        for key in ("deprecated", "security"):
+            if before.get(key) != after.get(key):
+                add(
+                    "adapt",
+                    "write",
+                    template,
+                    f"{key}: {json.dumps(before.get(key))} -> "
+                    f"{json.dumps(after.get(key))}",
+                    (template,),
+                )
 
 
 def _compare_examples(add, old: Facts, new: Facts, renamed) -> None:
@@ -640,7 +757,8 @@ def exit_code(changes: Iterable[Change]) -> int:
 
 
 def render(changes: list[Change], header: Mapping[str, Any]) -> str:
-    lines = ["# Local API specification comparison", ""]
+    profile = header.get("profile", LOCAL)
+    lines = [f"# API specification comparison ({profile})", ""]
     lines += [f"- {key}: {value}" for key, value in header.items()]
     counts = summary(changes)
     lines += [
@@ -670,25 +788,38 @@ def render(changes: list[Change], header: Mapping[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def run(spec: Mapping[str, Any], raw: bytes) -> tuple[list[Change], dict[str, Any]]:
+def run(
+    spec: Mapping[str, Any], raw: bytes, profile: str | None = None
+) -> tuple[list[Change], dict[str, Any]]:
     """Compare one candidate document; also used by the tests."""
-    from custom_components.bosch_buderus_heating.local_api._data import (
-        SOURCE_COMMIT,
-        SOURCE_SHA256,
-    )
+    profile = profile or profile_of(spec)
+    if profile == LOCAL:
+        from custom_components.bosch_buderus_heating.local_api import _data as tables
 
-    new, unknown = candidate_facts(spec)
-    changes = compare(pinned_facts(), new, used_templates())
+        used = used_templates()
+    else:
+        from custom_components.bosch_buderus_heating.open_web_api._spec_catalog import (
+            _tables,
+        )
+
+        tables = _tables(profile)
+        # Not wired yet: the Open Web API reads nothing so far.
+        used = {}
+    commit, pinned_sha = tables.SOURCE_COMMIT, tables.SOURCE_SHA256
+
+    new, unknown = candidate_facts(spec, profile)
+    changes = compare(pinned_facts(profile), new, used)
     for item in unknown:
         where, _, detail = item.partition(": ")
         changes.append(Change("adapt", "extraction", where, f"unknown {detail}"))
     candidate_sha = hashlib.sha256(raw).hexdigest()
     header = {
-        "pinned commit": SOURCE_COMMIT,
-        "pinned sha256": SOURCE_SHA256,
+        "profile": profile,
+        "pinned commit": commit,
+        "pinned sha256": pinned_sha,
         "candidate sha256": candidate_sha,
         "candidate info.version": (spec.get("info") or {}).get("version"),
-        "identical to the pin": candidate_sha == SOURCE_SHA256,
+        "identical to the pin": candidate_sha == pinned_sha,
     }
     return changes, header
 
@@ -697,6 +828,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("candidate", type=Path)
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--profile", choices=(LOCAL, *WEB_PROFILES))
     args = parser.parse_args(argv)
     import yaml
 
@@ -705,7 +837,7 @@ def main(argv: list[str] | None = None) -> int:
     if not isinstance(spec, dict):
         print("The candidate is not an OpenAPI document.", file=sys.stderr)
         return 1
-    changes, header = run(spec, raw)
+    changes, header = run(spec, raw, args.profile)
     if args.json:
         print(
             json.dumps(

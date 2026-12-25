@@ -211,6 +211,7 @@ jobs:
           ruff format --check .
           ruff check .
           mypy
+          python scripts/update_local_api_catalog.py --check
       - name: Audit Python dependencies
         run: |
           python -m venv .audit-venv

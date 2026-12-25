@@ -318,14 +318,19 @@ def test_the_refactor_mutant_data_is_valid() -> None:
     )
     assert all(package.startswith("R") for package in data["planned"].values())
     written = mutation.load()
+    # From W3 the OA packages add their feature mutants of the catalogue
+    # (M-01 … M-98, also with "-<n>") in files of their own.
     strays = [
         (m.id, m.package)
         for m in written
         if (
             mutation.planned_id(m.id, data["planned"]) is None
             and not re.fullmatch(rf"M-{re.escape(m.package)}-\d+", m.id)
+            and not (
+                m.package.startswith("OA-") and re.fullmatch(r"M-\d{2}(-\d+)?", m.id)
+            )
         )
-        or not re.fullmatch(r"R\d+[a-z]?", m.package)
+        or not re.fullmatch(r"R\d+[a-z]?|OA-[A-Z0-9]+[a-z]?", m.package)
     ]
     assert not strays
 

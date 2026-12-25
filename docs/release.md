@@ -1335,6 +1335,7 @@ Run the following commands from the repository root:
 ruff format --check .
 ruff check .
 mypy
+python scripts/update_local_api_catalog.py --check
 pytest
 python -m venv .audit-venv
 .audit-venv/bin/python -m pip install -e ".[security]"
@@ -1346,6 +1347,16 @@ python scripts/build_release.py --expected-version <version>
 Use `.audit-venv\Scripts\python.exe` instead on Windows. Keeping the audit in a
 clean environment prevents Home Assistant's test-only dependency set from
 being mistaken for the integration's runtime dependencies.
+
+Reload the API specifications and check the diff before each release: take
+`openapi/k40-local.yaml`, `openapi/k40-web.yaml` and `openapi/k30-web.yaml`
+from the current state of bosch-home-comfort/api-docs and run
+`python -m scripts.compare_local_api_spec <file>` for each. The pinned copies
+in `scripts/api_spec/` (commit and SHA-256 in `PIN.json`) move only after
+this comparison has been reviewed; then
+`python scripts/update_local_api_catalog.py` writes the catalogs again. The
+weekly specification watch (`.github/workflows/spec-watch.yml`) runs the same
+comparison and opens an issue when a published file differs from the pin.
 
 The official HACS and hassfest validation requires Docker. If Docker is not
 available locally, publication remains gated: the tag-triggered GitHub

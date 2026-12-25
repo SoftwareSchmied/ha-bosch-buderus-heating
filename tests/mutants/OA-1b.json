@@ -1,0 +1,116 @@
+{
+  "package": "OA-1b",
+  "note": "Mutants of package OA-1b (test catalogue, section 3: M-62; M-13 in the form OA-1b can break; extra checks M-OA-1b-n). Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
+  "mutants": [
+    {
+      "id": "M-62",
+      "description": "the web catalog is imported synchronously in the event loop",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/_spec_catalog.py",
+      "search": "    return await hass.async_add_import_executor_job(load_web_catalog, profile)\n",
+      "replace": "    return load_web_catalog(profile)\n",
+      "killers": [
+        "tests/test_open_web_api_spec_catalog.py::test_oa_1b_s05_the_web_catalog_loads_in_the_import_executor"
+      ]
+    },
+    {
+      "id": "M-62-1",
+      "description": "the generated tables are imported together with the catalog module",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/_spec_catalog.py",
+      "search": "from ..local_api.catalog import ResourceCatalog, ResourceDefinition\n",
+      "replace": "from ..local_api.catalog import ResourceCatalog, ResourceDefinition\nfrom . import _spec_k40_web, _spec_schemas  # noqa: F401\n",
+      "killers": [
+        "tests/test_open_web_api_spec_catalog.py::test_oa_1b_s06_loading_the_integration_leaves_the_web_tables_alone"
+      ]
+    },
+    {
+      "id": "M-13-1",
+      "description": "the web catalog names its resources with the access kind (unique_id with the access)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/_spec_catalog.py",
+      "search": "            profile, tables.OPERATIONS, {**shared_schemas, **tables.SCHEMAS}\n",
+      "replace": "            profile,\n            {f\"/{OPEN_WEB_API}{t}\": op for t, op in tables.OPERATIONS.items()},\n            {**shared_schemas, **tables.SCHEMAS},\n",
+      "killers": [
+        "tests/test_open_web_api_spec_catalog.py::test_oa_u_09_the_same_path_gives_the_same_unique_id_over_every_access"
+      ]
+    },
+    {
+      "id": "M-OA-1b-1",
+      "description": "the read positive list allows any path",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/_spec_catalog.py",
+      "search": "        if method == \"GET\":\n            return path in self.read_paths\n",
+      "replace": "        if method == \"GET\":\n            return path.startswith(\"/\")\n",
+      "killers": [
+        "tests/test_open_web_api_spec_catalog.py::test_oa_1b_s01_every_read_template_is_covered_by_its_enumerations"
+      ]
+    },
+    {
+      "id": "M-OA-1b-2",
+      "description": "quota and window of the write limits swapped",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/_spec_catalog.py",
+      "search": "            limits[template] = WriteLimit(template, quota, window)\n",
+      "replace": "            limits[template] = WriteLimit(template, window, quota)\n",
+      "killers": [
+        "tests/test_open_web_api_spec_catalog.py::test_oa_u_08_write_limits_come_from_the_pin_for_display_only"
+      ]
+    },
+    {
+      "id": "M-OA-1b-3",
+      "description": "a PUT is allowed on every readable path",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/_spec_catalog.py",
+      "search": "        if method == \"PUT\":\n            return path in self.put_paths\n",
+      "replace": "        if method == \"PUT\":\n            return path in self.put_paths or path in self.read_paths\n",
+      "killers": [
+        "tests/test_open_web_api_spec_catalog.py::test_oa_u_29_positive_list_has_exactly_the_28_put_paths_and_the_pinned_url"
+      ]
+    },
+    {
+      "id": "M-OA-1b-4",
+      "description": "a folder template takes a leaf path (no next template on an enumeration miss)",
+      "file": "custom_components/bosch_buderus_heating/local_api/catalog.py",
+      "search": "                if all(not p.options or values[p.name] in p.options for p in names):\n",
+      "replace": "                if True:\n",
+      "killers": [
+        "tests/test_open_web_api_spec_catalog.py::test_oa_1b_s01_every_read_template_is_covered_by_its_enumerations"
+      ]
+    },
+    {
+      "id": "M-OA-1b-5",
+      "description": "a web request is checked against the local catalog",
+      "file": "custom_components/bosch_buderus_heating/local_api/catalog.py",
+      "search": "    catalog = catalog_of(request)\n",
+      "replace": "    catalog = _LOCAL\n",
+      "killers": [
+        "tests/test_open_web_api_spec_catalog.py::test_oa_1b_s08_a_request_keeps_the_contract_of_its_catalog"
+      ]
+    },
+    {
+      "id": "M-OA-1b-6",
+      "description": "a changed write limit is not reported by the comparison",
+      "file": "scripts/compare_local_api_spec.py",
+      "search": "        if before.get(\"limits\") != after.get(\"limits\"):\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_open_web_api_spec_catalog.py::test_oa_1b_s09_the_comparison_rates_write_limits_puts_and_rate_rules"
+      ]
+    },
+    {
+      "id": "M-OA-1b-7",
+      "description": "the generator keeps the folders in the local catalog (k40-local no longer byte for byte)",
+      "file": "scripts/update_local_api_catalog.py",
+      "search": "        if not web and _folder(\n",
+      "replace": "        if False and _folder(\n",
+      "killers": [
+        "tests/test_open_web_api_spec_catalog.py::test_oa_1b_s02_the_pin_and_the_generated_catalogs_are_current"
+      ]
+    },
+    {
+      "id": "M-OA-1b-8",
+      "description": "the weekly watch takes every published file for the pinned one",
+      "file": "scripts/spec_watch.py",
+      "search": "        if hashlib.sha256(raw).hexdigest() == facts[\"sha256\"]:\n",
+      "replace": "        if True:\n",
+      "killers": [
+        "tests/test_open_web_api_spec_catalog.py::test_oa_1b_s10_the_watch_reports_only_a_published_difference"
+      ]
+    }
+  ]
+}
