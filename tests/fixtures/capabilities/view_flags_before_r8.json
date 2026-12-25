@@ -1,0 +1,65 @@
+{
+  "aircon": {
+    "for_switched_off_cloud": false,
+    "read_only_view": false,
+    "reads_gateway_tree": false,
+    "refusal": null,
+    "without_cloud": false
+  },
+  "cloud": {
+    "for_switched_off_cloud": false,
+    "read_only_view": false,
+    "reads_gateway_tree": false,
+    "refusal": null,
+    "without_cloud": false
+  },
+  "icom_plant": {
+    "for_switched_off_cloud": false,
+    "read_only_view": false,
+    "reads_gateway_tree": true,
+    "refusal": "action_needs_cloud_account",
+    "without_cloud": true
+  },
+  "icom_plant_cloud_off": {
+    "for_switched_off_cloud": false,
+    "read_only_view": false,
+    "reads_gateway_tree": true,
+    "refusal": "action_needs_cloud_switched_on",
+    "without_cloud": true
+  },
+  "icom_plant_marked": {
+    "for_switched_off_cloud": true,
+    "read_only_view": false,
+    "reads_gateway_tree": true,
+    "refusal": "action_needs_cloud_switched_on",
+    "without_cloud": true
+  },
+  "icom_plant_unmarked": {
+    "for_switched_off_cloud": false,
+    "read_only_view": false,
+    "reads_gateway_tree": true,
+    "refusal": "action_needs_cloud_switched_on",
+    "without_cloud": true
+  },
+  "local_plant": {
+    "for_switched_off_cloud": false,
+    "read_only_view": true,
+    "reads_gateway_tree": false,
+    "refusal": null,
+    "without_cloud": false
+  },
+  "managed_cloud": {
+    "for_switched_off_cloud": false,
+    "read_only_view": false,
+    "reads_gateway_tree": false,
+    "refusal": null,
+    "without_cloud": false
+  },
+  "wallbox": {
+    "for_switched_off_cloud": false,
+    "read_only_view": false,
+    "reads_gateway_tree": false,
+    "refusal": null,
+    "without_cloud": false
+  }
+}
