@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any, Final
 from homeassistant.exceptions import ServiceValidationError
 
 from .const import DOMAIN
+from .entry_runtime import runtime_of
 from .ha_compat import device_entry_ids
 
 if TYPE_CHECKING:
@@ -54,7 +55,7 @@ def refuse_cloudless_device(hass: HomeAssistant, device: Any) -> None:
         entry = hass.config_entries.async_get_entry(entry_id)
         if entry is None or entry.domain != DOMAIN:
             continue
-        runtime = getattr(entry, "runtime_data", None)
+        runtime = runtime_of(entry)
         if not isinstance(runtime, ManagedEntry):
             continue
         for view in runtime.connections.target_views().values():

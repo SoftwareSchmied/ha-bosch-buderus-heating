@@ -266,7 +266,9 @@ def test_the_mutation_tool_stops_loudly(tmp_path: Path) -> None:
 def test_the_refactor_mutant_data_is_valid() -> None:
     """OA-T0-S16: the scaffold of the 13 refactor mutants: every planned ID
     belongs to an R package; written mutants load without error, each carries
-    a planned ID (or one with a "-<n>" suffix) and an R package."""
+    a planned ID (or one with a "-<n>" suffix) or is an extra check of its
+    own package ("M-<package>-<n>", for packages the catalogue gives no
+    mutant), and belongs to an R package."""
     data = json.loads((mutation.DATA_DIR / "refactor.json").read_text(encoding="utf-8"))
     assert sorted(data["planned"]) == sorted(
         [
@@ -290,7 +292,10 @@ def test_the_refactor_mutant_data_is_valid() -> None:
     strays = [
         (m.id, m.package)
         for m in written
-        if mutation.planned_id(m.id, data["planned"]) is None
+        if (
+            mutation.planned_id(m.id, data["planned"]) is None
+            and not re.fullmatch(rf"M-{re.escape(m.package)}-\d+", m.id)
+        )
         or not re.fullmatch(r"R\d+[a-z]?", m.package)
     ]
     assert not strays

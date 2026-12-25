@@ -434,7 +434,7 @@ class OptimisedHours:
         *,
         prices: bool,
     ) -> object:
-        client = coordinator.client
+        client = coordinator.app_client
         gateway_id = coordinator.gateway.gateway_id
         if route is Route.BRIDGE:
             return await client.get_tariff_bridge(
