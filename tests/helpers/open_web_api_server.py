@@ -54,7 +54,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from fractions import Fraction
-from typing import Any
+from typing import Any, SupportsIndex
 from urllib.parse import parse_qsl
 from zoneinfo import ZoneInfo
 
@@ -85,7 +85,7 @@ _COMMON_HEADERS = {
     "content-security-policy": "default-src 'none'",
 }
 KEY_STATES = ("valid", "expired", "revoked", "read_only", "other_account")
-HEADER_MODES = ("full", "missing", "broken", "unordered", "split", "upper")
+HEADER_MODES = ("full", "missing", "broken", "unordered", "split", "upper", "unknown")
 BULK_ORDERS = ("shuffled", "request", "reversed")
 
 
@@ -225,6 +225,37 @@ class JournalEntry:
     paths: tuple[str, ...] = ()
     # The path below the gateway (web) or the server (local).
     resource: str | None = None
+    # The connection was cut instead of answered (the client sees no status).
+    aborted: bool = False
+
+
+def _raw_status(status: int) -> int:
+    """status_next is a raw transport answer before any routing: no count,
+    no RateLimit header. That fits only 3xx, 5xx and 429; a path error (404,
+    403, ...) counts and carries RateLimit on the server, use
+    SimGateway.fail() for it."""
+    if not (300 <= status < 400 or 500 <= status < 600 or status == 429):
+        raise ValueError(
+            f"status_next takes 3xx, 5xx or 429, not {status}; "
+            "use gateway.fail(path, status) for a path error"
+        )
+    return status
+
+
+class _RawStatuses(list[int]):
+    """The list of status_next; refuses statuses the calibration forbids."""
+
+    def __init__(self, items: Iterable[int] = ()) -> None:
+        super().__init__(_raw_status(item) for item in items)
+
+    def append(self, item: int) -> None:
+        super().append(_raw_status(item))
+
+    def extend(self, items: Iterable[int]) -> None:
+        super().extend(_raw_status(item) for item in items)
+
+    def insert(self, index: SupportsIndex, item: int) -> None:
+        super().insert(index, _raw_status(item))
 
 
 @dataclass
@@ -358,7 +389,7 @@ class SimulatedOpenWebApi:
         # Behaviours of the next answers; empty means normal answers.
         self.header_mode = "full"
         self.bulk_order = "shuffled"
-        self.status_next: list[int] = []
+        self._status_next = _RawStatuses()
         self.platform_status_next: list[int] = []
         self.hang = False
         self.hang_next = 0
@@ -530,6 +561,12 @@ class SimulatedOpenWebApi:
             available, wait = bucket.state(now)
             rules.append(f'"write";a={available};w={wait}')
             policies.append(f'"write";q={bucket.quota};w={bucket.window}')
+        if self.header_mode == "unknown":
+            # Well-formed, but no rule the client knows (plan 8.1).
+            return {
+                "ratelimit": '"other";a=5;w=1',
+                "ratelimit-policy": '"other";q=5;w=1',
+            }
         if self.header_mode == "broken":
             return {
                 "ratelimit": '"default";a=x;w=-1, burst;;',
@@ -581,12 +618,24 @@ class SimulatedOpenWebApi:
             response = await self._answer(request, entry)
             if response is None:
                 return web.Response(status=500)
-            entry.status = response.status
+            entry.status = None if entry.aborted else response.status
             return response
         finally:
             self.concurrent -= 1
 
-    async def _faults(self, request: web.Request) -> web.StreamResponse | None:
+    @property
+    def status_next(self) -> list[int]:
+        """Raw transport answers of the next requests: 3xx, 5xx or 429 only
+        (see _raw_status)."""
+        return self._status_next
+
+    @status_next.setter
+    def status_next(self, items: Iterable[int]) -> None:
+        self._status_next = _RawStatuses(items)
+
+    async def _faults(
+        self, request: web.Request, entry: JournalEntry
+    ) -> web.StreamResponse | None:
         if self.hang_next > 0:
             self.hang_next -= 1
             await self._released.wait()
@@ -596,10 +645,11 @@ class SimulatedOpenWebApi:
             await self.clock.sleep(self.latency)
         if self.abort_next > 0:
             self.abort_next -= 1
-            return self._abort(request)
+            return self._abort(request, entry)
         return None
 
-    def _abort(self, request: web.Request) -> web.Response:
+    def _abort(self, request: web.Request, entry: JournalEntry) -> web.Response:
+        entry.aborted = True
         transport = request.transport
         if transport is not None:
             transport.abort() if hasattr(transport, "abort") else transport.close()
@@ -608,7 +658,7 @@ class SimulatedOpenWebApi:
     async def _answer(
         self, request: web.Request, entry: JournalEntry
     ) -> web.StreamResponse | None:
-        fault = await self._faults(request)
+        fault = await self._faults(request, entry)
         if fault is not None:
             return fault
         if self.status_next:
@@ -978,7 +1028,7 @@ class SimulatedOpenWebApi:
             gateway.value(path, value)
         if self.lose_put_answer_next > 0:
             self.lose_put_answer_next -= 1
-            return self._abort(request)
+            return self._abort(request, entry)
         return self._respond(
             web.Response(
                 status=204,

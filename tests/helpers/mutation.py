@@ -1,13 +1,21 @@
 """Mutation scaffold for the refactor mutants (OA-T0; plan 7.3/7.4).
 
-The mutants are data (tests/mutants/*.json), the R packages add theirs:
+The mutants are data (tests/mutants/*.json), the R packages add theirs.
+This format is binding for every data file; both spellings below are allowed:
 
-    {"id": "M-R2", "package": "R2",
-     "file": "custom_components/bosch_buderus_heating/<module>.py",
-     "search": "<exact text, found exactly once>",
-     "replace": "<mutated text>",
-     "killers": ["tests/test_<x>.py::test_<y>"],
-     "note": "what the mutant breaks"}
+    {"package": "R2",              # optional: the package of every row
+     "mutants": [
+       {"id": "M-R2",              # a planned ID or a planned ID + "-<n>"
+        "package": "R2",           # per row; may be left out if set above
+        "file": "custom_components/bosch_buderus_heating/<module>.py",
+        "search": "<exact text, found exactly once>",
+        "replace": "<mutated text>",   # may be empty (a deleted line)
+        "killers": ["tests/test_<x>.py::test_<y>"],
+        "note": "what the mutant breaks"}]}   # or "description"
+
+The package of a row wins over the package of the file. tests/mutants/
+refactor.json lists the planned IDs ("planned"); a written mutant carries a
+planned ID itself or one with a "-<n>" suffix (M-R1a-1 belongs to M-R1a).
 
 Run it only in a copy without .git (the WSL test copy), never in a worktree:
 
@@ -31,6 +39,7 @@ import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final
@@ -70,7 +79,9 @@ def load(paths: list[Path] | None = None) -> list[Mutant]:
     found: list[Mutant] = []
     for path in paths or sorted(DATA_DIR.glob("*.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
-        for row in data.get("mutants", []):
+        for item in data.get("mutants", []):
+            # The package may stand once for the whole file (see the docstring).
+            row = {**item, "package": item.get("package") or data.get("package")}
             # The replacement may be empty (a deleted line); the rest may not.
             missing = [
                 name
@@ -87,7 +98,7 @@ def load(paths: list[Path] | None = None) -> list[Mutant]:
                     row["search"],
                     row["replace"],
                     tuple(row["killers"]),
-                    row.get("note", ""),
+                    row.get("note") or row.get("description", ""),
                 )
             )
     ids = [mutant.id for mutant in found]
@@ -95,6 +106,14 @@ def load(paths: list[Path] | None = None) -> list[Mutant]:
     if doubled:
         raise MutationError(f"mutant IDs used twice: {doubled}")
     return found
+
+
+def planned_id(mutant_id: str, planned: Iterable[str]) -> str | None:
+    """The planned ID a written mutant belongs to (itself or its "-<n>" root)."""
+    for item in planned:
+        if mutant_id == item or mutant_id.startswith(item + "-"):
+            return item
+    return None
 
 
 def check_target(root: Path) -> None:

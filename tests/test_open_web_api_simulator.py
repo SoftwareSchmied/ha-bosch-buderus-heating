@@ -383,9 +383,10 @@ async def test_a_lost_put_answer_still_applies_the_value(sim, session) -> None:
 
 # ------------------------------------------------------------------- faults
 async def test_faults_hang_abort_broken_body_and_server_errors(sim, session) -> None:
-    """OA-T0-S09: a hanging request ends on release; an aborted connection,
-    a broken body, 5xx without RateLimit, a redirect with Location, an offline
-    gateway (504) and an iCom gateway (422); latency runs on the test clock."""
+    """OA-T0-S09: a hanging request ends on release; an aborted connection
+    (journal: no status, aborted), a broken body, 5xx without RateLimit, a
+    redirect with Location, an offline gateway (504) and an iCom gateway
+    (422); latency runs on the test clock; status_next refuses path errors."""
     url = sim.gateway_url() + MODE
     sim.hang_next = 1
     task = asyncio.create_task(_get(session, url))
@@ -400,6 +401,8 @@ async def test_faults_hang_abort_broken_body_and_server_errors(sim, session) -> 
     sim.abort_next = 2  # aiohttp repeats an idempotent request once
     with pytest.raises(aiohttp.ClientError):
         await _get(session, url)
+    cut = sim.journal[-2:]
+    assert [(e.aborted, e.status) for e in cut] == [(True, None), (True, None)]
     sim.abort_next = 0
     sim.broken_body_next = 1
     assert (await _get(session, url))[2] == '{"id": "/broken", "value": '
@@ -410,6 +413,11 @@ async def test_faults_hang_abort_broken_body_and_server_errors(sim, session) -> 
     for _ in range(2):
         status, headers, _, _ = await _get(session, url)
         assert status == 404 and "ratelimit" in headers
+    for path_error in (404, 403, 200):
+        with pytest.raises(ValueError, match=r"gateway\.fail"):
+            sim.status_next.append(path_error)
+    with pytest.raises(ValueError):
+        sim.status_next = [503, 404]
     sim.status_next.append(302)
     status, headers, _, _ = await _get(session, url)
     assert status == 302 and headers["Location"] == sim.redirect_to
@@ -433,10 +441,12 @@ async def test_latency_waits_on_the_test_clock_only() -> None:
         assert clock.monotonic() - before == 5.0
 
 
-@pytest.mark.parametrize("mode", ["missing", "broken", "unordered", "split", "upper"])
+@pytest.mark.parametrize(
+    "mode", ["missing", "broken", "unordered", "split", "upper", "unknown"]
+)
 async def test_header_modes(sim, session, mode) -> None:
     """OA-T0-S10: RateLimit headers missing, broken, unordered, split over
-    lines or in other letter case."""
+    lines, in other letter case or well-formed without a known rule."""
     sim.header_mode = mode
     *_, response = await _get(session, sim.gateway_url() + MODE)
     lines = response.headers.getall("ratelimit", [])
@@ -448,6 +458,8 @@ async def test_header_modes(sim, session, mode) -> None:
         assert lines[0].startswith('"burst";') and ", default;" in lines[0]
     elif mode == "split":
         assert len(lines) == 2
+    elif mode == "unknown":
+        assert lines == ['"other";a=5;w=1']
     else:
         assert lines and b"RateLimit" in {name for name, _value in response.raw_headers}
 

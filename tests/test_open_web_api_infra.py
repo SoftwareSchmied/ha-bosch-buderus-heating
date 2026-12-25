@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -122,6 +123,42 @@ def test_the_runtime_rule_finds_ids_and_fails_slow_tests() -> None:
     assert slow.outcome == "passed"
 
 
+def test_multiday_simulations_are_exempt_from_the_wall_limit() -> None:
+    """AR-12: a multi-day simulation (marker multiday) with a catalog ID may
+    take over 20 s; the same test without the marker fails."""
+
+    def simulation() -> None:
+        """OA-T0-S27."""
+
+    marked = SimpleNamespace(
+        function=simulation,
+        get_closest_marker=lambda name: object() if name == "multiday" else None,
+    )
+    plain = SimpleNamespace(function=simulation, get_closest_marker=lambda name: None)
+    for item, outcome in ((marked, "passed"), (plain, "failed")):
+        report = SimpleNamespace(
+            when="call", passed=True, duration=25.0, outcome="passed", longrepr=None
+        )
+        runtime_rule.makereport(item, report)
+        assert report.outcome == outcome
+
+
+def test_a_failed_test_is_recorded_in_the_times_file(tmp_path, monkeypatch) -> None:
+    """AR-12: the times file also gets a line for a test that fails."""
+
+    def failing() -> None:
+        """AR-12."""
+
+    times = tmp_path / "times.tsv"
+    monkeypatch.setenv("BBH_TEST_TIMES", str(times))
+    item = SimpleNamespace(function=failing, nodeid="t.py::failing")
+    hook = runtime_rule.call(item)
+    next(hook)
+    with pytest.raises(AssertionError, match="boom"):
+        hook.throw(AssertionError("boom"))
+    assert times.read_text(encoding="utf-8").startswith("t.py::failing\t")
+
+
 def test_multiday_runs_need_the_option(pytestconfig, monkeypatch) -> None:
     """AR-12: the multi-day level runs only on request (--multiday or
     BBH_MULTIDAY=1); the times file adds up the rule's tests."""
@@ -228,7 +265,8 @@ def test_the_mutation_tool_stops_loudly(tmp_path: Path) -> None:
 
 def test_the_refactor_mutant_data_is_valid() -> None:
     """OA-T0-S16: the scaffold of the 13 refactor mutants: every planned ID
-    belongs to an R package; written mutants load without error."""
+    belongs to an R package; written mutants load without error, each carries
+    a planned ID (or one with a "-<n>" suffix) and an R package."""
     data = json.loads((mutation.DATA_DIR / "refactor.json").read_text(encoding="utf-8"))
     assert sorted(data["planned"]) == sorted(
         [
@@ -249,7 +287,47 @@ def test_the_refactor_mutant_data_is_valid() -> None:
     )
     assert all(package.startswith("R") for package in data["planned"].values())
     written = mutation.load()
-    assert {m.id for m in written} <= set(data["planned"])
+    strays = [
+        (m.id, m.package)
+        for m in written
+        if mutation.planned_id(m.id, data["planned"]) is None
+        or not re.fullmatch(r"R\d+[a-z]?", m.package)
+    ]
+    assert not strays
+
+
+def test_the_mutant_data_may_name_the_package_once(tmp_path: Path) -> None:
+    """OA-T0-S16: both spellings of the data format load: the package per row
+    or once for the file, the explanation as note or description; a row
+    without any package stops loudly."""
+    row = {
+        "id": "M-R9-1",
+        "file": "x.py",
+        "search": "a",
+        "replace": "",
+        "killers": ["t.py"],
+    }
+    per_file = tmp_path / "file.json"
+    per_file.write_text(
+        json.dumps({"package": "R9", "mutants": [{**row, "description": "d"}]}),
+        encoding="utf-8",
+    )
+    per_row = tmp_path / "row.json"
+    per_row.write_text(
+        json.dumps({"mutants": [{**row, "id": "M-R8", "package": "R8", "note": "n"}]}),
+        encoding="utf-8",
+    )
+    loaded = mutation.load([per_file, per_row])
+    assert [(m.id, m.package, m.note) for m in loaded] == [
+        ("M-R9-1", "R9", "d"),
+        ("M-R8", "R8", "n"),
+    ]
+    assert mutation.planned_id("M-R9-1", ["M-R9"]) == "M-R9"
+    assert mutation.planned_id("M-R9b", ["M-R9"]) is None
+    bare = tmp_path / "bare.json"
+    bare.write_text(json.dumps({"mutants": [row]}), encoding="utf-8")
+    with pytest.raises(mutation.MutationError, match="package"):
+        mutation.load([bare])
 
 
 # ----------------------------------------------------------- marker channels
@@ -313,6 +391,28 @@ def test_the_list_of_cloud_access_texts_is_current() -> None:
     assert not new, f"new texts treat the cloud access as the app account: {new[:3]}"
     assert not gone, f"listed texts changed or left (run --write): {gone[:3]}"
     assert len(listed) > 50
+
+
+@pytest.mark.parametrize(
+    ("sentence", "listed"),
+    [
+        ("A second parallel cloud sign-in is not supported yet.", True),
+        ("Die Cloud-Anmeldung ist nicht mehr gültig.", True),
+        ("The cloud account was removed.", True),
+        ("Das Cloud-Konto fehlt.", True),
+        ("Sign in again to restore the cloud access.", True),
+        ("Die Cloud-Verbindung braucht die App.", True),
+        ("The cloud access reads the gateway.", False),
+        ("Die Cloud-Verbindung ist unterbrochen.", False),
+    ],
+)
+def test_an_account_variant_of_the_cloud_term_is_enough(
+    sentence: str, listed: bool
+) -> None:
+    """OA-T0-S18: a cloud term that is itself the account ("cloud sign-in",
+    "Cloud-Konto") lists the sentence; a neutral term ("cloud access",
+    "Cloud-Verbindung") only with an account word elsewhere."""
+    assert bool(cloud_access_texts.flagged(sentence)) is listed
 
 
 # ---------------------------------------------------------- the fixture

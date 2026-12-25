@@ -15,7 +15,7 @@ git archive would give them):
   pointt/parsers.py, each top-level definition copied character for
   character in the order of its file;
 - MANIFEST.json: the SHA-256 of every source file at both tags and of every
-  copied part. tests/test_oa_t0_legacy_loader.py compares the copy with it
+  copied part. tests/test_open_web_api_legacy.py compares the copy with it
   (and with the tags when git and the tags are there).
 
 Only _shims.py and __init__.py of the copy are written by hand (stand-ins

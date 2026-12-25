@@ -4,7 +4,8 @@ A test whose docstring names a catalog ID of the Open Web API work (OA-...,
 OA-T0-S.., AR-.., CH-.., MOD-..) keeps to the rule:
 
 - at most 20 s wall time for its call (checked in the report: a slower
-  test fails with its time);
+  test fails with its time); the multi-day simulations are their own level
+  and are exempt from this limit (see makereport);
 - no real wait over 0.1 s: asyncio.sleep and time.sleep longer than that
   fail the test (clock jumps go through tests/helpers/fake_clock.py).
 
@@ -121,12 +122,15 @@ def call(item: pytest.Item) -> Iterator[None]:
     """Hook body of pytest_runtest_call (wrapper): guard and measure."""
     ids = catalog_ids(item)
     wall, cpu = _REAL["monotonic"](), time.process_time()
-    if ids:
-        with no_real_waits():
+    try:
+        if ids:
+            with no_real_waits():
+                yield
+        else:
             yield
-    else:
-        yield
-    record(item, ids, _REAL["monotonic"]() - wall, time.process_time() - cpu)
+    finally:
+        # Also for a failed test: the runtime report needs exactly those.
+        record(item, ids, _REAL["monotonic"]() - wall, time.process_time() - cpu)
 
 
 def record(item: pytest.Item, ids: tuple[str, ...], wall: float, cpu: float) -> None:
@@ -137,9 +141,20 @@ def record(item: pytest.Item, ids: tuple[str, ...], wall: float, cpu: float) -> 
         handle.write(f"{item.nodeid}\t{wall:.3f}\t{cpu:.3f}\t{','.join(ids)}\n")
 
 
+def is_multiday(item: pytest.Item) -> bool:
+    marker = getattr(item, "get_closest_marker", None)
+    return marker is not None and marker(MULTIDAY) is not None
+
+
 def makereport(item: pytest.Item, report: pytest.TestReport) -> None:
     """A passed test of the rule fails when its call took over 20 s."""
     if report.when != "call" or not report.passed or not catalog_ids(item):
+        return
+    # The 7- and 31-day simulations are a level of their own (opt-in with
+    # --multiday, never in every suite): they replay thousands of cycles and
+    # take 10-15 s here, so a slower runner would cross the 20 s of a normal
+    # test. They still may not wait in real time (no_real_waits applies).
+    if is_multiday(item):
         return
     if report.duration > MAX_WALL_SECONDS:
         report.outcome = "failed"
