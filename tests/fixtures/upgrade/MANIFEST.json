@@ -1,0 +1,56 @@
+{
+  "generator": "python -m tests.helpers.old_code_process TAG KIND...",
+  "note": "Synthetic: created by the tag's own tests (tests/helpers/upgrade_cases.py CASES); entry and stored files after that test.",
+  "tags": {
+    "v0.9.5": {
+      "cases": {
+        "A": {
+          "sha256": "835076db351ae9e980dc78dc187b6980074e492537a1ce8f74a1980cf010abfe",
+          "test": "tests/test_x40_golden.py::test_the_plant_matches_the_state_before_the_plant_model[k40_cloud]"
+        },
+        "AL": {
+          "sha256": "e7ae1b404a6ed18bb8716a6148d2544450cdfe956ecb7735f354a8fb91df1b06",
+          "test": "tests/test_local_first.py::test_cloud_and_local_continue_with_the_new_plant"
+        },
+        "L": {
+          "sha256": "1f0f8030022dee6156f4f094e961c3a253b628bc75ec74357cb52fa4af4e1de8",
+          "test": "tests/test_local_first.py::test_local_only_works_on_a_fresh_install"
+        },
+        "RRC": {
+          "sha256": "03f31f2df7ae3e0db784d807056098f5983ef37712f31db5d6e9598ace74de82",
+          "test": "tests/test_x40_golden.py::test_the_plant_matches_the_state_before_the_plant_model[rrc_ct200]"
+        },
+        "iCom": {
+          "sha256": "3564ec27a6b5ca5eda4e827244a4d9f9adada40943f2e699516aee115888c68d",
+          "test": "tests/test_x40_golden.py::test_the_plant_matches_the_state_before_the_plant_model[icom_gateway]"
+        }
+      },
+      "commit": "0a13bfae7f433014f1e8ad18bf7bea51173dfed5"
+    },
+    "v0.9.6-beta.1": {
+      "cases": {
+        "A": {
+          "sha256": "9c892da29614c5980b211bbbb799c8e3941914725b2b708be9d38f945f752880",
+          "test": "tests/test_x40_golden.py::test_the_plant_matches_the_state_before_the_plant_model[k40_cloud]"
+        },
+        "AL": {
+          "sha256": "a4bb4daad1d5daf3d26932581ceedf6412a2efe27f1748e59468cd3675cd4898",
+          "test": "tests/test_local_first.py::test_cloud_and_local_continue_with_the_new_plant"
+        },
+        "L": {
+          "sha256": "6f56423e3b4a631298b2b66cdc5613364fe44a269728369385439fbfecb4703f",
+          "test": "tests/test_local_first.py::test_local_only_works_on_a_fresh_install"
+        },
+        "RRC": {
+          "sha256": "1fab3188ac82a3e131039ea390e0d11be9a8d6cac66c113b6bc1d4357ae7b4d8",
+          "test": "tests/test_x40_golden.py::test_the_plant_matches_the_state_before_the_plant_model[rrc_ct200]"
+        },
+        "iCom": {
+          "sha256": "3a11d0c298948ad2050967083c6d2c483d5994024081982bb7e35a8475c90f13",
+          "test": "tests/test_x40_golden.py::test_the_plant_matches_the_state_before_the_plant_model[icom_gateway]"
+        }
+      },
+      "commit": "f2c3db22683f66c67e91f4cb8c7f90b35ca17e1f"
+    }
+  }
+}

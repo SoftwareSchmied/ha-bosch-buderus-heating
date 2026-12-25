@@ -31,6 +31,7 @@ from .pointt import (
 )
 from .pointt.exceptions import UnexpectedHttpStatus, refusal_from
 from .pointt.models import JsonScalar
+from .resource_client import ResourceClient
 from .rrc_write import RrcStructWrite, RrcWritePending
 from .write_policies import ContractRejected
 from .writes import WriteBusy
@@ -61,7 +62,7 @@ async def async_write_single_value(
     refuse_in_hold(coordinator)
     if (down := cloud_down_error(coordinator)) is not None:
         raise down
-    client = coordinator.client
+    client: ResourceClient = coordinator.client
     gateway_id = coordinator.gateway.gateway_id
     path = expected.path
 

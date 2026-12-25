@@ -10,6 +10,7 @@ from .access_types import is_cloud_kind
 from .configuration import ConfigurationError, load_configuration
 from .configuration_access import EntryConfiguration
 from .coordinator import BoschBuderusDataUpdateCoordinator
+from .entry_runtime import runtime_of
 from .runtime import BoschBuderusRuntimeData
 
 # The reason the dialogs of holidays and schedules end with for an entry
@@ -22,7 +23,7 @@ def pointt_coordinators(
 ) -> tuple[BoschBuderusDataUpdateCoordinator, ...] | None:
     from .managed_entry import ManagedEntry
 
-    runtime = getattr(entry, "runtime_data", None)
+    runtime = runtime_of(entry)
     if isinstance(runtime, BoschBuderusRuntimeData):
         return runtime.coordinators
     if isinstance(runtime, ManagedEntry):
@@ -67,7 +68,7 @@ def local_control_views(
     their local access (an iCom gateway), like their entities do."""
     from .managed_entry import ManagedEntry
 
-    runtime = getattr(entry, "runtime_data", None)
+    runtime = runtime_of(entry)
     if not isinstance(runtime, ManagedEntry):
         return ()
     return tuple(
