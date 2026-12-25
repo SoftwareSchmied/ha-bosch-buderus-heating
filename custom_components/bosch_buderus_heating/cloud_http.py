@@ -699,7 +699,7 @@ async def _read_problem(response: aiohttp.ClientResponse) -> ProblemDetails | No
     body: bytes | None = None
     if content_type.split(";", 1)[0].strip().lower() in _PROBLEM_TYPES:
         try:
-            body = await response.content.read(MAX_PROBLEM_BYTES + 1)
+            body = await _read_problem_body(response)
         except aiohttp.ClientError, TimeoutError, ValueError:
             body = None
     parsed: object = None
@@ -725,6 +725,17 @@ async def _read_problem(response: aiohttp.ClientResponse) -> ProblemDetails | No
             else None
         ),
     )
+
+
+async def _read_problem_body(response: aiohttp.ClientResponse) -> bytes:
+    """The body of an error answer up to one byte over ``MAX_PROBLEM_BYTES``,
+    also when it comes in several chunks."""
+    body = bytearray()
+    while len(body) <= MAX_PROBLEM_BYTES and (
+        chunk := await response.content.read(MAX_PROBLEM_BYTES + 1 - len(body))
+    ):
+        body.extend(chunk)
+    return bytes(body)
 
 
 def _log_problem(status: int, problem: ProblemDetails | None) -> None:

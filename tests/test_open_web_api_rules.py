@@ -24,6 +24,7 @@ from custom_components.bosch_buderus_heating.cloud_http import (
 from custom_components.bosch_buderus_heating.open_web_api.errors import (
     BURST_DEFAULT_WAIT,
     CATEGORIES,
+    MAX_BURST_WAIT,
     BurstLimited,
     RequestRejected,
     classify,
@@ -280,6 +281,20 @@ def test_the_order_of_a_429() -> None:
     assert huge.retry_after == MAX_PAUSE_SECONDS
     assert BURST_DEFAULT_WAIT == 1.0
     assert isinstance(burst, RateLimited)  # an old catcher would pause too
+
+
+def test_a_long_burst_wait_pauses_the_gateway_instead() -> None:
+    """OA-U-02 (Plan 3.12, F-11): the client sleeps for a burst 429 at most
+    MAX_BURST_WAIT; a longer wait from Retry-After or w is a pause of the
+    gateway without a repetition."""
+    assert MAX_BURST_WAIT == 10.0
+    burst_only = rate(default=(5, 87), burst=(0, 1))
+    asked = classify(answer(429, "PUT", {**burst_only, "retry-after": "3600"}), now=NOW)
+    assert type(asked) is GatewayRateLimited and asked.retry_after == 3600
+    long_w = classify(answer(429, "GET", rate(default=(5, 87), burst=(0, 30))), now=NOW)
+    assert type(long_w) is GatewayRateLimited and long_w.retry_after == 30
+    edge = classify(answer(429, "GET", {**burst_only, "retry-after": "10"}), now=NOW)
+    assert type(edge) is BurstLimited and edge.retry_after == MAX_BURST_WAIT
 
 
 def test_an_entry_status_is_an_error_of_its_path() -> None:

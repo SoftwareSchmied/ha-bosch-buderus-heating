@@ -783,3 +783,34 @@ async def test_a_failing_header_observer_never_stops_a_request(
     assert answer == {"value": 7}
     assert "observer of the answer headers failed (RuntimeError)" in caplog.text
     assert "synthetic-observer-failure" not in caplog.text
+
+
+async def test_a_problem_body_in_several_chunks_is_read_whole() -> None:
+    """OA-1-S01: a problem+json body that comes in several chunks is read
+    up to its end (or the limit), not only its first chunk."""
+    seen: list[ErrorAnswer] = []
+
+    def factory(answer: ErrorAnswer) -> PointTError:
+        seen.append(answer)
+        return UnexpectedHttpStatus(answer.status)
+
+    body = json.dumps(
+        {"type": "about:blank", "status": 404, "requestId": "c" * 32, "pad": "x" * 2000}
+    ).encode()
+
+    async def handler(request: web.Request) -> web.StreamResponse:
+        response = web.StreamResponse(
+            status=404, headers={"Content-Type": "application/problem+json"}
+        )
+        await response.prepare(request)
+        for start in range(0, len(body), 500):
+            await response.write(body[start : start + 500])
+            await asyncio.sleep(0.01)
+        await response.write_eof()
+        return response
+
+    async with aiohttp.ClientSession() as session, loopback(handler) as url:
+        transport = transport_for(session, url, other_cloud(error_factory=factory))
+        with pytest.raises(UnexpectedHttpStatus):
+            await transport.request("GET", "g/resource/a", SecretValue(SECRET))
+    assert seen[0].problem == ProblemDetails(404, "about:blank", "c" * 32)

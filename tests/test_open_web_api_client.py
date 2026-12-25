@@ -421,8 +421,14 @@ async def test_missing_doubled_and_unknown_entries(open_web_api, session) -> Non
 # ------------------------------------------------------------- failures
 async def test_a_hanging_answer_ends_at_its_time_limit(open_web_api, session) -> None:
     """OA-F-14: a hanging answer ends at the time limit of the request; it
-    leaves nothing in flight and the next request is answered."""
+    leaves nothing in flight and the next request is answered. The default
+    limits are those of Plan 3.7 (connect 10 s, read 60 s, write 30 s)."""
     sim = open_web_api
+    assert TimeLimits() == TimeLimits(connect=10.0, read=60.0, write=30.0)
+    scope = client_for(sim, session).transport.rules.scope
+    read = scope.timeout("GET", "gateways/1/heatingCircuits/hc1/manualRoomSetpoint")
+    write = scope.timeout("PUT", "gateways/1/heatingCircuits/hc1/manualRoomSetpoint")
+    assert (read.total, read.connect, write.total) == (60.0, 10.0, 30.0)
     limits = TimeLimits(connect=0.05, read=0.05, write=0.05)
     client = client_for(sim, session, limits=limits)
     gateway = sim.gateway.gateway_id
@@ -503,7 +509,13 @@ async def test_broken_rate_headers_are_tolerated(open_web_api, session) -> None:
         states.append({name: view[name]["quota"] for name in ("default", "burst")})
     assert states == [{"default": 1000, "burst": 10}] * 4
     assert client.diagnostics()["rate_headers_unusable"] == 3
-    assert heard == [(gateway, 200)] * 7
+    sim.header_mode = "missing"
+    sim.gateway.fail(SETPOINT, 404)
+    with pytest.raises(PathNotOffered):
+        await client.get_resource(gateway, SETPOINT)
+    # only successful answers count (Plan 3.7)
+    assert client.diagnostics()["rate_headers_unusable"] == 3
+    assert heard == [(gateway, 200)] * 7 + [(gateway, 404)]
 
 
 # ------------------------------------------------------------- rate limits

@@ -252,6 +252,56 @@
       "killers": [
         "tests/test_open_web_api_client.py::test_gateway_types_and_pages_of_the_list"
       ]
+    },
+    {
+      "id": "M-OA-1-15",
+      "description": "a burst 429 with a long wait is still slept off inside the client",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/errors.py",
+      "search": "    if wait is not None and wait > MAX_BURST_WAIT:\n",
+      "replace": "    if False:\n",
+      "killers": [
+        "tests/test_open_web_api_rules.py::test_a_long_burst_wait_pauses_the_gateway_instead"
+      ]
+    },
+    {
+      "id": "M-OA-1-16",
+      "description": "only the first chunk of a problem body is read",
+      "file": "custom_components/bosch_buderus_heating/cloud_http.py",
+      "search": "            body = await _read_problem_body(response)\n",
+      "replace": "            body = await response.content.read(MAX_PROBLEM_BYTES + 1)\n",
+      "killers": [
+        "tests/test_cloud_http.py::test_a_problem_body_in_several_chunks_is_read_whole"
+      ]
+    },
+    {
+      "id": "M-OA-1-17",
+      "description": "the default read time limit is an hour",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "    read: float = 60.0\n",
+      "replace": "    read: float = 3600.0\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_a_hanging_answer_ends_at_its_time_limit"
+      ]
+    },
+    {
+      "id": "M-OA-1-18",
+      "description": "cloud_http imports Home Assistant inside a function",
+      "file": "custom_components/bosch_buderus_heating/cloud_http.py",
+      "search": "    if problem is None or problem.request_id is None:\n",
+      "replace": "    from homeassistant.const import Platform  # noqa: F401\n\n    if problem is None or problem.request_id is None:\n",
+      "killers": [
+        "tests/test_open_web_api_architecture.py::test_ar15_open_web_api_imports_no_home_assistant"
+      ]
+    },
+    {
+      "id": "M-OA-1-19",
+      "description": "an error answer without rate limit headers counts as unusable headers",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "                if 200 <= status < 300:\n",
+      "replace": "                if True:\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_broken_rate_headers_are_tolerated"
+      ]
     }
   ]
 }

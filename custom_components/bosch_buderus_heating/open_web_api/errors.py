@@ -15,7 +15,9 @@ broken rules the longest wait):
 - ``default`` broken, or a rate limit header without a recognisable broken
   rule: ``GatewayRateLimited`` (this gateway; a PUT is never repeated);
 - only ``burst`` broken: ``BurstLimited``, which never leaves the client (one
-  more attempt after the wait);
+  more attempt after the wait); a wait above ``MAX_BURST_WAIT`` (from
+  ``Retry-After`` or ``w``) is no burst: ``GatewayRateLimited``, nothing is
+  repeated, so a call never sleeps long inside the client;
 - no rate limit header at all: ``RateLimited`` (every Open Web API access).
 
 Imports neither Home Assistant nor aiohttp itself.
@@ -74,6 +76,9 @@ CATEGORIES: Final = frozenset(
 _REQUEST_REJECTED: Final = frozenset({400, 405, 413, 415})
 # The shortest wait before the one more attempt after a burst 429.
 BURST_DEFAULT_WAIT: Final = 1.0
+# The longest wait the client sleeps for a burst 429 (the rule per second
+# measured with w = 1 s); a longer wait pauses the gateway instead.
+MAX_BURST_WAIT: Final = 10.0
 
 
 def problem_category(status: int) -> str:
@@ -163,6 +168,8 @@ def _rate_limited(answer: ErrorAnswer, *, now: float) -> PointTError:
             until=now + bounded_pause(wait, default=0.0) if wait is not None else None
         )
     if DEFAULT_RULE in broken or BURST_RULE not in broken or broken - {BURST_RULE}:
+        return GatewayRateLimited(_bounded(wait))
+    if wait is not None and wait > MAX_BURST_WAIT:
         return GatewayRateLimited(_bounded(wait))
     return BurstLimited(bounded_pause(wait, default=BURST_DEFAULT_WAIT))
 

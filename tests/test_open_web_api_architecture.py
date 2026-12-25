@@ -57,8 +57,9 @@ def run_alone(
 
 
 def test_ar15_open_web_api_imports_no_home_assistant() -> None:
-    """AR-15 (R-15): no module of open_web_api/ imports Home Assistant, also
-    not through the modules it imports (loaded with Home Assistant refused)."""
+    """AR-15 (R-15): no module of open_web_api/ and not cloud_http.py imports
+    Home Assistant, also not through the modules it imports (loaded with
+    Home Assistant refused)."""
     modules = sorted(OPEN_WEB_API.glob("*.py"))
     assert {path.name for path in modules} >= {
         "client.py",
@@ -67,7 +68,8 @@ def test_ar15_open_web_api_imports_no_home_assistant() -> None:
         "key_format.py",
         "values.py",
     }
-    for path in modules:
+    # the shared transport as well, also imports inside its functions
+    for path in [*modules, PACKAGE / "cloud_http.py"]:
         tree = ast.parse(path.read_text("utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, ast.Import | ast.ImportFrom):

@@ -69,6 +69,7 @@ from ..pointt.redaction import diagnostic_resource_path
 from ..pointt.transport import WRITE_TRANSACTION_SCOPE, RetryPolicy
 from .errors import (
     BURST_DEFAULT_WAIT,
+    MAX_BURST_WAIT,
     BurstLimited,
     classify,
     entry_error,
@@ -432,7 +433,9 @@ class OpenWebApiClient:
         if scope != PLATFORM_SCOPE:
             limits = parse_rate_limits(headers)
             if limits is None:
-                self._unusable_headers += 1
+                # Plan 3.7 judges the headers of successful answers only.
+                if 200 <= status < 300:
+                    self._unusable_headers += 1
             else:
                 self._budget[self._number(scope)] = limits
         if self._header_listener is not None:
@@ -476,7 +479,7 @@ class OpenWebApiClient:
                 except BurstLimited as err:
                     if attempt == 2:
                         raise GatewayRateLimited(err.retry_after) from None
-                    wait = err.retry_after or BURST_DEFAULT_WAIT
+                    wait = min(err.retry_after or BURST_DEFAULT_WAIT, MAX_BURST_WAIT)
                     await self._sleep(wait)
                     continue
                 except ApiKeyRejected as err:
