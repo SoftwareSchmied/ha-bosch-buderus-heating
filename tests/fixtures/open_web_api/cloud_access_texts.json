@@ -1,0 +1,544 @@
+{
+ "about": "Sentences that treat the cloud access as the app account (sign-in); to review for the Open Web API (API key). Made by python -m tests.helpers.cloud_access_texts --write.",
+ "count": 123,
+ "texts": [
+  {
+   "source": "README.md",
+   "text": "Connect:** choose *Cloud access*, *Cloud and local access* or *Local access only* and sign in with the SingleKey ID of your app."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/strings.json",
+   "key": "config.abort.reauth_no_targets",
+   "text": "This cloud access has no systems or devices left, and the account it belongs to cannot be confirmed."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/strings.json",
+   "key": "config.error.local_cloud_auth_required",
+   "text": "Sign in to the cloud access again so the first link can be verified."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/strings.json",
+   "key": "config.error.reauth_targets_missing",
+   "text": "If the systems were removed from the account, open Configure → Connections → the cloud access: switch on a system that is still in the account under **Use for systems and devices**, or switch the removed ones off and remove them with **Forget deselected systems**."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/strings.json",
+   "key": "config.step.user.description",
+   "text": "**Cloud access** signs in to your account."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/strings.json",
+   "key": "exceptions.action_needs_cloud_account.message",
+   "text": "Only possible through the cloud access: this system is set up without a cloud account."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/strings.json",
+   "key": "exceptions.command_cloud_auth_required.message",
+   "text": "Not possible right now: the cloud access needs a new sign-in."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/strings.json",
+   "key": "exceptions.write_authentication_failed.message",
+   "text": "Sign in again under Configure → Connections → cloud access → Sign in again, then try again."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/strings.json",
+   "key": "issues.cloud_targets_not_found.description",
+   "text": "If they were removed from the account, open Configure → Connections → the cloud access, switch them off under **Use for systems and devices** and remove them with **Forget deselected systems**."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/strings.json",
+   "key": "issues.cloud_targets_not_found.description",
+   "text": "The last sign-in of the cloud access in \"{title}\" did not find {count} switched-on systems or devices (ending in {systems})."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/strings.json",
+   "key": "options.abort.controls_auth_required",
+   "text": "Controls are not available: the cloud access needs a new sign-in."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/strings.json",
+   "key": "options.abort.needs_cloud_account",
+   "text": "Holidays and schedules are only possible through the cloud access: this system is set up without a cloud account."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/strings.json",
+   "key": "options.abort.reauth_no_targets",
+   "text": "This cloud access has no systems or devices left, and the account it belongs to cannot be confirmed."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/strings.json",
+   "key": "options.error.controls_auth_required",
+   "text": "The cloud access needs a new sign-in."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/strings.json",
+   "key": "options.error.local_cloud_auth_required",
+   "text": "Sign in to the cloud access again so the first link can be verified."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/strings.json",
+   "key": "options.error.reauth_targets_missing",
+   "text": "If the systems were removed from the account, open Configure → Connections → the cloud access: switch on a system that is still in the account under **Use for systems and devices**, or switch the removed ones off and remove them with **Forget deselected systems**."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/strings.json",
+   "key": "options.error.write_authentication_failed",
+   "text": "Sign in again under Configure → Connections → cloud access → **Sign in again**, then try again."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/de.json",
+   "key": "config.abort.reauth_no_targets",
+   "text": "Diesem Cloud-Zugang sind keine Anlagen oder Geräte mehr zugeordnet, und das zugehörige Konto lässt sich nicht bestätigen."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/de.json",
+   "key": "config.error.reauth_targets_missing",
+   "text": "Wurden die Anlagen aus dem Konto entfernt, öffne Konfigurieren → Verbindungen → den Cloud-Zugang: Schalte unter **Verwendung für Anlagen und Geräte** eine Anlage ein, die noch im Konto ist, oder schalte die entfernten aus und vergiss sie mit **Abgewählte Anlagen vergessen**."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/de.json",
+   "key": "config.step.user.description",
+   "text": "**Cloud-Zugang** meldet sich mit deinem Konto an."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/de.json",
+   "key": "exceptions.action_needs_cloud_account.message",
+   "text": "Nur über den Cloud-Zugang möglich: Diese Anlage ist ohne Cloud-Konto eingerichtet."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/de.json",
+   "key": "exceptions.command_cloud_auth_required.message",
+   "text": "Gerade nicht möglich: Der Cloud-Zugang braucht eine neue Anmeldung."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/de.json",
+   "key": "exceptions.write_authentication_failed.message",
+   "text": "Melde dich unter Konfigurieren → Verbindungen → Cloud-Zugang → Erneut anmelden neu an und versuche es dann noch einmal."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/de.json",
+   "key": "issues.cloud_targets_not_found.description",
+   "text": "Die letzte Anmeldung des Cloud-Zugangs in „{title}“ hat {count} eingeschaltete Anlagen oder Geräte nicht gefunden (endend auf {systems})."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/de.json",
+   "key": "issues.cloud_targets_not_found.description",
+   "text": "Wurden sie aus dem Konto entfernt, öffne Konfigurieren → Verbindungen → den Cloud-Zugang, schalte sie unter **Verwendung für Anlagen und Geräte** aus und vergiss sie mit **Abgewählte Anlagen vergessen**."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/de.json",
+   "key": "options.abort.controls_auth_required",
+   "text": "Bedienung nicht möglich: Der Cloud-Zugang braucht eine neue Anmeldung."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/de.json",
+   "key": "options.abort.needs_cloud_account",
+   "text": "Urlaube und Zeitprogramme sind nur über den Cloud-Zugang möglich: Diese Anlage ist ohne Cloud-Konto eingerichtet."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/de.json",
+   "key": "options.abort.reauth_no_targets",
+   "text": "Diesem Cloud-Zugang sind keine Anlagen oder Geräte mehr zugeordnet, und das zugehörige Konto lässt sich nicht bestätigen."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/de.json",
+   "key": "options.error.controls_auth_required",
+   "text": "Der Cloud-Zugang braucht eine neue Anmeldung."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/de.json",
+   "key": "options.error.reauth_targets_missing",
+   "text": "Wurden die Anlagen aus dem Konto entfernt, öffne Konfigurieren → Verbindungen → den Cloud-Zugang: Schalte unter **Verwendung für Anlagen und Geräte** eine Anlage ein, die noch im Konto ist, oder schalte die entfernten aus und vergiss sie mit **Abgewählte Anlagen vergessen**."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/de.json",
+   "key": "options.error.write_authentication_failed",
+   "text": "Melde dich unter Konfigurieren → Verbindungen → Cloud-Zugang → **Erneut anmelden** neu an und versuche es dann noch einmal."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/en.json",
+   "key": "config.abort.reauth_no_targets",
+   "text": "This cloud access has no systems or devices left, and the account it belongs to cannot be confirmed."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/en.json",
+   "key": "config.error.local_cloud_auth_required",
+   "text": "Sign in to the cloud access again so the first link can be verified."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/en.json",
+   "key": "config.error.reauth_targets_missing",
+   "text": "If the systems were removed from the account, open Configure → Connections → the cloud access: switch on a system that is still in the account under **Use for systems and devices**, or switch the removed ones off and remove them with **Forget deselected systems**."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/en.json",
+   "key": "config.step.user.description",
+   "text": "**Cloud access** signs in to your account."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/en.json",
+   "key": "exceptions.action_needs_cloud_account.message",
+   "text": "Only possible through the cloud access: this system is set up without a cloud account."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/en.json",
+   "key": "exceptions.command_cloud_auth_required.message",
+   "text": "Not possible right now: the cloud access needs a new sign-in."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/en.json",
+   "key": "exceptions.write_authentication_failed.message",
+   "text": "Sign in again under Configure → Connections → cloud access → Sign in again, then try again."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/en.json",
+   "key": "issues.cloud_targets_not_found.description",
+   "text": "If they were removed from the account, open Configure → Connections → the cloud access, switch them off under **Use for systems and devices** and remove them with **Forget deselected systems**."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/en.json",
+   "key": "issues.cloud_targets_not_found.description",
+   "text": "The last sign-in of the cloud access in \"{title}\" did not find {count} switched-on systems or devices (ending in {systems})."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/en.json",
+   "key": "options.abort.controls_auth_required",
+   "text": "Controls are not available: the cloud access needs a new sign-in."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/en.json",
+   "key": "options.abort.needs_cloud_account",
+   "text": "Holidays and schedules are only possible through the cloud access: this system is set up without a cloud account."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/en.json",
+   "key": "options.abort.reauth_no_targets",
+   "text": "This cloud access has no systems or devices left, and the account it belongs to cannot be confirmed."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/en.json",
+   "key": "options.error.controls_auth_required",
+   "text": "The cloud access needs a new sign-in."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/en.json",
+   "key": "options.error.local_cloud_auth_required",
+   "text": "Sign in to the cloud access again so the first link can be verified."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/en.json",
+   "key": "options.error.reauth_targets_missing",
+   "text": "If the systems were removed from the account, open Configure → Connections → the cloud access: switch on a system that is still in the account under **Use for systems and devices**, or switch the removed ones off and remove them with **Forget deselected systems**."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/en.json",
+   "key": "options.error.write_authentication_failed",
+   "text": "Sign in again under Configure → Connections → cloud access → **Sign in again**, then try again."
+  },
+  {
+   "source": "docs/bacon-connection.md",
+   "text": "account later are selected under **Configure → Connections →** the cloud access"
+  },
+  {
+   "source": "docs/compatibility.de.md",
+   "text": "| Optionaler lokaler Zugang | K40/K40RF-Gateways mit Firmware 15.00.01 oder neuer, nur lesend über das lokale Netz neben dem Cloud-Zugang; nur die Heizungsanlage, keine Klimageräte, Wallboxen oder anderen Geräte des Kontos."
+  },
+  {
+   "source": "docs/compatibility.md",
+   "text": "| Optional local access | K40/K40RF gateways with firmware 15.00.01 or newer, read-only over the local network next to the cloud access; only the heating system, not air conditioners, wallboxes or other devices of the account."
+  },
+  {
+   "source": "docs/configuration-storage.md",
+   "text": "An authentication failure requests sign-in for the affected cloud connection."
+  },
+  {
+   "source": "docs/configuration-storage.md",
+   "text": "Discovery requires enabled cloud access and respects the account pause."
+  },
+  {
+   "source": "docs/configuration-storage.md",
+   "text": "Each cloud connection shares one token manager, account"
+  },
+  {
+   "source": "docs/confirmed-installations.de.md",
+   "text": "| [IVT Aero 807 I](#ivt-aero-807-i) | Luft-Luft-Wärmepumpe | Cloud-Konto | Anmeldung, Erkennung, Zeitprogramme |"
+  },
+  {
+   "source": "docs/confirmed-installations.md",
+   "text": "| [IVT Aero 807 I](#ivt-aero-807-i) | air-to-air heat pump | cloud account | sign-in, detection, schedules |"
+  },
+  {
+   "source": "docs/connection-recovery.md",
+   "text": "\"Cloud access (1): connected\", \"… sign-in required\", \"… paused until 14:20\","
+  },
+  {
+   "source": "docs/connection-recovery.md",
+   "text": "Beispiel „Cloud-Zugang (1): verbunden“, „… Anmeldung nötig“, „… pausiert bis"
+  },
+  {
+   "source": "docs/device-support-plan.de.md",
+   "text": "Der Cloud-Zugang meldet sich mit einem Konto der App von Bosch oder Buderus"
+  },
+  {
+   "source": "docs/device-support-plan.md",
+   "text": "The cloud access signs in with an account of the Bosch or Buderus app."
+  },
+  {
+   "source": "docs/diagnostics.md",
+   "text": "(cloud access switched off, or no cloud account): why the entity of the"
+  },
+  {
+   "source": "docs/dialogs.de.md",
+   "text": "**Konfigurieren → Verbindungen → Cloud-Zugang → Erneut anmelden** öffnet"
+  },
+  {
+   "source": "docs/dialogs.de.md",
+   "text": "Cloud-Konto](icom-local-access.de.md#ohne-cloud-konto))."
+  },
+  {
+   "source": "docs/dialogs.de.md",
+   "text": "dieselbe Anmeldeseite von SingleKey ID wie ein neuer Cloud-Zugang, im selben"
+  },
+  {
+   "source": "docs/dialogs.md",
+   "text": "**Configure → Connections → cloud access → Sign in again** opens the same"
+  },
+  {
+   "source": "docs/dialogs.md",
+   "text": "SingleKey ID sign-in page as a new cloud access, in the same dialog."
+  },
+  {
+   "source": "docs/dialogs.md",
+   "text": "account or with its cloud access switched off), the page and the access menu"
+  },
+  {
+   "source": "docs/dialogs.md",
+   "text": "intervals (see [without a cloud account](icom-local-access.md#without-a-cloud-account))."
+  },
+  {
+   "source": "docs/entities.de.md",
+   "text": "| Cloud | die letzte Aktualisierung bekam Werte des Gateways | die Cloud antwortete nicht verwertbar: ein Gateway- oder PointT-Fehler, eine Zeitüberschreitung, keine Antwort oder die Schutzpause nach wiederholten Fehlern | der Anmeldedienst antwortete nicht, eine neue Anmeldung ist nötig, eine Pause"
+  },
+  {
+   "source": "docs/entities.md",
+   "text": "| Cloud | the last refresh got readings of the gateway | the cloud did not answer usably: a gateway or PointT error, a timeout, no answer, or the protection pause after repeated errors | the sign-in service did not answer, a new sign-in is required, a rate-limit pause, or the cloud access is stopped"
+  },
+  {
+   "source": "docs/faults.de.md",
+   "text": "Einträge, eine abgelehnte Anmeldung oder eine gestoppte Cloud-Verbindung beenden"
+  },
+  {
+   "source": "docs/heating-controls.md",
+   "text": "is set only through the cloud access; a system without a cloud account"
+  },
+  {
+   "source": "docs/heating-controls.md",
+   "text": "nur über den Cloud-Zugang gestellt; eine Anlage ohne Cloud-Konto lehnt die"
+  },
+  {
+   "source": "docs/heating-controls.md",
+   "text": "wird nur über den Cloud-Zugang gesetzt; eine Anlage ohne Cloud-Konto lehnt die"
+  },
+  {
+   "source": "docs/icom-local-access.de.md",
+   "text": "Das Passwort nutzen auch die Cloud-Verbindung des Gateways und andere"
+  },
+  {
+   "source": "docs/icom-local-access.de.md",
+   "text": "[Ohne Cloud-Konto](#ohne-cloud-konto))."
+  },
+  {
+   "source": "docs/icom-local-access.de.md",
+   "text": "ohne Cloud-Konto eingerichtet (siehe [Ohne Cloud-Konto](#ohne-cloud-konto))."
+  },
+  {
+   "source": "docs/icom-local-access.md",
+   "text": "[Without a cloud account](#without-a-cloud-account))."
+  },
+  {
+   "source": "docs/icom-local-access.md",
+   "text": "without a cloud account (see [Without a cloud account](#without-a-cloud-account))."
+  },
+  {
+   "source": "docs/operation-without-cloud.de.md",
+   "text": "- **Cloud-Zugang:** die Anmeldung deiner Heizungs-App."
+  },
+  {
+   "source": "docs/operation-without-cloud.de.md",
+   "text": "Cloud-Konto](icom-local-access.de.md#ohne-cloud-konto); ist er nur"
+  },
+  {
+   "source": "docs/operation-without-cloud.de.md",
+   "text": "eingeschalteter Cloud-Zugang, der sich nicht anmelden kann oder keine Antwort"
+  },
+  {
+   "source": "docs/operation-without-cloud.de.md",
+   "text": "| Cloud-Zugang ausgeschaltet, Anmeldung erforderlich oder keine Antwort | [wenn die Cloud ausfällt](source-selection.de.md#wenn-die-cloud-stoppt) |"
+  },
+  {
+   "source": "docs/operation-without-cloud.de.md",
+   "text": "| Den Cloud-Zugang ausschalten | lokale Werte laufen weiter, keine Bedienung (ein iCom-Gateway mit eingeschaltetem lokalem Zugang: volle Bedienung darüber, die Anmeldung bleibt gespeichert) |"
+  },
+  {
+   "source": "docs/operation-without-cloud.de.md",
+   "text": "| Nur mit lokalem Zugang einrichten | nur Werte, keine Bedienung (ein iCom-Gateway: die Entitäten und die Bedienung einer Cloud-Anlage, über seinen lokalen Zugang, [ohne Cloud-Konto](icom-local-access.de.md#ohne-cloud-konto)) |"
+  },
+  {
+   "source": "docs/operation-without-cloud.md",
+   "text": "- **Cloud access:** the sign-in of the manufacturer's app."
+  },
+  {
+   "source": "docs/operation-without-cloud.md",
+   "text": "cloud access that is switched on but cannot sign in or get an answer keeps"
+  },
+  {
+   "source": "docs/operation-without-cloud.md",
+   "text": "controlled through it, like [without a cloud account](icom-local-access.md#without-a-cloud-account);"
+  },
+  {
+   "source": "docs/operation-without-cloud.md",
+   "text": "| Cloud access switched off, sign-in required or no answer | [when the cloud stops](source-selection.md#when-the-cloud-stops) |"
+  },
+  {
+   "source": "docs/operation-without-cloud.md",
+   "text": "| Set up with local access only | readings only, no operation (an iCom gateway: the entities and controls of a cloud system, through its local access, [without a cloud account](icom-local-access.md#without-a-cloud-account)) |"
+  },
+  {
+   "source": "docs/operation-without-cloud.md",
+   "text": "| Switch the cloud access off | local readings continue, no operation (an iCom gateway with its local access on: full operation through it, the sign-in stays saved) |"
+  },
+  {
+   "source": "docs/reading-validity.md",
+   "text": "entries, a rejected sign-in or a stopped cloud connection end it at once."
+  },
+  {
+   "source": "docs/reading-validity.md",
+   "text": "rejected sign-in, a sign-in that has to be repeated, a stopped cloud connection or"
+  },
+  {
+   "source": "docs/reconfiguration.de.md",
+   "text": "Anmeldung liegt unter **Konfigurieren → Verbindungen →** Cloud-Zugang"
+  },
+  {
+   "source": "docs/reconfiguration.md",
+   "text": "is under **Configure → Connections →** the cloud access **→ Sign in again**."
+  },
+  {
+   "source": "docs/setup.de.md",
+   "text": "- **Cloud-Zugang** meldet sich mit deinem Konto an."
+  },
+  {
+   "source": "docs/setup.de.md",
+   "text": "Cloud-Konto](icom-local-access.de.md#ohne-cloud-konto))."
+  },
+  {
+   "source": "docs/setup.de.md",
+   "text": "Cloud-Zugang ein Gateway, das mit dem Konto deiner Heizungs-App verbunden ist."
+  },
+  {
+   "source": "docs/setup.de.md",
+   "text": "Eine neue Anmeldung des Cloud-Zugangs muss dasselbe Konto verwenden wie zuvor;"
+  },
+  {
+   "source": "docs/setup.md",
+   "text": "([without a cloud account](icom-local-access.md#without-a-cloud-account))."
+  },
+  {
+   "source": "docs/setup.md",
+   "text": "- **Cloud access** signs in to your account."
+  },
+  {
+   "source": "docs/setup.md",
+   "text": "A cloud access that has no system or device left can only sign in again with"
+  },
+  {
+   "source": "docs/setup.md",
+   "text": "A new sign-in of the cloud access must use the same account as before; the"
+  },
+  {
+   "source": "docs/setup.md",
+   "text": "connected to the account of the manufacturer's app for the cloud access."
+  },
+  {
+   "source": "docs/source-selection.de.md",
+   "text": "([Ohne Cloud-Konto](icom-local-access.de.md#ohne-cloud-konto)): dieselben Geräte"
+  },
+  {
+   "source": "docs/source-selection.de.md",
+   "text": "Braucht der Cloud-Zugang einer Anlage eine neue Anmeldung, ist er in den"
+  },
+  {
+   "source": "docs/source-selection.de.md",
+   "text": "Cloud-Konto](icom-local-access.de.md#ohne-cloud-konto))."
+  },
+  {
+   "source": "docs/source-selection.de.md",
+   "text": "Cloud-Konto](icom-local-access.de.md#ohne-cloud-konto));"
+  },
+  {
+   "source": "docs/source-selection.de.md",
+   "text": "Cloud-Zugang des Kontos, wird das Hinzufügen eines Cloud-Zugangs zum Eintrag mit"
+  },
+  {
+   "source": "docs/source-selection.de.md",
+   "text": "Das Entfernen des Cloud-Zugangs löscht seine Anmeldung und seine Verbindung zu"
+  },
+  {
+   "source": "docs/source-selection.de.md",
+   "text": "Solange der Cloud-Zugang eine neue Anmeldung braucht oder"
+  },
+  {
+   "source": "docs/source-selection.md",
+   "text": "([without a cloud account](icom-local-access.md#without-a-cloud-account))."
+  },
+  {
+   "source": "docs/source-selection.md",
+   "text": "([without a cloud account](icom-local-access.md#without-a-cloud-account)):"
+  },
+  {
+   "source": "docs/source-selection.md",
+   "text": "([without a cloud account](icom-local-access.md#without-a-cloud-account));"
+  },
+  {
+   "source": "docs/source-selection.md",
+   "text": "- at start without a working sign-in, or with the cloud access switched off,"
+  },
+  {
+   "source": "docs/source-selection.md",
+   "text": "If the cloud access of a system needs a new sign-in, is switched off in the"
+  },
+  {
+   "source": "docs/source-selection.md",
+   "text": "Removing the cloud access deletes its sign-in and its link to the systems."
+  },
+  {
+   "source": "docs/source-selection.md",
+   "text": "difference from a removed cloud access is that the sign-in stays saved and"
+  },
+  {
+   "source": "docs/source-selection.md",
+   "text": "entry already holds the account's cloud access, adding a cloud access to the"
+  },
+  {
+   "source": "docs/systems/km200-icom.de.md",
+   "text": "Cloud-Konto](../icom-local-access.de.md#ohne-cloud-konto) und [Datenschutz"
+  },
+  {
+   "source": "docs/systems/km200-icom.md",
+   "text": "account](../icom-local-access.md#without-a-cloud-account) and [privacy and"
+  },
+  {
+   "source": "docs/systems/more-devices.md",
+   "text": "Add the integration with **Cloud access** and sign in."
+  },
+  {
+   "source": "docs/systems/mx300-k30.de.md",
+   "text": "Füge sie mit **Cloud-Zugang** hinzu und wähle die Marke deiner App."
+  },
+  {
+   "source": "docs/systems/mx300-k30.md",
+   "text": "Add it with **Cloud access** and choose the brand of your app."
+  }
+ ]
+}

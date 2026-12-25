@@ -1,0 +1,334 @@
+"""Test infrastructure of the Open Web API work (OA-T0, plan 8.1).
+
+The test clock, the test rule TL-20 (AR-12) with the multi-day level, the
+mutation scaffold, the marker channels, the inventory of texts that treat
+the cloud access as the app account and the open_web_api fixture.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import time
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from types import SimpleNamespace
+
+import aiohttp
+import pytest
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.event import async_track_time_interval
+
+from tests.helpers import cloud_access_texts, mutation, privacy_markers, runtime_rule
+from tests.helpers.fake_clock import LoopBridge, SteadyClock
+from tests.helpers.open_web_api_server import DEFAULT_KEY
+
+MARK = "PRIVACYMARK-7"
+
+
+# --------------------------------------------------------------------- clock
+def test_the_steady_clock_runs_timers_and_jumps_only_the_wall_clock() -> None:
+    """OA-T0-S14: advance moves both times and runs due timers in order; a
+    cancelled timer does not run; jump moves only the wall clock (also back)
+    and is recorded; steady time never goes back."""
+    clock = SteadyClock()
+    ran: list[tuple[str, float]] = []
+    clock.call_later(5, lambda: ran.append(("b", clock.monotonic())))
+    clock.call_later(2, lambda: ran.append(("a", clock.monotonic())))
+    clock.call_later(3, lambda: ran.append(("x", 0))).cancel()
+    clock.advance(10)
+    assert ran == [("a", 1002.0), ("b", 1005.0)]
+    assert clock.now() == datetime(2026, 12, 25, 1, 0, 10, tzinfo=UTC)
+    clock.jump(-3600)
+    assert clock.monotonic() == 1010.0 and clock.jumps == [-3600]
+    assert clock.now() == datetime(2026, 12, 25, 0, 0, 10, tzinfo=UTC)
+    clock.set_wall(datetime(2027, 1, 1, tzinfo=UTC))
+    assert clock.now().year == 2027 and clock.monotonic() == 1010.0
+    with pytest.raises(ValueError):
+        clock.advance(-1)
+    with pytest.raises(ValueError):
+        SteadyClock(datetime(2026, 1, 1))
+
+
+async def test_the_clock_sleeps_without_real_waiting() -> None:
+    """OA-T0-S14: an hour of clock sleep takes no real time."""
+    clock = SteadyClock()
+    started = time.monotonic()
+    await clock.sleep(3600)
+    assert clock.monotonic() == 4600.0
+    assert time.monotonic() - started < 0.1
+
+
+async def test_the_loop_bridge_moves_home_assistant_timers(hass: HomeAssistant) -> None:
+    """OA-T0-S15: a Home Assistant interval timer of 60 s runs once per step
+    of the bridge, and the steps add up across calls."""
+    clock = SteadyClock()
+    calls: list[datetime] = []
+    unsub = async_track_time_interval(hass, calls.append, timedelta(seconds=60))
+    # The bridge counts from its creation: after the timer was set.
+    bridge = LoopBridge(hass, clock)
+    await bridge.advance(180, step=60)
+    await bridge.advance(120, step=60)
+    unsub()
+    assert len(calls) == 5
+    assert clock.monotonic() == 1300.0 and bridge.elapsed == 300.0
+
+
+# --------------------------------------------------------------- TL-20 rule
+async def test_a_test_with_a_catalog_id_cannot_wait_in_real_time() -> None:
+    """AR-12: inside a test with a catalog ID, asyncio.sleep over 0.1 s fails;
+    a short wait passes."""
+    await asyncio.sleep(0.01)
+    with pytest.raises(runtime_rule.RealWaitError):
+        await asyncio.sleep(0.2)
+
+
+def test_a_test_with_a_catalog_id_cannot_sleep_in_real_time() -> None:
+    """AR-12: time.sleep over 0.1 s fails as well."""
+    time.sleep(0.01)
+    with pytest.raises(runtime_rule.RealWaitError):
+        time.sleep(0.5)
+
+
+def test_the_runtime_rule_finds_ids_and_fails_slow_tests() -> None:
+    """AR-12: catalog IDs come from the docstring; a passed call over 20 s
+    becomes a failure, a slow test without an ID stays as it is."""
+
+    def with_id() -> None:
+        """OA-M-05 and AR-12, OA-T0-S03."""
+
+    def without_id() -> None:
+        """No catalog reference."""
+
+    item = SimpleNamespace(function=with_id)
+    assert runtime_rule.catalog_ids(item) == ("OA-M-05", "AR-12", "OA-T0-S03")
+    assert runtime_rule.catalog_ids(SimpleNamespace(function=without_id)) == ()
+    report = SimpleNamespace(
+        when="call", passed=True, duration=20.5, outcome="passed", longrepr=None
+    )
+    runtime_rule.makereport(item, report)
+    assert report.outcome == "failed" and "TL-20" in report.longrepr
+    fast = SimpleNamespace(
+        when="call", passed=True, duration=19.9, outcome="passed", longrepr=None
+    )
+    runtime_rule.makereport(item, fast)
+    assert fast.outcome == "passed"
+    slow = SimpleNamespace(
+        when="call", passed=True, duration=99, outcome="passed", longrepr=None
+    )
+    runtime_rule.makereport(SimpleNamespace(function=without_id), slow)
+    assert slow.outcome == "passed"
+
+
+def test_multiday_runs_need_the_option(pytestconfig, monkeypatch) -> None:
+    """AR-12: the multi-day level runs only on request (--multiday or
+    BBH_MULTIDAY=1); the times file adds up the rule's tests."""
+    monkeypatch.delenv("BBH_MULTIDAY", raising=False)
+    assert runtime_rule.multiday_enabled(pytestconfig) is bool(
+        pytestconfig.getoption("--multiday")
+    )
+    monkeypatch.setenv("BBH_MULTIDAY", "1")
+    assert runtime_rule.multiday_enabled(pytestconfig)
+    assert any(line.startswith("multiday:") for line in pytestconfig.getini("markers"))
+
+
+def test_the_times_file_is_summed(tmp_path: Path) -> None:
+    """AR-12: summarize() adds up wall and CPU time of the tests with an ID."""
+    times = tmp_path / "times.tsv"
+    times.write_text(
+        "a\t1.5\t1.0\tAR-12\nb\t30\t30\t\nc\t2.5\t0.5\tOA-M-05\n", encoding="utf-8"
+    )
+    assert runtime_rule.summarize(times) == {
+        "tests": 2,
+        "wall": 4.0,
+        "cpu": 1.5,
+        "slowest": 2.5,
+    }
+    assert runtime_rule.summarize(times, only_ids=False)["tests"] == 3
+
+
+# ----------------------------------------------------------- mutation tool
+def _project(root: Path, *, git: bool = False) -> None:
+    (root / "pkg").mkdir(parents=True)
+    # The test plugins of this environment need these (as in pyproject.toml).
+    (root / "pytest.ini").write_text(
+        "[pytest]\nasyncio_mode = auto\n"
+        "asyncio_default_fixture_loop_scope = function\n",
+        encoding="utf-8",
+    )
+    (root / "pkg" / "__init__.py").write_text("", encoding="utf-8")
+    (root / "pkg" / "calc.py").write_text(
+        "def double(x):\n    return x * 2\n\n\ndef half(x):\n    return x / 2\n",
+        encoding="utf-8",
+    )
+    (root / "test_calc.py").write_text(
+        "from pkg.calc import double, half\n\n\n"
+        "def test_double():\n    assert double(2) == 4\n\n\n"
+        "def test_half_runs():\n    half(2)\n",
+        encoding="utf-8",
+    )
+    if git:
+        (root / ".git").mkdir()
+
+
+def _mutant(**changes: object) -> mutation.Mutant:
+    base = {
+        "id": "M-T1",
+        "package": "OA-T0",
+        "file": "pkg/calc.py",
+        "search": "return x * 2",
+        "replace": "return x * 3",
+        "killers": ("test_calc.py::test_double",),
+    }
+    return mutation.Mutant(**{**base, **changes})
+
+
+def test_the_mutation_tool_counts_only_assertion_failures(tmp_path: Path) -> None:
+    """OA-T0-S16: a mutant that fails an assertion is killed; one that the
+    killers do not notice survives; one that crashes the import is invalid;
+    the file is restored byte for byte after each mutant."""
+    _project(tmp_path)
+    original = (tmp_path / "pkg" / "calc.py").read_bytes()
+    outcomes = mutation.run(
+        tmp_path,
+        [
+            _mutant(),
+            _mutant(
+                id="M-T2",
+                search="return x / 2",
+                replace="return x / 3",
+                killers=("test_calc.py::test_half_runs",),
+            ),
+            _mutant(id="M-T3", search="def double(x):", replace="def double(x) oops:"),
+        ],
+    )
+    assert [(o.mutant, o.result) for o in outcomes] == [
+        ("M-T1", "killed"),
+        ("M-T2", "survived"),
+        ("M-T3", "invalid"),
+    ]
+    assert (tmp_path / "pkg" / "calc.py").read_bytes() == original
+
+
+def test_the_mutation_tool_stops_loudly(tmp_path: Path) -> None:
+    """OA-T0-S16: a missing or doubled search text and a target with .git
+    stop the run before anything is changed."""
+    _project(tmp_path)
+    with pytest.raises(mutation.MutationError, match="found 0 times"):
+        mutation.apply(tmp_path, _mutant(search="return x * 4"))
+    with pytest.raises(mutation.MutationError, match="found 2 times"):
+        mutation.apply(tmp_path, _mutant(search="return x"))
+    git = tmp_path / "clone"
+    _project(git, git=True)
+    with pytest.raises(mutation.MutationError, match=r"has \.git"):
+        mutation.run(git, [_mutant()])
+
+
+def test_the_refactor_mutant_data_is_valid() -> None:
+    """OA-T0-S16: the scaffold of the 13 refactor mutants: every planned ID
+    belongs to an R package; written mutants load without error."""
+    data = json.loads((mutation.DATA_DIR / "refactor.json").read_text(encoding="utf-8"))
+    assert sorted(data["planned"]) == sorted(
+        [
+            "M-R1a",
+            "M-R1c",
+            "M-R2",
+            "M-R2b",
+            "M-R3",
+            "M-R3b",
+            "M-R5",
+            "M-R5b",
+            "M-R6",
+            "M-R7",
+            "M-R8",
+            "M-R8b",
+            "M-R9",
+        ]
+    )
+    assert all(package.startswith("R") for package in data["planned"].values())
+    written = mutation.load()
+    assert {m.id for m in written} <= set(data["planned"])
+
+
+# ----------------------------------------------------------- marker channels
+async def test_each_open_web_api_channel_finds_a_marker(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """OA-T0-S17: the log (aiohttp and exception texts included), repairs,
+    flow placeholders, exception chains, the stored request gate, the cloud
+    pause rows and the gate diagnostics each report a marker."""
+    privacy_markers.capture_all_logs(caplog)
+    logging.getLogger("aiohttp.client").debug("request to %s", "/path?" + MARK)
+    try:
+        raise RuntimeError("outer") from ValueError(MARK)
+    except RuntimeError as error:
+        logging.getLogger("custom_components.x").debug("failed", exc_info=True)
+        chained = error
+    ir.async_create_issue(
+        hass,
+        privacy_markers.DOMAIN,
+        "owa_test",
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="x",
+        translation_placeholders={"key": MARK},
+    )
+    storage = {
+        privacy_markers.REQUEST_GATE_STORE + ".entry": {
+            "version": 1,
+            "data": {"k": MARK},
+        },
+        privacy_markers.CLOUD_PAUSES_STORE: {
+            "version": 1,
+            "data": {"pauses": [{"id": MARK}]},
+        },
+    }
+    channels = privacy_markers.open_web_api_channels(
+        hass=hass,
+        storage=storage,
+        caplog=caplog,
+        flows=[{"description_placeholders": {"why": MARK}}],
+        errors=[chained],
+        diagnostics={"entry": {"request_gate": {"last": MARK}}},
+    )
+    for name, text in channels.items():
+        with pytest.raises(pytest.fail.Exception, match=name):
+            privacy_markers.assert_no_markers({name: text}, MARK)
+    clean = privacy_markers.open_web_api_channels(flows=[{"errors": {"base": "x"}}])
+    privacy_markers.assert_no_markers(clean, MARK)
+
+
+# ------------------------------------------------- cloud access = app account
+def test_the_list_of_cloud_access_texts_is_current() -> None:
+    """OA-T0-S18: every sentence that treats the cloud access as the app
+    account is in tests/fixtures/open_web_api/cloud_access_texts.json and
+    every listed one still exists (update with --write after a decision)."""
+    found = cloud_access_texts.scan()
+    listed = cloud_access_texts.stored()
+    key = lambda row: json.dumps(row, sort_keys=True)  # noqa: E731
+    new = sorted({key(r) for r in found} - {key(r) for r in listed})
+    gone = sorted({key(r) for r in listed} - {key(r) for r in found})
+    assert not new, f"new texts treat the cloud access as the app account: {new[:3]}"
+    assert not gone, f"listed texts changed or left (run --write): {gone[:3]}"
+    assert len(listed) > 50
+
+
+# ---------------------------------------------------------- the fixture
+async def test_the_open_web_api_fixture_serves_and_checks(
+    open_web_api, steady_clock
+) -> None:
+    """OA-T0-S19: the fixture runs the simulator on the injected clock; after
+    the test it checks the contract, the key and the positive list."""
+    assert open_web_api.clock is steady_clock
+    async with (
+        aiohttp.ClientSession() as session,
+        session.get(
+            open_web_api.gateway_url() + "/system/basicInfo",
+            headers={"x-api-key": DEFAULT_KEY},
+        ) as response,
+    ):
+        assert response.status == 200
+    steady_clock.advance(86.4)
+    assert open_web_api.default_state()[0] == 1000
