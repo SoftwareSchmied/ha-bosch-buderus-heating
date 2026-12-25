@@ -18,7 +18,8 @@ from homeassistant.core import HassJob, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 
 from . import rrc_platforms
-from .configuration import CLOUD_KIND, LOCAL_KIND, ConfigurationError, JsonObject
+from .access_types import reauthenticates
+from .configuration import ConfigurationError, JsonObject
 from .configuration_management import section, sync_not_found_issues
 from .connection_inventory import ConnectionInventory
 from .connection_runtime import ConnectionPhase, ConnectionRuntime, DriverFactory
@@ -67,13 +68,9 @@ class ManagedEntry:
         self.hass = hass
         self.entry = entry
         if factories is None:
-            from .managed_cloud import CloudDriverFactory
-            from .managed_local import LocalDriverFactory
+            from .access_behaviors import driver_factories
 
-            factories = {
-                CLOUD_KIND: CloudDriverFactory(hass, entry, lambda: self.connections),
-                LOCAL_KIND: LocalDriverFactory(hass, entry, lambda: self.connections),
-            }
+            factories = driver_factories(hass, entry, lambda: self.connections)
         self.connections = ConnectionRuntime(hass, entry, factories)
         self.inventory = ConnectionInventory(hass, entry)
         self.platforms = ManagedPlatforms(self)
@@ -212,7 +209,7 @@ class ManagedEntry:
         pending = tuple(
             key
             for key in self.connections.pending_reauthentication
-            if self.connections.snapshot.connections[key].kind == CLOUD_KIND
+            if reauthenticates(self.connections.snapshot.connections[key].kind)
         )
         if not pending or any(
             self.entry.async_get_active_flows(
