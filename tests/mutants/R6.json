@@ -134,6 +134,16 @@
       "killers": [
         "tests/test_cloud_http.py::test_queries_and_paths_are_built_by_pure_functions"
       ]
+    },
+    {
+      "id": "M-R6-13",
+      "description": "BA-4 proposal undone: the app's own retry loop repeats a write a caller asks to repeat",
+      "file": "custom_components/bosch_buderus_heating/pointt/transport.py",
+      "search": "                credential_scheme=\"Bearer \",\n            ),\n",
+      "replace": "                credential_scheme=\"Bearer \",\n                write_once=False,\n            ),\n",
+      "killers": [
+        "tests/test_cloud_http.py::test_the_app_never_repeats_a_write_even_when_asked"
+      ]
     }
   ]
 }
