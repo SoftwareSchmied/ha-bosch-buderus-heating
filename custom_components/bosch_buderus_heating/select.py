@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import partial
 
 from homeassistant.components.select import SelectEntity, SelectEntityDescription
 from homeassistant.const import EntityCategory, Platform
@@ -15,11 +16,14 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import (
     BoschBuderusConfigEntry,
+    dhw_disinfection,
     family_controls,
     hybrid_controls,
+    low_noise_start,
     rrc_contracts,
     rrc_platforms,
     variable_tariff_controls,
+    zone_settings,
 )
 from .aircon_entities import track_aircon_selects
 from .bacon.purifier_entities import (
@@ -46,10 +50,14 @@ from .device import device_info_for_resource
 from .entity_keys import semantic_key as _semantic_key
 from .entity_resources import fresh_resource
 from .enum_translation import writable_enum_options
+from .gateway_time_zone import GatewayTimeZoneSelect
+from .gateway_time_zone import descriptions as time_zone_descriptions
 from .hc_controls_extra import (
     CONTROL_TYPE_POLICY,
     COOLING_MODE_POLICY,
     COOLING_MODES,
+    PROGRAM_B_RELEASE_POLICY,
+    PROGRAM_B_RELEASE_VALUES,
 )
 from .held_readings import controls_usable, held_snapshot
 from .i18n import localize
@@ -63,6 +71,7 @@ from .legacy_bus_controls import (
 )
 from .platform_scope import PlatformScope, setup_platform
 from .pointt import Resource
+from .program_names import k30_k40_gateway
 from .resource_catalog import resource_name
 from .rrc_select import RrcProgramSelect
 from .rrc_select import descriptions as rrc_descriptions
@@ -70,7 +79,9 @@ from .switch_program_select import SwitchProgramSelect
 from .switch_program_select import descriptions as switch_program_descriptions
 from .switch_program_selection import ACTIVE_SWITCH_PROGRAM_POLICY
 from .system_controls_extra import selection_key as system_selection_key
+from .time_zone_names import async_load_zone_names
 from .ventilation_controls import VENTILATION_OPERATION_MODES
+from .ventilation_controls import selection_key as ventilation_selection_key
 from .wallbox_entities import track_wallbox_entities
 from .wddw2_controls import WDDW2_OPERATION_MODE_POLICY, WDDW2_OPERATION_MODES
 from .wddw2_presets import MANUAL, async_set_mode
@@ -91,6 +102,8 @@ from .writes import (
     enum_policy_for_resource,
     is_switch_policy,
 )
+from .zone_device_assignment import ZoneAssignmentSelect
+from .zone_device_assignment import descriptions as zone_assignment_descriptions
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -114,6 +127,9 @@ async def async_setup_entry(
     entry: BoschBuderusConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
+    # L-21, R-34: the IANA names of the time zone selections, read once
+    # outside the event loop before any selection is built.
+    await async_load_zone_names(hass)
     setup_platform(entry, Platform.SELECT, async_add_entities, _setup_entities)
 
 
@@ -137,7 +153,11 @@ def _setup_entities(
             entry,
             coordinator,
             async_add_entities,
-            build_select_descriptions,
+            # L-20: the symbol of a zone only on a K30/K40, like its name.
+            partial(
+                build_select_descriptions,
+                k30_k40=k30_k40_gateway(coordinator.gateway.device_type),
+            ),
             BoschBuderusSelect,
         )
         track_control_entities(
@@ -147,6 +167,17 @@ def _setup_entities(
             lambda resources, _context: rrc_descriptions(resources),
             RrcProgramSelect,
         )
+        # L-19: the zone of a radio device of a K30/K40 zone controller.
+        track_control_entities(
+            entry,
+            coordinator,
+            async_add_entities,
+            partial(
+                zone_assignment_descriptions,
+                k30_k40=k30_k40_gateway(coordinator.gateway.device_type),
+            ),
+            ZoneAssignmentSelect,
+        )
         # Z1: the active weekly program, only with every program readable.
         track_control_entities(
             entry,
@@ -155,16 +186,28 @@ def _setup_entities(
             switch_program_descriptions,
             SwitchProgramSelect,
         )
+        # R-34: the time zone of a cloud gateway (disabled by default).
+        track_control_entities(
+            entry,
+            coordinator,
+            async_add_entities,
+            time_zone_descriptions,
+            GatewayTimeZoneSelect,
+        )
         rrc_platforms.track(Platform.SELECT, entry, coordinator, async_add_entities)
 
 
 def build_select_descriptions(
     resources: Mapping[str, Resource],
     context: ControlContext | None = None,
+    *,
+    k30_k40: bool = True,
 ) -> tuple[BoschBuderusSelectEntityDescription, ...]:
     """Expose only released enum capabilities with matching metadata.
 
-    On an RRC controller its contracts' selections join them (S11).
+    On an RRC controller its contracts' selections join them (S11). L-20:
+    the symbol of a zone only where ``k30_k40`` says the gateway is a K30/K40
+    (its reported device type), like the zone name and the zone assignment.
     """
     descriptions: list[BoschBuderusSelectEntityDescription] = []
     for resource in resources.values():
@@ -178,6 +221,7 @@ def build_select_descriptions(
             or policy is ACTIVE_SWITCH_PROGRAM_POLICY
             # P14.9: written only by an entity of its own.
             or not policy.create_entity
+            or (policy is zone_settings.ZONE_ICON_POLICY and not k30_k40)
             # P11.9: no hybrid strategy while the gateway needs an update.
             or not hybrid_controls.offered(
                 resource.path,
@@ -215,6 +259,9 @@ def build_select_descriptions(
         elif policy is CONTROL_TYPE_POLICY:
             # P90: the states of the control type sensor.
             translation_key = "heating_circuit_control_type"
+        elif policy is PROGRAM_B_RELEASE_POLICY:
+            # L-12: the release of time program B.
+            translation_key = "heating_circuit_program_b_release"
         elif policy is hybrid_controls.STRATEGY_POLICY:
             translation_key = hybrid_controls.TRANSLATION_KEY
         elif (family := family_controls.select_spec(policy)) is not None:
@@ -224,6 +271,15 @@ def build_select_descriptions(
             translation_key = system_key
         elif (tariff_key := variable_tariff_controls.selection_key(policy)) is not None:
             translation_key = tariff_key
+        elif (demand_key := ventilation_selection_key(policy)) is not None:
+            # R-28: the demand sensitivity of a ventilation unit.
+            translation_key = demand_key
+        elif (td_key := dhw_disinfection.selection_key(policy)) is not None:
+            # L-13: the thermal disinfection mode, disabled by default.
+            translation_key = td_key
+        elif policy is zone_settings.ZONE_ICON_POLICY:
+            # L-20: the symbol of a zone; its codes are shown as advertised.
+            translation_key = zone_settings.ICON_KEY
         else:
             translation_key = ""
         options = tuple(_option_map(resource, translation_key, policy, context))
@@ -290,9 +346,22 @@ def _option_map(
         "legacy_bus_hc_operation_mode": (*EMS1_HC_MODES, *CAN_HC_MODES),
         "legacy_bus_dhw_operation_mode": (*EMS1_DHW_MODES, *CAN_DHW_MODES),
         "legacy_bus_activated_level": CAN_DHW_ACTIVATED_LEVELS,
+        "heating_circuit_program_b_release": PROGRAM_B_RELEASE_VALUES,
+        dhw_disinfection.TRANSLATION_KEY: dhw_disinfection.PREFERRED_OPTIONS,
     }.get(translation_key, ())
     ordered = tuple(value for value in preferred if value in advertised)
     ordered += tuple(value for value in advertised if value not in ordered)
+    if (
+        policy is not None
+        and policy.show_current
+        and isinstance(current := resource.value, str)
+        and current
+        and current.isprintable()
+        and not any(policy.confirms(current, value) for value in ordered)
+    ):
+        # S-29, R-16: the current value, also when it is not offered; choosing
+        # it sends nothing (``async_select_option``).
+        ordered += (current,)
     if policy is not None and rrc_contracts.owns(policy):
         return writable_enum_options(
             translation_key, ordered, rrc_contracts.option_keys(resource.path)
@@ -422,6 +491,10 @@ class BoschBuderusSelect(
                 translation_domain=DOMAIN, translation_key="select_option_unavailable"
             )
         policy = self.entity_description.write_policy
+        if policy.show_current and self._current_not_offered(raw):
+            # S-29, R-16: the current value shown although it is not offered:
+            # it is set already, nothing is sent.
+            return
         if policy is WDDW2_OPERATION_MODE_POLICY and raw == MANUAL:
             # P92: "manual" of a WDDW2 with uses goes as its manual
             # temperature.
@@ -438,6 +511,9 @@ class BoschBuderusSelect(
                 )
             await async_set_mode(self.coordinator, mode, raw, policy)
             return
+        # N-04: a start of the low-noise operation writes the duration shown
+        # now again once the mode is confirmed.
+        duration = low_noise_start.remembered_duration(self.coordinator, policy, raw)
         # The settings of a heating circuit read their guards again.
         await async_set_guarded(
             self.coordinator,
@@ -445,6 +521,17 @@ class BoschBuderusSelect(
             raw,
             self.entity_description.write_policy,
         )
+        await low_noise_start.async_after_mode(self.coordinator, duration)
+
+    def _current_not_offered(self, raw: str) -> bool:
+        """Whether ``raw`` is the current value and not an offered one."""
+        snapshot = self._snapshot
+        if snapshot is None or snapshot.resource.value != raw:
+            return False
+        offered = assess_control(
+            snapshot.resource, context_of(self.coordinator)
+        ).options
+        return raw not in offered
 
     @property
     def device_info(self) -> DeviceInfo:

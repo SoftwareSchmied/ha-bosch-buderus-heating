@@ -11,9 +11,17 @@ sensor like a level program; its states are the levels and the
 temperatures as text (``"21.5"``), a switched-off point (``"0.0"``) is
 ``off``.
 
+S-37: points whose weekday is not known are listed as text in the attribute
+``unassigned_switch_points``, never placed on a day. F-01: the hot water
+program of a CAN system shows each day as it runs, from 00:00 on.
+
 P06.1: while the circuit runs a value other than the programs A and B (such
 as ``HP_OPTIMIZED``, no time program), the sensors of its programs A and B
 carry the attribute ``active: false``; otherwise there is no such attribute.
+The hot water programs of a CAN system carry ``active: true`` for the program
+the current reading of ``activeDhwTimeProgram`` names and ``active: false``
+for every other one; without a current text reading there is no such
+attribute.
 
 The sensor of a program the gateway reports as writable is enabled by
 default: it is the target of the action ``set_switch_points``. Its kind is
@@ -38,6 +46,7 @@ from .switch_programs import (
     SwitchProgramAssessment,
     assess_switch_program,
     is_level_key,
+    program_circuit,
     program_kind,
 )
 
@@ -71,6 +80,22 @@ def sensor_kind(resource: Resource) -> ProgramSensorKind:
     if key == "zone" or assessment.value_type == "absolute":
         return ProgramSensorKind("absolute_switch_program", True)
     return ProgramSensorKind(f"{key}_switch_program", False)
+
+
+def active_path(path: str) -> str | None:
+    """The reading of the circuit that names its running program: the
+    ``activeDhwTimeProgram`` of a CAN system's hot water program, the
+    ``activeSwitchProgram`` of a heating or hot water program A/B; None for
+    the other program kinds."""
+    kind = program_kind(path)
+    circuit = program_circuit(path)
+    if kind is None or circuit is None:
+        return None
+    if kind.key == "legacy_bus_dhw":
+        return f"{circuit}/activeDhwTimeProgram"
+    if kind.key in ("heating", "dhw"):
+        return f"{circuit}/activeSwitchProgram"
+    return None
 
 
 def enabled_by_default(resource: Resource) -> bool:
@@ -126,7 +151,7 @@ def attributes(
 ) -> dict[str, object] | None:
     """The weekly switch points, the reported limits and the allowed
     setpoints; never a URI. ``active`` is a fresh reading of the circuit's
-    ``activeSwitchProgram``, if any."""
+    active program (``active_path``), if any."""
     assessment = assess_switch_program(resource)
     if not assessment.supported:
         return None
@@ -137,6 +162,9 @@ def attributes(
         "max_switch_points_per_day": assessment.max_switch_points_per_day,
         "time_raster_minutes": assessment.time_raster,
     }
+    if assessment.unassigned:
+        # S-37: points whose weekday is not known, never placed on a day.
+        result["unassigned_switch_points"] = list(assessment.unassigned)
     if assessment.kind not in ("heating", "dhw") or assessment.value_type != "level":
         result["program_mode"] = assessment.value_type
     if assessment.value_type in ("level", "mixed"):
@@ -162,4 +190,24 @@ def attributes(
     ):
         # Neither program runs while the circuit has no time program.
         result["active"] = False
+    if (running := _running_can_program(resource.path, active)) is not None:
+        result["active"] = running
     return result
+
+
+def _running_can_program(path: str, active: Resource | None) -> bool | None:
+    """Whether the CAN hot water program ``path`` is the one the reading
+    ``active`` (``activeDhwTimeProgram``) names; None for another program
+    kind or without a text value. A name no program has makes every program
+    not running, never one running."""
+    kind = program_kind(path)
+    if (
+        kind is None
+        or kind.key != "legacy_bus_dhw"
+        or active is None
+        or not active.has_value
+        or not isinstance(active.value, str)
+        or not active.value
+    ):
+        return None
+    return path.rsplit("/", 1)[-1] == active.value

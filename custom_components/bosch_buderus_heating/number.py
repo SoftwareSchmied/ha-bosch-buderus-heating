@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
 from homeassistant.components.number import (
@@ -21,13 +21,18 @@ from . import (
     BoschBuderusConfigEntry,
     circuit_controls,
     family_controls,
+    gateway_settings,
     hybrid_controls,
+    hybrid_settings,
+    legacy_bus_controls,
     rrc_contracts,
     rrc_platforms,
     setpoint_off,
+    tank_controls,
 )
 from .aircon_entities import track_aircon_numbers
 from .bacon import purifier
+from .bacon.platforms import track_more as track_bacon_more
 from .bacon.purifier_entities import (
     BaconPurifierNumber,
     BaconPurifierTimer,
@@ -70,7 +75,11 @@ from .system_controls_extra import icon as system_icon
 from .system_controls_extra import number_identity as system_number_identity
 from .unit_contracts import DURATION_UNITS, TEMPERATURE_UNITS
 from .variable_tariff_numbers import track_variable_tariff_numbers
-from .ventilation_controls import SUMMER_BYPASS_DURATION_POLICY
+from .ventilation_controls import (
+    SUMMER_BYPASS_DURATION_POLICY,
+    VENTILATION_LEVEL_POLICY,
+    level_unit,
+)
 from .ventilation_controls import number_identity as ventilation_number_identity
 from .wallbox_entities import track_wallbox_entities
 from .writes import (
@@ -79,6 +88,7 @@ from .writes import (
     assess_control,
     context_of,
     number_policy_for_resource,
+    with_fallback_bounds,
 )
 
 
@@ -127,12 +137,13 @@ def _setup_entities(
             entry, account, async_add_entities, BaconPurifierTimer, purifier.TIMERS
         )
         track_rac_entities(entry, account, async_add_entities, "number")
+        track_bacon_more(entry, account, async_add_entities, "number")
     for coordinator in entry.coordinators:
         track_control_entities(
             entry,
             coordinator,
             async_add_entities,
-            build_number_descriptions,
+            _builder(coordinator),
             BoschBuderusNumber,
         )
         # P11.6: the heating setpoints of the variable tariff of a K30/K40.
@@ -140,19 +151,43 @@ def _setup_entities(
         rrc_platforms.track(Platform.NUMBER, entry, coordinator, async_add_entities)
 
 
+def _builder(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> Callable[
+    [Mapping[str, Resource], ControlContext],
+    tuple[BoschBuderusNumberEntityDescription, ...],
+]:
+    """The number builder of one coordinator, with all its discovered
+    resources for the defaults that depend on other paths (I194)."""
+
+    def build(
+        resources: Mapping[str, Resource], context: ControlContext
+    ) -> tuple[BoschBuderusNumberEntityDescription, ...]:
+        return build_number_descriptions(resources, context, coordinator.resources)
+
+    return build
+
+
 def build_number_descriptions(
     resources: Mapping[str, Resource],
     context: ControlContext | None = None,
+    discovered: Mapping[str, Resource] | None = None,
 ) -> tuple[BoschBuderusNumberEntityDescription, ...]:
     """Build controls using the gateway's own bounds within safe envelopes.
 
     On an RRC controller its contracts' numbers join them (S11); a contract
     policy without an entity of its own (``create_entity``) adds none.
+    ``discovered``: all resources the coordinator found, also those without
+    a current reading (I194: the levels a circuit reports).
     """
     descriptions: list[BoschBuderusNumberEntityDescription] = []
+    # I194: the reported heating circuit levels, worked out once when needed.
+    levels: frozenset[str] | None = None
     for resource in resources.values():
         policy = number_policy_for_resource(resource, context)
-        minimum, maximum = resource.metadata.minimum, resource.metadata.maximum
+        # S-01: a price without limits takes the policy's fallback.
+        bounded = with_fallback_bounds(resource, policy) if policy else resource
+        minimum, maximum = bounded.metadata.minimum, bounded.metadata.maximum
         if (
             policy is None
             or minimum is None
@@ -187,6 +222,8 @@ def build_number_descriptions(
             )
         assessment = assess_control(resource, context)
         unit = _policy_unit(policy, assessment.unit)
+        if levels is None and family_controls.follows_levels(policy):
+            levels = legacy_bus_controls.reported_levels(resources, discovered or {})
         descriptions.append(
             BoschBuderusNumberEntityDescription(
                 key=_semantic_key(resource.path, None),
@@ -215,7 +252,10 @@ def build_number_descriptions(
                     resource.path, numeric=True, contract=contract
                 ),
                 translation_key=key,
-                entity_registry_enabled_default=policy.enabled_by_default
+                # I194: the permanent levels of an EMS1 circuit per circuit.
+                entity_registry_enabled_default=family_controls.enabled_by_default(
+                    policy, resource.path, levels or ()
+                )
                 and not scale_is_unclear(resource.path, resource.metadata),
             )
         )
@@ -247,6 +287,9 @@ def _policy_unit(policy: NumberWritePolicy, unit: str | None) -> str | None:
     if policy is ROOM_INFLUENCE_POLICY:
         # P90: a temperature difference, K also for a Celsius spelling.
         return room_influence_unit(unit)
+    if policy is VENTILATION_LEVEL_POLICY:
+        # R-28: the air flow of a level in % or m³/h, as reported.
+        return level_unit(unit)
     if policy.free_unit:
         # A price: the unit the plant reports, none when it reports none.
         return hybrid_controls.display_unit(unit)
@@ -459,4 +502,10 @@ def _number_identity(path: str) -> tuple[str, str]:
 def _identity(path: str) -> tuple[str, str]:
     if (key := hybrid_controls.PRICE_KEYS.get(path)) is not None:
         return key, resource_name(path)
+    if path == hybrid_settings.BIVALENCE_PATH:
+        return hybrid_settings.BIVALENCE_KEY, resource_name(path)
+    if (key := tank_controls.number_key(path)) is not None:
+        return key, resource_name(path)
+    if (key := gateway_settings.number_key(path)) is not None:
+        return key, resource_name(path)  # R-35
     return _number_identity(path)

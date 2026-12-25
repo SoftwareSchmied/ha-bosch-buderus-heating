@@ -43,12 +43,36 @@ class SourceStopped(PointTError):
         super().__init__("PointT source is no longer active")
 
 
+class RequestDeferred(PointTError):
+    """A request gate held the request back: it was not sent (plan 3.12).
+
+    Neither a ``TransportError`` nor a ``RateLimited``: a catcher of
+    ``PointTError`` takes it as a failure (fail-safe), while the polling
+    cycle and the recordings take it as "not sent" before that, so readings
+    keep their values and no failure is counted.
+    """
+
+
 class AuthenticationError(PointTError):
     """Base class for authentication failures."""
 
 
 class AccessTokenRejected(AuthenticationError):
     """The API rejected the current access token."""
+
+
+class ApiKeyRejected(AuthenticationError):
+    """Plan 3.12: the Open Web API answered 401 to the stored key.
+
+    ``category`` comes from the stored expiry date, never from the answer:
+    "expired" when that date has passed, else "invalid". Only a second 401
+    of the current key epoch asks for a new key. The app cloud never raises
+    it.
+    """
+
+    def __init__(self, category: str = "invalid") -> None:
+        self.category = category
+        super().__init__(f"The key was rejected ({category})")
 
 
 class RefreshTokenRejected(AuthenticationError):
@@ -215,6 +239,23 @@ class ResourceNotAcceptable(ResourceError):
     """The resource or request form was not accepted."""
 
 
+class PathNotOffered(ResourceError):
+    """Plan 3.12: a path the access does not offer.
+
+    Refused before sending when the path is not on the allowed list, or a
+    path of the specification answered 404. Discovery takes the path out of
+    what the access offers. The app cloud never raises it.
+    """
+
+
+class GatewayUnsupported(PointTError):
+    """Plan 3.12: the access cannot read this gateway (HTTP 422 on a read).
+
+    Only the binding of this gateway changes its state; other gateways of the
+    access go on. The app cloud never raises it.
+    """
+
+
 class ResourcePreconditionRequired(ResourceError):
     """The cloud refused the data of a path with HTTP 428 (precondition required).
 
@@ -286,6 +327,18 @@ class WriteRefused(WriteRejected):
         return self.status == 412
 
 
+class WriteLimited(WriteRefused):
+    """Plan 3.12: the write rule of a path is used up (HTTP 429 on a write).
+
+    Only this path cools down, until the time the server named; nothing is
+    sent again. The app cloud never raises it.
+    """
+
+    def __init__(self, status: int = 429, *, until: float | None = None) -> None:
+        super().__init__(status)
+        self.until = until
+
+
 # A 4xx answer that is no refusal of a write: a sign-in to renew (401), a rate
 # limit (429) and no answer in time on the cloud side (408, 499), whose
 # outcome only a read-back tells.
@@ -333,4 +386,14 @@ class SignInRateLimited(RateLimited):
     heating cloud and the additional cloud. A request that meets it waits for
     a token; it is no rate limit of the service that asked for the token and
     never starts or extends that service's pause.
+    """
+
+
+class GatewayRateLimited(RateLimited):
+    """Plan 3.12: the daily rule of one gateway is used up (HTTP 429 with a
+    rate limit header that names it, or none it can be read from).
+
+    The request gate pauses this gateway until ``retry_after``; other gateways
+    of the access go on. The existing catchers of ``RateLimited`` take it as
+    before. The app cloud never raises it.
     """

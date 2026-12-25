@@ -13,8 +13,10 @@ were seen on a TC100.2. The sensor tracker also starts the energy history
 import (``rrc_energy_statistics``), once the controller is recognised.
 
 The service values (``rrc_service_values``) add how the heat generator is
-connected, the states of the status icons, the bus connection and the
-hybrid values; all of them are expected, untested on a real installation.
+connected, the states of the status icons, the bus connection, the
+hybrid values and the modulation list (L-22: the modulation in % and the
+eco value, each unknown while its entry is unreadable); all of them are
+expected, untested on a real installation.
 """
 
 from __future__ import annotations
@@ -98,6 +100,7 @@ type ValueKind = Literal[
     "compressor_status",
     "smart_grid_mode",
     "hot_water_state",
+    "modulation_entry",
 ]
 
 
@@ -112,6 +115,11 @@ class SystemSensorDescription(SensorEntityDescription):
     role: str = "value"
     # A ``"true"``/``"false"`` reading belongs to a problem flag instead.
     flags_elsewhere: bool = False
+    # S-22: a missing or empty unit counts as the first accepted unit (°C);
+    # another unit stays refused.
+    unit_optional: bool = False
+    # L-22: the position in a list value (``modulation_entry``).
+    entry: int = 0
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -124,7 +132,13 @@ class SystemProblemDescription(BinarySensorEntityDescription):
 
 # The kinds whose sensor stays available with a reading it cannot map.
 _UNKNOWN_WHEN_UNMAPPED: Final = frozenset(
-    {"ems_connection", "compressor_status", "smart_grid_mode", "hot_water_state"}
+    {
+        "ems_connection",
+        "compressor_status",
+        "smart_grid_mode",
+        "hot_water_state",
+        "modulation_entry",
+    }
 )
 
 
@@ -233,6 +247,7 @@ SERVICE_SENSORS: Final[tuple[SystemSensorDescription, ...]] = (
         "rrc_hybrid_max_supply_temperature",
         "measurement",
         units=_CELSIUS,
+        unit_optional=True,
         enabled=False,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         device_class=SensorDeviceClass.TEMPERATURE,
@@ -246,6 +261,29 @@ SERVICE_SENSORS: Final[tuple[SystemSensorDescription, ...]] = (
         device_class=SensorDeviceClass.ENUM,
         options=list(rrc_service_values.SMART_GRID_MODES),
         icon="mdi:transmission-tower",
+    ),
+    # L-22: the two entries of the modulation list, disabled; the eco value
+    # without a unit (none is reported for it).
+    _sensor(
+        rrc_service_values.HEAT_SOURCE_MODULATION,
+        "rrc_heat_source_modulation",
+        "modulation_entry",
+        entry=rrc_service_values.MODULATION_PERCENT,
+        role="percent",
+        enabled=False,
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:gauge",
+    ),
+    _sensor(
+        rrc_service_values.HEAT_SOURCE_MODULATION,
+        "rrc_heat_source_eco_value",
+        "modulation_entry",
+        entry=rrc_service_values.MODULATION_ECO,
+        role="eco",
+        enabled=False,
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:leaf",
     ),
 )
 # L-04: how the heat generator is connected; on every room controller, as
@@ -337,8 +375,8 @@ def _unit_fits(description: SystemSensorDescription, resource: Resource) -> bool
     if not description.units:
         return True
     unit = resource.metadata.unit
-    if not isinstance(unit, str):
-        return False
+    if not isinstance(unit, str) or not unit.strip():
+        return description.unit_optional
     # The listed spellings in any letter case; a temperature in every
     # spelling of the shared unit table ("Celsius", "ºC").
     text = unit.strip()
@@ -371,6 +409,8 @@ def sensor_value(
         return rrc_service_values.smart_grid_mode(resource)
     if description.kind == "hot_water_state":
         return rrc_service_values.appliance_hot_water_state(resource)
+    if description.kind == "modulation_entry":
+        return rrc_service_values.modulation_entry(resource, description.entry)
     if description.kind == "code":
         number = _number(value)
         if number is None or number < 0 or not number.is_integer():
@@ -421,7 +461,12 @@ def build_sensors(
         resource = resources.get(description.resource_path)
         if resource is None or not _usable(resource):
             continue
-        if (
+        if description.kind == "modulation_entry":
+            # L-22: both entities once the list is read; an unreadable
+            # entry is unknown.
+            if not rrc_service_values.is_modulation_list(resource):
+                continue
+        elif (
             sensor_value(description, resource) is None
             and description.kind not in _UNKNOWN_SHOWN
         ):

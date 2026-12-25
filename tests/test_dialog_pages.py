@@ -276,6 +276,10 @@ def test_variants_of_intermediate_forms_say_next() -> None:
     others.add("rrc_copy_confirm")
     # The confirmation of a room controller special day ends the dialog.
     others.add("rrc_special_day_confirm")
+    # R-11, L-18: the confirmation of an installer setting sends the change.
+    others.update(
+        {"rrc_installer_confirm_ems_interface", "rrc_installer_confirm_heating_type"}
+    )
     variants = {
         step
         for step in strings["options"]["step"]

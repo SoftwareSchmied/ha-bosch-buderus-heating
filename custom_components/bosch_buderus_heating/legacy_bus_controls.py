@@ -17,7 +17,7 @@ Pure data without Home Assistant imports, like ``write_policies``.
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from typing import Final
 
 from .pointt import Resource
@@ -69,8 +69,11 @@ PRIMARY_READINGS: Final = frozenset({CAN_OUTDOOR_PATH, COMPRESSOR_PATH})
 
 
 def extra_dhw_active(resource: Resource) -> bool | None:
-    """Whether extra hot water runs: "ON" on, "OFF" off (any case, like
-    the app's reading of such states); anything else unknown."""
+    """Whether extra hot water runs: "ON" on, "OFF" off; anything else
+    unknown. N-11: deliberately more tolerant than the app, which takes only
+    the exact upper-case "ON"/"OFF" and reads anything else as off: here any
+    letter case and surrounding spaces count, and an unknown value stays
+    unknown instead of off."""
     value = resource.value if resource.has_value else None
     if not isinstance(value, str):
         return None
@@ -102,10 +105,27 @@ def can_discovery_reads(resources: Mapping[str, Resource]) -> tuple[str, ...]:
                 f"{path}{ACTIVE_DHW_PROGRAM_SUFFIX}",
             )
             active = resources.get(f"{path}{ACTIVE_DHW_PROGRAM_SUFFIX}")
-            name = active.value if active is not None else None
-            if isinstance(name, str) and _PROGRAM_NAME.fullmatch(name):
-                paths.append(f"{path}{DHW_PROGRAMS_SUFFIX}/{name}")
+            program = active_program_path(
+                f"{path}{ACTIVE_DHW_PROGRAM_SUFFIX}",
+                active.value if active is not None else None,
+            )
+            if program is not None:
+                paths.append(program)
     return tuple(paths)
+
+
+def active_program_path(active_path: str, name: object) -> str | None:
+    """The hot water program a CAN circuit's ``activeDhwTimeProgram``
+    (`active_path`) names with `name`; None for another path or a name the
+    gateway cannot report (never a guessed one)."""
+    if (
+        ACTIVE_DHW_PROGRAM.fullmatch(active_path) is None
+        or not isinstance(name, str)
+        or _PROGRAM_NAME.fullmatch(name) is None
+    ):
+        return None
+    circuit = active_path.removesuffix(ACTIVE_DHW_PROGRAM_SUFFIX)
+    return f"{circuit}{DHW_PROGRAMS_SUFFIX}/{name}"
 
 
 # P17b (P17.2 l): the parts of a CAN system in the diagnostics.
@@ -193,25 +213,92 @@ CAN_ACTIVATED_LEVEL_POLICY: Final = _mode(
 )
 
 
-def _level(pattern: str) -> NumberWritePolicy:
+def _level(pattern: str, *, enabled: bool = True) -> NumberWritePolicy:
     """A temperature level in °C with the limits and step the gateway
     reports; changing it changes the stored level."""
     return NumberWritePolicy(
         pattern,
         "C",
         0.5,
+        enabled_by_default=enabled,
         live_step=True,
     )
 
 
+# L-07: the levels of the permanent modes of an EMS1 circuit (frost, low,
+# high), writable like day and night. Disabled by default where the circuit
+# reports day or night as well; enabled where it reports neither (I194,
+# ``permanent_levels_enabled``).
+PERMANENT_HC_LEVELS: Final = ("frost", "low", "high")
 # The temperature levels of a heating circuit, one policy per level (each
 # has a name of its own).
 HC_LEVEL_POLICIES: Final = {
-    level: _level(rf"^/heatingCircuits/hc[0-9]+/temperatureLevels/{level}$")
-    for level in ("day", "night", "normal", "exception")
+    level: _level(
+        rf"^/heatingCircuits/hc[0-9]+/temperatureLevels/{level}$",
+        enabled=level not in PERMANENT_HC_LEVELS,
+    )
+    for level in ("day", "night", "normal", "exception", "frost", "low", "high")
 }
-EMS1_HC_LEVELS: Final = ("day", "night")
+EMS1_HC_LEVELS: Final = ("day", "night", "frost", "low", "high")
 CAN_HC_LEVELS: Final = ("normal", "exception")
+
+# I194: a heating circuit level by circuit and name, in any letter case.
+_HC_LEVEL: Final = re.compile(
+    r"(/heatingCircuits/hc[0-9]+)/temperatureLevels/([^/]+)", re.IGNORECASE
+)
+_DAY_NIGHT: Final = frozenset({"day", "night"})
+# The list of the temperature levels of a heating circuit.
+_HC_LEVEL_LIST: Final = re.compile(
+    r"/heatingCircuits/hc[0-9]+/temperatureLevels", re.IGNORECASE
+)
+
+
+def reported_levels(*sources: Mapping[str, Resource]) -> frozenset[str]:
+    """I194: the heating circuit levels the plant reports, for
+    ``permanent_levels_enabled``.
+
+    The levels among the discovered resources and those the list of a
+    circuit's levels (``hcN/temperatureLevels``) names. A level the list
+    names counts even while its own reading failed or is not current, so a
+    failed read of day never enables frost, low and high.
+    """
+    found: set[str] = set()
+    for source in sources:
+        for path, resource in source.items():
+            if _HC_LEVEL.fullmatch(path) is not None:
+                found.add(path)
+            elif _HC_LEVEL_LIST.fullmatch(path) is not None:
+                found.update(reference.path for reference in resource.references)
+    return frozenset(found)
+
+
+def permanent_levels_enabled(path: str, paths: Iterable[str]) -> bool:
+    """I194: whether the levels of the permanent modes (frost, low, high) of
+    the heating circuit of `path` are enabled by default.
+
+    Only where that circuit itself lists neither day nor night among its
+    temperature levels (for example a controller FW100 with high, low and
+    frost alone): then they are its only levels. Each circuit decides by its
+    own levels; the letter case of the path does not matter.
+    """
+    match = _HC_LEVEL.fullmatch(path)
+    if match is None:
+        return False
+    circuit = match[1].casefold()
+    return not any(
+        (other := _HC_LEVEL.fullmatch(item)) is not None
+        and other[1].casefold() == circuit
+        and other[2].casefold() in _DAY_NIGHT
+        for item in paths
+    )
+
+
+# L-14: the hot water levels of an EMS1 system ("on" and, where reported,
+# "off"), with the gateway's limits and step, enabled like day and night.
+EMS1_DHW_LEVEL_POLICIES: Final = {
+    level: _level(rf"^/dhwCircuits/dhw[0-9]+/temperatureLevels/{level}$")
+    for level in ("on", "off")
+}
 # The hot water levels of a CAN system (any level the gateway lists).
 CAN_DHW_LEVEL_POLICY: Final = _level(r"^/dhwCircuits/dhw[0-9]+/dhwSpLevels/[^/]+$")
 # Extra hot water of a CAN system in whole hours; 0 ends it. The state
@@ -226,4 +313,15 @@ CAN_EXTRA_DHW_POLICY: Final = NumberWritePolicy(
     ui_unit_override="h",
     plausible_range=(0.0, 48.0),
     resource_types=_NUMBERS,
+)
+# R-07: the active hot water program of a CAN system, chosen among the names
+# the gateway allows (at least two), like the app; read fresh, sent once and
+# read back. Expected, untested on a real installation.
+CAN_ACTIVE_DHW_PROGRAM_POLICY: Final = EnumWritePolicy(
+    r"^/dhwCircuits/dhw[0-9]+/activeDhwTimeProgram$",
+    _TEXT,
+    frozenset(),
+    min_options=2,
+    current_required=True,
+    ignored_options=frozenset({""}),
 )

@@ -219,11 +219,29 @@ unknown and the zone can still be controlled.
   the other details are expected, untested.*
 - **Open window detection:** a switch per zone and one for the system, and
   the system's open window duration and temperature where the controller
-  allows writing them (the system's settings enabled by default). A zone
-  switch is refused while
+  allows writing them (the system's settings enabled by default). A switch
+  shows `on` or `true` as on and `off` or `false` as off (any other value
+  as unavailable) and always writes `on` or `off`; a read-back of `true`
+  or `false` confirms the change. A zone switch is refused while
   the controller does not offer the system's open window detection (not
   available). *Turning a zone's detection off and on is confirmed on a
   TC100.2; the system's settings are expected, untested.*
+
+- **Missing limits** (*expected, untested*): where the controller reports no
+  limits for the manual setpoint of a zone, 5 to 30 °C in steps of 0.5 count,
+  as in the app; the temporary setpoint counts from the lowest manual
+  setpoint up to 30 °C. A zone reported in °F still gets no target.
+- **Room name and room icon** (*expected, untested on a real installation*):
+  a text entity for the room name and a selection for the room icon per zone,
+  configuration entities disabled by default, only where the controller
+  reports them as writable. The name is sent in Base64 like the app (1 to 32
+  bytes of text) and confirmed by reading it back decoded; a name changed on
+  the controller in the meantime is not overwritten. The icon offers the
+  values the controller lists, otherwise the 14 room types of the app; an
+  unknown current icon is shown and never sent. The icon is also a disabled
+  reading. Over a short cloud blip the room name stays shown and refuses a
+  change unsent; it turns unavailable once the outage outlasts that hold.
+  Room names are your own data: they stay out of the diagnostics.
 
 A room controller with zone climates gets no climate entity for its heating
 circuit as well.
@@ -237,7 +255,8 @@ circuit as well.
   renamed; the names are in the attributes `program_names` and
   `program_name`. Changing the program does not switch the zone to the
   schedule. The option `0` ("No schedule") detaches a zone from its heating
-  schedule, like the app; a zone that already reports 0 shows this option
+  schedule, like the app, also where the controller reports no lowest value
+  (only an explicit lowest value above 0 leaves it out); a zone that already reports 0 shows this option
   instead of an unknown state *(expected, untested)*. A selection and a changed switch point are read back like every
   other change (1, 2, 4 and 8 seconds); if the controller has not confirmed
   them by then, the message says that the change was sent but is not
@@ -460,12 +479,29 @@ hot water values without having hot water.
   installation*): a switch over the strings `true`/`false`, a configuration
   entity enabled by default, only on a controller with cooling that lists the
   leaf as writable. A controller that does not list it is never asked for it.
-- Installer settings (heating system type, room control type) are never
-  written. Changing the heating system type resets the heating curve
-  settings to their defaults, as the EasyControl and MyMode apps warn; change
-  it there.
-- The heat-up speed is switched off by the manufacturer and is never
-  written; it is at most a disabled reading.
+- **Installer settings** (*expected, untested on a real installation*):
+  the heating system type of heating circuit 1 (radiators, underfloor
+  heating, convectors) and the EMS interface (on or off, only from controller
+  firmware 1.7.1) are changed only under **Configure → Room controller
+  installer settings**, never by an entity or an automation. The entry
+  appears only while the controller reports one of them as writable with a
+  known current value and the cloud can be used (after a cloud outage that
+  outlasts its short hold the entry is gone until the cloud answers again).
+  The dialog shows the current value (for the heating system type also the
+  current heating curve values), then a page that names the change by the
+  names of the selection (for example "Radiators" to "Underfloor heating")
+  and needs a confirmation. The value is read again right
+  before the one request and must still be the one shown; the change is read
+  back and never repeated. **Changing the heating system type resets the
+  heating curve settings on the controller**: after the change every heating
+  curve value is read again, so check them. **Switched off, the EMS interface
+  no longer passes demands to the heat generator**: heating and hot water can
+  stop.
+- **Room control type** and **heat-up speed** (*expected, untested on a real
+  installation*): a selection each, a configuration entity disabled by
+  default, only over the values the controller lists (at least two) and only
+  where it reports the leaf as writable. Without such a list they stay
+  disabled readings.
 - A setting that the controller reports but that gets no control, for
   example because it is not writable, has a single season mode or reports
   no limits, is shown by its read-only sensor: a diagnostic sensor enabled
@@ -484,7 +520,8 @@ on a TC100.2; everything else is expected, untested.*
   with the unit bar) and its status, and the indoor humidity. The
   maintenance request text, the controller's air, chip and board
   temperatures and the firmware update state are disabled by default. The
-  indoor humidity is shown as a value in %. A comfort rating (too dry,
+  indoor humidity is shown as a value in % and read with the live values
+  (at least every minute), like the system pressure. A comfort rating (too dry,
   comfortable, too humid) like in the EasyControl and MyMode apps is not
   offered; the humidity and the room temperature are both available for your
   own templates.
@@ -502,8 +539,8 @@ on a TC100.2; everything else is expected, untested.*
   hour while their sensors are disabled and every 15 minutes (30 minutes in
   the cloud-friendly mode) once you enable one. Identifiers, names and
   network data stay excluded (in any spelling; a state, mode, type or
-  version stays), and so does a text that another entity already shows (for
-  example the time zone). On and off show translated, every other text (such
+  version stays), and so does a text that another entity already shows.
+  On and off show translated, every other text (such
   as start or stop) as reported; in a text, line breaks and tabs show as
   spaces, control characters are removed, and it shows at most 255
   characters. *Expected, untested.*
@@ -525,9 +562,12 @@ on a TC100.2; everything else is expected, untested.*
   (binary sensors, enabled by default), derived from the controller's
   status icons (`/gateway/ui/icons`): heating and hot water are on or off
   only when an icon says so, otherwise unknown; the electric heater is off
-  in every valid list without its icon. The heating sensor lists the known
-  icons in its attribute `icons`; an unknown icon is only counted in the
-  diagnostics. The icons are read with the live values. *Expected,
+  in every valid list without its icon. The list may have any length (the
+  first 64 entries count); an entry that is no text or longer than 32
+  characters counts as one unknown icon, and the rest of the list stays
+  valid. The heating sensor lists the known icons in its attribute
+  `icons`; an unknown icon is only counted in the diagnostics. The icons
+  are read with the live values. *Expected,
   untested.*
 - **For diagnostics, disabled by default** (*expected, untested*):
   - **Heat generator connection**: EMS, OpenTherm, IRTS, on/off or heat
@@ -536,14 +576,29 @@ on a TC100.2; everything else is expected, untested.*
     component list it shows EMS; while the list is not read, the sensor is
     unavailable. The attribute `appliance` names the appliance: no
     appliance, heat pump or EMS, or the connection.
-  - **Bus connection** (wired, wireless or none; another text as it is).
-  - On a system whose heat source type is exactly `Hybrid`: **Compressor
-    status (hybrid)** (another status shows as it is, never as OK),
-    **Maximum supply temperature (hybrid)** (only in °C) and **Smart grid
-    mode** (blocked, normal, preferred, forced; another number shows as
-    unknown). Other systems never read these values.
-  - **Heat generator connected**: a binary sensor only; it is never offered
-    as a switch.
+  - **Bus connection** (wired, wireless or none; `unknown` shows as *Not
+    set up yet*; another text as it is).
+  - On a system whose heat source type is any hybrid type (`Hybrid`,
+    `Hybrid_Gas` or `Hybrid_Oil`, in any letter case): **Compressor status
+    (hybrid)** (another status shows as it is, never as OK), **Maximum
+    supply temperature (hybrid)** (in °C; a value without a unit counts as
+    °C, another unit gives no value) and **Smart grid mode** (blocked,
+    normal, preferred, forced; another number shows as unknown). Other
+    systems never read these values.
+  - **Heat generator modulation** (in %) and **Heat generator eco value**
+    (no unit; the controller reports none) from the controller's modulation
+    list (`/heatSources/modulation`), read with the live values. An entry
+    that is no number, or a modulation outside 0 to 100 %, shows as unknown,
+    never as 0. A controller without this list is asked for its current
+    modulation (`/heatSources/actualModulation`) instead, which then shows
+    as **Actual modulation**, as on other gateways.
+  - **Heat generator connected**: a binary sensor, and a switch
+    (*expected, untested on a real installation*; a configuration entity
+    disabled by default) where the controller reports the leaf as writable
+    with exactly `true`/`false` and does not mark the setting as unused or
+    unavailable. **Off means the controller runs without a heat generator** (power supply only): it then no longer passes heating
+    or hot water demands on. A change is sent once, read back and never
+    repeated.
 - **Fault texts:** radio device faults get their own texts (lost
   connection, low battery, valve adaptation pending, valve too stiff, valve
   travel too large or too small, valve in a wrong position), other radio
@@ -556,10 +611,12 @@ on a TC100.2; everything else is expected, untested.*
   counts as maintenance on every gateway, not as a fault. Under **Configure →
   Notifications** an option, off by default, also shows warnings and
   maintenance in the bell notification. See [faults](faults.md).
-- **Display levels:** a notification that the controller marks for experts
-  or installers (display level 0, 2 or 4, numeric class below 18) stays
-  listed under Active notifications, but does not turn on System fault and
-  does not show in the bell. See
+- **Display levels:** only a notification at the user's display level 8
+  can turn on System fault and show in the bell. One that the controller
+  marks for experts or installers (display level 0, 2 or 4), and one
+  without a display level or with another one, stays listed under Active
+  notifications as information. A notification without a usable class
+  counts as a fault at display level 8 and as information otherwise. See
   [display levels on room controllers](faults.md#display-levels-on-room-controllers).
 
 ## Further settings and readings
@@ -571,13 +628,34 @@ on a TC100.2, nothing was switched or compared against the app.*
   strings `true`/`false`, enabled by default. They exist only while the
   controller offers the leaf as writable with these two values; a plant that
   reports another format gets no switch. The list of users of the automatic
-  absence is never read.
+  absence is never read, nor a user's name, phone number, e-mail address,
+  address or location.
+- **User 1 absent**, **User 2 absent** and so on: one binary sensor per user
+  of the automatic absence, on while the controller reports the user away
+  (`true`/`false`, also inside an object with the field `away`), disabled
+  by default and named by the user's number only. Only each user's away
+  status is read: user 1 once per discovery, each further user once the one
+  before answered (up to 16). Nothing is written, so the app's geofencing
+  keeps deciding; a stored inventory and the diagnostics keep no value of
+  it. *Expected, untested.*
 - Binary sensor **Coming home expected** (the controller's coming-home flag)
   and sensor **Coming home prediction** (the controller's value in minutes,
   disabled by default).
 - **Presence sensor setting** (the controller's text value, disabled by
-  default, diagnostic): writable on the controller but shown as a reading
-  only.
+  default, diagnostic) and a switch **Presence sensor** (*expected, untested
+  on a real installation*; a configuration entity disabled by default) where
+  the controller reports the leaf as writable: on writes `high`, off writes
+  `disable`, as the app does. The switch exists only where the controller
+  lists both values, or lists none and currently shows one of the two (in
+  any letter case); with another level (such as `medium`) and no list there
+  is no switch. A reading of another level shows as off.
+- **Splash screen** and **time zone** (*expected, untested on a real
+  installation*): a selection each, a configuration entity disabled by
+  default, where the controller reports the leaf as writable. The splash
+  screen offers off, weather and clock (those the controller lists among
+  them); the time zone offers the IANA time zones (such as
+  `Europe/Berlin`), no free text. The time zone is also a disabled
+  diagnostic sensor.
 - **Hydraulic balancing** (*expected, untested on a real installation*): a
   switch over the strings `true`/`false`, a configuration entity disabled by
   default, only while the controller reports the leaf as writable with one of
@@ -589,8 +667,8 @@ on a TC100.2, nothing was switched or compared against the app.*
   every setting the controller reports with the strings `true`/`false`
   shows on or off, as a switch does: child lock, repeater function, away
   mode, fireplace function, automatic absence, notification light,
-  hydraulic balancing and cooling humidity synchronisation, and the
-  read-only whisper mode and valve calibration. Before 0.9.3 the
+  hydraulic balancing and cooling humidity synchronisation, the whisper
+  mode and the valve calibration. Before 0.9.3 the
   child lock, the away mode and the whisper mode showed the raw value;
   automations that compare them with `true` or `false` need `on` or
   `off`.
@@ -623,8 +701,13 @@ and hot water and the daily mean outdoor temperature.
   value your controller or app shows for the same day.
 - Choose the statistics yourself in the **Energy** dashboard; nothing is
   added there automatically.
-- The EcoDesign export of the EasyControl and MyMode apps is not offered;
-  the energy history is already in the Home Assistant statistics.
+- The EcoDesign export itself is not offered (nothing is started or
+  cancelled); the energy history is already in the Home Assistant
+  statistics. Its status (`/energy/exportStatus`, the text as reported) and
+  coefficient (`/energy/exportCoefficient`, a number without a unit) are
+  read like the other settings of the energy view and shown as the
+  diagnostic sensors **EcoDesign export status** and **EcoDesign export
+  coefficient**, disabled by default. *Expected, untested.*
 - Only completed days are imported. A first import reads every day the
   controller keeps, page by page from its oldest day, with the same limit
   of eight requests per run; a long history can take more than a day.
@@ -749,7 +832,7 @@ as missing), and they are refreshed with the slow readings. The history paths (`
 | --- | --- | --- |
 | `/energy/electricity/dayAverage` | Sensor "Electricity last 24 h" (energy, unit as reported, else kWh) | disabled |
 | `/energy/electricity/monthAverage` | Sensor "Electricity daily average 30 days" | disabled |
-| `/energy/offset` | Diagnostic sensor "Boiler values correction factor" (%) | disabled |
+| `/energy/offset` | Diagnostic sensor "Boiler values correction factor" (%); also a number within the reported limits where the controller reports it as writable (0 is never rewritten to 100) | disabled |
 | `/energy/gas/unit`, `/energy/gas/type` | Select "Gas display unit" (m³, MBtu, kWh, L), "Gas type" (natural gas, LPG) | disabled |
 | `/energy/currency` | Select "Currency" (shown decoded; only values the controller lists), otherwise a sensor | disabled |
 | `/energy/electricity/price`, `/energy/gas/price` | Number "Electricity price", "Fuel price" | disabled |
@@ -796,6 +879,20 @@ areas, and their battery and valve state look right.*
   minutes, 30 minutes in the cloud-friendly mode).
   Both are read after all other device values, so a controller with very
   many devices leaves them out first.
+- **Room and name** (*expected, untested on a real installation*): where
+  the controller reports the room of a radio device (`/devices/deviceN/zone`)
+  or its name as writable, a selection **Room** (the rooms of the
+  controller's list, named after them) and a text **Device name**,
+  configuration entities disabled by default. The controller itself gets
+  neither, and a device the controller marks as fixed in its room gets no
+  room selection. A change reads the value again right before the one
+  request and is refused, with nothing sent, when the controller shows
+  another value by then; it is sent once (the room as a whole number within
+  the reported limits, the name in Base64 with 1 to 32 bytes of printable
+  text) and read back, never repeated. Both are read after all other device
+  values, about once an hour; the room's reading is a disabled diagnostic
+  sensor **Room (state)**. Device names are your own data: they stay out of
+  the diagnostics.
 - **Settings** *(expected, untested):* the child lock (enabled by
   default), the temperature offset (only while the device uses
   it) and the sensitivity of the open window detection (high, medium, low),
@@ -803,7 +900,9 @@ areas, and their battery and valve state look right.*
   child lock is not writable, there is no switch; its reading shows the
   child lock as on or off (a diagnostic entity, enabled). The
   sensitivity offers only the levels that lie within the limits and on the
-  step the device reports; with limits that leave fewer than two levels
+  step the device reports; a missing limit counts as the app's (0.5 or 2.5),
+  so a device without limits offers all three levels and only their values
+  (0.5, 1.5, 2.5) are written. With limits that leave fewer than two levels
   there is no selection, and the diagnostics count it as
   `window_sensitivity_too_few_options`. A level read from the device that
   its limits do not offer (set elsewhere) is listed too, so the selection
@@ -830,9 +929,13 @@ areas, and their battery and valve state look right.*
   shows the repeater function as on or off (a diagnostic entity, enabled).
   Other device types are never asked for it; the diagnostics count the device
   types and the form of the leaf, without identifiers.
-- **Never written:** the whisper mode. Radio devices are paired and removed
-  on the controller or in the EasyControl or MyMode app: pairing needs the
-  device's radio key, which the integration never reads.
+- **Whisper mode** (*expected, untested on a real installation*): a switch
+  for each radiator thermostat over exactly the strings `true`/`false`,
+  like the child lock, a configuration entity disabled by default; another
+  value format gets no switch.
+- **Never written:** radio devices are paired and removed on the controller
+  or in the EasyControl or MyMode app: pairing needs the device's radio key,
+  which the integration never reads.
 
 The device settings are read every 15 minutes.
 
@@ -860,9 +963,10 @@ The integration keeps the load on the cloud bounded:
   list the controller names is not taken as missing after a 5xx answer; it
   is searched again after the start.
 - **Service values:** the refill flag, whether the heat generator is
-  connected, the status icons and the bus connection are read once per
-  discovery even when the controller does not list them, and the hybrid
-  values once the heat source type reads `Hybrid`. A controller without
+  connected, the modulation list, the status icons, the bus connection and
+  the first user's away status are read once per discovery even when the
+  controller does not list them, and the hybrid values once the heat source
+  type reads any hybrid type. A controller without
   them answers HTTP 500, which counts as missing (the rule above); the
   next discovery asks again.
 - **Never read:** the radio key and radio identifier of each device, user,
@@ -1158,11 +1262,33 @@ unbekannt, und die Zone lässt sich trotzdem bedienen.
 - **Fenster-offen-Erkennung:** ein Schalter je Zone und einer für das System
   sowie Dauer und Temperatur der Fenster-offen-Erkennung des Systems, wo der
   Regler das Schreiben erlaubt (die Einstellungen des Systems standardmäßig
-  aktiviert). Ein Zonenschalter wird abgelehnt,
+  aktiviert). Ein Schalter zeigt `on` oder `true` als ein und `off` oder
+  `false` als aus (jeden anderen Wert als nicht verfügbar) und schreibt immer
+  `on` oder `off`; ein zurückgelesenes `true` oder `false` bestätigt die
+  Änderung. Ein Zonenschalter wird abgelehnt,
   solange der Regler die Fenster-offen-Erkennung des Systems nicht anbietet
   (nicht verfügbar). *Aus- und Einschalten der Erkennung einer Zone ist an
   einem TC100.2 bestätigt; die Einstellungen des Systems sind erwartet,
   ungetestet.*
+
+- **Fehlende Grenzen** (*erwartet, ungetestet*): Meldet der Regler für den
+  manuellen Sollwert einer Zone keine Grenzen, gelten 5 bis 30 °C in Schritten
+  von 0,5, wie in der App; der vorübergehende Sollwert zählt vom niedrigsten
+  manuellen Sollwert bis 30 °C. Eine in °F gemeldete Zone bekommt weiterhin
+  kein Ziel.
+- **Raumname und Raumsymbol** (*erwartet, an keiner echten Anlage
+  getestet*): je Zone eine Text-Entität für den Raumnamen und eine Auswahl für
+  das Raumsymbol, standardmäßig deaktivierte Konfigurations-Entitäten, nur wo
+  der Regler sie als schreibbar meldet. Der Name wird wie in der App in Base64
+  gesendet (1 bis 32 Bytes Text) und durch dekodiertes Zurücklesen bestätigt;
+  ein inzwischen am Regler geänderter Name wird nicht überschrieben. Das
+  Symbol bietet die Werte an, die der Regler auflistet, sonst die 14 Raumarten
+  der App; ein unbekanntes aktuelles Symbol wird gezeigt und nie gesendet. Das
+  Symbol ist außerdem eine deaktivierte Anzeige. Bei einem kurzen
+  Cloud-Aussetzer bleibt der Raumname angezeigt und lehnt eine Änderung ohne
+  Senden ab; er wird nicht verfügbar, sobald der Ausfall länger als dieses
+  Halten dauert. Raumnamen sind deine eigenen Daten: Sie bleiben aus der
+  Diagnose heraus.
 
 Ein Raumregler mit Zonen-Klimaentitäten bekommt nicht zusätzlich eine
 Klimaentität für seinen Heizkreis.
@@ -1176,7 +1302,9 @@ Klimaentität für seinen Heizkreis.
   umbenannt wird; die Namen stehen in den Attributen `program_names` und
   `program_name`. Das Ändern des Programms schaltet die Zone nicht auf das
   Zeitprogramm. Die Option `0` („Kein Programm“) löst eine Zone von ihrem
-  Heizprogramm, wie in der App; eine Zone, die schon 0 meldet, zeigt diese
+  Heizprogramm, wie in der App, auch wo der Regler keinen niedrigsten Wert
+  meldet (nur ein ausdrücklicher niedrigster Wert über 0 lässt sie weg); eine
+  Zone, die schon 0 meldet, zeigt diese
   Option statt eines unbekannten Zustands *(erwartet, ungetestet)*. Eine
   Auswahl und ein geänderter Schaltpunkt werden wie jede andere Änderung
   zurückgelesen (1, 2, 4 und 8 Sekunden); hat der Regler sie bis dahin nicht
@@ -1420,12 +1548,30 @@ haben.
   Konfigurations-Entität, nur an einem Regler mit Kühlung, der das Blatt als
   schreibbar auflistet. Ein Regler, der es nicht auflistet, wird nie danach
   gefragt.
-- Installateur-Einstellungen (Art des Heizsystems, Art der Raumregelung)
-  werden nie geschrieben. Eine Änderung der Art des Heizsystems setzt die
-  Einstellungen der Heizkurve auf ihre Vorgaben zurück, worauf die Apps
-  EasyControl und MyMode hinweisen; ändere sie dort.
-- Die Aufheizgeschwindigkeit ist vom Hersteller abgeschaltet und wird nie
-  geschrieben; sie ist höchstens eine deaktivierte Anzeige.
+- **Installateur-Einstellungen** (*erwartet, an keiner echten Anlage
+  getestet*): Die Art des Heizsystems von Heizkreis 1 (Heizkörper,
+  Fußbodenheizung, Konvektoren) und die EMS-Schnittstelle (ein oder aus, erst
+  ab Regler-Firmware 1.7.1) werden nur unter **Konfigurieren →
+  Installateureinstellungen Raumregler** geändert, nie über eine Entität oder
+  eine Automation. Der Eintrag erscheint nur, solange der Regler eine davon
+  als schreibbar mit bekanntem aktuellem Wert meldet und die Cloud nutzbar
+  ist (nach einem Cloud-Ausfall, der länger als sein kurzes Halten dauert,
+  fehlt der Eintrag, bis die Cloud wieder antwortet). Der Dialog zeigt den
+  aktuellen Wert (bei der Art des Heizsystems auch die aktuellen Werte der
+  Heizkurve), dann eine Seite, die die Änderung mit den Namen der Auswahl
+  nennt (zum Beispiel „Heizkörper“ zu „Fußbodenheizung“) und eine Bestätigung
+  braucht. Der Wert wird direkt vor der einen Anfrage erneut gelesen und muss
+  noch der gezeigte sein; die Änderung wird zurückgelesen und nie wiederholt.
+  **Eine Änderung der Art des Heizsystems setzt die Einstellungen der
+  Heizkurve am Regler zurück**: Nach der Änderung wird jeder Wert der
+  Heizkurve erneut gelesen, prüfe sie also. **Ausgeschaltet gibt die
+  EMS-Schnittstelle keine Anforderungen mehr an den Wärmeerzeuger weiter**:
+  Heizung und Warmwasser können stehen bleiben.
+- **Art der Raumregelung** und **Aufheizgeschwindigkeit** (*erwartet, an
+  keiner echten Anlage getestet*): je eine Auswahl, eine standardmäßig
+  deaktivierte Konfigurations-Entität, nur über die Werte, die der Regler
+  auflistet (mindestens zwei), und nur wo er das Blatt als schreibbar meldet.
+  Ohne eine solche Liste bleiben sie deaktivierte Anzeigen.
 - Eine Einstellung, die der Regler meldet, die aber kein Bedienelement
   bekommt, zum Beispiel weil sie nicht schreibbar ist, nur einen Saisonbetrieb
   hat oder keine Grenzen meldet, wird von ihrem nur lesenden Sensor gezeigt:
@@ -1445,7 +1591,8 @@ TC100.2 stimmig aus; alles andere ist erwartet, ungetestet.*
   der Einheit bar) und seinen Status sowie die Raumluftfeuchte. Der Text der
   Wartungsanforderung, Luft-, Chip- und Platinentemperatur des Reglers und der
   Stand der Firmware-Aktualisierung sind standardmäßig deaktiviert. Die
-  Raumluftfeuchte wird als Wert in % gezeigt. Eine Komfortbewertung (zu
+  Raumluftfeuchte wird als Wert in % gezeigt und mit den Live-Werten gelesen
+  (mindestens jede Minute), wie der Anlagendruck. Eine Komfortbewertung (zu
   trocken, behaglich, zu feucht) wie in EasyControl und MyMode gibt es
   nicht; Luftfeuchte und Raumtemperatur stehen beide für eigene Vorlagen
   bereit.
@@ -1464,7 +1611,7 @@ TC100.2 stimmig aus; alles andere ist erwartet, ungetestet.*
   (30 Minuten im cloudschonenden Modus), sobald du einen aktivierst.
   Kennungen, Namen und Netzwerkdaten bleiben ausgeschlossen (in jeder
   Schreibweise; ein Zustand, Modus, Typ oder eine Version bleibt), ebenso ein
-  Text, den schon eine andere Entität zeigt (zum Beispiel die Zeitzone). An
+  Text, den schon eine andere Entität zeigt. An
   und aus erscheinen übersetzt, jeder andere Text (etwa start oder stop) wie
   gemeldet; in einem Text erscheinen Zeilenumbrüche und Tabulatoren als
   Leerzeichen, Steuerzeichen werden entfernt, und er zeigt höchstens 255
@@ -1489,9 +1636,11 @@ TC100.2 stimmig aus; alles andere ist erwartet, ungetestet.*
   standardmäßig aktiviert), abgeleitet aus den Statussymbolen des Reglers
   (`/gateway/ui/icons`): Heizen und Warmwasser sind nur dann ein oder aus,
   wenn ein Symbol das sagt, sonst unbekannt; der Heizstab ist in jeder
-  gültigen Liste ohne sein Symbol aus. Der Heizsensor nennt die bekannten
-  Symbole in seinem Attribut `icons`; ein unbekanntes Symbol wird nur in der
-  Diagnose gezählt. Die Symbole werden mit den Live-Werten gelesen.
+  gültigen Liste ohne sein Symbol aus. Die Liste darf beliebig lang sein (es
+  zählen die ersten 64 Einträge); ein Eintrag, der kein Text oder länger als
+  32 Zeichen ist, zählt als ein unbekanntes Symbol, und der Rest der Liste
+  bleibt gültig. Der Heizsensor nennt die bekannten Symbole in seinem
+  Attribut `icons`; ein unbekanntes Symbol wird nur in der Diagnose gezählt. Die Symbole werden mit den Live-Werten gelesen.
   *Erwartet, ungetestet.*
 - **Für die Diagnose, standardmäßig deaktiviert (erwartet, ungetestet):**
   - **Anbindung des Wärmeerzeugers**: EMS, OpenTherm, IRTS, Ein/Aus oder
@@ -1500,15 +1649,31 @@ TC100.2 stimmig aus; alles andere ist erwartet, ungetestet.*
     Komponentenliste zeigt der Sensor EMS; solange die Liste nicht gelesen
     ist, ist er nicht verfügbar. Das Attribut `appliance` nennt das Gerät:
     kein Gerät, Wärmepumpe oder EMS, oder die Anbindung.
-  - **Busverbindung** (kabelgebunden, kabellos oder keine; ein anderer Text,
-    wie er ist).
-  - Auf einer Anlage, deren Wärmeerzeugertyp genau `Hybrid` ist:
+  - **Busverbindung** (kabelgebunden, kabellos oder keine; `unknown` zeigt
+    *Noch nicht eingerichtet*; ein anderer Text, wie er ist).
+  - Auf einer Anlage mit einem beliebigen Hybrid-Wärmeerzeugertyp (`Hybrid`,
+    `Hybrid_Gas` oder `Hybrid_Oil`, in jeder Groß- und Kleinschreibung):
     **Kompressorstatus (Hybrid)** (ein anderer Status zeigt sich, wie er ist,
-    nie als OK), **Maximale Vorlauftemperatur (Hybrid)** (nur in °C) und
+    nie als OK), **Maximale Vorlauftemperatur (Hybrid)** (in °C; ein Wert
+    ohne Einheit zählt als °C, eine andere Einheit ergibt keinen Wert) und
     **Smart-Grid-Modus** (gesperrt, normal, bevorzugt, erzwungen; eine andere
     Zahl zeigt unbekannt). Andere Anlagen lesen diese Werte nie.
-  - **Wärmeerzeuger verbunden**: nur ein Binärsensor; er wird nie als
-    Schalter angeboten.
+  - **Modulation des Wärmeerzeugers** (in %) und **Eco-Wert des
+    Wärmeerzeugers** (ohne Einheit; der Regler meldet keine) aus der
+    Modulationsliste des Reglers (`/heatSources/modulation`), mit den
+    Live-Werten gelesen. Ein Eintrag, der keine Zahl ist, oder eine Modulation
+    außerhalb von 0 bis 100 % zeigt unbekannt, nie 0. Ein Regler ohne diese
+    Liste wird stattdessen nach seiner aktuellen Modulation gefragt
+    (`/heatSources/actualModulation`), die dann wie bei anderen Gateways als
+    **Aktuelle Modulation** erscheint.
+  - **Wärmeerzeuger verbunden**: ein Binärsensor und ein Schalter
+    (*erwartet, an keiner echten Anlage getestet*; eine standardmäßig
+    deaktivierte Konfigurations-Entität), wo der Regler das Blatt als
+    schreibbar mit genau `true`/`false` meldet und die Einstellung nicht als
+    unbenutzt oder nicht verfügbar kennzeichnet. **Aus bedeutet, dass der
+    Regler ohne Wärmeerzeuger läuft** (nur Stromversorgung): Er gibt dann keine
+    Heiz- oder Warmwasseranforderungen mehr weiter. Eine Änderung wird einmal
+    gesendet, zurückgelesen und nie wiederholt.
 - **Störungstexte:** Störungen von Funkgeräten bekommen eigene Texte
   (Verbindung verloren, Batterie schwach, Ventiladaption steht aus, Ventil zu
   schwergängig, Stellweg des Ventils zu groß oder zu klein, Ventil in einer
@@ -1523,10 +1688,12 @@ TC100.2 stimmig aus; alles andere ist erwartet, ungetestet.*
   **Konfigurieren → Benachrichtigungen** zeigt eine Option, standardmäßig
   aus, auch Warnungen und Wartung in der Glocken-Benachrichtigung. Siehe
   [Störungen](faults.de.md).
-- **Anzeigeebenen:** Eine Meldung, die der Regler für Fachleute oder
-  Installateure kennzeichnet (Anzeigeebene 0, 2 oder 4, numerische Klasse
-  unter 18), bleibt unter „Aktive Meldungen“ aufgeführt, schaltet aber
-  „Anlagenstörung“ nicht ein und erscheint nicht in der Glocke. Siehe
+- **Anzeigeebenen:** Nur eine Meldung auf der Anzeigeebene 8 des Nutzers kann
+  „Anlagenstörung“ einschalten und in der Glocke erscheinen. Eine Meldung, die
+  der Regler für Fachleute oder Installateure kennzeichnet (Anzeigeebene 0, 2
+  oder 4), und eine ohne Anzeigeebene oder mit einer anderen bleibt unter
+  „Aktive Meldungen“ als Information aufgeführt. Eine Meldung ohne brauchbare
+  Klasse zählt auf Anzeigeebene 8 als Störung, sonst als Information. Siehe
   [Anzeigeebenen auf Raumreglern](faults.de.md#anzeigeebenen-bei-raumreglern).
 
 ### Weitere Einstellungen und Messwerte
@@ -1540,12 +1707,36 @@ der App verglichen.*
   Es gibt sie nur, solange der Regler das Blatt als schreibbar mit diesen
   beiden Werten anbietet; eine Anlage, die ein anderes Format meldet, bekommt
   keinen Schalter. Die Liste der Benutzer der Auto-Abwesenheit wird nie
-  gelesen.
+  gelesen, ebenso wenig Name, Telefonnummer, E-Mail-Adresse, Anschrift oder
+  Standort eines Benutzers.
+- **Nutzer 1 abwesend**, **Nutzer 2 abwesend** und so weiter: ein Binärsensor
+  je Benutzer der Auto-Abwesenheit, ein, solange der Regler den Benutzer als
+  abwesend meldet (`true`/`false`, auch in einem Objekt mit dem Feld
+  `away`), standardmäßig deaktiviert und nur nach der Nummer des Benutzers
+  benannt. Gelesen wird nur der Abwesenheitsstatus jedes Benutzers: Benutzer 1
+  einmal je Discovery, jeder weitere, sobald der vorherige geantwortet hat
+  (bis 16). Nichts wird geschrieben, das Geofencing der App entscheidet also
+  weiter; ein gespeichertes Inventar und die Diagnose behalten keinen Wert
+  davon. *Erwartet, ungetestet.*
 - Binärsensor **Heimkehr erwartet** (das Heimkehr-Kennzeichen des Reglers)
   und Sensor **Prognose Heimkehr** (der Wert des Reglers in Minuten,
   standardmäßig deaktiviert).
 - **Einstellung Präsenzsensor** (der Textwert des Reglers, standardmäßig
-  deaktiviert, Diagnose): am Regler schreibbar, aber nur als Anzeige gezeigt.
+  deaktiviert, Diagnose) und ein Schalter **Präsenzsensor** (*erwartet, an
+  keiner echten Anlage getestet*; eine standardmäßig deaktivierte
+  Konfigurations-Entität), wo der Regler das Blatt als schreibbar meldet: Ein
+  schreibt `high`, aus schreibt `disable`, wie die App. Den Schalter gibt es
+  nur, wo der Regler beide Werte auflistet oder keine Liste meldet und gerade
+  einen der beiden zeigt (in beliebiger Groß- und Kleinschreibung); bei einer
+  anderen Stufe (etwa `medium`) ohne Liste gibt es keinen Schalter. Ein
+  Lesewert einer anderen Stufe erscheint als aus.
+- **Startbildschirm** und **Zeitzone** (*erwartet, an keiner echten Anlage
+  getestet*): je eine Auswahl, eine standardmäßig deaktivierte
+  Konfigurations-Entität, wo der Regler das Blatt als schreibbar meldet. Der
+  Startbildschirm bietet aus, Wetter und Uhr an (die davon, die der Regler
+  auflistet); die Zeitzone bietet die IANA-Zeitzonen an (etwa
+  `Europe/Berlin`), keinen freien Text. Die Zeitzone ist außerdem ein
+  deaktivierter Diagnosesensor.
 - **Hydraulischer Abgleich** (*erwartet, an keiner echten Anlage
   getestet*): ein Schalter über die Zeichenketten `true`/`false`, eine
   standardmäßig deaktivierte Konfigurations-Entität, nur solange der Regler
@@ -1559,8 +1750,8 @@ der App verglichen.*
   Einstellung, die der Regler mit den Zeichenketten `true`/`false` meldet,
   zeigt ein oder aus, wie ein Schalter: Kindersicherung, Repeater-Funktion,
   Abwesenheitsmodus, Kaminfunktion, Auto-Abwesenheit, Benachrichtigungslicht,
-  Hydraulischer Abgleich und Feuchte-Synchronisation Kühlung sowie die nur
-  lesenden Werte Flüstermodus und Ventilkalibrierung. Vor 0.9.3 zeigten
+  Hydraulischer Abgleich und Feuchte-Synchronisation Kühlung, der
+  Flüstermodus und die Ventilkalibrierung. Vor 0.9.3 zeigten
   Kindersicherung, Abwesenheitsmodus und Flüstermodus den Rohwert;
   Automationen, die sie mit `true` oder `false` vergleichen, brauchen `on`
   oder `off`.
@@ -1594,8 +1785,13 @@ des Tages.
   den dein Regler oder deine App für denselben Tag zeigt.
 - Wähle die Statistiken im Energie-Dashboard selbst aus; dort wird nichts
   automatisch hinzugefügt.
-- Den EcoDesign-Export der Apps EasyControl und MyMode gibt es nicht; die
-  Energiehistorie steht bereits in den Statistiken von Home Assistant.
+- Den EcoDesign-Export selbst gibt es nicht (nichts wird gestartet oder
+  abgebrochen); die Energiehistorie steht bereits in den Statistiken von Home
+  Assistant. Sein Status (`/energy/exportStatus`, der Text wie gemeldet) und
+  sein Koeffizient (`/energy/exportCoefficient`, eine Zahl ohne Einheit)
+  werden wie die anderen Einstellungen der Energieansicht gelesen und als
+  standardmäßig deaktivierte Diagnosesensoren **EcoDesign-Exportstatus** und
+  **EcoDesign-Exportkoeffizient** gezeigt. *Erwartet, ungetestet.*
 - Übernommen werden nur abgeschlossene Tage. Eine erste Übernahme liest jeden
   Tag, den der Regler vorhält, Seite für Seite ab seinem ältesten Tag, mit
   derselben Grenze von acht Anfragen je Lauf; eine lange Historie kann mehr
@@ -1728,7 +1924,7 @@ liest nie die Discovery, nur die Übernahme.
 | --- | --- | --- |
 | `/energy/electricity/dayAverage` | Sensor „Strom letzte 24 h“ (Energie, Einheit wie gemeldet, sonst kWh) | deaktiviert |
 | `/energy/electricity/monthAverage` | Sensor „Strom Tagesmittel 30 Tage“ | deaktiviert |
-| `/energy/offset` | Diagnosesensor „Korrekturfaktor Kesselwerte“ (%) | deaktiviert |
+| `/energy/offset` | Diagnosesensor „Korrekturfaktor Kesselwerte“ (%); außerdem eine Zahl innerhalb der gemeldeten Grenzen, wo der Regler ihn als schreibbar meldet (0 wird nie auf 100 umgeschrieben) | deaktiviert |
 | `/energy/gas/unit`, `/energy/gas/type` | Auswahl „Anzeigeeinheit Gas“ (m³, MBtu, kWh, L), „Gasart“ (Erdgas, Flüssiggas) | deaktiviert |
 | `/energy/currency` | Auswahl „Währung“ (dekodiert angezeigt; nur Werte, die der Regler auflistet), sonst ein Sensor | deaktiviert |
 | `/energy/electricity/price`, `/energy/gas/price` | Zahl „Strompreis“, „Brennstoffpreis“ | deaktiviert |
@@ -1778,6 +1974,20 @@ Batterie- und Ventilzustand sieht stimmig aus.*
   15 Minuten, 30 Minuten im cloudschonenden Modus). Beide
   werden nach allen anderen Gerätewerten gelesen, ein Regler mit sehr vielen
   Geräten lässt sie also zuerst weg.
+- **Raum und Name** (*erwartet, an keiner echten Anlage getestet*): Wo der
+  Regler den Raum eines Funkgeräts (`/devices/deviceN/zone`) oder seinen
+  Namen als schreibbar meldet, eine Auswahl **Raum** (die Räume aus der Liste
+  des Reglers, nach ihnen benannt) und ein Text **Gerätename**, standardmäßig
+  deaktivierte Konfigurations-Entitäten. Der Regler selbst bekommt keines von
+  beiden, und ein Gerät, das der Regler als fest in seinem Raum kennzeichnet,
+  bekommt keine Raumauswahl. Eine Änderung liest den Wert direkt vor der
+  einen Anfrage erneut und wird ohne Senden abgelehnt, wenn der Regler bis
+  dahin einen anderen Wert zeigt; sie wird einmal gesendet (der Raum als
+  ganze Zahl innerhalb der gemeldeten Grenzen, der Name in Base64 mit 1 bis 32
+  Bytes druckbarem Text) und zurückgelesen, nie wiederholt. Beide werden nach
+  allen anderen Gerätewerten gelesen, etwa einmal pro Stunde; der Lesewert des
+  Raums ist ein deaktivierter Diagnosesensor **Raum (Status)**. Gerätenamen
+  sind deine eigenen Daten: Sie bleiben aus der Diagnose heraus.
 - **Einstellungen (erwartet, ungetestet):** die Kindersicherung
   (standardmäßig aktiviert), der Temperatur-Offset (nur solange
   das Gerät ihn nutzt) und die Empfindlichkeit der Fenster-offen-Erkennung
@@ -1786,8 +1996,10 @@ Batterie- und Ventilzustand sieht stimmig aus.*
   zeigt die Kindersicherung als ein oder aus (eine Diagnose-Entität,
   aktiviert). Die
   Empfindlichkeit bietet nur die Stufen an, die innerhalb der Grenzen und auf
-  der Schrittweite liegen, die das Gerät meldet; mit Grenzen, die weniger als
-  zwei Stufen übrig lassen, gibt es keine Auswahl, und die Diagnose zählt das
+  der Schrittweite liegen, die das Gerät meldet; eine fehlende Grenze zählt
+  wie in der App (0,5 bzw. 2,5), sodass ein Gerät ohne Grenzen alle drei
+  Stufen anbietet und nur deren Werte (0,5, 1,5, 2,5) geschrieben werden. Mit
+  Grenzen, die weniger als zwei Stufen übrig lassen, gibt es keine Auswahl, und die Diagnose zählt das
   als `window_sensitivity_too_few_options`. Eine vom Gerät gelesene Stufe,
   die seine Grenzen nicht anbieten (anderswo eingestellt), wird ebenfalls
   aufgeführt, damit die Auswahl sie zeigt, gesendet wird aber nur eine
@@ -1817,8 +2029,12 @@ Batterie- und Ventilzustand sieht stimmig aus.*
   Repeater-Funktion als ein oder aus (eine Diagnose-Entität, aktiviert).
   Andere Gerätetypen werden nie danach gefragt; die Diagnose zählt die
   Gerätetypen und die Form des Blatts, ohne Kennungen.
-- **Nie geschrieben:** der Flüstermodus. Funkgeräte werden am Regler oder in
-  der App EasyControl bzw. MyMode angelernt und entfernt: Das Anlernen braucht
+- **Flüstermodus** (*erwartet, an keiner echten Anlage getestet*): ein
+  Schalter für jedes Heizkörperthermostat über genau die Zeichenketten
+  `true`/`false`, wie die Kindersicherung, eine standardmäßig deaktivierte
+  Konfigurations-Entität; eine andere Wertform bekommt keinen Schalter.
+- **Nie geschrieben:** Funkgeräte werden am Regler oder in der App
+  EasyControl bzw. MyMode angelernt und entfernt: Das Anlernen braucht
   den Funkschlüssel des Geräts, den die Integration nie liest.
 
 Die Geräteeinstellungen werden alle 15 Minuten gelesen.
@@ -1848,9 +2064,10 @@ Die Integration hält die Last auf der Cloud begrenzt:
   Ereignisliste, die der Regler nennt, gilt nach einer 5xx-Antwort nicht als
   fehlend; sie wird nach dem Start erneut gesucht.
 - **Servicewerte:** Das Kennzeichen zum Nachfüllen, ob der Wärmeerzeuger
-  verbunden ist, die Statussymbole und die Busverbindung werden einmal je
-  Discovery gelesen, auch wenn der Regler sie nicht auflistet, und die
-  Hybridwerte, sobald der Wärmeerzeugertyp `Hybrid` lautet. Ein Regler ohne
+  verbunden ist, die Modulationsliste, die Statussymbole, die Busverbindung
+  und der Abwesenheitsstatus des ersten Benutzers werden einmal je Discovery
+  gelesen, auch wenn der Regler sie nicht auflistet, und die Hybridwerte,
+  sobald der Wärmeerzeugertyp einen beliebigen Hybridtyp nennt. Ein Regler ohne
   diese Werte antwortet mit HTTP 500, was als fehlend zählt (die Regel oben);
   die nächste Discovery fragt erneut.
 - **Nie gelesen:** Funkschlüssel und Funkkennung jedes Geräts, Benutzer-,

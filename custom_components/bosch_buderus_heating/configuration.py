@@ -10,11 +10,18 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import cast
 
+from .access_behaviors import credential_check
+from .access_types import ICOM_ACCESS_MARKER, access_type, adapter_type
 from .icom_access import ICOM_ACCESS_KEY, load_icom_access
 from .local_credentials import LOCAL_STORAGE_MINOR_VERSION, load_local_access
-
-type JsonValue = str | int | float | bool | list[JsonValue] | JsonObject | None
-type JsonObject = dict[str, JsonValue]
+from .storage_shape import MAX_IDENTIFIER_LENGTH as MAX_IDENTIFIER_LENGTH
+from .storage_shape import ConfigurationError as ConfigurationError
+from .storage_shape import JsonObject as JsonObject
+from .storage_shape import JsonValue as JsonValue
+from .storage_shape import require_identifier as require_identifier
+from .storage_shape import stored_object, string_list
+from .storage_shape import unknown_access_marker as unknown_access_marker
+from .storage_shape import validate_cloud_credentials as validate_cloud_credentials
 
 STORAGE_VERSION = 4
 STORAGE_MINOR_VERSION = 1
@@ -25,22 +32,14 @@ SUPPORTED_MINOR_VERSIONS = frozenset(
 MAX_JSON_DEPTH = 32
 MAX_JSON_NODES = 65_536
 MAX_JSON_BYTES = 4 * 1024 * 1024
-MAX_IDENTIFIER_LENGTH = 1024
 CLOUD_KIND = "singlekey_cloud"
 LOCAL_KIND = "k40_local"
-# X119: the marker of a kind of local access, as "local_access" (K40 with a
-# confirmed certificate) and "icom_access" (iCom gateway).
-_ACCESS_MARKER = re.compile(r"[a-z][a-z0-9_]{0,56}_access")
 POLLING_PROFILES = frozenset({"standard", "cloud_friendly"})
 # LAT01 C: the readings of a K40/MX400 local access read every 10 seconds
 # ("local_fast"): at most this many paths, each a concrete data point path.
 LOCAL_FAST_KEY = "local_fast"
 LOCAL_FAST_LIMIT = 10
 LOCAL_FAST_PATH_LENGTH = 256
-
-
-class ConfigurationError(ValueError):
-    """Static error codes never include credentials or object identifiers."""
 
 
 def readable_minor_version(minor_version: object) -> bool:
@@ -92,60 +91,10 @@ def json_object(value: object) -> JsonObject:
     return result
 
 
-def require_identifier(value: object) -> str:
-    """Preserve exact opaque IDs, including leading zeros and Unicode."""
-    if (
-        not isinstance(value, str)
-        or not 0 < len(value) <= MAX_IDENTIFIER_LENGTH
-        or not value.isprintable()
-        or any(character.isspace() for character in value)
-    ):
-        raise ConfigurationError("invalid_identifier")
-    return value
-
-
-def _object(value: JsonValue) -> JsonObject:
-    if not isinstance(value, dict):
-        raise ConfigurationError("invalid_object")
-    return value
-
-
 def _counter(value: JsonValue) -> int:
     if type(value) is not int or value < 0:
         raise ConfigurationError("invalid_counter")
     return value
-
-
-def _strings(value: JsonValue) -> list[str]:
-    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
-        raise ConfigurationError("invalid_string_list")
-    return cast(list[str], value)
-
-
-def _expiry(value: JsonValue) -> None:
-    if type(value) not in (int, float):
-        raise ConfigurationError("invalid_credentials")
-    try:
-        finite = math.isfinite(cast(int | float, value))
-    except OverflowError:
-        finite = False
-    if not finite:
-        raise ConfigurationError("invalid_credentials")
-
-
-def validate_cloud_credentials(data: JsonObject) -> None:
-    """Validate storage shape without treating an expired token as invalid data."""
-    token = data.get("access_token")
-    refresh = data.get("refresh_token")
-    expiry = data.get("expires_at")
-    if not isinstance(token, str) or not token:
-        raise ConfigurationError("invalid_credentials")
-    if refresh is not None and not isinstance(refresh, str):
-        raise ConfigurationError("invalid_credentials")
-    _expiry(expiry)
-    if not isinstance(data.get("token_type"), str):
-        raise ConfigurationError("invalid_credentials")
-    _strings(data.get("scope"))
 
 
 def _hash(value: JsonValue) -> str:
@@ -155,7 +104,7 @@ def _hash(value: JsonValue) -> str:
 
 
 def _identity(value: JsonValue) -> tuple[str, str, str]:
-    identity = _object(value)
+    identity = stored_object(value)
     namespace = require_identifier(identity.get("namespace"))
     identifier = require_identifier(identity.get("value"))
     account = identity.get("account_key")
@@ -284,76 +233,23 @@ def local_values_choice_applies(
     )
 
 
-def unknown_access_marker(raw: Mapping[str, object]) -> str | None:
-    """The marker of a kind of local access this version does not know.
-
-    A later version may add a kind of local access with a marker of its own,
-    like "local_access" and "icom_access". A known marker always wins; of
-    several unknown ones the first in sorted order is named.
-    """
-    if ICOM_ACCESS_KEY in raw or "local_access" in raw:
-        return None
-    return next(
-        (key for key in sorted(raw) if _ACCESS_MARKER.fullmatch(key) is not None),
-        None,
-    )
-
-
 def _connection(raw: JsonObject, minor_version: int) -> StoredConnection:
     kind = require_identifier(raw.get("kind"))
     epoch = _counter(raw.get("auth_epoch"))
     revision = _counter(raw.get("config_revision"))
-    if kind == CLOUD_KIND:
-        if raw.get("brand") not in ("bosch", "buderus"):
-            raise ConfigurationError("invalid_brand")
-        validate_cloud_credentials(_object(raw.get("credentials")))
-        if raw.get("account_evidence") is not None:
-            _object(raw["account_evidence"])
-    elif kind == LOCAL_KIND and ICOM_ACCESS_KEY in raw:
-        # An iCom gateway's access (encrypted local HTTP); same storage level.
-        if minor_version < LOCAL_STORAGE_MINOR_VERSION:
-            raise ConfigurationError("unsupported_local_storage_version")
-        try:
-            load_icom_access(raw)
-        except ValueError as error:
-            raise ConfigurationError(str(error)) from None
-    elif kind == LOCAL_KIND and "local_access" in raw:
-        if minor_version < LOCAL_STORAGE_MINOR_VERSION:
-            raise ConfigurationError("unsupported_local_storage_version")
-        try:
-            load_local_access(raw)
-        except ValueError as error:
-            raise ConfigurationError(str(error)) from None
-    elif kind == LOCAL_KIND and unknown_access_marker(raw) is not None:
-        # X119: a kind of local access of a later version. It is kept, unused,
-        # instead of making the whole entry unreadable; nothing of it is read.
-        if minor_version < LOCAL_STORAGE_MINOR_VERSION:
-            raise ConfigurationError("unsupported_local_storage_version")
-    elif kind == LOCAL_KIND:
-        credentials = _object(raw.get("credentials"))
-        if not isinstance(credentials.get("token"), str) or not credentials["token"]:
-            raise ConfigurationError("invalid_credentials")
-        if "open_api.read" not in _strings(credentials.get("scope")):
-            raise ConfigurationError("invalid_local_scope")
-        expiry = credentials.get("expires_at")
-        if expiry is not None:
-            _expiry(expiry)
-        endpoint = _object(raw.get("endpoint"))
-        host = require_identifier(endpoint.get("host"))
-        if any(character in host for character in "/\\?#@"):
-            raise ConfigurationError("invalid_endpoint")
-        port = endpoint.get("port")
-        if type(port) is not int or not 1 <= port <= 65535:
-            raise ConfigurationError("invalid_endpoint")
-        if endpoint.get("transport") != "https_local_api":
-            raise ConfigurationError("invalid_endpoint")
+    # A kind this version does not know is kept as stored and never started.
+    check = credential_check(kind)
+    if check is not None:
+        check(raw, minor_version)
+    # Only kinds told apart by markers have an iCom or a later marker.
+    markers = access.markers if (access := access_type(kind)) is not None else ()
     return StoredConnection(
         kind,
         epoch,
         revision,
         _encoded(raw),
-        icom=kind == LOCAL_KIND and ICOM_ACCESS_KEY in raw,
-        unknown_access=unknown_access_marker(raw) if kind == LOCAL_KIND else None,
+        icom=ICOM_ACCESS_MARKER in markers and ICOM_ACCESS_KEY in raw,
+        unknown_access=unknown_access_marker(raw) if markers else None,
     )
 
 
@@ -368,7 +264,7 @@ def _target(raw: JsonObject) -> tuple[StoredTarget, set[tuple[str, str, str]]]:
     if len({(ns, account) for ns, account, _ in signatures}) != len(signatures):
         raise ConfigurationError("ambiguous_identity")
     for identity in identities:
-        require_identifier(_object(identity).get("evidence"))
+        require_identifier(stored_object(identity).get("evidence"))
     required = {
         "pointt_object": "pointt_gateway",
         "standalone_device": "bacon_device",
@@ -378,7 +274,7 @@ def _target(raw: JsonObject) -> tuple[StoredTarget, set[tuple[str, str, str]]]:
         raise ConfigurationError("missing_identity")
     legacy = raw.get("legacy_identity")
     if legacy is not None:
-        record = _object(legacy)
+        record = stored_object(legacy)
         form = require_identifier(record.get("format"))
         if form == "pointt_v3":
             old_id = require_identifier(record.get("gateway_id"))
@@ -412,12 +308,12 @@ def _binding(
     locator = _identity(raw.get("locator"))
     if locator not in identities[target_id]:
         raise ConfigurationError("binding_identity_conflict")
-    expected = {
-        "pointt": (CLOUD_KIND, "pointt_gateway"),
-        "bacon": (CLOUD_KIND, "bacon_device"),
-        "k40_local": (LOCAL_KIND, "local_system_gateway"),
-    }.get(adapter)
-    if expected and (connections[connection_id].kind, locator[0]) != expected:
+    # A known adapter links only accesses of its kind, by its namespaces.
+    known = adapter_type(adapter)
+    if known is not None and (
+        connections[connection_id].kind != known[0]
+        or locator[0] not in known[1].namespaces
+    ):
         raise ConfigurationError("adapter_conflict")
     connection_data = connections[connection_id].to_data()
     if (
@@ -442,7 +338,7 @@ def _binding(
         "local_installation",
     ):
         raise ConfigurationError("adapter_conflict")
-    evidence = _object(raw.get("link_evidence"))
+    evidence = stored_object(raw.get("link_evidence"))
     require_identifier(evidence.get("basis"))
     if evidence.get("contract") is not None:
         require_identifier(evidence["contract"])
@@ -460,11 +356,11 @@ def _options(
         ("targets", targets),
         ("bindings", bindings),
     ):
-        settings = _object(raw.get(key))
+        settings = stored_object(raw.get(key))
         if settings.keys() != objects.keys():
             raise ConfigurationError("option_reference_conflict")
         for identifier, value in settings.items():
-            option = _object(value)
+            option = stored_object(value)
             if key != "targets" and type(option.get("enabled")) is not bool:
                 raise ConfigurationError("invalid_enabled")
             if key == "connections" and connections[identifier].kind == CLOUD_KIND:
@@ -492,7 +388,7 @@ def _options(
                 # it can be (``local_fast_choice``) and kept as stored; only
                 # saving a choice checks it strictly (RV095B2 F4).
             if key == "targets":
-                order = _strings(option.get("read_order"))
+                order = string_list(option.get("read_order"))
                 assigned = {
                     bid
                     for bid, binding in bindings.items()
@@ -600,24 +496,24 @@ def load_configuration(
     stored, settings = json_object(data), json_object(options)
     revision = _counter(stored.get("revision"))
     connections = {
-        require_identifier(key): _connection(_object(value), minor_version)
-        for key, value in _object(stored.get("connections")).items()
+        require_identifier(key): _connection(stored_object(value), minor_version)
+        for key, value in stored_object(stored.get("connections")).items()
     }
     targets: dict[str, StoredTarget] = {}
     identities: dict[str, set[tuple[str, str, str]]] = {}
     seen_identities: set[tuple[str, str, str]] = set()
-    for key, value in _object(stored.get("targets")).items():
+    for key, value in stored_object(stored.get("targets")).items():
         require_identifier(key)
-        target, signatures = _target(_object(value))
+        target, signatures = _target(stored_object(value))
         if signatures & seen_identities:
             raise ConfigurationError("competing_targets")
         seen_identities.update(signatures)
         targets[key], identities[key] = target, signatures
     bindings = {
         require_identifier(key): _binding(
-            _object(value), connections, targets, identities
+            stored_object(value), connections, targets, identities
         )
-        for key, value in _object(stored.get("bindings")).items()
+        for key, value in stored_object(stored.get("bindings")).items()
     }
     seen_bindings: set[tuple[str, str, str]] = set()
     local_connections: set[str] = set()
@@ -630,7 +526,7 @@ def load_configuration(
             if binding.connection_id in local_connections:
                 raise ConfigurationError("ambiguous_local_target")
             local_connections.add(binding.connection_id)
-    _object(stored.get("legacy_extra"))
+    stored_object(stored.get("legacy_extra"))
     _options(settings, connections, targets, bindings)
     return ConfigurationSnapshot(
         owner_id,

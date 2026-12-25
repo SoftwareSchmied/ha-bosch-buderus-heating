@@ -28,7 +28,7 @@
       },
       "auth": {
         "title": "Iniciar sessão com o SingleKey ID",
-        "description": "O SingleKey ID é o mesmo início de sessão utilizado pela sua aplicação Bosch ou Buderus. Utilize o mesmo endereço de e-mail ou número de telemóvel e a mesma palavra-passe. Não precisa de uma conta nova e **não** introduz a sua palavra-passe no Home Assistant.\n\nUtilize o Chrome num computador: [o início de sessão com tablet ou telemóvel não funciona]({phone_help_url}). O [guia ilustrado]({guide_url}) mostra todos os passos.\n\n1. Mantenha esta caixa de diálogo aberta. Abra o [SingleKey ID]({authorization_url}) num novo separador do Chrome e utilize sempre esta ligação acabada de gerar.\n   ![Esboço: abrir a ligação desta caixa de diálogo num novo separador](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Nesse separador, prima `F12` e abra **Console** nas ferramentas de programador.\n3. Abra as definições da consola com o ícone da roda dentada, ative **Preserve log** e limpe o campo **Filter**.\n   ![Esboço: o ícone da roda dentada, Preserve log ativado e um filtro vazio](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Inicie sessão com a conta SingleKey ID da sua aplicação de aquecimento. Uma mensagem sobre problemas de rede a seguir significa apenas que o Chrome não conseguiu abrir o endereço da aplicação `{redirect_scheme}://`. Se uma página anunciar um redirecionamento e nada acontecer, selecione a respetiva ligação ou botão.\n5. Na consola, procure a mensagem vermelha **Failed to launch** ou **Connecting to**. Clique com o botão direito do rato no endereço azul `{redirect_scheme}://` dessa mensagem e escolha **Copy link address**. Se a mensagem não aparecer, inicie sessão novamente com uma nova ligação desta caixa de diálogo; outros navegadores por vezes não mostram essa mensagem, o Chrome mostra.\n   ![Esboço: clicar com o botão direito no endereço azul e copiar o endereço do link](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Cole o endereço completo abaixo e selecione **OK**. Também pode colar a linha inteira da consola; o Home Assistant extrai dela o endereço. Por motivos de segurança, o campo pode mostrar pontos.\n   ![Esboço: colar o endereço nesta caixa de diálogo e confirmar](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nUtilize o endereço desta tentativa de início de sessão exata e não copie apenas o parâmetro `code`. O endereço completo contém um código de utilização única de curta duração. Nunca o partilhe num issue, chat, captura de ecrã ou registo.",
+        "description": "O SingleKey ID é o mesmo início de sessão utilizado pela sua aplicação Bosch ou Buderus. Utilize o mesmo endereço de e-mail ou número de telemóvel e a mesma palavra-passe. Não precisa de uma conta nova e **não** introduz a sua palavra-passe no Home Assistant.\n\nUtilize o Chrome num computador: [o início de sessão com tablet ou telemóvel não funciona]({docs_url}help/troubleshooting/#signing-in-with-a-tablet-or-phone-does-not-work). O [guia ilustrado]({docs_url}get-started/sign-in/) mostra todos os passos.\n\n1. Mantenha esta caixa de diálogo aberta. Abra o [SingleKey ID]({authorization_url}) num novo separador do Chrome e utilize sempre esta ligação acabada de gerar.\n   ![Esboço: abrir a ligação desta caixa de diálogo num novo separador](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Nesse separador, prima `F12` e abra **Console** nas ferramentas de programador.\n3. Abra as definições da consola com o ícone da roda dentada, ative **Preserve log** e limpe o campo **Filter**.\n   ![Esboço: o ícone da roda dentada, Preserve log ativado e um filtro vazio](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Inicie sessão com a conta SingleKey ID da sua aplicação de aquecimento. Uma mensagem sobre problemas de rede a seguir significa apenas que o Chrome não conseguiu abrir o endereço da aplicação `{redirect_scheme}://`. Se uma página anunciar um redirecionamento e nada acontecer, selecione a respetiva ligação ou botão.\n5. Na consola, procure a mensagem vermelha **Failed to launch** ou **Connecting to**. Clique com o botão direito do rato no endereço azul `{redirect_scheme}://` dessa mensagem e escolha **Copy link address**. Se a mensagem mostrar apenas `{redirect_scheme}:` ou não aparecer, inicie sessão novamente com o [método de rede]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome): antes de iniciar sessão, abra **Network** e ative **Preserve log**; depois filtre por `callback`, selecione o pedido com o estado 302 e copie o valor de `location` em Response Headers.\n   ![Esboço: clicar com o botão direito no endereço azul e copiar o endereço do link](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Cole o endereço completo abaixo e selecione **OK**. Também pode colar a linha inteira da consola; o Home Assistant extrai dela o endereço. Por motivos de segurança, o campo pode mostrar pontos.\n   ![Esboço: colar o endereço nesta caixa de diálogo e confirmar](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nUtilize o endereço desta tentativa de início de sessão exata e não copie apenas o parâmetro `code`. O endereço completo contém um código de utilização única de curta duração. Nunca o partilhe num issue, chat, captura de ecrã ou registo.",
         "data": {
           "redirect_url": "Endereço de redirecionamento completo"
         }
@@ -178,9 +178,9 @@
       "auth_restart": "Esta tentativa de início de sessão já não pode ser utilizada. Abra a nova ligação do SingleKey ID apresentada acima e inicie sessão novamente.",
       "cannot_connect": "Não é possível alcançar o acesso à cloud. Verifique a ligação à internet, aguarde um momento e tente novamente.",
       "invalid_auth": "O SingleKey ID rejeitou a autorização ou esta expirou. Utilize a nova ligação do SingleKey ID apresentada acima e repita o início de sessão.",
-      "invalid_redirect": "O Home Assistant não conseguiu utilizar este endereço. Copie o endereço completo da aplicação a partir da mensagem vermelha **Failed to launch** ou **Connecting to** na consola do Chrome. Tem de começar pelo esquema indicado acima e pertencer à tentativa de início de sessão atual.",
-      "code_without_address": "Isto é apenas o código. O Home Assistant também precisa do estado desta tentativa de início de sessão, que faz parte do endereço da aplicação. Copie o endereço completo `{redirect_scheme}://` da mensagem vermelha **Failed to launch** ou **Connecting to** na consola do Chrome, ou a linha inteira da mensagem, e cole-o aqui.",
-      "singlekey_page": "Este é o endereço da página SingleKey ID, não o endereço da aplicação. Se essa página indicar que será redirecionado e nada acontecer, selecione a respetiva ligação ou botão. Depois copie, na consola do Chrome, o endereço `{redirect_scheme}://` da mensagem vermelha **Failed to launch**.",
+      "invalid_redirect": "O Home Assistant não conseguiu utilizar este endereço. Copie o endereço completo da aplicação a partir da mensagem vermelha **Failed to launch** ou **Connecting to** na consola do Chrome. Tem de começar pelo esquema indicado acima e pertencer à tentativa de início de sessão atual. Se a mensagem mostrar apenas `{redirect_scheme}:` ou não aparecer, utilize o [método de rede]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "code_without_address": "Isto é apenas o código. O Home Assistant também precisa do estado desta tentativa de início de sessão, que faz parte do endereço da aplicação. Copie o endereço completo `{redirect_scheme}://` da mensagem vermelha **Failed to launch** ou **Connecting to** na consola do Chrome, ou a linha inteira da mensagem, e cole-o aqui. Se a consola não mostrar um endereço completo, utilize o [método de rede]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "singlekey_page": "Este é o endereço da página SingleKey ID, não o endereço da aplicação. Se essa página indicar que será redirecionado e nada acontecer, selecione a respetiva ligação ou botão. Depois copie, na consola do Chrome, o endereço `{redirect_scheme}://` da mensagem vermelha **Failed to launch**. Se a consola não mostrar um endereço completo, utilize o [método de rede]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "gateway_changed": "A lista de gateways foi alterada enquanto esta caixa de diálogo estava aberta. Feche a caixa de diálogo e abra novamente Reconfigurar.",
       "select_gateway": "Selecione pelo menos um dispositivo da lista antes de continuar.",
       "unknown": "Ocorreu um erro inesperado no acesso à cloud. Aguarde um momento e tente novamente.",
@@ -291,6 +291,7 @@
           "notifications": "Notificações",
           "holidays": "Gerir períodos de férias",
           "rrc_programs": "Programas horários do regulador de ambiente",
+          "rrc_installer": "Definições de instalador do regulador ambiente",
           "switch_programs": "Programas horários do aquecimento e da água quente",
           "controls": "Controlar o equipamento",
           "connections": "Ligações",
@@ -851,7 +852,7 @@
       },
       "cloud_auth": {
         "title": "Iniciar sessão com o SingleKey ID",
-        "description": "O SingleKey ID é o mesmo início de sessão utilizado pela sua aplicação Bosch ou Buderus. Utilize o mesmo endereço de e-mail ou número de telemóvel e a mesma palavra-passe. Não precisa de uma conta nova e **não** introduz a sua palavra-passe no Home Assistant.\n\nUtilize o Chrome num computador: [o início de sessão com tablet ou telemóvel não funciona]({phone_help_url}). O [guia ilustrado]({guide_url}) mostra todos os passos.\n\n1. Mantenha esta caixa de diálogo aberta. Abra o [SingleKey ID]({authorization_url}) num novo separador do Chrome e utilize sempre esta ligação acabada de gerar.\n   ![Esboço: abrir a ligação desta caixa de diálogo num novo separador](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Nesse separador, prima `F12` e abra **Console** nas ferramentas de programador.\n3. Abra as definições da consola com o ícone da roda dentada, ative **Preserve log** e limpe o campo **Filter**.\n   ![Esboço: o ícone da roda dentada, Preserve log ativado e um filtro vazio](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Inicie sessão com a conta SingleKey ID da sua aplicação de aquecimento. Uma mensagem sobre problemas de rede a seguir significa apenas que o Chrome não conseguiu abrir o endereço da aplicação `{redirect_scheme}://`. Se uma página anunciar um redirecionamento e nada acontecer, selecione a respetiva ligação ou botão.\n5. Na consola, procure a mensagem vermelha **Failed to launch** ou **Connecting to**. Clique com o botão direito do rato no endereço azul `{redirect_scheme}://` dessa mensagem e escolha **Copy link address**. Se a mensagem não aparecer, inicie sessão novamente com uma nova ligação desta caixa de diálogo; outros navegadores por vezes não mostram essa mensagem, o Chrome mostra.\n   ![Esboço: clicar com o botão direito no endereço azul e copiar o endereço do link](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Cole o endereço completo abaixo e selecione **OK**. Também pode colar a linha inteira da consola; o Home Assistant extrai dela o endereço. Por motivos de segurança, o campo pode mostrar pontos.\n   ![Esboço: colar o endereço nesta caixa de diálogo e confirmar](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nUtilize o endereço desta tentativa de início de sessão exata e não copie apenas o parâmetro `code`. O endereço completo contém um código de utilização única de curta duração. Nunca o partilhe num issue, chat, captura de ecrã ou registo.",
+        "description": "O SingleKey ID é o mesmo início de sessão utilizado pela sua aplicação Bosch ou Buderus. Utilize o mesmo endereço de e-mail ou número de telemóvel e a mesma palavra-passe. Não precisa de uma conta nova e **não** introduz a sua palavra-passe no Home Assistant.\n\nUtilize o Chrome num computador: [o início de sessão com tablet ou telemóvel não funciona]({docs_url}help/troubleshooting/#signing-in-with-a-tablet-or-phone-does-not-work). O [guia ilustrado]({docs_url}get-started/sign-in/) mostra todos os passos.\n\n1. Mantenha esta caixa de diálogo aberta. Abra o [SingleKey ID]({authorization_url}) num novo separador do Chrome e utilize sempre esta ligação acabada de gerar.\n   ![Esboço: abrir a ligação desta caixa de diálogo num novo separador](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Nesse separador, prima `F12` e abra **Console** nas ferramentas de programador.\n3. Abra as definições da consola com o ícone da roda dentada, ative **Preserve log** e limpe o campo **Filter**.\n   ![Esboço: o ícone da roda dentada, Preserve log ativado e um filtro vazio](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Inicie sessão com a conta SingleKey ID da sua aplicação de aquecimento. Uma mensagem sobre problemas de rede a seguir significa apenas que o Chrome não conseguiu abrir o endereço da aplicação `{redirect_scheme}://`. Se uma página anunciar um redirecionamento e nada acontecer, selecione a respetiva ligação ou botão.\n5. Na consola, procure a mensagem vermelha **Failed to launch** ou **Connecting to**. Clique com o botão direito do rato no endereço azul `{redirect_scheme}://` dessa mensagem e escolha **Copy link address**. Se a mensagem mostrar apenas `{redirect_scheme}:` ou não aparecer, inicie sessão novamente com o [método de rede]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome): antes de iniciar sessão, abra **Network** e ative **Preserve log**; depois filtre por `callback`, selecione o pedido com o estado 302 e copie o valor de `location` em Response Headers.\n   ![Esboço: clicar com o botão direito no endereço azul e copiar o endereço do link](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Cole o endereço completo abaixo e selecione **OK**. Também pode colar a linha inteira da consola; o Home Assistant extrai dela o endereço. Por motivos de segurança, o campo pode mostrar pontos.\n   ![Esboço: colar o endereço nesta caixa de diálogo e confirmar](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nUtilize o endereço desta tentativa de início de sessão exata e não copie apenas o parâmetro `code`. O endereço completo contém um código de utilização única de curta duração. Nunca o partilhe num issue, chat, captura de ecrã ou registo.",
         "data": {
           "redirect_url": "Endereço de redirecionamento completo"
         }
@@ -1516,6 +1517,17 @@
           "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
         }
       },
+      "rrc_program_delete_last": {
+        "title": "Eliminar o único programa horário de aquecimento",
+        "description": "**{program}** é o único programa horário de aquecimento do regulador de ambiente.\n\nZonas que o utilizam: {zones}\n\nApós a eliminação, o regulador de ambiente deixa de ter programa horário: estas zonas deixam então de seguir qualquer programa, e o que o regulador faz com elas não está confirmado. Depois pode ser criado um novo programa. O pedido é enviado uma vez e a lista de programas é lida novamente.",
+        "data": {
+          "confirm": "Eliminar o único programa horário",
+          "back": "← Voltar sem guardar"
+        },
+        "data_description": {
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
+        }
+      },
       "result_rrc_program_created": {
         "title": "Resultado",
         "description": "O programa horário de aquecimento {name} foi criado e confirmado pela leitura da lista de programas horários. Segue-se uma pesquisa da instalação, para que possa ser editado e selecionado."
@@ -1531,6 +1543,54 @@
       "result_rrc_program_copy_partial": {
         "title": "Resultado",
         "description": "A cópia {name} foi enviada, mas não está totalmente confirmada: o novo programa horário de aquecimento pode existir sem os pontos de comutação copiados. Não é eliminado nem enviado novamente; verifique-o na lista de programas horários."
+      },
+      "rrc_installer": {
+        "title": "Definições de instalador",
+        "description": "Estas definições destinam-se ao instalador. Um valor errado pode prejudicar o funcionamento do aquecimento. Escolha uma definição; cada alteração é confirmada numa página própria e enviada uma única vez.",
+        "data": {
+          "setting": "Definição"
+        }
+      },
+      "rrc_installer_value": {
+        "title": "Novo valor",
+        "description": "Valor atual: {current}\n\nValores atuais da curva de aquecimento (uma alteração do tipo de sistema de aquecimento repõe-nos):\n{curve}",
+        "data": {
+          "value": "Novo valor",
+          "back": "← Voltar sem guardar"
+        },
+        "data_description": {
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
+        }
+      },
+      "rrc_installer_confirm_heating_type": {
+        "title": "Alterar o tipo de sistema de aquecimento?",
+        "description": "O tipo de sistema de aquecimento muda de {current} para {value}. O regulador define depois novos valores da curva de aquecimento. Anote os atuais:\n{curve}\n\nApós a alteração, todos os valores da curva de aquecimento são lidos novamente. Altere-o apenas se o próprio sistema de aquecimento tiver sido alterado.",
+        "data": {
+          "confirm": "Alterar o tipo de sistema de aquecimento",
+          "back": "← Voltar sem guardar"
+        },
+        "data_description": {
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
+        }
+      },
+      "rrc_installer_confirm_ems_interface": {
+        "title": "Alterar a interface EMS?",
+        "description": "A interface EMS muda de {current} para {value}. Desligada, o regulador deixa de comunicar com o gerador de calor através do barramento EMS; o aquecimento e a água quente podem parar. Altere-a apenas se a instalação o exigir.",
+        "data": {
+          "confirm": "Alterar a interface EMS",
+          "back": "← Voltar sem guardar"
+        },
+        "data_description": {
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
+        }
+      },
+      "result_rrc_installer_heating_type_changed": {
+        "title": "Resultado",
+        "description": "O regulador confirmou o novo tipo de sistema de aquecimento. Os valores da curva de aquecimento foram lidos novamente; verifique-os."
+      },
+      "result_rrc_installer_ems_interface_changed": {
+        "title": "Resultado",
+        "description": "O regulador confirmou a nova definição da interface EMS."
       }
     },
     "error": {
@@ -1545,6 +1605,7 @@
       "holiday_time_nonexistent": "A hora de início ou de fim selecionada não existe porque o relógio avança no fuso horário do sistema de aquecimento. Escolha outra hora.",
       "holiday_time_ambiguous": "A hora de início ou de fim selecionada ocorre duas vezes porque o relógio recua no fuso horário do sistema de aquecimento. Escolha uma hora inequívoca.",
       "holiday_dates_out_of_range": "As férias têm de estar entre 2000 e 2100. Nada foi enviado.",
+      "holiday_dates_before_first_day": "Neste sistema, umas férias começam no mínimo a 1 de janeiro de 2009. Nada foi enviado.",
       "write_authentication_failed": "O início de sessão na cloud já não é válido. Inicie sessão novamente em Configurar → Ligações → acesso à cloud → **Iniciar sessão novamente** e tente de novo.",
       "write_failed": "Não foi possível alterar as definições de férias.",
       "write_busy": "O sistema de aquecimento está a ser lido ou outra alteração ainda está em curso. Nada foi enviado. Tente novamente dentro de instantes.",
@@ -1616,9 +1677,9 @@
       "bacon_selection_unavailable": "Não foi possível consultar os dispositivos adicionais na cloud neste momento. Pode selecionar gateways de aquecimento acessíveis. As seleções existentes de dispositivos na cloud serão mantidas.",
       "invalid_auth": "O SingleKey ID rejeitou a autorização ou esta expirou. Utilize a nova ligação do SingleKey ID apresentada acima e repita o início de sessão.",
       "reauth_targets_missing": "Este início de sessão não encontrou nenhuma das instalações e dispositivos ativados. As credenciais anteriores foram mantidas. Verifique se iniciou sessão com a mesma conta de antes. Se as instalações foram removidas da conta, abra Configurar → Ligações → o acesso à cloud: ative uma instalação que ainda exista na conta em **Utilizar para instalações e dispositivos** ou desative as removidas e remova-as com **Esquecer instalações desselecionadas**. Se não restar nenhuma, remova o acesso à cloud e ligue-o novamente.",
-      "invalid_redirect": "O Home Assistant não conseguiu utilizar este endereço. Copie o endereço completo da aplicação a partir da mensagem vermelha **Failed to launch** ou **Connecting to** na consola do Chrome. Tem de começar pelo esquema indicado acima e pertencer à tentativa de início de sessão atual.",
-      "code_without_address": "Isto é apenas o código. O Home Assistant também precisa do estado desta tentativa de início de sessão, que faz parte do endereço da aplicação. Copie o endereço completo `{redirect_scheme}://` da mensagem vermelha **Failed to launch** ou **Connecting to** na consola do Chrome, ou a linha inteira da mensagem, e cole-o aqui.",
-      "singlekey_page": "Este é o endereço da página SingleKey ID, não o endereço da aplicação. Se essa página indicar que será redirecionado e nada acontecer, selecione a respetiva ligação ou botão. Depois copie, na consola do Chrome, o endereço `{redirect_scheme}://` da mensagem vermelha **Failed to launch**.",
+      "invalid_redirect": "O Home Assistant não conseguiu utilizar este endereço. Copie o endereço completo da aplicação a partir da mensagem vermelha **Failed to launch** ou **Connecting to** na consola do Chrome. Tem de começar pelo esquema indicado acima e pertencer à tentativa de início de sessão atual. Se a mensagem mostrar apenas `{redirect_scheme}:` ou não aparecer, utilize o [método de rede]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "code_without_address": "Isto é apenas o código. O Home Assistant também precisa do estado desta tentativa de início de sessão, que faz parte do endereço da aplicação. Copie o endereço completo `{redirect_scheme}://` da mensagem vermelha **Failed to launch** ou **Connecting to** na consola do Chrome, ou a linha inteira da mensagem, e cole-o aqui. Se a consola não mostrar um endereço completo, utilize o [método de rede]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "singlekey_page": "Este é o endereço da página SingleKey ID, não o endereço da aplicação. Se essa página indicar que será redirecionado e nada acontecer, selecione a respetiva ligação ou botão. Depois copie, na consola do Chrome, o endereço `{redirect_scheme}://` da mensagem vermelha **Failed to launch**. Se a consola não mostrar um endereço completo, utilize o [método de rede]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "cannot_connect": "Não é possível alcançar o acesso à cloud. Verifique a ligação à internet, aguarde um momento e tente novamente.",
       "select_gateway": "Selecione pelo menos um dispositivo da lista antes de continuar.",
       "no_gateways": "Não foram encontrados dispositivos. Verifique se a marca selecionada e a conta SingleKey ID correspondem à sua aplicação. Um regulador de ambiente com firmware mais antigo só aparece depois de o firmware ter sido atualizado e de ter sido configurado na aplicação atual com o seu SingleKey ID.",
@@ -1682,6 +1743,7 @@
       "connection_remove_unconfirmed": "Ative também o interruptor «Remover este acesso»: um token só é revogado juntamente com a remoção do acesso. Nada foi enviado nem removido.",
       "switch_program_value": "Introduza uma temperatura de {minimum} a {maximum} °C em passos de {step} °C.",
       "switch_program_day_emptied": "Um dia que tem pontos de comutação mantém pelo menos um; não se sabe o que um dia vazio significa para o regulador.",
+      "switch_program_one_segment": "Este programa tem um troço por dia: um dia começa às 00:00 num nível, pode mudar uma vez para outro nível e depois voltar ao primeiro.",
       "rrc_point_limit": "Este dia já tem o maior número permitido de pontos de comutação ({per_day}).",
       "rrc_point_duplicate": "Este dia já tem um ponto de comutação a esta hora.",
       "rrc_points_required": "Escolha pelo menos um ponto de comutação.",
@@ -1712,7 +1774,10 @@
       "rrc_program_name_invalid": "Introduza um nome com texto imprimível.",
       "rrc_program_pending": "Um novo programa horário de aquecimento anterior ainda não foi confirmado. Nada foi enviado; aguarde até aparecer na lista ou tente novamente dentro de dez minutos.",
       "rrc_program_delete_confirm_required": "Ative o interruptor para confirmar a eliminação. Nada foi enviado.",
-      "rrc_program_last": "Este é o único programa horário de aquecimento do regulador de ambiente e não pode ser eliminado: sem um programa, não é possível criar um novo. Nada foi enviado."
+      "rrc_program_last": "Este é agora o único programa horário de aquecimento do regulador de ambiente. Eliminá-lo requer uma confirmação própria: abra novamente a eliminação. Nada foi enviado.",
+      "rrc_installer_changed": "A definição mudou no regulador ou já não é oferecida; nada foi enviado. Escolha-a novamente.",
+      "rrc_installer_value_invalid": "Escolha um dos valores oferecidos.",
+      "rrc_installer_confirm_required": "Confirme a alteração para a enviar."
     },
     "abort": {
       "no_notification_gateways": "Não está configurado nenhum sistema de aquecimento.",
@@ -1770,7 +1835,8 @@
       "local_already_connected": "Esta instalação já tem um acesso local de outro tipo.",
       "local_target_unavailable": "A instalação selecionada já não está disponível.",
       "local_identity_conflict": "O gateway local não corresponde à instalação.",
-      "identity_contract_scope_changed": "A instalação mudou enquanto a caixa de diálogo estava aberta. Feche-a e tente novamente."
+      "identity_contract_scope_changed": "A instalação mudou enquanto a caixa de diálogo estava aberta. Feche-a e tente novamente.",
+      "no_rrc_installer_settings": "Nenhum regulador ambiente oferece agora uma definição de instalador alterável (tem de ser comunicada como gravável com os seus valores; a interface EMS requer o firmware 1.7.1 ou posterior)."
     },
     "progress": {
       "local_work": "A verificar a ligação local. Aguarde."
@@ -1949,6 +2015,33 @@
         }
       }
     },
+    "icom_private_password_reset": {
+      "title": "Definir uma nova palavra-passe privada no gateway iCom",
+      "fix_flow": {
+        "step": {
+          "password": {
+            "title": "Definir a palavra-passe privada",
+            "description": "O gateway iCom responde como um gateway cuja palavra-passe privada foi reposta, por isso o acesso local não consegue ler. Aqui pode definir uma nova palavra-passe privada no gateway: 4 a 16 caracteres (letras, algarismos e caracteres especiais comuns, sem acentos); maiúsculas e minúsculas contam.\n\nImediatamente antes do envio, o gateway é verificado mais uma vez; nada é enviado se já não estiver no estado reposto. Uma palavra-passe privada já definida nunca é alterada aqui. O pedido é enviado uma única vez; uma leitura com a nova palavra-passe confirma-a e só então é guardada para o acesso local. As outras aplicações que usam o gateway localmente também vão precisar da nova palavra-passe.\n\nIsto segue o protocolo do gateway, mas não foi experimentado em todos os gateways. Se não o pretender, feche o diálogo; também pode definir a palavra-passe na aplicação do dispositivo e introduzi-la através de «Alterar os dados de acesso iCom».",
+            "data": {
+              "new_password": "Nova palavra-passe privada",
+              "repeat_password": "Repita a nova palavra-passe privada"
+            }
+          }
+        },
+        "error": {
+          "icom_password_invalid": "Use 4 a 16 caracteres imprimíveis sem acentos.",
+          "icom_password_mismatch": "As duas entradas são diferentes."
+        },
+        "abort": {
+          "entry_not_found": "A entrada afetada desta integração já não existe.",
+          "icom_password_not_reset": "O gateway já não está no estado reposto (ou o acesso local não está a funcionar). Nada foi enviado.",
+          "icom_password_unreachable": "O gateway não respondeu. Nada foi alterado; abra a reparação novamente mais tarde.",
+          "icom_password_refused": "O gateway recusou a nova palavra-passe. Nada foi alterado.",
+          "icom_password_not_confirmed": "O pedido foi enviado, mas não foi possível confirmar a nova palavra-passe com uma leitura. Pode estar definida no gateway: execute o teste de ligação ou introduza a nova palavra-passe através de «Alterar os dados de acesso iCom».",
+          "icom_password_set_not_saved": "A nova palavra-passe está definida no gateway, mas o acesso mudou entretanto e não foi possível guardá-la. Introduza-a através de «Alterar os dados de acesso iCom»."
+        }
+      }
+    },
     "icom_address_refused": {
       "title": "O gateway iCom não responde como esperado no seu endereço",
       "description": "O dispositivo em {address} recusou várias vezes seguidas os pedidos do acesso local iCom (um erro HTTP como 400 ou 410), pelo que o gateway não pode ser reconhecido aí. Talvez outro dispositivo tenha agora este endereço, ou o endereço não pertence ao gateway. O acesso local faz uma pausa e continua a tentar por si; este aviso desaparece assim que o gateway voltar a responder. Um acesso pela nuvem não é afetado.\n\nPara verificar o endereço ou as palavras-passe, abra **Configurar → Ligações** na integração, escolha o acesso iCom e selecione \"Alterar os dados de acesso iCom\". Recomenda-se um endereço fixo para o gateway (uma reserva no router)."
@@ -2086,6 +2179,10 @@
       "title": "É necessária uma atualização do gateway para as definições híbridas",
       "description": "O gestor híbrido (XCU) desta instalação precisa do firmware do gateway {minimum} ou mais recente; o gateway comunica {firmware}. Até o gateway ser atualizado, a estratégia de regulação híbrida e os preços da energia não podem ser alterados a partir do Home Assistant, tal como na aplicação HomeCom Easy. Os valores continuam disponíveis. Atualize o gateway, por exemplo na aplicação HomeCom Easy ou MyBuderus."
     },
+    "cooling_gateway_update_required": {
+      "title": "É necessária uma atualização do gateway para o arrefecimento",
+      "description": "O arrefecimento dos circuitos de aquecimento {circuits} responde de uma forma que mostra que o firmware do gateway é demasiado antigo para ele. Até o gateway ser atualizado, o arrefecimento destes circuitos não pode ser mostrado nem alterado a partir do Home Assistant. Os restantes valores continuam disponíveis. Atualize o gateway, por exemplo na app HomeCom Easy ou MyBuderus. Nada foi alterado na instalação."
+    },
     "entity_ids_renamed": {
       "title": "IDs de entidade adaptados aos nomes atuais",
       "description": "{count} IDs de entidade ainda tinham os nomes antigos das suas entidades e agora correspondem aos nomes atuais, como numa instalação nova (antigo → novo): {entities}. As definições, o histórico e as estatísticas acompanharam-nos. Automatizações, scripts, painéis e modelos que usam um ID de entidade antigo precisam do novo. O Home Assistant não atualiza o painel de energia: volte a selecionar aí as fontes de energia e os dispositivos com um ID de entidade alterado; o histórico e as estatísticas mantêm-se. Os IDs de entidade que alterou manualmente mantêm-se. Pode ignorar este aviso."
@@ -2150,6 +2247,9 @@
     },
     "holiday_dates_out_of_range": {
       "message": "As férias têm de estar entre 2000 e 2100. Nada foi enviado."
+    },
+    "holiday_dates_before_first_day": {
+      "message": "Neste sistema, umas férias começam no mínimo a 1 de janeiro de 2009. Nada foi enviado."
     },
     "holiday_changes_unavailable": {
       "message": "Este sistema de aquecimento não permite atualmente alterações aos períodos de férias."
@@ -2239,7 +2339,7 @@
       "message": "A alteração não foi enviada: o acesso local do gateway não pode escrever neste momento (em pausa, ainda não reconhecido ou a aguardar novas palavras-passe). Também nada foi enviado através da cloud."
     },
     "write_refused_precondition": {
-      "message": "O sistema de aquecimento recusou a alteração porque falta uma condição prévia. Para a estratégia de regulação híbrida, trata-se normalmente da falta de preços da energia; introduza-os primeiro na aplicação. Nada foi alterado; o valor atual continua a ser apresentado."
+      "message": "O sistema de aquecimento recusou a alteração porque falta uma condição prévia. Para a estratégia de regulação híbrida, trata-se normalmente da falta de preços da energia; introduza-os na aplicação ou com as entidades de preços de energia desta integração (desativadas por predefinição). Nada foi alterado; o valor atual continua a ser apresentado."
     },
     "command_cloud_auth_required": {
       "message": "Não é possível agora: o acesso à cloud necessita de um novo início de sessão. Nada foi enviado."
@@ -2472,6 +2572,9 @@
     "switch_points_too_many_in_all": {
       "message": "A semana tem mais pontos de comutação do que o sistema de aquecimento permite ({total})."
     },
+    "switch_points_one_segment": {
+      "message": "Este programa tem um troço por dia: cada dia começa às 00:00 num nível e pode mudar uma vez para outro nível e depois voltar ao primeiro."
+    },
     "switch_points_level_not_allowed": {
       "message": "Só se podem usar estes níveis: {levels}."
     },
@@ -2565,6 +2668,9 @@
     "wallbox_charging_mode_incomplete": {
       "message": "A alteração do modo de carregamento parou a meio: o primeiro passo foi confirmado, pelo que o posto de carregamento carrega agora em modo manual, mas o passo seguinte falhou. Nada foi revertido; verifique o modo de carregamento e a corrente de carregamento."
     },
+    "wallbox_strategy_incomplete": {
+      "message": "O Boost foi terminado, mas o regresso ao carregamento normal falhou: o posto de carregamento continua a carregar com energia solar, agora sem Boost. Nada foi revertido; escolha novamente o carregamento normal."
+    },
     "wallbox_charging_mode_limit_skipped": {
       "message": "O modo de carregamento é agora manual, mas a corrente de carregamento não foi definida novamente: o posto de carregamento não comunicou nenhuma corrente inteira de 6 a 63 A. Verifique a corrente de carregamento."
     },
@@ -2602,7 +2708,7 @@
       "message": "A calibração da válvula ainda está a ser verificada (até um minuto). Nada foi enviado."
     },
     "tbso_active": {
-      "message": "A tarifa SmartGrid (TBSO) está ativa. Desative-a em SmartGrid na aplicação EasyRemote ou IVT Anywhere."
+      "message": "A tarifa SmartGrid (TBSO) está ativa. Desative-a em SmartGrid na aplicação EasyRemote ou IVT Anywhere, ou com o interruptor «Otimização de tarifa SmartGrid» desta integração (desativado por predefinição)."
     },
     "hybrid_gateway_update_required": {
       "message": "O gateway precisa de uma atualização de firmware antes de as definições híbridas poderem ser alteradas. Nada foi enviado."
@@ -2666,6 +2772,75 @@
     },
     "legacy_bus_holiday_not_activated": {
       "message": "O período de férias está definido, mas não foi possível ativar as férias. Ative-as novamente ou verifique-as na aplicação."
+    },
+    "bacon_softener_regeneration_running": {
+      "message": "Está a decorrer uma regeneração. O modo de férias e uma nova regeneração podem ser alterados quando terminar."
+    },
+    "tbso_no_tariff": {
+      "message": "O SmartGrid só pode ser ligado com uma tarifa escolhida. Escolha primeiro a tarifa na aplicação. Nada foi alterado."
+    },
+    "tbso_circuits_not_manual": {
+      "message": "O SmartGrid só pode ser ligado quando todos os circuitos de aquecimento estão em manual. Coloque primeiro os circuitos de aquecimento em manual. Nada foi alterado."
+    },
+    "hybrid_reminder_date_required": {
+      "message": "O lembrete de preços de energia só pode ser ligado com uma data de lembrete a partir de amanhã. Defina primeiro a data. Nada foi alterado."
+    },
+    "hybrid_reminder_date_too_early": {
+      "message": "A data do lembrete tem de ser amanhã ou mais tarde. Nada foi alterado."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "O sistema de aquecimento não aceita esta zona para o dispositivo (fora dos limites indicados). Nada foi enviado."
+    },
+    "isrc_one_gateway": {
+      "message": "Escolha exatamente um dispositivo de gateway. Nada foi enviado."
+    },
+    "isrc_no_target": {
+      "message": "Escolha o dispositivo de um gateway K30/K40 desta integração."
+    },
+    "isrc_not_supported": {
+      "message": "Este gateway não indica nenhuma regulação por divisão que possa ser alterada aqui. Nada foi enviado."
+    },
+    "isrc_confirm_required": {
+      "message": "Ative Confirmar para fazer esta alteração. Nada foi enviado."
+    },
+    "isrc_zone_not_listed": {
+      "message": "O sistema de aquecimento não lista (já) esta zona. Nada foi enviado."
+    },
+    "isrc_device_not_listed": {
+      "message": "O sistema de aquecimento não lista (já) este dispositivo de rádio. Nada foi enviado."
+    },
+    "isrc_device_unknown": {
+      "message": "Indique o dispositivo de rádio como deviceN ou pelo seu número N (1 a 999). Nada foi enviado."
+    },
+    "isrc_icon_unknown": {
+      "message": "O sistema de aquecimento não oferece este símbolo para as suas zonas. Nada foi enviado."
+    },
+    "isrc_name_coding_unknown": {
+      "message": "O sistema de aquecimento indica uma codificação desconhecida para os nomes das suas zonas. Nada foi enviado."
+    },
+    "isrc_list_unreadable": {
+      "message": "Não foi possível ler a lista da regulação por divisão. Nada foi enviado."
+    },
+    "isrc_change_pending": {
+      "message": "Uma alteração anterior da regulação por divisão foi enviada, mas ainda não está confirmada. Nada foi enviado; tente novamente quando aparecer ou dentro de alguns minutos."
+    },
+    "isrc_create_other_open": {
+      "message": "Uma criação de zona anterior com outro nome ou símbolo foi enviada e ainda não está confirmada, ou só aparece agora. Nada foi enviado; verifique as zonas e tente novamente quando a zona anterior aparecer ou dentro de alguns minutos."
+    },
+    "isrc_zone_name_taken": {
+      "message": "Uma zona da lista já tem este nome. Nada foi enviado; escolha outro nome ou use a zona existente."
+    },
+    "rrc_room_name_invalid": {
+      "message": "O nome da divisão tem de ter de 1 a 32 bytes de texto imprimível (UTF-8)."
+    },
+    "rrc_room_name_changed": {
+      "message": "O nome da divisão foi entretanto alterado no regulador ou já não é gravável; nada foi enviado. Verifique o nome atual e tente novamente."
+    },
+    "rrc_device_name_invalid": {
+      "message": "O nome do dispositivo tem de ter de 1 a 32 bytes de texto imprimível (UTF-8)."
+    },
+    "rrc_device_name_changed": {
+      "message": "O nome do dispositivo foi entretanto alterado no regulador ou já não é gravável; nada foi enviado. Verifique o nome atual e tente novamente."
     }
   },
   "selector": {
@@ -2769,7 +2944,10 @@
         "mixed_setpoints": "as temperaturas são comunicadas simultaneamente como texto e como números",
         "unsupported_setpoint_property": "o programa não se refere aos níveis de temperatura do seu circuito",
         "unsupported_schema": "o programa comunica uma forma que não é alterada aqui",
-        "program_over_limit": "o programa contém mais pontos de comutação do que o limite respeitado por uma alteração"
+        "program_over_limit": "o programa contém mais pontos de comutação do que o limite respeitado por uma alteração",
+        "dhw_temperature_points": "o programa de água quente contém temperaturas em vez de níveis",
+        "point_unknown_day": "um ponto de comutação tem um dia da semana desconhecido",
+        "segment_day_shape": "um dia não tem exatamente um início e um fim"
       }
     },
     "switch_program_save_note": {
@@ -2901,6 +3079,25 @@
         "empty_day": "O que o regulador faz num dia sem pontos de comutação não está confirmado.",
         "heat_pump_setback": "Um ponto de comutação difere do primeiro ponto de comutação da semana em 2 K ou mais. Com uma bomba de calor, reduções grandes podem custar eficiência."
       }
+    },
+    "rrc_installer_setting": {
+      "options": {
+        "heating_type": "Tipo de sistema de aquecimento (circuito de aquecimento 1)",
+        "ems_interface": "Interface EMS"
+      }
+    },
+    "rrc_heating_type": {
+      "options": {
+        "radiator": "Radiadores",
+        "floor": "Piso radiante",
+        "convector": "Convetores"
+      }
+    },
+    "rrc_ems_interface": {
+      "options": {
+        "true": "Ligado",
+        "false": "Desligado"
+      }
     }
   },
   "entity": {
@@ -2919,6 +3116,9 @@
       },
       "ventilation_summer_bypass_duration": {
         "name": "Duração do bypass de verão"
+      },
+      "ventilation_level_air_flow": {
+        "name": "Caudal de ar do nível de ventilação"
       },
       "heating_temperature": {
         "name": "Temperatura de aquecimento"
@@ -3160,11 +3360,71 @@
       "legacy_bus_level_exception": {
         "name": "Temperatura de exceção"
       },
+      "legacy_bus_level_frost": {
+        "name": "Temperatura de proteção contra congelamento"
+      },
+      "legacy_bus_level_low": {
+        "name": "Temperatura reduzida"
+      },
+      "legacy_bus_level_high": {
+        "name": "Temperatura de conforto"
+      },
       "legacy_bus_dhw_level": {
         "name": "Nível da água quente"
       },
+      "legacy_bus_dhw_level_on": {
+        "name": "Temperatura da água quente (ligado)"
+      },
+      "legacy_bus_dhw_level_off": {
+        "name": "Temperatura da água quente (desligado)"
+      },
       "legacy_bus_extra_dhw_hours": {
         "name": "Água quente extra (horas)"
+      },
+      "bacon_purifier_switch_on_in": {
+        "name": "Ligar dentro de"
+      },
+      "bacon_purifier_switch_off_in": {
+        "name": "Desligar dentro de"
+      },
+      "bacon_dry_switch_on_in": {
+        "name": "Ligar dentro de"
+      },
+      "bacon_dry_switch_off_in": {
+        "name": "Desligar dentro de"
+      },
+      "bacon_dry_laundry_end_in": {
+        "name": "O modo roupa termina dentro de"
+      },
+      "bacon_softener_salt_alarm_threshold": {
+        "name": "Limite de alerta do sal"
+      },
+      "bacon_softener_scheduled_regeneration": {
+        "name": "Programar regeneração"
+      },
+      "hybrid_bivalence_point": {
+        "name": "Ponto de bivalência"
+      },
+      "fuel_tank_level": {
+        "name": "Nível do depósito"
+      },
+      "fuel_tank_minimum": {
+        "name": "Nível mínimo do depósito"
+      },
+      "fuel_tank_maximum": {
+        "name": "Nível máximo do depósito"
+      },
+      "fuel_correction_factor": {
+        "name": "Fator de correção"
+      },
+      "fuel_consumption": {
+        "name": "Consumo (monitorização de energia)"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Fator de correção dos valores da caldeira"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "Tempo para desligar os LED"
       }
     },
     "select": {
@@ -3245,6 +3505,12 @@
           "freefct": "Função livre"
         }
       },
+      "ventilation_demand_air_quality": {
+        "name": "Necessidade por qualidade do ar"
+      },
+      "ventilation_demand_humidity": {
+        "name": "Necessidade por humidade"
+      },
       "summer_winter_switching": {
         "name": "Comutação verão/inverno",
         "state": {
@@ -3270,6 +3536,15 @@
           "isrc": "Regulação individual por divisão (iSRC)",
           "vbh": "VBH",
           "external": "Regulação externa"
+        }
+      },
+      "heating_circuit_program_b_release": {
+        "name": "Ativação do programa horário B",
+        "state": {
+          "on": "Ativado",
+          "off": "Não ativado",
+          "true": "Ativado",
+          "false": "Não ativado"
         }
       },
       "cooling_operation_mode": {
@@ -3493,6 +3768,64 @@
           "eco": "Eco",
           "comfort": "Conforto"
         }
+      },
+      "legacy_bus_active_dhw_program": {
+        "name": "Programa de água quente ativo"
+      },
+      "hot_water_disinfection_mode": {
+        "name": "Modo de desinfeção térmica",
+        "state": {
+          "on": "Ligado",
+          "off": "Desligado"
+        }
+      },
+      "zone_icon": {
+        "name": "Símbolo da zona"
+      },
+      "zone_assignment": {
+        "name": "Atribuição da zona"
+      },
+      "rrc_device_room": {
+        "name": "Divisão"
+      },
+      "rrc_splash_screen": {
+        "name": "Proteção de ecrã",
+        "state": {
+          "off": "Desligado",
+          "weather": "Meteorologia",
+          "clock": "Relógio"
+        }
+      },
+      "rrc_time_zone": {
+        "name": "Fuso horário"
+      },
+      "rrc_room_icon": {
+        "name": "Ícone da divisão",
+        "state": {
+          "living_room": "Sala de estar",
+          "kitchen": "Cozinha",
+          "dining_room": "Sala de jantar",
+          "storage": "Arrumos",
+          "tv_room": "Sala de TV",
+          "bedroom": "Quarto",
+          "guest_room": "Quarto de hóspedes",
+          "kids_room": "Quarto das crianças",
+          "study": "Escritório",
+          "bathroom": "Casa de banho",
+          "others": "Outros",
+          "library": "Biblioteca",
+          "hobby_room": "Sala de passatempos",
+          "laundry": "Lavandaria"
+        }
+      },
+      "rrc_room_control_type": {
+        "name": "Tipo de regulação ambiente"
+      },
+      "rrc_building_heatup": {
+        "name": "Velocidade de aquecimento"
+      },
+      "gateway_time_zone": {
+        "name": "Fuso horário"
       }
     },
     "switch": {
@@ -3631,6 +3964,12 @@
       "wallbox_locked": {
         "name": "Posto de carregamento bloqueado"
       },
+      "wallbox_require_authentication": {
+        "name": "Exigir autenticação"
+      },
+      "wallbox_rfid_lock": {
+        "name": "Bloqueio RFID"
+      },
       "aircon_full_power": {
         "name": "Potência máxima"
       },
@@ -3684,6 +4023,27 @@
       },
       "wddw2_safety_temperature": {
         "name": "Temperatura de segurança"
+      },
+      "bacon_softener_holiday_mode": {
+        "name": "Modo de férias"
+      },
+      "tbso_enable": {
+        "name": "Otimização de tarifa SmartGrid"
+      },
+      "hybrid_price_reminder": {
+        "name": "Lembrete de preços de energia"
+      },
+      "rrc_whisper_mode": {
+        "name": "Funcionamento silencioso da válvula"
+      },
+      "rrc_presence_sensor": {
+        "name": "Sensor de presença"
+      },
+      "rrc_heat_source_connected": {
+        "name": "Gerador de calor ligado"
+      },
+      "firmware_auto_update": {
+        "name": "Atualizações automáticas do gateway"
       }
     },
     "sensor": {
@@ -3754,6 +4114,23 @@
           "defrosting": "Descongelação",
           "idle": "Inativo",
           "off": "Desligado"
+        }
+      },
+      "calculated_air_quality_level": {
+        "name": "Nível de qualidade do ar (calculado)",
+        "state": {
+          "good": "Boa",
+          "moderate": "Moderada",
+          "poor": "Má"
+        }
+      },
+      "calculated_solar_state": {
+        "name": "Estado solar (calculado)",
+        "state": {
+          "tank_maximum_reached": "Temperatura máxima do depósito atingida",
+          "hot_water_ready_heating_up": "Água quente pronta, o depósito continua a aquecer",
+          "heating_up": "A aquecer",
+          "hot_water_ready": "Água quente pronta"
         }
       },
       "calculated_last_defrost": {
@@ -4176,7 +4553,10 @@
         "state": {
           "not_supported": "Não suportado",
           "supported": "Suportado",
-          "active": "Ativo"
+          "active": "Ativo",
+          "vta_gateway": "Disponível",
+          "blocked": "Bloqueado",
+          "in_evaluation": "Em avaliação"
         }
       },
       "update_status": {
@@ -4380,7 +4760,7 @@
         "name": "Dias até à regeneração programada"
       },
       "bacon_softener_regeneration_enabled": {
-        "name": "Regeneração (valor bruto)"
+        "name": "Regeneração ativa (valor bruto)"
       },
       "bacon_purifier_filter_life": {
         "name": "Vida útil restante do filtro"
@@ -4723,8 +5103,15 @@
         "state": {
           "wired": "Com fios",
           "wireless": "Sem fios",
-          "none": "Nenhuma"
+          "none": "Nenhuma",
+          "not_configured": "Ainda não configurado"
         }
+      },
+      "rrc_heat_source_modulation": {
+        "name": "Modulação do gerador de calor"
+      },
+      "rrc_heat_source_eco_value": {
+        "name": "Valor eco do gerador de calor"
       },
       "rrc_hybrid_compressor_status": {
         "name": "Estado do compressor (híbrido)",
@@ -4925,6 +5312,9 @@
       "name_part_program_hot_water": {
         "name": "Programa horário da água quente"
       },
+      "name_part_program_can_hot_water": {
+        "name": "Programa horário {program} da água quente (barramento CAN)"
+      },
       "wallbox_last_session_cost": {
         "name": "Custo do último carregamento"
       },
@@ -4979,6 +5369,67 @@
           "active_energy_manager": "Controla o posto de carregamento"
         }
       },
+      "wallbox_solar_surplus": {
+        "name": "Excedente solar",
+        "state": {
+          "available": "Disponível",
+          "not_available": "Não disponível"
+        }
+      },
+      "wallbox_brand": {
+        "name": "Marca"
+      },
+      "wallbox_gateway_brand": {
+        "name": "Marca do gateway"
+      },
+      "wallbox_temperature": {
+        "name": "Temperatura comunicada"
+      },
+      "wallbox_charge_permission": {
+        "name": "Autorização de carregamento"
+      },
+      "wallbox_phases": {
+        "name": "Fases"
+      },
+      "wallbox_meter_source": {
+        "name": "Origem do contador"
+      },
+      "wallbox_connected_phases": {
+        "name": "Fases ligadas"
+      },
+      "wallbox_mid_expiry_date": {
+        "name": "Data de validade do contador MID"
+      },
+      "wallbox_serial_number": {
+        "name": "Número de série"
+      },
+      "wallbox_hcb_part_number": {
+        "name": "Referência HCB"
+      },
+      "wallbox_hcb_serial_number": {
+        "name": "Número de série HCB"
+      },
+      "wallbox_hcb_date": {
+        "name": "Data de fabrico HCB"
+      },
+      "wallbox_hmi_part_number": {
+        "name": "Referência HMI"
+      },
+      "wallbox_hmi_serial_number": {
+        "name": "Número de série HMI"
+      },
+      "wallbox_hmi_date": {
+        "name": "Data de fabrico HMI"
+      },
+      "wallbox_external_meter_product": {
+        "name": "Contador externo – produto"
+      },
+      "wallbox_external_meter_vendor": {
+        "name": "Contador externo – fabricante"
+      },
+      "wallbox_external_meter_software": {
+        "name": "Contador externo – versão do software"
+      },
       "aircon_switch_program": {
         "name": "Programa horário {number}",
         "state": {
@@ -4989,6 +5440,12 @@
           "dry": "Seco",
           "fan_only": "Apenas ventilador"
         }
+      },
+      "aircon_pv_commissioning_state": {
+        "name": "Estado da colocação em serviço fotovoltaica"
+      },
+      "aircon_pv_commissioning_enable": {
+        "name": "Colocação em serviço fotovoltaica ativada"
       },
       "name_part_program_aircon": {
         "name": "Programa horário {number}"
@@ -5089,6 +5546,12 @@
       "rrc_energy_currency": {
         "name": "Moeda"
       },
+      "rrc_energy_export_status": {
+        "name": "Estado da exportação EcoDesign"
+      },
+      "rrc_energy_export_coefficient": {
+        "name": "Coeficiente da exportação EcoDesign"
+      },
       "name_part_energy_history_environmental_energy_heating": {
         "name": "Energia ambiente, aquecimento (calculada, kWh, não confirmado)"
       },
@@ -5138,6 +5601,83 @@
       },
       "legacy_bus_dhw_switch_program": {
         "name": "Programa horário da água quente (barramento CAN)"
+      },
+      "bacon_gateway_firmware": {
+        "name": "Firmware do módulo de rádio"
+      },
+      "bacon_signal_strength": {
+        "name": "Intensidade do sinal"
+      },
+      "bacon_signal_quality": {
+        "name": "Qualidade do sinal"
+      },
+      "bacon_dhw_vacation_start": {
+        "name": "Início das férias"
+      },
+      "bacon_dhw_vacation_end": {
+        "name": "Fim das férias"
+      },
+      "bacon_dhw_disinfection_temperature": {
+        "name": "Temperatura da desinfeção térmica"
+      },
+      "bacon_purifier_switch_on_time": {
+        "name": "Hora de ligar"
+      },
+      "bacon_purifier_switch_off_time": {
+        "name": "Hora de desligar"
+      },
+      "bacon_dry_switch_on_time": {
+        "name": "Hora de ligar"
+      },
+      "bacon_dry_switch_off_time": {
+        "name": "Hora de desligar"
+      },
+      "bacon_dry_laundry_end": {
+        "name": "Fim do modo roupa"
+      },
+      "softener_capacity": {
+        "name": "Capacidade"
+      },
+      "tbso_hour_price": {
+        "name": "Preço SmartGrid da hora atual"
+      },
+      "price_level": {
+        "name": "Nível de preço atual",
+        "state": {
+          "low": "Baixo",
+          "neutral": "Neutro",
+          "high": "Alto"
+        }
+      },
+      "price_indication": {
+        "name": "Nível de preço",
+        "state": {
+          "low": "Baixo",
+          "neutral": "Neutro",
+          "high": "Alto"
+        }
+      },
+      "price_status": {
+        "name": "Estado do preço",
+        "state": {
+          "ok": "OK",
+          "missing": "Em falta",
+          "out_of_range": "Fora do intervalo",
+          "not_processed": "Não processado",
+          "unknown": "Desconhecido"
+        }
+      },
+      "hot_water_state_calculated": {
+        "name": "Estado da água quente (calculado)",
+        "state": {
+          "heating_up": "A aquecer",
+          "on": "Ligado",
+          "off": "Desligado",
+          "unknown": "Desconhecido"
+        }
+      },
+      "gateway_part_number": {
+        "name": "Número de peça do gateway"
       }
     },
     "binary_sensor": {
@@ -5260,7 +5800,25 @@
         "name": "Estado inativo"
       },
       "bacon_dry_device_error": {
-        "name": "Avaria do dispositivo comunicada"
+        "name": "Avaria do dispositivo comunicada",
+        "state_attributes": {
+          "display_code": {
+            "name": "Código no visor"
+          },
+          "cause_code": {
+            "name": "Código de causa"
+          },
+          "severity": {
+            "name": "Gravidade",
+            "state": {
+              "locking": "Bloqueante com rearme",
+              "blocking": "Bloqueante",
+              "warning": "Aviso",
+              "maintenance": "Manutenção",
+              "general": "Avaria geral"
+            }
+          }
+        }
       },
       "rrc_window_open": {
         "name": "Janela aberta"
@@ -5270,6 +5828,9 @@
       },
       "rrc_coming_home": {
         "name": "Regresso a casa previsto"
+      },
+      "rrc_user_away": {
+        "name": "Utilizador {user} ausente"
       },
       "rrc_hydraulic_balancing": {
         "name": "Balanceamento hidráulico"
@@ -5328,8 +5889,64 @@
       "wallbox_authentication_required": {
         "name": "Autenticação necessária"
       },
+      "wallbox_rfid_lock_active": {
+        "name": "Bloqueio RFID ativo"
+      },
+      "wallbox_light": {
+        "name": "Luz"
+      },
+      "wallbox_mid_available": {
+        "name": "Contador MID presente"
+      },
+      "wallbox_rfid_available": {
+        "name": "Leitor RFID presente"
+      },
+      "wallbox_plc_available": {
+        "name": "Powerline (PLC) presente"
+      },
       "aircon_solar_operation": {
         "name": "Funcionamento solar"
+      },
+      "bacon_fault": {
+        "name": "Avaria",
+        "state_attributes": {
+          "display_code": {
+            "name": "Código no visor"
+          },
+          "cause_code": {
+            "name": "Código de causa"
+          },
+          "severity": {
+            "name": "Gravidade",
+            "state": {
+              "locking": "Bloqueante com rearme",
+              "blocking": "Bloqueante",
+              "warning": "Aviso",
+              "maintenance": "Manutenção",
+              "general": "Avaria geral"
+            }
+          }
+        }
+      },
+      "bacon_softener_regeneration_enabled": {
+        "name": "Regeneração ativa"
+      },
+      "bacon_dhw_boost": {
+        "name": "Boost ativo"
+      },
+      "bacon_dhw_manual_disinfection": {
+        "name": "Desinfeção térmica manual"
+      },
+      "bacon_purifier_schedule": {
+        "name": "Programa horário",
+        "state_attributes": {
+          "active_schedule": {
+            "name": "Programa horário ativo"
+          },
+          "schedules": {
+            "name": "Programas horários"
+          }
+        }
       }
     },
     "calendar": {
@@ -5422,6 +6039,18 @@
             "name": "Calibração verificada às"
           }
         }
+      },
+      "bacon_softener_forced_regeneration": {
+        "name": "Iniciar regeneração"
+      },
+      "wddw2_recirculation_start": {
+        "name": "Iniciar recirculação"
+      },
+      "variable_tariff_sign_off": {
+        "name": "Cancelar a tarifa variável"
+      },
+      "gateway_update_start": {
+        "name": "Iniciar atualização do gateway"
       }
     },
     "water_heater": {
@@ -5672,6 +6301,20 @@
       },
       "wallbox_label": {
         "name": "Nome apresentado"
+      },
+      "zone_name": {
+        "name": "Nome da zona"
+      },
+      "rrc_room_name": {
+        "name": "Nome da divisão"
+      },
+      "rrc_device_name": {
+        "name": "Nome do dispositivo"
+      }
+    },
+    "date": {
+      "hybrid_price_reminder_date": {
+        "name": "Data do lembrete de preços de energia"
       }
     }
   },
@@ -5747,7 +6390,7 @@
     },
     "get_wallbox_charge_log": {
       "name": "Obter o registo de carregamentos do posto de carregamento",
-      "description": "Responde com os carregamentos de um posto de carregamento num período escolhido (no máximo seis meses; sem datas, os últimos 30 dias): início, fim, tempo de carregamento, energia e a potência média calculada de cada carregamento. Os dados de cartão, de utilizador e de autenticação nunca são incluídos. Só funciona com a opção Ler o histórico de carregamento do posto de carregamento ativada; um pedido por chamada.",
+      "description": "Responde com os carregamentos de um posto de carregamento num período escolhido (no máximo seis meses; sem datas, os últimos 30 dias): início, fim, tempo de carregamento, energia e a potência média calculada de cada carregamento. Quando o posto de carregamento os indica, cada carregamento inclui também o custo com a moeda. Os dados de cartão, de utilizador e de autenticação nunca são incluídos. Só funciona com a opção Ler o histórico de carregamento do posto de carregamento ativada; um pedido por chamada.",
       "fields": {
         "device_id": {
           "name": "Dispositivo",
@@ -5786,6 +6429,64 @@
         "active": {
           "name": "Férias ativas",
           "description": "Ligado define o período e ativa as férias; desligado termina as férias e mantém o período."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Criar zona de regulação por divisão",
+      "description": "Cria uma nova zona da regulação por divisão de um gateway K30/K40 (por exemplo com um MX400). A lista de zonas é primeiro lida de novo; a zona é criada com exatamente um pedido e confirmada quando a lista a mostra; nada é enviado novamente. O nome é codificado como o gateway o indica para as suas zonas. Os dispositivos de rádio são emparelhados na app. Espera-se que funcione, mas ainda não foi testado numa instalação real.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "O dispositivo do gateway."
+        },
+        "name": {
+          "name": "Nome",
+          "description": "O nome da nova zona."
+        },
+        "icon": {
+          "name": "Símbolo",
+          "description": "Opcional: um dos símbolos que o gateway oferece para as suas zonas."
+        },
+        "confirm": {
+          "name": "Confirmar",
+          "description": "Tem de estar ativado: a zona é criada no sistema de aquecimento."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Eliminar zona de regulação por divisão",
+      "description": "Elimina uma zona da regulação por divisão de um gateway K30/K40 com as suas definições e o seu programa horário; não é possível anular a partir do Home Assistant. A lista de zonas é primeiro lida de novo e uma zona que não conste dela é recusada. O pedido é enviado uma vez e confirmado quando a lista já não mostra a zona; nada é enviado novamente. Espera-se que funcione, mas ainda não foi testado numa instalação real.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "O dispositivo do gateway."
+        },
+        "zone": {
+          "name": "Zona",
+          "description": "O número da zona como na lista de zonas, por exemplo 3."
+        },
+        "confirm": {
+          "name": "Confirmar",
+          "description": "Tem de estar ativado: a zona e as suas definições são eliminadas definitivamente."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Remover dispositivo de rádio da divisão",
+      "description": "Remove um dispositivo de rádio da divisão (por exemplo um termóstato) da regulação por divisão de um gateway K30/K40; voltar a emparelhá-lo exige a app. A lista de dispositivos é primeiro lida de novo e um dispositivo que não conste dela é recusado. O pedido é enviado uma vez e confirmado quando a lista já não mostra o dispositivo; nada é enviado novamente. Espera-se que funcione, mas ainda não foi testado numa instalação real.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "O dispositivo do gateway."
+        },
+        "radio_device": {
+          "name": "Dispositivo de rádio",
+          "description": "O dispositivo como deviceN ou pelo seu número N, como nos IDs das suas entidades."
+        },
+        "confirm": {
+          "name": "Confirmar",
+          "description": "Tem de estar ativado: o dispositivo é removido da regulação por divisão."
         }
       }
     }

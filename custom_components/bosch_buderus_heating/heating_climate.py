@@ -60,6 +60,7 @@ from homeassistant.util.unit_conversion import (
 )
 
 from . import circuit_controls, circuit_switch_off, rrc, setpoint_off
+from .capabilities import offers
 from .circuit_controls import (
     COOLING_LEVEL_POLICY,
     COOLING_SETPOINT_POLICY,
@@ -92,10 +93,13 @@ from .hc_controls_extra import (
 )
 from .held_readings import local_control_snapshot
 from .i18n import localize
+from .legacy_holidays import SYSTEM_INFO_PATH, icom_components
 from .numbers import snap_to_grid
 from .platform_scope import DiscoveryLifecycle
-from .pointt import Resource
+from .pointt import Resource, ResourceMetadata
 from .pointt.models import JsonScalar
+from .tbso_hours import status_known as tariff_status_known
+from .tbso_policy import switches_off_first
 from .unit_contracts import TEMPERATURE_UNITS, canonical_unit
 from .variable_tariff import (
     TARIFF_ACTIVE_KEY,
@@ -401,21 +405,33 @@ class HeatingCircuitClimate(
         while the season is unclear, or while an iCom circuit cools (its
         changes stay with the controller); ``mode`` while the mode of the side
         shown cannot be changed (not writable, not advertised, not known);
-        ``tbso`` while the tariff optimisation of an iCom gateway is on and
-        locks a write of the side shown (P11.1: the same rule as for the
-        single controls, ``tariff_locks_write``; the heating side with
-        the off with 0, never the cooling side); None when changes are
-        possible. Further reasons go here."""
+        None when changes are possible. Further reasons go here. The tariff
+        optimisation locks only the setpoint (``_setpoint_lock``): a new
+        operating mode switches it off first (R-30)."""
         if view.lock is not None:
             return view.lock
-        if self._tariff_locks(view.side) and self._tariff_optimisation_on():
+        return None
+
+    def _setpoint_lock(self, view: CircuitView) -> str | None:
+        """R-30: ``tbso`` while the tariff optimisation of an iCom gateway is
+        on and the current hour has a known tariff status
+        (``tbso_hours.status_known``, like the older apps), for a side whose
+        setpoint writes it locks (``tariff_locks_write``: the heating side,
+        never the cooling side); else None."""
+        if (
+            self._tariff_locks(view.side)
+            and self._tariff_optimisation_on()
+            and tariff_status_known(self.coordinator)
+        ):
             return TARIFF_LOCK
         return None
 
     def _tariff_locks(self, side: str) -> bool:
-        """P11.1: whether the tariff optimisation locks a write of this side."""
+        """P11.1: whether the tariff optimisation locks a setpoint write of
+        this side (an operating mode switches it off first instead)."""
         return any(
-            tariff_locks_write(f"{self.root}/{suffix}") for suffix in _SIDE_WRITES[side]
+            tariff_locks_write(path) and not switches_off_first(path)
+            for path in (f"{self.root}/{suffix}" for suffix in _SIDE_WRITES[side])
         )
 
     def _tariff_optimisation_on(self) -> bool:
@@ -499,6 +515,9 @@ class HeatingCircuitClimate(
             reported = self.root + "/cooling/operationMode" in (
                 self.coordinator.data or {}
             )
+            if self._mid_manual(strict=strict):
+                # L-11: a MID controller cools in the mode manual.
+                return CircuitView(season, guards, COOL_SIDE, None)
             if cooling is not None or reported:
                 lock = (
                     "season"
@@ -510,12 +529,70 @@ class HeatingCircuitClimate(
                 return CircuitView(season, guards, COOL_SIDE, lock)
             if self._icom:
                 return CircuitView(season, guards, HEAT_SIDE, "season")
+        if season == IDLE_SEASON and self._mid_idle_cooling(strict=strict):
+            # L-11: an idle MID circuit that supports cooling only.
+            if self._mid_manual(strict=strict):
+                return CircuitView(season, guards, COOL_SIDE, None)
+            cooling = self._cooling_mode(strict=strict)
+            lock = (
+                None
+                if cooling is not None and self._cooling_mode_writable(cooling)
+                else "mode"
+            )
+            return CircuitView(season, guards, COOL_SIDE, lock)
         lock = None if self._checked_mode(strict=strict) is not None else "mode"
         return CircuitView(season, guards, HEAT_SIDE, lock)
 
     # The cooling side (P10.1) ---------------------------------------------
 
+    def _mid(self) -> bool:
+        """L-11: the system's component list names a MID controller (158).
+
+        The list (a reading with values) counts while it is shown, like the
+        controller profile of the write context."""
+        shown = self.coordinator.display_snapshot(SYSTEM_INFO_PATH)
+        resource = shown.resource if shown is not None and shown.available else None
+        return icom_components(resource).mid
+
+    def _mid_manual(self, *, strict: bool) -> bool:
+        """L-11 (expected, untested): on a MID system a missing or invalid
+        cooling mode counts as manual; the cooling setpoint is then the
+        target, and the mode itself is not written. A cooling mode the
+        gateway reports that is only not current now (a failed or paused
+        read) is no missing one: the cooling side stays locked."""
+        if not self._mid() or self._cooling_mode_reading(strict=strict) is not None:
+            return False
+        path = self.root + "/cooling/operationMode"
+        return (
+            path not in (self.coordinator.data or {})
+            or self._resource("cooling/operationMode", strict=strict) is not None
+        )
+
+    def _mid_idle_cooling(self, *, strict: bool) -> bool:
+        """L-11: an idle MID circuit shows its cooling side while it supports
+        cooling only (``heatCoolMode`` cool); heat or heat and cool keep the
+        heating side."""
+        if not self._mid():
+            return False
+        support = self._resource("heatCoolMode", strict=strict)
+        value = support.value if support is not None else None
+        return isinstance(value, str) and value.strip().casefold() == "cool"
+
     def _cooling_mode(self, *, strict: bool) -> Resource | None:
+        """A valid reading of the cooling mode with a known value; L-11 on a
+        MID system without one, the mode manual (a reading of its own,
+        never written)."""
+        found = self._cooling_mode_reading(strict=strict)
+        if found is None and self._mid_manual(strict=strict):
+            return Resource(
+                path=self.root + "/cooling/operationMode",
+                value="manual",
+                has_value=True,
+                metadata=ResourceMetadata(resource_type="stringValue"),
+            )
+        return found
+
+    def _cooling_mode_reading(self, *, strict: bool) -> Resource | None:
         """A valid reading of the cooling mode with a known value."""
         resource = self._resource("cooling/operationMode", strict=strict)
         if (
@@ -539,9 +616,14 @@ class HeatingCircuitClimate(
 
     def _cooling_constant(self, *, strict: bool) -> bool:
         """``cooling/controlType`` ``constant``: cooling without room temperature
-        control, no target. Any other or no value counts as with it."""
+        control, no target. Any other or no value counts as with it. S-04: in
+        any letter case and without surrounding spaces, like the app."""
         resource = self._resource("cooling/controlType", strict=strict)
-        return resource is not None and resource.value == _COOLING_CONSTANT
+        return (
+            resource is not None
+            and isinstance(resource.value, str)
+            and resource.value.strip().casefold() == _COOLING_CONSTANT
+        )
 
     def _cooling_target(
         self, *, strict: bool
@@ -702,12 +784,13 @@ class HeatingCircuitClimate(
 
         The coordinator reads it again on the gateway right before the one
         request; a change since it was shown refuses the write unsent. ``()``
-        for one the circuit never reported, ``None`` for one without a
-        current reading: then nothing is written.
+        for one the circuit never reported or the active access does not
+        offer (Plan 3.5), ``None`` for one without a current reading: then
+        nothing is written.
         """
         path = self.root + "/" + suffix
         snapshot = (self.coordinator.data or {}).get(path)
-        if snapshot is None:
+        if snapshot is None or not offers(self.coordinator, path):
             return ()
         if (
             not self.coordinator.last_update_success
@@ -736,6 +819,9 @@ class HeatingCircuitClimate(
             current = self.hvac_mode
             return [current] if current is not None else []
         if view.side == COOL_SIDE:
+            if self._mid_manual(strict=False):
+                # L-11: the mode manual of a MID system, not switched here.
+                return [HVACMode.COOL]
             cooling = self._cooling_mode(strict=False)
             options = (
                 assess_control(cooling, context_of(self.coordinator)).options
@@ -910,8 +996,10 @@ class HeatingCircuitClimate(
                 and self.hvac_mode == HVACMode.AUTO
                 and temporary.active
             )
-        if self.available and (lock := self._lock_reason(view)) is not None:
-            # Shown only: why no change is offered now.
+        if self.available and (
+            lock := self._lock_reason(view) or self._setpoint_lock(view)
+        ):
+            # Shown only: why no change (or no setpoint) is offered now.
             attributes["write_lock"] = lock
         if self.available and view.side == COOL_SIDE:
             attributes["circuit_side"] = COOL_SIDE
@@ -993,6 +1081,9 @@ class HeatingCircuitClimate(
             if any(mode != HVACMode.OFF for mode in modes):
                 # X94: on again in the mode it had (``async_turn_on``).
                 features |= Feature.TURN_ON
+        if self._setpoint_lock(view) is not None:
+            # R-30: the modes stay; the setpoint waits for the tariff hour.
+            features &= ~Feature.TARGET_TEMPERATURE
         return features
 
     async def async_turn_off(self) -> None:
@@ -1331,10 +1422,6 @@ class HeatingCircuitClimate(
         lock = self._lock_reason(view)
         if lock == "season":
             raise _season_locked()
-        if lock == TARIFF_LOCK:
-            raise ServiceValidationError(
-                translation_domain=DOMAIN, translation_key=TARIFF_ACTIVE_KEY
-            )
         if view.side != self._view(strict=False).side:
             raise _invalid()
         return view
@@ -1606,6 +1693,10 @@ class HeatingCircuitClimate(
         ):
             raise _invalid()
         view = self._command_view()
+        if self._setpoint_lock(view) is not None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key=TARIFF_ACTIVE_KEY
+            )
         if (
             isinstance(value, bool)
             or not isinstance(value, (int, float))
@@ -1690,12 +1781,14 @@ class HeatingCircuitClimate(
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="hc_climate_cooling_command"
             )
+        # L-11: the mode manual of a MID system is no reading to check.
+        mode_guard = () if self._mid_manual(strict=True) else (cooling,)
         await async_set_control(
             self.coordinator,
             resource.path,
             self._native_value(value, resource, policy),
             policy,
-            expected=(cooling, *view.guards, *guard, *cooling_guard),
+            expected=(*mode_guard, *view.guards, *guard, *cooling_guard),
             fresh=(resource,),
         )
 

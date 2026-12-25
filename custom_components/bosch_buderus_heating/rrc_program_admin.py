@@ -9,13 +9,16 @@ room controller, like the app.
   ``PUT /programs/pgN/week`` of the new program with the source's points.
   If that fails, the new program stays (nothing is deleted or repeated).
 - Delete: ``DELETE /programs/pgN``; confirmed when the list no longer
-  shows the ID. The zones that use the program are not changed.
+  shows the ID. The zones that use the program are not changed. S-17: the
+  only program of the controller is deleted only with a confirmation of its
+  own (``last_confirmed``), like the app; zones may then have no program.
 
 The body forms are expected, untested on a real controller. Everything is
 offered only while the program list reads validly and the controller
 reports the name of every listed program as writable (U-14): POST and
-DELETE have no flag of their own. Names are trimmed and, like the app, cut
-to at most 32 bytes of UTF-8 at a boundary between two characters
+DELETE have no flag of their own. S-17: an empty list that reads validly
+allows a creation, like the app (at most 24 programs). Names are trimmed
+and, like the app, cut to at most 32 bytes of UTF-8 at a boundary between two characters
 (``rrc_events.name_text``); an empty or unprintable name is refused. Names
 never go into logs or diagnostics.
 
@@ -66,8 +69,8 @@ PENDING: Final = "rrc_program_pending"
 LIMIT: Final = "rrc_program_limit"
 INVALID_NAME: Final = "rrc_program_name_invalid"
 CHANGED: Final = "rrc_program_changed"
-# The only program of the controller is not deleted: without one, none can
-# be created any more.
+# S-17: the only program of the controller is deleted only after its own
+# confirmation (zones may then follow no program).
 LAST: Final = "rrc_program_last"
 
 
@@ -123,16 +126,14 @@ def management_issue(
     programs: Resource | None, names: Mapping[int, Resource | None]
 ) -> str | None:
     """U-14: why programs are not created, renamed, copied or deleted, as a
-    value-free token, or ``None``: the list must read validly and list at
-    least one program, and every listed name must be reported writable."""
+    value-free token, or ``None``: the list must read validly, and every
+    listed name must be reported writable. S-17: an empty list allows a
+    creation, like the app."""
     if programs is None or programs.path != rrc.PROGRAM_LIST:
         return "program_list_missing"
     if rrc.list_issue(programs) is not None:
         return "program_list_invalid"
-    identifiers = rrc.listed_ids(programs)
-    if not identifiers:
-        return "program_list_empty"
-    for identifier in identifiers:
+    for identifier in rrc.listed_ids(programs) or ():
         resource = names.get(identifier)
         if resource is None or resource.path != name_path(identifier):
             return "name_missing"
@@ -366,10 +367,12 @@ class RrcProgramAdminService:
         gateway_id: str,
         identifier: int,
         *,
+        last_confirmed: bool = False,
         on_sent: Callable[[], None] | None = None,
     ) -> tuple[Resource, ...]:
         """One DELETE; confirmed when the list no longer shows the ID. The
-        zones are not written."""
+        zones are not written. The only program of the controller only with
+        ``last_confirmed`` (S-17); without it nothing is sent."""
         programs = await self.client.get_resource(gateway_id, rrc.PROGRAM_LIST)
         identifiers = rrc.listed_ids(programs)
         if (
@@ -378,7 +381,7 @@ class RrcProgramAdminService:
             or identifier not in identifiers
         ):
             raise ContractRejected(CHANGED)
-        if identifiers == (identifier,):
+        if identifiers == (identifier,) and not last_confirmed:
             raise ContractRejected(LAST)
 
         async def preflight() -> None:

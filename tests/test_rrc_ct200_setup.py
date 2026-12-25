@@ -47,7 +47,7 @@ DEVICE_LIST = "/devices/list"
 PRIVATE = re.compile(
     r"^/devices/dev[0-9]+(?:/|$)|/homematicip(?:/|$)|^/gateway/(?:user|installer)"
     r"(?:/|$)|^/gateway/userPassword$|^/system/location(?:/|$)"
-    r"|^/system/autoAway/users(?:/|$)"
+    r"|^/system/autoAway/users(?:/(?!us[0-9]+/awayStatus$)|$)"
 )
 MARKERS = ("MARKER", "private-marker", "UFJJVkFURS1NQVJLRVItTkFNRQ")
 
@@ -109,9 +109,11 @@ async def test_large_ct200_plant_reaches_every_platform_within_the_budget(
         assert not {path for path in requested if PRIVATE.search(path)}
         # W1 probes eight more leaves per zone (most answer 500 here); W6
         # reads the setting leaves of the listed devices under their own cap;
-        # W2 adds the events root and its three lists.
+        # W2 adds the events root and its three lists; the two EcoDesign
+        # export values (R-13), the modulation list (L-22) and the first
+        # user's away status (B-06) are one probe each.
         settings = rrc.device_setting_paths(cloud.tree[DEVICE_LIST])
-        assert len(requested) < 480 + len(settings)
+        assert len(requested) < 484 + len(settings)
         assert len(requested - set(settings)) <= MAX_DISCOVERY_RESOURCES
         # CT-B06: a 500 on an optional probe or a zone detail leaf counts as
         # missing without a single read of its own; only the known catalog

@@ -18,6 +18,13 @@ P06.8: the names of the heating and hot water circuits
 (``/heatingCircuits/hcN/name``, ``/dhwCircuits/dhwN/name``) follow the same
 coding and write rules; they get a control only on K30/K40 gateways
 (``text.py``). A name is user input: it never goes into logs or diagnostics.
+
+L-20, N-19: so do the names of the zones of a ConnectKey zone controller
+(``/zones/zoneN/name``, K30/K40 only). Their coding comes from the device
+(``valueConfig``) first; only a zone name without any ``valueConfig`` is
+read and written as UTF-16 in Base64 with at most 49 characters, the coding
+the apps use, and only while its current value is evidently in that coding
+(``ZONE_NAME_FALLBACK``). A plain text without a coding gets no control.
 """
 
 from __future__ import annotations
@@ -44,6 +51,8 @@ NAME_PATTERN: Final = re.compile(
 CIRCUIT_NAME_PATTERN: Final = re.compile(
     r"^/(?:heatingCircuits/hc|dhwCircuits/dhw)[1-9][0-9]?/name$"
 )
+# L-20: the name of a zone of a ConnectKey zone controller.
+ZONE_NAME_PATTERN: Final = re.compile(r"^/zones/zone[1-9][0-9]?/name$")
 # The known charsets, by their normalized name, and the codec.
 _CODECS: Final = {
     "UTF8": "utf-8",
@@ -67,6 +76,10 @@ class ValueConfig:
         return _CODECS[self.charset]
 
 
+# N-19: the coding of a zone name that reports none, as the apps write it.
+ZONE_NAME_FALLBACK: Final = ValueConfig("UTF16", "base64", 49)
+
+
 def is_name_path(path: str) -> bool:
     return NAME_PATTERN.fullmatch(path) is not None
 
@@ -74,6 +87,11 @@ def is_name_path(path: str) -> bool:
 def is_circuit_name_path(path: str) -> bool:
     """P06.8: the name of a heating or hot water circuit."""
     return CIRCUIT_NAME_PATTERN.fullmatch(path) is not None
+
+
+def is_zone_name_path(path: str) -> bool:
+    """L-20: the name of a zone of a ConnectKey zone controller."""
+    return ZONE_NAME_PATTERN.fullmatch(path) is not None
 
 
 _GATEWAY_FAMILIES_BY_NAME: Final = keyed(GATEWAY_FAMILIES)
@@ -87,8 +105,8 @@ def k30_k40_gateway(device_type: object) -> bool:
 
 
 def is_writable_name_path(path: str) -> bool:
-    """A name this module writes: a program name or a circuit name."""
-    return is_name_path(path) or is_circuit_name_path(path)
+    """A name this module writes: a program, circuit or zone name."""
+    return is_name_path(path) or is_circuit_name_path(path) or is_zone_name_path(path)
 
 
 def value_config(resource: Resource | None) -> ValueConfig | None:
@@ -117,6 +135,36 @@ def value_config(resource: Resource | None) -> ValueConfig | None:
     return ValueConfig(normalized, coding, length)
 
 
+def _fallback_shaped(text: str) -> bool:
+    """N-19: a value evidently in the coding of ``ZONE_NAME_FALLBACK``:
+    Base64 of a UTF-16 text with a zero byte (as the device name reads it)."""
+    try:
+        data = base64.b64decode(text, validate=True)
+        decoded = data.decode(ZONE_NAME_FALLBACK.codec)
+    except binascii.Error, ValueError, UnicodeError:
+        return False
+    return bool(data) and b"\x00" in data and decoded.isprintable()
+
+
+def name_config(resource: Resource | None) -> ValueConfig | None:
+    """The coding a name is read and written in: its ``valueConfig``; for a
+    zone name without any (N-19) the coding of the apps, while its value is
+    in that coding; else ``None``."""
+    if (config := value_config(resource)) is not None or resource is None:
+        return config
+    if (
+        is_zone_name_path(resource.path)
+        and "valueConfig" not in resource.program_fields
+        and "valueConfig" not in resource.unknown_fields
+        and resource.metadata.resource_type == "stringValue"
+        and resource.has_value
+        and isinstance(resource.value, str)
+        and _fallback_shaped(resource.value)
+    ):
+        return ZONE_NAME_FALLBACK
+    return None
+
+
 def config_issue(resource: Resource | None) -> str | None:
     """Why a name has no control, as a diagnostics token, or ``None``."""
     if resource is None or not is_writable_name_path(resource.path):
@@ -127,9 +175,9 @@ def config_issue(resource: Resource | None) -> str | None:
         or not isinstance(resource.value, str)
     ):
         return "name_shape_unexpected"
-    if "valueConfig" not in resource.program_fields:
+    if "valueConfig" not in resource.program_fields and name_config(resource) is None:
         return "name_no_value_config"
-    config = value_config(resource)
+    config = name_config(resource)
     if config is None:
         return "name_coding_unknown"
     if config.max_length == 0:
@@ -152,7 +200,7 @@ def decoded_name(resource: Resource | None) -> str | None:
         or not isinstance(resource.value, str)
     ):
         return None
-    config = value_config(resource)
+    config = name_config(resource)
     if config is None:
         if "valueConfig" in resource.program_fields:
             # A coding that is not known: the raw text could be Base64.
@@ -239,7 +287,7 @@ class ProgramNameService:
         path = expected.path
         if config_issue(expected) is not None or not expected.metadata.writable:
             raise ContractRejected("program_name_unsupported")
-        config = value_config(expected)
+        config = name_config(expected)
         assert config is not None
         if expected.metadata.used is False or expected.metadata.available is False:
             raise ContractRejected("program_name_unsupported")
@@ -249,7 +297,7 @@ class ProgramNameService:
         if (
             current.path != path
             or decoded_name(current) != decoded_name(expected)
-            or value_config(current) != config
+            or name_config(current) != config
             or not current.metadata.writable
             or current.metadata.used is False
             or current.metadata.available is False
@@ -300,7 +348,9 @@ __all__ = [
     "is_circuit_name_path",
     "is_name_path",
     "is_writable_name_path",
+    "is_zone_name_path",
     "k30_k40_gateway",
+    "name_config",
     "name_issue",
     "value_config",
 ]

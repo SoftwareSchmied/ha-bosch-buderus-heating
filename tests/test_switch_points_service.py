@@ -155,7 +155,7 @@ async def test_the_hmi800_hp_light_keeps_the_heating_circuit_week(
     gateway.payloads["/system/info"] = {
         "id": "/system/info",
         "type": "systeminfo",
-        "values": [{"Id": "189", "Tok": "1"}, {"Id": "240", "Tok": "5"}],
+        "values": [{"Id": "189", "Tok": "1"}, {"Id": "240", "Tok": "9"}],
     }
     gateway.refresh()
     target = entity(gateway, path=path)

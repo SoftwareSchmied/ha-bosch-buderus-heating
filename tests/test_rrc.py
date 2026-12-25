@@ -46,9 +46,12 @@ from custom_components.bosch_buderus_heating.resource_catalog import (
 from custom_components.bosch_buderus_heating.rrc_contract_zone import OVERRIDE_POLICY
 from custom_components.bosch_buderus_heating.rrc_programs import (
     RrcProgramService,
+    copy_day,
+    day_body,
     edit_point,
     parse_schedule,
     selection_options,
+    week_body,
 )
 from custom_components.bosch_buderus_heating.rrc_select import (
     RrcProgramSelect,
@@ -379,7 +382,6 @@ def test_mode_fallback_rejects_a_current_value_outside_manual_and_clock(value):
     "path",
     [
         "/heatingCircuits/hc1/operationMode",
-        "/zones/zone1/heating/operationMode",
         "/zones/zn1/clockProgram",
     ],
 )
@@ -391,6 +393,20 @@ def test_mode_fallback_is_limited_to_rrc_user_mode(path):
     assert rrc.allowed_values(resource) == ()
     assert assess_control(resource).options == ()
     assert not assess_control(resource).eligible
+
+
+def test_a_zone_mode_without_a_list_offers_the_three_known_modes():
+    """S-29: a ConnectKey zone without a list gets off, manual and auto."""
+    resource = parse_resource(
+        {
+            "id": "/zones/zone1/heating/operationMode",
+            "type": "stringValue",
+            "writeable": 1,
+            "value": "manual",
+        }
+    )
+    assert rrc.allowed_values(resource) == ()
+    assert assess_control(resource).options == ("off", "manual", "auto")
 
 
 def locked(path="/zones/zn1/userMode", **flags):
@@ -592,16 +608,40 @@ def test_parser_roundtrips_even_noneditable_programs_without_data_loss(mutation)
     [
         {"d": "Monday", "t": 0, "Th": 20},
         {"d": "Mo", "t": True, "Th": 20},
-        {"d": "Mo", "t": 1440, "Th": 20},
-        {"d": "Mo", "t": -1, "Th": 20},
         {"d": "Mo", "t": 0, "Th": float("nan")},
-        {"d": "Mo", "t": 0, "Th": 31},
         {"d": "Mo", "t": 0, "Th": True},
         None,
     ],
 )
 def test_malformed_program_has_no_editable_interpretation(item):
     assert parse_schedule(replace(RESOURCES[WEEK], value=[item])) is None
+
+
+@pytest.mark.parametrize(
+    ("item", "minute", "temperature"),
+    [
+        ({"d": "Mo", "t": 1440, "Th": 20}, 1439, 20.0),
+        ({"d": "Mo", "t": -1, "Th": 20}, 0, 20.0),
+        ({"d": "Mo", "t": 0, "Th": 31}, 0, 31.0),
+    ],
+)
+def test_an_outlying_point_is_read_but_never_written(item, minute, temperature):
+    """S-18, S-24: a minute outside the day is clamped and a temperature
+    outside 5 to 30 °C is shown, like the app; the program stays read-only
+    and no edit builds a value to send."""
+    schedule = parse_schedule(replace(RESOURCES[WEEK], value=[item]))
+    assert schedule is not None and not schedule.editable
+    (point,) = schedule.points
+    assert (point.minute, point.temperature) == (minute, temperature)
+    assert schedule.encode() == [item]
+    for change in (
+        lambda: edit_point(schedule, 0, 5, 20),
+        lambda: day_body(schedule, "Mo", [(360, 20.0)]),
+        lambda: copy_day(schedule, "Mo", ["Tu"]),
+        lambda: week_body(schedule, schedule.points),
+    ):
+        with pytest.raises(WriteValidationError):
+            change()
 
 
 async def test_day_edit_preserves_other_days_and_reconciles_week(environment):
@@ -669,7 +709,8 @@ async def test_numeric_program_selection_uses_current_list_and_never_guesses(
     coordinator, client, _ = environment
     state = wire(environment)
     entity = RrcProgramSelect(coordinator, descriptions(state)[0])
-    assert entity.options == ["3", "7"] and entity.current_option == "3"
+    # S-26: 0 (no program) as well, the selection reports no minimum.
+    assert entity.options == ["3", "7", "0"] and entity.current_option == "3"
     await entity.async_select_option("7")
     assert entity.current_option == "7"
     client.put_resource_value.assert_awaited_once_with(

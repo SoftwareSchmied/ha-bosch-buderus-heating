@@ -101,7 +101,9 @@ async def test_invalid_inventory_preserves_registry_and_is_not_overwritten(
     "field,value",
     [
         ("resource_path", "https://private.example.invalid"),
-        ("resource_path", "/path?access_token=secret"),
+        pytest.param(
+            "resource_path", "/path?access_token=secret", id="resource_path-/path?query"
+        ),
         ("resource_path", "/path\nvalue"),
         ("resource_path", 123),
         ("adapter", "unknown"),

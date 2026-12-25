@@ -22,6 +22,8 @@ readings the integration reads anyway (``derived_inputs``).
 * Supply above setpoint: the supply temperature minus its setpoint, while
   the heat source runs for heating (heat source) or the circuit heats
   (heating circuit with its own supply sensor).
+* The air quality level of a ventilation zone and the solar state of a solar
+  circuit (``derived_air_solar``), disabled by default.
 """
 
 from __future__ import annotations
@@ -550,6 +552,10 @@ def _candidates(
                     partial(RunTimePerStartSensor, coordinator, match[1]),
                 )
             )
+    # L-40, L-41: the air quality level and the solar state.
+    from .derived_air_solar import candidates
+
+    found.extend(candidates(coordinator))
     if SUPPLY in resources and (
         SUPPLY_SETPOINT in resources or read(coordinator, SUPPLY_SETPOINT) is not None
     ):

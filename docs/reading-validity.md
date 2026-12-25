@@ -25,6 +25,11 @@ corrected answer of a later firmware shows without a new discovery.
 
 The group is the one the reading is actually polled in. Local readings follow
 their own polling classes in the same way; see [local polling](local-polling.md).
+The readings of radio room devices that are read in turn (see
+[request behavior](request-behavior.md#radio-devices-read-in-turn)) count the
+round of their device as their interval: with 13 devices three minutes, so
+their limit is nine minutes plus the cycle extension, with more than 20
+devices fifteen minutes. A single missed turn therefore never ends them.
 
 While an entity shows the local value of a paired reading, the cloud reads
 that reading only every 15 minutes (see
@@ -262,11 +267,16 @@ Writing keeps its own strict checks (type, valid limits, step and options).
   without a new search; its entity appears with the next search or restart.
 - The system pressure (`/heatSources/systemPressure`) treats the state
   `na` (not available) as a marker, on both connections: such a value is
-  no pressure and gives no pressure status. On other readings `na` stays an
-  ordinary named state.
+  no pressure and gives no pressure status. So do, as in the apps, the
+  primary pump modulation and the flow of a fresh water station
+  (`/dhwCircuits/{dhw}/friwaPrimaryPumpModulation`, `volumeFlow`), the pump
+  modulation of a solar circuit (`/solarCircuits/{sc}/pumpModulation`) and
+  the mean humidity of a zone (`/zones/{zone}/averageActualHumidity`). On
+  other readings `na` stays an ordinary named state.
 - Unit spellings: `Celsius` is °C and `Fahrenheit` is °F, as are `C`,
   `degC`, `°C`, `ºC` and `F`, `degF`, `°F`, `ºF`, also in another letter case
-  (`celsius`, `DEGC`); kelvin only as `K`. This holds for readings, settings
+  (`celsius`, `DEGC`); a lone degree sign (`°` or `º`) is °C, as in the apps;
+  kelvin only as `K`. This holds for readings, settings
   and recordings alike. A power in `w` or
   `Watt` is in watts. A sensor with one of these spellings gets its unit,
   device class and state class.
@@ -313,7 +323,9 @@ outliers in the statistics stay as they are.
     first). Flue gas, chimney and burner temperatures are exempt; they can be
     higher. A solar collector temperature (`collector` in the path) keeps
     only the lower bound, as a collector at standstill can be far above
-    200 °C;
+    200 °C. A temperature whose answer lists its states (`state`, for
+    example open and short circuit of its sensor, or an "off" value) has no
+    range: only these states are unknown there;
   - a percentage below 0;
   - a pressure outside 0 to 20 bar (mbar, hPa, kPa and Pa are converted).
   Other gateways keep these values.

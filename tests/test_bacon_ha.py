@@ -201,7 +201,7 @@ async def test_discover_without_scope_does_not_connect():
 
 
 @pytest.mark.parametrize("mixed", [False, True])
-async def test_runtime_shares_tokens_and_keeps_pointt_separate(hass, mixed):
+async def test_runtime_shares_keys_and_keeps_pointt_separate(hass, mixed):
     configured = entry(hass, ["pointt"] if mixed else [])
 
     async def wait():
@@ -276,7 +276,7 @@ async def test_entity_registry_identity_and_redacted_diagnostics(hass):
         await entity.async_will_remove_from_hass()
     assert entity.is_on is False
     data = await async_get_config_entry_diagnostics(hass, configured)
-    assert data["diagnostics_schema"] == 56
+    assert data["diagnostics_schema"] == 57
     assert data["bacon"]["selected_devices"] == 2
     serialized = json.dumps(data)
     for private in ("account-A", "serial-A", "My device", token()):
@@ -366,7 +366,7 @@ async def test_runtime_rejects_a_changed_account(hass):
 
 
 @pytest.mark.parametrize("category", ["authentication", "invalid_payload"])
-async def test_runtime_token_failures_distinguish_signin_from_retry(hass, category):
+async def test_runtime_key_failures_distinguish_signin_from_retry(hass, category):
     from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 
     configured = entry(hass)

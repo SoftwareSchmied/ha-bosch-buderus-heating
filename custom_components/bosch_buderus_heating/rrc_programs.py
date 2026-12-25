@@ -12,6 +12,12 @@ a day program may leave out ``d`` (its weekday comes from the path). Any other
 key, or a ``name`` of another type, keeps the program read-only. A change is
 sent as ``{d, t, Th}`` for every point of the day, and the preflight and the
 read-back compare only ``(d, t, Th)``.
+
+Reading is tolerant, writing stays strict: a minute sent as a whole number
+with a decimal point (``360.0``) is taken, one outside 0 to 1439 is clamped
+to that range (S-24), and any finite temperature is read (S-18). Such a
+program is shown but stays read-only; a change is only offered on the
+5-minute grid from 5 to 30 °C in steps of 0.5.
 """
 
 from __future__ import annotations
@@ -53,6 +59,38 @@ DAY = re.compile(rf"^/programs/pg({rrc.RRC_ID})/({'|'.join(DAY_PATHS)})$")
 # integer; it is not part of a change and not compared.
 POINT_KEYS = frozenset({"d", "t", "Th"})
 OPTIONAL_POINT_KEYS: dict[str, type] = {"name": int}
+
+
+# S-24: the minutes of a day; a minute read outside is clamped into it.
+FIRST_MINUTE = 0
+LAST_MINUTE = 1439
+
+
+def read_minute(value: object) -> tuple[int, tuple[str, ...]] | None:
+    """The minute of a switch point as read, with the reasons it is only
+    readable (``minute_not_integer`` for a whole number with a decimal
+    point, ``minute_clamped`` for one outside 0 to 1439); None for anything
+    that is no whole number."""
+    issues: tuple[str, ...] = ()
+    if type(value) is int:
+        minute = value
+    elif isinstance(value, float) and math.isfinite(value) and value.is_integer():
+        minute, issues = int(value), ("minute_not_integer",)
+    else:
+        return None
+    if not FIRST_MINUTE <= minute <= LAST_MINUTE:
+        minute = min(max(minute, FIRST_MINUTE), LAST_MINUTE)
+        issues = (*issues, "minute_clamped")
+    return minute, issues
+
+
+def _readable_temperature(value: object) -> bool:
+    """S-18: any finite number is read; editing checks its own range."""
+    return (
+        not isinstance(value, bool)
+        and isinstance(value, int | float)
+        and math.isfinite(value)
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,23 +158,23 @@ def parse_schedule(resource: Resource) -> Schedule | None:
     for item in resource.value:
         if not isinstance(item, dict):
             return None
-        minute, temperature = item.get("t"), item.get("Th")
+        temperature = item.get("Th")
+        read = read_minute(item.get("t"))
         # A day program may leave out the weekday; the path names it.
         day = item.get("d") if "d" in item or path_day is None else path_day
         if (
             not isinstance(day, str)
             or day not in DAYS
-            or type(minute) is not int
-            or not 0 <= minute < 1440
-            or isinstance(temperature, bool)
-            or not isinstance(temperature, int | float)
-            or not math.isfinite(temperature)
-            or not 0 <= temperature <= 30
+            or read is None
+            or not _readable_temperature(temperature)
             or (path_day is not None and day != path_day)
         ):
             return None
+        assert isinstance(temperature, int | float)
+        minute, minute_issues = read
         if (
-            _point_key_issue(item) is not None
+            minute_issues
+            or _point_key_issue(item) is not None
             or minute <= last.get(day, -1)
             or minute % 5
             or not 5 <= temperature <= 30
@@ -176,6 +214,8 @@ EDIT_ISSUES = (
     "unknown_fields",
     "extra_key",
     "optional_key_type",
+    "minute_not_integer",
+    "minute_clamped",
     "unsorted",
     "off_grid_minute",
     "temperature_range",
@@ -218,7 +258,8 @@ def schedule_issues(resource: Resource) -> tuple[str, ...]:
     for item in resource.value:
         if not isinstance(item, dict):
             return (*_ordered(found), "point_not_object")
-        minute, temperature = item.get("t"), item.get("Th")
+        temperature = item.get("Th")
+        read = read_minute(item.get("t"))
         day = item.get("d") if "d" in item or path_day is None else path_day
         shape = (
             "day_missing_d"
@@ -228,18 +269,17 @@ def schedule_issues(resource: Resource) -> tuple[str, ...]:
             else "day_mismatch"
             if path_day is not None and day != path_day
             else "minute_invalid"
-            if type(minute) is not int or not 0 <= minute < 1440
+            if read is None
             else "temperature_invalid"
-            if isinstance(temperature, bool)
-            or not isinstance(temperature, int | float)
-            or not math.isfinite(temperature)
-            or not 0 <= temperature <= 30
+            if not _readable_temperature(temperature)
             else None
         )
         if shape is not None:
             return (*_ordered(found), shape)
-        assert isinstance(day, str) and type(minute) is int
+        assert isinstance(day, str) and read is not None
         assert isinstance(temperature, int | float)
+        minute, minute_issues = read
+        found.update(minute_issues)
         if (key_issue := _point_key_issue(item)) is not None:
             found.add(key_issue)
         if minute <= last.get(day, -1):
@@ -419,7 +459,8 @@ def sorted_week(points: Iterable[SwitchPoint]) -> tuple[SwitchPoint, ...]:
 
 
 # P07.8: the difference to the week's first switch point from which the
-# dialog points out a large setback with a heat pump, like the app.
+# dialog points out a large setback with a heat pump. N-15: every point is
+# compared with the first one (the app compares only the second point).
 SETBACK_NOTE_KELVIN = 2.0
 
 
@@ -566,12 +607,13 @@ NO_PROGRAM = 0
 
 def detach_offered(resource: Resource) -> bool:
     """P07.7: whether a zone can be detached from its schedule with 0, like
-    the app: the controller reports the selection writable with a
-    ``minValue`` of 0 or less, or the zone reads 0 already (then choosing it
+    the app: the controller reports the selection writable without a
+    ``minValue`` or with one of 0 or less (S-26: only a reported minimum
+    above 0 leaves it out), or the zone reads 0 already (then choosing it
     again sends nothing)."""
     minimum = resource.metadata.minimum
     return rrc.scalar_value(resource) == NO_PROGRAM or (
-        resource.metadata.writable and minimum is not None and minimum <= NO_PROGRAM
+        resource.metadata.writable and (minimum is None or minimum <= NO_PROGRAM)
     )
 
 

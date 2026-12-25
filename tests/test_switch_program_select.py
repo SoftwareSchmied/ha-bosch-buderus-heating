@@ -260,11 +260,40 @@ def test_further_values_are_offered_after_the_programs(allowed, value, options):
     assert offered_programs(assessment.options, ACTIVE, resources) == options
 
 
-def test_a_program_that_cannot_be_read_still_hides_the_selection():
-    """The rule for A and B stays: every allowed program must be read."""
-    assert (
-        descriptions(readings(**{ACTIVE: resource(further()), PROGRAM_B: None})) == ()
+def test_a_program_that_cannot_be_read_leaves_only_itself_out():
+    """S-10: an unreadable program is left out, the other values stay."""
+    resources = readings(**{ACTIVE: resource(further()), PROGRAM_B: None})
+    assert len(descriptions(resources)) == 1
+    options = assess_control(resources[ACTIVE]).options
+    assert offered_programs(options, ACTIVE, resources) == ("A", "HP_OPTIMIZED")
+    # The current program stays the current value even when unreadable.
+    resources = readings(**{ACTIVE: resource(further("B")), PROGRAM_B: None})
+    assert offered_programs(options, ACTIVE, resources) == ("A", "B", "HP_OPTIMIZED")
+    # Fewer than two values left: no selection.
+    resources = readings(
+        **{ACTIVE: resource(further("A", ["A", "B"])), PROGRAM_B: None}
     )
+    assert descriptions(resources) == ()
+    assert offered_programs(("A", "B"), ACTIVE, resources) == ()
+
+
+async def test_an_unreadable_current_program_is_shown_but_not_selected(
+    hass, environment
+):
+    """S-10: the current program B cannot be read: it is the current option,
+    the others can be selected, selecting B again sends nothing."""
+    coordinator, client, _ = environment
+    gateway = Gateway(coordinator, client, **{ACTIVE: further("B")})
+    del coordinator.data[PROGRAM_B]
+    entity = await program_select(hass, environment)
+    assert entity is not None and entity.available
+    assert entity.options == ["a", "b", "hp_optimized"]
+    assert entity.current_option == "b"
+    with pytest.raises(ServiceValidationError):
+        await entity.async_select_option("b")
+    assert gateway.value_puts == []
+    await entity.async_select_option("a")
+    assert gateway.value_puts == [(ACTIVE, "A")]
 
 
 async def test_a_further_value_is_an_option_and_the_current_one(hass, environment):

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import functools
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from copy import deepcopy
 from dataclasses import replace
 from types import SimpleNamespace
@@ -1145,29 +1145,39 @@ def test_the_hand_over_runs_before_any_sensor_is_added(hass) -> None:
         metrics=None,
         coordinators=(coordinator,),
     )
-    with (
-        patch.object(sensor, "_track_resource_sensors", eager),
-        patch.object(sensor, "_track_source_sensors", Mock()),
-        patch.object(sensor, "track_local_only_sensors", Mock()),
-        patch.object(sensor, "track_estimated_energy_sensors", Mock()),
-        patch.object(sensor, "track_calculated_sensors", Mock()),
-        patch.object(sensor, "track_recording_sensors", Mock()),
-        patch.object(sensor, "track_performance_sensors", Mock()),
-        patch.object(sensor, "track_heat_generator_sensor", Mock()),
-        patch.object(sensor, "track_outdoor_unit_software_sensor", Mock()),
-        patch.object(sensor, "track_tariff_sensor", Mock()),
-        patch.object(sensor, "track_heat_source_list_sensors", Mock()),
-        patch.object(sensor, "track_clock_deviation_sensor", Mock()),
-        patch.object(sensor, "track_local_load_sensors", Mock()),
-        patch.object(sensor, "track_softener_history_sensors", Mock()),
-        patch.object(sensor, "track_radio_devices", Mock()),
-        patch.object(sensor, "track_zone_radio_devices", Mock()),
+    stubbed = (
+        "_track_source_sensors",
+        "track_local_only_sensors",
+        "track_estimated_energy_sensors",
+        "track_calculated_sensors",
+        "track_recording_sensors",
+        "track_performance_sensors",
+        "track_heat_generator_sensor",
+        "track_outdoor_unit_software_sensor",
+        "track_tariff_sensor",
+        "track_heat_source_list_sensors",
+        "track_clock_deviation_sensor",
+        "track_local_load_sensors",
+        "track_softener_history_sensors",
+        "track_radio_devices",
+        "track_zone_radio_devices",
+        # The trackers of the app parity packages need a real entry or
+        # coordinator (unload callbacks, gateway data).
+        "track_softener_capacity",
+        "track_icom_country_sensor",
+        "track_dhw_state_sensor",
+        "track_zone_inclusion",
+        "track_part_number_sensor",
+        "track_entity_once",
+        "BoschBuderusActiveFaultsSensor",
+        "BoschBuderusActiveNotificationsSensor",
+    )
+    with ExitStack() as stack:
+        stack.enter_context(patch.object(sensor, "_track_resource_sensors", eager))
+        for name in stubbed:
+            stack.enter_context(patch.object(sensor, name, Mock()))
         # The RRC package trackers need a real coordinator.
-        patch.object(sensor.rrc_platforms, "track", Mock()),
-        patch.object(sensor, "track_entity_once", Mock()),
-        patch.object(sensor, "BoschBuderusActiveFaultsSensor", Mock()),
-        patch.object(sensor, "BoschBuderusActiveNotificationsSensor", Mock()),
-    ):
+        stack.enter_context(patch.object(sensor.rrc_platforms, "track", Mock()))
         sensor._setup_entities(scope, Mock())
     assert registry.async_get_entity_id("sensor", DOMAIN, cloud_id) == entity_id
 

@@ -51,6 +51,27 @@ selben Platz verschiedene melden), `reported` (jetzt aufgeführt) und
 Datenschutz-Block `contains_raw_resource_values: true` mit
 `raw_resource_values_scope: allowlisted_technical_metadata`.
 
+### Was Schema 57 ergänzt
+
+Schema 57 ergänzt jeden lokalen Zugang unter `connections[].local[]`
+(K40/MX400) um `recovery`, den Anlauf nach einer Pause (#186): `stage` (`probe`, solange
+der einzelne Prüf-Lesevorgang nach einer Pause fällig ist oder läuft,
+`ramp_up`, solange die nächsten Lesevorgänge noch einzeln nacheinander
+laufen, sonst `normal`), `ramp_up_reads_left`, `successes_in_row`,
+`pause_step` (die Fehlschläge in Folge, nach denen sich die nächste Pause
+richtet; er geht erst nach zehn gelungenen Lesevorgängen in Folge, frühestens
+eine Minute nach dem Prüf-Lesevorgang, auf 0 zurück), `ramp_ups` und
+`ramp_ups_interrupted` (Anläufe, die eine neue Pause abbrach). Nur feste
+Codes und Zahlen; `null`, solange der Zugang nicht läuft. Die
+Verbindungswiederverwendung eines solchen Zugangs ergänzt
+`fallbacks_ended_by_link_failure` und `reuse_failures_with_link_failures`:
+Fehlschläge auf gehaltenen Verbindungen innerhalb von 15 Minuten nach einer
+gescheiterten neuen Verbindung gehören zu einer schwachen Funkstrecke und
+starten keinen Ausweichmodus; ein solcher Fehlschlag beendet auch einen
+laufenden Ausweichmodus sofort. Schema 57 ergänzt außerdem
+`gateways[].cooling_gateway_update` und im Anmeldeprotokoll
+`access_token_expiry_source` (beschrieben in der englischen Fassung).
+
 ### Was Schema 56 ergänzt
 
 Schema 56 ergänzt die Lesestatistik jedes lokalen Zugangs unter
@@ -121,6 +142,15 @@ nutzen konnte: `not_an_object`, `unknown_keys`, `invalid_enabled`,
 `fast` und `read_interval_seconds` (wie oft der Pfad jetzt gelesen wird; seine
 Aktualität richtet sich weiter nach `target_interval_seconds`). Das sind
 Ressourcenpfade, nie Werte.
+Jeder solche lokale Zugang meldet außerdem `radio_rotation` (siehe
+[Funkgeräte reihum](local-polling.md#radio-devices-in-turn)): `devices` (Zahl
+der Funkgeräte), `devices_per_minute` und `round_seconds` (Länge einer
+Runde); nur Zahlen, `null`, solange der lokale Zugang nicht läuft. Die
+`runtime` jedes Gateways meldet dasselbe für die Cloud als `radio_rotation`,
+dazu `paths`, `devices_per_turn`, `turn_seconds`, `next_turn`,
+`turns_taken`, `catch_up_devices` (außer der Reihe gelesene Geräte nach einem
+fehlenden oder abgelaufenen Wert), `full_reads` und `server_error_pauses`;
+nie eine Geräte-ID.
 
 ### Was Schema 54 ergänzt
 

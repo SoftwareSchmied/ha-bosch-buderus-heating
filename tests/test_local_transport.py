@@ -245,7 +245,7 @@ async def test_unreachable_peer_can_fall_back_before_any_http(gateways, monkeypa
     assert len(requests) == 3
 
 
-async def test_authentication_port_is_independent_and_never_needed_to_import_token(
+async def test_authentication_port_is_independent_and_never_needed_to_import_key(
     gateways, certificates, monkeypatch
 ):
     server, requests, _, binding = await gateways()
@@ -300,8 +300,18 @@ async def test_huge_interface_index_is_a_structured_failure(monkeypatch):
 @pytest.mark.parametrize(
     "token",
     [None, "", " ", " secret", "secret\n", "secret\r\nX: value", "ä", "x" * 8193],
+    ids=[
+        "none",
+        "empty",
+        "space",
+        "leading_space",
+        "line_end",
+        "header_injection",
+        "non_ascii",
+        "oversized",
+    ],
 )
-async def test_invalid_credentials_do_not_start_transport(token, monkeypatch):
+async def test_invalid_access_data_do_not_start_transport(token, monkeypatch):
     resolve = AsyncMock()
     monkeypatch.setattr(transport, "_resolve", resolve)
     with pytest.raises(ValueError, match=r"^invalid_local_token$"):
@@ -342,7 +352,7 @@ async def test_invalid_roles_and_stale_binding_do_not_start_transport(monkeypatc
     [
         (301, ProbeProblem.REDIRECT),
         (307, ProbeProblem.REDIRECT),
-        (401, ProbeProblem.AUTH_REJECTED),
+        pytest.param(401, ProbeProblem.AUTH_REJECTED, id="401-auth_rejected"),
         (403, ProbeProblem.FORBIDDEN),
         (404, ProbeProblem.NOT_FOUND),
         (429, ProbeProblem.RATE_LIMITED),
@@ -490,7 +500,7 @@ async def test_whole_probe_budget_includes_dns_and_tls(monkeypatch):
     monkeypatch.setattr(transport, "PROBE_TIMEOUT", 0.03)
     binding = CertificateBinding(CONTEXT, PortRole.RESOURCES, b"a" * 32)
     assert problem(await read(binding)) == ProbeProblem.TIMEOUT
-    monkeypatch.setattr(transport, "REQUEST_TIMEOUT", 0.03)
+    monkeypatch.setattr(transport, "INSPECTION_TIMEOUT", 0.03)
     with pytest.raises(LocalTransportError) as error:
         await inspect_local_certificate(
             CONTEXT, PortRole.RESOURCES, is_current=lambda: True

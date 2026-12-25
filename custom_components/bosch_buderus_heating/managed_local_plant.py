@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import replace
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Final, cast
@@ -40,6 +40,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
 
+from .capabilities import LOCAL_READINGS_VIEW
 from .connection_runtime import RepeatedFailure
 from .const import PollingProfile
 from .coordinator import (
@@ -48,6 +49,7 @@ from .coordinator import (
     ResourceSnapshot,
     SnapshotSource,
 )
+from .entry_runtime import runtime_of
 from .local_only_sensor import UNIQUE_ID_PART
 from .local_plant_view import (
     build_local_plant_view,
@@ -144,6 +146,60 @@ class TargetHost:
         """There is no sign-in to renew."""
 
 
+class PlantViewFactory:
+    """Plan 3.14: the view of a plant shown from its local readings alone,
+    for every kind of access (``ConnectionRuntime`` asks it; no cloud
+    factory builds such a view)."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: ConfigEntry[Any],
+        runtime: Callable[[], ConnectionRuntime],
+    ) -> None:
+        self.hass, self.entry, self.runtime = hass, entry, runtime
+
+    async def build(self, target_id: str, gateway_id: str) -> Any:
+        """R1: the local plant view of a system whose cloud access was
+        removed (X152: or, for an iCom system, switched off). Detached from
+        any connection: no request resources are registered, nothing is
+        requested and no sign-in is used."""
+        from .discovery_inventory import discovery_inventory
+        from .icom_plant import async_build_icom_plant, icom_plant_target
+
+        runtime = self.runtime()
+        if icom_plant_target(runtime, target_id):
+            # P16b.1: an iCom system is read in full from its gateway; X152:
+            # also while its cloud access is only switched off.
+            return await async_build_icom_plant(
+                self.hass,
+                self.entry,
+                runtime,
+                target_id,
+                gateway_id,
+                for_switched_off_cloud=runtime.cloud_state(target_id) == "off",
+            )
+        inventory = discovery_inventory(self.hass, self.entry.entry_id)
+        await inventory.async_load()
+        host = TargetHost(self.hass, self.entry, runtime, target_id, gateway_id)
+        target = runtime.snapshot.targets.get(target_id)
+        details = target.to_data().get("local_details") if target else None
+        details = details if isinstance(details, dict) else {}
+        model, brand = details.get("model"), details.get("brand")
+        device_type = details.get("device_type")
+        return await async_build_local_plant(
+            host,
+            gateway_id,
+            inventory,
+            # Step 7: what the local setup read; never an identifier.
+            model=model if isinstance(model, str) else None,
+            brand=brand if isinstance(brand, str) else None,
+            # P16.1: an iCom plant set up without a cloud reads its faults
+            # by the iCom rules.
+            device_type=device_type if device_type == "icom" else None,
+        )
+
+
 async def async_build_local_plant(
     host: Any,
     gateway_id: str,
@@ -181,7 +237,7 @@ async def async_build_local_plant(
         **inventory.templates(gateway_id),
         **inventory.resources(gateway_id),
     }
-    owner = getattr(connection.entry, "runtime_data", None)
+    owner = runtime_of(connection.entry)
     records = getattr(getattr(owner, "inventory", None), "entities", ())
     # Every recorded cloud entity of the target, also of a removed access.
     cloud_paths = {
@@ -288,7 +344,7 @@ def _fits(current: Resource, shape: Resource) -> bool:
 class LocalPlantCoordinator(ManagedPointTCoordinator):
     """A read-only plant view whose data comes from the local readings."""
 
-    read_only_view = True
+    view_capabilities = LOCAL_READINGS_VIEW
 
     def __init__(
         self,

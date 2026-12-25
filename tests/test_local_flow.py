@@ -179,7 +179,7 @@ async def test_options_import_to_completion_preserves_owner_and_reads_twice(
     assert management.current().to_options()["targets"][target]["local_values"]
 
 
-async def test_a_kept_token_is_sent_only_after_the_new_certificate_is_confirmed(
+async def test_a_kept_key_is_sent_only_after_the_new_certificate_is_confirmed(
     hass, supported, journal, monkeypatch
 ):
     entry, management, _, target = registered(hass)
@@ -253,7 +253,7 @@ async def test_a_kept_token_is_sent_only_after_the_new_certificate_is_confirmed(
         "local_method_keep",
         "local_certificate",
         "local_auth",
-        "local_token",
+        pytest.param("local_token", id="local_key"),
         "local_pending",
         "local_result",
         "local_retry",
@@ -285,7 +285,7 @@ async def test_minor_version_alone_never_enables_local_setup(hass, monkeypatch):
     assert result["reason"] == "local_setup_unavailable"
 
 
-async def test_native_discovery_selects_existing_owner_without_secret_access(
+async def test_native_discovery_selects_existing_owner_without_private_access(
     hass, supported, journal
 ):
     entry, _, _, target = registered(hass)
@@ -522,7 +522,7 @@ def test_discovery_hints_are_bounded_expiring_and_not_identities(hass, monkeypat
     assert not discovery.discovery_endpoints(hass)
 
 
-async def test_close_after_token_import_resumes_without_auth_post(
+async def test_close_after_key_import_resumes_without_auth_post(
     hass, supported, journal
 ):
     entry, _, _, target = registered(hass)
@@ -613,7 +613,7 @@ async def test_resource_pause_survives_closed_flow_and_blocks_retry(
     )
 
 
-async def test_invalid_address_and_token_have_field_errors_without_echoing_secrets(
+async def test_invalid_address_and_key_have_field_errors_without_echoing_private_values(
     hass, supported, journal
 ):
     entry, _, _, target = registered(hass)
@@ -660,7 +660,7 @@ async def test_accepted_completion_reopened_does_not_read_or_write_again(
     assert management.current() == before and len(supported[1]) == 2
 
 
-async def test_native_abort_cancels_probe_without_losing_imported_token(
+async def test_native_abort_cancels_probe_without_losing_imported_key(
     hass, supported, journal, monkeypatch
 ):
     entry, management, _, target = registered(hass)
@@ -688,10 +688,12 @@ async def test_native_abort_cancels_probe_without_losing_imported_token(
     "status,expected",
     [
         (200, None),
-        (400, "local_invalid_credentials"),
+        pytest.param(
+            400, "local_invalid_credentials", id="400-local_invalid_access_data"
+        ),
         (412, "local_unlock_required"),
         (429, "local_rate_limited"),
-        (507, "local_token_database_full"),
+        pytest.param(507, "local_token_database_full", id="507-local_key_storage_full"),
         (503, "local_creation_uncertain"),
     ],
 )
@@ -901,7 +903,7 @@ async def test_result_refresh_does_not_repeat_probe_or_save(hass, supported, jou
     [
         "local_certificate",
         "local_auth",
-        "local_token",
+        pytest.param("local_token", id="local_key"),
         "local_pending",
         "local_result",
         "local_done",
@@ -948,7 +950,7 @@ async def test_saved_certificate_is_reused_only_when_exactly_equal(
         assert result["description_placeholders"]["fingerprint"] == (b"b" * 32).hex()
 
 
-async def test_owner_removed_while_token_form_is_open_never_saves(
+async def test_owner_removed_while_key_form_is_open_never_saves(
     hass, supported, journal
 ):
     entry, _, _, target = registered(hass)

@@ -169,6 +169,34 @@ Closing cancels owned work and waits for cleanup. Cancelling a close waiter does
 not cancel cleanup. Current identity must be confirmed explicitly before reads;
 old generations, authentication failures and certificate changes stop supply.
 
+### Radio devices in turn
+
+The live readings of the radio room devices (`/devices/{deviceId}/…` of the
+live class: room temperature, humidity, valve modulation and power, current
+setpoint, mode, radio connection state and errors) are read in turn (#131).
+At most five devices are read per minute, so each device is read every
+⌈N/5⌉ minutes and never less often than every five minutes; with more than 25
+devices more are read per minute (⌈N/5⌉). The devices are counted from their
+confirmed readings and ordered by device ID. Each device has a minute within
+the round, counted from the start of the polling plan, so its turn starts
+with a section; all its live readings are due at the start of that minute and
+are read together. A new device joins the minute with the fewest devices, a
+removed one leaves the others in their minutes. A longer period (the
+configured interval, or hourly while no entity shows the reading) spreads the
+devices over that period the same way; a paired cloud reading read in turn
+keeps the local one as frequent, never more often than the round. After a
+start every known reading is read once at once, as before, then each device
+in its minute. A failed read waits for the next turn of its device (a first
+timeout is repeated at once, as for every reading), and the freshness counts
+the round as the interval, so a missed turn never makes the reading expire.
+The battery, the signal and the other slower device values keep their
+classes, and a server error of a path that never gave a value keeps its steps
+of 15 minutes, one hour and then daily. [Fast reads](#fast-reads-10-s) never
+include a radio device. The diagnostics of the local access report
+`radio_rotation` with `devices`, `devices_per_minute` and `round_seconds`
+(`null` while the access is not running). Checked with a simulated clock and
+synthetic answers.
+
 ## Fast reads (10 s)
 
 A K40/MX400 local access can read up to ten chosen values every 10 seconds
@@ -310,16 +338,23 @@ and then a day. These retries still need a discovery slot. Access failures use
 60, 120, 300 and then 600 seconds through the shared persistent budget, also
 after a 429; a connection failure or a timeout before an answer (reason
 `connection`) stays at 300 seconds from its third step on (#186). When a pause
-ends, a single read probes the gateway, whatever the track; both tracks read
-again only after the gateway answered a read, and until then the access still
-reports `paused` (with the reason of the pause that ended), so the recovery,
-its log line and *Gateway reachable* follow an answer, not the end of a pause.
-An answer is a successful read or any other HTTP answer over the pinned
-connection (for example 404 for a path being searched, or 400); it does not
-reset the growing pause, only a successful read does. No answer in time (also
-408), an answer that broke off, a server error, 429, 401 and 403 do not end
-the probe. While the probe runs, the reads the recordings and the system
-information request directly wait for it like for a busy access.
+ends, a single read probes the gateway, whatever the track; until the gateway
+answered it the access still reports `paused` (with the reason of the pause
+that ended), so the recovery, its log line and *Gateway reachable* follow an
+answer, not the end of a pause. An answer is a successful read or any other
+HTTP answer over the pinned connection (for example 404 for a path being
+searched, or 400). No answer in time (also 408), an answer that broke off, a
+server error, 429, 401 and 403 do not end the probe. After the probe the reads
+ramp up (#186): three more reads run one at a time, so that the probe's kept
+connection serves them instead of two new connections at once, and only then
+do both tracks read again. A request without an answer in time (also 408) or
+an answer that broke off during the ramp-up starts it again from its first
+read; a failure that pauses the access ends it. The growing pause starts again
+from 60 seconds only after ten successful reads in a row, the last at least
+60 seconds after the probe; a single answer, also a successful read, does not
+reset it. While the probe or a read of the ramp-up runs, the reads the
+recordings and the system information request directly wait for it like for a
+busy access.
 The same holds after a pause another reader of the gateway started. When no
 read is due as such a pause ends, the reading due next is read at once as that
 single read, under the usual spacing of its track; the access does not
@@ -329,9 +364,9 @@ growing pause. When both running reads fail together (an
 unreachable gateway), the read that started before the pause counts as the
 same failure. An unexpected problem of the local reads pauses them for 60 to
 900 seconds; the same problem is logged as a warning at most once an hour.
-A deliberate identity confirmation or the next
-successful read resets the access failure counter without clearing a gateway
-pause.
+A deliberate identity confirmation resets the access failure counter without
+clearing a gateway pause; otherwise only the run of successful reads above
+does.
 
 Learned pauses of paths that never answered successfully are forgotten when the
 access gets a new sign-in or changed settings, and when the gateway reports

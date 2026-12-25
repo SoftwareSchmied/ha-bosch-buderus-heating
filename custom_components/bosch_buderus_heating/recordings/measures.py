@@ -2,7 +2,8 @@
 
 A measure is one recorded series, or the electricity of a mode as the sum
 of its compressor and heater series (the plant records no electricity of
-its own). Each measure has five periods. Its value comes from the plant's
+its own). Each measure has five periods; the solar yield also has today
+(L-42, the day still running, disabled by default). Its value comes from the plant's
 recording first (local, then cloud) and from the integration's own counters
 when no recording is there; only the heat per mode (heating, hot water)
 comes from the counters first: the plant leaves the hours with negative
@@ -36,9 +37,10 @@ from enum import StrEnum
 from typing import Final
 
 from ..i18n import localize
-from .periods import Period
+from .periods import STANDARD_PERIODS, Period
 from .series import (
     BY_KEY,
+    CAN_OUTDOOR_KEY,
     HOT_WATER_TEMPERATURE,
     ICOM_HEAT_PUMP_SERIES,
     MODES,
@@ -121,7 +123,7 @@ class Measure:
     def anchor(self) -> str:
         if (
             self.circuit is not None
-            or self.key == SOLAR_CIRCUIT_YIELD
+            or self.key in (SOLAR_CIRCUIT_YIELD, CAN_OUTDOOR_KEY)
             or self.kind in _WDDW2_KINDS
         ) and self.key in BY_KEY:
             # The circuit's or the water heater's own reading: its device and
@@ -250,6 +252,12 @@ def _counter(mode: str | None, kind: str) -> Counter | None:
     return Counter((f"heatSources:emon:{path}:{part}",), Statistic.CHANGE)
 
 
+# L-09: the outdoor temperature of a CAN system is its own reading's mean.
+_CAN_OUTDOOR_COUNTER: Final = Counter(
+    ("system:sensors:outdoorTemperatures:t1",), Statistic.MEAN
+)
+
+
 def _path_id(path: str) -> str:
     return path.removeprefix("/recordings/").replace("/", ":")
 
@@ -315,6 +323,8 @@ def measures(available: Iterable[str]) -> tuple[Measure, ...]:
                 _series_path_id(series),
                 None
                 if series.requires == REQUIRES_ICOM_HEAT_PUMP
+                else _CAN_OUTDOOR_COUNTER
+                if key == CAN_OUTDOOR_KEY
                 else _counter(series.mode, kind),
                 primary,
             )
@@ -478,7 +488,10 @@ def boiler_heat(measure: Measure) -> bool:
 
 def _periods(measure: Measure) -> tuple[Period, ...]:
     if measure.heat_source is None:
-        return tuple(Period)
+        if measure.kind == "solar":
+            # L-42: the solar yield of the day still running, too.
+            return (*STANDARD_PERIODS, Period.TODAY)
+        return STANDARD_PERIODS
     if measure.kind not in HEAT_PUMP_KINDS:
         return ()  # its electricity is the compressor: no second entity
     return HEAT_PUMP_PERIODS
@@ -575,6 +588,12 @@ def measure_name(language: str, measure: Measure, *, boiler: bool = False) -> st
 
 
 def _recorded(language: str, period: Period) -> str:
+    if period is Period.TODAY:
+        return localize(
+            language,
+            "{name} heute (Anlagenaufzeichnung)",
+            "{name} today (system recording)",
+        )
     if period is Period.YESTERDAY:
         return localize(
             language,
@@ -607,6 +626,10 @@ def _recorded(language: str, period: Period) -> str:
 
 
 def _calculated(language: str, period: Period) -> str:
+    if period is Period.TODAY:
+        return localize(
+            language, "{name} heute (berechnet)", "{name} today (calculated)"
+        )
     if period is Period.YESTERDAY:
         return localize(
             language, "{name} gestern (berechnet)", "{name} yesterday (calculated)"

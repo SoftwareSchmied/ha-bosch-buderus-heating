@@ -429,7 +429,7 @@ def test_an_answer_with_distinct_keys_reads_as_before():
 
 
 @pytest.mark.usefixtures("socket_enabled")
-@pytest.mark.parametrize("way", ["token", "list"])
+@pytest.mark.parametrize("way", [pytest.param("token", id="sign_in"), "list"])
 async def test_a_budget_closed_while_stopping_sends_nothing_on_both_ways(
     budget, auth_gateway, certificates, monkeypatch, way
 ):
@@ -484,6 +484,7 @@ async def test_a_budget_closed_while_stopping_sends_nothing_on_both_ways(
 
 _PACKAGE = Path(__file__).parents[1] / "custom_components" / "bosch_buderus_heating"
 _COORDINATOR_MODULES = (
+    "capabilities.py",
     "coordinator.py",
     "managed_pointt.py",
     "managed_local_plant.py",

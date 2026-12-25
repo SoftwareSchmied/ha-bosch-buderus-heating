@@ -172,9 +172,43 @@ async def test_signal_in_db_is_a_disabled_diagnostic(hass, coordinator):
     assert entity.unique_id == "gateway:devices:device1:signal"
 
 
+def _signal_without_unit(device="device1", value=-60.0):
+    return parse_resource(
+        {
+            "id": f"/devices/{device}/signal",
+            "type": "floatValue",
+            "value": value,
+            "writeable": False,
+        }
+    )
+
+
 @pytest.mark.parametrize(
     "resource",
     [
+        _signal_without_unit(value=-82.0),
+        signal(unit="", value=-82.0),
+        signal(unit=" dB ", value=-82.0),
+        signal(unit="DB", value=-82.0),
+    ],
+    ids=["no_unit", "empty_unit", "spaced_unit", "upper_case"],
+)
+async def test_signal_without_a_unit_is_read_in_db(hass, coordinator, resource):
+    """S-33: the apps judge the number alone; a missing unit is dB."""
+    show(coordinator, resource)
+    entity = ZoneRadioSignalSensor(coordinator, "device1")
+    assert ZoneRadioSignalSensor.wanted(resource)
+    assert entity.available
+    assert entity.native_value == -82.0
+    assert entity.native_unit_of_measurement == "dB"
+
+
+@pytest.mark.parametrize(
+    "resource",
+    [
+        _signal_without_unit(value=-250.0),
+        signal(unit="", value=201.0),
+        signal(unit="dBm"),
         signal(unit="%"),
         signal(state=[{"invalid": -60.0}]),
         signal(value=500),

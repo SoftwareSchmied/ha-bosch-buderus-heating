@@ -53,12 +53,17 @@ def _duration(minimum: float, maximum: float, unit: str = "mins") -> Resource:
 HMI800 = ControlContext(icom=True, hmi800_hp_light=True)
 
 
+def _token(item: str) -> str:
+    """S-21: the HMI800 HP Light (type 240) carries the token 9."""
+    return "9" if item == "240" else "1"
+
+
 def _info(*ids: str) -> Resource:
     return parse_resource(
         {
             "id": "/system/info",
             "type": "systeminfo",
-            "values": [{"Id": item, "Tok": "1"} for item in ids],
+            "values": [{"Id": item, "Tok": _token(item)} for item in ids],
         }
     )
 
@@ -193,7 +198,9 @@ def test_the_write_check_refuses_a_value_off_the_quarter_hours() -> None:
     odd = _duration(10, 240)
     assert duration_grid_check(odd, 25, {}) is None
     assert duration_grid_check(odd, 30, {}) is None
-    assert duration_grid_check(odd, 20, {}) == "write_validation_failed"
+    # S-13: the minute grid of the shortest duration (h·60 + k·10) as well.
+    assert duration_grid_check(odd, 20, {}) is None
+    assert duration_grid_check(odd, 52, {}) == "write_validation_failed"
     # An unclear scale without a full hour within the limits, other units.
     assert duration_grid_check(_duration(125, 170), 130, {}) is None
     assert duration_grid_check(_duration(1, 48, "h"), 2, {}) is None

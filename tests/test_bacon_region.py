@@ -254,7 +254,7 @@ async def test_a_429_of_the_record_list_pauses_without_a_fallback():
     assert seen == ["v2"]
 
 
-async def test_a_401_of_the_record_list_renews_the_token_once():
+async def test_a_401_of_the_record_list_renews_the_key_once():
     calls = []
 
     def answer(request):

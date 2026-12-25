@@ -26,6 +26,7 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
 )
 
+from .entry_runtime import runtime_of
 from .ha_schema import validation as vol
 from .notifications import installation_device
 from .options_navigation import BACK, BACK_CHOICE, NAVIGATION, NavigatingOptionsFlow
@@ -46,7 +47,7 @@ CHOICE_FIELD = "wallbox"
 
 def wallboxes_of(entry: ConfigEntry[Any]) -> tuple[WallboxCoordinator, ...]:
     """The wallboxes the entry currently runs, for the options menu."""
-    runtime = getattr(entry, "runtime_data", None)
+    runtime = runtime_of(entry)
     legacy = getattr(runtime, "wallboxes", None)
     if isinstance(legacy, tuple):
         return legacy

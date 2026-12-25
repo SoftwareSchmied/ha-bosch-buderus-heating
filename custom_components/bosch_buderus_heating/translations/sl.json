@@ -28,7 +28,7 @@
       },
       "auth": {
         "title": "Prijava s SingleKey ID",
-        "description": "SingleKey ID je ista prijava, ki jo uporablja vaša aplikacija Bosch ali Buderus. Uporabite isti e-poštni naslov ali številko mobilnega telefona in isto geslo. Novega računa ne potrebujete, gesla pa v Home Assistant **ne** vnašate.\n\nUporabite Chrome v računalniku: [prijava s tabličnim računalnikom ali telefonom ne deluje]({phone_help_url}). [Slikovni vodnik]({guide_url}) prikazuje vsak korak.\n\n1. Ta pogovorni okvir pustite odprt. [SingleKey ID]({authorization_url}) odprite v novem zavihku Chrome in vedno uporabite to na novo ustvarjeno povezavo.\n   ![Skica: povezavo iz tega pogovornega okvira odprite v novem zavihku](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. V tem zavihku pritisnite `F12` in v orodjih za razvijalce odprite **Console**.\n3. Z ikono zobnika odprite nastavitve konzole, vklopite **Preserve log** in izpraznite polje **Filter**.\n   ![Skica: ikona zobnika, vklopljena možnost Preserve log in prazen filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Prijavite se z računom SingleKey ID svoje aplikacije za ogrevanje. Sporočilo o težavah z omrežjem, ki se prikaže nato, pomeni le, da Chrome ni mogel odpreti naslova aplikacije `{redirect_scheme}://`. Če stran napoveduje preusmeritev in se nič ne zgodi, izberite njeno povezavo ali gumb.\n5. V konzoli poiščite rdeče sporočilo **Failed to launch** ali **Connecting to**. Z desno tipko miške kliknite modri naslov `{redirect_scheme}://` v njem in izberite **Copy link address**. Če se sporočilo ne prikaže, se znova prijavite z novo povezavo iz tega pogovornega okvira; drugi brskalniki takšnega sporočila včasih ne prikažejo, Chrome pa ga.\n   ![Skica: z desno tipko kliknite modri naslov in kopirajte naslov povezave](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Celoten naslov prilepite spodaj in izberite **OK**. Prilepite lahko tudi celotno vrstico iz konzole; Home Assistant iz nje vzame naslov. Polje lahko iz varnostnih razlogov prikazuje pike.\n   ![Skica: naslov prilepite v ta pogovorni okvir in potrdite](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nUporabite naslov iz točno tega poskusa prijave in ne kopirajte samo parametra `code`. Celoten naslov vsebuje kratkotrajno enkratno kodo. Nikoli ga ne delite v prijavi težave (issue), klepetu, posnetku zaslona ali dnevniku.",
+        "description": "SingleKey ID je ista prijava, ki jo uporablja vaša aplikacija Bosch ali Buderus. Uporabite isti e-poštni naslov ali številko mobilnega telefona in isto geslo. Novega računa ne potrebujete, gesla pa v Home Assistant **ne** vnašate.\n\nUporabite Chrome v računalniku: [prijava s tabličnim računalnikom ali telefonom ne deluje]({docs_url}help/troubleshooting/#signing-in-with-a-tablet-or-phone-does-not-work). [Slikovni vodnik]({docs_url}get-started/sign-in/) prikazuje vsak korak.\n\n1. Ta pogovorni okvir pustite odprt. [SingleKey ID]({authorization_url}) odprite v novem zavihku Chrome in vedno uporabite to na novo ustvarjeno povezavo.\n   ![Skica: povezavo iz tega pogovornega okvira odprite v novem zavihku](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. V tem zavihku pritisnite `F12` in v orodjih za razvijalce odprite **Console**.\n3. Z ikono zobnika odprite nastavitve konzole, vklopite **Preserve log** in izpraznite polje **Filter**.\n   ![Skica: ikona zobnika, vklopljena možnost Preserve log in prazen filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Prijavite se z računom SingleKey ID svoje aplikacije za ogrevanje. Sporočilo o težavah z omrežjem, ki se prikaže nato, pomeni le, da Chrome ni mogel odpreti naslova aplikacije `{redirect_scheme}://`. Če stran napoveduje preusmeritev in se nič ne zgodi, izberite njeno povezavo ali gumb.\n5. V konzoli poiščite rdeče sporočilo **Failed to launch** ali **Connecting to**. Z desno tipko miške kliknite modri naslov `{redirect_scheme}://` v njem in izberite **Copy link address**. Če sporočilo prikazuje le `{redirect_scheme}:` ali se ne prikaže, se znova prijavite z [omrežno metodo]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome): pred prijavo odprite **Network** in vklopite **Preserve log**; nato filtrirajte po `callback`, izberite zahtevo s stanjem 302 in kopirajte vrednost `location` pod Response Headers.\n   ![Skica: z desno tipko kliknite modri naslov in kopirajte naslov povezave](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Celoten naslov prilepite spodaj in izberite **OK**. Prilepite lahko tudi celotno vrstico iz konzole; Home Assistant iz nje vzame naslov. Polje lahko iz varnostnih razlogov prikazuje pike.\n   ![Skica: naslov prilepite v ta pogovorni okvir in potrdite](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nUporabite naslov iz točno tega poskusa prijave in ne kopirajte samo parametra `code`. Celoten naslov vsebuje kratkotrajno enkratno kodo. Nikoli ga ne delite v prijavi težave (issue), klepetu, posnetku zaslona ali dnevniku.",
         "data": {
           "redirect_url": "Celoten naslov preusmeritve"
         }
@@ -178,9 +178,9 @@
       "auth_restart": "Tega poskusa prijave ni več mogoče uporabiti. Odprite novo povezavo SingleKey ID, prikazano zgoraj, in se znova prijavite.",
       "cannot_connect": "Dostopa prek oblaka ni mogoče doseči. Preverite internetno povezavo, malo počakajte in poskusite znova.",
       "invalid_auth": "SingleKey ID je zavrnil ali razveljavil pooblastilo. Uporabite novo povezavo SingleKey ID, prikazano zgoraj, in ponovite prijavo.",
-      "invalid_redirect": "Home Assistant tega naslova ni mogel uporabiti. Iz rdečega sporočila **Failed to launch** ali **Connecting to** v konzoli Chrome kopirajte celoten naslov aplikacije. Začeti se mora s shemo, prikazano zgoraj, in pripadati trenutnemu poskusu prijave.",
-      "code_without_address": "To je samo koda. Home Assistant potrebuje tudi stanje tega poskusa prijave, ki je del naslova aplikacije. Iz rdečega sporočila **Failed to launch** ali **Connecting to** v konzoli Chrome kopirajte celoten naslov `{redirect_scheme}://` ali celotno vrstico sporočila in ga prilepite sem.",
-      "singlekey_page": "To je naslov strani SingleKey ID, ne naslov aplikacije. Če ta stran napoveduje preusmeritev in se nič ne zgodi, izberite njeno povezavo ali gumb. Nato v konzoli Chrome kopirajte naslov `{redirect_scheme}://` iz rdečega sporočila **Failed to launch**.",
+      "invalid_redirect": "Home Assistant tega naslova ni mogel uporabiti. Iz rdečega sporočila **Failed to launch** ali **Connecting to** v konzoli Chrome kopirajte celoten naslov aplikacije. Začeti se mora s shemo, prikazano zgoraj, in pripadati trenutnemu poskusu prijave. Če sporočilo prikazuje le `{redirect_scheme}:` ali se ne prikaže, uporabite [omrežno metodo]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "code_without_address": "To je samo koda. Home Assistant potrebuje tudi stanje tega poskusa prijave, ki je del naslova aplikacije. Iz rdečega sporočila **Failed to launch** ali **Connecting to** v konzoli Chrome kopirajte celoten naslov `{redirect_scheme}://` ali celotno vrstico sporočila in ga prilepite sem. Če konzola ne prikazuje celotnega naslova, uporabite [omrežno metodo]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "singlekey_page": "To je naslov strani SingleKey ID, ne naslov aplikacije. Če ta stran napoveduje preusmeritev in se nič ne zgodi, izberite njeno povezavo ali gumb. Nato v konzoli Chrome kopirajte naslov `{redirect_scheme}://` iz rdečega sporočila **Failed to launch**. Če konzola ne prikazuje celotnega naslova, uporabite [omrežno metodo]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "gateway_changed": "Seznam prehodov se je spremenil, medtem ko je bil ta pogovorni okvir odprt. Zaprite pogovorni okvir in znova odprite Rekonfiguriraj.",
       "select_gateway": "Pred nadaljevanjem izberite vsaj eno napravo s seznama.",
       "unknown": "Pri dostopu prek oblaka je prišlo do nepričakovane napake. Malo počakajte in poskusite znova.",
@@ -291,6 +291,7 @@
           "notifications": "Obvestila",
           "holidays": "Upravljanje obdobij počitnic",
           "rrc_programs": "Časovni programi sobnega regulatorja",
+          "rrc_installer": "Inštalaterske nastavitve sobnega regulatorja",
           "switch_programs": "Časovni programi ogrevanja in tople vode",
           "controls": "Upravljanje naprave",
           "connections": "Povezave",
@@ -851,7 +852,7 @@
       },
       "cloud_auth": {
         "title": "Prijava s SingleKey ID",
-        "description": "SingleKey ID je ista prijava, ki jo uporablja vaša aplikacija Bosch ali Buderus. Uporabite isti e-poštni naslov ali številko mobilnega telefona in isto geslo. Novega računa ne potrebujete, gesla pa v Home Assistant **ne** vnašate.\n\nUporabite Chrome v računalniku: [prijava s tabličnim računalnikom ali telefonom ne deluje]({phone_help_url}). [Slikovni vodnik]({guide_url}) prikazuje vsak korak.\n\n1. Ta pogovorni okvir pustite odprt. [SingleKey ID]({authorization_url}) odprite v novem zavihku Chrome in vedno uporabite to na novo ustvarjeno povezavo.\n   ![Skica: povezavo iz tega pogovornega okvira odprite v novem zavihku](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. V tem zavihku pritisnite `F12` in v orodjih za razvijalce odprite **Console**.\n3. Z ikono zobnika odprite nastavitve konzole, vklopite **Preserve log** in izpraznite polje **Filter**.\n   ![Skica: ikona zobnika, vklopljena možnost Preserve log in prazen filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Prijavite se z računom SingleKey ID svoje aplikacije za ogrevanje. Sporočilo o težavah z omrežjem, ki se prikaže nato, pomeni le, da Chrome ni mogel odpreti naslova aplikacije `{redirect_scheme}://`. Če stran napoveduje preusmeritev in se nič ne zgodi, izberite njeno povezavo ali gumb.\n5. V konzoli poiščite rdeče sporočilo **Failed to launch** ali **Connecting to**. Z desno tipko miške kliknite modri naslov `{redirect_scheme}://` v njem in izberite **Copy link address**. Če se sporočilo ne prikaže, se znova prijavite z novo povezavo iz tega pogovornega okvira; drugi brskalniki takšnega sporočila včasih ne prikažejo, Chrome pa ga.\n   ![Skica: z desno tipko kliknite modri naslov in kopirajte naslov povezave](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Celoten naslov prilepite spodaj in izberite **OK**. Prilepite lahko tudi celotno vrstico iz konzole; Home Assistant iz nje vzame naslov. Polje lahko iz varnostnih razlogov prikazuje pike.\n   ![Skica: naslov prilepite v ta pogovorni okvir in potrdite](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nUporabite naslov iz točno tega poskusa prijave in ne kopirajte samo parametra `code`. Celoten naslov vsebuje kratkotrajno enkratno kodo. Nikoli ga ne delite v prijavi težave (issue), klepetu, posnetku zaslona ali dnevniku.",
+        "description": "SingleKey ID je ista prijava, ki jo uporablja vaša aplikacija Bosch ali Buderus. Uporabite isti e-poštni naslov ali številko mobilnega telefona in isto geslo. Novega računa ne potrebujete, gesla pa v Home Assistant **ne** vnašate.\n\nUporabite Chrome v računalniku: [prijava s tabličnim računalnikom ali telefonom ne deluje]({docs_url}help/troubleshooting/#signing-in-with-a-tablet-or-phone-does-not-work). [Slikovni vodnik]({docs_url}get-started/sign-in/) prikazuje vsak korak.\n\n1. Ta pogovorni okvir pustite odprt. [SingleKey ID]({authorization_url}) odprite v novem zavihku Chrome in vedno uporabite to na novo ustvarjeno povezavo.\n   ![Skica: povezavo iz tega pogovornega okvira odprite v novem zavihku](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. V tem zavihku pritisnite `F12` in v orodjih za razvijalce odprite **Console**.\n3. Z ikono zobnika odprite nastavitve konzole, vklopite **Preserve log** in izpraznite polje **Filter**.\n   ![Skica: ikona zobnika, vklopljena možnost Preserve log in prazen filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Prijavite se z računom SingleKey ID svoje aplikacije za ogrevanje. Sporočilo o težavah z omrežjem, ki se prikaže nato, pomeni le, da Chrome ni mogel odpreti naslova aplikacije `{redirect_scheme}://`. Če stran napoveduje preusmeritev in se nič ne zgodi, izberite njeno povezavo ali gumb.\n5. V konzoli poiščite rdeče sporočilo **Failed to launch** ali **Connecting to**. Z desno tipko miške kliknite modri naslov `{redirect_scheme}://` v njem in izberite **Copy link address**. Če sporočilo prikazuje le `{redirect_scheme}:` ali se ne prikaže, se znova prijavite z [omrežno metodo]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome): pred prijavo odprite **Network** in vklopite **Preserve log**; nato filtrirajte po `callback`, izberite zahtevo s stanjem 302 in kopirajte vrednost `location` pod Response Headers.\n   ![Skica: z desno tipko kliknite modri naslov in kopirajte naslov povezave](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Celoten naslov prilepite spodaj in izberite **OK**. Prilepite lahko tudi celotno vrstico iz konzole; Home Assistant iz nje vzame naslov. Polje lahko iz varnostnih razlogov prikazuje pike.\n   ![Skica: naslov prilepite v ta pogovorni okvir in potrdite](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nUporabite naslov iz točno tega poskusa prijave in ne kopirajte samo parametra `code`. Celoten naslov vsebuje kratkotrajno enkratno kodo. Nikoli ga ne delite v prijavi težave (issue), klepetu, posnetku zaslona ali dnevniku.",
         "data": {
           "redirect_url": "Celoten naslov preusmeritve"
         }
@@ -1516,6 +1517,17 @@
           "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
+      "rrc_program_delete_last": {
+        "title": "Brisanje edinega časovnega programa ogrevanja",
+        "description": "**{program}** je edini časovni program ogrevanja sobnega regulatorja.\n\nCone, ki ga uporabljajo: {zones}\n\nPo brisanju sobni regulator ne bo imel nobenega časovnega programa: te cone potem ne sledijo nobenemu programu, kaj regulator naredi z njimi, pa ni potrjeno. Nov program je mogoče ustvariti pozneje. Zahteva se pošlje enkrat, seznam programov pa se znova prebere.",
+        "data": {
+          "confirm": "Izbriši edini časovni program",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
+        }
+      },
       "result_rrc_program_created": {
         "title": "Rezultat",
         "description": "Časovni program ogrevanja {name} je bil ustvarjen in potrjen z branjem seznama časovnih programov. Sledi iskanje po sistemu, da ga bo mogoče urejati in izbrati."
@@ -1531,6 +1543,54 @@
       "result_rrc_program_copy_partial": {
         "title": "Rezultat",
         "description": "Kopija {name} je bila poslana, vendar ni v celoti potrjena: nov časovni program ogrevanja morda obstaja brez kopiranih preklopnih točk. Ne bo izbrisan ali znova poslan; preverite ga na seznamu časovnih programov."
+      },
+      "rrc_installer": {
+        "title": "Inštalaterske nastavitve",
+        "description": "Te nastavitve so namenjene inštalaterju. Napačna vrednost lahko poslabša delovanje ogrevanja. Izberite nastavitev; vsaka sprememba se potrdi na svoji strani in pošlje enkrat.",
+        "data": {
+          "setting": "Nastavitev"
+        }
+      },
+      "rrc_installer_value": {
+        "title": "Nova vrednost",
+        "description": "Trenutna vrednost: {current}\n\nTrenutne vrednosti ogrevalne krivulje (sprememba vrste ogrevalnega sistema jih ponastavi):\n{curve}",
+        "data": {
+          "value": "Nova vrednost",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
+        }
+      },
+      "rrc_installer_confirm_heating_type": {
+        "title": "Spremenim vrsto ogrevalnega sistema?",
+        "description": "Vrsta ogrevalnega sistema se spremeni iz {current} v {value}. Regulator nato nastavi nove vrednosti ogrevalne krivulje. Zapišite si trenutne:\n{curve}\n\nPo spremembi se vse vrednosti ogrevalne krivulje znova preberejo. Spremenite jo le, če je bil spremenjen sam ogrevalni sistem.",
+        "data": {
+          "confirm": "Spremeni vrsto ogrevalnega sistema",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
+        }
+      },
+      "rrc_installer_confirm_ems_interface": {
+        "title": "Spremenim vmesnik EMS?",
+        "description": "Vmesnik EMS se spremeni iz {current} v {value}. Ko je izklopljen, regulator ne komunicira več z virom toplote prek vodila EMS; ogrevanje in topla voda se lahko ustavita. Spremenite ga le, če to zahteva naprava.",
+        "data": {
+          "confirm": "Spremeni vmesnik EMS",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
+        }
+      },
+      "result_rrc_installer_heating_type_changed": {
+        "title": "Rezultat",
+        "description": "Regulator je potrdil novo vrsto ogrevalnega sistema. Vrednosti ogrevalne krivulje so bile znova prebrane; preverite jih."
+      },
+      "result_rrc_installer_ems_interface_changed": {
+        "title": "Rezultat",
+        "description": "Regulator je potrdil novo nastavitev vmesnika EMS."
       }
     },
     "error": {
@@ -1545,6 +1605,7 @@
       "holiday_time_nonexistent": "Izbrani čas začetka ali konca ne obstaja, ker se ura v časovnem pasu ogrevalnega sistema premakne naprej. Izberite drug čas.",
       "holiday_time_ambiguous": "Izbrani čas začetka ali konca se pojavi dvakrat, ker se ura v časovnem pasu ogrevalnega sistema premakne nazaj. Izberite nedvoumen čas.",
       "holiday_dates_out_of_range": "Počitnice morajo biti med letoma 2000 in 2100. Nič ni bilo poslano.",
+      "holiday_dates_before_first_day": "V tem sistemu se dopust začne najprej 1. januarja 2009. Nič ni bilo poslano.",
       "write_authentication_failed": "Prijava v oblak ni več veljavna. Znova se prijavite v Konfiguriraj → Povezave → dostop prek oblaka → **Znova se prijavite** in poskusite znova.",
       "write_failed": "Nastavitev počitnic ni bilo mogoče spremeniti.",
       "write_busy": "Ogrevalni sistem se bere ali pa še poteka druga sprememba. Nič ni bilo poslano. Poskusite znova čez trenutek.",
@@ -1616,9 +1677,9 @@
       "bacon_selection_unavailable": "Dodatnih naprav v oblaku trenutno ni bilo mogoče poizvedeti. Izberete lahko dosegljive ogrevalne prehode. Obstoječa izbira naprav v oblaku bo ohranjena.",
       "invalid_auth": "SingleKey ID je zavrnil ali razveljavil pooblastilo. Uporabite novo povezavo SingleKey ID, prikazano zgoraj, in ponovite prijavo.",
       "reauth_targets_missing": "Ta prijava ni našla nobenega vklopljenega sistema ali naprave. Prejšnje poverilnice so ohranjene. Preverite, ali ste se prijavili z istim računom kot prej. Če so bili sistemi odstranjeni iz računa, odprite Konfiguriraj → Povezave → dostop prek oblaka: pod **Uporabi za sisteme in naprave** vklopite sistem, ki je še v računu, ali izklopite odstranjene in jih odstranite z **Pozabi neizbrane sisteme**. Če ni ostal noben, odstranite dostop prek oblaka in ga znova povežite.",
-      "invalid_redirect": "Home Assistant tega naslova ni mogel uporabiti. Iz rdečega sporočila **Failed to launch** ali **Connecting to** v konzoli Chrome kopirajte celoten naslov aplikacije. Začeti se mora s shemo, prikazano zgoraj, in pripadati trenutnemu poskusu prijave.",
-      "code_without_address": "To je samo koda. Home Assistant potrebuje tudi stanje tega poskusa prijave, ki je del naslova aplikacije. Iz rdečega sporočila **Failed to launch** ali **Connecting to** v konzoli Chrome kopirajte celoten naslov `{redirect_scheme}://` ali celotno vrstico sporočila in ga prilepite sem.",
-      "singlekey_page": "To je naslov strani SingleKey ID, ne naslov aplikacije. Če ta stran napoveduje preusmeritev in se nič ne zgodi, izberite njeno povezavo ali gumb. Nato v konzoli Chrome kopirajte naslov `{redirect_scheme}://` iz rdečega sporočila **Failed to launch**.",
+      "invalid_redirect": "Home Assistant tega naslova ni mogel uporabiti. Iz rdečega sporočila **Failed to launch** ali **Connecting to** v konzoli Chrome kopirajte celoten naslov aplikacije. Začeti se mora s shemo, prikazano zgoraj, in pripadati trenutnemu poskusu prijave. Če sporočilo prikazuje le `{redirect_scheme}:` ali se ne prikaže, uporabite [omrežno metodo]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "code_without_address": "To je samo koda. Home Assistant potrebuje tudi stanje tega poskusa prijave, ki je del naslova aplikacije. Iz rdečega sporočila **Failed to launch** ali **Connecting to** v konzoli Chrome kopirajte celoten naslov `{redirect_scheme}://` ali celotno vrstico sporočila in ga prilepite sem. Če konzola ne prikazuje celotnega naslova, uporabite [omrežno metodo]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "singlekey_page": "To je naslov strani SingleKey ID, ne naslov aplikacije. Če ta stran napoveduje preusmeritev in se nič ne zgodi, izberite njeno povezavo ali gumb. Nato v konzoli Chrome kopirajte naslov `{redirect_scheme}://` iz rdečega sporočila **Failed to launch**. Če konzola ne prikazuje celotnega naslova, uporabite [omrežno metodo]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "cannot_connect": "Dostopa prek oblaka ni mogoče doseči. Preverite internetno povezavo, malo počakajte in poskusite znova.",
       "select_gateway": "Pred nadaljevanjem izberite vsaj eno napravo s seznama.",
       "no_gateways": "Najdena ni bila nobena naprava. Preverite, ali izbrana znamka in račun SingleKey ID ustrezata vaši aplikaciji. Sobni regulator s starejšo vdelano programsko opremo se prikaže šele, ko je njegova vdelana programska oprema posodobljena in je nastavljen v trenutni aplikaciji z vašim računom SingleKey ID.",
@@ -1682,6 +1743,7 @@
       "connection_remove_unconfirmed": "Vklopite še stikalo »Odstrani ta dostop«: žeton se prekliče samo skupaj z odstranitvijo dostopa. Nič ni bilo poslano ali odstranjeno.",
       "switch_program_value": "Vnesite temperaturo od {minimum} do {maximum} °C v korakih po {step} °C.",
       "switch_program_day_emptied": "Dan, ki ima preklopne točke, obdrži vsaj eno; ni znano, kaj prazen dan pomeni za regulator.",
+      "switch_program_one_segment": "Ta program ima en odsek na dan: dan se začne ob 00:00 na eni stopnji, lahko enkrat preklopi na drugo stopnjo in nato nazaj na prvo.",
       "rrc_point_limit": "Ta dan ima že največje dovoljeno število preklopnih točk ({per_day}).",
       "rrc_point_duplicate": "Ta dan ima že preklopno točko ob tem času.",
       "rrc_points_required": "Izberite vsaj eno preklopno točko.",
@@ -1712,7 +1774,10 @@
       "rrc_program_name_invalid": "Vnesite ime iz tiskljivega besedila.",
       "rrc_program_pending": "Prejšnji nov časovni program ogrevanja še ni potrjen. Nič ni bilo poslano; počakajte, da se prikaže na seznamu, ali poskusite znova čez deset minut.",
       "rrc_program_delete_confirm_required": "Za potrditev brisanja vklopite stikalo. Nič ni bilo poslano.",
-      "rrc_program_last": "To je edini časovni program ogrevanja sobnega regulatorja in ga ni mogoče izbrisati: brez programa ni mogoče ustvariti novega. Nič ni bilo poslano."
+      "rrc_program_last": "To je zdaj edini časovni program ogrevanja sobnega regulatorja. Za njegovo brisanje je potrebna posebna potrditev: znova odprite brisanje. Nič ni bilo poslano.",
+      "rrc_installer_changed": "Nastavitev se je na regulatorju spremenila ali ni več na voljo; nič ni bilo poslano. Izberite jo znova.",
+      "rrc_installer_value_invalid": "Izberite eno od ponujenih vrednosti.",
+      "rrc_installer_confirm_required": "Potrdite spremembo, da se pošlje."
     },
     "abort": {
       "no_notification_gateways": "Noben ogrevalni sistem ni nastavljen.",
@@ -1770,7 +1835,8 @@
       "local_already_connected": "Ta sistem že ima lokalni dostop druge vrste.",
       "local_target_unavailable": "Izbrani sistem ni več na voljo.",
       "local_identity_conflict": "Lokalni prehod ne ustreza sistemu.",
-      "identity_contract_scope_changed": "Sistem se je spremenil, medtem ko je bilo okno odprto. Zaprite okno in poskusite znova."
+      "identity_contract_scope_changed": "Sistem se je spremenil, medtem ko je bilo okno odprto. Zaprite okno in poskusite znova.",
+      "no_rrc_installer_settings": "Noben sobni regulator trenutno ne ponuja inštalaterske nastavitve, ki bi jo bilo mogoče spremeniti (sporočena mora biti kot zapisljiva z vrednostmi; vmesnik EMS zahteva vdelano programsko opremo 1.7.1 ali novejšo)."
     },
     "progress": {
       "local_work": "Preverjanje lokalne povezave. Prosimo, počakajte."
@@ -1949,6 +2015,33 @@
         }
       }
     },
+    "icom_private_password_reset": {
+      "title": "Nastavi novo zasebno geslo na prehodu iCom",
+      "fix_flow": {
+        "step": {
+          "password": {
+            "title": "Nastavi zasebno geslo",
+            "description": "Prehod iCom odgovarja kot prehod, katerega zasebno geslo je bilo ponastavljeno, zato lokalni dostop ne more brati. Tukaj lahko na prehodu nastavite novo zasebno geslo: od 4 do 16 znakov (črke, številke in običajni posebni znaki, brez šumnikov); velike in male črke se razlikujejo.\n\nTik pred pošiljanjem se prehod še enkrat preveri; nič se ne pošlje, če ni več v ponastavljenem stanju. Nastavljeno zasebno geslo se tukaj nikoli ne spremeni. Zahteva se pošlje enkrat; branje z novim geslom ga potrdi in šele nato se shrani za lokalni dostop. Druge aplikacije, ki prehod uporabljajo lokalno, bodo prav tako potrebovale novo geslo.\n\nTo sledi protokolu prehoda, vendar ni bilo preizkušeno na vsakem prehodu. Če tega ne želite, zaprite pogovorno okno; geslo lahko nastavite tudi v aplikaciji naprave in ga vnesete prek »Spremeni podatke za dostop iCom«.",
+            "data": {
+              "new_password": "Novo zasebno geslo",
+              "repeat_password": "Ponovite novo zasebno geslo"
+            }
+          }
+        },
+        "error": {
+          "icom_password_invalid": "Uporabite od 4 do 16 natisljivih znakov brez šumnikov.",
+          "icom_password_mismatch": "Vnosa se razlikujeta."
+        },
+        "abort": {
+          "entry_not_found": "Zadevni vnos te integracije ne obstaja več.",
+          "icom_password_not_reset": "Prehod ni več v ponastavljenem stanju (ali lokalni dostop ne deluje). Nič ni bilo poslano.",
+          "icom_password_unreachable": "Prehod se ni odzval. Nič ni bilo spremenjeno; popravilo znova odprite pozneje.",
+          "icom_password_refused": "Prehod je zavrnil novo geslo. Nič ni bilo spremenjeno.",
+          "icom_password_not_confirmed": "Zahteva je bila poslana, vendar novega gesla ni bilo mogoče potrditi z branjem. Morda je nastavljeno na prehodu: zaženite preizkus povezave ali vnesite novo geslo prek »Spremeni podatke za dostop iCom«.",
+          "icom_password_set_not_saved": "Novo geslo je nastavljeno na prehodu, vendar se je dostop medtem spremenil in ga ni bilo mogoče shraniti. Vnesite ga prek »Spremeni podatke za dostop iCom«."
+        }
+      }
+    },
     "icom_address_refused": {
       "title": "Prehod iCom na svojem naslovu ne odgovarja, kot je pričakovano",
       "description": "Naprava na naslovu {address} je večkrat zapored zavrnila zahteve lokalnega dostopa iCom (napaka HTTP, kot je 400 ali 410), zato prehoda tam ni mogoče prepoznati. Morda ima ta naslov zdaj druga naprava ali pa naslov ne pripada prehodu. Lokalni dostop se začasno ustavi in sam poskuša znova; to obvestilo izgine, takoj ko prehod spet odgovori. Dostop prek oblaka ni prizadet.\n\nČe želite preveriti naslov ali gesli, pri integraciji odprite **Konfiguriraj → Povezave**, izberite dostop iCom in izberite »Spremeni podatke za dostop iCom«. Priporočamo stalen naslov prehoda (rezervacijo v usmerjevalniku)."
@@ -2086,6 +2179,10 @@
       "title": "Za hibridne nastavitve je potrebna posodobitev prehoda",
       "description": "Hibridni upravitelj (XCU) tega sistema potrebuje vdelano programsko opremo prehoda {minimum} ali novejšo; prehod sporoča {firmware}. Dokler prehod ni posodobljen, strategije hibridne regulacije in cen energije ni mogoče spreminjati iz Home Assistant, tako kot v aplikaciji HomeCom Easy. Vrednosti ostanejo na voljo. Posodobite prehod, na primer v aplikaciji HomeCom Easy ali MyBuderus."
     },
+    "cooling_gateway_update_required": {
+      "title": "Za hlajenje je potrebna posodobitev prehoda",
+      "description": "Hlajenje ogrevalnih krogov {circuits} odgovarja tako, da je vdelana programska oprema prehoda zanj prestara. Dokler prehod ni posodobljen, hlajenja teh krogov v Home Assistantu ni mogoče prikazati ali spremeniti. Druge vrednosti ostanejo na voljo. Posodobite prehod, na primer v aplikaciji HomeCom Easy ali MyBuderus. Na sistemu ni bilo nič spremenjeno."
+    },
     "entity_ids_renamed": {
       "title": "ID-ji entitet prilagojeni trenutnim imenom",
       "description": "{count} ID-jev entitet je še nosilo stara imena svojih entitet in se zdaj ujema s trenutnimi imeni, kot pri novi namestitvi (stari → novi): {entities}. Nastavitve, zgodovina in statistika so se premaknile z njimi. Avtomatizacije, skripte, nadzorne plošče in predloge, ki uporabljajo stari ID entitete, potrebujejo novega. Home Assistant ne posodobi nadzorne plošče za energijo: tam znova izberite vire energije in naprave s spremenjenim ID-jem entitete; zgodovina in statistika ostaneta ohranjeni. ID-ji entitet, ki ste jih spremenili sami, ostanejo nespremenjeni. To obvestilo lahko prezrete."
@@ -2150,6 +2247,9 @@
     },
     "holiday_dates_out_of_range": {
       "message": "Počitnice morajo biti med letoma 2000 in 2100. Nič ni bilo poslano."
+    },
+    "holiday_dates_before_first_day": {
+      "message": "V tem sistemu se dopust začne najprej 1. januarja 2009. Nič ni bilo poslano."
     },
     "holiday_changes_unavailable": {
       "message": "Ta ogrevalni sistem trenutno ne dovoljuje sprememb počitnic."
@@ -2239,7 +2339,7 @@
       "message": "Sprememba ni bila poslana: lokalni dostop prehoda trenutno ne more pisati (v premoru, še ni prepoznan ali čaka na nova gesla). Prav tako ni bilo nič poslano prek oblaka."
     },
     "write_refused_precondition": {
-      "message": "Ogrevalni sistem je spremembo zavrnil, ker manjka predpogoj. Pri strategiji hibridne regulacije so to običajno manjkajoče cene energije; najprej jih vnesite v aplikaciji. Nič ni bilo spremenjeno; trenutna vrednost ostane prikazana."
+      "message": "Ogrevalni sistem je spremembo zavrnil, ker manjka predpogoj. Pri strategiji hibridne regulacije so to običajno manjkajoče cene energije; vnesite jih v aplikaciji ali z entitetami cen energije te integracije (privzeto onemogočene). Nič ni bilo spremenjeno; trenutna vrednost ostane prikazana."
     },
     "command_cloud_auth_required": {
       "message": "Trenutno ni mogoče: dostop prek oblaka potrebuje novo prijavo. Nič ni bilo poslano."
@@ -2472,6 +2572,9 @@
     "switch_points_too_many_in_all": {
       "message": "Teden ima več preklopnih točk, kot jih ogrevalni sistem dovoljuje ({total})."
     },
+    "switch_points_one_segment": {
+      "message": "Ta program ima en odsek na dan: vsak dan se začne ob 00:00 na eni stopnji in lahko enkrat preklopi na drugo stopnjo in nato nazaj na prvo."
+    },
     "switch_points_level_not_allowed": {
       "message": "Uporabiti je mogoče samo te ravni: {levels}."
     },
@@ -2565,6 +2668,9 @@
     "wallbox_charging_mode_incomplete": {
       "message": "Sprememba načina polnjenja se je ustavila na pol poti: prvi korak je bil potrjen, zato stenska polnilnica zdaj polni v ročnem načinu, naslednji korak pa ni uspel. Nič ni bilo razveljavljeno; preverite način polnjenja in polnilni tok."
     },
+    "wallbox_strategy_incomplete": {
+      "message": "Boost je bil končan, vrnitev na običajno polnjenje pa ni uspela: stenska polnilnica še naprej polni s sončno energijo, zdaj brez Boosta. Nič ni bilo razveljavljeno; znova izberite običajno polnjenje."
+    },
     "wallbox_charging_mode_limit_skipped": {
       "message": "Način polnjenja je zdaj ročen, vendar polnilni tok ni bil znova nastavljen: stenska polnilnica ni sporočila celoštevilskega toka od 6 do 63 A. Preverite polnilni tok."
     },
@@ -2602,7 +2708,7 @@
       "message": "Umerjanje ventila se še preverja (do ene minute). Nič ni bilo poslano."
     },
     "tbso_active": {
-      "message": "Tarifa SmartGrid (TBSO) je aktivna. Izklopite jo v razdelku SmartGrid v aplikaciji EasyRemote ali IVT Anywhere."
+      "message": "Tarifa SmartGrid (TBSO) je aktivna. Izklopite jo v razdelku SmartGrid v aplikaciji EasyRemote ali IVT Anywhere ali s stikalom »Optimizacija tarife SmartGrid« te integracije (privzeto onemogočeno)."
     },
     "hybrid_gateway_update_required": {
       "message": "Prehod potrebuje posodobitev vdelane programske opreme, preden je mogoče spremeniti hibridne nastavitve. Nič ni bilo poslano."
@@ -2666,6 +2772,75 @@
     },
     "legacy_bus_holiday_not_activated": {
       "message": "Obdobje počitnic je nastavljeno, vendar počitnic ni bilo mogoče vklopiti. Vklopite jih znova ali jih preverite v aplikaciji."
+    },
+    "bacon_softener_regeneration_running": {
+      "message": "Regeneracija poteka. Način počitnic in novo regeneracijo je mogoče spremeniti po njenem koncu."
+    },
+    "tbso_no_tariff": {
+      "message": "SmartGrid je mogoče vklopiti samo z izbrano tarifo. Najprej izberite tarifo v aplikaciji. Nič ni bilo spremenjeno."
+    },
+    "tbso_circuits_not_manual": {
+      "message": "SmartGrid je mogoče vklopiti samo, ko so vsi ogrevalni krogi nastavljeni na ročno. Najprej nastavite ogrevalne kroge na ročno. Nič ni bilo spremenjeno."
+    },
+    "hybrid_reminder_date_required": {
+      "message": "Opomnik za cene energije je mogoče vklopiti samo z datumom opomnika od jutri naprej. Najprej nastavite datum. Nič ni bilo spremenjeno."
+    },
+    "hybrid_reminder_date_too_early": {
+      "message": "Datum opomnika mora biti jutri ali pozneje. Nič ni bilo spremenjeno."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "Ogrevalni sistem te cone za napravo ne sprejme (zunaj sporočenih meja). Nič ni bilo poslano."
+    },
+    "isrc_one_gateway": {
+      "message": "Izberite natanko eno napravo prehoda. Nič ni bilo poslano."
+    },
+    "isrc_no_target": {
+      "message": "Izberite napravo prehoda K30/K40 te integracije."
+    },
+    "isrc_not_supported": {
+      "message": "Ta prehod ne sporoča regulacije posameznih prostorov, ki bi jo bilo mogoče spremeniti tukaj. Nič ni bilo poslano."
+    },
+    "isrc_confirm_required": {
+      "message": "Za to spremembo vklopite Potrdi. Nič ni bilo poslano."
+    },
+    "isrc_zone_not_listed": {
+      "message": "Ogrevalni sistem te cone (več) ne navaja. Nič ni bilo poslano."
+    },
+    "isrc_device_not_listed": {
+      "message": "Ogrevalni sistem te radijske naprave (več) ne navaja. Nič ni bilo poslano."
+    },
+    "isrc_device_unknown": {
+      "message": "Radijsko napravo vnesite kot deviceN ali z njeno številko N (od 1 do 999). Nič ni bilo poslano."
+    },
+    "isrc_icon_unknown": {
+      "message": "Ogrevalni sistem tega simbola za svoje cone ne ponuja. Nič ni bilo poslano."
+    },
+    "isrc_name_coding_unknown": {
+      "message": "Ogrevalni sistem sporoča neznano kodiranje imen svojih con. Nič ni bilo poslano."
+    },
+    "isrc_list_unreadable": {
+      "message": "Seznama regulacije posameznih prostorov ni bilo mogoče prebrati. Nič ni bilo poslano."
+    },
+    "isrc_change_pending": {
+      "message": "Prejšnja sprememba regulacije posameznih prostorov je bila poslana, a še ni potrjena. Nič ni bilo poslano; poskusite znova, ko se pokaže, ali čez nekaj minut."
+    },
+    "isrc_create_other_open": {
+      "message": "Prejšnje ustvarjanje cone z drugim imenom ali simbolom je bilo poslano in še ni potrjeno ali se je pokazalo šele zdaj. Nič ni bilo poslano; preverite cone in poskusite znova, ko se prejšnja cona pokaže, ali čez nekaj minut."
+    },
+    "isrc_zone_name_taken": {
+      "message": "Navedena cona že ima to ime. Nič ni bilo poslano; izberite drugo ime ali uporabite obstoječo cono."
+    },
+    "rrc_room_name_invalid": {
+      "message": "Ime prostora mora imeti od 1 do 32 bajtov natisljivega besedila (UTF-8)."
+    },
+    "rrc_room_name_changed": {
+      "message": "Ime prostora je bilo medtem spremenjeno na regulatorju ali ga ni več mogoče zapisati; nič ni bilo poslano. Preverite trenutno ime in poskusite znova."
+    },
+    "rrc_device_name_invalid": {
+      "message": "Ime naprave mora imeti od 1 do 32 bajtov natisljivega besedila (UTF-8)."
+    },
+    "rrc_device_name_changed": {
+      "message": "Ime naprave je bilo medtem spremenjeno na regulatorju ali ga ni več mogoče zapisati; nič ni bilo poslano. Preverite trenutno ime in poskusite znova."
     }
   },
   "selector": {
@@ -2769,7 +2944,10 @@
         "mixed_setpoints": "temperature so sporočene hkrati kot besedilo in kot števila",
         "unsupported_setpoint_property": "program se ne nanaša na temperaturne stopnje svojega kroga",
         "unsupported_schema": "program sporoča obliko, ki se tukaj ne spreminja",
-        "program_over_limit": "program vsebuje več preklopnih točk, kot jih sprememba ohrani"
+        "program_over_limit": "program vsebuje več preklopnih točk, kot jih sprememba ohrani",
+        "dhw_temperature_points": "program tople vode vsebuje temperature namesto stopenj",
+        "point_unknown_day": "preklopna točka ima neznan dan v tednu",
+        "segment_day_shape": "dan nima natanko enega začetka in enega konca"
       }
     },
     "switch_program_save_note": {
@@ -2901,6 +3079,25 @@
         "empty_day": "Kaj regulator stori na dan brez preklopnih točk, ni potrjeno.",
         "heat_pump_setback": "Preklopna točka se od prve preklopne točke v tednu razlikuje za 2 K ali več. Pri toplotni črpalki lahko velika znižanja zmanjšajo učinkovitost."
       }
+    },
+    "rrc_installer_setting": {
+      "options": {
+        "heating_type": "Vrsta ogrevalnega sistema (ogrevalni krog 1)",
+        "ems_interface": "Vmesnik EMS"
+      }
+    },
+    "rrc_heating_type": {
+      "options": {
+        "radiator": "Radiatorji",
+        "floor": "Talno ogrevanje",
+        "convector": "Konvektorji"
+      }
+    },
+    "rrc_ems_interface": {
+      "options": {
+        "true": "Vklopljeno",
+        "false": "Izklopljeno"
+      }
     }
   },
   "entity": {
@@ -2919,6 +3116,9 @@
       },
       "ventilation_summer_bypass_duration": {
         "name": "Trajanje poletnega obvoda"
+      },
+      "ventilation_level_air_flow": {
+        "name": "Pretok zraka stopnje prezračevanja"
       },
       "heating_temperature": {
         "name": "Temperatura ogrevanja"
@@ -3160,11 +3360,71 @@
       "legacy_bus_level_exception": {
         "name": "Temperatura izjeme"
       },
+      "legacy_bus_level_frost": {
+        "name": "Temperatura zaščite pred zmrzaljo"
+      },
+      "legacy_bus_level_low": {
+        "name": "Znižana temperatura"
+      },
+      "legacy_bus_level_high": {
+        "name": "Udobna temperatura"
+      },
       "legacy_bus_dhw_level": {
         "name": "Stopnja tople vode"
       },
+      "legacy_bus_dhw_level_on": {
+        "name": "Temperatura tople vode (vklop)"
+      },
+      "legacy_bus_dhw_level_off": {
+        "name": "Temperatura tople vode (izklop)"
+      },
       "legacy_bus_extra_dhw_hours": {
         "name": "Dodatna topla voda (ure)"
+      },
+      "bacon_purifier_switch_on_in": {
+        "name": "Vklop čez"
+      },
+      "bacon_purifier_switch_off_in": {
+        "name": "Izklop čez"
+      },
+      "bacon_dry_switch_on_in": {
+        "name": "Vklop čez"
+      },
+      "bacon_dry_switch_off_in": {
+        "name": "Izklop čez"
+      },
+      "bacon_dry_laundry_end_in": {
+        "name": "Način za perilo se konča čez"
+      },
+      "bacon_softener_salt_alarm_threshold": {
+        "name": "Prag opozorila za sol"
+      },
+      "bacon_softener_scheduled_regeneration": {
+        "name": "Regeneracija po časovnem programu"
+      },
+      "hybrid_bivalence_point": {
+        "name": "Točka bivalence"
+      },
+      "fuel_tank_level": {
+        "name": "Raven v rezervoarju"
+      },
+      "fuel_tank_minimum": {
+        "name": "Najmanjša raven v rezervoarju"
+      },
+      "fuel_tank_maximum": {
+        "name": "Največja raven v rezervoarju"
+      },
+      "fuel_correction_factor": {
+        "name": "Korekcijski faktor"
+      },
+      "fuel_consumption": {
+        "name": "Poraba (spremljanje energije)"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Korekcijski faktor vrednosti kotla"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "Čas izklopa LED"
       }
     },
     "select": {
@@ -3245,6 +3505,12 @@
           "freefct": "Prosta funkcija"
         }
       },
+      "ventilation_demand_air_quality": {
+        "name": "Potreba po kakovosti zraka"
+      },
+      "ventilation_demand_humidity": {
+        "name": "Potreba po vlažnosti"
+      },
       "summer_winter_switching": {
         "name": "Preklapljanje poletje/zima",
         "state": {
@@ -3270,6 +3536,15 @@
           "isrc": "Regulacija posameznih prostorov (iSRC)",
           "vbh": "VBH",
           "external": "Zunanja regulacija"
+        }
+      },
+      "heating_circuit_program_b_release": {
+        "name": "Sprostitev časovnega programa B",
+        "state": {
+          "on": "Sproščeno",
+          "off": "Ni sproščeno",
+          "true": "Sproščeno",
+          "false": "Ni sproščeno"
         }
       },
       "cooling_operation_mode": {
@@ -3493,6 +3768,64 @@
           "eco": "Eco",
           "comfort": "Udobno"
         }
+      },
+      "legacy_bus_active_dhw_program": {
+        "name": "Aktivni program tople vode"
+      },
+      "hot_water_disinfection_mode": {
+        "name": "Način toplotne dezinfekcije",
+        "state": {
+          "on": "Vklopljeno",
+          "off": "Izklopljeno"
+        }
+      },
+      "zone_icon": {
+        "name": "Simbol cone"
+      },
+      "zone_assignment": {
+        "name": "Dodelitev cone"
+      },
+      "rrc_device_room": {
+        "name": "Prostor"
+      },
+      "rrc_splash_screen": {
+        "name": "Ohranjevalnik zaslona",
+        "state": {
+          "off": "Izklopljeno",
+          "weather": "Vreme",
+          "clock": "Ura"
+        }
+      },
+      "rrc_time_zone": {
+        "name": "Časovni pas"
+      },
+      "rrc_room_icon": {
+        "name": "Ikona prostora",
+        "state": {
+          "living_room": "Dnevna soba",
+          "kitchen": "Kuhinja",
+          "dining_room": "Jedilnica",
+          "storage": "Shramba",
+          "tv_room": "TV soba",
+          "bedroom": "Spalnica",
+          "guest_room": "Soba za goste",
+          "kids_room": "Otroška soba",
+          "study": "Delovna soba",
+          "bathroom": "Kopalnica",
+          "others": "Drugo",
+          "library": "Knjižnica",
+          "hobby_room": "Hobi soba",
+          "laundry": "Pralnica"
+        }
+      },
+      "rrc_room_control_type": {
+        "name": "Vrsta regulacije prostora"
+      },
+      "rrc_building_heatup": {
+        "name": "Hitrost segrevanja"
+      },
+      "gateway_time_zone": {
+        "name": "Časovni pas"
       }
     },
     "switch": {
@@ -3631,6 +3964,12 @@
       "wallbox_locked": {
         "name": "Stenska polnilnica zaklenjena"
       },
+      "wallbox_require_authentication": {
+        "name": "Zahtevaj preverjanje pristnosti"
+      },
+      "wallbox_rfid_lock": {
+        "name": "Zaklepanje RFID"
+      },
       "aircon_full_power": {
         "name": "Polna moč"
       },
@@ -3684,6 +4023,27 @@
       },
       "wddw2_safety_temperature": {
         "name": "Varnostna temperatura"
+      },
+      "bacon_softener_holiday_mode": {
+        "name": "Način počitnic"
+      },
+      "tbso_enable": {
+        "name": "Optimizacija tarife SmartGrid"
+      },
+      "hybrid_price_reminder": {
+        "name": "Opomnik za cene energije"
+      },
+      "rrc_whisper_mode": {
+        "name": "Tiho delovanje ventila"
+      },
+      "rrc_presence_sensor": {
+        "name": "Senzor prisotnosti"
+      },
+      "rrc_heat_source_connected": {
+        "name": "Vir toplote povezan"
+      },
+      "firmware_auto_update": {
+        "name": "Samodejne posodobitve prehoda"
       }
     },
     "sensor": {
@@ -3754,6 +4114,23 @@
           "defrosting": "Odmrzovanje",
           "idle": "Mirovanje",
           "off": "Izklopljeno"
+        }
+      },
+      "calculated_air_quality_level": {
+        "name": "Raven kakovosti zraka (izračunano)",
+        "state": {
+          "good": "Dobra",
+          "moderate": "Zmerna",
+          "poor": "Slaba"
+        }
+      },
+      "calculated_solar_state": {
+        "name": "Stanje solarnega sistema (izračunano)",
+        "state": {
+          "tank_maximum_reached": "Dosežena najvišja temperatura hranilnika",
+          "hot_water_ready_heating_up": "Topla voda pripravljena, hranilnik se dogreva",
+          "heating_up": "Ogreva",
+          "hot_water_ready": "Topla voda pripravljena"
         }
       },
       "calculated_last_defrost": {
@@ -4176,7 +4553,10 @@
         "state": {
           "not_supported": "Ni podprto",
           "supported": "Podprto",
-          "active": "Aktivno"
+          "active": "Aktivno",
+          "vta_gateway": "Na voljo",
+          "blocked": "Blokirano",
+          "in_evaluation": "V ocenjevanju"
         }
       },
       "update_status": {
@@ -4380,7 +4760,7 @@
         "name": "Dnevi do načrtovane regeneracije"
       },
       "bacon_softener_regeneration_enabled": {
-        "name": "Regeneracija (surova vrednost)"
+        "name": "Regeneracija aktivna (surova vrednost)"
       },
       "bacon_purifier_filter_life": {
         "name": "Preostala življenjska doba filtra"
@@ -4723,8 +5103,15 @@
         "state": {
           "wired": "Žična",
           "wireless": "Brezžična",
-          "none": "Brez"
+          "none": "Brez",
+          "not_configured": "Še ni nastavljeno"
         }
+      },
+      "rrc_heat_source_modulation": {
+        "name": "Modulacija vira toplote"
+      },
+      "rrc_heat_source_eco_value": {
+        "name": "Eco vrednost vira toplote"
       },
       "rrc_hybrid_compressor_status": {
         "name": "Stanje kompresorja (hibrid)",
@@ -4925,6 +5312,9 @@
       "name_part_program_hot_water": {
         "name": "Časovni program tople vode"
       },
+      "name_part_program_can_hot_water": {
+        "name": "Časovni program {program} tople vode (vodilo CAN)"
+      },
       "wallbox_last_session_cost": {
         "name": "Stroški zadnjega polnjenja"
       },
@@ -4979,6 +5369,67 @@
           "active_energy_manager": "Upravlja stensko polnilnico"
         }
       },
+      "wallbox_solar_surplus": {
+        "name": "Sončni presežek",
+        "state": {
+          "available": "Na voljo",
+          "not_available": "Ni na voljo"
+        }
+      },
+      "wallbox_brand": {
+        "name": "Znamka"
+      },
+      "wallbox_gateway_brand": {
+        "name": "Znamka prehoda"
+      },
+      "wallbox_temperature": {
+        "name": "Sporočena temperatura"
+      },
+      "wallbox_charge_permission": {
+        "name": "Dovoljenje za polnjenje"
+      },
+      "wallbox_phases": {
+        "name": "Faze"
+      },
+      "wallbox_meter_source": {
+        "name": "Vir števca"
+      },
+      "wallbox_connected_phases": {
+        "name": "Priključene faze"
+      },
+      "wallbox_mid_expiry_date": {
+        "name": "Datum veljavnosti števca MID"
+      },
+      "wallbox_serial_number": {
+        "name": "Serijska številka"
+      },
+      "wallbox_hcb_part_number": {
+        "name": "Številka dela HCB"
+      },
+      "wallbox_hcb_serial_number": {
+        "name": "Serijska številka HCB"
+      },
+      "wallbox_hcb_date": {
+        "name": "Datum izdelave HCB"
+      },
+      "wallbox_hmi_part_number": {
+        "name": "Številka dela HMI"
+      },
+      "wallbox_hmi_serial_number": {
+        "name": "Serijska številka HMI"
+      },
+      "wallbox_hmi_date": {
+        "name": "Datum izdelave HMI"
+      },
+      "wallbox_external_meter_product": {
+        "name": "Zunanji števec – izdelek"
+      },
+      "wallbox_external_meter_vendor": {
+        "name": "Zunanji števec – proizvajalec"
+      },
+      "wallbox_external_meter_software": {
+        "name": "Zunanji števec – različica programske opreme"
+      },
       "aircon_switch_program": {
         "name": "Časovni program {number}",
         "state": {
@@ -4989,6 +5440,12 @@
           "dry": "Sušenje",
           "fan_only": "Samo ventilator"
         }
+      },
+      "aircon_pv_commissioning_state": {
+        "name": "Stanje zagona sončne elektrarne"
+      },
+      "aircon_pv_commissioning_enable": {
+        "name": "Zagon sončne elektrarne vklopljen"
       },
       "name_part_program_aircon": {
         "name": "Časovni program {number}"
@@ -5089,6 +5546,12 @@
       "rrc_energy_currency": {
         "name": "Valuta"
       },
+      "rrc_energy_export_status": {
+        "name": "Stanje izvoza EcoDesign"
+      },
+      "rrc_energy_export_coefficient": {
+        "name": "Koeficient izvoza EcoDesign"
+      },
       "name_part_energy_history_environmental_energy_heating": {
         "name": "Energija iz okolja za ogrevanje (izračunano, kWh, nepotrjeno)"
       },
@@ -5138,6 +5601,83 @@
       },
       "legacy_bus_dhw_switch_program": {
         "name": "Časovni program tople vode (vodilo CAN)"
+      },
+      "bacon_gateway_firmware": {
+        "name": "Vdelana programska oprema radijskega modula"
+      },
+      "bacon_signal_strength": {
+        "name": "Moč signala"
+      },
+      "bacon_signal_quality": {
+        "name": "Kakovost signala"
+      },
+      "bacon_dhw_vacation_start": {
+        "name": "Začetek počitnic"
+      },
+      "bacon_dhw_vacation_end": {
+        "name": "Konec počitnic"
+      },
+      "bacon_dhw_disinfection_temperature": {
+        "name": "Temperatura toplotne dezinfekcije"
+      },
+      "bacon_purifier_switch_on_time": {
+        "name": "Čas vklopa"
+      },
+      "bacon_purifier_switch_off_time": {
+        "name": "Čas izklopa"
+      },
+      "bacon_dry_switch_on_time": {
+        "name": "Čas vklopa"
+      },
+      "bacon_dry_switch_off_time": {
+        "name": "Čas izklopa"
+      },
+      "bacon_dry_laundry_end": {
+        "name": "Konec načina za perilo"
+      },
+      "softener_capacity": {
+        "name": "Zmogljivost"
+      },
+      "tbso_hour_price": {
+        "name": "Cena SmartGrid za trenutno uro"
+      },
+      "price_level": {
+        "name": "Trenutna raven cene",
+        "state": {
+          "low": "Nizka",
+          "neutral": "Nevtralna",
+          "high": "Visoka"
+        }
+      },
+      "price_indication": {
+        "name": "Raven cene",
+        "state": {
+          "low": "Nizka",
+          "neutral": "Nevtralna",
+          "high": "Visoka"
+        }
+      },
+      "price_status": {
+        "name": "Stanje cene",
+        "state": {
+          "ok": "OK",
+          "missing": "Manjka",
+          "out_of_range": "Izven obsega",
+          "not_processed": "Ni obdelano",
+          "unknown": "Neznano"
+        }
+      },
+      "hot_water_state_calculated": {
+        "name": "Stanje tople vode (izračunano)",
+        "state": {
+          "heating_up": "Segrevanje",
+          "on": "Vklopljeno",
+          "off": "Izklopljeno",
+          "unknown": "Neznano"
+        }
+      },
+      "gateway_part_number": {
+        "name": "Kataloška številka prehoda"
       }
     },
     "binary_sensor": {
@@ -5260,7 +5800,25 @@
         "name": "Stanje mirovanja"
       },
       "bacon_dry_device_error": {
-        "name": "Sporočena napaka naprave"
+        "name": "Sporočena napaka naprave",
+        "state_attributes": {
+          "display_code": {
+            "name": "Koda na zaslonu"
+          },
+          "cause_code": {
+            "name": "Koda vzroka"
+          },
+          "severity": {
+            "name": "Resnost",
+            "state": {
+              "locking": "Zaklepajoča",
+              "blocking": "Blokirajoča",
+              "warning": "Opozorilo",
+              "maintenance": "Vzdrževanje",
+              "general": "Splošna okvara"
+            }
+          }
+        }
       },
       "rrc_window_open": {
         "name": "Okno odprto"
@@ -5270,6 +5828,9 @@
       },
       "rrc_coming_home": {
         "name": "Pričakovan prihod domov"
+      },
+      "rrc_user_away": {
+        "name": "Uporabnik {user} odsoten"
       },
       "rrc_hydraulic_balancing": {
         "name": "Hidravlično uravnoteženje"
@@ -5328,8 +5889,64 @@
       "wallbox_authentication_required": {
         "name": "Potrebno preverjanje pristnosti"
       },
+      "wallbox_rfid_lock_active": {
+        "name": "Zaklepanje RFID aktivno"
+      },
+      "wallbox_light": {
+        "name": "Luč"
+      },
+      "wallbox_mid_available": {
+        "name": "Števec MID na voljo"
+      },
+      "wallbox_rfid_available": {
+        "name": "Bralnik RFID na voljo"
+      },
+      "wallbox_plc_available": {
+        "name": "Powerline (PLC) na voljo"
+      },
       "aircon_solar_operation": {
         "name": "Solarno delovanje"
+      },
+      "bacon_fault": {
+        "name": "Okvara",
+        "state_attributes": {
+          "display_code": {
+            "name": "Koda na zaslonu"
+          },
+          "cause_code": {
+            "name": "Koda vzroka"
+          },
+          "severity": {
+            "name": "Resnost",
+            "state": {
+              "locking": "Zaklepajoča",
+              "blocking": "Blokirajoča",
+              "warning": "Opozorilo",
+              "maintenance": "Vzdrževanje",
+              "general": "Splošna okvara"
+            }
+          }
+        }
+      },
+      "bacon_softener_regeneration_enabled": {
+        "name": "Regeneracija aktivna"
+      },
+      "bacon_dhw_boost": {
+        "name": "Boost aktiven"
+      },
+      "bacon_dhw_manual_disinfection": {
+        "name": "Ročna toplotna dezinfekcija"
+      },
+      "bacon_purifier_schedule": {
+        "name": "Časovni program",
+        "state_attributes": {
+          "active_schedule": {
+            "name": "Aktivni časovni program"
+          },
+          "schedules": {
+            "name": "Časovni programi"
+          }
+        }
       }
     },
     "calendar": {
@@ -5422,6 +6039,18 @@
             "name": "Umerjanje preverjeno ob"
           }
         }
+      },
+      "bacon_softener_forced_regeneration": {
+        "name": "Zaženi regeneracijo"
+      },
+      "wddw2_recirculation_start": {
+        "name": "Zaženi recirkulacijo"
+      },
+      "variable_tariff_sign_off": {
+        "name": "Odjava spremenljive tarife"
+      },
+      "gateway_update_start": {
+        "name": "Zaženi posodobitev prehoda"
       }
     },
     "water_heater": {
@@ -5672,6 +6301,20 @@
       },
       "wallbox_label": {
         "name": "Prikazno ime"
+      },
+      "zone_name": {
+        "name": "Ime cone"
+      },
+      "rrc_room_name": {
+        "name": "Ime prostora"
+      },
+      "rrc_device_name": {
+        "name": "Ime naprave"
+      }
+    },
+    "date": {
+      "hybrid_price_reminder_date": {
+        "name": "Datum opomnika za cene energije"
       }
     }
   },
@@ -5747,7 +6390,7 @@
     },
     "get_wallbox_charge_log": {
       "name": "Pridobi dnevnik polnjenja stenske polnilnice",
-      "description": "Odgovori s polnjenji stenske polnilnice v izbranem obdobju (največ šest mesecev; brez datumov zadnjih 30 dni): začetek, konec, čas polnjenja, energija in izračunana povprečna moč vsakega polnjenja. Podatki o kartici, uporabniku in overjanju niso nikoli vključeni. Deluje le, ko je vklopljena možnost stenske polnilnice Beri zgodovino polnjenja; ena zahteva na klic.",
+      "description": "Odgovori s polnjenji stenske polnilnice v izbranem obdobju (največ šest mesecev; brez datumov zadnjih 30 dni): začetek, konec, čas polnjenja, energija in izračunana povprečna moč vsakega polnjenja. Če jih stenska polnilnica sporoča, vsako polnjenje vsebuje tudi strošek z valuto. Podatki o kartici, uporabniku in overjanju niso nikoli vključeni. Deluje le, ko je vklopljena možnost stenske polnilnice Beri zgodovino polnjenja; ena zahteva na klic.",
       "fields": {
         "device_id": {
           "name": "Naprava",
@@ -5786,6 +6429,64 @@
         "active": {
           "name": "Počitnice vklopljene",
           "description": "Vklopljeno nastavi obdobje in vklopi počitnice; izklopljeno konča počitnice in ohrani obdobje."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Ustvari cono regulacije prostorov",
+      "description": "Ustvari novo cono regulacije posameznih prostorov prehoda K30/K40 (na primer z MX400). Seznam con se najprej znova prebere; cona se ustvari z natanko eno zahtevo in potrdi, ko jo seznam pokaže; nič se ne pošlje znova. Ime se kodira tako, kot ga prehod sporoča za svoje cone. Radijske naprave se seznanijo v aplikaciji. Pričakovano delovanje, še ni preizkušeno na pravi napeljavi.",
+      "fields": {
+        "device_id": {
+          "name": "Naprava",
+          "description": "Naprava prehoda."
+        },
+        "name": {
+          "name": "Ime",
+          "description": "Ime nove cone."
+        },
+        "icon": {
+          "name": "Simbol",
+          "description": "Neobvezno: eden od simbolov, ki jih prehod ponuja za svoje cone."
+        },
+        "confirm": {
+          "name": "Potrdi",
+          "description": "Mora biti vklopljeno: cona se ustvari v ogrevalnem sistemu."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Izbriši cono regulacije prostorov",
+      "description": "Izbriše eno cono regulacije posameznih prostorov prehoda K30/K40 z njenimi nastavitvami in časovnim programom; tega v Home Assistantu ni mogoče razveljaviti. Seznam con se najprej znova prebere, cona, ki je ni na seznamu, pa se zavrne. Zahteva se pošlje enkrat in potrdi, ko seznam cone ne pokaže več; nič se ne pošlje znova. Pričakovano delovanje, še ni preizkušeno na pravi napeljavi.",
+      "fields": {
+        "device_id": {
+          "name": "Naprava",
+          "description": "Naprava prehoda."
+        },
+        "zone": {
+          "name": "Cona",
+          "description": "Številka cone kot na seznamu con, na primer 3."
+        },
+        "confirm": {
+          "name": "Potrdi",
+          "description": "Mora biti vklopljeno: cona in njene nastavitve se trajno izbrišejo."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Odstrani radijsko prostorsko napravo",
+      "description": "Odstrani eno radijsko prostorsko napravo (na primer termostat) iz regulacije posameznih prostorov prehoda K30/K40; ponovno seznanjanje je mogoče le v aplikaciji. Seznam naprav se najprej znova prebere, naprava, ki je ni na seznamu, pa se zavrne. Zahteva se pošlje enkrat in potrdi, ko seznam naprave ne pokaže več; nič se ne pošlje znova. Pričakovano delovanje, še ni preizkušeno na pravi napeljavi.",
+      "fields": {
+        "device_id": {
+          "name": "Naprava",
+          "description": "Naprava prehoda."
+        },
+        "radio_device": {
+          "name": "Radijska naprava",
+          "description": "Naprava kot deviceN ali z njeno številko N, kot v ID-jih njenih entitet."
+        },
+        "confirm": {
+          "name": "Potrdi",
+          "description": "Mora biti vklopljeno: naprava se odstrani iz regulacije posameznih prostorov."
         }
       }
     }

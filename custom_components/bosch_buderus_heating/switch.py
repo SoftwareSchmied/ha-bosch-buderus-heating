@@ -16,6 +16,8 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from . import (
     BoschBuderusConfigEntry,
     family_controls,
+    hybrid_settings,
+    rrc_contract_system,
     rrc_contracts,
     rrc_platforms,
     variable_tariff_controls,
@@ -25,6 +27,7 @@ from . import (
 from .aircon_entities import track_aircon_switches
 from .bacon import purifier
 from .bacon.dry_entities import track_entities as track_dry_entities
+from .bacon.platforms import track_more as track_bacon_more
 from .bacon.purifier_entities import (
     BaconPurifierSwitch,
 )
@@ -43,11 +46,13 @@ from .coordinator import (
 from .device import device_info_for_resource
 from .dhw_combi import COMBI_DURATION, combi_duration
 from .entity_keys import semantic_key as _semantic_key
+from .firmware_controls import track_firmware_controls
 from .hc_controls_extra import switch_key
 from .held_readings import controls_usable, held_snapshot
 from .platform_scope import PlatformScope, setup_platform
 from .pointt import Resource
 from .resource_catalog import resource_name
+from .tbso_switch import track_tariff_optimisation_switch
 from .wallbox_entities import track_wallbox_entities
 from .writes import (
     CHARGE_DURATION_POLICY,
@@ -102,6 +107,7 @@ def _setup_entities(
             entry, account, async_add_entities, BaconPurifierSwitch, purifier.SWITCHES
         )
         track_rac_features(entry, account, async_add_entities)
+        track_bacon_more(entry, account, async_add_entities, "switch")
     for coordinator in entry.coordinators:
         track_control_entities(
             entry,
@@ -110,6 +116,10 @@ def _setup_entities(
             build_switch_descriptions,
             BoschBuderusSwitch,
         )
+        # R-29: the SmartGrid tariff optimisation of an iCom gateway.
+        track_tariff_optimisation_switch(entry, coordinator, async_add_entities)
+        # R-36: the automatic firmware updates (disabled by default).
+        track_firmware_controls(entry, coordinator, async_add_entities, Platform.SWITCH)
         rrc_platforms.track(Platform.SWITCH, entry, coordinator, async_add_entities)
 
 
@@ -163,6 +173,8 @@ def build_switch_descriptions(
                 or variable_tariff_controls.switch_key(policy)
                 # P22.2: the summer bypass release of a ventilation unit.
                 or ventilation_controls.switch_key(policy)
+                # R-04: the energy price reminder of a hybrid plant.
+                or hybrid_settings.switch_key(policy)
             )
             is not None
             and assess_control(resource, context).supports_switch
@@ -261,7 +273,9 @@ def _contract_switch(
     path = resource.path
     return BoschBuderusSwitchEntityDescription(
         key=_semantic_key(path, None),
-        name=rrc_contracts.name(path, "de") or resource_name(path),
+        name=rrc_contract_system.switch_label(path, "de")
+        or rrc_contracts.name(path, "de")
+        or resource_name(path),
         resource_path=path,
         write_policy=policy,
         on_value=on_value,
@@ -293,7 +307,16 @@ class BoschBuderusSwitch(
         language = coordinator.hass.config.language
         display_name = (
             variable_tariff_controls.switch_label(description.write_policy, language)
-            or (contract and rrc_contracts.name(description.resource_path, language))
+            # R-01: a switch named apart from its reading.
+            or (
+                contract
+                and (
+                    rrc_contract_system.switch_label(
+                        description.resource_path, language
+                    )
+                    or rrc_contracts.name(description.resource_path, language)
+                )
+            )
             or resource_name(description.resource_path, language=language)
         )
         self._attr_name = control_name(
@@ -335,12 +358,18 @@ class BoschBuderusSwitch(
             or not isinstance(snapshot.resource.value, str)
         ):
             return None
-        if snapshot.resource.value not in {
-            self.entity_description.on_value,
-            self.entity_description.off_value,
-        }:
-            return None
-        return snapshot.resource.value == self.entity_description.on_value
+        value = snapshot.resource.value
+        description = self.entity_description
+        if description.write_policy.off_reads_any:
+            # R-15: on only for the on value (any letter case), else off.
+            return value.strip().casefold() == description.on_value.casefold()
+        # S-20: a reading that confirms a value (such as "true" for "on")
+        # shows that state; any other reading stays unknown.
+        if description.write_policy.confirms(value, description.on_value):
+            return True
+        if description.write_policy.confirms(value, description.off_value):
+            return False
+        return None
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         del kwargs

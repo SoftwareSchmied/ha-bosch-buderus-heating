@@ -77,6 +77,21 @@ why the button is disabled by default and says so in its name. If the purifier
 is also paired with Home Assistant through Matter, the same functions appear
 there a second time.
 
+**Switching times and schedule (expected, untested on a real unit).** Where the
+purifier declares `onTimestamp` or `offTimestamp`, the sensors *Switch-on
+time* and *Switch-off time* show that time (whole seconds since 1970, 0 is
+none), and where it declares the field writable a number *Switch on in* or
+*Switch off in* sets it as minutes from now, as described for the
+[dehumidifiers](bacon-dehumidifiers.md#switching-times-and-laundry-end). These
+entities start disabled, because the minute timers above already cover them.
+The integration also asks each purifier for its schedule (`shadows/schedule`)
+with every round of state reads. The diagnostic binary sensor *Schedule*
+(disabled by default) is on while the schedule is switched on; its attributes
+are the active schedule's number and each schedule's mode and days as sent,
+without the schedule names. The schedule is shown only: it is not written.
+The fault sensor and the version fields are described with the
+[connection](bacon-connection.md#information-fields).
+
 ## Readings and units
 
 | Reading | Sensor field | Interpretation |
@@ -236,6 +251,22 @@ zurücksetzt, ist nicht bestätigt; deshalb ist die Taste standardmäßig
 deaktiviert und sagt das in ihrem Namen. Ist der Luftreiniger zusätzlich per
 Matter mit Home Assistant verbunden, erscheinen dieselben Funktionen dort ein
 zweites Mal.
+
+**Schaltzeiten und Zeitplan (erwartet, an einem echten Gerät ungetestet).** Wo
+der Luftreiniger `onTimestamp` oder `offTimestamp` deklariert, zeigen die
+Sensoren *Einschaltzeit* und *Ausschaltzeit* diesen Zeitpunkt (ganze Sekunden
+seit 1970, 0 ist keiner), und wo er das Feld als beschreibbar deklariert, setzt
+eine Zahl *Einschalten in* oder *Ausschalten in* ihn als Minuten ab jetzt, wie
+bei den [Luftentfeuchtern](bacon-dehumidifiers.md#schaltzeiten-und-ende-der-wäschetrocknung)
+beschrieben. Diese Entitäten sind standardmäßig deaktiviert, weil die
+Minuten-Timer oben sie schon abdecken. Die Integration fragt außerdem bei jeder
+Runde des Zustandslesens den Zeitplan jedes Luftreinigers ab
+(`shadows/schedule`). Der Diagnose-Binärsensor *Zeitplan* (standardmäßig
+deaktiviert) ist an, solange der Zeitplan eingeschaltet ist; seine Attribute
+sind die Nummer des aktiven Zeitplans sowie Modus und Tage jedes Zeitplans wie
+gesendet, ohne die Namen der Zeitpläne. Der Zeitplan wird nur gezeigt, nicht
+geschrieben. Störungssensor und Versionsfelder sind bei der
+[Verbindung](bacon-connection.md#information-fields) beschrieben.
 
 ### Messwerte und Einheiten
 

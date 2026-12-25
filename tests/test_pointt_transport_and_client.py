@@ -10,6 +10,10 @@ import aiohttp
 import pytest
 from aiohttp import web
 
+from custom_components.bosch_buderus_heating.cloud_http import (
+    _read_limited,
+    _validate_json,
+)
 from custom_components.bosch_buderus_heating.pointt import (
     InvalidPayload,
     PointTClient,
@@ -33,8 +37,6 @@ from custom_components.bosch_buderus_heating.pointt.models import AuthTokens
 from custom_components.bosch_buderus_heating.pointt.transport import (
     PointTTransport,
     RateLimitBackoff,
-    _read_limited,
-    _validate_json,
 )
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
@@ -207,7 +209,7 @@ async def test_hour_of_polling_saves_metadata_paths_and_batch_boundary_requests(
         ]
 
 
-async def test_startup_bulk_still_refreshes_a_rejected_token_once() -> None:
+async def test_startup_bulk_still_refreshes_a_rejected_key_once() -> None:
     calls = 0
     provider = AsyncMock()
     provider.get_access_token.side_effect = ["old-synthetic", "new-synthetic"]
@@ -548,7 +550,7 @@ async def test_client_reads_all_supported_endpoints_and_encodes_paths() -> None:
     ]
 
 
-async def test_client_retries_once_with_forced_token_refresh() -> None:
+async def test_client_retries_once_with_forced_key_refresh() -> None:
     seen: list[str] = []
 
     async def handler(request: web.Request) -> web.Response:
@@ -790,7 +792,7 @@ async def test_transport_retries_temporary_service_failure() -> None:
         (404, ResourceNotFound),
         (406, ResourceNotAcceptable),
         (428, ResourcePreconditionRequired),
-        (423, ResourcePasswordChanged),
+        pytest.param(423, ResourcePasswordChanged, id="423-gateway_code_changed"),
         (418, UnexpectedHttpStatus),
         (500, ServiceUnavailable),
     ],
@@ -1040,7 +1042,7 @@ async def test_client_rejects_blank_gateway_id() -> None:
             await client.get_gateway("  ")
 
 
-def test_auth_tokens_expiry_margin() -> None:
+def test_auth_keys_expiry_margin() -> None:
     tokens = AuthTokens("token", expires_at=1100.0)
     assert not tokens.is_expired(now=1000.0, margin=50.0)
     assert tokens.is_expired(now=1050.0, margin=50.0)

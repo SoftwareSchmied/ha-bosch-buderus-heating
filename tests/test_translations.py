@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from custom_components.bosch_buderus_heating import (
+    cloud_auth_flow,
     connection_status,
     control_presentation,
     fault_texts,
@@ -36,8 +37,9 @@ TRANSLATIONS = PACKAGE / "translations"
 PENDING = Path(__file__).parent / "translation_pending"
 # W<n> and P<nn>: a work package (P<nn><letter>: its follow-up package, for
 # example P16b); B8-P<nn>: a work package of 0.9.3-beta.8; M: the
-# integration of the packages.
-PENDING_FILE = r"(?:W[0-9]|P[0-9]{2}[a-z]?|B8-P[0-9]{2}|M)\.json"
+# integration of the packages; OA-<name>: a package of the Open Web API plan
+# (for example OA-R9, OA-2a).
+PENDING_FILE = r"(?:W[0-9]|P[0-9]{2}[a-z]?|B8-P[0-9]{2}|M|OA-[0-9A-Z]+[a-z]?)\.json"
 DIALOGS = ("controls", "holiday")
 # A text of a dialog (`i18n/*.json`) still missing in the other languages is
 # listed as `dialogs.<dialog>.<key>` among the pending keys.
@@ -54,6 +56,21 @@ def _flat(data: dict[str, object], prefix: str = "") -> Iterator[tuple[str, str]
         else:
             assert isinstance(value, str), prefix + key
             yield prefix + key, value
+
+
+# The German dialog texts link the German pages of the documentation
+# (cloud_auth_flow.DOCS_LINKS); they count as the English links here,
+# tests/test_sign_in_sketches.py checks them.
+_GERMAN_LINKS = {
+    cloud_auth_flow.docs_link(german): cloud_auth_flow.docs_link(english)
+    for english, german in cloud_auth_flow.DOCS_LINKS.values()
+}
+
+
+def _as_english_links(text: str) -> str:
+    for german, english in _GERMAN_LINKS.items():
+        text = text.replace(german, english)
+    return text
 
 
 def _markup(text: str) -> tuple[list[str], list[str], list[str]]:
@@ -180,6 +197,8 @@ def test_translation_files_have_the_source_keys_and_markup() -> None:
             ], language
         for key, text in texts.items():
             assert text.strip(), (language, key)
+            if language == "de":
+                text = _as_english_links(text)
             assert _markup(text) == _markup(source[key]), (language, key)
 
 
@@ -261,6 +280,13 @@ def test_pending_translations_name_existing_texts() -> None:
         ("p01.json", False),
         ("P01.yaml", False),
         ("X01.json", False),
+        ("OA-R9.json", True),
+        ("OA-2a.json", True),
+        ("OA-RESb.json", True),
+        ("OA-.json", False),
+        ("OA-r9.json", False),
+        ("OA-R9ab.json", False),
+        ("oa-R9.json", False),
     ],
 )
 def test_pending_files_are_named_after_their_package(name: str, allowed: bool) -> None:
@@ -645,7 +671,14 @@ def test_the_flow_title_formats_for_every_flow_in_every_language() -> None:
 
 
 # The actions whose writes are expected but untested on a real installation.
-UNTESTED_ACTIONS = ("set_gateway_clock", "set_can_bus_holiday", "start_room_boost")
+UNTESTED_ACTIONS = (
+    "set_gateway_clock",
+    "set_can_bus_holiday",
+    "start_room_boost",
+    "create_room_zone",
+    "delete_room_zone",
+    "remove_room_device",
+)
 
 
 def test_untested_actions_say_so_in_every_language() -> None:

@@ -20,7 +20,6 @@ from custom_components.bosch_buderus_heating.pointt import (
     ResourceForbidden,
     ResourceNotFound,
 )
-from custom_components.bosch_buderus_heating.recordings import Period
 from custom_components.bosch_buderus_heating.recordings.gating import (
     allowed,
     allowed_keys,
@@ -36,6 +35,7 @@ from custom_components.bosch_buderus_heating.recordings.parse import (
     parse_cloud,
     rejection,
 )
+from custom_components.bosch_buderus_heating.recordings.periods import STANDARD_PERIODS
 from custom_components.bosch_buderus_heating.recordings.series import (
     ALL_SERIES,
     BY_KEY,
@@ -132,6 +132,9 @@ def test_the_series_without_a_local_path_stay_out_of_the_local_catalogue() -> No
         "monitoring_total_compressor",
         "monitoring_total_eheater",
         "sc1_solar_yield",
+        # The outdoor temperature of an iCom system on the CAN bus (L-09):
+        # the local data port has no such path.
+        "can_outdoor_temperature",
         # A WDDW2 water heater (P15.7); its gas by energy or by volume.
         "hs1_sensor_electricity",
         "hs1_sensor_gas",
@@ -217,7 +220,7 @@ async def test_a_softener_plant_reads_only_its_water_series(
     day = rec.daily("water", date(2026, 11, 13), date(2026, 11, 13))
     assert [item.y for item in day] == [pytest.approx(240.0)]
     specs = rec.specs()
-    assert {spec.period for spec in specs} == set(Period)
+    assert {spec.period for spec in specs} == set(STANDARD_PERIODS)
     # Disabled by default; named after its meaning.
     assert not any(spec.enabled_default for spec in specs)
     assert specs[0].measure.anchor == "/swCircuits/sw1/sensor/saltLevel"

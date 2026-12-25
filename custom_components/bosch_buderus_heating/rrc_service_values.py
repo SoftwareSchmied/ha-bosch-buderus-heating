@@ -9,24 +9,34 @@ needs and treats any other shape as unknown, so a value is never guessed.
   empty list or one the controller reports unavailable or unused) EMS. Only
   the token and the type number are read, never a version, serial number or
   name.
-- The status icons of the controller (``/gateway/ui/icons``): a list of at
-  most 16 texts; heating, hot water and the electric heater follow from the
-  known icons, an unknown icon is only counted.
-- The bus connection and, on a hybrid system, the compressor status and the
-  smart grid mode.
+- The status icons of the controller (``/gateway/ui/icons``): a list of
+  texts of any length (only the first 64 entries are looked at); heating,
+  hot water and the electric heater follow from the known icons. An entry
+  that is no text or longer than 32 characters counts as one unknown icon,
+  like any other unknown icon; the rest of the list stays valid.
+- The bus connection (``unknown`` in any spelling shows as "not configured")
+  and, on every hybrid type, the compressor status, the maximum supply
+  temperature and the smart grid mode.
 - The hot water state the appliance reports with the hot water mode
   (``infoText``).
+- The modulation of the heat generator (``/heatSources/modulation``, L-22):
+  a list of texts, the first entry the eco value (no unit), the second the
+  modulation in %. An entry that is no number (or a percentage outside
+  0 to 100) is unknown, never 0. A controller without this path is asked
+  for ``/heatSources/actualModulation`` instead (``modulation_fallback``).
 
 All of it is expected, untested on a real installation.
 """
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Mapping
 from typing import Final
 
 from .component_rows import component_number
+from .hybrid_low_noise import is_hybrid as _is_any_hybrid
 from .pointt import Resource
 
 SYSTEM_INFO: Final = "/system/info"
@@ -42,9 +52,11 @@ HYBRID_PATHS: Final = (
     HYBRID_MAX_SUPPLY_TEMPERATURE,
     HYBRID_SMART_GRID_MODE,
 )
-# The heat source type that has the hybrid service values: exactly this
-# text, not a hybrid with gas or oil.
-HYBRID_TYPE: Final = "Hybrid"
+HEAT_SOURCE_MODULATION: Final = "/heatSources/modulation"
+ACTUAL_MODULATION: Final = "/heatSources/actualModulation"
+# The positions in the modulation list.
+MODULATION_ECO: Final = 0
+MODULATION_PERCENT: Final = 1
 
 # ------------------------------------------------- appliance connection
 APPLIANCE_TOKEN: Final = 8
@@ -112,8 +124,12 @@ def appliance(
 
 
 # ------------------------------------------------------------ status icons
-MAX_ICONS: Final = 16
+# S-18/S-28: no limit on the number of icons; only a guard against absurd
+# lists. An entry above the length limit is one unknown icon.
+MAX_ICONS: Final = 64
 MAX_ICON_LENGTH: Final = 32
+# The placeholder of an entry that is no text or too long: never known.
+UNREADABLE_ICON: Final = ""
 KNOWN_ICONS: Final = frozenset(
     {
         "eco on",
@@ -159,22 +175,30 @@ _OFF: Final[Mapping[str, frozenset[str]]] = {
 
 
 def icon_list(resource: Resource | None) -> tuple[str, ...] | None:
-    """The icons of a valid list: at most 16 texts of at most 32 characters
-    each; None for anything else."""
+    """The icons of a list (its first 64 entries); an entry that is no text
+    or longer than 32 characters stays in the list as an unknown icon.
+    None without a list."""
+    raw = _list_value(resource)
+    if raw is None:
+        return None
+    return tuple(
+        item
+        if isinstance(item, str) and len(item) <= MAX_ICON_LENGTH
+        else UNREADABLE_ICON
+        for item in raw[:MAX_ICONS]
+    )
+
+
+def _list_value(resource: Resource | None) -> list[object] | None:
+    """The list a resource reports as its value (or as its values); None
+    for any other shape."""
     if resource is None:
         return None
-    raw: object
     if isinstance(resource.value, list):
-        raw = resource.value
-    elif resource.has_values and not resource.has_value:
-        raw = list(resource.values)
-    else:
-        return None
-    if not isinstance(raw, list) or len(raw) > MAX_ICONS:
-        return None
-    if not all(isinstance(item, str) and len(item) <= MAX_ICON_LENGTH for item in raw):
-        return None
-    return tuple(raw)
+        return list(resource.value)
+    if resource.has_values and not resource.has_value:
+        return list(resource.values)
+    return None
 
 
 def known_icons(icons: tuple[str, ...]) -> tuple[str, ...]:
@@ -203,6 +227,9 @@ def icon_state(icons: tuple[str, ...] | None, state: str) -> bool | None:
 
 # ------------------------------------------------------ connection, hybrid
 EMS_CONNECTIONS: Final = ("wired", "wireless", "none")
+# F-03: the controller reports ``unknown`` while the bus is not set up yet.
+EMS_NOT_CONFIGURED: Final = "not_configured"
+_EMS_UNKNOWN: Final = "unknown"
 COMPRESSOR_STATES: Final = (
     "low_outd_temp",
     "high_outd_temp",
@@ -225,11 +252,14 @@ def _text(resource: Resource | None) -> str | None:
 
 
 def ems_connection(resource: Resource | None) -> str | None:
-    """``wired``, ``wireless`` or ``none``; another text as it is."""
+    """``wired``, ``wireless`` or ``none``; ``unknown`` (any spelling) is
+    the state "not configured"; another text as it is."""
     text = _text(resource)
     if text is None:
         return None
     known = text.casefold()
+    if known == _EMS_UNKNOWN:
+        return EMS_NOT_CONFIGURED
     return known if known in EMS_CONNECTIONS else text
 
 
@@ -256,8 +286,9 @@ def smart_grid_mode(resource: Resource | None) -> str | None:
 
 
 def is_hybrid(resource: Resource | None) -> bool:
-    """Exactly the type ``Hybrid`` (no hybrid with gas or oil)."""
-    return resource is not None and resource.value == HYBRID_TYPE
+    """R-05: every hybrid type (``Hybrid``, ``Hybrid_Gas``, ``Hybrid_Oil``)
+    in any letter case, as for the low-noise mode."""
+    return _is_any_hybrid(resource)
 
 
 def hybrid_paths(resource: Resource) -> tuple[str, ...]:
@@ -280,3 +311,43 @@ def appliance_hot_water_state(resource: Resource | None) -> str | None:
         return None
     known = text.strip().casefold()
     return known if known in HOT_WATER_STATES[:-1] else "unknown"
+
+
+# ------------------------------------------------------------- modulation
+def is_modulation_list(resource: Resource | None) -> bool:
+    """L-22: whether the modulation path reports a list (of any entries)."""
+    return _list_value(resource) is not None
+
+
+def modulation_entry(resource: Resource | None, index: int) -> float | None:
+    """L-22: one entry of the modulation list as a number; None for a
+    missing entry or one that is no finite number (a text like "37.5" is
+    read, an empty or other text is unknown, never 0). The percentage
+    (``MODULATION_PERCENT``) also needs 0 to 100."""
+    raw = _list_value(resource)
+    if raw is None or not 0 <= index < len(raw):
+        return None
+    item = raw[index]
+    number: float
+    if isinstance(item, bool):
+        return None
+    if isinstance(item, int | float):
+        number = float(item)
+    elif isinstance(item, str):
+        try:
+            number = float(item.strip())
+        except ValueError:
+            return None
+    else:
+        return None
+    if not math.isfinite(number):
+        return None
+    if index == MODULATION_PERCENT and not 0.0 <= number <= 100.0:
+        return None
+    return number
+
+
+def modulation_fallback(path: str) -> str | None:
+    """L-22: the path to read when a controller has no modulation list (an
+    older firmware): its current modulation, as the app does."""
+    return ACTUAL_MODULATION if path == HEAT_SOURCE_MODULATION else None

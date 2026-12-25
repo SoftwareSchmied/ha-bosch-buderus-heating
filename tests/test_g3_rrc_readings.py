@@ -94,6 +94,9 @@ TEXTS = (
     ),
     ("/devices/device2/protocol", "homematicip", "Radio protocol", "Funkprotokoll"),
 )
+CONTROLLED_TEXTS = frozenset(
+    {"/gateway/ui/splashScreen", "/heatingCircuits/hc1/typeRoomControl"}
+)
 TEXT_PATHS = tuple(path for path, *_ in TEXTS)
 
 
@@ -139,7 +142,11 @@ def test_a_text_of_a_room_controller_becomes_a_disabled_text_sensor(
     assert unknown_entity_kind(item) is None
     assert not build_sensor_descriptions({path: item}, icom=True)
     description = rrc_descriptions(item)[path]
-    assert description.value_kind == "unknown_text"
+    # L-21, R-08: the splash screen and the room control type have a
+    # selection of their own; their reading is its mirror.
+    assert description.value_kind == (
+        "value" if path in CONTROLLED_TEXTS else "unknown_text"
+    )
     assert description.entity_registry_enabled_default is False
     assert description.entity_category is EntityCategory.DIAGNOSTIC
     assert description.device_class is None
@@ -310,8 +317,9 @@ def _device_list(*types: str) -> Resource:
 
 
 def test_every_device_reads_its_protocol_and_a_valve_its_gradient() -> None:
+    # R-10: the room and the name of a radio device come last.
     valve = rrc_contracts.device_leaves("thermostat_valve")
-    assert valve[-2:] == ("etrv/temperatureGradient", "protocol")
+    assert valve[-4:] == ("etrv/temperatureGradient", "protocol", "name", "zone")
     for kind in (
         "room_thermostat",
         "device_underfloor_heating",
@@ -319,8 +327,11 @@ def test_every_device_reads_its_protocol_and_a_valve_its_gradient() -> None:
         "repeater",
     ):
         leaves = rrc_contracts.device_leaves(kind)
-        assert leaves[-1] == "protocol"
+        assert "protocol" in leaves
+        assert leaves[-1] in ("protocol", "zone")
         assert not any(leaf.endswith("temperatureGradient") for leaf in leaves)
+    # The controller itself reads neither its room nor its name.
+    assert rrc_contracts.device_leaves("thermostat")[-1] == "protocol"
 
 
 def test_the_new_leaves_come_after_every_other_leaf() -> None:
@@ -329,9 +340,10 @@ def test_the_new_leaves_come_after_every_other_leaf() -> None:
     new = [
         index
         for index, path in enumerate(paths)
-        if path.endswith(("/temperatureGradient", "/protocol"))
+        if path.endswith(("/temperatureGradient", "/protocol", "/name", "/zone"))
     ]
-    assert len(new) == 3
+    # Gradient and protocol (G3), room and name of both devices (R-10).
+    assert len(new) == 7
     assert min(new) > max(index for index in range(len(paths)) if index not in new)
 
 
@@ -487,8 +499,9 @@ async def test_texts_and_start_time_reach_home_assistant(
     assert states["sensor gateway-one:gateway:region"]["state"] == "DE"
     assert states["sensor gateway-one:gateway:localisation"]["state"] == "de_DE"
     assert states["sensor gateway-one:gateway:operatingMode"]["state"] == "normal"
-    # The time zone feeds the calendars: no sensor of its own.
-    assert "sensor gateway-one:gateway:time:timeZone" not in states
+    # L-21: the time zone also feeds the calendars; its reading is a
+    # diagnostic sensor (disabled by default) beside its selection.
+    assert "sensor gateway-one:gateway:time:timeZone" in states
     start = states["sensor gateway-one:dhwCircuits:dhw1:thermalDisinfect:time"]
     assert start["state"] == "03:30"
     assert start["attributes"][time_of_day.ATTRIBUTE] == 210
@@ -498,6 +511,8 @@ async def test_texts_and_start_time_reach_home_assistant(
     entities = {
         f"{item['platform']} {item['unique_id']}": item for item in snapshot["entities"]
     }
+    zone = entities["sensor gateway-one:gateway:time:timeZone"]
+    assert zone["entity_category"] == "diagnostic"
     display = entities["sensor gateway-one:gateway:displayType"]
     assert display["original_name"].endswith("Display type")
     assert entities["sensor gateway-one:gateway:eco:factor1"]["original_name"].endswith(

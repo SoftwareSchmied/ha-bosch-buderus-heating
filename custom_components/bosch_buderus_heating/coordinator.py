@@ -21,7 +21,7 @@ from datetime import UTC, date, datetime, timedelta, tzinfo
 from enum import StrEnum
 from itertools import islice
 from time import monotonic
-from typing import TYPE_CHECKING, Any, Final, overload
+from typing import TYPE_CHECKING, Any, Final, cast, overload
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
@@ -45,6 +45,7 @@ from .access_precondition import (
     refusal_status,
     refusal_translation_key,
 )
+from .capabilities import APP_VIEW, ViewFlags
 from .circuit_controls import (
     GENERIC_ONLY_POLICIES,
     coupled_paths,
@@ -60,7 +61,8 @@ from .circuit_temporary_lookup import (
     lookup_budget,
     target_mode,
 )
-from .cloud_hold import GRACE_CYCLES, CloudHold, LastFailedRefresh
+from .circuit_watch import CircuitWatch, circuit_entries
+from .cloud_hold import CloudHold, LastFailedRefresh
 from .cloud_results import (
     NO_ANSWER_PREFIX,
     _answered,
@@ -94,6 +96,10 @@ from .const import (
     PollingProfile,
 )
 from .control_gaps import gaps_from, is_side_mode, setpoint_gap_explanations
+from .cooling_gateway_update import ISSUE_KEY as COOLING_UPDATE_ISSUE_KEY
+from .cooling_gateway_update import (
+    circuits_needing_update as circuits_needing_cooling_update,
+)
 from .coordinator_figures import (
     _energy_decreases,
     _percentage,
@@ -171,6 +177,7 @@ from .icom_profile import (
     GrowingCircuitPause,
     is_icom_gateway,
 )
+from .legacy_bus_controls import BUS_CAN
 from .legacy_holiday_writes import IcomHolidayWriteService
 from .legacy_holidays import (
     SYSTEM_INFO_PATH,
@@ -206,15 +213,17 @@ from .pointt import (
     WriteValidationError,
 )
 from .pointt.bulk import chunk_resource_paths
-from .pointt.const import MAX_BULK_PATHS
 from .pointt.exceptions import (
     ProtocolError,
+    RefreshRefused,
+    RequestDeferred,
     RequestTimeout,
     ResourceForbidden,
     ResourceNotFound,
     ServiceUnavailable,
     SignInRateLimited,
     SourceStopped,
+    TransportError,
     UnexpectedHttpStatus,
 )
 from .pointt.models import BatchItemResult, no_answer_in_time
@@ -222,11 +231,19 @@ from .pointt.redaction import resource_path_template
 from .pointt.retry_after import MAX_CLOUD_PAUSE_SECONDS
 from .poll_slots import plan_poll_slots
 from .poll_yield import CycleWrites, PollYield, changed_paths
-from .program_names import ProgramNameService, is_writable_name_path, name_shows
+from .program_names import (
+    ProgramNameService,
+    is_writable_name_path,
+    k30_k40_gateway,
+    name_shows,
+)
+from .radio_rotation import CloudRotation, device_of
+from .read_plan import PauseOwner, ReadPlan, app_read_plan, apply_read_plan
 from .refresh_outage import RefreshOutageLog
 from .refusal_wave import MIN_WAVE_ITEMS, NOT_FOUND, without_waves
 from .repair_scope import repair_data, repair_id
 from .resource_catalog import PollGroup, poll_group, slows_when_unused
+from .resource_client import BrakedResourceClient
 from .room_controller_support import (
     ISSUE_PREFIX as ROOM_CONTROLLER_ISSUE_PREFIX,
 )
@@ -292,6 +309,8 @@ from .switch_program_service import (
 from .switch_programs import SwitchPoint, is_switch_program_path
 from .system_notice import NOTICES, WATCHED_PATHS, SystemState, system_state
 from .tbso_hours import OptimisedHours
+from .tbso_hours import status_known as tariff_status_known
+from .tbso_policy import switches_off_first
 from .update_gate import PassMemo, per_pass
 from .update_load import update_load
 from .variable_tariff import (
@@ -300,6 +319,7 @@ from .variable_tariff import (
     tariff_enabled,
     tariff_locks_write,
 )
+from .variable_tariff_day import PriceDay, async_read_price_day
 from .write_attempts import (
     _cloud_only_write,
     _guard_changed,
@@ -309,13 +329,22 @@ from .write_attempts import (
 from .write_follow_up import (
     SECOND_PASS_DELAY,
     TARIFF_ID_PATH,
-    TARIFF_STATUS_PATH,
     SecondPass,
     after_write_paths,
+    is_program_switch,
+    program_after_switch,
     second_pass_candidate,
     second_pass_due,
+    second_pass_status_path,
 )
-from .write_policies import RRC_HEAT_PUMP_CONTEXT, UNCHECKED_CONTEXT, rrc_kwargs
+from .write_policies import (
+    APP_WRITE_PLAN,
+    CONNECTKEY_READ_BACK_DELAYS,
+    RRC_HEAT_PUMP_CONTEXT,
+    UNCHECKED_CONTEXT,
+    WritePlan,
+    rrc_kwargs,
+)
 from .write_trace import (
     KIND_HOLIDAY,
     KIND_OPERATION,
@@ -356,26 +385,10 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
-POLL_INTERVALS: dict[PollGroup, timedelta] = {
-    PollGroup.FAST: timedelta(seconds=60),
-    PollGroup.NOTIFICATIONS: timedelta(minutes=5),
-    PollGroup.CONTROL: timedelta(minutes=5),
-    PollGroup.ENERGY: timedelta(minutes=5),
-    PollGroup.SLOW: timedelta(minutes=15),
-    PollGroup.HOURLY: timedelta(hours=1),
-}
-POLL_INTERVALS_CLOUD_FRIENDLY: dict[PollGroup, timedelta] = {
-    PollGroup.FAST: timedelta(minutes=2),
-    PollGroup.NOTIFICATIONS: timedelta(minutes=5),
-    PollGroup.CONTROL: timedelta(minutes=10),
-    PollGroup.ENERGY: timedelta(minutes=10),
-    PollGroup.SLOW: timedelta(minutes=30),
-    PollGroup.HOURLY: timedelta(hours=1),
-}
-# A cloud reading stays valid for three polling intervals of its group, the
-# same rule as for local readings. Static resources are read once and do not
-# expire while the connection exists.
-VALIDITY_INTERVALS = 3
+# The intervals of the poll groups, the validity of a cloud reading (three
+# intervals of its group, the same rule as for local readings) and every other
+# cadence value come from the read plan (``read_plan``). Static resources are
+# read once and do not expire while the connection exists.
 # Cloud cycle durations kept for the 95th percentile in diagnostics.
 RECENT_POLL_DURATIONS = 200
 # Cycle durations kept for the validity limits: longer than the longest limit
@@ -436,18 +449,14 @@ FORBIDDEN_PAUSE = timedelta(hours=24)
 # again, at most hourly, until it answers. A reading never given keeps the
 # pauses above, so it adds no requests.
 KNOWN_READING_PAUSE = timedelta(hours=1)
-GATEWAY_TIMEOUT_PAUSE = timedelta(minutes=15)
 # X55: fault sources of a discovery that got no answer (a server error, a
-# timeout, left out of the answer) are read again after 15 minutes, one hour
-# and six hours, and then every six hours until they answer or the next
-# discovery. From the third read without an answer on they no longer count as
-# waiting for one, so the local error list of an iCom gateway decides alone. A
-# rate limit reads them right after its pause, as before.
-FAULT_CANDIDATE_RETRY_DELAYS = (
-    GATEWAY_TIMEOUT_PAUSE,
-    timedelta(hours=1),
-    timedelta(hours=6),
-)
+# timeout, left out of the answer) are read again after the gateway timeout
+# pause of the read plan (15 minutes), one hour and six hours, and then every
+# six hours until they answer or the next discovery. From the third read
+# without an answer on they no longer count as waiting for one, so the local
+# error list of an iCom gateway decides alone. A rate limit reads them right
+# after its pause, as before.
+FAULT_CANDIDATE_LATER_DELAYS = (timedelta(hours=1), timedelta(hours=6))
 FORBIDDEN_PAUSE_THRESHOLD = 2
 # P21.6: a reading that keeps answering HTTP 500 in the bulk answer while the
 # gateway answers other readings is paused like a gateway timeout, from the
@@ -458,18 +467,7 @@ SERVER_ERROR_PAUSE_THRESHOLD = 3
 # timeout from the third such cycle in a row, instead of a single read in
 # every cycle.
 MALFORMED_PAUSE_THRESHOLD = 3
-CIRCUIT_FAILURE_THRESHOLD = 3
-CIRCUIT_OPEN_INTERVAL = timedelta(minutes=5)
 MAX_FALLBACK_PATHS = 5
-RATE_LIMIT_REPAIR_THRESHOLD = 3
-# COORD-5/CHAOS-5: the repair counts only rate limits the cloud itself
-# answered within this window, not requests the shared pause held back.
-RATE_LIMIT_REPAIR_WINDOW = timedelta(hours=24)
-ACTIVE_NOTIFICATION_INTERVAL = timedelta(seconds=60)
-# X78: with the cloud-friendly profile an active fault is checked every two
-# minutes. Maintenance, warning and information notices keep the group's own
-# interval in both profiles.
-ACTIVE_FAULT_INTERVAL_CLOUD_FRIENDLY = timedelta(minutes=2)
 # Short, bounded recovery of controls temporarily absent in automatic mode.
 # Delays are incremental: at most three targeted reads per unavailability episode.
 MANUAL_SETPOINT_RETRY_DELAYS = (3.0, 10.0, 20.0)
@@ -507,9 +505,9 @@ POLL_DUE_TOLERANCE_SECONDS = 1.0
 # remaining readings keep their values (validity rules) and come first next.
 CYCLE_BUDGET_SECONDS = 50.0
 # O45: while a paired reading is shown from the local access, its cloud copy
-# is read at this rate at most (a whole number of its group's intervals), and
-# at once again at its normal rate when the cloud value is shown instead.
-LOCAL_SERVED_INTERVAL = timedelta(minutes=15)
+# is read at the slower rate of the read plan at most (a whole number of its
+# group's intervals), and at once again at its normal rate when the cloud
+# value is shown instead.
 # Paired readings whose cloud copy also feeds a control or a calculated entity
 # keep their normal cloud rate: the hot-water target and the summer/winter
 # check before a heating change read the cloud copy, and so does the
@@ -527,6 +525,21 @@ _FALLBACK_PRIORITY_PATHS = (
     "/heatSources/systemPressure",
     "/system/sensors/temperatures/outdoor_t1",
 )
+
+
+def _follow_up_unanswered(err: PointTError) -> bool:
+    """A failed request of follow-up reads alone that got no answer: no
+    connection, a timeout or a server error (also HTTP 408 or 499 of the
+    cloud), as ``_no_usable_item`` for the items of an answered request. A
+    refusal, a missing path, a stopped source or a sign-in that cannot be
+    renewed keeps its rules."""
+    if isinstance(err, SignInUnavailable | RefreshRefused):
+        return False
+    if isinstance(err, RequestTimeout):
+        return True
+    if isinstance(err, ServiceUnavailable | UnexpectedHttpStatus):
+        return err.status is None or err.status >= 500 or no_answer_in_time(err.status)
+    return type(err) is TransportError
 
 
 class SnapshotSource(StrEnum):
@@ -664,17 +677,17 @@ def _pause_end(seconds: float) -> datetime:
     return end
 
 
-def _slower_rate(interval: timedelta) -> timedelta:
+def _slower_rate(interval: timedelta, served: timedelta) -> timedelta:
     """O45: the cloud rate of a locally shown reading of this group: the most
-    whole intervals within ``LOCAL_SERVED_INTERVAL``, so reads stay in step
+    whole intervals within the slower rate ``served``, so reads stay in step
     with the group's own wake-ups."""
-    return interval * max(1, LOCAL_SERVED_INTERVAL // interval)
+    return interval * max(1, served // interval)
 
 
-def _slower_rate_applies(interval: timedelta) -> bool:
-    """O45: only groups read more often than ``LOCAL_SERVED_INTERVAL`` (in
-    whole intervals) get the slower rate; slower groups keep their own."""
-    return interval * 2 <= LOCAL_SERVED_INTERVAL
+def _slower_rate_applies(interval: timedelta, served: timedelta) -> bool:
+    """O45: only groups read more often than the slower rate ``served`` (in
+    whole intervals) get it; slower groups keep their own."""
+    return interval * 2 <= served
 
 
 def _manual_setpoint_mode_path(path: str) -> str | None:
@@ -764,8 +777,24 @@ class CapabilityMetrics:
         }
 
 
+def write_read_back_schedule(
+    gateway: Gateway, *, icom: bool, plan: WritePlan = APP_WRITE_PLAN
+) -> tuple[float, ...] | None:
+    """The fixed read-back schedule of a gateway's writes: the one of the
+    access's write plan (plan 3.10), else the slower one of an iCom gateway
+    (I1), S-08 the longer one of a K30/K40 gateway by its reported type; None
+    keeps the default one (0.5, 1 and 2 seconds)."""
+    if plan.read_back_delays is not None:
+        return plan.read_back_delays
+    if icom:
+        return ICOM_READ_BACK_DELAYS
+    if k30_k40_gateway(gateway.device_type):
+        return CONNECTKEY_READ_BACK_DELAYS
+    return None
+
+
 class BoschBuderusDataUpdateCoordinator(
-    DataUpdateCoordinator[dict[str, ResourceSnapshot]]
+    ViewFlags, DataUpdateCoordinator[dict[str, ResourceSnapshot]]
 ):
     """Discover and refresh safe PointT resources for one gateway."""
 
@@ -773,8 +802,6 @@ class BoschBuderusDataUpdateCoordinator(
     local_retained: bool = False
     # P49: age of the inventory a start used, for its announcement.
     startup_age_seconds: int | None = None
-    # P49b: a view from local readings alone: never writes, never requests.
-    read_only_view: bool = False
     # P16.2: the way of the last write ("cloud" or "local", diagnostics).
     last_write_route: str = "cloud"
     # P16c.3: see ``controls_local`` (set per instance in __init__).
@@ -792,7 +819,7 @@ class BoschBuderusDataUpdateCoordinator(
     def __init__(
         self,
         hass: HomeAssistant,
-        client: PointTClient,
+        client: BrakedResourceClient,
         gateway: Gateway,
         config_entry: ConfigEntry[Any],
         polling_profile: PollingProfile = PollingProfile.STANDARD,
@@ -801,23 +828,18 @@ class BoschBuderusDataUpdateCoordinator(
         connection_id: str | None = None,
         target_id: str | None = None,
     ) -> None:
-        poll_intervals = (
-            POLL_INTERVALS_CLOUD_FRIENDLY
-            if polling_profile is PollingProfile.CLOUD_FRIENDLY
-            else POLL_INTERVALS
-        )
+        # Every cadence value of this binding (the app cloud's, by profile).
+        read_plan = apply_read_plan(app_read_plan(polling_profile), {}, None)
         super().__init__(
             hass,
             _LOGGER,
             name=f"{DOMAIN}-{gateway.gateway_id[-4:]}",
-            # Wake every minute so an active notification can use its promised
-            # cadence even when all ordinary groups use the cloud-friendly
-            # profile. A wake-up with no due group performs no cloud request.
-            update_interval=min(
-                min(poll_intervals.values()), ACTIVE_NOTIFICATION_INTERVAL
-            ),
+            # A wake-up with no due group performs no cloud request.
+            update_interval=read_plan.wake_interval,
             config_entry=config_entry,
         )
+        self._read_plan = read_plan
+        self.write_plan: WritePlan = APP_WRITE_PLAN
         self.client = client
         self.connection_id = connection_id
         self.gateway = gateway
@@ -836,7 +858,7 @@ class BoschBuderusDataUpdateCoordinator(
         self._clock_listeners: dict[object, CALLBACK_TYPE] = {}
         self._config_entry = config_entry
         self.polling_profile = polling_profile
-        self._poll_intervals = poll_intervals
+        self._poll_intervals = dict(read_plan.intervals)
         self.resources: dict[str, Resource] = {}
         # X105: the answers shared by the entities of one update pass.
         self.pass_memo: PassMemo | None = None
@@ -900,9 +922,11 @@ class BoschBuderusDataUpdateCoordinator(
         # after their state was lost to a failure (see ``_fault_order``).
         self._fault_reread_due = False
         # #60: failed refreshes are an error only once the outage lasts.
-        self._refresh_outage = RefreshOutageLog(_LOGGER, self.name)
+        self._refresh_outage = RefreshOutageLog(_LOGGER, self.name, read_plan)
         # H-B3-2: the last values stay shown over a short cloud blip.
-        self.cloud_hold = CloudHold()
+        self.cloud_hold = CloudHold(
+            cycles=read_plan.hold_cycles, max_seconds=read_plan.hold_max.total_seconds()
+        )
         # True once the entities were told a value is shown over a failure.
         self._hold_displayed = False
         # F: which readings failed in the last refresh with failures.
@@ -918,6 +942,9 @@ class BoschBuderusDataUpdateCoordinator(
         # P03.6: the second reading a mode change with a variable tariff may
         # need after its first one came in.
         self._second_pass: SecondPass | None = None
+        # R-07: per CAN hot water circuit (its ``activeDhwTimeProgram``), the
+        # program a switch made active that no discovery has read yet.
+        self._programs_after_switch: dict[str, str] = {}
         # L-05: what the gateway reports about loading its heating system;
         # None until the first cycle checked it.
         self._system_state: SystemState | None = None
@@ -954,9 +981,7 @@ class BoschBuderusDataUpdateCoordinator(
         self._budget_progress: dict[PollGroup, dict[str, float]] = {}
         # O41: one wake-up per tick; paths of longer groups read a few ticks
         # before their group's deadline (their slot) wait here until it.
-        self._tick_seconds = min(
-            min(poll_intervals.values()), ACTIVE_NOTIFICATION_INTERVAL
-        ).total_seconds()
+        self._tick_seconds = read_plan.wake_interval.total_seconds()
         self._spread_progress: dict[PollGroup, dict[str, float]] = {}
         # COORD-3: paths of a group that a failed batch kept from completing,
         # read in that cycle -> monotonic read time. Each waits one interval
@@ -977,6 +1002,20 @@ class BoschBuderusDataUpdateCoordinator(
         self._local_served: dict[str, float] = {}
         self._served_left: dict[str, datetime] = {}
         self._urgent_reads: set[str] = set()
+        # #131: the radio devices of the live group, read in turn; an explicit
+        # full refresh reads all of them once.
+        self._radio_rotation = CloudRotation()
+        self._radio_read_all = False
+        # #131 V3: radio device readings paused after a server error.
+        self._radio_server_error_pauses = 0
+        # #131: monotonic time of the last turn (or full read) of the devices.
+        self._radio_turn_at: float | None = None
+        # The turn state before the turn of the cycle in progress: a cycle
+        # that fails takes it back, so an outage reads every device after it.
+        self._radio_turn_undo: tuple[int, float | None, bool, int, int] | None = None
+        # #131 V3: per paused reading the success it held and the wall time
+        # its pause ends; that value stays valid through the first pause.
+        self._radio_held: dict[str, tuple[datetime, datetime]] = {}
         # FX7R: a heat source's collections of heating and hot water nothing
         # needs (not read), and those that may have an entity in this run.
         self._unread_collections: frozenset[str] = frozenset()
@@ -985,6 +1024,12 @@ class BoschBuderusDataUpdateCoordinator(
         # one timer for a series of writes.
         self._zone_follow_up: set[str] = set()
         self._zone_follow_up_unsub: CALLBACK_TYPE | None = None
+        # Readings read again after a write (the follow-up reads above and
+        # the read of a write whose outcome is open), waiting for a cycle; a
+        # failure of one fails no cycle (``_follow_up_only``).
+        self._follow_up_pending: set[str] = set()
+        # The follow-up reads of the cycle in progress no group reads in it.
+        self._follow_up_only: frozenset[str] = frozenset()
         # Readings kept after a firmware rediscovery; a 404 drops them.
         self._kept_after_firmware: set[str] = set()
         # Managed setups attach a per-target view; legacy setups keep None.
@@ -1037,13 +1082,15 @@ class BoschBuderusDataUpdateCoordinator(
         # Fault sources of the last discovery whose read met a rate limit:
         # read once more after the next cycle that returned data. X55: also
         # those that got no answer (a server error, a timeout, left out),
-        # then after a delay (``FAULT_CANDIDATE_RETRY_DELAYS``), the last
+        # then after a delay (``_fault_candidate_delays``), the last
         # one again without a limit.
         self._fault_candidates_pending: tuple[str, ...] = ()
         self._fault_candidates_retry_at: float | None = None
         self._fault_candidate_failures = 0
         # P22: firmware versions seen and the discovery a change triggers.
         self.firmware = FirmwareWatch()
+        # L-26: circuits fitted while running plan one bounded search.
+        self.circuit_watch = CircuitWatch()
         self._discovery_cycle_failed = False
         # A first discovery shows its partial result after a time limit; the
         # start of the period since the last partial result (None: not now).
@@ -1070,7 +1117,10 @@ class BoschBuderusDataUpdateCoordinator(
         self._assume_stored = False
         self._inventory_confirmed_at: float | None = None
         self._write_service = WriteService(
-            client, read_back_schedule=ICOM_READ_BACK_DELAYS if icom else None
+            client,
+            read_back_schedule=write_read_back_schedule(
+                gateway, icom=icom, plan=self.write_plan
+            ),
         )
         # P16c.3: the controls' readings through the local access of an iCom
         # gateway while its cloud cannot be used.
@@ -1087,21 +1137,27 @@ class BoschBuderusDataUpdateCoordinator(
         self.last_write_put_timed_out = False
         # P11.9: the last state of the hybrid update notice (None: not set).
         self._hybrid_update_state: tuple[bool, str | None] | None = None
+        # L-10: the circuits of the last cooling update notice (None: not set).
+        self._cooling_update_state: tuple[str, ...] | None = None
         # P11.5: the optimised hours of the tariff optimisation (iCom).
         self.tbso_hours = OptimisedHours()
+        self.price_day = PriceDay()
         # X142: a room setpoint of 0 °C at a switch point of the program.
         self.setpoint_transitions = SetpointTransitions()
         # X143: the controller signals the cloud lists (diagnostics only).
         self.cloud_signals = CloudSignals()
         self.rrc_write_stats = RrcWriteStats()
         self.rrc_struct_writes = RrcStructWrite()
-        self._rrc_program_service = RrcProgramService(client)
-        self._holiday_write_service = HolidayWriteService(client)
+        self._rrc_program_service = RrcProgramService(self.app_client)
+        self._holiday_write_service = HolidayWriteService(self.app_client)
         self._icom_holiday_write_service = IcomHolidayWriteService(
-            client, read_back_delays=ICOM_READ_BACK_DELAYS if icom else None
+            self.app_client,
+            read_back_delays=write_read_back_schedule(
+                gateway, icom=icom, plan=self.write_plan
+            ),
         )
         # Z2: the weekly switch program writes and their value-free counters.
-        self._switch_program_service = SwitchProgramService(client)
+        self._switch_program_service = SwitchProgramService(self.app_client)
         self.switch_program_write_stats = RrcWriteStats()
         self.faults = FaultTracker(
             hass, config_entry.entry_id, gateway.gateway_id, fault_family(gateway)
@@ -1114,6 +1170,17 @@ class BoschBuderusDataUpdateCoordinator(
         self._remove_use_listener: CALLBACK_TYPE | None = self.entity_use.add_listener(
             self._entity_use_changed
         )
+
+    @property
+    def app_client(self) -> PointTClient:
+        """The client of the app cloud, for its requests beyond ``client``;
+        asked only for a view that carries the function (``capabilities``)."""
+        return cast(PointTClient, self.client)
+
+    @property
+    def read_plan(self) -> ReadPlan:
+        """The binding's cadence, fixed for the coordinator's life (Plan 3.9)."""
+        return self._read_plan
 
     def _poll_group(self, resource: Resource) -> PollGroup:
         """The group a resource is polled in (O51: a control path whose
@@ -1162,6 +1229,7 @@ class BoschBuderusDataUpdateCoordinator(
             or cached[5] is not system_info
             or cached[6] is not update_required
             or cached[7] is not bus_reading
+            or cached[8] is not self.view_capabilities
         ):
             from .device import is_rrc_plant
 
@@ -1189,6 +1257,8 @@ class BoschBuderusDataUpdateCoordinator(
             )
             if family is not None or bus is not None:
                 context = replace(context, family=family, bus=bus)
+            if self.view_capabilities is not APP_VIEW:
+                context = replace(context, capabilities=self.view_capabilities)
             self._control_context = context
             self._control_context_key = (
                 data,
@@ -1199,6 +1269,7 @@ class BoschBuderusDataUpdateCoordinator(
                 system_info,
                 update_required,
                 bus_reading,
+                self.view_capabilities,
             )
         return self._control_context
 
@@ -1311,6 +1382,8 @@ class BoschBuderusDataUpdateCoordinator(
             self._interrupted_progress.clear()
             for path in self._local_served:
                 self._local_served[path] = 0.0
+            # #131: and every radio device, outside its turn.
+            self._radio_read_all = True
         else:
             self._explicit_refreshes_control_only += 1
             self._spread_progress.pop(PollGroup.CONTROL, None)
@@ -1783,6 +1856,8 @@ class BoschBuderusDataUpdateCoordinator(
         None where the gateway does not report it or the write is free."""
         if not context.icom or not tariff_locks_write(path):
             return None
+        if not self.offers(TARIFF_ENABLE_PATH):
+            return None
         snapshot = (self.data or {}).get(TARIFF_ENABLE_PATH)
         if snapshot is not None:
             return snapshot.resource
@@ -2152,16 +2227,23 @@ class BoschBuderusDataUpdateCoordinator(
                 if any(live.get(before.path, before) != before for before in reads):
                     # The setting itself changed: shown at once, checked below.
                     self._publish_write_data(changed, local)
-            if tariff is not None and tariff_enabled(
-                live.get(TARIFF_ENABLE_PATH)
-                # Review 6, S1: the local access may not offer the reading;
-                # then its last known cloud value decides, so a change the
-                # cloud would refuse is not sent locally either.
-                if local is None or TARIFF_ENABLE_PATH in live
-                else tariff
-            ):
+            if (
+                tariff is not None
+                and tariff_enabled(
+                    live.get(TARIFF_ENABLE_PATH)
+                    # Review 6, S1: the local access may not offer the reading;
+                    # then its last known cloud value decides, so a change the
+                    # cloud would refuse is not sent locally either.
+                    if local is None or TARIFF_ENABLE_PATH in live
+                    else tariff
+                )
                 # The live value counts (also On/ON); missing (404) or unknown
-                # values do not lock on the cloud way, like the app.
+                # values do not lock on the cloud way, like the app. R-30: an
+                # operating mode is refused here and switches the optimisation
+                # off first (``tbso_control``); a setpoint only in an hour
+                # whose tariff status is known, like the older apps.
+                and (switches_off_first(path) or tariff_status_known(self))
+            ):
                 raise TariffOptimisationActive("The tariff optimisation is on")
             related: dict[str, Resource] = {}
             if (
@@ -2311,6 +2393,15 @@ class BoschBuderusDataUpdateCoordinator(
             if contract is not None and sent:
                 self.rrc_write_stats.confirmed(contract, path)
                 self._follow_up_zone_write(path)
+            elif is_program_switch(path):
+                # R-07: the name again with the program a switch made active,
+                # once; a second reading of an earlier change stays planned.
+                self._follow_up_reads(
+                    (
+                        *after_write_paths(path),
+                        *self._program_after_switch(path, confirmed, snapshot.resource),
+                    )
+                )
             elif after := after_write_paths(path):
                 # P03.4/P03.6: the readings that follow this change, once.
                 self._follow_up_after_write(path, confirmed.value, after)
@@ -2319,6 +2410,7 @@ class BoschBuderusDataUpdateCoordinator(
                 # them once soon, instead of locking them until their group.
                 self._follow_up_reads(_mode_target_paths(path))
             self._read_circuit_soon(path)
+            self._read_radio_device_soon(path)
             if self.local_selection is not None:
                 # Local readings of this circuit from before the confirmation
                 # must not override it; read them again soon. The write is
@@ -2383,6 +2475,15 @@ class BoschBuderusDataUpdateCoordinator(
         until then its control is unavailable. Nothing is written again."""
         if path in self.resources:
             self._urgent_reads.add(path)
+            self._follow_up_pending.add(path)
+
+    def _read_radio_device_soon(self, path: str) -> None:
+        """#131: a confirmed change of a radio device reads the readings of
+        that device read in turn once soon, outside its turn (like the other
+        follow-up reads, about five seconds later)."""
+        device = device_of(path)
+        if device is not None:
+            self._follow_up_reads(self._radio_round().paths(device))
 
     def _follow_up_zone_write(self, path: str) -> None:
         """T2: a confirmed RRC write of a zone changes readings the
@@ -2399,9 +2500,11 @@ class BoschBuderusDataUpdateCoordinator(
         """P03.4/P03.6: read the readings that follow a confirmed change once
         about five seconds later; after a mode change with a variable tariff
         in use, once more about ten seconds after they came in."""
-        paths = tuple(item for item in candidates if item in self.resources)
+        paths = tuple(item for item in candidates if self._follow_up_known(item))
         self._second_pass = (
-            SecondPass(paths) if paths and second_pass_candidate(path, value) else None
+            SecondPass(paths, status_path=second_pass_status_path(path))
+            if paths and second_pass_candidate(path, value)
+            else None
         )
         self._follow_up_reads(paths)
 
@@ -2417,10 +2520,10 @@ class BoschBuderusDataUpdateCoordinator(
         self._second_pass = None
         readings = {
             path: snapshot.resource
-            for path in (TARIFF_ID_PATH, TARIFF_STATUS_PATH)
+            for path in (TARIFF_ID_PATH, second.status_path)
             if (snapshot := snapshots.get(path)) is not None and snapshot.available
         }
-        if second_pass_due(readings):
+        if second_pass_due(readings, second.status_path):
             self._follow_up_reads(second.paths, delay=SECOND_PASS_DELAY)
 
     def _follow_up_reads(
@@ -2429,7 +2532,7 @@ class BoschBuderusDataUpdateCoordinator(
         """Read these discovered paths once about five seconds (``delay``)
         from now, through the urgent reads of a regular cycle
         (``_follow_up_zone_write``)."""
-        paths = [item for item in candidates if item in self.resources]
+        paths = [item for item in candidates if self._follow_up_known(item)]
         if not paths or self.hass.is_stopping:
             return
         self._zone_follow_up.update(paths)
@@ -2443,11 +2546,51 @@ class BoschBuderusDataUpdateCoordinator(
         self._zone_follow_up_unsub = None
         if self._second_pass is not None:
             self._second_pass.armed = True
-        self._urgent_reads.update(
-            path for path in self._zone_follow_up if path in self.resources
-        )
+        due = {path for path in self._zone_follow_up if self._follow_up_known(path)}
+        self._urgent_reads.update(due)
+        self._follow_up_pending.update(due)
         self._zone_follow_up.clear()
         self._request_switch_read()
+
+    def _follow_up_known(self, path: str) -> bool:
+        """A discovered path, or (R-07) a program a switch made active."""
+        return path in self.resources or path in self._programs_after_switch.values()
+
+    def _program_after_switch(
+        self, path: str, confirmed: Resource, before: Resource
+    ) -> tuple[str, ...]:
+        """R-07: the hot water program a confirmed switch of a CAN system made
+        active (``program_after_switch``), read once with the switch's
+        follow-up instead of only at the next discovery. One no discovery
+        read yet is read with the programs' group from then on until it
+        answers (``_programs_to_find``), never twice in a cycle; a "not
+        found" does not pause it for a day. The next discovery reads it as
+        well."""
+        context = self.control_context()
+        if not context.icom or context.bus != BUS_CAN:
+            return ()
+        program = program_after_switch(path, confirmed, before)
+        if program is None:
+            return ()
+        # A program named before for this circuit is no longer looked for.
+        if (earlier := self._programs_after_switch.pop(path, None)) is not None:
+            self._urgent_reads.discard(earlier)
+            self._follow_up_pending.discard(earlier)
+        if program not in self.resources:
+            self._programs_after_switch[path] = program
+        # A refusal from before the switch no longer holds.
+        self._negative_until.pop(program, None)
+        return (program,)
+
+    def _programs_to_find(self) -> tuple[str, ...]:
+        """R-07: the programs a switch made active that are not read yet; one
+        a discovery or a reading found meanwhile is no longer looked for."""
+        self._programs_after_switch = {
+            path: program
+            for path, program in self._programs_after_switch.items()
+            if program not in self.resources
+        }
+        return tuple(self._programs_after_switch.values())
 
     @callback
     def _cancel_zone_follow_up(self) -> None:
@@ -2533,7 +2676,7 @@ class BoschBuderusDataUpdateCoordinator(
         """TP-19: write the hot water week of an RRC controller once; with a
         heat pump alone, Eco and Eco+ count as offered levels (P07.1)."""
         service = RrcDhwProgramService(
-            self.client,
+            self.app_client,
             sleep=self._rrc_program_service.sleep,
             delays=self._rrc_program_service.delays,
         )
@@ -2556,7 +2699,7 @@ class BoschBuderusDataUpdateCoordinator(
         was (probably the default already). See ``RrcDhwProgramService.reset``.
         """
         service = RrcDhwProgramService(
-            self.client,
+            self.app_client,
             sleep=self._rrc_program_service.sleep,
             delays=self._rrc_program_service.delays,
         )
@@ -2606,7 +2749,7 @@ class BoschBuderusDataUpdateCoordinator(
         if self.rrc_program_admin_issue() is not None:
             raise WriteValidationError("Programs are not managed on this controller")
         return RrcProgramAdminService(
-            self.client,
+            self.app_client,
             self.rrc_struct_writes,
             sleep=self._rrc_program_service.sleep,
             delays=self._rrc_program_service.delays,
@@ -2683,8 +2826,11 @@ class BoschBuderusDataUpdateCoordinator(
             late_check=lambda resource: name_of(resource, identifier) == name.text,
         )
 
-    async def async_delete_rrc_program(self, identifier: int) -> None:
-        """P07.6: delete a program once; the zones are not written."""
+    async def async_delete_rrc_program(
+        self, identifier: int, *, last_confirmed: bool = False
+    ) -> None:
+        """P07.6: delete a program once; the zones are not written. S-17:
+        the only program only with ``last_confirmed``."""
         service = self._rrc_program_admin()
 
         def gone(resource: Resource) -> bool:
@@ -2700,7 +2846,10 @@ class BoschBuderusDataUpdateCoordinator(
             await self.async_run_rrc_operation(
                 PROGRAM_LIST,
                 lambda: service.delete(
-                    self.gateway.gateway_id, identifier, on_sent=sent.note
+                    self.gateway.gateway_id,
+                    identifier,
+                    last_confirmed=last_confirmed,
+                    on_sent=sent.note,
                 ),
                 require_snapshot=False,
                 late_check=gone,
@@ -2760,7 +2909,7 @@ class BoschBuderusDataUpdateCoordinator(
         if not is_writable_name_path(expected.path):
             raise WriteValidationError("Unsupported program name path")
         service = ProgramNameService(
-            self.client,
+            self.app_client,
             sleep=self._switch_program_service.sleep,
             delays=self.write_read_back_delays(),
         )
@@ -3550,6 +3699,7 @@ class BoschBuderusDataUpdateCoordinator(
                 # P07.6: the search a program change asked for while another
                 # one ran or a pause held starts now, once.
                 self._request_program_search()
+                discovery_cycle = False
                 # P01-F1: on single readings, the hourly check of the roots;
                 # when they answer, the discovery below runs in this cycle.
                 await self._async_check_roots()
@@ -3562,6 +3712,7 @@ class BoschBuderusDataUpdateCoordinator(
                 ):
                     # After a start with the inventory: this cycle discovers
                     # instead of polling, so each reading is processed once.
+                    discovery_cycle = True
                     snapshots = await self._async_reconcile()
                 elif (
                     self.firmware.due is not None
@@ -3570,6 +3721,7 @@ class BoschBuderusDataUpdateCoordinator(
                     and monotonic() >= self._cloud_backoff_until
                     and monotonic() >= self._circuit_open_until
                 ):
+                    discovery_cycle = True
                     snapshots = await self._async_firmware_discovery()
                 elif (
                     self._rescan_due is not None
@@ -3578,9 +3730,16 @@ class BoschBuderusDataUpdateCoordinator(
                     and monotonic() >= self._cloud_backoff_until
                     and monotonic() >= self._circuit_open_until
                 ):
+                    discovery_cycle = True
                     snapshots = await self._async_rescan()
                 else:
-                    snapshots = await self._async_update_data_locked()
+                    self._radio_turn_undo = None
+                    try:
+                        snapshots = await self._async_update_data_locked()
+                    except BaseException:
+                        self._take_back_radio_turn()
+                        raise
+                self._watch_circuits(snapshots, discovery_cycle=discovery_cycle)
                 self.firmware.observe(
                     firmware_values(
                         {
@@ -3610,6 +3769,7 @@ class BoschBuderusDataUpdateCoordinator(
                 self._confirm_inventory(snapshots)
                 self._update_system_notice(snapshots)
                 self._update_hybrid_update_notice()
+                self._update_cooling_update_notice()
                 await self._async_read_tariff_hours(snapshots)
                 await self._async_read_cloud_signals()
                 if (
@@ -3708,6 +3868,17 @@ class BoschBuderusDataUpdateCoordinator(
             self._validity_index_key = key
         return self._validity_index.get(resource.path) or self._poll_group(resource)
 
+    def _scheduled_period(self, resource: Resource) -> timedelta | None:
+        """The interval a reading is read at: its group's, and for a radio
+        device read in turn (#131) the length of its round."""
+        group = self._validity_group(resource)
+        interval = self._poll_intervals.get(group)
+        if interval is not None and group is PollGroup.FAST:
+            rotation = self._radio_round()
+            if rotation.device(resource.path) is not None:
+                return max(interval, timedelta(seconds=rotation.round_seconds))
+        return interval
+
     def scheduled_interval(self, path: str) -> tuple[bool, timedelta | None]:
         """Return whether the answer is final and the polling interval to match.
 
@@ -3723,7 +3894,7 @@ class BoschBuderusDataUpdateCoordinator(
             return bool(self.data), None
         if snapshot.resource.metadata.writable:
             return True, None
-        return True, self._poll_intervals.get(self._validity_group(snapshot.resource))
+        return True, self._scheduled_period(snapshot.resource)
 
     def schedule_token(self) -> tuple[object, ...]:
         """O13: objects replaced whenever ``scheduled_interval`` may answer
@@ -3746,24 +3917,31 @@ class BoschBuderusDataUpdateCoordinator(
         """
         if snapshot.source is SnapshotSource.LOCAL:
             return None
-        interval = self._poll_intervals.get(self._validity_group(snapshot.resource))
+        interval = self._scheduled_period(snapshot.resource)
         if interval is None:
             return None
         # A hanging cycle may extend each interval by at most one interval.
         cycle = min(self._longest_cycle_since(snapshot.last_success), interval)
-        limit = (interval + cycle) * VALIDITY_INTERVALS
+        limit = (interval + cycle) * self.read_plan.validity(
+            snapshot.resource.metadata.writable
+        )
         path = snapshot.resource.path
+        held = self._radio_held.get(path)
+        if held is not None and held[0] == snapshot.last_success:
+            # #131 V3: paused after one server error; valid through the pause
+            # and the rounds after it, as if the pause had been a read.
+            limit = max(limit, (held[1] - snapshot.last_success) + limit)
         if path in self._local_served:
             # O45: read at the slower rate while the local reading is shown;
             # never expires only because of that rate.
-            return _slower_rate(interval) + limit
+            return _slower_rate(interval, self.read_plan.paired_interval) + limit
         left = self._served_left.get(path)
         if left is not None and snapshot.last_success < left:
             # Read at the slower rate before the cloud value was shown again:
             # its normal limit counts from the switch, until the copy is read
             # again, but never beyond the limit of that slower rate.
             return min(
-                _slower_rate(interval) + limit,
+                _slower_rate(interval, self.read_plan.paired_interval) + limit,
                 (left - snapshot.last_success) + limit,
             )
         return limit
@@ -3815,7 +3993,7 @@ class BoschBuderusDataUpdateCoordinator(
             return None
         interval = self._group_interval(PollGroup.NOTIFICATIONS)
         cycle = min(self._longest_cycle_since(confirmed_at), interval)
-        return (interval + cycle) * VALIDITY_INTERVALS
+        return (interval + cycle) * self.read_plan.validity(False)
 
     def _cloud_auth_required(self) -> bool:
         """Managed sources report a pending sign-in of their access."""
@@ -4205,7 +4383,7 @@ class BoschBuderusDataUpdateCoordinator(
 
         The stored reading when it is current. A reading whose own request
         got no answer (no connection, timeout, server error) in a cycle that
-        succeeded otherwise, at most ``GRACE_CYCLES`` times in a row and
+        succeeded otherwise, at most ``ReadPlan.hold_cycles`` times in a row and
         within its validity limit, counts with its last good value, as its
         control shows it (``held_readings.held_snapshot``): the change reads
         it live in its own request before anything is sent. A failed cycle
@@ -4217,7 +4395,7 @@ class BoschBuderusDataUpdateCoordinator(
             snapshot is None
             or _snapshot_is_fresh(snapshot)
             or not self.last_update_success
-            or snapshot.consecutive_failures > GRACE_CYCLES
+            or snapshot.consecutive_failures > self.read_plan.hold_cycles
         ):
             return snapshot
         shown = self.displayed_cloud_snapshot(path)
@@ -4500,7 +4678,7 @@ class BoschBuderusDataUpdateCoordinator(
 
         Only paired readings that are no counter, cannot be adjusted through
         the cloud, are not read by a control or calculated entity, and whose
-        group is read more often than ``LOCAL_SERVED_INTERVAL``.
+        group is read more often than the slower rate of the read plan.
         """
         from .local_selection import eligible
 
@@ -4511,10 +4689,11 @@ class BoschBuderusDataUpdateCoordinator(
             or not eligible(path, snapshot)
         ):
             return None
-        interval = self._poll_intervals.get(self._validity_group(snapshot.resource))
-        if interval is None or not _slower_rate_applies(interval):
+        interval = self._scheduled_period(snapshot.resource)
+        served = self.read_plan.paired_interval
+        if interval is None or not _slower_rate_applies(interval, served):
             return None
-        return _slower_rate(interval)
+        return _slower_rate(interval, served)
 
     def _update_local_served(self) -> bool:
         """Follow which cloud copies the shown local readings make optional.
@@ -4549,8 +4728,10 @@ class BoschBuderusDataUpdateCoordinator(
             snapshot = (self.data or {}).get(path)
             if snapshot is None:
                 continue
-            interval = self._poll_intervals.get(self._validity_group(snapshot.resource))
-            if interval is not None and not _slower_rate_applies(interval):
+            interval = self._scheduled_period(snapshot.resource)
+            if interval is not None and not _slower_rate_applies(
+                interval, self.read_plan.paired_interval
+            ):
                 # Its own group is read this slowly now (O51: its entities
                 # were all disabled): no switch to the cloud value, that
                 # group's rate and validity simply apply.
@@ -4571,6 +4752,7 @@ class BoschBuderusDataUpdateCoordinator(
             )
             self._served_left.pop(path, None)
             self._urgent_reads.discard(path)
+            self._follow_up_pending.discard(path)
         return urgent
 
     @callback
@@ -4722,7 +4904,8 @@ class BoschBuderusDataUpdateCoordinator(
                 for item in snapshots
             ),
             "validity_limits_seconds": {
-                group.value: interval.total_seconds() * VALIDITY_INTERVALS
+                # Of a measurement; a setting's is the same for the app cloud.
+                group.value: interval.total_seconds() * self.read_plan.validity(False)
                 for group, interval in self._poll_intervals.items()
             },
             "resources_fresh": sum(
@@ -4737,7 +4920,7 @@ class BoschBuderusDataUpdateCoordinator(
             "rate_limit_backoff_active": now < self._cloud_backoff_until,
             "rate_limit_events": self._rate_limit_events,
             "rate_limit_events_last_24h": sum(
-                now - seen < RATE_LIMIT_REPAIR_WINDOW.total_seconds()
+                now - seen < self.read_plan.rate_limit_window.total_seconds()
                 for seen in self._rate_limit_times
             ),
             "energy_counter_resets_detected": self._energy_counter_resets,
@@ -4791,7 +4974,9 @@ class BoschBuderusDataUpdateCoordinator(
                 1 for _, slot in self._slot_plan().values() if slot
             ),
             "local_served_paths": len(self._local_served),
-            "local_served_interval_seconds": LOCAL_SERVED_INTERVAL.total_seconds(),
+            "local_served_interval_seconds": (
+                self.read_plan.paired_interval.total_seconds()
+            ),
             "switch_reads_pending": len(self._urgent_reads),
             # SEC-2: explicit refreshes that read everything, those within the
             # minimum gap that read only the controls, and that gap.
@@ -4800,6 +4985,12 @@ class BoschBuderusDataUpdateCoordinator(
             "explicit_refresh_gap_seconds": self._explicit_refresh_gap(),
             # FX7R: a heat source's collections nothing needs, not read.
             "heat_source_collections_unread": len(self._unread_collections),
+            # #131: the radio devices read in turn and the round length;
+            # V3: their readings paused after a server error.
+            "radio_rotation": {
+                **self._radio_round().diagnostics(),
+                "server_error_pauses": self._radio_server_error_pauses,
+            },
             "controls_slowed_unused": sum(
                 1
                 for path in self._paths_by_group.get(PollGroup.SLOW, ())
@@ -4886,6 +5077,12 @@ class BoschBuderusDataUpdateCoordinator(
             *paths_by_group.get(PollGroup.CONTROL, ()),
             *pending_manual,
         )
+        # R-07: a program a switch made active, with the programs until read
+        # (every program is read with the slow group, ``poll_group``).
+        paths_by_group[PollGroup.SLOW] = (
+            *paths_by_group.get(PollGroup.SLOW, ()),
+            *self._programs_to_find(),
+        )
         # L-05: while the gateway loads its system, its status every cycle.
         paths_by_group[PollGroup.FAST] = (
             *paths_by_group.get(PollGroup.FAST, ()),
@@ -4895,15 +5092,39 @@ class BoschBuderusDataUpdateCoordinator(
         self._update_local_served()
         # Paths of each due group already read in its current period.
         progress = {group: self._progress(group, now_monotonic) for group in due_groups}
+        # #131: the radio devices of the live group are read in turn (in
+        # their place in the group; read outside its wake-ups after the rest).
+        rotation = self._radio_round()
+        turn = self._radio_turn(due_groups, now_monotonic)
+        in_turn = set(turn)
         candidate_paths = [
             path
             for group in due_groups
             for path in paths_by_group.get(group, ())
             if path not in progress[group]
+            and (rotation.device(path) is None or path in in_turn)
             and not self._served_skip(path, now_monotonic)
         ]
+        listed = set(candidate_paths)
+        candidate_paths += [
+            path
+            for path in turn
+            if path not in listed and not self._served_skip(path, now_monotonic)
+        ]
         early = self._early_reads(paths_by_group, due_groups, now_monotonic)
-        urgent = tuple(path for path in self._urgent_reads if path in self.resources)
+        urgent = tuple(
+            path for path in self._urgent_reads if self._follow_up_known(path)
+        )
+        # A reading read again after a write that no group reads in this
+        # cycle: its failure (a server error, no answer in time) is no outage
+        # of the gateway; it is not read again in this cycle and comes with
+        # its next regular reading.
+        regular = {*candidate_paths, *(path for _, path in early)}
+        follow_up_only = frozenset(
+            path
+            for path in urgent
+            if path in self._follow_up_pending and path not in regular
+        )
         fault_sources = set(paths_by_group.get(PollGroup.NOTIFICATIONS, ()))
         fault_reread = self._fault_reread_due and bool(fault_sources)
         candidate_paths = list(
@@ -4958,6 +5179,8 @@ class BoschBuderusDataUpdateCoordinator(
         attempted_paths: set[str] = set()
         interrupted_paths: set[str] = set()
         over_budget = False
+        # A request gate held a request back (``RequestDeferred``): not sent.
+        deferred = False
         # FAULT-1: the fault sources form the first batch, so the cycle budget
         # never splits them over two cycles. They share it with no other
         # reading, so a failing reading elsewhere never fails them with it.
@@ -4998,10 +5221,14 @@ class BoschBuderusDataUpdateCoordinator(
         # I1: an iCom gateway reads smaller batches after a timeout; the
         # fault sources stay one batch (FAULT-1).
         bulk_size = (
-            self._icom_bulk.size if self._icom_bulk is not None else MAX_BULK_PATHS
+            self._icom_bulk.size
+            if self._icom_bulk is not None
+            else self.read_plan.max_batch
         )
         cycle_timed_out = False
-        fault_chunks = tuple(chunk_resource_paths(faults, size=MAX_BULK_PATHS))
+        fault_chunks = tuple(
+            chunk_resource_paths(faults, size=self.read_plan.max_batch)
+        )
         reading_chunks = (
             *chunk_resource_paths(others, size=bulk_size),
             *chunk_resource_paths(failing, size=bulk_size),
@@ -5015,6 +5242,9 @@ class BoschBuderusDataUpdateCoordinator(
         # P21.6: the gateway answered a reading of this cycle (data or an
         # explicit refusal); only then does a lasting HTTP 500 count.
         gateway_answered = False
+        # Requests of follow-up reads alone that failed (``follow_up_only``).
+        follow_up_failures = 0
+        self._follow_up_only = follow_up_only
         # U-07: before each request a waiting write goes first; the time it
         # takes is not counted against the cycle budget.
         self._open_cycle_reading(snapshots)
@@ -5041,6 +5271,7 @@ class BoschBuderusDataUpdateCoordinator(
             self._cycle_writes.requesting(chunk)
             attempted_at = datetime.now(UTC)
             result_source = SnapshotSource.BATCH
+            follow_up_chunk = bool(follow_up_only) and follow_up_only.issuperset(chunk)
             # CHAOS-5: a request the pause of the cloud access holds back is
             # no rate limit of the cloud.
             held_back = self._shared_pause_remaining() > 0
@@ -5048,6 +5279,12 @@ class BoschBuderusDataUpdateCoordinator(
                 results = await self.client.get_resources_bulk(
                     self.gateway.gateway_id, chunk
                 )
+            except RequestDeferred:
+                # Not sent: as with the cycle budget, the readings keep their
+                # values and come first in the next cycle; no failure counts.
+                attempted_paths.difference_update(chunk)
+                deferred = True
+                break
             except AuthenticationError as err:
                 self._record_chunk_failure(
                     chunk, "authentication_error", SnapshotSource.BATCH
@@ -5079,6 +5316,27 @@ class BoschBuderusDataUpdateCoordinator(
                 failed_chunks += 1
                 break
             except PointTError as err:
+                if follow_up_chunk and _follow_up_unanswered(err):
+                    # A request of follow-up reads alone failed: no outage, no
+                    # fallback read; the readings keep their last values
+                    # within their validity and come with their groups.
+                    follow_up_failures += 1
+                    failed = tuple(
+                        BatchItemResult(self.gateway.gateway_id, path, None, error=err)
+                        for path in chunk
+                    )
+                    cycle_results.extend(failed)
+                    self._apply_results(
+                        snapshots,
+                        failed,
+                        attempted_at=attempted_at,
+                        now_monotonic=now_monotonic,
+                        source=SnapshotSource.BATCH,
+                        whole_request=True,
+                        timeout_pause=False,
+                        count_server_errors=False,
+                    )
+                    continue
                 interrupted_paths.update(chunk)
                 cycle_timed_out = cycle_timed_out or isinstance(err, RequestTimeout)
                 cycle_results.extend(
@@ -5131,7 +5389,10 @@ class BoschBuderusDataUpdateCoordinator(
             if result_source is SnapshotSource.BATCH:
                 self._log_unusable_bulk_results(results)
                 bulk_server_errors.extend(
-                    item for item in results if _server_error_item(item)
+                    item
+                    for item in results
+                    # A failed follow-up read is no outage (see below).
+                    if _server_error_item(item) and item.path not in follow_up_only
                 )
                 if not gateway_unanswered and not any(
                     result.status == 429 for result in results
@@ -5151,9 +5412,14 @@ class BoschBuderusDataUpdateCoordinator(
                 faults_last and successful > 0 and not fault_sources.isdisjoint(chunk)
             )
             cycle_results.extend(results)
+            follow_up_results = tuple(
+                result for result in results if result.path in follow_up_only
+            )
             successful += self._apply_results(
                 snapshots,
-                results,
+                tuple(result for result in results if result.path not in follow_up_only)
+                if follow_up_results
+                else results,
                 attempted_at=attempted_at,
                 now_monotonic=now_monotonic,
                 source=result_source,
@@ -5161,6 +5427,20 @@ class BoschBuderusDataUpdateCoordinator(
                 timeout_pause=timeout_pause,
                 count_server_errors=gateway_answered,
             )
+            if follow_up_results:
+                # A follow-up read that failed is not paused for being slow
+                # and adds to no series of server errors; refusals (403) and
+                # missing readings (404) keep their rules.
+                successful += self._apply_results(
+                    snapshots,
+                    follow_up_results,
+                    attempted_at=attempted_at,
+                    now_monotonic=now_monotonic,
+                    source=result_source,
+                    pause_readings=not gateway_unanswered,
+                    timeout_pause=False,
+                    count_server_errors=False,
+                )
             if bulk_item_fallback:
                 cycle_results.extend(bulk_item_fallback)
                 successful += self._apply_results(
@@ -5192,6 +5472,10 @@ class BoschBuderusDataUpdateCoordinator(
             if _no_usable_item(results) and not any(
                 _answered(item) for item in bulk_item_fallback
             ):
+                if follow_up_chunk:
+                    # Only follow-up reads, none answered: no outage.
+                    follow_up_failures += 1
+                    continue
                 # No reading of the request answered, nor a single read of
                 # one: the gateway did not answer. A single read that answered
                 # (a batch with one reading, such as the fault list read
@@ -5204,6 +5488,7 @@ class BoschBuderusDataUpdateCoordinator(
                 break
 
         self._close_cycle_reading(snapshots)
+        self._follow_up_only = frozenset()
         self._log_bulk_server_errors(
             bulk_server_errors,
             answered={
@@ -5233,15 +5518,18 @@ class BoschBuderusDataUpdateCoordinator(
         self._urgent_reads -= attempted_paths
         # Unless a write asked for it while the cycle gave way to it.
         self._urgent_reads |= self._cycle_writes.urgent
+        self._follow_up_pending &= self._urgent_reads
         self._check_second_pass(attempted_paths, snapshots)
         if self._icom_bulk is not None:
             # I1: halve once after a timeout; recover after good cycles.
             if cycle_timed_out:
                 self._icom_bulk.record_timeout()
-            elif not failed_chunks:
+            elif not failed_chunks and not follow_up_failures:
                 self._icom_bulk.record_good_cycle()
         self._main_cycle_failed = bool(failed_chunks) or any(
-            not result.ok and result.status not in (403, 404, 406)
+            not result.ok
+            and result.status not in (403, 404, 406)
+            and result.path not in follow_up_only
             for result in cycle_results
         )
         if successful == 0 and (refusal := _precondition_refused(cycle_results)):
@@ -5258,7 +5546,7 @@ class BoschBuderusDataUpdateCoordinator(
             # failing beside working ones stays one outage.
             self._batch_failure_logged = False
             self._sign_in_failure_logged = False
-        for path in () if over_budget else self._deferred_poll_paths:
+        for path in () if over_budget or deferred else self._deferred_poll_paths:
             # Readings skipped only for the cycle budget keep their values.
             if (previous := snapshots.get(path)) is not None:
                 # No request was made: retain the attempt timestamp and counters.
@@ -5321,6 +5609,22 @@ class BoschBuderusDataUpdateCoordinator(
                 "The cloud returned no usable resources ("
                 f"{failure_category or _cycle_failure_category(cycle_results)})"
             )
+        if (
+            successful == 0
+            and not gateway_answered
+            and attempted_paths
+            and attempted_paths <= follow_up_only
+        ):
+            # Only follow-up reads, and none answered: as a cycle that
+            # requested nothing it ends no outage and no hold (#60); after a
+            # failure the failure goes on (B03).
+            self._cycle_idle = True
+            if not self.last_update_success:
+                self.data = snapshots
+                raise IdleAfterFailure(
+                    "The cloud cycle after a failure read only follow-up "
+                    "readings, without an answer"
+                )
         confirmed_paths = {
             path
             for path in attempted_paths
@@ -5333,7 +5637,15 @@ class BoschBuderusDataUpdateCoordinator(
             # O41: read before its group's deadline; not again until then.
             if path in completed_paths:
                 self._spread_progress.setdefault(group, {})[path] = now_monotonic
-        if successful == 0 and not over_budget:
+        if deferred and not attempted_paths:
+            # Nothing of this cycle was sent: as a cycle that requested
+            # nothing, it ends no outage (#60, B03) and advances no group.
+            self._cycle_idle = True
+            if not self.last_update_success:
+                self.data = snapshots
+                raise IdleAfterFailure("The cloud cycle after a failure sent nothing")
+            return snapshots
+        if successful == 0 and not (over_budget or deferred):
             self._advance_groups(due_groups, now_monotonic)
             return snapshots
         self._record_gateway_recovery(monotonic())
@@ -5357,7 +5669,7 @@ class BoschBuderusDataUpdateCoordinator(
         for group in due_groups:
             if group in completed_groups:
                 self._budget_progress.pop(group, None)
-            elif over_budget:
+            elif over_budget or deferred:
                 # Remember what this group already got; the rest comes next.
                 self._budget_progress.setdefault(group, {}).update(
                     (path, now_monotonic)
@@ -5667,6 +5979,7 @@ class BoschBuderusDataUpdateCoordinator(
         self._failing_batch_paths = frozenset()
         for path in successful_resources:
             self._urgent_reads.discard(path)
+            self._follow_up_pending.discard(path)
             self._note_cloud_read(path, now_monotonic)
         updated_at = datetime.now(UTC)
         snapshots = {
@@ -5845,6 +6158,36 @@ class BoschBuderusDataUpdateCoordinator(
             if recovery.state == "pending" and not recovery.missing:
                 recovery.state, recovery._next_due = "complete", None
 
+    def _watch_circuits(
+        self, snapshots: Mapping[str, ResourceSnapshot], *, discovery_cycle: bool
+    ) -> None:
+        """L-26: a circuit list read now with a new entry plans one search.
+
+        A discovery cycle only remembers the entries it read. The search
+        waits for the spacing of the watch and for every pause (A6).
+        """
+        current = circuit_entries(
+            {
+                path: item.resource
+                for path, item in snapshots.items()
+                if item.available and item.freshness is Freshness.FRESH
+            }
+        )
+        watch = self.circuit_watch
+        if discovery_cycle:
+            watch.remember(current)
+        else:
+            watch.observe(current)
+        now = monotonic()
+        if not watch.may_plan(now):
+            return
+        state = self.request_rescan()
+        if state == "planned":
+            watch.planned(now)
+        elif state == "running":
+            # A discovery is already on its way; it reads the lists itself.
+            watch.pending = False
+
     def rescan_state(self) -> str:
         """A6: whether a requested discovery can be planned now.
 
@@ -6021,6 +6364,15 @@ class BoschBuderusDataUpdateCoordinator(
         )
         return profile_evidence(self.gateway.device_type, {**stored, **self.resources})
 
+    def _expected_resources(self) -> dict[str, Resource]:
+        """The inventory's parts the active access offers (Plan 3.5: filtered
+        once, here; the search and the missing controls inherit it)."""
+        if self.inventory is None:
+            return {}
+        return self.view_capabilities.gateway.offered(
+            self.inventory.resources(self.gateway.gateway_id)
+        )
+
     def _missing_reason(self, path: str) -> str:
         report = self.discovery_diagnostics.paths.get(path)
         if report is None:
@@ -6031,11 +6383,7 @@ class BoschBuderusDataUpdateCoordinator(
         self, discovered: dict[str, Resource], *, announce: bool = True
     ) -> None:
         """Compare with the parts known before and plan a bounded search (P46)."""
-        reference = (
-            self.inventory.resources(self.gateway.gateway_id)
-            if self.inventory is not None
-            else {}
-        )
+        reference = self._expected_resources()
         self.firmware.compare_with_last_start(
             firmware_values(reference), firmware_values(discovered)
         )
@@ -6149,7 +6497,7 @@ class BoschBuderusDataUpdateCoordinator(
             # X148: a part not seen within the age limit of the inventory is
             # no longer expected, and no longer searched after the schedule
             # (P79: nor every hour during it).
-            expected = self.inventory.resources(self.gateway.gateway_id)
+            expected = self._expected_resources()
             recovery.expire([path for path in recovery.missing if path not in expected])
             if not recovery.missing:
                 self._forget_ended()
@@ -6289,7 +6637,7 @@ class BoschBuderusDataUpdateCoordinator(
         the next discovery. Returns the sources that still count as waiting
         for an answer (``_fault_candidates_waiting``).
         """
-        delays = FAULT_CANDIDATE_RETRY_DELAYS
+        delays = self._fault_candidate_delays
         if pending and not rate_limited:
             delay = delays[min(self._fault_candidate_failures, len(delays) - 1)]
             self._fault_candidate_failures += 1
@@ -6309,9 +6657,14 @@ class BoschBuderusDataUpdateCoordinator(
         later reads. From the third later read without an answer on they are
         still read every six hours, but the local error list of an iCom
         gateway no longer waits for them and decides alone."""
-        if self._fault_candidate_failures > len(FAULT_CANDIDATE_RETRY_DELAYS):
+        if self._fault_candidate_failures > len(self._fault_candidate_delays):
             return ()
         return self._fault_candidates_pending
+
+    @property
+    def _fault_candidate_delays(self) -> tuple[timedelta, ...]:
+        """X55: the waits before the later reads of the fault sources."""
+        return (self.read_plan.gateway_timeout_pause, *FAULT_CANDIDATE_LATER_DELAYS)
 
     async def _async_read_fault_candidates(
         self, snapshots: dict[str, ResourceSnapshot]
@@ -6638,6 +6991,8 @@ class BoschBuderusDataUpdateCoordinator(
         self, chunk: tuple[str, ...]
     ) -> tuple[BatchItemResult, ...]:
         """Read only a small set of essential paths after one batch failure."""
+        if not self.read_plan.follow_up_reads:
+            return ()
         prioritized = tuple(path for path in _FALLBACK_PRIORITY_PATHS if path in chunk)[
             :MAX_FALLBACK_PATHS
         ]
@@ -6647,10 +7002,20 @@ class BoschBuderusDataUpdateCoordinator(
         self, results: tuple[BatchItemResult, ...]
     ) -> tuple[BatchItemResult, ...]:
         """Retry a bounded set of recoverable bulk items with individual GETs."""
+        if not self.read_plan.follow_up_reads:
+            return ()
         recoverable = tuple(
             (result.path, reason)
             for result in results
             if (reason := result.fallback_reason) is not None
+            # #131 V3: a server error of a radio device is not read again in
+            # the same cycle; the reading pauses instead.
+            and not self._radio_server_error(result)
+            # R-07: nor is a program a switch made active and not read yet;
+            # its group reads it later.
+            and result.path not in self._programs_after_switch.values()
+            # Nor a follow-up read after a write: its group reads it.
+            and result.path not in self._follow_up_only
         )
         if not recoverable:
             return ()
@@ -6835,6 +7200,13 @@ class BoschBuderusDataUpdateCoordinator(
                 error, monotonic()
             ),
         )
+        # F-07: the price list of the current day of a K30/K40, once a day.
+        await async_read_price_day(
+            self,
+            on_rate_limit=lambda error: self._activate_rate_limit_backoff(
+                error, monotonic()
+            ),
+        )
 
     def cloud_signals_apply(self) -> bool:
         """X143: the signals are read on this gateway: a K30/K40 family
@@ -6861,7 +7233,7 @@ class BoschBuderusDataUpdateCoordinator(
         ):
             return
         await self.cloud_signals.async_refresh(
-            self.client,
+            self.app_client,
             self.gateway.gateway_id,
             now,
             on_rate_limit=lambda error: self._activate_rate_limit_backoff(
@@ -6924,6 +7296,34 @@ class BoschBuderusDataUpdateCoordinator(
                 "firmware": firmware or "",
                 "minimum": HYBRID_UPDATE_MINIMUM,
             },
+        )
+
+    def _update_cooling_update_notice(self) -> None:
+        """L-10: the repair notice of a heating circuit whose cooling needs a
+        newer gateway firmware (``cooling_gateway_update``); removed once
+        the pattern is gone after a discovery."""
+        circuits = circuits_needing_cooling_update(self.discovery_diagnostics.paths)
+        if circuits == self._cooling_update_state:
+            return
+        self._cooling_update_state = circuits
+        issue_id = repair_id(
+            COOLING_UPDATE_ISSUE_KEY + "_",
+            self._config_entry,
+            self.connection_id or "",
+            self.gateway.gateway_id,
+        )
+        if not circuits:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            data=repair_data(self._config_entry, self.connection_id or ""),
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=COOLING_UPDATE_ISSUE_KEY,
+            translation_placeholders={"circuits": ", ".join(circuits)},
         )
 
     async def _async_probe_leaves(self, refusal: int) -> dict[str, Resource]:
@@ -7224,6 +7624,8 @@ class BoschBuderusDataUpdateCoordinator(
                 if (
                     result.path in self._manual_setpoint_candidates
                     or is_start_counter_path(result.path)
+                    # R-07: a program a switch made active, read for the first time.
+                    or result.path in self._programs_after_switch.values()
                 ):
                     # Both a targeted read and a later regular read can discover
                     # the value for the first time. Register normal polling once.
@@ -7277,11 +7679,13 @@ class BoschBuderusDataUpdateCoordinator(
                     result.path in self._manual_setpoint_candidates
                     or result.path in self.registered_start_counter_paths
                     or is_season_dependent(result.path)
+                    or result.path in self._programs_after_switch.values()
                 ):
                     # Registered counters and pending manual targets recover
                     # through their regular groups. A 404 must not introduce
                     # a day-long pause for either established recovery path.
-                    # So does a leaf that only some season mode offers.
+                    # So does a leaf that only some season mode offers, and
+                    # (R-07) a program the gateway just named as active.
                     self._negative_until.pop(result.path, None)
                 else:
                     pause = self._refusal_pause(result.path, result.status)
@@ -7365,7 +7769,7 @@ class BoschBuderusDataUpdateCoordinator(
             pause = self._refusal_pause(snapshot.resource.path, status)
         elif no_answer_in_time(status):
             # P03.2: no answer in time (408, 499) waits like a gateway timeout.
-            pause = GATEWAY_TIMEOUT_PAUSE
+            pause = self.read_plan.gateway_timeout_pause
         if pause is not None:
             self._negative_until[snapshot.resource.path] = (
                 now_monotonic + pause.total_seconds()
@@ -7408,7 +7812,7 @@ class BoschBuderusDataUpdateCoordinator(
         if result.status == 500:
             return
         self._negative_until[result.path] = (
-            now_monotonic + GATEWAY_TIMEOUT_PAUSE.total_seconds()
+            now_monotonic + self.read_plan.gateway_timeout_pause.total_seconds()
         )
 
     def _pause_lasting_server_error(
@@ -7423,6 +7827,28 @@ class BoschBuderusDataUpdateCoordinator(
         """
         if result.status is None:
             return
+        if self._radio_server_error(result):
+            # #131 V3: a radio device reading pauses after its first server
+            # error, without a single read in the same cycle.
+            self._server_error_streak.pop(result.path, None)
+            self._negative_until[result.path] = (
+                now_monotonic + self.read_plan.gateway_timeout_pause.total_seconds()
+            )
+            self._radio_server_error_pauses += 1
+            snapshot = (self.data or {}).get(result.path)
+            held = self._radio_held.get(result.path)
+            if (
+                snapshot is not None
+                and (held is None or held[0] != snapshot.last_success)
+                and not self._expired(snapshot, dt_util.utcnow())
+            ):
+                # Only the first pause after a success keeps the value valid:
+                # a reading that keeps failing still expires.
+                self._radio_held[result.path] = (
+                    snapshot.last_success,
+                    dt_util.utcnow() + self.read_plan.gateway_timeout_pause,
+                )
+            return
         if result.status != 500:
             self._server_error_streak.pop(result.path, None)
             return
@@ -7430,7 +7856,7 @@ class BoschBuderusDataUpdateCoordinator(
         self._server_error_streak[result.path] = streak
         if streak >= SERVER_ERROR_PAUSE_THRESHOLD:
             self._negative_until[result.path] = (
-                now_monotonic + GATEWAY_TIMEOUT_PAUSE.total_seconds()
+                now_monotonic + self.read_plan.gateway_timeout_pause.total_seconds()
             )
 
     def _pause_lasting_malformed(
@@ -7460,7 +7886,7 @@ class BoschBuderusDataUpdateCoordinator(
             self._malformed_streak[item.path] = streak
             if streak >= MALFORMED_PAUSE_THRESHOLD:
                 self._negative_until[item.path] = (
-                    now_monotonic + GATEWAY_TIMEOUT_PAUSE.total_seconds()
+                    now_monotonic + self.read_plan.gateway_timeout_pause.total_seconds()
                 )
                 self._malformed_pauses += 1
 
@@ -7483,7 +7909,7 @@ class BoschBuderusDataUpdateCoordinator(
             if item.resource is not None
             or _explicit_client_error(item.status, item.path)
         }
-        until = now_monotonic + GATEWAY_TIMEOUT_PAUSE.total_seconds()
+        until = now_monotonic + self.read_plan.gateway_timeout_pause.total_seconds()
         for item in results:
             if (
                 item.path in fault_sources
@@ -7581,12 +8007,7 @@ class BoschBuderusDataUpdateCoordinator(
             return interval
         # X78: shorter only while a real fault (fault, critical, unknown) is
         # active, never for maintenance or information notices.
-        active = (
-            ACTIVE_FAULT_INTERVAL_CLOUD_FRIENDLY
-            if self.polling_profile is PollingProfile.CLOUD_FRIENDLY
-            else ACTIVE_NOTIFICATION_INTERVAL
-        )
-        return min(interval, active)
+        return min(interval, self.read_plan.active_fault_interval)
 
     def _slot_plan(self) -> dict[str, tuple[PollGroup, int]]:
         """O41: the slot of each path, planned again when the groups change."""
@@ -7599,13 +8020,151 @@ class BoschBuderusDataUpdateCoordinator(
                     group: max(1, round(interval.total_seconds() / tick))
                     for group, interval in self._poll_intervals.items()
                 },
-                capacity=MAX_BULK_PATHS,
+                capacity=self.read_plan.max_batch,
                 previous=self._poll_slots,
                 # FAULT-1: the fault sources only count when read together.
                 atomic=(PollGroup.NOTIFICATIONS,),
             )
             self._poll_slots_key = key
         return self._poll_slots
+
+    def _radio_round(self) -> CloudRotation:
+        """#131: the turns of the radio devices of the live group, planned
+        again when its paths change. Not on an iCom gateway, whose
+        ``/devices`` are the devices of its bus, not radio devices."""
+        rotation = self._radio_rotation
+        interval = self._poll_intervals.get(PollGroup.FAST)
+        if interval is None or is_icom_gateway(self.gateway):
+            rotation.update((), interval.total_seconds() if interval else 60.0)
+        else:
+            rotation.update(
+                self._paths_by_group.get(PollGroup.FAST, ()), interval.total_seconds()
+            )
+        return rotation
+
+    def _radio_turn(
+        self, due_groups: tuple[PollGroup, ...], now_monotonic: float
+    ) -> tuple[str, ...]:
+        """#131: the readings of the radio devices to read in this cycle.
+
+        With each wake-up of the live group the devices of the next turn,
+        and any device with a reading that is missing or expired without an
+        explicit answer that ended it (as after a start or an outage: read at
+        once, not only in its turn). One turn per interval of the
+        live group. Every device is read when no turn was taken for longer
+        than a round and a wake-up (wake-ups were left out, for example
+        during a pause) and with an explicit full refresh.
+        Readings an interrupted cycle left over come first again.
+        Paused readings stay paused (the caller filters them).
+        """
+        rotation = self._radio_round()
+        if not rotation.devices:
+            return ()
+        devices: tuple[str, ...] = ()
+        interval = self._poll_intervals[PollGroup.FAST].total_seconds()
+        # The live group is due since longer than a round and a wake-up:
+        # wake-ups were left out (a pause of the cloud requests, a long gap
+        # after the discovery). A slow cycle never comes near it.
+        last = self._radio_turn_at
+        # Before the first turn: the live group has been due since longer.
+        since = (
+            last
+            if last is not None
+            else self._next_update.get(PollGroup.FAST, now_monotonic)
+        )
+        resumed = (
+            PollGroup.FAST in due_groups
+            and now_monotonic - since > rotation.round_seconds + interval
+        )
+        # One turn per interval of the live group, also while the group stays
+        # due (a batch that keeps failing, a cycle over its budget) and with
+        # wake-ups shorter than the interval (cloud-friendly profile).
+        turn_due = PollGroup.FAST in due_groups and (
+            last is None
+            or now_monotonic >= last + interval - POLL_DUE_TOLERANCE_SECONDS
+        )
+        if self._radio_read_all or resumed:
+            self._radio_turn_undo = self._radio_turn_state(last, self._radio_read_all)
+            self._radio_turn_at = now_monotonic
+            if self._radio_read_all:
+                rotation.full_reads += 1
+            else:
+                rotation.catch_up_devices += len(rotation.devices)
+            self._radio_read_all = False
+            devices = rotation.devices
+        elif turn_due:
+            self._radio_turn_undo = self._radio_turn_state(last, False)
+            self._radio_turn_at = now_monotonic
+            turn = set(rotation.take_turn())
+            data = self.data or {}
+            now = dt_util.utcnow()
+            late = {
+                device
+                for device in rotation.devices
+                if device not in turn
+                and any(
+                    (snapshot := data.get(path)) is None
+                    or (not snapshot.ended and self._expired(snapshot, now))
+                    for path in rotation.paths(device)
+                    if not self._resource_is_paused(path, now_monotonic)
+                )
+            }
+            rotation.catch_up_devices += len(late)
+            devices = tuple(
+                device
+                for device in rotation.devices
+                if device in turn or device in late
+            )
+        left = tuple(
+            path
+            for path in self._deferred_poll_paths
+            if rotation.device(path) is not None
+        )
+        return tuple(
+            dict.fromkeys(
+                (
+                    *left,
+                    *(path for device in devices for path in rotation.paths(device)),
+                )
+            )
+        )
+
+    def _take_back_radio_turn(self) -> None:
+        """#131: a failed cycle read none of its turn; the next one takes the
+        same turn again, and after an outage longer than a round and a
+        wake-up every device is read."""
+        undo, self._radio_turn_undo = self._radio_turn_undo, None
+        if undo is not None:
+            rotation = self._radio_round()
+            position, self._radio_turn_at, read_all = undo[:3]
+            rotation.turns_taken -= rotation.position - position
+            rotation.position = position
+            rotation.catch_up_devices, rotation.full_reads = undo[3:]
+            self._radio_read_all = self._radio_read_all or read_all
+
+    def _radio_turn_state(
+        self, turn_at: float | None, read_all: bool
+    ) -> tuple[int, float | None, bool, int, int]:
+        """#131: the turn state a failed cycle goes back to."""
+        rotation = self._radio_round()
+        return (
+            rotation.position,
+            turn_at,
+            read_all,
+            rotation.catch_up_devices,
+            rotation.full_reads,
+        )
+
+    def _radio_server_error(self, result: BatchItemResult) -> bool:
+        """#131 V3: a server error (5xx) of a radio device reading read in
+        turn (not the bus devices of an iCom gateway, not the room devices of
+        a room controller, not the fault lists of the devices)."""
+        return (
+            result.resource is None
+            and result.status is not None
+            and 500 <= result.status <= 599
+            and self._radio_round().device(result.path) is not None
+        )
 
     def _early_reads(
         self,
@@ -7620,6 +8179,7 @@ class BoschBuderusDataUpdateCoordinator(
         """
         slots = self._slot_plan()
         tick = self._tick_seconds
+        rotation = self._radio_round()
         early: list[tuple[PollGroup, str]] = []
         for group, paths in paths_by_group.items():
             deadline = self._next_update.get(group)
@@ -7637,6 +8197,8 @@ class BoschBuderusDataUpdateCoordinator(
                     or now_monotonic + POLL_DUE_TOLERANCE_SECONDS
                     < deadline - planned[1] * tick
                     or self._served_skip(path, now_monotonic)
+                    # #131: a radio device waits for its turn.
+                    or rotation.device(path) is not None
                 ):
                     continue
                 early.append((group, path))
@@ -7652,11 +8214,7 @@ class BoschBuderusDataUpdateCoordinator(
         if due is None:
             return False
         resource = self.resources.get(path)
-        interval = (
-            self._poll_intervals.get(self._validity_group(resource))
-            if resource is not None
-            else None
-        )
+        interval = self._scheduled_period(resource) if resource is not None else None
         if interval is None:
             return False
         return now_monotonic + interval.total_seconds() / 2 < due
@@ -7673,13 +8231,13 @@ class BoschBuderusDataUpdateCoordinator(
 
     def _record_gateway_failure(self, now_monotonic: float) -> None:
         self._gateway_failure_count += 1
-        if self._gateway_failure_count >= CIRCUIT_FAILURE_THRESHOLD:
+        if self._gateway_failure_count >= self.read_plan.circuit_failures:
             # I1: on an iCom gateway each further opening of one outage
             # pauses longer (5, 10, 20, then 30 minutes).
             pause = (
                 self._icom_circuit_pause.next_pause_seconds()
                 if self._icom_circuit_pause is not None
-                else CIRCUIT_OPEN_INTERVAL.total_seconds()
+                else self.read_plan.circuit_open.total_seconds()
             )
             self._circuit_open_until = now_monotonic + pause
             if self._circuit_outage_since is None:
@@ -7815,7 +8373,11 @@ class BoschBuderusDataUpdateCoordinator(
 
         P03-F2: the pause of the sign-in service is no rate limit of this
         cloud either: the polling waits for the token, uncounted.
+
+        Plan 3.12: with a request gate as the owner of the pauses
+        (``RecoveryPolicy.pause_owner``) the event is only counted.
         """
+        owns_pause = self.read_plan.recovery.pause_owner is PauseOwner.COORDINATOR
         if isinstance(error, SignInRateLimited):
             counted = False
         requested = (
@@ -7829,19 +8391,21 @@ class BoschBuderusDataUpdateCoordinator(
             MAX_RATE_LIMIT_BACKOFF.total_seconds(),
         )
         if not counted:
-            self._cloud_backoff_until = max(
-                self._cloud_backoff_until, now_monotonic + delay
-            )
+            if owns_pause:
+                self._cloud_backoff_until = max(
+                    self._cloud_backoff_until, now_monotonic + delay
+                )
             return
-        self._cloud_backoff_until = now_monotonic + delay
+        if owns_pause:
+            self._cloud_backoff_until = now_monotonic + delay
         self._rate_limit_events += 1
         # CHAOS-5: repeated means within the window; older limits expire.
         self._rate_limit_times.append(now_monotonic)
-        window = RATE_LIMIT_REPAIR_WINDOW.total_seconds()
+        window = self.read_plan.rate_limit_window.total_seconds()
         while now_monotonic - self._rate_limit_times[0] >= window:
             self._rate_limit_times.popleft()
         if (
-            len(self._rate_limit_times) >= RATE_LIMIT_REPAIR_THRESHOLD
+            len(self._rate_limit_times) >= self.read_plan.rate_limit_repair
             # The repair offers the cloud-friendly profile; with it in use
             # already, it would change nothing and only come back.
             and self.polling_profile is not PollingProfile.CLOUD_FRIENDLY

@@ -25,12 +25,14 @@ from . import (
     rrc_confirmations,
     rrc_contract_absence,
     rrc_contract_circuit,
+    rrc_contract_device_room,
     rrc_contract_devices,
     rrc_contract_dhw,
     rrc_contract_energy,
     rrc_contract_extras,
     rrc_contract_hybrid,
     rrc_contract_readings,
+    rrc_contract_settings,
     rrc_contract_system,
     rrc_contract_zone,
 )
@@ -60,9 +62,14 @@ CONTRACTS: Final[tuple[RrcContract, ...]] = (
     rrc_contract_hybrid.CONTRACT,
     # P14: the settings of the energy view and the night tariff.
     rrc_contract_energy.CONTRACT,
+    # Phase 9: the splash screen, the time zone and the room icons.
+    rrc_contract_settings.CONTRACT,
     # G3: names and cadence of the readings without a function of their own;
     # its device leaves come after the ones of the device contract.
     rrc_contract_readings.CONTRACT,
+    # R-10: the room and the name of each radio device, read after all
+    # other device leaves.
+    rrc_contract_device_room.CONTRACT,
 )
 _LEAF = re.compile(r"[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)*")
 _ROOT = re.compile(r"/[A-Za-z0-9_]+")

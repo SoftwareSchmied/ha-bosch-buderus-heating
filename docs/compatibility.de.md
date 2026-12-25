@@ -99,40 +99,53 @@ verweist auf seine Einzelheiten.
 
 - **Koppeln, Passwörter und Nutzungsbedingungen:** ein Gateway zum Konto
   hinzufügen, seine Passwörter festlegen und die Nutzungsbedingungen
-  annehmen ([Einrichtung](setup.de.md#voraussetzungen)).
+  annehmen ([Einrichtung](setup.de.md#voraussetzungen)). Die Teilenummer, die
+  die Cloud für das Gateway führt, wird als deaktivierter Diagnosesensor
+  angezeigt ([Gateway und Anlage](entities.de.md#gateway-und-anlage)).
+- **Funk-Raumgeräte eines K30/K40-Zonenreglers anlernen:** Dazu braucht es den
+  Geräteschlüssel. Zonen anlegen und löschen, ihre Namen und Symbole, die Zone
+  eines Funkgeräts und ein Funkgerät entfernen gehen in Home Assistant
+  ([Zonenbedienung](zone-controls.md#namen-symbole-und-funkgeräte-der-zonen)).
 - **Privates Passwort eines iCom-Gateways:** es festlegen oder ändern
   ([lokaler Zugang für iCom-Gateways](icom-local-access.de.md#nicht-enthalten)).
-- **Ein Firmware-Update installieren:** Home Assistant zeigt ein angebotenes
-  Update, installiert es aber nie ([Firmware-Update](entities.de.md#firmware-update)).
-- **SmartGrid und Tarifwahl an iCom-Gateways:** die Tarifoptimierung ein- oder
-  ausschalten und einen Tarif wählen, in der App EasyRemote bzw. IVT Anywhere
+- **Ein Firmware-Update von selbst installieren:** Home Assistant zeigt ein
+  angebotenes Update und installiert es nie von sich aus; eine deaktivierte
+  Taste kann ein angebotenes Update starten, wenn du sie drückst
+  ([Firmware-Update](entities.de.md#firmware-update)).
+- **Einen Tarif wählen:** an iCom-Gateways in der App EasyRemote bzw. IVT
+  Anywhere; an einer K30/K40 den variablen Tarif nach dem Abmelden wieder
+  einrichten, in der App HomeCom Easy
   ([variabler Stromtarif](heating-controls.md#variabler-stromtarif)).
 - **Heizsystemart eines Raumreglers:** Eine Änderung setzt die Einstellungen
-  der Heizkurve zurück ([Heizkreis](room-controllers.md#heizkreis)).
-- **Räume und Funkgeräte eines Raumreglers:** Räume anlegen, umbenennen und
-  löschen, Funkgeräte koppeln und entfernen
+  der Heizkurve zurück, deshalb wird sie nur in einem Dialog mit Bestätigung
+  geändert, nie über eine Entität ([Heizkreis](room-controllers.md#heizkreis)).
+- **Räume und Funkgeräte eines Raumreglers:** Räume anlegen und löschen (der
+  Raumname lässt sich ändern), Funkgeräte koppeln und entfernen
   ([Erkennung und Werte](rrc-zones-and-schedules.md#discovery-und-lesewerte),
   [Funkgeräte](rrc-zones-and-schedules.md#funkgeräte)).
 - **PV-Wechselrichter:** Die Verbindung zwischen dem Gateway und einem
   PV-Wechselrichter (seine Adresse und sein Port) wird in der App HomeCom Easy
   oder MyBuderus eingerichtet; die Integration liest nur die Werte des
   PV-Status.
-- **EcoDesign-Export eines Raumreglers**
+- **Starten des EcoDesign-Exports eines Raumreglers**; sein Status und sein
+  Koeffizient werden gezeigt
   ([Energieverlauf](room-controllers.md#energiehistorie)).
 - **Währung des Strompreises einer Wallbox**
   ([Bedienelemente der Wallbox](pointt-wallboxes.md#bedienung-und-zusätzliche-anzeigen)).
+- **Das Anlernfenster für Funkgeräte öffnen** (`/devices/inclusionTime`):
+  Ein offenes Fenster lässt neue Funkgeräte in die Anlage, daher öffnet die
+  Integration es nie ([sensible Diagnosewerte](entities.de.md#sensible-diagnosewerte)).
+- **Weitere Cloud-Geräte teilen** mit anderen Konten und von anderen geteilte
+  Geräte annehmen ([Einrichtung und Trennung](bacon-connection.md#deutsch)).
+- **Freigaben für Fachbetriebe:** den Zugang eines Fachbetriebs erteilen,
+  ablehnen oder entziehen; Home Assistant zeigt, ob der Fachmannzugang an
+  oder aus ist ([Gateway und Anlage](entities.de.md#gateway-und-anlage)).
 
 **Bewusste Unterschiede zur App:**
 
 - **Jede Meldung wird aufgeführt**, mit ihrer Anzeigestufe, auch eine
   unterhalb der Stufe des Nutzers, und eine Störung auf einer anderen Stufe
   zählt trotzdem ([aktuelle Einträge und Verlauf](faults.de.md#aktuelle-einträge-und-verlaufseinträge)).
-- **SmartGrid-Sperre an iCom-Gateways:** Solange die Tarifoptimierung an ist,
-  werden Betriebsart und Sollwert eines Heizkreises zu keiner Stunde geändert,
-  auch wenn keine optimierten Stunden bekannt sind, und ein Wechsel der
-  Betriebsart wird abgelehnt, statt zuerst SmartGrid auszuschalten; die
-  Kühlseite bleibt frei
-  ([variabler Stromtarif](heating-controls.md#variabler-stromtarif)).
 - **Warmwasser eines Raumreglers:** Jede Warmwasser-Entität folgt den
   Kennzeichen ihres eigenen Werts; das gemeldete Warmwassersystem blendet
   nichts aus ([Warmwasser](room-controllers.md#warmwasser)).
@@ -153,6 +166,25 @@ verweist auf seine Einzelheiten.
   ([Warmwasser-Wochenprogramm](rrc-zones-and-schedules.md#warmwasser-wochenprogramm)).
 - **Kein fester CO2-Faktor je Wärmequelle**
   ([Starts pro Tag und CO2](entities.de.md#starts-pro-tag-und-co2-mit-den-bordmitteln-von-home-assistant)).
+- **Starts und Laufzeiten** werden alle 15 Minuten gelesen (30 im
+  cloudschonenden Profil), und zwar dauernd; die App frischt sie jede Minute
+  auf, aber nur, solange ihre Ansicht offen ist
+  ([normale Abfrage](request-behavior.md#kurz-erklärt)).
+- **Raum- und Geräteliste** des Gateways werden stündlich gelesen: Neue Räume
+  oder Funkgeräte können bis zu einer Stunde später erscheinen als in der App
+  ([normale Abfrage](request-behavior.md#kurz-erklärt)).
+- **iCom-Gateways werden dauernd gelesen**, Livewerte frühestens alle zwei
+  Minuten; die App liest alle 15 Sekunden, aber nur, solange ihre Seite
+  angezeigt wird ([schonender Zugriff](icom-local-access.de.md#schonender-zugriff)).
+- **Keine Sperre während eines Urlaubs oder Extra-Warmwassers:** Die
+  Bedienelemente bleiben nutzbar; eine Änderung kann erst nach dem Urlaub
+  wirken ([Urlaubszeiten](holiday-periods.de.md#grenzen-und-fehlersuche)).
+- **Urlaube mit einem HMI800 HP Light** ändern nur den Zeitraum, die
+  vorsichtigste Form, wo sich die Apps unterscheiden
+  ([ältere Urlaubsformate](legacy-holidays.md#regeln-aus-der-komponentenliste-erwartet-ungetestet)).
+- **Flüstermodus in Deutschland, Österreich, der Schweiz und Luxemburg:** Die
+  App blendet ihn dort aus; die Integration bietet ihn überall an, wo das
+  Gateway ihn meldet ([Flüstermodus](heating-controls.md#flüstermodus-leiser-betrieb-und-pool)).
 
 ## Geprüfte Systeme
 

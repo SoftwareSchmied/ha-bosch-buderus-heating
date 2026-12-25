@@ -14,8 +14,12 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from . import rrc, rrc_contract_dhw, rrc_contracts
+from .circuit_watch import CIRCUIT_LIST_PATHS
 from .dhw_safety import assess_dhw_safety, is_dhw_safety_path
 from .energy_contracts import assess_energy, is_energy_collection
+from .gateway_admin import CHANGING_PATHS as GATEWAY_CHANGING_PATHS
+from .gateway_admin import OPT_IN_PATHS as GATEWAY_ADMIN_PATHS
+from .gateway_admin import WIZARD_STEPS_PATH
 from .heat_source_lists import ENTRY_LIST_PATTERN
 from .i18n import localize
 from .legacy_bus_controls import (
@@ -32,7 +36,7 @@ from .read_contracts import assess_runtime, is_monitor_collection, is_runtime_pa
 from .softener_log import is_softener_log_path
 from .start_counters import assess_start_counter, is_start_counter_path
 from .startup_data import is_static_startup_resource
-from .switch_programs import assess_switch_program, is_switch_program_path
+from .switch_programs import assess_switch_program, is_switch_program_path, program_kind
 from .unit_contracts import canonical_unit, implied_unit, read_types, schema_units
 from .water_softener import softener_capability, softener_schema_issue
 from .write_policies import rrc_kwargs
@@ -172,9 +176,19 @@ MODULE_VERSION_PATHS = (
     "/gateway/hmip/versionApplication",
 )
 
+# B-06: the away status of a user of the automatic absence is read for its
+# own binary sensor only: it never becomes a generic entity, and a stored
+# inventory keeps only its description.
+_AWAY_STATUS = re.compile(r"^/system/autoAway/users/us[1-9][0-9]?/awayStatus$")
 _PRIVATE_PATTERNS = (
     re.compile(r"^/devices/[^/]+/(?:inclusionTime|sgtin)$", re.IGNORECASE),
-    re.compile(r"^/pv/commissioning(?:/.*)?$", re.IGNORECASE),
+    # R-25: the settings of the solar commissioning (address and port of the
+    # inverter) and the inverter details; its state is shown on an air
+    # conditioner (``aircon_pv_commissioning``).
+    re.compile(
+        r"^/pv/commissioning(?:/(?:params|inverterInfo)(?:/.*)?)?$", re.IGNORECASE
+    ),
+    _AWAY_STATUS,
 )
 
 # C8 (CT-E07, CT-F05): resources of RRC controllers that hold device keys,
@@ -185,13 +199,17 @@ _PRIVATE_PATTERNS = (
 # addresses, phone numbers and e-mail addresses.
 _NEVER_READ_PATHS = frozenset({"/gateway/userPassword", "/system/autoAway/users/list"})
 # The user entries of the automatic absence (``users/us1/name`` holds a first
-# name, base64 coded) are personal data like the list.
+# name, base64 coded) are personal data like the list; only each user's away
+# status is read (B-06, ``_AWAY_STATUS``).
 _NEVER_READ_USERS = r"^/system/autoAway/users(?:/.*)?$"
 _NEVER_READ_PATTERNS = tuple(
     re.compile(pattern, re.IGNORECASE)
     for pattern in (
         r"^/devices/dev[0-9]+(?:/.*)?$",
         r"^/devices/productLookup.*$",
+        # N-23: the test resource of a gateway; what reading it does is not
+        # known, and no known value lives below it.
+        r"^/gateway/test(?:/.*)?$",
         r"^/devices/[^/]+/homematicip(?:/.*)?$",
         r"^/gateway/(?:user|installer)(?:/.*)?$",
         r"^/system/location(?:/.*)?$",
@@ -205,6 +223,9 @@ _OPT_IN_DIAGNOSTIC_PATHS = frozenset(
         "/gateway/uuid",
         "/system/country",
         "/system/info",
+        # R-39: the Wi-Fi signal and addresses, the acceptance of the terms
+        # of use and the system time (``gateway_admin``).
+        *GATEWAY_ADMIN_PATHS,
     }
 )
 
@@ -919,8 +940,9 @@ _UNDERSTOOD_PATHS = frozenset(
         "/gateway/brand",
         "/gateway/dateTime",
         "/gateway/dataProcessing/status",
-        # G1: the switch-off time of the gateway's LEDs (0: off), in no
-        # established unit; shown as reported.
+        # The switch-off time of the gateway's LEDs (0: off), in no
+        # established unit; shown as reported and, where the gateway reports
+        # it writable, a number as well (R-35, ``gateway_settings``).
         "/gateway/leds/inactivityTimeout",
         "/gateway/serialId",
         "/gateway/swPrefix",
@@ -939,6 +961,8 @@ _UNDERSTOOD_PATHS = frozenset(
         "/system/update/status",
         "/system/update/report",
         "/gateway/versionHardware",
+        # L-46: the completed setup wizard steps, a text (``gateway_admin``).
+        WIZARD_STEPS_PATH,
         "/heatSources",
         "/heatSources/additionalHeater/operationMode",
         "/heatSources/additionalHeater/primary/type",
@@ -1683,6 +1707,18 @@ _FURTHER_PROGRAM_NAMES = {
     "/dhwCircuits/*/switchPrograms/program1": "name_part_program_hot_water",
 }
 
+
+def can_dhw_program_name(path: str) -> str | None:
+    """The name of a CAN system's hot water program
+    (``/dhwCircuits/dhwN/dhwTimePrograms/<name>``) as the gateway reports
+    it; None for any other path."""
+    kind = program_kind(path)
+    if kind is None or kind.key != "legacy_bus_dhw":
+        return None
+    match = kind.pattern.fullmatch(path)
+    return None if match is None else match["program"]
+
+
 # Reviewed names whose meaning depends on the parent resource. A wildcard
 # occupies exactly one circuit/zone ID, never an arbitrary suffix or subtree.
 # Keep both languages together so a technical leaf such as "on" or "gas"
@@ -1858,6 +1894,20 @@ _APP_PATH_NAMES = {
         "LED-Abschaltzeit",
         "LED switch-off time",
     ),
+    # R-39, L-46 (``gateway_admin``).
+    "/gateway/wifi/rssi": ("WLAN-Signalstärke", "Wi-Fi signal strength"),
+    "/gateway/wifi/ip/ipv4": ("WLAN-IPv4-Adresse", "Wi-Fi IPv4 address"),
+    "/gateway/wifi/ip/ipv6": ("WLAN-IPv6-Adresse", "Wi-Fi IPv6 address"),
+    "/gateway/wifi/mac": ("WLAN-MAC-Adresse", "Wi-Fi MAC address"),
+    "/gateway/tosAccepted": (
+        "Nutzungsbedingungen akzeptiert",
+        "Terms of use accepted",
+    ),
+    "/system/dateTime": ("Systemzeit", "System time"),
+    "/gateway/wizardStepsDone": (
+        "Abgeschlossene Einrichtungsschritte",
+        "Completed setup steps",
+    ),
     "/system/seasonOptimizer/coolingThreshold": (
         "Kühlbeginn Außentemperatur",
         "Cooling start outdoor temperature",
@@ -1929,6 +1979,11 @@ _APP_PATH_NAMES = {
         "Warmwasser-Messwerte",
         "Hot water monitoring values",
     ),
+    # The temperature and the flow of the water drawn at the taps of a hot
+    # water circuit (a fresh water station); the same parts of other paths,
+    # such as the flow of a brine circuit, keep their general names.
+    "/dhwCircuits/*/outTemp": ("Zapftemperatur", "Tap water temperature"),
+    "/dhwCircuits/*/volumeFlow": ("Zapfmenge", "Tap water flow"),
     "/solarCircuits/*/dhwTankTemperature": (
         "Speichertemperatur Solar",
         "Solar tank temperature",
@@ -1947,6 +2002,8 @@ _APP_PATH_NAMES = {
 
 _SUBKEY_NAMES = {
     "absoluteHighPressure": "Absoluter Maximaldruck",
+    # L-44: the current price category as low, neutral or high.
+    "price_level": "(niedrig/neutral/hoch)",
     "boiler_auxiliary_electricity": "Kessel-Hilfsstrom",
     "burner": "Brenner",
     "ch": "Heizung",
@@ -1978,6 +2035,7 @@ _SUBKEY_NAMES = {
 
 _ENGLISH_SUBKEY_NAMES = {
     "absoluteHighPressure": "Absolute maximum pressure",
+    "price_level": "(low/neutral/high)",
     "boiler_auxiliary_electricity": "Boiler auxiliary electricity",
     "burner": "Burner",
     "ch": "Heating",
@@ -2010,6 +2068,8 @@ _ENGLISH_SUBKEY_NAMES = {
 
 def is_never_read(path: str) -> bool:
     """C8: a resource with keys or personal data that is never requested."""
+    if _AWAY_STATUS.fullmatch(path):
+        return False
     return path in _NEVER_READ_PATHS or any(
         pattern.fullmatch(path) for pattern in _NEVER_READ_PATTERNS
     )
@@ -2758,23 +2818,26 @@ _SLOW_SETTLED_PATHS = frozenset(
         "/gateway/update/lastCheck",
         "/gateway/update/lastUpdate",
         # GA96 (Q2): the installer access and the consent to the logging of
-        # the gateway are shown only (``/gateway`` is never written), every
+        # the gateway are shown only (never written), every
         # 15 minutes, also where the gateway reports them writable.
         "/gateway/instAccess",
         "/gateway/instWriteAccess",
         "/gateway/logging/userAcceptance",
+        # L-46: the completed setup steps change with a setup in the app.
+        WIZARD_STEPS_PATH,
     }
 )
 # X79: a circuit name the gateway reports writable is read again like the
 # program names, so a name changed in the app shows and a change made here
 # compares with the current one.
 _WRITABLE_CIRCUIT_NAME = re.compile(r"/(?:heatingCircuits|dhwCircuits)/[^/]+/name")
-# G1 (GA095): settings that change only by hand on the appliance: the day
-# and start time of the thermal disinfection, the switch-off time of the
-# gateway's LEDs and the air flow of each ventilation level (not the list of
-# the levels, which the editor of the ventilation program reads). They are
-# shown only, so an hourly read is enough, also where the gateway reports
-# them writable.
+# G1 (GA095): settings that change rarely: the day and start time of the
+# thermal disinfection, the switch-off time of the gateway's LEDs and the
+# air flow of each ventilation level (not the list of the levels, which the
+# editor of the ventilation program reads). An hourly read is enough, also
+# where the gateway reports them writable: a change made here is read back
+# (R-28: a writable level air flow is a number; R-35: so is the LED
+# switch-off time).
 _HOURLY_SETTING_PATTERN = re.compile(
     r"/dhwCircuits/[^/]+/(?:tddayTime|tdweekDay)"
     r"|/gateway/leds/inactivityTimeout"
@@ -2879,6 +2942,13 @@ def _poll_group(resource: Resource, rrc_plant: bool = False) -> PollGroup:
         return group
     if resource.path in FIRMWARE_PATHS:
         return PollGroup.SLOW
+    if resource.path in GATEWAY_CHANGING_PATHS:
+        # R-39: the Wi-Fi signal and the system time change all the time; the
+        # gateway's addresses stay read once at the start.
+        return PollGroup.SLOW
+    if resource.path in CIRCUIT_LIST_PATHS and resource.references:
+        # L-26: a circuit fitted later shows in its list; read once an hour.
+        return PollGroup.HOURLY
     if rrc.scalar_field(resource.path):
         return PollGroup.CONTROL if resource.metadata.writable else PollGroup.FAST
     if rrc.PROGRAM.match(resource.path) or resource.path == rrc.PROGRAM_LIST:
@@ -3112,6 +3182,11 @@ def resource_name(
         program := _FURTHER_PROGRAM_NAMES.get(_PROGRAM_ROOT.sub(r"/\1/*/", path))
     ) is not None:
         base = name_part(language, program)
+    elif (can_program := can_dhw_program_name(path)) is not None:
+        # Each hot water program of a CAN system carries its own name.
+        base = name_part(
+            language, "name_part_program_can_hot_water", program=can_program
+        )
     elif "/heatingCircuits/" in path and "/temperatureLevels/" in path:
         temperature_names = {
             "comfort2": name_part(language, "name_part_heating_temperature"),

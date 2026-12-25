@@ -19,6 +19,7 @@ from .bacon.access import BaconAccess
 from .bacon.entity import BaconEntity
 from .bacon.models import BaconError, Device
 from .const import DOMAIN
+from .dhw_notices import after_confirmed_appliance_target
 from .ha_compat import temperature_members, temperature_unit
 from .number_temperature import snap_to_grid
 from .platform_scope import PlatformScope, setup_platform
@@ -185,6 +186,13 @@ class BaconWaterHeater(BaconEntity, WaterHeaterEntity):
         if abs(value - round(value)) > 1e-7:
             raise _invalid_command()
         await self._write({"tempSetpoint": round(value)})
+        # F-02: a confirmed target above 60 °C shows the scalding notice.
+        platform = getattr(self, "platform", None)
+        entry = getattr(platform, "config_entry", None)
+        if self.hass is not None and entry is not None and self.entity_id:
+            after_confirmed_appliance_target(
+                self.hass, entry.entry_id, f"bacon_{self.entity_id}", round(value)
+            )
 
     async def async_set_operation_mode(self, operation_mode: str) -> None:
         name = dhw.family(self.device)

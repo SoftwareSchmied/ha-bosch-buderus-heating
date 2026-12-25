@@ -240,7 +240,7 @@ class _Platform:
                     namespace = self.owner.entry.entry_id
                     if connection != legacy_cloud_connection_id(namespace):
                         namespace += ":connection:" + connection
-                    metrics = value.client.metrics
+                    metrics = value.app_client.metrics
                     metric_scope = PlatformScope(
                         namespace,
                         lambda _: None,
@@ -344,7 +344,7 @@ class _Platform:
             and isinstance(
                 value := runtime.source_data(key), BoschBuderusDataUpdateCoordinator
             )
-            and value.client.metrics is metrics
+            and value.app_client.metrics is metrics
             for key, binding in tuple(runtime.snapshot.bindings.items())
         )
 

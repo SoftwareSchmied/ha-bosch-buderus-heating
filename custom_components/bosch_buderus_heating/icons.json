@@ -86,6 +86,9 @@
       },
       "aircon_end_temporary": {
         "default": "mdi:calendar-remove"
+      },
+      "gateway_update_start": {
+        "default": "mdi:update"
       }
     },
     "calendar": {
@@ -212,6 +215,12 @@
       },
       "pool_heat_source_setpoint": {
         "default": "mdi:pool-thermometer"
+      },
+      "ventilation_level_air_flow": {
+        "default": "mdi:fan"
+      },
+      "gateway_led_switch_off_time": {
+        "default": "mdi:led-off"
       }
     },
     "select": {
@@ -284,6 +293,12 @@
           "time": "mdi:fan-clock"
         }
       },
+      "ventilation_demand_air_quality": {
+        "default": "mdi:air-filter"
+      },
+      "ventilation_demand_humidity": {
+        "default": "mdi:water-percent"
+      },
       "wallbox_charging_strategy": {
         "default": "mdi:ev-station",
         "state": {
@@ -320,6 +335,9 @@
       },
       "pool_additional_heater_mode": {
         "default": "mdi:pool"
+      },
+      "gateway_time_zone": {
+        "default": "mdi:map-clock-outline"
       }
     },
     "sensor": {
@@ -344,6 +362,12 @@
           "idle": "mdi:pause-circle-outline",
           "off": "mdi:power"
         }
+      },
+      "calculated_air_quality_level": {
+        "default": "mdi:molecule-co2"
+      },
+      "calculated_solar_state": {
+        "default": "mdi:solar-power"
       },
       "calculated_defrost_count": {
         "default": "mdi:snowflake-melt"
@@ -642,10 +666,16 @@
       },
       "heating_circuit_window_detection": {
         "default": "mdi:window-open"
+      },
+      "firmware_auto_update": {
+        "default": "mdi:autorenew"
       }
     },
     "text": {
       "switch_program_name": {
+        "default": "mdi:form-textbox"
+      },
+      "zone_name": {
         "default": "mdi:form-textbox"
       },
       "wallbox_label": {
@@ -681,6 +711,15 @@
     },
     "set_can_bus_holiday": {
       "service": "mdi:bag-suitcase-outline"
+    },
+    "create_room_zone": {
+      "service": "mdi:home-plus-outline"
+    },
+    "delete_room_zone": {
+      "service": "mdi:home-remove-outline"
+    },
+    "remove_room_device": {
+      "service": "mdi:thermostat-cog"
     }
   }
 }

@@ -182,8 +182,12 @@ def test_w0_contracts_are_empty_and_the_zone_block_is_lifted() -> None:
         "hybrid_low_noise",
         # P14: the energy view.
         "energy",
+        # L-21, R-16: splash screen, time zone and room icon.
+        "settings",
         # G3: the names and cadence of the plain readings.
         "readings",
+        # R-10: the room and the name of each radio device.
+        "device_room",
     ]
     # W0 itself declared nothing else; the packages fill their contracts.
     with installed() as w0:
@@ -669,7 +673,7 @@ async def test_rrc_read_back_rate_limit_leaves_the_write_unconfirmed() -> None:
     assert client.puts == [22.0]
 
 
-async def test_read_back_check_ends_the_wait_with_its_own_token() -> None:
+async def test_read_back_check_ends_the_wait_with_its_own_key() -> None:
     """W1's case: the controller ended the temporary setpoint at once."""
 
     def ended(resource: Resource, requested: object) -> str | None:
@@ -711,6 +715,7 @@ def test_p05_service_leaves_and_units_are_declared() -> None:
     assert registry.optional_children("/heatSources") == (
         "/heatSources/refillNeeded",
         "/heatSources/enabled",
+        "/heatSources/modulation",
     )
     assert registry.optional_children("/gateway") == ("/gateway/ui/icons",)
     assert registry.optional_children("/system") == (

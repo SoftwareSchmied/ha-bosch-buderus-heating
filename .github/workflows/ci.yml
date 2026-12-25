@@ -308,8 +308,47 @@ jobs:
       - name: Run the tests that read documentation
         run: pytest -n auto --no-cov --docs-tests
 
+  quality-old-code:
+    # The downgrade into the released code (OA-M-05/06) and the legacy copy
+    # against the tags (OA-T0-S21) need the release tags; the other test jobs
+    # check out without history and skip them. Here a missing tag fails
+    # (BBH_REQUIRE_OLD_CODE=1). A part of the required check quality, so these
+    # checks run before every beta.
+    needs: [changes]
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository with the release tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Check that the release tags are there
+        run: |
+          for tag in v0.9.5 v0.9.6-beta.1; do
+            git rev-parse --verify --quiet "refs/tags/${tag}^{commit}" \
+              || { echo "::error::Release tag ${tag} is missing"; exit 1; }
+          done
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14.2"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            .github/workflows/*.yml
+      - name: Install development dependencies
+        run: python -m pip install -e ".[test]"
+      - name: Run the old code and the legacy copy against the tags
+        env:
+          BBH_REQUIRE_OLD_CODE: "1"
+          BBH_OLD_CODE_DIR: ${{ runner.temp }}/old-code
+        run: pytest -n auto --no-cov tests/test_open_web_api_legacy.py
+
   quality:
-    needs: [changes, quality-static, quality-tests, quality-coverage, quality-docs]
+    needs: [changes, quality-static, quality-tests, quality-coverage, quality-docs, quality-old-code]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -322,6 +361,7 @@ jobs:
           TESTS: ${{ needs.quality-tests.result }}
           COVERAGE: ${{ needs.quality-coverage.result }}
           DOCS: ${{ needs.quality-docs.result }}
+          OLD_CODE: ${{ needs.quality-old-code.result }}
         run: |
           fail() { echo "::error::$1"; exit 1; }
           [ "${CHANGES}" = success ] || fail "The change check ended with: ${CHANGES}"
@@ -329,6 +369,7 @@ jobs:
             [ "${STATIC}" = success ] || fail "Formatting, lint or types: ${STATIC}"
             [ "${TESTS}" = success ] || fail "A part of the test suite: ${TESTS}"
             [ "${COVERAGE}" = success ] || fail "Coverage: ${COVERAGE}"
+            [ "${OLD_CODE}" = success ] || fail "Downgrade into the released code: ${OLD_CODE}"
           else
             [ "${DOCS}" = success ] || fail "The documentation tests: ${DOCS}"
             echo "Only documentation, forms or their tests changed; their tests passed."
@@ -358,10 +399,14 @@ jobs:
             pyproject.toml
             .github/workflows/*.yml
       - name: Install Home Assistant 2026.9.2 test environment
+        # habluetooth and bluetooth-auto-recovery as Home Assistant 2026.9.2 pins
+        # them: the Bluetooth fixture of every test patches parts that a newer
+        # habluetooth no longer has (every test would end in an error).
         run: >-
           python -m pip install
           pytest-homeassistant-custom-component==0.13.365
           hypothesis==6.170.15 aiomqtt==2.5.1
+          habluetooth==6.26.11 bluetooth-auto-recovery==1.6.4
       - name: Run this part of the full suite on Home Assistant 2026.9.2
         env:
           SHARD: ${{ matrix.shard }}
@@ -409,10 +454,14 @@ jobs:
             pyproject.toml
             .github/workflows/*.yml
       - name: Install Home Assistant 2026.5.4 test environment
+        # habluetooth and bluetooth-auto-recovery as Home Assistant 2026.5.4 pins
+        # them: the Bluetooth fixture of every test patches parts that a newer
+        # habluetooth no longer has (every test would end in an error).
         run: >-
           python -m pip install
           pytest-homeassistant-custom-component==0.13.333
           hypothesis==6.170.15 aiomqtt==2.5.1
+          habluetooth==6.1.0 bluetooth-auto-recovery==1.5.3
       - name: Run this part of the full suite on the minimum supported Home Assistant
         env:
           SHARD: ${{ matrix.shard }}

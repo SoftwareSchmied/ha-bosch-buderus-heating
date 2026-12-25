@@ -22,6 +22,8 @@ TRANSLATED_SELECT_ICONS: Final = frozenset(
         "season_switching",
         "silent_mode",
         "summer_winter_switching",
+        "ventilation_demand_air_quality",
+        "ventilation_demand_humidity",
         "ventilation_operation_mode",
     }
 )

@@ -37,6 +37,7 @@ from .configuration_access import EntryConfiguration
 from .configuration_management import ConnectionEdit, not_found_bindings
 from .connection_flow import ConnectionOptionsFlow
 from .const import CONF_BRAND, DOMAIN
+from .entry_runtime import runtime_of
 from .local_identity import (
     ComparisonRefused,
     LocalAccessRefused,
@@ -112,6 +113,7 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
             )
         self._cloud_brand = Brand(user_input["brand"])
         self._cloud_backoff = RateLimitBackoff()
+        await self._async_prepare_sign_in()  # L-49
         return self._start_authorization()
 
     def _note_comparison(self, step: str, error: ConfigurationError) -> None:
@@ -227,6 +229,7 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
         self._cloud_brand = brand
         self._cloud_tokens = None
         self._cloud_backoff = RateLimitBackoff()
+        await self._async_prepare_sign_in()  # L-49
         if error is not None:
             return self._restart_authorization(error=error)
         return self._start_authorization()
@@ -282,7 +285,7 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
         self._auth_outcome(None)
         from .managed_entry import ManagedEntry
 
-        runtime = getattr(self._entry, "runtime_data", None)
+        runtime = runtime_of(self._entry)
         if isinstance(runtime, ManagedEntry):
             self.hass.loop.call_soon(runtime.schedule_reauthentication)
         self._end_pending_reauth(edit.connection_id)
@@ -327,6 +330,7 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
                 step_id="cloud_retry", errors={"base": "cloud_rate_limited"}
             )
         if self._cloud_tokens is None:
+            await self._async_prepare_sign_in()  # L-49
             return self._show_or_start_authorization()
         if self._cloud_reauth is not None:
             return await self._finish_reauthentication()

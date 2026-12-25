@@ -90,6 +90,8 @@ RESULT_REASONS: Final = frozenset(
         "rescan_unavailable",
         "rrc_dhw_program_reset",
         "rrc_dhw_program_unchanged",
+        "rrc_installer_ems_interface_changed",
+        "rrc_installer_heating_type_changed",
         "rrc_program_copy_partial",
         "rrc_program_created",
         "rrc_program_deleted",
@@ -151,10 +153,13 @@ FORM_PARENTS: Final[Mapping[str, str]] = MappingProxyType(
         "rrc_copy": "rrc_schedule",
         "rrc_program_copy": "rrc_schedule",
         "rrc_program_delete": "rrc_schedule",
+        "rrc_program_delete_last": "rrc_schedule",
         "rrc_program_rename": "rrc_schedule",
         "rrc_add": "rrc_day",
         "rrc_delete": "rrc_day",
         "rrc_point": "rrc_day",
+        # R-11, L-18: the new value of an installer setting from its list.
+        "rrc_installer_value": "rrc_installer",
     }
 )
 # The pages that show a change before it is sent, and the form the change
@@ -166,6 +171,8 @@ CONFIRM_FORMS: Final[Mapping[str, str]] = MappingProxyType(
     {
         "recordings_delete": "recordings",
         "rrc_copy_confirm": "rrc_copy",
+        "rrc_installer_confirm_ems_interface": "rrc_installer_value",
+        "rrc_installer_confirm_heating_type": "rrc_installer_value",
         "rrc_special_day_confirm": "rrc_special_day",
         "switch_program_confirm": "switch_program_week",
         "switch_program_confirm_notes": "switch_program_week",
@@ -203,6 +210,8 @@ NEXT_STEPS: Final = frozenset(
         "rrc_copy",
         "rrc_day",
         "rrc_delete",
+        "rrc_installer",
+        "rrc_installer_value",
         "rrc_programs",
         "rrc_schedule",
         "rrc_special_day",

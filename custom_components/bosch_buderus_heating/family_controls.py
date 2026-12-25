@@ -13,7 +13,7 @@ Pure data without Home Assistant imports, like ``write_policies``.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Final
@@ -27,9 +27,12 @@ from .wddw2_controls import (
     WDDW2_MANUAL_SETPOINT_POLICY,
     WDDW2_OPERATION_MODE_POLICY,
     WDDW2_RECIRCULATION_POLICY,
+    WDDW2_RECIRCULATION_START_POLICY,
     WDDW2_SAFETY_TEMPERATURE_POLICY,
     WDDW2_SYSTEM_OF_UNITS_POLICY,
     boost_offered,
+    recirculation_start,
+    recirculation_switch,
 )
 from .write_policies import ControlContext, EnumWritePolicy, NumberWritePolicy
 
@@ -68,15 +71,18 @@ class EntitySpec:
 
 
 # P17.5 (L-69, R-14): the pool heating of an iCom gateway, written as the
-# text "on" or "off" on /heatSources/poolStatus. Only where the gateway lists
-# exactly these two values and allows writing; enabled by default (X67).
-# Expected, untested on a real installation.
+# text "on" or "off" on /heatSources/poolStatus. Only where the gateway allows
+# writing and lists exactly these two values, or (S-46, premise 3) lists no
+# values at all while the current value is "on" or "off"; enabled by default
+# (X67). A list the gateway reports keeps its strict rule. Expected, untested
+# on a real installation.
 ICOM_POOL_STATUS_POLICY: Final = EnumWritePolicy(
     r"^/heatSources/poolStatus$",
     frozenset({"stringValue"}),
     frozenset({"on", "off"}),
     known_only=True,
     options_rule="exact",
+    fallback_options=("on", "off"),
     on_value="on",
     off_value="off",
 )
@@ -96,7 +102,8 @@ RULES: Final[tuple[FamilyRule, ...]] = (
     FamilyRule(WDDW2_MANUAL_SETPOINT_POLICY, _WDDW2),
     FamilyRule(WDDW2_BOOST_POLICY, _WDDW2, when=boost_offered),
     FamilyRule(WDDW2_APPLIANCE_POWER_POLICY, _WDDW2),
-    FamilyRule(WDDW2_RECIRCULATION_POLICY, _WDDW2),
+    FamilyRule(WDDW2_RECIRCULATION_POLICY, _WDDW2, when=recirculation_switch),
+    FamilyRule(WDDW2_RECIRCULATION_START_POLICY, _WDDW2, when=recirculation_start),
     FamilyRule(WDDW2_SAFETY_TEMPERATURE_POLICY, _WDDW2),
     FamilyRule(WDDW2_SYSTEM_OF_UNITS_POLICY, _WDDW2),
     # P17.2: an iCom system on an EMS1 or CAN bus.
@@ -105,6 +112,7 @@ RULES: Final[tuple[FamilyRule, ...]] = (
     FamilyRule(legacy.EMS1_DHW_MODE_POLICY, _ICOM, _EMS1),
     FamilyRule(legacy.CAN_DHW_MODE_POLICY, _ICOM, _CAN),
     FamilyRule(legacy.CAN_ACTIVATED_LEVEL_POLICY, _ICOM, _CAN),
+    FamilyRule(legacy.CAN_ACTIVE_DHW_PROGRAM_POLICY, _ICOM, _CAN),
     *(
         FamilyRule(legacy.HC_LEVEL_POLICIES[level], _ICOM, _EMS1)
         for level in legacy.EMS1_HC_LEVELS
@@ -112,6 +120,10 @@ RULES: Final[tuple[FamilyRule, ...]] = (
     *(
         FamilyRule(legacy.HC_LEVEL_POLICIES[level], _ICOM, _CAN)
         for level in legacy.CAN_HC_LEVELS
+    ),
+    *(
+        FamilyRule(policy, _ICOM, _EMS1)
+        for policy in legacy.EMS1_DHW_LEVEL_POLICIES.values()
     ),
     FamilyRule(legacy.CAN_DHW_LEVEL_POLICY, _ICOM, _CAN),
     FamilyRule(legacy.CAN_EXTRA_DHW_POLICY, _ICOM, _CAN),
@@ -133,6 +145,10 @@ _SELECTS: Final[tuple[tuple[FamilyPolicy, EntitySpec], ...]] = (
     (legacy.EMS1_DHW_MODE_POLICY, EntitySpec("legacy_bus_dhw_operation_mode")),
     (legacy.CAN_DHW_MODE_POLICY, EntitySpec("legacy_bus_dhw_operation_mode")),
     (legacy.CAN_ACTIVATED_LEVEL_POLICY, EntitySpec("legacy_bus_activated_level")),
+    (
+        legacy.CAN_ACTIVE_DHW_PROGRAM_POLICY,
+        EntitySpec("legacy_bus_active_dhw_program"),
+    ),
     (WDDW2_OPERATION_MODE_POLICY, EntitySpec("wddw2_operation_mode")),
     (WDDW2_BOOST_POLICY, EntitySpec("wddw2_boost")),
     (WDDW2_SYSTEM_OF_UNITS_POLICY, EntitySpec("wddw2_system_of_units", config=True)),
@@ -144,6 +160,10 @@ _NUMBERS: Final[tuple[tuple[FamilyPolicy, EntitySpec], ...]] = (
         for level, policy in legacy.HC_LEVEL_POLICIES.items()
     ),
     (legacy.CAN_DHW_LEVEL_POLICY, EntitySpec("legacy_bus_dhw_level")),
+    *(
+        (policy, EntitySpec(f"legacy_bus_dhw_level_{level}"))
+        for level, policy in legacy.EMS1_DHW_LEVEL_POLICIES.items()
+    ),
     (
         legacy.CAN_EXTRA_DHW_POLICY,
         EntitySpec("legacy_bus_extra_dhw_hours", "mdi:timer-outline"),
@@ -157,18 +177,54 @@ def policy_for(
     """The family policy of a reading in this context, or None."""
     if context is None or (context.family is None and context.bus is None):
         return None
-    rule = _rule_for(resource.path, context.family, context.bus)
-    if rule is None or (rule.when is not None and not rule.when(resource)):
-        return None
-    return rule.policy
+    # The first rule of the path whose condition the reading meets (S-16:
+    # the recirculation switch or its start button).
+    return next(
+        (
+            rule.policy
+            for rule in _rules_for(resource.path, context.family, context.bus)
+            if rule.when is None or rule.when(resource)
+        ),
+        None,
+    )
 
 
 @lru_cache(maxsize=4096)
-def _rule_for(path: str, family: str | None, bus: str | None) -> FamilyRule | None:
-    for rule in RULES:
-        if rule.applies(family, bus) and re.fullmatch(rule.policy.path_pattern, path):
-            return rule
-    return None
+def _rules_for(
+    path: str, family: str | None, bus: str | None
+) -> tuple[FamilyRule, ...]:
+    return tuple(
+        rule
+        for rule in RULES
+        if rule.applies(family, bus) and re.fullmatch(rule.policy.path_pattern, path)
+    )
+
+
+# I194: the policies of the levels of the permanent modes of an EMS1 circuit.
+_PERMANENT_LEVEL_POLICIES: Final = tuple(
+    legacy.HC_LEVEL_POLICIES[level] for level in legacy.PERMANENT_HC_LEVELS
+)
+
+
+def enabled_by_default(
+    policy: EnumWritePolicy | NumberWritePolicy, path: str, paths: Iterable[str]
+) -> bool:
+    """Whether the entity of a control is enabled by default.
+
+    The policy's own default, except for the levels of the permanent modes
+    of an EMS1 circuit (I194): those follow the levels of their own circuit
+    among `paths` (``legacy_bus_controls.permanent_levels_enabled``; the
+    paths from ``legacy_bus_controls.reported_levels``).
+    """
+    if follows_levels(policy):
+        return legacy.permanent_levels_enabled(path, paths)
+    return policy.enabled_by_default
+
+
+def follows_levels(policy: object) -> bool:
+    """I194: whether the default of a policy follows the levels of its
+    circuit (``enabled_by_default`` with ``legacy.reported_levels``)."""
+    return any(policy is known for known in _PERMANENT_LEVEL_POLICIES)
 
 
 def owns(policy: object) -> bool:

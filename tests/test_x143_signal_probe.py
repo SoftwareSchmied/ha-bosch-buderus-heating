@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 from contextlib import ExitStack
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -23,6 +24,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.bosch_buderus_heating import cloud_signals as signals
+from custom_components.bosch_buderus_heating.capabilities import ViewSource
 from custom_components.bosch_buderus_heating.diagnostics import (
     async_get_config_entry_diagnostics,
 )
@@ -486,9 +488,13 @@ async def test_the_probe_waits_for_the_pauses_and_starts_one_itself(
             setattr(coordinator, pause, clock.now + 60)
             await coordinator._async_read_cloud_signals()
             setattr(coordinator, pause, 0.0)
-        coordinator.read_only_view = True
+        coordinator.view_capabilities = replace(
+            coordinator.view_capabilities, source=ViewSource.LOCAL_READINGS
+        )
         await coordinator._async_read_cloud_signals()
-        coordinator.read_only_view = False
+        coordinator.view_capabilities = replace(
+            coordinator.view_capabilities, source=ViewSource.CLOUD
+        )
         assert _probe_requests(cloud) == []
         # A rate limit of one probed signal pauses the cloud access.
         cloud.rate_limit[HC1[0]] = None

@@ -53,6 +53,7 @@ from .aircon_program_rules import (
 from .const import DOMAIN
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import grouped_entity_name
+from .entry_runtime import runtime_of
 from .entry_sources import (
     CLOUD_ACCOUNT_ABORT,
     pointt_coordinators,
@@ -127,6 +128,8 @@ _ISSUE_ERRORS = {
     "value_off_step": "switch_program_value",
     "off_not_offered": "switch_program_value",
     "day_emptied": "switch_program_day_emptied",
+    # R-06: the hot water program of a CAN system holds one segment a day.
+    "one_segment_per_day": "switch_program_one_segment",
 }
 _ACTIONS = ("edit", "copy", "review")
 # P06.5: the choice that leads from the level to the temperature of a point
@@ -175,7 +178,7 @@ def _read_only_reason(
 
 def aircons_of(entry: ConfigEntry[Any]) -> tuple[AirconCoordinator, ...]:
     """The air conditioners the entry currently runs."""
-    runtime = getattr(entry, "runtime_data", None)
+    runtime = runtime_of(entry)
     legacy = getattr(runtime, "aircons", None)
     if isinstance(legacy, tuple):
         return legacy

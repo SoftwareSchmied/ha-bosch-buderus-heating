@@ -52,6 +52,7 @@ from . import (
     reading_placeholders,
     rrc,
     rrc_climate,
+    rrc_contract_device_room,
     rrc_contract_devices,
     rrc_contract_readings,
     rrc_contract_zone,
@@ -63,10 +64,13 @@ from . import (
     time_of_day,
 )
 from . import legacy_bus_controls as legacy_bus
+from . import variable_tariff_prices as tariff_prices
 from .aircon_program_sensor import track_aircon_program_sensors
+from .aircon_pv_commissioning import track_aircon_pv_commissioning_sensors
 from .bacon import purifier
 from .bacon.dry_entities import track_entities as track_dry_entities
 from .bacon.history import track as track_bacon_history
+from .bacon.platforms import track_more as track_bacon_more
 from .bacon.purifier_entities import (
     BaconPurifierSensor,
 )
@@ -96,6 +100,7 @@ from .derived import (
 )
 from .derived_sensors import track_calculated_sensors
 from .device import device_info_for_resource, grouped_entity_name
+from .dhw_heat_pump_state import track_dhw_state_sensor
 from .dhw_instant import is_instant_zero
 from .dhw_safety import is_dhw_safety_path
 from .energy_contracts import (
@@ -123,10 +128,18 @@ from .faults import (
     fault_summary,
     no_active_faults_label,
 )
+from .gateway_admin import (
+    SIGNAL_UNITS,
+    WIFI_SIGNAL_PATH,
+    WIZARD_STEPS_PATH,
+    wizard_steps_text,
+)
 from .gateway_clock import track_clock_deviation_sensor
+from .gateway_part_number import track_part_number_sensor
 from .given_entity_ids import move_given_entity_ids, reading_name
 from .heat_generator_sensor import track_heat_generator_sensor
 from .heat_source_list_sensor import track_heat_source_list_sensors
+from .held_readings import held_snapshot
 from .holidays import (
     HolidayPeriod,
     HolidayState,
@@ -137,6 +150,7 @@ from .holidays import (
 )
 from .humidity_reading import is_humidity_path, is_placeholder, plausible_humidity
 from .i18n import localize
+from .icom_country import track_icom_country_sensor
 from .icom_profile import is_icom_gateway
 from .local_load_sensors import track_local_load_sensors
 from .local_only import (
@@ -157,6 +171,7 @@ from .local_only_sensor import (
     track_local_only_sensors,
 )
 from .observations import Observation
+from .operation_setpoints import is_operation_setpoints, setpoints
 from .outdoor_unit_software import track_outdoor_unit_software_sensor
 from .performance import COLLECTIONS as _GATEWAY_COLLECTIONS
 from .performance import (
@@ -215,7 +230,6 @@ from .state_twins import StateTwinName
 from .switch_programs import (
     assess_switch_program,
     is_switch_program_path,
-    program_circuit,
 )
 from .unit_contracts import (
     DURATION_UNITS,
@@ -234,8 +248,12 @@ from .wallbox_history_sensor import track_wallbox_history_sensors
 from .wallbox_sensor import DESCRIPTIONS as WALLBOX_DESCRIPTIONS
 from .wallbox_sensor import WallboxSensor
 from .water_softener import PHASES, softener_capability, softener_unit, softener_value
+from .water_softener_capacity import (
+    track_capacity_sensor as track_softener_capacity,
+)
 from .water_softener_history import track_softener_history_sensors
 from .write_policies import context_of, rrc_kwargs
+from .zone_inclusion import track_zone_inclusion
 from .zone_radio_devices import (
     ZoneRadioConnectionLostSensor,
     ZoneRadioSignalSensor,
@@ -262,6 +280,11 @@ type ValueKind = Literal[
     "switch_program",
     "local_state",
     "update_report",
+    # F-07, L-44: the variable tariff of a K30/K40 (``variable_tariff_prices``).
+    "price_info",
+    "price_level",
+    # L-46: the completed setup steps of a gateway (``gateway_admin``).
+    "wizard_steps",
 ]
 
 _LOGGER = logging.getLogger(__name__)
@@ -565,7 +588,16 @@ _ENUM_OPTIONS: dict[str, tuple[str, ...]] = {
         "error",
     ),
     "outdoor_temperature_source": ("appliance", "internet", "roomcontroller"),
-    "support_status": ("not_supported", "supported", "active"),
+    # L-45: the four values of the gateways; supported and active of earlier
+    # releases stay known.
+    "support_status": (
+        "not_supported",
+        "supported",
+        "active",
+        "vta_gateway",
+        "blocked",
+        "in_evaluation",
+    ),
     "update_status": ("idle", "running", "success", "failed"),
     "pressure_status": _PRESSURE_STATUS_OPTIONS,
     "hybrid_active_heat_source": (
@@ -591,13 +623,14 @@ class _PressureLimits:
     technical_minimum: float
     shutdown_pressure: float
     normal_minimum: float
-    normal_maximum: float
-    upper_pressure_limit: float
-    absolute_maximum: float
+    # S-03: None when the gateway reports only the three lower limits.
+    normal_maximum: float | None = None
+    upper_pressure_limit: float | None = None
+    absolute_maximum: float | None = None
 
     def as_attributes(self) -> dict[str, str | float]:
         """Return stable numeric attributes for Home Assistant automations."""
-        return {
+        attributes = {
             "technical_minimum_bar": self.technical_minimum,
             "shutdown_pressure_bar": self.shutdown_pressure,
             "normal_minimum_bar": self.normal_minimum,
@@ -605,6 +638,7 @@ class _PressureLimits:
             "upper_pressure_limit_bar": self.upper_pressure_limit,
             "absolute_maximum_bar": self.absolute_maximum,
         }
+        return {key: value for key, value in attributes.items() if value is not None}
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -707,11 +741,13 @@ def _setup_entities(
             sensor=True,
         )
         track_softener_entities(entry, account, async_add_entities, "sensor")
+        track_bacon_more(entry, account, async_add_entities, "sensor")
         # P18.3: daily and monthly electricity use as statistics, no entities.
         track_bacon_history(entry, account)
     track_wallbox_entities(Platform.SENSOR, entry, async_add_entities)
     track_wallbox_history_sensors(entry, async_add_entities)
     track_aircon_program_sensors(entry, async_add_entities)
+    track_aircon_pv_commissioning_sensors(entry, async_add_entities)  # R-25
     entities: list[SensorEntity] = []
     entities.extend(
         WallboxSensor(coordinator, description)
@@ -749,6 +785,7 @@ def _setup_entities(
         track_local_only_sensors(entry, coordinator, async_add_entities)
         track_recording_sensors(entry, coordinator, async_add_entities)
         track_softener_history_sensors(entry, coordinator, async_add_entities)
+        track_softener_capacity(entry, coordinator, async_add_entities)  # L-39
         track_performance_sensors(entry, coordinator, async_add_entities)
         # The plant model (no entity of its own): its stored row is read
         # before its first result.
@@ -760,6 +797,10 @@ def _setup_entities(
         track_tariff_sensor(entry, coordinator, async_add_entities)
         track_heat_source_list_sensors(entry, coordinator, async_add_entities)
         track_clock_deviation_sensor(entry, coordinator, async_add_entities)
+        # L-25: the country of an iCom heat pump (private, disabled).
+        track_icom_country_sensor(entry, coordinator, async_add_entities)
+        # L-06: the hot water state of a heat pump system (calculated).
+        track_dhw_state_sensor(entry, coordinator, async_add_entities)
         track_local_load_sensors(entry, coordinator, async_add_entities)
         track_radio_devices(entry, coordinator, async_add_entities, RadioSignalSensor)
         track_zone_radio_devices(
@@ -768,6 +809,10 @@ def _setup_entities(
         track_zone_radio_devices(
             entry, coordinator, async_add_entities, ZoneRadioConnectionLostSensor
         )
+        # L-27: the radio room devices per circuit (disabled diagnostics).
+        track_zone_inclusion(entry, coordinator, async_add_entities)
+        # B-08: the part number of the gateway (disabled, read once).
+        track_part_number_sensor(entry, coordinator, async_add_entities)
         rrc_platforms.track(Platform.SENSOR, entry, coordinator, async_add_entities)
     async_add_entities(entities)
 
@@ -1378,6 +1423,8 @@ def build_sensor_descriptions(
             continue
         if not rrc_plant and is_zone_radio_connection_lost(resource.path):
             continue  # its own entity (zone_radio_devices), same unique id
+        if rrc_plant and rrc_contract_device_room.DEVICE_NAME.fullmatch(resource.path):
+            continue  # R-10: Base64; its text entity and the device show it
         if is_start_counter_path(resource.path):
             assessment = assess_start_counter(resource)
             descriptions.extend(
@@ -1410,6 +1457,10 @@ def build_sensor_descriptions(
         if resource.path == "/system/info":
             descriptions.append(_description(resource, None, "system_info"))
             continue
+        if resource.path == WIZARD_STEPS_PATH:
+            # L-46: the completed setup steps as one text (disabled).
+            descriptions.append(_description(resource, None, "wizard_steps"))
+            continue
         if resource.path == "/heatSources/actualHeatDemand":
             # A list of demands is one state; a number (a percentage) is a
             # measurement. Both keep the unique ID of the list.
@@ -1424,6 +1475,17 @@ def build_sensor_descriptions(
         if resource.path == "/system/variableTariff/supportStatus":
             descriptions.append(_description(resource, "values", "enum_values"))
             continue
+        if resource.path == tariff_prices.PRICE_INFO_PATH and (
+            resource.has_values or resource.metadata.resource_type == "stringMap"
+        ):
+            # F-07: a list of entries; any other shape stays a plain reading.
+            descriptions.extend(_price_info_descriptions(resource))
+            continue
+        if resource.path == tariff_prices.PRICE_LEVEL_PATH:
+            # L-44: the number keeps its sensor; the level comes next to it.
+            descriptions.append(_description(resource, None, "value"))
+            descriptions.append(_price_level_description(resource))
+            continue
         if resource.path.endswith("/name") and (
             not isinstance(resource.value, str)
             or configured_device_name(resource.value) is None
@@ -1434,6 +1496,12 @@ def build_sensor_descriptions(
                 descriptions.extend(_energy_descriptions(resource, resources))
             continue
 
+        if is_operation_setpoints(resource.path):
+            # F-05: one temperature per use, in either form of the list.
+            descriptions.extend(
+                _description(resource, key, "nested") for key in setpoints(resource)
+            )
+            continue
         known_keys = _known_value_keys(resource.path)
         nested_keys = _nested_scalar_keys(resource.value, include_booleans=False)
         if not nested_keys and resource.values:
@@ -1457,6 +1525,7 @@ def build_sensor_descriptions(
         and _pressure_number(pressure.value) is not None
         and pressure_range is not None
         and _pressure_limits(pressure_range) is not None
+        and _pressure_units_agree(pressure, pressure_range)
     ):
         descriptions.append(_pressure_status_description())
     descriptions.extend(_dew_point_descriptions(resources))
@@ -1802,6 +1871,14 @@ def _rrc_presentation(
         # thermal disinfection): a sensor can only be a diagnostic one, Home
         # Assistant refuses a configuration sensor.
         presented = replace(presented, entity_category=EntityCategory.DIAGNOSTIC)
+    if (
+        presented.translation_key is None
+        and presented.value_kind == "value"
+        and re.fullmatch(rrc_contract_readings.SPLASH_SCREEN, path)
+    ):
+        # L-21: the splash screen keeps the state texts it had as a free
+        # text before its selection came (only on and off translated).
+        presented = replace(presented, translation_key=ON_OFF_TEXT_KEY)
     if presented.value_kind == "value" and (
         rrc_contracts.is_true_false_setting(path)
         or any(
@@ -2043,6 +2120,68 @@ def _description(
     )
 
 
+def _price_info_descriptions(
+    resource: Resource,
+) -> tuple[BoschBuderusSensorEntityDescription, ...]:
+    """F-07: one sensor per part of the price entry valid now, under the
+    unique IDs of the parts; the current price enabled, the others disabled."""
+    keys = tuple(
+        dict.fromkeys(
+            (
+                *tariff_prices.ENTRY_KEYS,
+                *_values_scalar_keys(resource, include_booleans=False),
+            )
+        )
+    )
+    descriptions: list[BoschBuderusSensorEntityDescription] = []
+    for key in keys:
+        base = _description(resource, key, "nested")
+        unit = device_class = state_class = None
+        options: list[str] | None = None
+        translation_key: str | None = None
+        if key == tariff_prices.PRICE_KEY:
+            unit = hybrid_controls.display_unit(resource.metadata.unit)
+            state_class = SensorStateClass.MEASUREMENT
+        elif key == tariff_prices.INDICATION_KEY:
+            device_class = SensorDeviceClass.ENUM
+            options = list(tariff_prices.LEVELS)
+            translation_key = tariff_prices.INDICATION_TRANSLATION_KEY
+        elif key == tariff_prices.STATUS_KEY:
+            device_class = SensorDeviceClass.ENUM
+            options = list(tariff_prices.STATUSES)
+            translation_key = tariff_prices.STATUS_TRANSLATION_KEY
+        elif key in tariff_prices.TIME_KEYS:
+            device_class = SensorDeviceClass.TIMESTAMP
+        descriptions.append(
+            replace(
+                base,
+                value_kind="price_info",
+                native_unit_of_measurement=unit,
+                device_class=device_class,
+                state_class=state_class,
+                options=options,
+                translation_key=translation_key,
+                value_scale=1.0,
+                # Premise 1: the current price is enabled by default.
+                entity_registry_enabled_default=key == tariff_prices.PRICE_KEY,
+            )
+        )
+    return tuple(descriptions)
+
+
+def _price_level_description(resource: Resource) -> BoschBuderusSensorEntityDescription:
+    """L-44: the current price category as low, neutral or high."""
+    return replace(
+        _description(resource, tariff_prices.LEVEL_SUBKEY, "price_level"),
+        native_unit_of_measurement=None,
+        device_class=SensorDeviceClass.ENUM,
+        state_class=None,
+        options=list(tariff_prices.LEVELS),
+        translation_key=tariff_prices.LEVEL_TRANSLATION_KEY,
+        value_scale=1.0,
+    )
+
+
 def _reserved_by_known(path: str) -> bool:
     """An unknown child whose ID is a part of a known multipart reading
     (for example ``.../numberOfStarts/ch``): it never takes that ID.
@@ -2231,6 +2370,8 @@ class BoschBuderusSensor(
             "calculation_method",
             "magnus_a",
             "magnus_b_c",
+            # F-07: the price list of the day, shown but not recorded.
+            "prices_today",
         }
     )
     # O22: rarely used helpers; an instance sets its own value when needed.
@@ -2380,7 +2521,7 @@ class BoschBuderusSensor(
         )
 
     @property
-    def native_value(self) -> str | int | float | None:
+    def native_value(self) -> str | int | float | datetime | None:
         value = self._native_reading()
         if isinstance(value, str) and len(value) > _MAX_SENSOR_STATE_LENGTH:
             # P85 (P84 #7): Home Assistant shows a longer state as unknown
@@ -2399,7 +2540,7 @@ class BoschBuderusSensor(
         guard = self._exchange_guard
         return guard.last_reset if guard is not None else None
 
-    def _native_reading(self) -> str | int | float | None:
+    def _native_reading(self) -> str | int | float | datetime | None:
         snapshot = self._snapshot
         if snapshot is None:
             return None
@@ -2429,6 +2570,11 @@ class BoschBuderusSensor(
             return power_constraint_states.value(*local)
         if description.value_kind == "update_report":
             return system_update.report_state(resource)
+        if description.value_kind == "price_info":
+            return self._price_part(resource)
+        if description.value_kind == "price_level":
+            level = tariff_prices.level(resource.value)
+            return None if level is None else self._validated_enum_state(level)
         if description.value_kind == "time_of_day":
             start = time_of_day.reading_minutes(
                 resource.path, resource.value, resource.metadata.unit
@@ -2487,7 +2633,12 @@ class BoschBuderusSensor(
                 if range_snapshot is not None and range_snapshot.available
                 else None
             )
-            if pressure is None or limits is None:
+            if (
+                pressure is None
+                or limits is None
+                or range_snapshot is None
+                or not _pressure_units_agree(resource, range_snapshot.resource)
+            ):
                 return None
             return _pressure_status(pressure, limits)
         if description.value_kind == "total_electricity":
@@ -2536,6 +2687,14 @@ class BoschBuderusSensor(
         if description.value_kind == "heat_demand":
             return self._validated_enum_state(_heat_demand_state(resource))
         if description.value_kind == "enum_values":
+            if description.translation_key == "support_status":
+                # L-45: every entry counts, in the order of the app.
+                state = tariff_prices.support_state(resource)
+                if state is None:
+                    return None
+                if state not in tariff_prices.SUPPORT_OPTIONS:
+                    state = _enum_state("support_status", state)
+                return self._validated_enum_state(state)
             for item in resource.values:
                 if isinstance(item, str) and item:
                     return self._validated_enum_state(
@@ -2549,12 +2708,16 @@ class BoschBuderusSensor(
             return ", ".join(labels) if labels else None
         if description.value_kind == "system_info":
             return _system_info_summary(resource)
+        if description.value_kind == "wizard_steps":
+            return wizard_steps_text(resource)
         if not _rrc_unit_fits(self.coordinator, resource):
             return None  # L-26, L-31: never shown in another unit
         if description.value_kind == "nested" and description.value_key is not None:
             value = (
                 _energy_values(resource).get(description.value_key)
                 if "/emon/" in resource.path
+                else setpoints(resource).get(description.value_key)
+                if is_operation_setpoints(resource.path)
                 else _nested_value(resource, description.value_key)
             )
         else:
@@ -2618,7 +2781,10 @@ class BoschBuderusSensor(
             ):
                 return None
             if self._icom and reading_placeholders.outside_icom_range(
-                resource.path, unit, scalar
+                resource.path,
+                unit,
+                scalar,
+                states=reading_placeholders.has_state_list(resource.metadata),
             ):
                 return None  # L-28: outside the plausible range of an iCom gateway
             return scalar * scale if scale != 1.0 else scalar
@@ -2858,10 +3024,52 @@ class BoschBuderusSensor(
                 **(attributes or {}),
                 **system_update.report_attributes(snapshot.resource),
             }
+        if (tariff := self._tariff_attributes()) is not None:
+            attributes = {**(attributes or {}), **tariff}
         source = shown_source(self.coordinator, self.entity_description, self._snapshot)
         if source is None:
             return attributes
         return {**(attributes or {}), "source": source}
+
+    def _price_resource(self, resource: Resource) -> Resource:
+        """F-07: the price list read for today with ``?interval=``, else the
+        regular reading."""
+        day = self.coordinator.price_day.for_day(dt_util.now().date())
+        return day if day is not None else resource
+
+    def _price_part(self, resource: Resource) -> str | float | datetime | None:
+        """F-07: one part of the price entry valid now."""
+        zone = dt_util.get_default_time_zone()
+        items = tariff_prices.entries(self._price_resource(resource))
+        entry = tariff_prices.current_entry(items, dt_util.now(), zone)
+        key = self.entity_description.value_key or ""
+        value = tariff_prices.part_value(entry, key, zone)
+        if isinstance(value, str) and self.entity_description.options is not None:
+            return self._validated_enum_state(value)
+        if isinstance(value, int | float) and not isinstance(value, bool):
+            return value
+        return value
+
+    def _tariff_attributes(self) -> dict[str, object] | None:
+        """F-07: the price list of the day on the price; L-45: whether the
+        variable tariff is offered and its entries on the support status."""
+        snapshot = self._snapshot
+        if snapshot is None or not snapshot.available:
+            return None
+        description = self.entity_description
+        if (
+            description.value_kind == "price_info"
+            and description.value_key == tariff_prices.PRICE_KEY
+        ):
+            items = tariff_prices.entries(self._price_resource(snapshot.resource))
+            return {
+                tariff_prices.DAY_ATTRIBUTE: tariff_prices.day_list(
+                    items, dt_util.get_default_time_zone()
+                )
+            }
+        if description.translation_key == "support_status":
+            return tariff_prices.support_attributes(snapshot.resource)
+        return None
 
     def _reported_off(self, resource: Resource) -> bool:
         """P10.2: the value equals the reported "off" of its state list, or
@@ -3045,9 +3253,14 @@ class BoschBuderusSensor(
         if snapshot is None or not snapshot.available:
             return None
         now = self._program_clock()
-        # P06.1: the circuit's active program, only from a fresh reading.
-        active = (self.coordinator.data or {}).get(
-            f"{program_circuit(snapshot.resource.path)}/activeSwitchProgram"
+        # P06.1: the circuit's active program, only from a current reading;
+        # a reading whose request got no answer (such as a failed reading
+        # after a switch) keeps its last value within its validity.
+        active_path = switch_program_sensor.active_path(snapshot.resource.path)
+        active = (
+            None
+            if active_path is None
+            else held_snapshot(self.coordinator, active_path)
         )
         return switch_program_sensor.attributes(
             snapshot.resource,
@@ -3219,45 +3432,72 @@ def _pressure_number(value: JsonValue) -> float | None:
 
 
 def _pressure_limits(resource: Resource) -> _PressureLimits | None:
-    """Return limits only when all six PointT values form a plausible range."""
-    keys = (
-        "lowSystemPressure",
-        "shutOfPressureThreshold",
-        "lowPressureThreshold",
-        "highSystemPressure",
-        "highPressureThreshold",
-        "absoluteHighPressure",
+    """Return limits when the three lower PointT values are in order.
+
+    S-03 (like the app): the three lower limits are enough for a status
+    (critical low, low and normal). The three upper ones count only all
+    together: in a plausible order above the lower ones they add the upper
+    levels; all three reported out of order give no limits at all.
+    """
+    lower = tuple(
+        _pressure_number(_nested_value(resource, key))
+        for key in (
+            "lowSystemPressure",
+            "shutOfPressureThreshold",
+            "lowPressureThreshold",
+        )
     )
-    values = tuple(_pressure_number(_nested_value(resource, key)) for key in keys)
-    if any(value is None for value in values):
+    upper = tuple(
+        _pressure_number(_nested_value(resource, key))
+        for key in (
+            "highSystemPressure",
+            "highPressureThreshold",
+            "absoluteHighPressure",
+        )
+    )
+    technical, shutdown, normal_minimum = lower
+    if technical is None or shutdown is None or normal_minimum is None:
         return None
-    technical, shutdown, normal_minimum, normal_maximum, upper, absolute = values
-    assert technical is not None
-    assert shutdown is not None
-    assert normal_minimum is not None
-    assert normal_maximum is not None
-    assert upper is not None
-    assert absolute is not None
-    if not (
-        technical <= shutdown <= normal_minimum < normal_maximum <= upper <= absolute
-    ):
+    if not technical <= shutdown <= normal_minimum:
+        return None
+    normal_maximum, upper_limit, absolute = upper
+    if normal_maximum is None or upper_limit is None or absolute is None:
+        return _PressureLimits(technical, shutdown, normal_minimum)
+    if not normal_minimum < normal_maximum <= upper_limit <= absolute:
         return None
     return _PressureLimits(
         technical,
         shutdown,
         normal_minimum,
         normal_maximum,
-        upper,
+        upper_limit,
         absolute,
     )
 
 
+def _pressure_units_agree(pressure: Resource, limits: Resource) -> bool:
+    """S-03: False only when the pressure and its limits both report a unit
+    and the units differ (any spelling of one unit counts as the same); a
+    missing unit is tolerated."""
+    units = [
+        PRESSURE_UNITS.get(unit) or unit.strip().casefold()
+        for unit in (pressure.metadata.unit, limits.metadata.unit)
+        if unit and unit.strip()
+    ]
+    return len(units) < 2 or units[0] == units[1]
+
+
 def _pressure_status(pressure: float, limits: _PressureLimits) -> str:
-    """Classify current pressure while giving safety limits precedence."""
+    """Classify current pressure while giving safety limits precedence.
+
+    S-03: "low" up to and including the lower normal limit, like the app; a
+    pressure below the technical minimum stays "critical_low"."""
     if pressure <= limits.shutdown_pressure:
         return "critical_low"
-    if pressure < limits.normal_minimum:
+    if pressure <= limits.normal_minimum:
         return "low"
+    if limits.normal_maximum is None or limits.upper_pressure_limit is None:
+        return "normal"
     if pressure < limits.normal_maximum:
         return "normal"
     if pressure < limits.upper_pressure_limit:
@@ -3344,9 +3584,12 @@ def _measurement_attributes(
 ) -> tuple[str | None, SensorDeviceClass | None, SensorStateClass | None, float]:
     path = resource.path
     unit = implied_unit(path, resource.metadata.unit, icom=icom)
+    if is_operation_setpoints(path):
+        # F-05: degrees Celsius per use, a setting without statistics.
+        return UnitOfTemperature.CELSIUS, SensorDeviceClass.TEMPERATURE, None, 1.0
     if (softener := softener_capability(path)) is not None:
         unit = softener_unit(resource)
-        if softener.suffix == "sensor/availableWater":
+        if softener.suffix == "sensor/availableWater" and unit is not None:
             return (
                 UnitOfVolume.CUBIC_METERS
                 if unit in {"m3", "m³"}
@@ -3469,6 +3712,14 @@ def _measurement_attributes(
         return (
             UnitOfVolumeFlowRate.LITERS_PER_MINUTE,
             SensorDeviceClass.VOLUME_FLOW_RATE,
+            SensorStateClass.MEASUREMENT,
+            1.0,
+        )
+    if path == WIFI_SIGNAL_PATH and unit in SIGNAL_UNITS:
+        # R-39: the Wi-Fi signal of a gateway, in the unit it reports.
+        return (
+            unit,
+            SensorDeviceClass.SIGNAL_STRENGTH,
             SensorStateClass.MEASUREMENT,
             1.0,
         )

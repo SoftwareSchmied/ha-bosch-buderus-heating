@@ -720,7 +720,7 @@
   "switch gateway-one:dhwCircuits:dhw1:charge:control": [449,449,439,440,449,439,449,449,439,449,449,449,449,439,449,449,449,449,449],
   "water_heater gateway-one:dhwCircuits:dhw1:water_heater": [71,71,71,71,71,71,71,71,71,71,71,71,71,71,71,71,71,71,71]
  },
- "icom_gateway_circuit_token_16": {
+ "icom_gateway_circuit_code_16": {
   "binary_sensor gateway-one:cloud_control": [38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38],
   "binary_sensor gateway-one:gateway_reachable": [39,39,39,39,39,39,39,39,39,39,39,39,39,39,39,39,39,39,39],
   "binary_sensor gateway-one:holiday_active": [6,6,6,117,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6],

@@ -15,12 +15,11 @@ from custom_components.bosch_buderus_heating.configuration_access import (
 )
 from custom_components.bosch_buderus_heating.connection_runtime import ConnectionPhase
 from custom_components.bosch_buderus_heating.const import DOMAIN
-from custom_components.bosch_buderus_heating.coordinator import (
-    POLL_INTERVALS,
-    POLL_INTERVALS_CLOUD_FRIENDLY,
-)
 from custom_components.bosch_buderus_heating.managed_cloud import CloudDriverFactory
 from custom_components.bosch_buderus_heating.managed_entry import ManagedEntry
+from custom_components.bosch_buderus_heating.managed_local_plant import (
+    PlantViewFactory,
+)
 from custom_components.bosch_buderus_heating.managed_pointt import (
     ManagedPointTCoordinator,
 )
@@ -35,6 +34,10 @@ from custom_components.bosch_buderus_heating.pointt import (
     Resource,
 )
 from custom_components.bosch_buderus_heating.pointt.exceptions import SourceStopped
+from custom_components.bosch_buderus_heating.read_plan import (
+    APP_READ_PLAN,
+    APP_READ_PLAN_CLOUD_FRIENDLY,
+)
 from custom_components.bosch_buderus_heating.writes import number_policy_for_resource
 from tests.test_connection_runtime import Harness, entry_for, settle
 from tests.test_pointt_transport_and_client import serve
@@ -190,6 +193,7 @@ async def running(
         None
         if defaults
         else {"singlekey_cloud": factory, "k40_local": harness.factory},
+        None if defaults else PlantViewFactory(hass, entry, lambda: owner.connections),
     )
     owner.connections._sleep = harness.sleep
     failures = []
@@ -267,7 +271,9 @@ async def test_real_discovery_polling_and_confirmed_write_share_account_resource
         assert a.client._transport._semaphore is b.client._transport._semaphore
         assert sum(call == ("gateways",) for call in backend.calls) == 1
         assert a._poll_intervals == (
-            POLL_INTERVALS_CLOUD_FRIENDLY if friendly else POLL_INTERVALS
+            APP_READ_PLAN_CLOUD_FRIENDLY.intervals
+            if friendly
+            else APP_READ_PLAN.intervals
         )
         policy = number_policy_for_resource(a.data[TEMP].resource)
         assert policy is not None
@@ -663,7 +669,7 @@ async def test_an_existing_icom_connection_switches_once_to_cloud_friendly(
             lambda: (
                 _started(owner)
                 and source_for(owner, "000123")._poll_intervals
-                == POLL_INTERVALS_CLOUD_FRIENDLY
+                == APP_READ_PLAN_CLOUD_FRIENDLY.intervals
             )
         )
         settings = entry.options["connections"][cloud]
@@ -681,7 +687,7 @@ async def test_an_existing_icom_connection_switches_once_to_cloud_friendly(
     async with running(hass, backend, restart=entry) as (_, _, owner, _):
         await eventually(lambda: _started(owner))
         assert source_for(owner, "000123")._poll_intervals == (
-            POLL_INTERVALS_CLOUD_FRIENDLY
+            APP_READ_PLAN_CLOUD_FRIENDLY.intervals
         )
         assert sum(call == ("gateways",) for call in backend.calls) == 1
     assert entry.options["connections"][cloud]["polling_profile"] == "cloud_friendly"
@@ -699,7 +705,7 @@ async def test_the_user_choice_after_the_icom_switch_is_kept(hass, caplog):
             lambda: (
                 _started(owner)
                 and source_for(owner, "000123")._poll_intervals
-                == POLL_INTERVALS_CLOUD_FRIENDLY
+                == APP_READ_PLAN_CLOUD_FRIENDLY.intervals
             )
         )
         management = owner.connections.management
@@ -707,7 +713,8 @@ async def test_the_user_choice_after_the_icom_switch_is_kept(hass, caplog):
         await eventually(
             lambda: (
                 _started(owner)
-                and source_for(owner, "000123")._poll_intervals == POLL_INTERVALS
+                and source_for(owner, "000123")._poll_intervals
+                == APP_READ_PLAN.intervals
             )
         )
         await settle(hass)
@@ -716,7 +723,7 @@ async def test_the_user_choice_after_the_icom_switch_is_kept(hass, caplog):
         assert settings["icom_profile_revision"] == 1
     async with running(hass, backend, restart=entry) as (_, _, owner, _):
         await eventually(lambda: _started(owner))
-        assert source_for(owner, "000123")._poll_intervals == POLL_INTERVALS
+        assert source_for(owner, "000123")._poll_intervals == APP_READ_PLAN.intervals
     assert entry.options["connections"][cloud]["polling_profile"] == "standard"
     assert len(_switch_logs(caplog)) == 1
 
@@ -758,6 +765,6 @@ async def test_a_connection_without_an_icom_gateway_keeps_its_profile(hass, capl
         settings = entry.options["connections"][cloud]
         assert settings["polling_profile"] == "standard"
         assert "icom_profile_revision" not in settings
-        assert source_for(owner, "000123")._poll_intervals == POLL_INTERVALS
+        assert source_for(owner, "000123")._poll_intervals == APP_READ_PLAN.intervals
         assert sum(call == ("gateways",) for call in backend.calls) == 1
     assert _switch_logs(caplog) == []

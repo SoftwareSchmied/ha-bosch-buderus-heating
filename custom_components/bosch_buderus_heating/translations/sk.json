@@ -28,7 +28,7 @@
       },
       "auth": {
         "title": "Prihlásenie pomocou SingleKey ID",
-        "description": "SingleKey ID je rovnaké prihlásenie, aké používa vaša aplikácia Bosch alebo Buderus. Použite rovnakú e-mailovú adresu alebo číslo mobilného telefónu a heslo. Nový účet nepotrebujete a heslo do Home Assistant **nezadávate**.\n\nPoužite Chrome na počítači: [prihlásenie cez tablet alebo telefón nefunguje]({phone_help_url}). [Ilustrovaný návod]({guide_url}) ukazuje každý krok.\n\n1. Nechajte tento dialóg otvorený. Otvorte [SingleKey ID]({authorization_url}) na novej karte prehliadača Chrome a vždy použite tento novo vygenerovaný odkaz.\n   ![Náčrt: otvorenie odkazu z tohto dialógu na novej karte](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Na tejto karte stlačte `F12` a v nástrojoch pre vývojárov otvorte **Console**.\n3. Ikonou ozubeného kolieska otvorte nastavenia konzoly, zapnite **Preserve log** a vymažte pole **Filter**.\n   ![Náčrt: ikona ozubeného kolieska, zapnuté Preserve log a prázdny filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Prihláste sa účtom SingleKey ID vašej aplikácie na vykurovanie. Hlásenie o problémoch so sieťou, ktoré sa potom zobrazí, znamená len to, že Chrome nedokázal otvoriť adresu aplikácie `{redirect_scheme}://`. Ak stránka oznamuje presmerovanie a nič sa nestane, zvoľte jej odkaz alebo tlačidlo.\n5. V konzole nájdite červené hlásenie **Failed to launch** alebo **Connecting to**. Kliknite pravým tlačidlom na modrú adresu `{redirect_scheme}://` v ňom a zvoľte **Copy link address**. Ak sa hlásenie nezobrazí, prihláste sa znova s novým odkazom z tohto dialógu; iné prehliadače niekedy takéto hlásenie nezobrazia, Chrome áno.\n   ![Náčrt: kliknutie pravým tlačidlom na modrú adresu a skopírovanie adresy odkazu](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Vložte celú adresu nižšie a zvoľte **OK**. Môžete vložiť aj celý riadok z konzoly; Home Assistant si z neho adresu vyberie. Pole môže z bezpečnostných dôvodov zobrazovať bodky.\n   ![Náčrt: vloženie adresy do tohto dialógu a potvrdenie](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nPoužite adresu práve z tohto pokusu o prihlásenie a nekopírujte iba parameter `code`. Celá adresa obsahuje krátkodobo platný jednorazový kód. Nikdy ho nezdieľajte v issue, chate, na snímke obrazovky ani v logu.",
+        "description": "SingleKey ID je rovnaké prihlásenie, aké používa vaša aplikácia Bosch alebo Buderus. Použite rovnakú e-mailovú adresu alebo číslo mobilného telefónu a heslo. Nový účet nepotrebujete a heslo do Home Assistant **nezadávate**.\n\nPoužite Chrome na počítači: [prihlásenie cez tablet alebo telefón nefunguje]({docs_url}help/troubleshooting/#signing-in-with-a-tablet-or-phone-does-not-work). [Ilustrovaný návod]({docs_url}get-started/sign-in/) ukazuje každý krok.\n\n1. Nechajte tento dialóg otvorený. Otvorte [SingleKey ID]({authorization_url}) na novej karte prehliadača Chrome a vždy použite tento novo vygenerovaný odkaz.\n   ![Náčrt: otvorenie odkazu z tohto dialógu na novej karte](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Na tejto karte stlačte `F12` a v nástrojoch pre vývojárov otvorte **Console**.\n3. Ikonou ozubeného kolieska otvorte nastavenia konzoly, zapnite **Preserve log** a vymažte pole **Filter**.\n   ![Náčrt: ikona ozubeného kolieska, zapnuté Preserve log a prázdny filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Prihláste sa účtom SingleKey ID vašej aplikácie na vykurovanie. Hlásenie o problémoch so sieťou, ktoré sa potom zobrazí, znamená len to, že Chrome nedokázal otvoriť adresu aplikácie `{redirect_scheme}://`. Ak stránka oznamuje presmerovanie a nič sa nestane, zvoľte jej odkaz alebo tlačidlo.\n5. V konzole nájdite červené hlásenie **Failed to launch** alebo **Connecting to**. Kliknite pravým tlačidlom na modrú adresu `{redirect_scheme}://` v ňom a zvoľte **Copy link address**. Ak hlásenie ukazuje iba `{redirect_scheme}:` alebo sa nezobrazí, prihláste sa znova [sieťovou metódou]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome): pred prihlásením otvorte **Network** a zapnite **Preserve log**; potom filtrujte podľa `callback`, zvoľte požiadavku so stavom 302 a skopírujte hodnotu `location` v časti Response Headers.\n   ![Náčrt: kliknutie pravým tlačidlom na modrú adresu a skopírovanie adresy odkazu](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Vložte celú adresu nižšie a zvoľte **OK**. Môžete vložiť aj celý riadok z konzoly; Home Assistant si z neho adresu vyberie. Pole môže z bezpečnostných dôvodov zobrazovať bodky.\n   ![Náčrt: vloženie adresy do tohto dialógu a potvrdenie](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nPoužite adresu práve z tohto pokusu o prihlásenie a nekopírujte iba parameter `code`. Celá adresa obsahuje krátkodobo platný jednorazový kód. Nikdy ho nezdieľajte v issue, chate, na snímke obrazovky ani v logu.",
         "data": {
           "redirect_url": "Úplná adresa presmerovania"
         }
@@ -178,9 +178,9 @@
       "auth_restart": "Tento pokus o prihlásenie sa už nedá použiť. Otvorte nový odkaz SingleKey ID zobrazený vyššie a prihláste sa znova.",
       "cannot_connect": "Cloudový prístup nie je dostupný. Skontrolujte internetové pripojenie, chvíľu počkajte a skúste to znova.",
       "invalid_auth": "SingleKey ID odmietlo oprávnenie alebo jeho platnosť vypršala. Použite nový odkaz SingleKey ID zobrazený vyššie a zopakujte prihlásenie.",
-      "invalid_redirect": "Home Assistant nemohol použiť túto adresu. Skopírujte celú adresu aplikácie z červeného hlásenia **Failed to launch** alebo **Connecting to** v konzole prehliadača Chrome. Musí začínať schémou uvedenou vyššie a patriť k aktuálnemu pokusu o prihlásenie.",
-      "code_without_address": "Toto je iba kód. Home Assistant potrebuje aj stav (state) tohto pokusu o prihlásenie, ktorý je súčasťou adresy aplikácie. Skopírujte celú adresu `{redirect_scheme}://` z červeného hlásenia **Failed to launch** alebo **Connecting to** v konzole prehliadača Chrome, prípadne celý riadok hlásenia, a vložte ju sem.",
-      "singlekey_page": "Toto je adresa stránky SingleKey ID, nie adresa aplikácie. Ak táto stránka oznamuje presmerovanie a nič sa nestane, zvoľte jej odkaz alebo tlačidlo. Potom skopírujte v konzole prehliadača Chrome adresu `{redirect_scheme}://` z červeného hlásenia **Failed to launch**.",
+      "invalid_redirect": "Home Assistant nemohol použiť túto adresu. Skopírujte celú adresu aplikácie z červeného hlásenia **Failed to launch** alebo **Connecting to** v konzole prehliadača Chrome. Musí začínať schémou uvedenou vyššie a patriť k aktuálnemu pokusu o prihlásenie. Ak hlásenie ukazuje iba `{redirect_scheme}:` alebo sa nezobrazí, použite [sieťovú metódu]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "code_without_address": "Toto je iba kód. Home Assistant potrebuje aj stav (state) tohto pokusu o prihlásenie, ktorý je súčasťou adresy aplikácie. Skopírujte celú adresu `{redirect_scheme}://` z červeného hlásenia **Failed to launch** alebo **Connecting to** v konzole prehliadača Chrome, prípadne celý riadok hlásenia, a vložte ju sem. Ak konzola nezobrazuje celú adresu, použite [sieťovú metódu]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "singlekey_page": "Toto je adresa stránky SingleKey ID, nie adresa aplikácie. Ak táto stránka oznamuje presmerovanie a nič sa nestane, zvoľte jej odkaz alebo tlačidlo. Potom skopírujte v konzole prehliadača Chrome adresu `{redirect_scheme}://` z červeného hlásenia **Failed to launch**. Ak konzola nezobrazuje celú adresu, použite [sieťovú metódu]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "gateway_changed": "Zoznam brán sa zmenil, kým bolo toto okno otvorené. Zatvorte okno a znova otvorte Prekonfigurovať.",
       "select_gateway": "Pred pokračovaním vyberte zo zoznamu aspoň jedno zariadenie.",
       "unknown": "V cloudovom prístupe sa vyskytla neočakávaná chyba. Chvíľu počkajte a skúste to znova.",
@@ -291,6 +291,7 @@
           "notifications": "Upozornenia",
           "holidays": "Správa období dovolenky",
           "rrc_programs": "Časové programy izbového regulátora",
+          "rrc_installer": "Inštalačné nastavenia izbového regulátora",
           "switch_programs": "Časové programy vykurovania a teplej vody",
           "controls": "Obsluha zariadenia",
           "connections": "Pripojenia",
@@ -851,7 +852,7 @@
       },
       "cloud_auth": {
         "title": "Prihlásenie pomocou SingleKey ID",
-        "description": "SingleKey ID je rovnaké prihlásenie, aké používa vaša aplikácia Bosch alebo Buderus. Použite rovnakú e-mailovú adresu alebo číslo mobilného telefónu a heslo. Nový účet nepotrebujete a heslo do Home Assistant **nezadávate**.\n\nPoužite Chrome na počítači: [prihlásenie cez tablet alebo telefón nefunguje]({phone_help_url}). [Ilustrovaný návod]({guide_url}) ukazuje každý krok.\n\n1. Nechajte tento dialóg otvorený. Otvorte [SingleKey ID]({authorization_url}) na novej karte prehliadača Chrome a vždy použite tento novo vygenerovaný odkaz.\n   ![Náčrt: otvorenie odkazu z tohto dialógu na novej karte](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Na tejto karte stlačte `F12` a v nástrojoch pre vývojárov otvorte **Console**.\n3. Ikonou ozubeného kolieska otvorte nastavenia konzoly, zapnite **Preserve log** a vymažte pole **Filter**.\n   ![Náčrt: ikona ozubeného kolieska, zapnuté Preserve log a prázdny filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Prihláste sa účtom SingleKey ID vašej aplikácie na vykurovanie. Hlásenie o problémoch so sieťou, ktoré sa potom zobrazí, znamená len to, že Chrome nedokázal otvoriť adresu aplikácie `{redirect_scheme}://`. Ak stránka oznamuje presmerovanie a nič sa nestane, zvoľte jej odkaz alebo tlačidlo.\n5. V konzole nájdite červené hlásenie **Failed to launch** alebo **Connecting to**. Kliknite pravým tlačidlom na modrú adresu `{redirect_scheme}://` v ňom a zvoľte **Copy link address**. Ak sa hlásenie nezobrazí, prihláste sa znova s novým odkazom z tohto dialógu; iné prehliadače niekedy takéto hlásenie nezobrazia, Chrome áno.\n   ![Náčrt: kliknutie pravým tlačidlom na modrú adresu a skopírovanie adresy odkazu](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Vložte celú adresu nižšie a zvoľte **OK**. Môžete vložiť aj celý riadok z konzoly; Home Assistant si z neho adresu vyberie. Pole môže z bezpečnostných dôvodov zobrazovať bodky.\n   ![Náčrt: vloženie adresy do tohto dialógu a potvrdenie](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nPoužite adresu práve z tohto pokusu o prihlásenie a nekopírujte iba parameter `code`. Celá adresa obsahuje krátkodobo platný jednorazový kód. Nikdy ho nezdieľajte v issue, chate, na snímke obrazovky ani v logu.",
+        "description": "SingleKey ID je rovnaké prihlásenie, aké používa vaša aplikácia Bosch alebo Buderus. Použite rovnakú e-mailovú adresu alebo číslo mobilného telefónu a heslo. Nový účet nepotrebujete a heslo do Home Assistant **nezadávate**.\n\nPoužite Chrome na počítači: [prihlásenie cez tablet alebo telefón nefunguje]({docs_url}help/troubleshooting/#signing-in-with-a-tablet-or-phone-does-not-work). [Ilustrovaný návod]({docs_url}get-started/sign-in/) ukazuje každý krok.\n\n1. Nechajte tento dialóg otvorený. Otvorte [SingleKey ID]({authorization_url}) na novej karte prehliadača Chrome a vždy použite tento novo vygenerovaný odkaz.\n   ![Náčrt: otvorenie odkazu z tohto dialógu na novej karte](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Na tejto karte stlačte `F12` a v nástrojoch pre vývojárov otvorte **Console**.\n3. Ikonou ozubeného kolieska otvorte nastavenia konzoly, zapnite **Preserve log** a vymažte pole **Filter**.\n   ![Náčrt: ikona ozubeného kolieska, zapnuté Preserve log a prázdny filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Prihláste sa účtom SingleKey ID vašej aplikácie na vykurovanie. Hlásenie o problémoch so sieťou, ktoré sa potom zobrazí, znamená len to, že Chrome nedokázal otvoriť adresu aplikácie `{redirect_scheme}://`. Ak stránka oznamuje presmerovanie a nič sa nestane, zvoľte jej odkaz alebo tlačidlo.\n5. V konzole nájdite červené hlásenie **Failed to launch** alebo **Connecting to**. Kliknite pravým tlačidlom na modrú adresu `{redirect_scheme}://` v ňom a zvoľte **Copy link address**. Ak hlásenie ukazuje iba `{redirect_scheme}:` alebo sa nezobrazí, prihláste sa znova [sieťovou metódou]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome): pred prihlásením otvorte **Network** a zapnite **Preserve log**; potom filtrujte podľa `callback`, zvoľte požiadavku so stavom 302 a skopírujte hodnotu `location` v časti Response Headers.\n   ![Náčrt: kliknutie pravým tlačidlom na modrú adresu a skopírovanie adresy odkazu](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Vložte celú adresu nižšie a zvoľte **OK**. Môžete vložiť aj celý riadok z konzoly; Home Assistant si z neho adresu vyberie. Pole môže z bezpečnostných dôvodov zobrazovať bodky.\n   ![Náčrt: vloženie adresy do tohto dialógu a potvrdenie](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nPoužite adresu práve z tohto pokusu o prihlásenie a nekopírujte iba parameter `code`. Celá adresa obsahuje krátkodobo platný jednorazový kód. Nikdy ho nezdieľajte v issue, chate, na snímke obrazovky ani v logu.",
         "data": {
           "redirect_url": "Úplná adresa presmerovania"
         }
@@ -1516,6 +1517,17 @@
           "back": "Zapnite a stlačte tlačidlo dole: dialóg sa vráti o krok späť a nič nezmení."
         }
       },
+      "rrc_program_delete_last": {
+        "title": "Vymazanie jediného vykurovacieho časového programu",
+        "description": "**{program}** je jediný vykurovací časový program izbového regulátora.\n\nZóny, ktoré ho používajú: {zones}\n\nPo vymazaní nebude mať izbový regulátor žiadny časový program: tieto zóny potom nebudú riadené žiadnym programom a čo s nimi regulátor urobí, nie je potvrdené. Nový program je možné potom vytvoriť. Požiadavka sa odošle raz a zoznam programov sa spätne načíta.",
+        "data": {
+          "confirm": "Vymazať jediný časový program",
+          "back": "← Späť bez uloženia"
+        },
+        "data_description": {
+          "back": "Zapnite a stlačte tlačidlo dole: dialóg sa vráti o krok späť a nič nezmení."
+        }
+      },
       "result_rrc_program_created": {
         "title": "Výsledok",
         "description": "Vykurovací časový program {name} bol vytvorený a potvrdený načítaním zoznamu časových programov. Nasleduje vyhľadanie systému, aby ho bolo možné upravovať a vyberať."
@@ -1531,6 +1543,54 @@
       "result_rrc_program_copy_partial": {
         "title": "Výsledok",
         "description": "Kópia {name} bola odoslaná, ale nie je úplne potvrdená: nový vykurovací časový program môže existovať bez skopírovaných spínacích bodov. Nevymaže sa ani znova neodošle; skontrolujte ho v zozname časových programov."
+      },
+      "rrc_installer": {
+        "title": "Inštalačné nastavenia",
+        "description": "Tieto nastavenia sú určené pre inštalatéra. Chybná hodnota môže zhoršiť chod kúrenia. Vyberte nastavenie; každá zmena sa potvrdzuje na samostatnej stránke a odosiela sa raz.",
+        "data": {
+          "setting": "Nastavenie"
+        }
+      },
+      "rrc_installer_value": {
+        "title": "Nová hodnota",
+        "description": "Aktuálna hodnota: {current}\n\nAktuálne hodnoty vykurovacej krivky (zmena typu vykurovacej sústavy ich resetuje):\n{curve}",
+        "data": {
+          "value": "Nová hodnota",
+          "back": "← Späť bez uloženia"
+        },
+        "data_description": {
+          "back": "Zapnite a stlačte tlačidlo dole: dialóg sa vráti o krok späť a nič nezmení."
+        }
+      },
+      "rrc_installer_confirm_heating_type": {
+        "title": "Zmeniť typ vykurovacej sústavy?",
+        "description": "Typ vykurovacej sústavy sa zmení z {current} na {value}. Regulátor potom nastaví nové hodnoty vykurovacej krivky. Poznačte si aktuálne:\n{curve}\n\nPo zmene sa všetky hodnoty vykurovacej krivky načítajú znova. Meňte ho len vtedy, keď bola zmenená samotná vykurovacia sústava.",
+        "data": {
+          "confirm": "Zmeniť typ vykurovacej sústavy",
+          "back": "← Späť bez uloženia"
+        },
+        "data_description": {
+          "back": "Zapnite a stlačte tlačidlo dole: dialóg sa vráti o krok späť a nič nezmení."
+        }
+      },
+      "rrc_installer_confirm_ems_interface": {
+        "title": "Zmeniť rozhranie EMS?",
+        "description": "Rozhranie EMS sa zmení z {current} na {value}. Po vypnutí regulátor cez zbernicu EMS nekomunikuje so zdrojom tepla; kúrenie aj teplá voda môžu prestať fungovať. Meňte ho len vtedy, keď to inštalácia vyžaduje.",
+        "data": {
+          "confirm": "Zmeniť rozhranie EMS",
+          "back": "← Späť bez uloženia"
+        },
+        "data_description": {
+          "back": "Zapnite a stlačte tlačidlo dole: dialóg sa vráti o krok späť a nič nezmení."
+        }
+      },
+      "result_rrc_installer_heating_type_changed": {
+        "title": "Výsledok",
+        "description": "Regulátor potvrdil nový typ vykurovacej sústavy. Hodnoty vykurovacej krivky boli načítané znova; skontrolujte ich, prosím."
+      },
+      "result_rrc_installer_ems_interface_changed": {
+        "title": "Výsledok",
+        "description": "Regulátor potvrdil nové nastavenie rozhrania EMS."
       }
     },
     "error": {
@@ -1545,6 +1605,7 @@
       "holiday_time_nonexistent": "Vybraný čas začiatku alebo konca neexistuje, pretože sa v časovom pásme vykurovacieho systému posúvajú hodiny dopredu. Vyberte iný čas.",
       "holiday_time_ambiguous": "Vybraný čas začiatku alebo konca nastane dvakrát, pretože sa v časovom pásme vykurovacieho systému posúvajú hodiny dozadu. Vyberte jednoznačný čas.",
       "holiday_dates_out_of_range": "Dovolenka musí byť v rozmedzí rokov 2000 až 2100. Nič sa neodoslalo.",
+      "holiday_dates_before_first_day": "V tomto systéme sa dovolenka začína najskôr 1. januára 2009. Nič sa neodoslalo.",
       "write_authentication_failed": "Cloudové prihlásenie už nie je platné. Prihláste sa znova v Konfigurovať → Pripojenia → cloudový prístup → **Prihlásiť sa znova** a potom to skúste ešte raz.",
       "write_failed": "Nastavenia dovolenky sa nepodarilo zmeniť.",
       "write_busy": "Vykurovací systém sa práve číta alebo ešte prebieha iná zmena. Nič sa neodoslalo. Skúste to o chvíľu znova.",
@@ -1616,9 +1677,9 @@
       "bacon_selection_unavailable": "Ďalšie cloudové zariadenia sa teraz nepodarilo dopytovať. Môžete vybrať dosiahnuteľné vykurovacie brány. Existujúci výber cloudových zariadení zostane zachovaný.",
       "invalid_auth": "SingleKey ID odmietlo oprávnenie alebo jeho platnosť vypršala. Použite nový odkaz SingleKey ID zobrazený vyššie a zopakujte prihlásenie.",
       "reauth_targets_missing": "Toto prihlásenie nenašlo žiadny zo zapnutých systémov a zariadení. Predchádzajúce prihlasovacie údaje zostávajú zachované. Skontrolujte, či ste sa prihlásili rovnakým účtom ako predtým. Ak boli systémy z účtu odstránené, otvorte Konfigurovať → Pripojenia → cloudový prístup: pod **Použiť pre systémy a zariadenia** zapnite systém, ktorý je v účte stále k dispozícii, alebo vypnite odstránené systémy a odstráňte ich pomocou **Zabudnúť zrušené systémy**. Ak žiadny nezostal, odstráňte cloudový prístup a pripojte ho znova.",
-      "invalid_redirect": "Home Assistant nemohol použiť túto adresu. Skopírujte celú adresu aplikácie z červeného hlásenia **Failed to launch** alebo **Connecting to** v konzole prehliadača Chrome. Musí začínať schémou uvedenou vyššie a patriť k aktuálnemu pokusu o prihlásenie.",
-      "code_without_address": "Toto je iba kód. Home Assistant potrebuje aj stav (state) tohto pokusu o prihlásenie, ktorý je súčasťou adresy aplikácie. Skopírujte celú adresu `{redirect_scheme}://` z červeného hlásenia **Failed to launch** alebo **Connecting to** v konzole prehliadača Chrome, prípadne celý riadok hlásenia, a vložte ju sem.",
-      "singlekey_page": "Toto je adresa stránky SingleKey ID, nie adresa aplikácie. Ak táto stránka oznamuje presmerovanie a nič sa nestane, zvoľte jej odkaz alebo tlačidlo. Potom skopírujte v konzole prehliadača Chrome adresu `{redirect_scheme}://` z červeného hlásenia **Failed to launch**.",
+      "invalid_redirect": "Home Assistant nemohol použiť túto adresu. Skopírujte celú adresu aplikácie z červeného hlásenia **Failed to launch** alebo **Connecting to** v konzole prehliadača Chrome. Musí začínať schémou uvedenou vyššie a patriť k aktuálnemu pokusu o prihlásenie. Ak hlásenie ukazuje iba `{redirect_scheme}:` alebo sa nezobrazí, použite [sieťovú metódu]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "code_without_address": "Toto je iba kód. Home Assistant potrebuje aj stav (state) tohto pokusu o prihlásenie, ktorý je súčasťou adresy aplikácie. Skopírujte celú adresu `{redirect_scheme}://` z červeného hlásenia **Failed to launch** alebo **Connecting to** v konzole prehliadača Chrome, prípadne celý riadok hlásenia, a vložte ju sem. Ak konzola nezobrazuje celú adresu, použite [sieťovú metódu]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "singlekey_page": "Toto je adresa stránky SingleKey ID, nie adresa aplikácie. Ak táto stránka oznamuje presmerovanie a nič sa nestane, zvoľte jej odkaz alebo tlačidlo. Potom skopírujte v konzole prehliadača Chrome adresu `{redirect_scheme}://` z červeného hlásenia **Failed to launch**. Ak konzola nezobrazuje celú adresu, použite [sieťovú metódu]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "cannot_connect": "Cloudový prístup nie je dostupný. Skontrolujte internetové pripojenie, chvíľu počkajte a skúste to znova.",
       "select_gateway": "Pred pokračovaním vyberte zo zoznamu aspoň jedno zariadenie.",
       "no_gateways": "Nenašli sa žiadne zariadenia. Skontrolujte, či vybraná značka a účet SingleKey ID zodpovedajú vašej aplikácii. Izbový regulátor so starším firmvérom sa zobrazí až po aktualizácii firmvéru a po jeho nastavení v aktuálnej aplikácii s vaším SingleKey ID.",
@@ -1682,6 +1743,7 @@
       "connection_remove_unconfirmed": "Zapnite aj prepínač „Odstrániť tento prístup“: token sa odvolá len spolu s odstránením prístupu. Nič sa neodoslalo ani neodstránilo.",
       "switch_program_value": "Zadajte teplotu od {minimum} do {maximum} °C v krokoch po {step} °C.",
       "switch_program_day_emptied": "Deň so spínacími bodmi si ponechá aspoň jeden; čo znamená prázdny deň pre regulátor, nie je známe.",
+      "switch_program_one_segment": "Tento program má jeden úsek za deň: deň začína o 00:00 na jednej úrovni, môže raz prepnúť na inú úroveň a potom späť na prvú.",
       "rrc_point_limit": "Tento deň už má najvyšší povolený počet spínacích bodov ({per_day}).",
       "rrc_point_duplicate": "Tento deň už má spínací bod v tomto čase.",
       "rrc_points_required": "Vyberte aspoň jeden spínací bod.",
@@ -1712,7 +1774,10 @@
       "rrc_program_name_invalid": "Zadajte názov z tlačiteľného textu.",
       "rrc_program_pending": "Predchádzajúci nový vykurovací časový program ešte nie je potvrdený. Nič nebolo odoslané; počkajte, kým sa zobrazí v zozname, alebo to skúste znova o desať minút.",
       "rrc_program_delete_confirm_required": "Na potvrdenie vymazania zapnite prepínač. Nič sa neodoslalo.",
-      "rrc_program_last": "Toto je jediný vykurovací časový program izbového regulátora a nedá sa vymazať: bez programu nie je možné vytvoriť nový. Nič nebolo odoslané."
+      "rrc_program_last": "Toto je teraz jediný vykurovací časový program izbového regulátora. Jeho vymazanie vyžaduje samostatné potvrdenie: otvorte vymazanie znova. Nič nebolo odoslané.",
+      "rrc_installer_changed": "Nastavenie sa na regulátore zmenilo alebo už nie je ponúkané; nič nebolo odoslané. Vyberte ho znova.",
+      "rrc_installer_value_invalid": "Vyberte jednu z ponúkaných hodnôt.",
+      "rrc_installer_confirm_required": "Potvrďte zmenu, aby sa odoslala."
     },
     "abort": {
       "no_notification_gateways": "Nie je nakonfigurovaný žiadny vykurovací systém.",
@@ -1770,7 +1835,8 @@
       "local_already_connected": "Táto sústava už má miestny prístup iného druhu.",
       "local_target_unavailable": "Vybraná sústava už nie je k dispozícii.",
       "local_identity_conflict": "Miestna brána nezodpovedá sústave.",
-      "identity_contract_scope_changed": "Sústava sa zmenila, keď bolo okno otvorené. Zatvorte okno a skúste to znova."
+      "identity_contract_scope_changed": "Sústava sa zmenila, keď bolo okno otvorené. Zatvorte okno a skúste to znova.",
+      "no_rrc_installer_settings": "Žiadny izbový regulátor teraz neponúka meniteľné inštalačné nastavenie (musí byť hlásené ako zapisovateľné aj s hodnotami; rozhranie EMS vyžaduje firmvér 1.7.1 alebo novší)."
     },
     "progress": {
       "local_work": "Kontroluje sa lokálne pripojenie. Čakajte, prosím."
@@ -1949,6 +2015,33 @@
         }
       }
     },
+    "icom_private_password_reset": {
+      "title": "Nastaviť nové súkromné heslo na bráne iCom",
+      "fix_flow": {
+        "step": {
+          "password": {
+            "title": "Nastaviť súkromné heslo",
+            "description": "Brána iCom odpovedá ako brána, ktorej súkromné heslo bolo resetované, takže lokálny prístup nemôže čítať. Tu môžete na bráne nastaviť nové súkromné heslo: 4 až 16 znakov (písmená, číslice a bežné špeciálne znaky, bez diakritiky); záleží na veľkých a malých písmenách.\n\nTesne pred odoslaním sa brána skontroluje ešte raz; nič sa neodošle, ak už nie je v resetovanom stave. Nastavené súkromné heslo sa tu nikdy nemení. Požiadavka sa odošle raz; čítanie s novým heslom ho potvrdí a až potom sa uloží pre lokálny prístup. Ostatné aplikácie, ktoré bránu používajú lokálne, budú potrebovať nové heslo tiež.\n\nZodpovedá to protokolu brány, ale nebolo to vyskúšané na každej bráne. Ak to nechcete, zatvorte dialóg; heslo môžete nastaviť aj v aplikácii zariadenia a zadať ho cez „Zmeniť prístupové údaje iCom“.",
+            "data": {
+              "new_password": "Nové súkromné heslo",
+              "repeat_password": "Zopakujte nové súkromné heslo"
+            }
+          }
+        },
+        "error": {
+          "icom_password_invalid": "Použite 4 až 16 tlačiteľných znakov bez diakritiky.",
+          "icom_password_mismatch": "Obe zadania sa líšia."
+        },
+        "abort": {
+          "entry_not_found": "Dotknutá položka tejto integrácie už neexistuje.",
+          "icom_password_not_reset": "Brána už nie je v resetovanom stave (alebo lokálny prístup nebeží). Nič nebolo odoslané.",
+          "icom_password_unreachable": "Brána neodpovedala. Nič nebolo zmenené; otvorte opravu neskôr znova.",
+          "icom_password_refused": "Brána nové heslo odmietla. Nič nebolo zmenené.",
+          "icom_password_not_confirmed": "Požiadavka bola odoslaná, ale nové heslo sa nepodarilo potvrdiť čítaním. Na bráne môže byť nastavené: spustite test pripojenia alebo zadajte nové heslo cez „Zmeniť prístupové údaje iCom“.",
+          "icom_password_set_not_saved": "Nové heslo je na bráne nastavené, ale prístup sa medzitým zmenil a heslo sa nepodarilo uložiť. Zadajte ho cez „Zmeniť prístupové údaje iCom“."
+        }
+      }
+    },
     "icom_address_refused": {
       "title": "Brána iCom na svojej adrese neodpovedá podľa očakávania",
       "description": "Zariadenie na adrese {address} niekoľkokrát po sebe odmietlo požiadavky lokálneho prístupu iCom (chyba HTTP, napríklad 400 alebo 410), preto tam bránu nemožno rozpoznať. Možno má túto adresu teraz iné zariadenie, alebo adresa nepatrí bráne. Lokálny prístup sa pozastaví a ďalej to sám skúša; toto upozornenie zmizne, hneď ako brána znova odpovie. Cloudový prístup tým nie je dotknutý.\n\nAk chcete skontrolovať adresu alebo heslá, otvorte pri integrácii **Konfigurovať → Pripojenia**, vyberte prístup iCom a zvoľte „Zmeniť prístupové údaje iCom“. Odporúča sa pevná adresa brány (rezervácia v routeri)."
@@ -2086,6 +2179,10 @@
       "title": "Na nastavenia hybridu je potrebná aktualizácia brány",
       "description": "Hybridný manažér (XCU) tohto systému potrebuje firmvér brány {minimum} alebo novší; brána hlási {firmware}. Kým sa brána neaktualizuje, stratégiu riadenia hybridu a ceny energie nemožno meniť z Home Assistant, rovnako ako v aplikácii HomeCom Easy. Hodnoty zostávajú dostupné. Aktualizujte bránu, napríklad v aplikácii HomeCom Easy alebo MyBuderus."
     },
+    "cooling_gateway_update_required": {
+      "title": "Na chladenie je potrebná aktualizácia brány",
+      "description": "Chladenie vykurovacích okruhov {circuits} odpovedá tak, že firmvér brány je preň príliš starý. Kým sa brána neaktualizuje, chladenie týchto okruhov nemožno v Home Assistante zobraziť ani meniť. Ostatné hodnoty zostávajú dostupné. Aktualizujte prosím bránu, napríklad v aplikácii HomeCom Easy alebo MyBuderus. Na sústave sa nič nezmenilo."
+    },
     "entity_ids_renamed": {
       "title": "ID entít upravené podľa aktuálnych názvov",
       "description": "{count} ID entít ešte nieslo staré názvy svojich entít a teraz zodpovedá aktuálnym názvom, ako pri novej inštalácii (staré → nové): {entities}. Nastavenia, história a štatistiky sa presunuli s nimi. Automatizácie, skripty, dashboardy a šablóny, ktoré používajú staré ID entity, potrebujú nové. Home Assistant neupraví energetický panel: energetické zdroje a zariadenia so zmeneným ID entity tam vyberte znova; história a štatistiky zostanú zachované. ID entít, ktoré ste zmenili sami, zostávajú bez zmeny. Toto upozornenie môžete ignorovať."
@@ -2150,6 +2247,9 @@
     },
     "holiday_dates_out_of_range": {
       "message": "Dovolenka musí byť v rozmedzí rokov 2000 až 2100. Nič sa neodoslalo."
+    },
+    "holiday_dates_before_first_day": {
+      "message": "V tomto systéme sa dovolenka začína najskôr 1. januára 2009. Nič sa neodoslalo."
     },
     "holiday_changes_unavailable": {
       "message": "Tento vykurovací systém momentálne nepovoľuje zmeny dovoleniek."
@@ -2239,7 +2339,7 @@
       "message": "Zmena sa neodoslala: lokálny prístup brány teraz nemôže zapisovať (pozastavený, ešte nerozpoznaný alebo čaká na nové heslá). Nič sa neodoslalo ani cez cloud."
     },
     "write_refused_precondition": {
-      "message": "Vykurovací systém zmenu odmietol, pretože chýba predpoklad. Pri stratégii riadenia hybridu ide zvyčajne o chýbajúce ceny energie; najprv ich zadajte v aplikácii. Nič sa nezmenilo; naďalej sa zobrazuje aktuálna hodnota."
+      "message": "Vykurovací systém zmenu odmietol, pretože chýba predpoklad. Pri stratégii riadenia hybridu ide zvyčajne o chýbajúce ceny energie; zadajte ich v aplikácii alebo pomocou entít cien energie tejto integrácie (predvolene vypnuté). Nič sa nezmenilo; naďalej sa zobrazuje aktuálna hodnota."
     },
     "command_cloud_auth_required": {
       "message": "Teraz to nie je možné: cloudový prístup vyžaduje nové prihlásenie. Nič sa neodoslalo."
@@ -2472,6 +2572,9 @@
     "switch_points_too_many_in_all": {
       "message": "Týždeň má viac spínacích bodov, než vykurovací systém dovoľuje ({total})."
     },
+    "switch_points_one_segment": {
+      "message": "Tento program má jeden úsek za deň: každý deň začína o 00:00 na jednej úrovni a môže raz prepnúť na inú úroveň a potom späť na prvú."
+    },
     "switch_points_level_not_allowed": {
       "message": "Použiť možno iba tieto úrovne: {levels}."
     },
@@ -2565,6 +2668,9 @@
     "wallbox_charging_mode_incomplete": {
       "message": "Zmena režimu nabíjania sa zastavila v polovici: prvý krok bol potvrdený, takže nabíjacia stanica teraz nabíja v manuálnom režime, ale ďalší krok zlyhal. Nič sa nevrátilo späť; skontrolujte režim nabíjania a nabíjací prúd."
     },
+    "wallbox_strategy_incomplete": {
+      "message": "Boost bol ukončený, ale prepnutie späť na normálne nabíjanie zlyhalo: nabíjacia stanica ďalej nabíja zo solárnej energie, teraz bez Boostu. Nič sa nevrátilo späť; zvoľte znova normálne nabíjanie."
+    },
     "wallbox_charging_mode_limit_skipped": {
       "message": "Režim nabíjania je teraz manuálny, ale nabíjací prúd sa znova nenastavil: nabíjacia stanica nenahlásila celočíselný prúd od 6 do 63 A. Skontrolujte nabíjací prúd."
     },
@@ -2602,7 +2708,7 @@
       "message": "Kalibrácia ventilov sa ešte kontroluje (až jednu minútu). Nič sa neodoslalo."
     },
     "tbso_active": {
-      "message": "Tarifa SmartGrid (TBSO) je aktívna. Vypnite ju v časti SmartGrid v aplikácii EasyRemote alebo IVT Anywhere."
+      "message": "Tarifa SmartGrid (TBSO) je aktívna. Vypnite ju v časti SmartGrid v aplikácii EasyRemote alebo IVT Anywhere, alebo prepínačom „SmartGrid: optimalizácia tarify“ tejto integrácie (predvolene vypnutý)."
     },
     "hybrid_gateway_update_required": {
       "message": "Brána potrebuje aktualizáciu firmvéru, aby bolo možné meniť nastavenia hybridu. Nič sa neodoslalo."
@@ -2666,6 +2772,75 @@
     },
     "legacy_bus_holiday_not_activated": {
       "message": "Obdobie dovolenky je nastavené, ale dovolenku sa nepodarilo zapnúť. Zapnite ju znova alebo ju skontrolujte v aplikácii."
+    },
+    "bacon_softener_regeneration_running": {
+      "message": "Prebieha regenerácia. Režim dovolenky a novú regeneráciu možno zmeniť po jej skončení."
+    },
+    "tbso_no_tariff": {
+      "message": "SmartGrid sa dá zapnúť len so zvolenou tarifou. Najprv zvoľte tarifu v aplikácii. Nič sa nezmenilo."
+    },
+    "tbso_circuits_not_manual": {
+      "message": "SmartGrid sa dá zapnúť len vtedy, keď sú všetky vykurovacie okruhy nastavené na manuálny režim. Najprv nastavte vykurovacie okruhy na manuálny režim. Nič sa nezmenilo."
+    },
+    "hybrid_reminder_date_required": {
+      "message": "Pripomienku cien energií možno zapnúť len s dátumom pripomienky najskôr zajtra. Najprv nastavte dátum. Nič sa nezmenilo."
+    },
+    "hybrid_reminder_date_too_early": {
+      "message": "Dátum pripomienky musí byť zajtra alebo neskôr. Nič sa nezmenilo."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "Vykurovací systém túto zónu pre zariadenie neprijíma (mimo hlásených hraníc). Nič sa neodoslalo."
+    },
+    "isrc_one_gateway": {
+      "message": "Vyberte práve jedno zariadenie brány. Nič sa neodoslalo."
+    },
+    "isrc_no_target": {
+      "message": "Vyberte zariadenie brány K30/K40 tejto integrácie."
+    },
+    "isrc_not_supported": {
+      "message": "Táto brána nehlási reguláciu jednotlivých miestností, ktorú možno tu zmeniť. Nič sa neodoslalo."
+    },
+    "isrc_confirm_required": {
+      "message": "Na túto zmenu zapnite Potvrdiť. Nič sa neodoslalo."
+    },
+    "isrc_zone_not_listed": {
+      "message": "Vykurovací systém túto zónu (už) neuvádza. Nič sa neodoslalo."
+    },
+    "isrc_device_not_listed": {
+      "message": "Vykurovací systém toto rádiové zariadenie (už) neuvádza. Nič sa neodoslalo."
+    },
+    "isrc_device_unknown": {
+      "message": "Zadajte rádiové zariadenie ako deviceN alebo jeho číslom N (1 až 999). Nič sa neodoslalo."
+    },
+    "isrc_icon_unknown": {
+      "message": "Vykurovací systém tento symbol pre svoje zóny neponúka. Nič sa neodoslalo."
+    },
+    "isrc_name_coding_unknown": {
+      "message": "Vykurovací systém hlási pre názvy svojich zón neznáme kódovanie. Nič sa neodoslalo."
+    },
+    "isrc_list_unreadable": {
+      "message": "Zoznam regulácie jednotlivých miestností sa nepodarilo načítať. Nič sa neodoslalo."
+    },
+    "isrc_change_pending": {
+      "message": "Predchádzajúca zmena regulácie jednotlivých miestností bola odoslaná, ale zatiaľ nie je potvrdená. Nič sa neodoslalo; skúste to znova, keď sa prejaví, alebo o niekoľko minút."
+    },
+    "isrc_create_other_open": {
+      "message": "Predchádzajúce vytvorenie zóny s iným názvom alebo symbolom bolo odoslané a zatiaľ nie je potvrdené, alebo sa prejavilo až teraz. Nič sa neodoslalo; skontrolujte zóny a skúste to znova, keď sa predchádzajúca zóna objaví, alebo o niekoľko minút."
+    },
+    "isrc_zone_name_taken": {
+      "message": "Uvedená zóna už má tento názov. Nič sa neodoslalo; zvoľte iný názov alebo použite existujúcu zónu."
+    },
+    "rrc_room_name_invalid": {
+      "message": "Názov miestnosti musí mať 1 až 32 bajtov tlačiteľného textu (UTF-8)."
+    },
+    "rrc_room_name_changed": {
+      "message": "Názov miestnosti bol medzitým na regulátore zmenený alebo už nie je zapisovateľný; nič nebolo odoslané. Skontrolujte aktuálny názov a skúste to znova."
+    },
+    "rrc_device_name_invalid": {
+      "message": "Názov zariadenia musí mať 1 až 32 bajtov tlačiteľného textu (UTF-8)."
+    },
+    "rrc_device_name_changed": {
+      "message": "Názov zariadenia bol medzitým na regulátore zmenený alebo už nie je zapisovateľný; nič nebolo odoslané. Skontrolujte aktuálny názov a skúste to znova."
     }
   },
   "selector": {
@@ -2769,7 +2944,10 @@
         "mixed_setpoints": "teploty sú hlásené ako text aj ako čísla",
         "unsupported_setpoint_property": "program sa neodkazuje na teplotné úrovne svojho okruhu",
         "unsupported_schema": "program hlási formu, ktorá sa tu nemení",
-        "program_over_limit": "program obsahuje viac spínacích bodov, než koľko zmena dodrží"
+        "program_over_limit": "program obsahuje viac spínacích bodov, než koľko zmena dodrží",
+        "dhw_temperature_points": "program teplej vody obsahuje teploty namiesto úrovní",
+        "point_unknown_day": "spínací bod má neznámy deň v týždni",
+        "segment_day_shape": "deň nemá presne jeden začiatok a jeden koniec"
       }
     },
     "switch_program_save_note": {
@@ -2901,6 +3079,25 @@
         "empty_day": "Čo regulátor robí v deň bez spínacích bodov, nie je potvrdené.",
         "heat_pump_setback": "Spínací bod sa od prvého spínacieho bodu týždňa líši o 2 K alebo viac. Pri tepelnom čerpadle môžu veľké útlmy znížiť účinnosť."
       }
+    },
+    "rrc_installer_setting": {
+      "options": {
+        "heating_type": "Typ vykurovacej sústavy (vykurovací okruh 1)",
+        "ems_interface": "Rozhranie EMS"
+      }
+    },
+    "rrc_heating_type": {
+      "options": {
+        "radiator": "Radiátory",
+        "floor": "Podlahové kúrenie",
+        "convector": "Konvektory"
+      }
+    },
+    "rrc_ems_interface": {
+      "options": {
+        "true": "Zapnuté",
+        "false": "Vypnuté"
+      }
     }
   },
   "entity": {
@@ -2919,6 +3116,9 @@
       },
       "ventilation_summer_bypass_duration": {
         "name": "Trvanie letného obtoku"
+      },
+      "ventilation_level_air_flow": {
+        "name": "Prietok vzduchu stupňa vetrania"
       },
       "heating_temperature": {
         "name": "Teplota vykurovania"
@@ -3160,11 +3360,71 @@
       "legacy_bus_level_exception": {
         "name": "Výnimková teplota"
       },
+      "legacy_bus_level_frost": {
+        "name": "Teplota protimrazovej ochrany"
+      },
+      "legacy_bus_level_low": {
+        "name": "Útlmová teplota"
+      },
+      "legacy_bus_level_high": {
+        "name": "Komfortná teplota"
+      },
       "legacy_bus_dhw_level": {
         "name": "Úroveň teplej vody"
       },
+      "legacy_bus_dhw_level_on": {
+        "name": "Teplota teplej vody (zap.)"
+      },
+      "legacy_bus_dhw_level_off": {
+        "name": "Teplota teplej vody (vyp.)"
+      },
       "legacy_bus_extra_dhw_hours": {
         "name": "Extra ohrev (hodiny)"
+      },
+      "bacon_purifier_switch_on_in": {
+        "name": "Zapnúť o"
+      },
+      "bacon_purifier_switch_off_in": {
+        "name": "Vypnúť o"
+      },
+      "bacon_dry_switch_on_in": {
+        "name": "Zapnúť o"
+      },
+      "bacon_dry_switch_off_in": {
+        "name": "Vypnúť o"
+      },
+      "bacon_dry_laundry_end_in": {
+        "name": "Režim bielizne skončí o"
+      },
+      "bacon_softener_salt_alarm_threshold": {
+        "name": "Prah upozornenia na soľ"
+      },
+      "bacon_softener_scheduled_regeneration": {
+        "name": "Naplánovanie regenerácie"
+      },
+      "hybrid_bivalence_point": {
+        "name": "Bod bivalencie"
+      },
+      "fuel_tank_level": {
+        "name": "Stav nádrže"
+      },
+      "fuel_tank_minimum": {
+        "name": "Minimálny stav nádrže"
+      },
+      "fuel_tank_maximum": {
+        "name": "Maximálny stav nádrže"
+      },
+      "fuel_correction_factor": {
+        "name": "Korekčný faktor"
+      },
+      "fuel_consumption": {
+        "name": "Spotreba (monitorovanie energie)"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Korekčný faktor hodnôt kotla"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "Čas vypnutia LED"
       }
     },
     "select": {
@@ -3245,6 +3505,12 @@
           "freefct": "Voľná funkcia"
         }
       },
+      "ventilation_demand_air_quality": {
+        "name": "Potreba podľa kvality vzduchu"
+      },
+      "ventilation_demand_humidity": {
+        "name": "Potreba podľa vlhkosti"
+      },
       "summer_winter_switching": {
         "name": "Prepínanie leto/zima",
         "state": {
@@ -3270,6 +3536,15 @@
           "isrc": "Individuálna regulácia miestností (iSRC)",
           "vbh": "VBH",
           "external": "Externá regulácia"
+        }
+      },
+      "heating_circuit_program_b_release": {
+        "name": "Uvoľnenie časového programu B",
+        "state": {
+          "on": "Uvoľnené",
+          "off": "Neuvoľnené",
+          "true": "Uvoľnené",
+          "false": "Neuvoľnené"
         }
       },
       "cooling_operation_mode": {
@@ -3493,6 +3768,64 @@
           "eco": "Eco",
           "comfort": "Komfort"
         }
+      },
+      "legacy_bus_active_dhw_program": {
+        "name": "Aktívny program teplej vody"
+      },
+      "hot_water_disinfection_mode": {
+        "name": "Režim tepelnej dezinfekcie",
+        "state": {
+          "on": "Zapnuté",
+          "off": "Vypnuté"
+        }
+      },
+      "zone_icon": {
+        "name": "Symbol zóny"
+      },
+      "zone_assignment": {
+        "name": "Priradenie zóny"
+      },
+      "rrc_device_room": {
+        "name": "Miestnosť"
+      },
+      "rrc_splash_screen": {
+        "name": "Šetrič obrazovky",
+        "state": {
+          "off": "Vypnuté",
+          "weather": "Počasie",
+          "clock": "Hodiny"
+        }
+      },
+      "rrc_time_zone": {
+        "name": "Časové pásmo"
+      },
+      "rrc_room_icon": {
+        "name": "Ikona miestnosti",
+        "state": {
+          "living_room": "Obývacia izba",
+          "kitchen": "Kuchyňa",
+          "dining_room": "Jedáleň",
+          "storage": "Komora",
+          "tv_room": "Izba s televízorom",
+          "bedroom": "Spálňa",
+          "guest_room": "Izba pre hostí",
+          "kids_room": "Detská izba",
+          "study": "Pracovňa",
+          "bathroom": "Kúpeľňa",
+          "others": "Ostatné",
+          "library": "Knižnica",
+          "hobby_room": "Hobby miestnosť",
+          "laundry": "Práčovňa"
+        }
+      },
+      "rrc_room_control_type": {
+        "name": "Typ regulácie podľa miestnosti"
+      },
+      "rrc_building_heatup": {
+        "name": "Rýchlosť ohrevu"
+      },
+      "gateway_time_zone": {
+        "name": "Časové pásmo"
       }
     },
     "switch": {
@@ -3631,6 +3964,12 @@
       "wallbox_locked": {
         "name": "Nabíjacia stanica zamknutá"
       },
+      "wallbox_require_authentication": {
+        "name": "Vyžadovať overenie"
+      },
+      "wallbox_rfid_lock": {
+        "name": "Zámok RFID"
+      },
       "aircon_full_power": {
         "name": "Plný výkon"
       },
@@ -3684,6 +4023,27 @@
       },
       "wddw2_safety_temperature": {
         "name": "Bezpečnostná teplota"
+      },
+      "bacon_softener_holiday_mode": {
+        "name": "Režim dovolenky"
+      },
+      "tbso_enable": {
+        "name": "SmartGrid: optimalizácia tarify"
+      },
+      "hybrid_price_reminder": {
+        "name": "Pripomienka cien energií"
+      },
+      "rrc_whisper_mode": {
+        "name": "Tichý chod ventilu"
+      },
+      "rrc_presence_sensor": {
+        "name": "Senzor prítomnosti"
+      },
+      "rrc_heat_source_connected": {
+        "name": "Zdroj tepla pripojený"
+      },
+      "firmware_auto_update": {
+        "name": "Automatické aktualizácie brány"
       }
     },
     "sensor": {
@@ -3754,6 +4114,23 @@
           "defrosting": "Odmrazovanie",
           "idle": "Nečinný",
           "off": "Vypnuté"
+        }
+      },
+      "calculated_air_quality_level": {
+        "name": "Úroveň kvality vzduchu (vypočítaná)",
+        "state": {
+          "good": "Dobrá",
+          "moderate": "Stredná",
+          "poor": "Zlá"
+        }
+      },
+      "calculated_solar_state": {
+        "name": "Stav solárneho systému (vypočítaný)",
+        "state": {
+          "tank_maximum_reached": "Dosiahnutá maximálna teplota zásobníka",
+          "hot_water_ready_heating_up": "Teplá voda pripravená, zásobník sa dohrieva",
+          "heating_up": "Ohrieva",
+          "hot_water_ready": "Teplá voda pripravená"
         }
       },
       "calculated_last_defrost": {
@@ -4176,7 +4553,10 @@
         "state": {
           "not_supported": "Nepodporované",
           "supported": "Podporované",
-          "active": "Aktívne"
+          "active": "Aktívne",
+          "vta_gateway": "K dispozícii",
+          "blocked": "Blokované",
+          "in_evaluation": "Posudzuje sa"
         }
       },
       "update_status": {
@@ -4380,7 +4760,7 @@
         "name": "Dni do naplánovanej regenerácie"
       },
       "bacon_softener_regeneration_enabled": {
-        "name": "Regenerácia (surová hodnota)"
+        "name": "Regenerácia aktívna (surová hodnota)"
       },
       "bacon_purifier_filter_life": {
         "name": "Zostávajúca životnosť filtra"
@@ -4723,8 +5103,15 @@
         "state": {
           "wired": "Káblové",
           "wireless": "Bezdrôtové",
-          "none": "Žiadne"
+          "none": "Žiadne",
+          "not_configured": "Zatiaľ nenastavené"
         }
+      },
+      "rrc_heat_source_modulation": {
+        "name": "Modulácia zdroja tepla"
+      },
+      "rrc_heat_source_eco_value": {
+        "name": "Eco hodnota zdroja tepla"
       },
       "rrc_hybrid_compressor_status": {
         "name": "Stav kompresora (hybrid)",
@@ -4925,6 +5312,9 @@
       "name_part_program_hot_water": {
         "name": "Časový program teplej vody"
       },
+      "name_part_program_can_hot_water": {
+        "name": "Časový program {program} teplej vody (zbernica CAN)"
+      },
       "wallbox_last_session_cost": {
         "name": "Náklady na posledné nabíjanie"
       },
@@ -4979,6 +5369,67 @@
           "active_energy_manager": "Riadi nabíjaciu stanicu"
         }
       },
+      "wallbox_solar_surplus": {
+        "name": "Solárny prebytok",
+        "state": {
+          "available": "K dispozícii",
+          "not_available": "Nie je k dispozícii"
+        }
+      },
+      "wallbox_brand": {
+        "name": "Značka"
+      },
+      "wallbox_gateway_brand": {
+        "name": "Značka brány"
+      },
+      "wallbox_temperature": {
+        "name": "Hlásená teplota"
+      },
+      "wallbox_charge_permission": {
+        "name": "Povolenie nabíjania"
+      },
+      "wallbox_phases": {
+        "name": "Fázy"
+      },
+      "wallbox_meter_source": {
+        "name": "Zdroj elektromera"
+      },
+      "wallbox_connected_phases": {
+        "name": "Pripojené fázy"
+      },
+      "wallbox_mid_expiry_date": {
+        "name": "Dátum platnosti elektromera MID"
+      },
+      "wallbox_serial_number": {
+        "name": "Sériové číslo"
+      },
+      "wallbox_hcb_part_number": {
+        "name": "Číslo dielu HCB"
+      },
+      "wallbox_hcb_serial_number": {
+        "name": "Sériové číslo HCB"
+      },
+      "wallbox_hcb_date": {
+        "name": "Dátum výroby HCB"
+      },
+      "wallbox_hmi_part_number": {
+        "name": "Číslo dielu HMI"
+      },
+      "wallbox_hmi_serial_number": {
+        "name": "Sériové číslo HMI"
+      },
+      "wallbox_hmi_date": {
+        "name": "Dátum výroby HMI"
+      },
+      "wallbox_external_meter_product": {
+        "name": "Externý elektromer – produkt"
+      },
+      "wallbox_external_meter_vendor": {
+        "name": "Externý elektromer – výrobca"
+      },
+      "wallbox_external_meter_software": {
+        "name": "Externý elektromer – verzia softvéru"
+      },
       "aircon_switch_program": {
         "name": "Časový program {number}",
         "state": {
@@ -4989,6 +5440,12 @@
           "dry": "Odvlhčovanie",
           "fan_only": "Iba ventilátor"
         }
+      },
+      "aircon_pv_commissioning_state": {
+        "name": "Stav uvedenia FV do prevádzky"
+      },
+      "aircon_pv_commissioning_enable": {
+        "name": "Uvedenie FV do prevádzky zapnuté"
       },
       "name_part_program_aircon": {
         "name": "Časový program {number}"
@@ -5089,6 +5546,12 @@
       "rrc_energy_currency": {
         "name": "Mena"
       },
+      "rrc_energy_export_status": {
+        "name": "Stav exportu EcoDesign"
+      },
+      "rrc_energy_export_coefficient": {
+        "name": "Koeficient exportu EcoDesign"
+      },
       "name_part_energy_history_environmental_energy_heating": {
         "name": "Energia z prostredia na vykurovanie (vypočítané, kWh, nepotvrdené)"
       },
@@ -5138,6 +5601,83 @@
       },
       "legacy_bus_dhw_switch_program": {
         "name": "Časový program teplej vody (zbernica CAN)"
+      },
+      "bacon_gateway_firmware": {
+        "name": "Firmvér rádiového modulu"
+      },
+      "bacon_signal_strength": {
+        "name": "Sila signálu"
+      },
+      "bacon_signal_quality": {
+        "name": "Kvalita signálu"
+      },
+      "bacon_dhw_vacation_start": {
+        "name": "Začiatok dovolenky"
+      },
+      "bacon_dhw_vacation_end": {
+        "name": "Koniec dovolenky"
+      },
+      "bacon_dhw_disinfection_temperature": {
+        "name": "Teplota tepelnej dezinfekcie"
+      },
+      "bacon_purifier_switch_on_time": {
+        "name": "Čas zapnutia"
+      },
+      "bacon_purifier_switch_off_time": {
+        "name": "Čas vypnutia"
+      },
+      "bacon_dry_switch_on_time": {
+        "name": "Čas zapnutia"
+      },
+      "bacon_dry_switch_off_time": {
+        "name": "Čas vypnutia"
+      },
+      "bacon_dry_laundry_end": {
+        "name": "Koniec režimu bielizne"
+      },
+      "softener_capacity": {
+        "name": "Kapacita"
+      },
+      "tbso_hour_price": {
+        "name": "SmartGrid: cena aktuálnej hodiny"
+      },
+      "price_level": {
+        "name": "Aktuálna cenová úroveň",
+        "state": {
+          "low": "Nízka",
+          "neutral": "Neutrálna",
+          "high": "Vysoká"
+        }
+      },
+      "price_indication": {
+        "name": "Cenová úroveň",
+        "state": {
+          "low": "Nízka",
+          "neutral": "Neutrálna",
+          "high": "Vysoká"
+        }
+      },
+      "price_status": {
+        "name": "Stav ceny",
+        "state": {
+          "ok": "OK",
+          "missing": "Chýba",
+          "out_of_range": "Mimo rozsahu",
+          "not_processed": "Nespracované",
+          "unknown": "Neznámy"
+        }
+      },
+      "hot_water_state_calculated": {
+        "name": "Stav teplej vody (vypočítaný)",
+        "state": {
+          "heating_up": "Ohrev",
+          "on": "Zapnuté",
+          "off": "Vypnuté",
+          "unknown": "Neznámy"
+        }
+      },
+      "gateway_part_number": {
+        "name": "Objednávacie číslo brány"
       }
     },
     "binary_sensor": {
@@ -5260,7 +5800,25 @@
         "name": "Nečinný stav"
       },
       "bacon_dry_device_error": {
-        "name": "Nahlásená chyba zariadenia"
+        "name": "Nahlásená chyba zariadenia",
+        "state_attributes": {
+          "display_code": {
+            "name": "Kód na displeji"
+          },
+          "cause_code": {
+            "name": "Kód príčiny"
+          },
+          "severity": {
+            "name": "Závažnosť",
+            "state": {
+              "locking": "Uzamykajúca",
+              "blocking": "Blokujúca",
+              "warning": "Varovanie",
+              "maintenance": "Údržba",
+              "general": "Všeobecná porucha"
+            }
+          }
+        }
       },
       "rrc_window_open": {
         "name": "Okno otvorené"
@@ -5270,6 +5828,9 @@
       },
       "rrc_coming_home": {
         "name": "Očakáva sa návrat domov"
+      },
+      "rrc_user_away": {
+        "name": "Používateľ {user} neprítomný"
       },
       "rrc_hydraulic_balancing": {
         "name": "Hydraulické vyváženie"
@@ -5328,8 +5889,64 @@
       "wallbox_authentication_required": {
         "name": "Vyžaduje sa overenie"
       },
+      "wallbox_rfid_lock_active": {
+        "name": "Zámok RFID aktívny"
+      },
+      "wallbox_light": {
+        "name": "Svetlo"
+      },
+      "wallbox_mid_available": {
+        "name": "Elektromer MID k dispozícii"
+      },
+      "wallbox_rfid_available": {
+        "name": "Čítačka RFID k dispozícii"
+      },
+      "wallbox_plc_available": {
+        "name": "Powerline (PLC) k dispozícii"
+      },
       "aircon_solar_operation": {
         "name": "Solárna prevádzka"
+      },
+      "bacon_fault": {
+        "name": "Porucha",
+        "state_attributes": {
+          "display_code": {
+            "name": "Kód na displeji"
+          },
+          "cause_code": {
+            "name": "Kód príčiny"
+          },
+          "severity": {
+            "name": "Závažnosť",
+            "state": {
+              "locking": "Uzamykajúca",
+              "blocking": "Blokujúca",
+              "warning": "Varovanie",
+              "maintenance": "Údržba",
+              "general": "Všeobecná porucha"
+            }
+          }
+        }
+      },
+      "bacon_softener_regeneration_enabled": {
+        "name": "Regenerácia aktívna"
+      },
+      "bacon_dhw_boost": {
+        "name": "Boost aktívny"
+      },
+      "bacon_dhw_manual_disinfection": {
+        "name": "Ručná tepelná dezinfekcia"
+      },
+      "bacon_purifier_schedule": {
+        "name": "Časový program",
+        "state_attributes": {
+          "active_schedule": {
+            "name": "Aktívny časový program"
+          },
+          "schedules": {
+            "name": "Časové programy"
+          }
+        }
       }
     },
     "calendar": {
@@ -5422,6 +6039,18 @@
             "name": "Kalibrácia skontrolovaná o"
           }
         }
+      },
+      "bacon_softener_forced_regeneration": {
+        "name": "Spustiť regeneráciu"
+      },
+      "wddw2_recirculation_start": {
+        "name": "Spustiť cirkuláciu"
+      },
+      "variable_tariff_sign_off": {
+        "name": "Odhlásiť variabilnú tarifu"
+      },
+      "gateway_update_start": {
+        "name": "Spustiť aktualizáciu brány"
       }
     },
     "water_heater": {
@@ -5672,6 +6301,20 @@
       },
       "wallbox_label": {
         "name": "Zobrazovaný názov"
+      },
+      "zone_name": {
+        "name": "Názov zóny"
+      },
+      "rrc_room_name": {
+        "name": "Názov miestnosti"
+      },
+      "rrc_device_name": {
+        "name": "Názov zariadenia"
+      }
+    },
+    "date": {
+      "hybrid_price_reminder_date": {
+        "name": "Dátum pripomienky cien energií"
       }
     }
   },
@@ -5747,7 +6390,7 @@
     },
     "get_wallbox_charge_log": {
       "name": "Získať záznam nabíjania nabíjacej stanice",
-      "description": "Odpovie nabíjaniami nabíjacej stanice vo zvolenom období (najviac šesť mesiacov; bez dátumov posledných 30 dní): začiatok, koniec, čas nabíjania, energia a vypočítaný priemerný výkon každého nabíjania. Údaje o kartách, používateľoch a overení sa nikdy nezahŕňajú. Funguje iba so zapnutou možnosťou nabíjacej stanice Čítať históriu nabíjania; jedna požiadavka na volanie.",
+      "description": "Odpovie nabíjaniami nabíjacej stanice vo zvolenom období (najviac šesť mesiacov; bez dátumov posledných 30 dní): začiatok, koniec, čas nabíjania, energia a vypočítaný priemerný výkon každého nabíjania. Ak ich nabíjacia stanica hlási, obsahuje každé nabíjanie aj cenu s menou. Údaje o kartách, používateľoch a overení sa nikdy nezahŕňajú. Funguje iba so zapnutou možnosťou nabíjacej stanice Čítať históriu nabíjania; jedna požiadavka na volanie.",
       "fields": {
         "device_id": {
           "name": "Zariadenie",
@@ -5786,6 +6429,64 @@
         "active": {
           "name": "Dovolenka zapnutá",
           "description": "Zapnuté nastaví obdobie a zapne dovolenku; vypnuté ukončí dovolenku a obdobie ponechá."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Vytvoriť zónu regulácie miestností",
+      "description": "Vytvorí novú zónu regulácie jednotlivých miestností brány K30/K40 (napríklad s MX400). Zoznam zón sa najprv načíta znova; zóna sa vytvorí presne jednou požiadavkou a potvrdí sa, keď ju zoznam ukáže; nič sa neposiela znova. Názov sa kóduje tak, ako ho brána hlási pre svoje zóny. Rádiové zariadenia sa párujú v aplikácii. Očakáva sa, že funguje, ale zatiaľ nebolo vyskúšané na skutočnej inštalácii.",
+      "fields": {
+        "device_id": {
+          "name": "Zariadenie",
+          "description": "Zariadenie brány."
+        },
+        "name": {
+          "name": "Názov",
+          "description": "Názov novej zóny."
+        },
+        "icon": {
+          "name": "Symbol",
+          "description": "Voliteľné: jeden zo symbolov, ktoré brána ponúka pre svoje zóny."
+        },
+        "confirm": {
+          "name": "Potvrdiť",
+          "description": "Musí byť zapnuté: zóna sa vytvorí vo vykurovacom systéme."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Odstrániť zónu regulácie miestností",
+      "description": "Odstráni jednu zónu regulácie jednotlivých miestností brány K30/K40 aj s jej nastaveniami a časovým programom; v Home Assistant sa to nedá vrátiť. Zoznam zón sa najprv načíta znova a zóna, ktorá v ňom nie je, sa odmietne. Požiadavka sa odošle raz a potvrdí sa, keď zoznam zónu už neukazuje; nič sa neposiela znova. Očakáva sa, že funguje, ale zatiaľ nebolo vyskúšané na skutočnej inštalácii.",
+      "fields": {
+        "device_id": {
+          "name": "Zariadenie",
+          "description": "Zariadenie brány."
+        },
+        "zone": {
+          "name": "Zóna",
+          "description": "Číslo zóny ako v zozname zón, napríklad 3."
+        },
+        "confirm": {
+          "name": "Potvrdiť",
+          "description": "Musí byť zapnuté: zóna a jej nastavenia sa natrvalo odstránia."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Odobrať rádiové priestorové zariadenie",
+      "description": "Odoberie jedno rádiové priestorové zariadenie (napríklad termostat) z regulácie jednotlivých miestností brány K30/K40; nové spárovanie je možné len v aplikácii. Zoznam zariadení sa najprv načíta znova a zariadenie, ktoré v ňom nie je, sa odmietne. Požiadavka sa odošle raz a potvrdí sa, keď zoznam zariadenie už neukazuje; nič sa neposiela znova. Očakáva sa, že funguje, ale zatiaľ nebolo vyskúšané na skutočnej inštalácii.",
+      "fields": {
+        "device_id": {
+          "name": "Zariadenie",
+          "description": "Zariadenie brány."
+        },
+        "radio_device": {
+          "name": "Rádiové zariadenie",
+          "description": "Zariadenie ako deviceN alebo jeho číslo N, ako v ID jeho entít."
+        },
+        "confirm": {
+          "name": "Potvrdiť",
+          "description": "Musí byť zapnuté: zariadenie sa odoberie z regulácie jednotlivých miestností."
         }
       }
     }

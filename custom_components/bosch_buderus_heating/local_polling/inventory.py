@@ -14,6 +14,15 @@ from ..local_api.catalog import ReadRequest, make_request, response_schema
 from ..local_api.models import JsonValue, LocalObservation, ReferenceList
 from ..local_probe import TransportFailure
 from ..local_read import ReadProblem, ReadResult, ReadState
+from ..radio_rotation import (
+    EMPTY_PLAN,
+    MINUTE,
+    RoundPlan,
+    device_order,
+    next_turn,
+    plan_round,
+    round_turns,
+)
 from .policy import (
     FAST_PERIOD,
     MAX_RECORDS,
@@ -49,6 +58,10 @@ NOT_FOUND_PROBLEMS = frozenset(
 # error says nothing certain about the path, and one request a day costs
 # nothing. A firmware or access change asks again at once.
 SERVER_ERROR_RETRY = (900, 3600, 86400)
+# #131: a radio device reading read in turn is next due at the start of its
+# next minute that is at least this far from the start of the last read.
+TURN_MARGIN = 30.0
+_DEVICE_TEMPLATE = "/devices/{deviceId}/"
 # O13: a view is worked out again this long before its freshness changes.
 RENEW_MARGIN = 0.001
 # A reading becomes late only this long after its interval: at least 10 s,
@@ -98,6 +111,11 @@ class ResourceRecord:
     timeouts: int = 0
     # Quick retries used since the last working answer (see QUICK_RETRY).
     retries: int = 0
+
+
+def _withdrawn(record: ResourceRecord) -> bool:
+    """P83: a path that gave a value and is missing for now (403/404/406)."""
+    return record.confirmed and record.invalid and record.problem in NOT_FOUND_PROBLEMS
 
 
 @dataclass(frozen=True, slots=True)
@@ -169,6 +187,15 @@ class ResourceInventory:
         self.revision = 0
         self.touched: set[str] = set()
         self.touched_all = False
+        # #131: the radio devices whose live readings are read in turn: at
+        # most five devices per minute, each round at most five minutes. The
+        # minutes count from ``rotation_epoch`` (the start of the polling
+        # plan, set by the service), so each turn starts with a section.
+        self.rotation_epoch = 0.0
+        self._members = 0
+        self._device_key: tuple[object, ...] | None = None
+        self._devices: tuple[str, ...] = ()
+        self._plans: dict[int, RoundPlan] = {}
 
     def touch(self, record: ResourceRecord) -> None:
         """X16: the record changes now (call before the change)."""
@@ -193,8 +220,92 @@ class ResourceInventory:
             raise ValueError("local_resource_limit")
         record = ResourceRecord(request, now, now)
         self.records[request.target] = record
+        self._members += 1
         self.touch(record)
         return record
+
+    def rotating_device(self, request: ReadRequest) -> str | None:
+        """#131: the radio device of a live device reading, read in turn."""
+        template = request.definition.template
+        if (
+            not template.startswith(_DEVICE_TEMPLATE)
+            or request.query
+            or category(request) is not PollClass.LIVE
+        ):
+            return None
+        return request.path.split("/")[2]
+
+    def rotation_devices(self) -> tuple[str, ...]:
+        """The radio devices with a confirmed live reading, in stable order."""
+        key = (id(self.records), len(self.records), self._members)
+        if key != self._device_key:
+            found = {
+                device
+                for record in self.records.values()
+                if record.confirmed
+                and record.active
+                and not _withdrawn(record)
+                and (device := self.rotating_device(record.request)) is not None
+            }
+            self._devices = tuple(sorted(found, key=device_order))
+            self._device_key = key
+            self._plans = {
+                turns: plan_round(self._devices, turns, plan)
+                for turns, plan in self._plans.items()
+            }
+        return self._devices
+
+    def rotation_plan(self, turns: int) -> RoundPlan:
+        """The turns of the devices in a round of ``turns`` minutes."""
+        devices = self.rotation_devices()
+        if not devices:
+            return EMPTY_PLAN
+        plan = self._plans.get(turns)
+        if plan is None:
+            plan = self._plans[turns] = plan_round(devices, turns)
+        return plan
+
+    def rotation_seconds(self) -> int:
+        """The shortest round of the devices (60 s up to five minutes)."""
+        return int(round_turns(len(self.rotation_devices()), MINUTE) * MINUTE)
+
+    def _turn_due(
+        self, record: ResourceRecord, began: float, interval: int
+    ) -> float | None:
+        """#131: when a radio device reading read in turn is due next: the
+        start of the next minute of its device's turn, at least
+        ``TURN_MARGIN`` after the last read began; None for any other."""
+        device = self.rotating_device(record.request)
+        if device is None or interval == FAST_PERIOD:
+            return None
+        turns = max(1, math.ceil(interval / MINUTE - 1e-9))
+        slot = self.rotation_plan(turns).slots.get(device)
+        if slot is None:
+            return None
+        return next_turn(self.rotation_epoch, slot, turns, began + TURN_MARGIN)
+
+    def rotation_state(self) -> dict[str, object]:
+        """#131: the devices read in turn, without IDs (diagnostics)."""
+        devices = self.rotation_devices()
+        if not devices:
+            return {"devices": 0, "devices_per_minute": 0, "round_seconds": None}
+        periods = [
+            value
+            for record in self.records.values()
+            if record.confirmed
+            and record.active
+            and self.rotating_device(record.request) is not None
+            and (value := self.base_period(record.request)) is not None
+        ]
+        turns = max(
+            1, math.ceil(min(periods, default=self.rotation_seconds()) / MINUTE - 1e-9)
+        )
+        plan = self.rotation_plan(turns)
+        return {
+            "devices": len(devices),
+            "devices_per_minute": plan.per_turn,
+            "round_seconds": turns * MINUTE,
+        }
 
     def period(self, request: ReadRequest) -> int | None:
         """The period the next read is planned with.
@@ -244,6 +355,12 @@ class ResourceInventory:
         value = period(
             request, self.interval, self._cap(request) if self._cap else None
         )
+        if value is not None and self.rotating_device(request) is not None:
+            # #131: a radio device reading read in turn: whole minutes, at
+            # least the round of its devices.
+            value = max(
+                math.ceil(value / MINUTE) * int(MINUTE), self.rotation_seconds()
+            )
         if value is None or self._floor is None:
             return value
         slowest = self._floor(request)
@@ -324,6 +441,20 @@ class ResourceInventory:
     def accept(
         self, result: ReadResult, now: float, *, started: float | None = None
     ) -> bool:
+        """Record a read that ended at ``now`` (see ``_accept``)."""
+        record = self.records[result.request.target]
+        withdrawn = _withdrawn(record)
+        try:
+            return self._accept(result, now, started=started)
+        finally:
+            if _withdrawn(record) != withdrawn:
+                # #131: a withdrawn radio device leaves the turns, and joins
+                # them again with its next value.
+                self._members += 1
+
+    def _accept(
+        self, result: ReadResult, now: float, *, started: float | None = None
+    ) -> bool:
         """Record a read that ended at ``now``.
 
         T3: the next read is due one period after the read *started*, so the
@@ -340,12 +471,11 @@ class ResourceInventory:
         # P83: a path that gave a value and is missing for now (X153): other
         # failures in between (a server error, a timeout) say nothing new
         # about it; it stays withdrawn and is asked again within the hour.
-        missing_for_now = (
-            record.confirmed and record.invalid and record.problem in NOT_FOUND_PROBLEMS
-        )
+        missing_for_now = _withdrawn(record)
         began = now if started is None else min(started, now)
         record.last_attempt = began
-        record.due = max(now, began + interval)
+        turn = self._turn_due(record, began, interval)
+        record.due = max(now, began + interval if turn is None else turn)
         record.scheduled_period = interval
         # T7: a single timeout must not let a value expire. A known resource
         # is read once more as soon as the start spacing allows (after a
@@ -418,7 +548,13 @@ class ResourceInventory:
             self.retained_nodes += nodes
             record.retained_bytes, record.retained_nodes = size, nodes
             record.observation = observation
-            record.confirmed, record.invalid, record.failures = True, False, 0
+            if not record.confirmed:
+                # #131: a new radio device joins the turns at once.
+                self._members += 1
+                record.confirmed = True
+                if (turn := self._turn_due(record, began, interval)) is not None:
+                    record.due = max(now, turn)
+            record.invalid, record.failures = False, 0
             record.problem, record.retries = None, 0
             return True
         timed_out = result.problem == TransportFailure.TIMEOUT
@@ -628,3 +764,4 @@ class ResourceInventory:
             ):
                 self._drop_observation(record)
                 del self.records[key]  # its observation was dropped: touched
+                self._members += 1

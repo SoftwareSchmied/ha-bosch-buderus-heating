@@ -24,8 +24,6 @@ from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating.const import DOMAIN, PollingProfile
 from custom_components.bosch_buderus_heating.coordinator import (
-    LOCAL_SERVED_INTERVAL,
-    POLL_INTERVALS,
     BoschBuderusDataUpdateCoordinator,
     ResourceSnapshot,
     SnapshotSource,
@@ -46,6 +44,7 @@ from custom_components.bosch_buderus_heating.poll_slots import (
     batches_per_period,
     plan_poll_slots,
 )
+from custom_components.bosch_buderus_heating.read_plan import APP_READ_PLAN
 from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
 from tests.ha_test_helpers import MockConfigEntry
 from tests.test_local_api import read
@@ -323,11 +322,12 @@ async def test_reference_plant_uses_one_batch_per_minute(hass: HomeAssistant) ->
     # five minutes, so that no failing reading takes them along.
     assert cloud.batch_count(start, end) == 60 + 12
     # Exactly as many path reads as the groups promise: 22 every minute,
-    # 34 every five, 14 every fifteen minutes and 9 every hour (P03.5: the
+    # 34 every five, 14 every fifteen minutes and 11 every hour (P03.5: the
     # power limitation is read every minute; X79: the two writable circuit
     # names are read every five minutes instead of once; P89: the condenser
-    # outlet TC3 is read every minute with TC1 and TC0, in the same batch).
-    assert _per_hour(reads) == 60 * 22 + 12 * 34 + 4 * 14 + 9
+    # outlet TC3 is read every minute with TC1 and TC0, in the same batch;
+    # L-26: the heating and hot water circuit lists are read every hour).
+    assert _per_hour(reads) == 60 * 22 + 12 * 34 + 4 * 14 + 11
     all_reads = cloud.reads(0, end)
     for path, times in all_reads.items():
         interval = coordinator._poll_intervals[
@@ -357,7 +357,7 @@ async def test_without_slots_the_same_plant_needs_16_more_batches(
         await _run(coordinator, clock, 120)
     start, end = clock.now - 60 * (TICK + CYCLE) + 1, clock.now + 1
     assert cloud.batch_count(start, end) == 76 + 12
-    assert _per_hour(cloud.reads(start, end)) == 60 * 22 + 12 * 34 + 4 * 14 + 9
+    assert _per_hour(cloud.reads(start, end)) == 60 * 22 + 12 * 34 + 4 * 14 + 11
 
 
 async def test_a_failed_early_read_comes_again_and_a_refresh_reads_all(
@@ -527,7 +527,7 @@ async def test_locally_shown_readings_are_read_every_fifteen_minutes(
             gaps = [b - a for a, b in pairwise(times[-4:])]
             assert all(abs(gap - 15 * (TICK + CYCLE)) <= TICK for gap in gaps)
         # Fewer path reads, still one batch per minute and the fault sources.
-        full = 60 * 22 + 12 * 34 + 4 * 14 + 9
+        full = 60 * 22 + 12 * 34 + 4 * 14 + 11
         assert _per_hour(reads) == full - len(served) * (60 - 4)
         assert cloud.batch_count(start, end) == 60 + 12
         # The cloud copy, up to 15 minutes old, never expires for that.
@@ -607,13 +607,13 @@ async def test_a_switch_without_a_cloud_shows_the_copy_only_briefly(
         limit = coordinator.validity_limit(coordinator.data[SUPPLY])
         # While shown locally: the slower rate plus the normal limit.
         normal = (timedelta(seconds=60) + timedelta(seconds=CYCLE)) * 3
-        assert limit == LOCAL_SERVED_INTERVAL + normal
+        assert limit == APP_READ_PLAN.paired_interval + normal
         runtime.observations = []
         coordinator.async_update_listeners()
         left = clock.utc()
         # The normal limit counts from the switch, never beyond the slower one.
         assert coordinator.validity_limit(coordinator.data[SUPPLY]) == min(
-            LOCAL_SERVED_INTERVAL + normal, (left - read_at) + normal
+            APP_READ_PLAN.paired_interval + normal, (left - read_at) + normal
         )
         clock.now += normal.total_seconds() - 1
         assert coordinator.displayed_cloud_snapshot(SUPPLY).available
@@ -623,10 +623,10 @@ async def test_a_switch_without_a_cloud_shows_the_copy_only_briefly(
         # A copy older than the slower limit is not brought back by a switch.
         old = replace(
             coordinator.data[SUPPLY],
-            last_success=clock.utc() - LOCAL_SERVED_INTERVAL - 2 * normal,
+            last_success=clock.utc() - APP_READ_PLAN.paired_interval - 2 * normal,
         )
         coordinator._served_left[SUPPLY] = clock.utc()
-        assert coordinator.validity_limit(old) == LOCAL_SERVED_INTERVAL + normal
+        assert coordinator.validity_limit(old) == APP_READ_PLAN.paired_interval + normal
 
 
 async def test_switching_the_option_off_reads_the_cloud_at_its_normal_rate(
@@ -660,7 +660,7 @@ async def test_with_the_option_off_nothing_is_read_less_often(
         await _run(coordinator, clock, 70)
     assert not coordinator._local_served
     start, end = clock.now - 60 * (TICK + CYCLE) + 1, clock.now + 1
-    assert _per_hour(cloud.reads(start, end)) == 60 * 22 + 12 * 34 + 4 * 14 + 9
+    assert _per_hour(cloud.reads(start, end)) == 60 * 22 + 12 * 34 + 4 * 14 + 11
 
 
 async def test_a_confirmed_write_reads_its_circuit_with_the_next_cycle(
@@ -764,8 +764,12 @@ async def test_views_without_polling_never_use_the_slower_rate(hass) -> None:
 
 def test_intervals_of_the_standard_profile() -> None:
     # The slower rate is a whole number of the live interval.
-    assert LOCAL_SERVED_INTERVAL % POLL_INTERVALS[PollGroup.FAST] == timedelta(0)
-    assert LOCAL_SERVED_INTERVAL % POLL_INTERVALS[PollGroup.CONTROL] == timedelta(0)
+    assert APP_READ_PLAN.paired_interval % APP_READ_PLAN.intervals[
+        PollGroup.FAST
+    ] == timedelta(0)
+    assert APP_READ_PLAN.paired_interval % APP_READ_PLAN.intervals[
+        PollGroup.CONTROL
+    ] == timedelta(0)
 
 
 async def test_without_a_cloud_the_option_off_keeps_the_normal_rate(hass) -> None:

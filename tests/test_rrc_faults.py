@@ -88,12 +88,17 @@ def test_radio_device_codes_have_texts(form, code: str) -> None:
 
 @pytest.mark.parametrize("code", ["1875", "1877", "1878", "1880"])
 def test_other_radio_device_codes_fall_back_to_a_radio_text(code: str) -> None:
-    fault = only(as_value({"ccd": code, "dcd": "A84"}), room_controller=True)
+    fault = only(as_value({"ccd": code, "dcd": "A84", "dlv": 8}), room_controller=True)
     assert fault_summary(fault, "de") == f"Störung eines Funkgeräts (Code {code})"
     assert fault_summary(fault, "en") == f"Radio device fault (code {code})"
     # The radio texts belong to A84 only.
-    other = only(as_value({"ccd": "1869", "dcd": "A11"}), room_controller=True)
+    other = only(
+        as_value({"ccd": "1869", "dcd": "A11", "dlv": 8}), room_controller=True
+    )
     assert fault_summary(other, "en") == "Unknown fault (code 1869)"
+    # S-23: without a display level the entry is information, never a fault.
+    listed = only(as_value({"ccd": code, "dcd": "A84"}), room_controller=True)
+    assert fault_summary(listed, "en") == f"Information (code {code})"
 
 
 @pytest.mark.parametrize("code", [207, 1017, 2971])
@@ -130,19 +135,30 @@ def test_a_language_without_a_translation_gets_english() -> None:
         ({"fc": "4", "dlv": "4"}, None, FaultSeverity.INFO),
         ({"fc": "19", "dlv": "2"}, None, FaultSeverity.INFO),
         ({"fc": "21", "dlv": "0"}, None, FaultSeverity.INFO),
-        # Anything else stays unknown and therefore a problem.
-        ({"fc": "4"}, None, FaultSeverity.UNKNOWN),
-        ({"fc": "19"}, None, FaultSeverity.UNKNOWN),
-        ({"fc": "-4", "dlv": "8"}, None, FaultSeverity.UNKNOWN),
-        ({"fc": "4.5", "dlv": "8"}, None, FaultSeverity.UNKNOWN),
-        ({"dlv": "8"}, None, FaultSeverity.UNKNOWN),
+        # S-23: without a display level, or another one, information.
+        ({"fc": "4"}, None, FaultSeverity.INFO),
+        ({"fc": "19"}, None, FaultSeverity.INFO),
+        ({"fc": "18"}, None, FaultSeverity.INFO),
+        ({"fc": "4", "dlv": "6"}, None, FaultSeverity.INFO),
+        ({"fc": "4", "dlv": "16"}, None, FaultSeverity.INFO),
+        ({"fc": "4", "dlv": "user"}, None, FaultSeverity.INFO),
+        ({}, None, FaultSeverity.INFO),
+        # A missing or unreadable class: a fault at level 8, else information.
+        ({"fc": "-4", "dlv": "8"}, "fault", FaultSeverity.FAULT),
+        ({"fc": "4.5", "dlv": "8"}, "fault", FaultSeverity.FAULT),
+        ({"fc": "xyz", "dlv": "8"}, "fault", FaultSeverity.FAULT),
+        ({"dlv": "8"}, "fault", FaultSeverity.FAULT),
+        ({"dlv": 8}, "fault", FaultSeverity.FAULT),
+        ({"dlv": "4"}, None, FaultSeverity.INFO),
+        ({"dlv": "0"}, None, FaultSeverity.INFO),
+        ({"fc": "xyz", "dlv": "2"}, None, FaultSeverity.INFO),
         # Class 12 follows the room controller's table like every other
         # numeric class: information below the user's level, else a fault.
         ({"fc": "12", "dlv": "4"}, None, FaultSeverity.INFO),
         ({"fc": "12", "dlv": "0"}, None, FaultSeverity.INFO),
         ({"fc": "12.0", "dlv": "2"}, None, FaultSeverity.INFO),
         ({"fc": "12", "dlv": "8"}, "fault", FaultSeverity.FAULT),
-        ({"fc": "12"}, None, FaultSeverity.UNKNOWN),
+        ({"fc": "12"}, None, FaultSeverity.INFO),
         # Named classes keep their meaning.
         ({"fc": "WARNING", "dlv": "8"}, "warning", FaultSeverity.WARNING),
         ({"fc": "BLOCKING", "dlv": "4"}, "blocking", FaultSeverity.FAULT),

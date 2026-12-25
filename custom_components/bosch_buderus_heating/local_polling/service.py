@@ -62,6 +62,17 @@ ACCESS_BACKOFF = (60.0, 120.0, 300.0, 600.0)
 # recovers within minutes). Rate limits and server errors keep the growth to
 # 600 s, as the gateway asks for less load there.
 CONNECTION_BACKOFF = (60.0, 120.0, 300.0)
+# #186: after the probe read that ends a pause, the reads still run one at a
+# time until this many more reads in a row got an answer; then both tracks
+# read again. On a weak link the probe's kept connection serves them, instead
+# of two new connections at once.
+RAMP_UP_READS = 3
+# #186: the pause steps start again from the first only after this many
+# successful reads in a row, the last of them at least STEADY_SECONDS after
+# the probe read: a link that answers for a few seconds between two failures
+# keeps the longer pause.
+STEADY_READS = 10
+STEADY_SECONDS = 60.0
 # Search records of signals the gateway stopped listing are removed at most
 # this often (they are kept a day).
 PRUNE_GAP = 60.0
@@ -169,10 +180,11 @@ def _answered(result: ReadResult) -> bool:
 
     Any status from the gateway came over a connection whose certificate
     matched the pinned SHA-256, so the link works (a 404 of a path being
-    searched, a 400, a redirect, an answer the decoder could not read). Not
-    counted: no answer in time (also 408), an answer that broke off, a
-    server error (5xx, and 429 and 503 pause with their own backoff), and
-    401 and 403, which stay with the handling of a refused access.
+    searched, a 400, a redirect, an answer the decoder could not read or of
+    another form, such as another content type or charset). Not counted:
+    no answer in time (also 408), an answer that broke off, a server error
+    (5xx, and 429 and 503 pause with their own backoff), and 401 and 403,
+    which stay with the handling of a refused access.
     """
     status = result.status
     return (
@@ -180,8 +192,19 @@ def _answered(result: ReadResult) -> bool:
         and status is not None
         and status < 500
         and status not in {401, 403, 408, 429}
-        and result.problem
-        not in {TransportFailure.TIMEOUT, TransportFailure.INVALID_RESPONSE}
+        and result.problem != TransportFailure.TIMEOUT
+        and not result.broke_off
+    )
+
+
+def _unanswered(result: ReadResult) -> bool:
+    """#186: a sent request without an answer in time (also 408) or with an
+    answer that broke off: no pause, but no sign of a working link either.
+    An answer of another form came complete and is not counted here."""
+    return result.state is ReadState.PATH_ERROR and (
+        result.status == 408
+        or result.problem == TransportFailure.TIMEOUT
+        or result.broke_off
     )
 
 
@@ -240,6 +263,8 @@ class LocalPollingService:
             ),
         )
         self.planner.access_key = access_key
+        # #131: the turns of the radio devices start with the sections.
+        self.inventory.rotation_epoch = self.planner.epoch
         self._identity_confirmed = False
         self._firmware_minimum = firmware_minimum
         # Stops the reads until the source is replaced (sign-in, certificate,
@@ -269,6 +294,14 @@ class LocalPollingService:
         # The probe after the last pause has not started yet: without due
         # work it brings the next reading forward (see ``PollPlanner.probe``).
         self._probe_pending = False
+        # #186: reads still to be answered one at a time after the probe
+        # (ramp-up), successful reads in a row, when the last probe read
+        # succeeded, and the ramp-ups started and cut short by a failure.
+        self._ramp_left = 0
+        self._in_row = 0
+        self._recovered_at: float | None = None
+        self._ramp_ups = 0
+        self._ramp_ups_interrupted = 0
         self._next_prune = 0.0
         # What the schedule file holds, without the time that passes.
         self._saved_state: tuple[object, object] | None = None
@@ -331,6 +364,57 @@ class LocalPollingService:
         """#186: a pause ended and the gateway has not answered a read since:
         only the probe read of this service may go to the gateway."""
         return self._probing and self._read_condition is LocalCondition.READY
+
+    @property
+    def ramping(self) -> bool:
+        """#186: the probe after a pause succeeded, the reads still run one
+        at a time (ramp-up) and one of them runs now: a direct read waits for
+        it as for the probe. Between them (with a long interval nothing may
+        fall due for a while) a direct read may go."""
+        return (
+            not self._probing
+            and self._ramp_left > 0
+            and bool(self._workers)
+            and self._read_condition is LocalCondition.READY
+        )
+
+    @property
+    def _one_at_a_time(self) -> bool:
+        """#186: only one read of this service at a time (probe, ramp-up)."""
+        return self._probing or self._ramp_left > 0
+
+    def recovery_diagnostics(self) -> dict[str, object]:
+        """#186: the state of the recovery after a pause, fixed codes and
+        counts only: the stage (probe, ramp-up or normal), the reads of the
+        ramp-up still to come, successful reads in a row, the pause step the
+        next failure would use and the ramp-ups so far."""
+        stage = "normal"
+        if self._probing:
+            stage = "probe"
+        elif self._ramp_left > 0:
+            stage = "ramp_up"
+        return {
+            "stage": stage,
+            "ramp_up_reads_left": self._ramp_left,
+            "successes_in_row": self._in_row,
+            "pause_step": self._failures,
+            "ramp_ups": self._ramp_ups,
+            "ramp_ups_interrupted": self._ramp_ups_interrupted,
+        }
+
+    def _start_ramp(self) -> None:
+        """#186: the probe after a pause got its answer."""
+        self._probing = False
+        self._ramp_left = RAMP_UP_READS
+        self._recovered_at = self._clock()
+        self._ramp_ups += 1
+
+    def _note_failure(self) -> None:
+        """#186: a read without an answer: no run of successes, and a
+        ramp-up starts again (one at a time, from its first read)."""
+        self._in_row = 0
+        if self._ramp_left:
+            self._ramp_left = RAMP_UP_READS
 
     @property
     def _read_condition(self) -> LocalCondition:
@@ -462,6 +546,10 @@ class LocalPollingService:
             if suspended
             else round(fast_extra(inventory, frozenset(ready)), 1),
         }
+
+    def rotation_state(self) -> dict[str, object]:
+        """#131: the radio devices read in turn (diagnostics, no IDs)."""
+        return self.inventory.rotation_state()
 
     def snapshot(self) -> PollSnapshot:
         now = self._clock()
@@ -858,6 +946,11 @@ class LocalPollingService:
             delay = max(delay, result.retry_after_seconds or 0.0)
         self._paused_at = self._clock()
         self._probing, self._probe_reason = True, reason
+        self._in_row = 0
+        if self._ramp_left:
+            # #186: the link failed again during the ramp-up.
+            self._ramp_left = 0
+            self._ramp_ups_interrupted += 1
         _LOGGER.debug(
             "Local reads pause for %d s (%s, failure %d in a row)",
             delay,
@@ -908,22 +1001,49 @@ class LocalPollingService:
                     firmware_changed = True
                 self.planner.restored_firmware = None
                 self.planner.firmware = version
-            if result.state is ReadState.SUCCESS:
-                self._failures = 0  # the backoff restarts after a working read
+            # #186: a read that started before the last pause of this service
+            # says nothing about the link after it.
+            earlier = (
+                work.started is not None
+                and self._paused_at is not None
+                and work.started <= self._paused_at
+            )
+            if result.state is ReadState.SUCCESS and not earlier:
+                self._in_row += 1
                 if self._probing:
-                    # #186: the probe after a pause succeeded: both tracks
-                    # read again.
-                    self._probing = False
+                    # #186: the probe after a pause succeeded: the reads go on
+                    # one at a time for a few reads (ramp-up).
+                    self._start_ramp()
                     _LOGGER.debug("Local access answers again after a pause")
-            elif self._probing and _answered(result):
-                # #186: the gateway answered the probe (for example a 404 of
-                # a searched path): it is reachable again, both tracks read
-                # again. The backoff is not reset; only a working read does.
-                self._probing = False
-                _LOGGER.debug(
-                    "Local access answers again after a pause (HTTP %s)",
-                    result.status,
-                )
+                elif self._ramp_left:
+                    self._ramp_left -= 1
+                if self._failures and (
+                    self._in_row >= STEADY_READS
+                    and (
+                        self._recovered_at is None
+                        or self._clock() - self._recovered_at >= STEADY_SECONDS
+                    )
+                ):
+                    # #186: the pause steps start again from the first only
+                    # after a run of working reads, not after a single one.
+                    self._failures = 0
+            elif earlier:
+                pass
+            elif _answered(result):
+                if self._probing:
+                    # #186: the gateway answered the probe (for example a 404
+                    # of a searched path): it is reachable again; the ramp-up
+                    # follows. The pause steps are not reset; only a run of
+                    # working reads does.
+                    self._start_ramp()
+                    _LOGGER.debug(
+                        "Local access answers again after a pause (HTTP %s)",
+                        result.status,
+                    )
+                elif self._ramp_left:
+                    self._ramp_left -= 1
+            elif _unanswered(result):
+                self._note_failure()
             self.planner.finish(work, result, self._clock())
             if firmware_changed:
                 self.planner.reconsider(self._clock())
@@ -1040,6 +1160,9 @@ class LocalPollingService:
             # #186: also a pause another reader of the gateway started (the
             # start check, a stored pause): one probe read when it ends.
             self._probing = True
+            if self._ramp_left:
+                self._ramp_left = 0
+                self._ramp_ups_interrupted += 1
             self._probe_reason = self.budget.pause_reason
             self._probe_pending = True
         condition = self._read_condition
@@ -1052,9 +1175,9 @@ class LocalPollingService:
                 self.planner.probe(now)
             # LAT01: up to one read per track starts in a pass, each under
             # the spacing of its own track. #186: after a pause only one read
-            # in all until a read succeeds.
+            # in all until a read succeeds, and during the ramp-up after it.
             for track in TRACKS:
-                if self._probing and self._workers:
+                if self._one_at_a_time and self._workers:
                     break
                 # LAT01: the data point track may borrow the slot of the idle
                 # signal track.
@@ -1091,8 +1214,11 @@ class LocalPollingService:
                 else FAST_LOAD_CHECK,
             )
         condition = self._read_condition
-        if condition is LocalCondition.READY and not (self._probing and self._workers):
-            # #186: while the probe read runs, its end wakes the scheduler.
+        if condition is LocalCondition.READY and not (
+            self._one_at_a_time and self._workers
+        ):
+            # #186: while the probe read (or a read of the ramp-up) runs, its
+            # end wakes the scheduler.
             # T1: one clock reading for both gates. The next start of a track
             # needs the planner (due work, its own spacing) and the shared
             # budget (the spacing from the previous start of the track, a

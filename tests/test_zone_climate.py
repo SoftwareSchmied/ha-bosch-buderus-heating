@@ -216,7 +216,6 @@ async def test_manual_shows_the_manual_setpoint_and_off_none(hass, plant):
     "change",
     [
         {"value": "unknown"},
-        {"allowed_values": ("manual",)},
         {"used": False},
         {"available": False},
     ],
@@ -300,6 +299,45 @@ async def test_mode_change_sends_only_the_mode(hass, plant):
     assert cloud.puts == [(MODE, "manual")]
     await entity.async_turn_off()
     assert cloud.puts[-1] == (MODE, "off")
+
+
+async def test_a_current_mode_not_offered_is_shown_and_only_offered_ones_written(
+    hass, plant
+):
+    """S-29: the modes are the offered ones and the current one; choosing the
+    current one sends nothing, an offered one is written once."""
+    coordinator, cloud = plant
+    entity = climate(hass, coordinator)
+    changed(coordinator, cloud, MODE, allowed_values=("manual",))
+    assert entity.hvac_mode == HVACMode.AUTO
+    assert entity.hvac_modes == [HVACMode.HEAT, HVACMode.AUTO]
+    await entity.async_set_hvac_mode(HVACMode.AUTO)
+    assert cloud.puts == []
+    with pytest.raises(ServiceValidationError):
+        await entity.async_set_hvac_mode(HVACMode.OFF)
+    assert cloud.puts == []
+    await entity.async_set_hvac_mode(HVACMode.HEAT)
+    assert cloud.puts == [(MODE, "manual")]
+
+
+@pytest.mark.parametrize("spelling", ["AUTO", "Auto"])
+async def test_a_mode_in_another_letter_case_is_read_and_written_as_offered(
+    hass, plant, spelling
+):
+    """S-29: the mode is read in any letter case; the written value is the
+    offered spelling."""
+    coordinator, cloud = plant
+    entity = climate(hass, coordinator)
+    changed(
+        coordinator,
+        cloud,
+        MODE,
+        value=spelling,
+        allowed_values=("OFF", "MANUAL", spelling),
+    )
+    assert entity.hvac_mode == HVACMode.AUTO
+    await entity.async_set_hvac_mode(HVACMode.HEAT)
+    assert cloud.puts == [(MODE, "MANUAL")]
 
 
 async def test_mode_with_temperature_writes_the_mode_first(hass, plant):

@@ -1,0 +1,125 @@
+{
+  "tags": [
+    "v0.9.5",
+    "v0.9.6-beta.1"
+  ],
+  "source_tag": "v0.9.6-beta.1",
+  "files": {
+    "configuration.py": {
+      "v0.9.5": "13ee7a0d2afa45112d5d2b7066248b93c35ab0aa9fc2b8ab89aaf68bfb439de0",
+      "v0.9.6-beta.1": "13ee7a0d2afa45112d5d2b7066248b93c35ab0aa9fc2b8ab89aaf68bfb439de0"
+    },
+    "gateway_identity.py": {
+      "v0.9.5": "c9714f23aa244f742783e9f1daee9b197acaa7fa5067c061c65b8dd4f847e94a",
+      "v0.9.6-beta.1": "c9714f23aa244f742783e9f1daee9b197acaa7fa5067c061c65b8dd4f847e94a"
+    },
+    "icom_access.py": {
+      "v0.9.5": "084fbd604bef6f2e356f00a532e9ae037e3b45d2c098c4b8b4b115f01c691b87",
+      "v0.9.6-beta.1": "084fbd604bef6f2e356f00a532e9ae037e3b45d2c098c4b8b4b115f01c691b87"
+    },
+    "icom_crypto.py": {
+      "v0.9.5": "818130ead656d5413cf317ddb4cfc4d0407eaa1bf24e7c500572098598bf6d02",
+      "v0.9.6-beta.1": "818130ead656d5413cf317ddb4cfc4d0407eaa1bf24e7c500572098598bf6d02"
+    },
+    "icom_identity.py": {
+      "v0.9.5": "0001bfed81b003f586cd3bcbf8e943449173c55a5a40a18763838f3eb8b4e5a5",
+      "v0.9.6-beta.1": "0001bfed81b003f586cd3bcbf8e943449173c55a5a40a18763838f3eb8b4e5a5"
+    },
+    "local_api/__init__.py": {
+      "v0.9.5": "b2e3443e02c3a607ea57f716682914c2456766e2d485f2ef6be8b551eb2dcd59",
+      "v0.9.6-beta.1": "b2e3443e02c3a607ea57f716682914c2456766e2d485f2ef6be8b551eb2dcd59"
+    },
+    "local_api/errors.py": {
+      "v0.9.5": "2b30f0ee6ae0a92a662418e34bc241e946c78d8757875ab1ea894e53f57a053e",
+      "v0.9.6-beta.1": "2b30f0ee6ae0a92a662418e34bc241e946c78d8757875ab1ea894e53f57a053e"
+    },
+    "local_api/json.py": {
+      "v0.9.5": "087102ead6d0bc780a0e2ff1ebc035b9dad1015446c9a24804108f86fc9e27e0",
+      "v0.9.6-beta.1": "087102ead6d0bc780a0e2ff1ebc035b9dad1015446c9a24804108f86fc9e27e0"
+    },
+    "local_credentials.py": {
+      "v0.9.5": "f86ff773e2e7938143e049ea790f1b091b389546b1b2a040c3444a36227ca410",
+      "v0.9.6-beta.1": "f86ff773e2e7938143e049ea790f1b091b389546b1b2a040c3444a36227ca410"
+    },
+    "local_probe.py": {
+      "v0.9.5": "c05cef93c03c21c776b47511c3ec5835f63cef9ce6169fd4aa9d6c70c8764cb7",
+      "v0.9.6-beta.1": "c05cef93c03c21c776b47511c3ec5835f63cef9ce6169fd4aa9d6c70c8764cb7"
+    },
+    "numbers.py": {
+      "v0.9.5": "ea3e14c56c1a595dbefbc8e8c32573d22003738530fa5728ae9ba13fd2442424",
+      "v0.9.6-beta.1": "ea3e14c56c1a595dbefbc8e8c32573d22003738530fa5728ae9ba13fd2442424"
+    },
+    "const.py": {
+      "v0.9.5": "1fb4ba015c65597ad0cb347ae9e7675022260406981ee32c5c8e1c9dc95e9c40",
+      "v0.9.6-beta.1": "8cc6700dde25e3bba5fdff381fa65ab8730a1f61dc4e2b66a5736ffdff147f63"
+    },
+    "pointt/models.py": {
+      "v0.9.5": "8edc6191caad888e5aca1d0c6b07e6bd31466c18ded6793daa0358c2ebac17f0",
+      "v0.9.6-beta.1": "75bfde08730f55eb195a03d15f727bf2025e025ac383e51c7c3ad763a7253bac"
+    },
+    "pointt/parsers.py": {
+      "v0.9.5": "aedeee02dea8e31c40a645619cd93e156a8144358b32181de99d378e61f10011",
+      "v0.9.6-beta.1": "8e8e8c8390224f7564aed8c527d18800e8eb17c7ff3b853d97ed7eebbccc4fc9"
+    },
+    "connection_inventory.py": {
+      "v0.9.5": "f7a402286707cf68f6beba4295b0cc76c4907c7102d91063edc195aa97476e37",
+      "v0.9.6-beta.1": "f7a402286707cf68f6beba4295b0cc76c4907c7102d91063edc195aa97476e37"
+    },
+    "discovery_inventory.py": {
+      "v0.9.5": "efc48ddbe7e751c371edfb2ab74e8d408a3f4cff65ede984f073640aeeb7f0a0",
+      "v0.9.6-beta.1": "efc48ddbe7e751c371edfb2ab74e8d408a3f4cff65ede984f073640aeeb7f0a0"
+    },
+    "counter_selection.py": {
+      "v0.9.5": "ee48692932782c587c2ba8145a217a63e6e2577f5bbd889feac9ad6c541dc168",
+      "v0.9.6-beta.1": "ee48692932782c587c2ba8145a217a63e6e2577f5bbd889feac9ad6c541dc168"
+    }
+  },
+  "parts": {
+    "const.py:DOMAIN": "1f800f1e2f084496e54a057aa651542a3c503c147c50c8a4001e162d0a7b618e",
+    "pointt/models.py:Gateway": "db2ee11f8f8fbb147f038305da34ea4d5bd7cce2cdb16327b14b6e13dc71ff45",
+    "pointt/models.py:ResourceReference": "8af0682a5038d846e5baffc924e7008c918fe076521d524358862af871d7f498",
+    "pointt/models.py:ResourceMetadata": "621a6ded4b6e51e467230314dc4bc3602521366330ae4c2eaf35553c12c19c7a",
+    "pointt/models.py:MAX_SHARED_METADATA": "5070936be032069df5bb3ce6e1141f923c79c7de26cc7307ef48e0f07b0820bc",
+    "pointt/models.py:_SHARED_METADATA": "b55672bef590b4697f2c300e909ef0a3bab91816b5f7166f4cfaa126c304666a",
+    "pointt/models.py:_METADATA_FIELDS": "85099e054828cc120537b34fc29f9f962724a9b148f60ad42eb255bf89e9f266",
+    "pointt/models.py:_typed": "b4e1951d8d6869d4be7d1a5308a2ac57cf6a6ef4f0984f664c9b49408bfce8f4",
+    "pointt/models.py:shared_metadata": "1eb601d86485e3f950134604ea5d3f2eec41681c24ea2caeafcbbad5f95c253e",
+    "pointt/models.py:Resource": "3acb4a06c071dda6f0d36b1c1a97c2d635f2a429a740c348182a9b91a2b65aa8",
+    "pointt/parsers.py:NUMERIC_ERROR_STATES": "65ee6c1877991e23972db718a1aa23766be545342f1ed374482e3262ab18113d",
+    "pointt/parsers.py:NOT_AVAILABLE_STATE": "a8efc504094ddb8fb3d934b48ecd215858e314176834c190358cf544dcd306a0",
+    "pointt/parsers.py:LOW_FLOW_NAME": "df462a4b2bedd68e421013d9eaa46bc5263d7066133762844fc92391ec23e897",
+    "pointt/parsers.py:ERROR_STATE_NAMES": "065f36f8deeb5cf3837b7a54e24c17e9450d9dbc1a8568f074a2860094b29db9",
+    "connection_inventory.py:MAX_ENTITY_RECORDS": "e1683ba2fb1460dd1270e143631bdfee8e62d6a3a388fc02451ef8d8eaa859f7",
+    "connection_inventory.py:_FIELDS": "f12ff892c9d95b49a00d7e8cae115a19923b213ec435a3b8636ec49752e342c9",
+    "connection_inventory.py:_INTERNED": "43605593093811c049ce62c9cc2e0a39f689e153497a6f6042e09f7e4f183176",
+    "connection_inventory.py:RetainedEntity": "f25ea6f9f7779bc8ca70be6ced4b808ca7ecc536836e5cdeebfac1a44c48bf42",
+    "connection_inventory.py:ConnectionInventory": "51f365c0664f5e47c3a19505c57dba00e9d39cf762a54b79a06cfb82fc8b467c",
+    "discovery_inventory.py:MAX_AGE": "b6604fd0fd1b46a4ed6ad31bfc1e7ed949d2b4aaade679207eea8be29a4fd1a4",
+    "discovery_inventory.py:MAX_RESOURCES_PER_GATEWAY": "416f71a4dd38a344ef8b01ec76532bed7e637f988e5367ecf932ce60fa5400c4",
+    "discovery_inventory.py:metadata_only": "4f8cf55c3a5554e67b839ac02c4e0ee57f35bfb39681a7f4aea34bd4b0f64e13",
+    "discovery_inventory.py:_Invalid": "c23e7dfd6924d0ebfc06ce1d625a7ef1a3edad49af86c760e8e0669bf41b70cb",
+    "discovery_inventory.py:_json": "ccf61ebf432767cc0713cf56a8ae650c161836b8eccb85704eaf000cc41b533b",
+    "discovery_inventory.py:_optional": "9a4be0774c7ac70af4ff64245279cb537d368e671137d86304e34bf6b6efe8c9",
+    "discovery_inventory.py:_number": "4b078a9126e66d6050e49d292ec3198c7e39f9b3929c2851b208aaa13a6fde0d",
+    "discovery_inventory.py:_flag": "ebbe70155733ddaae4b98c69a7f6dcd7ad40d8b8df0d576ffe8a3feebfb71bf4",
+    "discovery_inventory.py:_texts": "daa02f3ac8049d8f8e57db87c759a380efe10ea90d37f4609e614d3ccb2345db",
+    "discovery_inventory.py:_scalars": "d4f659c6a4f9f436ecc23b04841a0b17b8c17f54c3f141e63a5ac1dd73e633aa",
+    "discovery_inventory.py:_error_names": "f65f5ea4a51a89e29811159f348a2bfd16a86b8ac7cc7fa8f58b2374ff4ef489",
+    "discovery_inventory.py:resource_from_data": "bdaf22ea16a513d5d49326f18d869ea1b77e60c1074572eea0de22d77fcfb5c7",
+    "discovery_inventory.py:_gateway_from_data": "f80cad3ea60adc39cf2276f2b2a67c851e37089799d7d42a0cecccbb623a6791",
+    "discovery_inventory.py:_time": "2a64ffe1a9eb89acade2c638f0485087118917b5a2646b20ad92cce695bc9f35",
+    "discovery_inventory.py:_Seen": "0417ddb1e71a5de915efe6635a0d96dd2d78d240104e6e931ab31c7ea6a226db",
+    "discovery_inventory.py:GatewayInventory": "50dac112ba742108311b8db8001a3c3a3193b7c2462aa73454393e1b519f7439",
+    "discovery_inventory.py:_gateways": "372c05fc4459421b474f8255778f55084f1f2701b337e9df8616509c0f80001a",
+    "discovery_inventory.py:_bounded_templates": "3b28e353489013d03f72e25d69938ce081ac8425248fd6217f375bc070d0bebf",
+    "counter_selection.py:MAX_ROWS": "594b97ddbe624b9a8658d07291bbcb792d5c181e6568896bfe5e18b764a74214",
+    "counter_selection.py:SOURCES": "929002538df188a768e991d124b45770332d63d58dd5fdba520757e47801b1f8",
+    "counter_selection.py:_ID": "a9669cdb87a67f90ca4a6f7ffdf723b9b7a3a8be20455b865b796d8f8422a0bb",
+    "counter_selection.py:ShownCounter": "2d4caa28bd0edd50fc04e73fbd6fb0f4e7bcfb607984b82a66831c330fb9bd79",
+    "counter_selection.py:_rows": "227c0c1b6c7631d44634067ddfe95520c6648f70fe7ba3d41dd5803c578bf589",
+    "v0.9.5:const.py:PLATFORMS": "5d74f7874da64e52fb5ae5f7beb8ce8aba008d44d4efa397f9d99dd63ff47344",
+    "v0.9.6-beta.1:const.py:PLATFORMS": "f8102cdbd87bffc77877e1319f840421c0a0f6fadb78da8bb285c101d1ecfe71"
+  },
+  "platforms_sha256": "af8925370391b9c6d67ad249d6306e146599705778ee375d097098083d01d35f",
+  "store_loaders_sha256": "c8e353d576f6f13f3bbe2fc8c04684a47b162b732ec93d3d8b85fc862a117609"
+}

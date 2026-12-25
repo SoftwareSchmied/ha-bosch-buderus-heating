@@ -21,7 +21,8 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
-from datetime import UTC, datetime, timedelta, tzinfo
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta, timezone, tzinfo
 from functools import partial
 from typing import TYPE_CHECKING, Final
 
@@ -60,6 +61,16 @@ _PLAIN_CLOCK: Final = re.compile(
     r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
 )
 WIRE_FORMAT: Final = "%Y-%m-%dT%H:%M:%S"
+# R-17: a room controller's clock, ``/gateway/DateTime`` before
+# ``/gateway/time/current``; set in the form it reports: local time, with or
+# without its offset (or "Z") and with or without the weekday.
+RRC_CLOCK_PATHS: Final = (*CLOCK_PATHS, "/gateway/time/current")
+_RRC_CLOCK: Final = re.compile(
+    r"([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})"
+    r"(Z|[+-][0-9]{2}:[0-9]{2})?"
+    r"( (?:Mo|Tu|We|Th|Fr|Sa|Su))?"
+)
+_WEEKDAYS: Final = ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
 # P13.1: a deviation this close to whole hours suggests another time
 # convention of the gateway (a zone or the summer time taken differently).
 _HOUR: Final = 3600
@@ -89,6 +100,79 @@ def parse_clock(value: object, zone: tzinfo | None) -> datetime | None:
             return None
         parsed = parsed.replace(tzinfo=zone)
     return parsed
+
+
+def rrc_clock_path(paths: Iterable[str]) -> str | None:
+    """R-17: the clock of a room controller among ``paths``, if any."""
+    available = set(paths)
+    return next((path for path in RRC_CLOCK_PATHS if path in available), None)
+
+
+@dataclass(frozen=True, slots=True)
+class ClockForm:
+    """R-17: the form a room controller reports its clock in."""
+
+    # The offset written after the time ("+01:00", "Z"); None: none.
+    offset: str | None
+    weekday: bool
+
+
+def clock_form(value: object) -> ClockForm | None:
+    """R-17: the form of a valid reading of a room controller's clock (whose
+    weekday, if any, matches its date); None for anything else."""
+    if not isinstance(value, str) or (match := _RRC_CLOCK.fullmatch(value)) is None:
+        return None
+    try:
+        local = datetime.fromisoformat(match[1])
+    except ValueError:
+        return None
+    day = match[3]
+    if day is not None and day.strip() != _WEEKDAYS[local.weekday()]:
+        return None
+    return ClockForm(match[2], day is not None)
+
+
+def _form_moment(value: str, form: ClockForm, zone: tzinfo) -> datetime:
+    """The aware time of a reading in a known form."""
+    match = _RRC_CLOCK.fullmatch(value)
+    assert match is not None  # ``clock_form`` accepted it
+    local = datetime.fromisoformat(match[1])
+    if form.offset is None:
+        return local.replace(tzinfo=zone)
+    return datetime.fromisoformat(match[1] + form.offset.replace("Z", "+00:00"))
+
+
+def form_difference_seconds(value: object, at: datetime, zone: tzinfo) -> int | None:
+    """R-17: a reading in a room controller's form minus ``at``, in whole
+    seconds; None for any other form. Without an offset the reading is
+    local time in ``zone``."""
+    form = clock_form(value)
+    if form is None:
+        return None
+    reported = _form_moment(str(value), form, zone)
+    return round(_difference(reported, at).total_seconds())
+
+
+def form_clock_text(moment: datetime, zone: tzinfo, form: ClockForm) -> str:
+    """R-17: ``moment`` in the form the controller reports: local time in
+    ``zone``, or in the reported offset, with the offset and the weekday
+    where the reading has them."""
+    if form.offset is None:
+        local = moment.astimezone(zone)
+        suffix = ""
+    else:
+        sign = -1 if form.offset.startswith("-") else 1
+        hours, minutes = (
+            (0, 0) if form.offset == "Z" else map(int, form.offset[1:].split(":"))
+        )
+        local = moment.astimezone(
+            timezone(sign * timedelta(hours=hours, minutes=minutes))
+        )
+        suffix = form.offset
+    text = local.strftime(WIRE_FORMAT) + suffix
+    if form.weekday:
+        text += f" {_WEEKDAYS[local.weekday()]}"
+    return text
 
 
 def plain_clock(value: object) -> bool:

@@ -60,6 +60,7 @@ CHROME_LABELS = (
     "Copy link address",
     "Failed to launch",
     "Connecting to",
+    "Network",
 )
 # The labels a German Chrome shows, quoted before the English ones.
 LOCAL_LABELS: dict[str, dict[str, str]] = {
@@ -67,6 +68,7 @@ LOCAL_LABELS: dict[str, dict[str, str]] = {
         "Console": "Konsole",
         "Preserve log": "Protokoll beibehalten",
         "Copy link address": "Linkadresse kopieren",
+        "Network": "Netzwerk",
     },
 }
 SIGN_IN_KEYS = tuple(

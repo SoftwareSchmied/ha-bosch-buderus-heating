@@ -171,7 +171,7 @@ def test_components_and_marked_variants() -> None:
     assert all(variant["observed"] is False for variant in variants.values())
     hmi = icom_components(parse_resource(variants["hmi800_hp_light"]["system_info"]))
     assert hmi.hmi800_hp_light
-    token = icom_components(parse_resource(variants["circuit_token_16"]["system_info"]))
+    token = icom_components(parse_resource(variants["circuit_code_16"]["system_info"]))
     assert token.hidden_circuits == {"hc1"}
     hmi800 = icom_write_configuration(
         {

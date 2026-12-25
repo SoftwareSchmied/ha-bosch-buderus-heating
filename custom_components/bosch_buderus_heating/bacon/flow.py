@@ -15,7 +15,7 @@ from homeassistant.helpers.selector import (
 
 from ..ha_schema import validation as vol
 from ..pointt import AuthTokens
-from ..pointt.token_manager import StaticTokenProvider
+from ..pointt.session_manager import StaticTokenProvider
 from ..pointt.transport import RateLimitBackoff
 from .client import BaconClient, TokenProvider
 from .models import (

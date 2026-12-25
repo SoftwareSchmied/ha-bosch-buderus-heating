@@ -11,18 +11,27 @@ The frontend job of CI runs the dialog tests in the Home Assistant frontend
 minimum-version job does not collect them. Before a stable release I run them
 once more with the oldest supported version: install the test environment of
 the minimum-version job (`pytest-homeassistant-custom-component==0.13.333`,
-Home Assistant 2026.5.4) and the requirements of the frontend components as
-the frontend job does, then run the same `pytest --no-cov tests/frontend/ha_*.py`
+Home Assistant 2026.5.4, with `habluetooth==6.1.0` and
+`bluetooth-auto-recovery==1.5.3` as that release pins them) and the
+requirements of the frontend components as the frontend job does, then run the same `pytest --no-cov tests/frontend/ha_*.py`
 command. The dialogs rely on parts of the frontend that can change between
 releases (the flow form, the dialog and its close button); a difference
 shows here before users see it.
 
 ## Tests on a new Home Assistant release
 
-The test pins in `pyproject.toml` follow the newest Home Assistant release,
-now 2026.12.1: `homeassistant` and `pytest-homeassistant` 2026.12.1 with the
-pytest 9.2 and pytest-asyncio 1.5 it pins. CI also runs the suite on 2026.9.2
-and on the minimum version 2026.5.4. Tests read a device info through
+The test pins in `pyproject.toml` follow the newest Home Assistant release;
+they are now at `homeassistant` and `pytest-homeassistant` 2026.12.2 with the
+pytest 9.2 and pytest-asyncio 1.5 it pins. `pytest-homeassistant` comes with
+its `bluetooth` extra, which pins habluetooth, bluetooth-auto-recovery,
+bluetooth-adapters and bluetooth-data-tools to the versions of that release:
+the Bluetooth fixture of every test patches parts that a newer habluetooth no
+longer has (habluetooth 10), and without these versions every test ends in an
+error. CI also runs the suite on 2026.9.2 and on the minimum version 2026.5.4.
+`pytest-homeassistant-custom-component` has no such extra, so these two jobs
+pin habluetooth and bluetooth-auto-recovery themselves, to the versions in
+`homeassistant/package_constraints.txt` of their release; raise them together
+with the release. Tests read a device info through
 `device_info_dict` in `tests/ha_test_helpers.py`: from 2026.12 a device info
 is a dataclass, and reading it like a dictionary fails a test. Whether climate
 and water heater entities list the temperature unit among their capabilities
@@ -32,6 +41,44 @@ browser tests also need the requirements of the `hassio` component
 (`aiohasupervisor`), because `assist_pipeline` loads it. When a new Home
 Assistant release comes out, I raise these pins together and run the full
 suite and the browser tests on it.
+
+## 0.9.6-beta.1 verification
+
+I am publishing **0.9.6-beta.1 as a pre-release** for testing; **0.9.5 stays
+Stable/Latest**. It collects the work since 0.9.5 in one
+[CHANGELOG section](../CHANGELOG.md#096-beta1---2026-12-24): many more
+readings and controls in every device class, radio room devices of a K30/K40
+read in turn (#131), a slow start of the K40/MX400 local access after a pause
+(#186), the temperature levels of iCom EMS1 systems as numbers (#194), the
+short Chrome message in the sign-in dialog (#195), and no unavailable
+entities after a failed reading that follows a confirmed change. Storage
+format 4 and Home Assistant 2026.5.0 as the minimum stay; updating from 0.9.x
+needs no new setup. The diagnostics use schema 57.
+
+Automated checks on the release state (2026-12-23, run locally unless noted):
+
+| Check | Environment | Result |
+|---|---|---|
+| Full suite with coverage | Home Assistant 2026.12.0, local, four parallel workers | 32252 passed, 7 skipped (among them the test of the update notes at the end of stable release notes); coverage 97.28 % |
+| Documentation tests (`--docs-tests`) | Home Assistant 2026.12.0, local | 1112 passed, 3 skipped |
+| Strict Mypy, Ruff lint and formatting | local, Mypy 2.5.0, Ruff 0.17.7 | Mypy without findings in 479 files; Ruff clean, 1471 files formatted |
+| hassfest | Home Assistant 2026.12.3, the version of the hassfest image, local | no invalid integration |
+| Frontend tests and dialog browser tests | Home Assistant 2026.12.2 with its frontend, local | npm tests (6 files) passed; 17 browser tests passed |
+| Documentation site | `node scripts/sync-docs.mjs --check`, local | 132 pages checked |
+| Release archive and SHA-256 | local build on a clean clone | built twice for version 0.9.6-beta.1 without tests or bytecode, with the same files: 538 files; the release notes come from this version's CHANGELOG section; the checksum is published with the release |
+| GitHub checks | CI and release workflow | pending: the compatibility, minimum version, frontend, hassfest and HACS jobs run on the release commit; the release workflow runs the minimum version, frontend, hassfest and HACS jobs again before publishing |
+
+On my own installation (a Logatherm WLW176i with an MX400 and K40RF) the
+archive with this checksum ran for 30 minutes after the update: all entity IDs
+stayed, the new entities started disabled, and the cloud and the local access
+answered without errors.
+
+Not yet confirmed on real hardware: the round of radio room devices with many
+thermostats (#131), the slow start after a pause on a weak Wi-Fi link (#186),
+the iCom EMS1 temperature levels (#194), the new controls of room controllers,
+K30/K40 zones, wallboxes, ventilation units and devices of the additional
+cloud, the hot water programs of CAN systems, the repair for a new private
+password of an iCom gateway and the gateway update controls.
 
 ## 0.9.5 verification
 

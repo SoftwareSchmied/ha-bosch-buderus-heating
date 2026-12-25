@@ -30,7 +30,8 @@ request cost, 404 and 403 handling, and remaining limitations.
 | `/gateway/thirdPartyLicenseInformation` | This exact endpoint is never requested. If encountered, diagnostics record that it was omitted. Other `/gateway` paths are unaffected. |
 | `/devices/{reported-id}/productName` | Read in the supplementary phase. After a valid read-only scalar response, keep the value until the integration is loaded again. Retain existing sensor IDs and user preferences. |
 | `/heatSources/numberOfRefrigerantCircuitsInstalled` | The same successful-once policy as for the product name, with validation of type, unit and a finite whole-number count from 0 through 65535. |
-| `/gateway/tosAccepted`, `/system/dateTime`, `/gateway/wifi/mac`, `/devices/{reported-id}/inclusionTime`, `/devices/{reported-id}/sgtin` | Defer these reviewed leaves until functional discovery finishes. Cache valid read-only scalar responses for this load. Do not create entities from these administrative values. |
+| `/gateway/tosAccepted`, `/system/dateTime`, `/gateway/wifi/mac`, `/devices/{reported-id}/inclusionTime`, `/devices/{reported-id}/sgtin` | Defer these reviewed leaves until functional discovery finishes. Cache valid read-only scalar responses for this load. The first three are diagnostic entities disabled by default, never written; the device values create no entity. No value is exported or stored. |
+| `/gateway/test` | Never requested. |
 | Other static resources, such as firmware and manufacturer information | Read through ordinary discovery, without periodic polling when classified static. The supplementary retry policy applies only to the reviewed paths above and bounded children actually referenced by their responses. |
 | Functional values and controls | Discover supported resources, then poll their assigned groups with their write contracts and read-back checks. Supplementary reads cannot turn a failed functional cycle into a successful one. |
 
@@ -358,6 +359,56 @@ poll healthy. Stored values and unavailable states are not fabricated.
 | Hourly values (iCom tariff state, lists without an entity, readings with an unexpected type or unit) | 3600 seconds | 3600 seconds |
 | Successfully read supplementary metadata | No periodic requests | No periodic requests |
 
+Starts, run times and operating hours belong to the slow values and are read
+all the time, also while nobody looks at them. The HomeCom Easy app refreshes
+these counters every minute, but only while its view of them is open; a read
+every minute in the background would be a constant load on the cloud. The
+lists of rooms and radio devices (`/devices/list`, `/zones/list`, the
+pairing whitelist and the zone configuration) never become entities and are
+read hourly: a new room or radio device can show up to an hour later than in
+the app, while the values themselves keep their own rates.
+
+### Radio devices read in turn
+
+The readings of single radio room devices of a K30/K40 gateway (room
+thermostats and valves such as the RT10RF, below `/devices/{device}/`) are not
+all read with the operating values every minute (#131). At most five devices
+are read per minute, in turn, so each device is read every ⌈N/5⌉ minutes:
+with 13 devices every 3 minutes, with 16 every 4. No device waits longer than
+five minutes; with more than 25 devices more are read per minute (⌈N/5⌉).
+With the cloud-friendly profile a turn comes every two minutes with up to ten
+devices, and each device is read again after four minutes at most. All
+readings of a device that are read in turn come in the same batch.
+
+| Radio devices | Devices per minute | Each device every |
+| ---: | ---: | ---: |
+| 3 | 3 | 1 minute |
+| 13 | 5 | 3 minutes |
+| 16 | 4 | 4 minutes |
+| 30 | 6 | 5 minutes |
+
+The order follows the device IDs. A new device joins the turn with the fewest
+devices and a removed one leaves the others where they are; only a changed
+round length plans all devices again, evenly. The first cycle after a start
+reads every device (the discovery), then the turns start evenly. A device with
+a missing reading, or with one that expired without an explicit answer (after
+an outage), is read in the next cycle outside its turn. An explicit refresh
+(the "Update entity" action) reads every device, and a confirmed change of a
+device reads its readings about five seconds later. The zone readings (room
+temperature, setpoints and mode of a zone) keep the minute, the fault lists of
+the devices and their slower values (battery, signal, firmware) keep their own
+groups. The validity limit of these readings follows the round of their
+device (see [validity of readings](reading-validity.md)), so a missed turn
+never ends them. Writes are not changed. With 13 devices the device readings
+need 520 instead of 1,560 path reads an hour. The `/devices` of an iCom
+gateway (the devices on its bus) and the radio devices of a room controller
+(read with the slow values anyway) are not affected. The local access reads
+the live readings of its radio devices in turn the same way (see
+[local polling](local-polling.md#radio-devices-in-turn)). The diagnostics show
+the count of devices, the devices per minute and the round length
+(`radio_rotation`). Checked with simulated cloud answers; with a real gateway
+it is expected, untested.
+
 A control whose entities are all disabled in Home Assistant is polled with the
 slow values instead (900 or 1800 seconds). Controls that the climate, hot water,
 holiday and calendar entities read keep the control group. Enabling an entity
@@ -477,7 +528,15 @@ seconds: its read-back tells whether a slow write took effect. Inside a write
 (its fresh reads and read-backs) every request gets 30 seconds, and at most the
 time the write has left. What a change only sets off for later (the next
 regular cycle, the follow-up read a few seconds after it) reads with the 60
-seconds of a read again. The sign-in keeps 90 seconds. The diagnostics list
+seconds of a read again. A follow-up read that gets no answer (a server
+error, a timeout, no connection) is no outage of the gateway: no entity
+becomes unavailable, the reading is not read again in the same cycle, and its
+value comes with its next regular reading; until then the last value stays
+within its validity limit. This applies to every reading read again after a
+confirmed write, to the reading after a write whose outcome stays open, and
+to the cycle after a change of an air conditioner. A refusal (HTTP 403), a
+missing path (HTTP 404) and a rate limit keep their usual rules, and an
+outage of the cloud still shows in the next regular cycle. The sign-in keeps 90 seconds. The diagnostics list
 these limits under the request metrics (`timeouts_seconds`). A hanging cloud
 makes a failed cycle and an outage of an iCom gateway correspondingly longer.
 
@@ -533,7 +592,10 @@ that has started also has an overall deadline of 60 seconds (180 seconds for a
 holiday change, which may send up to five values) for its fresh reads, its
 requests and the read-backs. A gateway that is read back more slowly gets
 correspondingly longer, at least its read-back waits plus 30 seconds per step,
-so a healthy change is never cut short. Overlapping changes are not
+so a healthy change is never cut short. Like the app, a K30/K40 gateway (by
+its reported type) reads a write back after 0.5, 1, 2, 3 and 4 seconds
+(10.5 seconds in all) instead of 0.5, 1 and 2 seconds; the change is still
+sent once. Overlapping changes are not
 refused but run one after the other: a scene that sets three controls sends
 them in turn, unless a change has waited the full 75 seconds, which reports it
 as busy. One change can therefore hold its service call for at most the
@@ -615,7 +677,15 @@ readings answer: it is paused for 15 minutes and read again afterwards; its
 last good value stays within its validity limit. A further HTTP 500 right after
 the pause pauses it again at once; any other answer of that reading starts the
 count from the beginning. Only this reading waits, the other readings keep
-their cadence. When every reading of a batch fails, the gateway itself does not
+their cadence. A radio device reading read in turn (`/devices/{device}/…`; not
+the fault lists, not the devices of an iCom gateway or a room controller)
+waits 15 minutes after its first server error (HTTP 5xx) while other readings
+answer, without a single read in the same cycle; the other readings of the
+device keep their turn (diagnostics: `server_error_pauses` in
+`radio_rotation`). Its last good value stays valid through this first pause
+and the rounds after it; a reading that fails again right after the pause
+expires as usual. The local
+access keeps its steps of 15 minutes, one hour and then daily. When every reading of a batch fails, the gateway itself does not
 answer: nothing is paused or counted then, and the circuit breaker handles the
 outage. The same holds for a batch with this reading alone while no reading
 answered earlier in the cycle. A new discovery (on request or after a firmware update) forgets the
@@ -882,7 +952,9 @@ waits up to 60 seconds for the answer; slow but successful answers of almost
 whether it took effect. Within a write (fresh check, read-back) each request
 gets 30 seconds, at most the remaining time of the write. What a write only
 triggers for later (the next regular cycle, the follow-up read a few seconds
-after) reads again with the 60 seconds of a read request. The sign-in keeps
+after) reads again with the 60 seconds of a read request. If such a follow-up
+read gets no answer, that is no outage: nothing becomes unavailable, and the
+value comes with the next regular reading. The sign-in keeps
 90 seconds. A running polling cycle lets a waiting write go first before each
 of its requests and then reads on; a write therefore waits at most for the
 request currently running instead of the whole cycle. A cycle without a
@@ -908,6 +980,15 @@ first). A success answer without a readable value or with a different value is
 read back like a timeout. A request that certainly did not go out (no
 connection, or the sign-in failed before) is reported as not sent; the value
 shown stays current.
+
+The readings of single radio room devices (room thermostats and valves) are
+read in turn: at most five devices a minute, each device every ⌈N/5⌉ minutes
+and never less often than every five minutes (13 devices: every 3 minutes).
+All readings of a device come together; the zone readings stay every minute.
+The first cycle after a start reads every device, a missing or expired
+reading is read in the next cycle outside its turn, and a server error of a
+radio device reading pauses it for 15 minutes without a repeat in the same
+cycle.
 
 A value that answers HTTP 500 in three cycles in a row while other values
 answer pauses for 15 minutes, as with HTTP 504.
@@ -1021,6 +1102,34 @@ Folge (403), fragt die Integration ihn nach höchstens einer Stunde
 wieder ab, danach höchstens stündlich, bis er wieder
 kommt. Ein Pfad, den die Anlage nie geliefert hat, wartet weiter einen Tag.
 
+Die Werte einzelner Funk-Raumgeräte eines K30/K40-Gateways (Raumthermostate
+und Ventile wie RT10RF) werden nicht mehr alle jede Minute gelesen: Jede Minute
+kommen höchstens fünf Geräte dran, reihum, jedes Gerät also alle ⌈N/5⌉
+Minuten (13 Geräte: alle 3 Minuten, 16: alle 4). Kein Gerät wartet länger als
+fünf Minuten; bei mehr als 25 Geräten steigt die Zahl pro Minute auf ⌈N/5⌉. Im
+cloudschonenden Profil sind es alle zwei Minuten bis zu zehn Geräte, jedes
+Gerät kommt spätestens nach vier Minuten wieder. Die Werte eines Geräts kommen
+zusammen, die Reihenfolge folgt den Geräte-IDs, und ein neues oder entferntes
+Gerät verschiebt die anderen nicht, solange die Rundenlänge gleich bleibt. Der erste Zyklus nach dem Start liest alle
+Geräte; ein fehlender oder abgelaufener Wert (nach einem Ausfall) wird im
+nächsten Zyklus außer der Reihe gelesen, eine ausdrückliche Aktualisierung
+liest alle Geräte, und eine bestätigte Änderung eines Geräts liest es etwa
+fünf Sekunden später. Die Zonenwerte (Raumtemperatur, Sollwerte, Modus) bleiben
+bei einer Minute, Fehlerlisten und langsame Gerätewerte behalten ihren Takt.
+Die Gültigkeitsgrenze folgt der Runde des Geräts. Ein Serverfehler (5xx) eines
+Funkgeräte-Werts wird nicht im selben Zyklus wiederholt; der Wert pausiert
+15 Minuten, sein letzter Wert bleibt dabei gültig. Der lokale Zugang liest die Live-Werte seiner Funkgeräte genauso
+reihum; die schnellen 10-s-Lesungen schließen Funkgeräte weiter aus.
+
+Starts, Laufzeiten und Betriebsstunden werden alle 15 Minuten gelesen (30 im
+cloudschonenden Profil), und zwar dauernd, auch wenn niemand sie ansieht. Die
+App HomeCom Easy frischt diese Zähler jede Minute auf, aber nur, solange ihre
+Ansicht offen ist; ein minütliches Lesen im Hintergrund wäre eine Dauerlast
+für die Cloud. Die Listen der Räume und Funkgeräte werden nie Entitäten und
+stündlich gelesen: Ein neuer Raum oder ein neues Funkgerät kann bis zu einer
+Stunde später erscheinen als in der App; die Werte selbst behalten ihren
+eigenen Takt.
+
 Bei nur einem Wärmeerzeuger ohne Hinweis auf eine Hybridanlage oder einen
 Kessel zählen die eigenen Zähler des Wärmeerzeugers für Heizung und Warmwasser
 (`/heatSources/{hs}/emon/chConsumption`, `dhwConsumption`) dasselbe wie die
@@ -1058,7 +1167,17 @@ Sekunden, das Zurücklesen klärt, ob sie gewirkt hat. Innerhalb eines
 Schreibvorgangs (frische Prüfung, Zurücklesen) gelten für jede Anfrage 30
 Sekunden, höchstens die verbleibende Zeit des Vorgangs. Was ein Schreibvorgang
 nur für später anstößt (der nächste reguläre Zyklus, das Nachlesen wenige
-Sekunden danach), liest wieder mit den 60 Sekunden einer Leseanfrage. Die
+Sekunden danach), liest wieder mit den 60 Sekunden einer Leseanfrage. Bekommt
+ein solches Nachlesen keine Antwort (Serverfehler, Zeitüberschreitung, keine
+Verbindung), ist das kein Ausfall des Gateways: Keine Entität wird
+unverfügbar, der Wert wird im selben Zyklus nicht noch einmal gelesen und
+kommt mit seiner nächsten regulären Lesung; bis dahin bleibt der letzte Wert
+innerhalb seiner Gültigkeitsgrenze. Das gilt für jedes Nachlesen nach einem
+bestätigten Schreibvorgang, für das Lesen nach einem Schreibvorgang mit
+offenem Ausgang und für den Zyklus nach einer Änderung an einer Klimaanlage.
+Eine Zugriffsverweigerung (HTTP 403), ein fehlender Pfad (HTTP 404) und ein
+Anfragelimit behalten ihre üblichen Regeln, und ein Ausfall der Cloud zeigt
+sich weiterhin im nächsten regulären Zyklus. Die
 Anmeldung behält 90 Sekunden. Ein laufender Abfragezyklus lässt einem wartenden Schreibvorgang vor
 jeder seiner Anfragen den Vortritt und liest danach weiter; ein
 Schreibvorgang wartet so höchstens auf die gerade laufende Anfrage statt auf den
@@ -1068,7 +1187,10 @@ und sendet sonst nichts. Ein begonnener Schreibvorgang hat außerdem eine
 Gesamtfrist von 60 Sekunden (Urlaubsänderungen mit bis zu fünf Werten 180
 Sekunden) für die frische Prüfung, die Anfragen und das Zurücklesen. Bei einem
 Gateway mit längeren Rücklesezeiten verlängert sie sich auf mindestens diese
-Wartezeiten plus 30 Sekunden je Schritt. Direkt vor jeder Anfrage prüft die
+Wartezeiten plus 30 Sekunden je Schritt. Wie die App liest ein K30/K40-Gateway
+(nach seinem gemeldeten Typ) einen Schreibvorgang nach 0,5, 1, 2, 3 und 4
+Sekunden zurück (10,5 Sekunden insgesamt) statt nach 0,5, 1 und 2 Sekunden;
+die Änderung wird weiterhin einmal gesendet. Direkt vor jeder Anfrage prüft die
 Integration die verbleibende Zeit: Reicht sie nicht mehr für die Anfragezeit
 (30 Sekunden) und das Zurücklesen, wird nichts gesendet und der Vorgang als
 belegt gemeldet, er kann also einfach wiederholt werden. Ein Abbruch vor der

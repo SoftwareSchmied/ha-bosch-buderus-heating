@@ -4,7 +4,7 @@ import ipaddress
 import logging
 import os
 from collections.abc import Callable, Iterator
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import aiohttp
 import pytest
@@ -14,7 +14,7 @@ from hypothesis.database import DirectoryBasedExampleDatabase
 from custom_components.bosch_buderus_heating.bacon import session as bacon_session
 from custom_components.bosch_buderus_heating.config_flow import BoschBuderusConfigFlow
 from custom_components.bosch_buderus_heating.pointt import PointTClient
-from tests.helpers import ci_selection
+from tests.helpers import ci_selection, name_words, runtime_rule
 from tests.helpers.deprecation_guard import (
     DeprecationReports,
     check_the_collected_classes,
@@ -48,10 +48,24 @@ hypothesis_settings.load_profile(os.environ.get("BBH_HYPOTHESIS_PROFILE", "ci"))
 def pytest_addoption(parser: pytest.Parser) -> None:
     """P82: --shard and --docs-tests for CI (tests/helpers/ci_selection.py)."""
     ci_selection.addoption(parser)
+    # OA-T0: --multiday (tests/helpers/runtime_rule.py).
+    runtime_rule.addoption(parser)
+
+
+def _not_a_slow_step(record: logging.LogRecord) -> bool:
+    return not str(record.msg).startswith("Executing %s took")
 
 
 def pytest_configure(config: pytest.Config) -> None:
     ci_selection.configure(config)
+    runtime_rule.configure(config)
+    # The debug event loop of the Home Assistant tests warns about every step
+    # slower than 0.1 s, a matter of how busy the machine is. Tests that count
+    # warnings or look for a secret in the log text would fail at random, also
+    # through the task the warning shows with its result. Only this log line
+    # goes: Home Assistant switches on its blocking-call check only at a real
+    # start, so a search for blocking calls in tests needs the filter removed.
+    logging.getLogger("asyncio").addFilter(_not_a_slow_step)
     # Reports outside a test, such as a class defined while collecting
     # (tests/helpers/deprecation_guard.py).
     guard_the_whole_run()
@@ -60,6 +74,26 @@ def pytest_configure(config: pytest.Config) -> None:
 def pytest_collection_finish(session: pytest.Session) -> None:
     # m21: classes defined before the guard listened (imported by this file).
     check_the_collected_classes()
+
+
+def pytest_runtest_setup(item: pytest.Item) -> None:
+    # P9: a test whose name contains a blocked word fails, in every worker and
+    # every CI part (tests/helpers/name_words.py).
+    name_words.refuse_a_blocked_name(item.nodeid)
+    runtime_rule.setup(item)
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call(item: pytest.Item):
+    """TL-20 (AR-12): tests with a catalog ID never wait in real time."""
+    return (yield from runtime_rule.call(item))
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo):
+    report = yield
+    runtime_rule.makereport(item, report)
+    return report
 
 
 _MISSING = object()
@@ -106,10 +140,51 @@ def no_real_network():
 
 
 @pytest.fixture(autouse=True)
+def no_sign_in_discovery():
+    """L-49: a sign-in dialog reads the SingleKey ID configuration; in tests it
+    gives the fixed addresses unless a test patches its own answer
+    (tests/test_p9_gw_sign_in_discovery.py)."""
+    from custom_components.bosch_buderus_heating.pointt.oidc_discovery import (
+        FIXED_ENDPOINTS,
+    )
+
+    with patch(
+        "custom_components.bosch_buderus_heating.cloud_auth_flow.async_discover_sign_in",
+        AsyncMock(return_value=FIXED_ENDPOINTS),
+    ):
+        yield
+
+
+@pytest.fixture(autouse=True)
 def ha_deprecation_guard() -> Iterator[DeprecationReports]:
     """Fail every test whose code uses a deprecated Home Assistant API of this
     integration (tests/helpers/deprecation_guard.py)."""
     yield from guarded_test()
+
+
+# L-21, R-34: a fixed set of IANA names stands for the time zone database of
+# the system, so no snapshot depends on the time zone data of the machine.
+TEST_ZONE_NAMES: tuple[str, ...] = (
+    "America/New_York",
+    "Asia/Tokyo",
+    "Australia/Sydney",
+    "Europe/Berlin",
+    "Europe/London",
+    "Europe/Prague",
+    "Europe/Vienna",
+    "UTC",
+)
+
+
+@pytest.fixture(autouse=True, scope="session")
+def time_zone_names_loaded() -> Iterator[None]:
+    """L-21, R-34: the IANA names as loaded once before a selection is built
+    (``TEST_ZONE_NAMES``, not the database of the machine); a test that checks
+    the time before the loading, or the reading itself, patches them."""
+    from custom_components.bosch_buderus_heating import time_zone_names
+
+    time_zone_names._ZONE_NAMES[:] = [TEST_ZONE_NAMES]
+    yield
 
 
 @pytest.fixture(autouse=True)
@@ -211,3 +286,32 @@ def pytest_runtest_teardown(item, nextitem):
     if left:
         pytest.fail(f"The test left PointTClient patched: {', '.join(left)}")
     return result
+
+
+@pytest.fixture
+def steady_clock():
+    """OA-T0: the injected test clock (tests/helpers/fake_clock.py)."""
+    from tests.helpers.fake_clock import SteadyClock
+
+    return SteadyClock()
+
+
+@pytest.fixture
+async def open_web_api(steady_clock, socket_enabled):
+    """OA-T0: the simulated Open Web API on 127.0.0.1 (plan 8.1). After the
+    test: every answer kept to the contract, every key only in a header and
+    only paths of the positive list requested (check_paths = False for a test
+    that sends others on purpose)."""
+    from tests.helpers.open_web_api_server import SimulatedOpenWebApi
+
+    server = SimulatedOpenWebApi(clock=steady_clock)
+    await server.start()
+    try:
+        yield server
+    finally:
+        await server.stop()
+    assert server.schema_problems == [], server.schema_problems[:5]
+    for key in server.keys:
+        server.assert_secret_only_in_header(key)
+    if server.check_paths:
+        server.assert_only_offered_paths()

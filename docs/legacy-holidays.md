@@ -37,8 +37,9 @@ The unused-slot markers `2009-01-01/2009-01-01`,
 `2016-01-01/2016-01-01` and `2017-01-01/2017-01-01` do not become calendar
 events. Missing, invalid or unavailable dates do not make a slot free. These
 reserved markers cannot be submitted as a new holiday. As in the modern list,
-the days lie between 2000 and 2100; the dialog refuses other days with their
-own message before anything is sent.
+the days are read between 2000 and 2100; a holiday is written from
+1 January 2009 on, like the app, up to 2100. The dialog refuses other days
+with their own message before anything is sent.
 
 A new holiday takes the first slot, in number order, that is unused or whose
 holiday has already ended. A holiday has ended when its last day lies before
@@ -66,7 +67,10 @@ applies to a hot water circuit. Otherwise the slot keeps its values and
 nothing is sent for them.
 
 Each slot supplies its own `assignedTo`, `hcMode`, `dhwMode` and optional
-`fixTemperature`. Assignment lists and offered modes must be valid.
+`fixTemperature`. Assignment lists and offered modes must be valid. A slot
+without hot water modes of its own (or without its current mode among them)
+takes those of the first slot (`hm1`), like the app, where they hold its
+current mode; only a mode of that list is written.
 Every spelling of degrees Celsius (`C`, `°C`, `ºC`, `degC`, `Celsius`) counts
 alike, without scaling. Changes require the
 resource's write permission, current limits and any advertised step.
@@ -98,6 +102,15 @@ Delete** (the delete resource), with the entity IDs
 `…_holiday_2_constant_temperature` and `…_holiday_2_delete`. The delete
 sensor shows on or off: `TRUE` or `true` (also `1`) is on, `FALSE` or
 `false` (also `0`) is off, any other value is unknown.
+
+Each heating and hot water circuit that reports the holiday it follows
+(`…/holidayMode/activated`) also gets the disabled diagnostic binary sensor
+**Off during holiday (calculated)**: on when the circuit follows a slot whose
+mode for it (`hcMode` for a heating circuit, `dhwMode` for hot water) is
+`off`, off outside a holiday or with another mode, and unknown when the
+circuit's report or the slot's mode is not known, or for a holiday without a
+slot. A heating circuit's sensor has the attribute `cooling_off`: cooling is
+always off during a holiday. The value is calculated from these readings.
 
 Before 0.9.3 these sensors had the same name in every slot
 (**System – Hc Mode**, **System – Dhw Mode**, **System – Fix Temperature**,
@@ -243,7 +256,8 @@ I read the component list `/system/info` and apply two rules to holidays. I
 use only the component type (`Id`) and its token (`Tok`) of each entry, never
 a serial number, name or version, and the rules only remove choices:
 
-- **HMI800 HP Light (`Id` 240):** with such a controller only the dates of
+- **HMI800 HP Light (`Id` 240 with the token `Tok` 9, or `Id` 240
+  without a token):** with such a controller only the dates of
   a holiday are changed. The dialog shows start and end only (and the delete
   button where the slot allows it); circuits, heating and hot water modes and
   the fixed temperature stay as the slot has them, also when they cannot be
@@ -253,7 +267,11 @@ a serial number, name or version, and the rules only remove choices:
   circuits. The heating circuit's program selection, its comfort and eco
   level controls and the editing of its week programs are not offered there;
   their readings stay, and hot water levels and programs remain (see
-  [heating controls](heating-controls.md)).
+  [heating controls](heating-controls.md)). The apps differ here: one of
+  them also writes the hot water mode and the fixed temperature, another
+  only the dates. Writing only the dates is the most cautious of these
+  forms; it will be looked at again once a real system with this controller
+  is known.
 - **Token 16:** when an entry has token 16, the heating circuits of the
   tokens 24 to 27 (`hc1` to `hc4`) are expected not to be available for a
   holiday. The dialog no longer offers these circuits for a holiday; a circuit
@@ -328,9 +346,10 @@ Die Leerkennungen unbenutzter Plätze `2009-01-01/2009-01-01`,
 `2016-01-01/2016-01-01` und `2017-01-01/2017-01-01` werden keine
 Kalenderereignisse. Fehlende, ungültige oder nicht verfügbare Tage machen einen
 Platz nicht frei. Diese reservierten Kennungen lassen sich nicht als neuer
-Urlaub senden. Wie in der neuen Urlaubsliste liegen die Tage zwischen 2000 und
-2100; andere Tage lehnt der Dialog mit eigener Meldung ab, bevor etwas gesendet
-wird.
+Urlaub senden. Wie in der neuen Urlaubsliste werden die Tage zwischen 2000 und
+2100 gelesen; geschrieben wird ein Urlaub wie in der App ab dem 1. Januar 2009,
+bis 2100. Andere Tage lehnt der Dialog mit eigener Meldung ab, bevor etwas
+gesendet wird.
 
 Ein neuer Urlaub nimmt den ersten Speicherplatz in Nummernfolge, der unbenutzt
 ist oder dessen Urlaub bereits vorbei ist. Vorbei ist ein Urlaub, wenn sein
@@ -359,7 +378,10 @@ wird nichts gesendet.
 
 Jeder Speicherplatz liefert sein eigenes `assignedTo`, `hcMode`, `dhwMode` und
 optional `fixTemperature`. Zuordnungslisten und angebotene Betriebsarten müssen
-gültig sein. Jede Schreibweise von Grad Celsius (`C`, `°C`, `ºC`, `degC`,
+gültig sein. Ein Platz ohne eigene Warmwasser-Betriebsarten (oder ohne seine
+aktuelle darunter) übernimmt wie die App die des ersten Platzes (`hm1`), wo
+sie seine aktuelle enthalten; geschrieben wird nur eine Betriebsart dieser
+Liste. Jede Schreibweise von Grad Celsius (`C`, `°C`, `ºC`, `degC`,
 `Celsius`) zählt gleich, ohne Skalierung. Änderungen verlangen das Schreibrecht
 der Ressource, die aktuellen Grenzen und eine gegebenenfalls gemeldete
 Schrittweite. Die konstante Temperatur lässt sich nur mit `FIX_TEMP` oder
@@ -391,6 +413,16 @@ Diagnosesensoren mit der Nummer des Platzes im Namen: **Anlage – Urlaubszeit 2
 `…_urlaubszeit_2_konstante_temperatur` und `…_urlaubszeit_2_loschen`. Der
 Löschsensor zeigt Ein oder Aus: `TRUE` oder `true` (auch `1`) ist Ein, `FALSE`
 oder `false` (auch `0`) ist Aus, jeder andere Wert ist unbekannt.
+
+Jeder Heiz- und Warmwasserkreis, der den Urlaub meldet, dem er folgt
+(`…/holidayMode/activated`), bekommt außerdem den deaktivierten
+Diagnose-Binärsensor **Im Urlaub aus (berechnet)**: an, wenn der Kreis einem
+Platz folgt, dessen Betriebsart für ihn (`hcMode` beim Heizkreis, `dhwMode`
+beim Warmwasser) `off` ist, aus außerhalb eines Urlaubs oder bei einer
+anderen Betriebsart, und unbekannt, wenn die Meldung des Kreises oder die
+Betriebsart des Platzes nicht bekannt ist oder bei einem Urlaub ohne Platz.
+Der Sensor eines Heizkreises hat das Attribut `cooling_off`: Kühlen ist im
+Urlaub immer aus. Der Wert wird aus diesen Werten berechnet.
 
 Vor 0.9.3 hießen diese Sensoren in jedem Platz gleich (**Anlage – Hc
 Mode**, **Anlage – Dhw Mode**, **Anlage – Fix Temperature**, **Anlage –
@@ -550,7 +582,8 @@ an. Ich verwende von jedem Eintrag nur den Komponententyp (`Id`) und sein Token
 (`Tok`), nie eine Seriennummer, einen Namen oder eine Version, und die Regeln
 nehmen nur Auswahlmöglichkeiten weg:
 
-- **HMI800 HP Light (`Id` 240):** Mit einem solchen Regler ändere ich bei einem
+- **HMI800 HP Light (`Id` 240 mit dem Token `Tok` 9, oder `Id` 240 ohne
+  Token):** Mit einem solchen Regler ändere ich bei einem
   Urlaub nur den Zeitraum. Der Dialog zeigt nur Beginn und Ende (und die
   Löschtaste, wo der Platz es erlaubt); Kreise, Heiz- und
   Warmwasser-Betriebsart und die konstante Temperatur bleiben, wie der Platz
@@ -561,7 +594,11 @@ nehmen nur Auswahlmöglichkeiten weg:
   des Heizkreises, seine Bedienelemente für die Temperaturstufen Komfort und
   Eco und das Bearbeiten seiner Wochenprogramme werden dort nicht angeboten;
   ihre Anzeigen bleiben, und Warmwasser-Stufen und -Programme bleiben ebenfalls
-  (siehe [Heizungsbedienung](heating-controls.md)).
+  (siehe [Heizungsbedienung](heating-controls.md)). Die Apps unterscheiden
+  sich hier: Eine schreibt zusätzlich die Warmwasser-Betriebsart und die
+  konstante Temperatur, eine andere nur den Zeitraum. Nur den Zeitraum zu
+  schreiben ist die vorsichtigste dieser Formen; das wird neu bewertet,
+  sobald eine echte Anlage mit diesem Regler bekannt ist.
 - **Token 16:** Hat ein Eintrag das Token 16, sind die Heizkreise der Tokens 24
   bis 27 (`hc1` bis `hc4`) erwartungsgemäß für einen Urlaub nicht verfügbar.
   Der Dialog bietet diese Kreise für einen Urlaub nicht mehr an; ein Kreis, den

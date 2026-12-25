@@ -142,6 +142,9 @@ WRITE_DEADLINE_SECONDS: Final = 2 * WRITE_TOTAL_TIMEOUT + sum(READ_BACK_DELAYS)
 # A program change reads the program and its configuration, reads the program
 # once more right before the PUT, then sends and reads back.
 PROGRAM_WRITE_DEADLINE_SECONDS: Final = 3 * WRITE_TOTAL_TIMEOUT + sum(READ_BACK_DELAYS)
+# The cycle a confirmed change asks for runs within so many seconds (the
+# refresh request waits at most for the ten seconds of the debouncer).
+FOLLOW_UP_WINDOW_SECONDS: Final = 15.0
 
 
 def is_aircon_gateway(gateway: Gateway | None) -> bool:
@@ -217,7 +220,7 @@ LIST_NAMES: Final = {
 # W1: the members of a list that does not answer in a cycle (server error,
 # timeout) keep their last reading from that list for three polling intervals
 # after its last answer, the validity limit of every cloud reading
-# (``coordinator.VALIDITY_INTERVALS``); the slack covers the cycle's own
+# (``ReadPlan.validity_intervals``); the slack covers the cycle's own
 # duration. An explicit refusal of the list (403, 404) ends them at once.
 LIST_HOLD_INTERVALS: Final = 3
 LIST_HOLD_SLACK_SECONDS: Final = 15
@@ -386,6 +389,10 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
         self._held_paths: tuple[str, ...] = ()
         self._list_states: dict[str, str] = {}
         self._lists_read: dict[str, datetime] = {}
+        # When the reading right after a confirmed change was asked for; a
+        # refusal came in the cycle in progress.
+        self._follow_up_due: float | None = None
+        self._cycle_refused = False
 
     # Readings
 
@@ -463,8 +470,12 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
 
     async def _async_update_data(self) -> AirconSnapshot:
         async with self._lock:
+            due, self._follow_up_due = self._follow_up_due, None
+            follow_up = (
+                due is not None and monotonic() - due <= FOLLOW_UP_WINDOW_SECONDS
+            )
             try:
-                return await self.hold_cycle(self._read)
+                return await self.hold_cycle(lambda: self._read_cycle(follow_up))
             except Exception as err:
                 # As on a heating system: without an answer the last confirmed
                 # fault state stays shown within its validity limit (held) but
@@ -475,6 +486,30 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
                 raise
             finally:
                 self.settle_hold()
+
+    async def _read_cycle(self, follow_up: bool) -> AirconSnapshot:
+        """One cycle; ``follow_up``: the reading right after a confirmed
+        change. Without an answer for it (no connection, a timeout, a server
+        error) it is no outage: the readings of the last cycle stay within
+        their validity and the next regular cycle reads them. A refusal, a
+        rate limit and a rejected sign-in keep their rules."""
+        error = self.error
+        self._cycle_refused = False
+        try:
+            return await self._read()
+        except UpdateFailed as err:
+            if not (
+                follow_up
+                and self.last_update_success
+                and self.data is not None
+                and self.data.received
+                and not self._cycle_refused
+                and self.error != "rate_limited"
+                and _no_answer(err)
+            ):
+                raise
+            self.error = error
+            return self.data
 
     async def _read(self) -> AirconSnapshot:
         resources: dict[str, Resource] = {}
@@ -517,6 +552,7 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
                 "rate_limited" if isinstance(err, RateLimited) else ("request_failed")
             )
             if explicit_refusal(getattr(err, "status", None)):
+                self._cycle_refused = True
                 self.hold_refuses()
             raise UpdateFailed("Air conditioner request failed") from err
         await self._read_notifications(results)
@@ -530,6 +566,7 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
                 explicit_refusal(item.status) and not settled_refusal(item, settled)
                 for item in results
             ):
+                self._cycle_refused = True
                 self.hold_refuses()
             raise UpdateFailed("The air conditioner answered no path")
         self.error = None
@@ -873,7 +910,9 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
                 raise
             self._publish({path: result.resource})
         # Other values may follow a change (a mode resets the fan, for
-        # example): read them again instead of trusting the cache.
+        # example): read them again instead of trusting the cache. Without an
+        # answer this reading is no outage (``_read_cycle``).
+        self._follow_up_due = monotonic()
         await self.async_request_refresh()
         return result.resource
 

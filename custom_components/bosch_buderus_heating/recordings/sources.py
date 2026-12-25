@@ -40,6 +40,7 @@ from ..pointt import (
 from ..pointt.exceptions import (
     AuthenticationError,
     RefreshRefused,
+    RequestDeferred,
     ResourceError,
     ServiceUnavailable,
     SignInRateLimited,
@@ -48,6 +49,7 @@ from ..pointt.exceptions import (
     TransportError,
     UnexpectedHttpStatus,
 )
+from ..resource_client import ResourceClient
 from .series import Series
 
 _LOGGER = logging.getLogger(__name__)
@@ -64,6 +66,8 @@ class Outcome(StrEnum):
     SERVER_ERROR = "server_error"
     RATE_LIMITED = "rate_limited"
     FAILED = "failed"
+    # A request gate held the request back: not sent (plan 3.12).
+    DEFERRED = "deferred"
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,10 +133,12 @@ async def read_local(
 
 
 async def read_cloud(
-    client: Any, gateway_id: str, series: Series, interval: str
+    client: ResourceClient, gateway_id: str, series: Series, interval: str
 ) -> Answer:
     try:
         payload = await client.get_recording(gateway_id, series.path, interval)
+    except RequestDeferred:
+        return Answer(Outcome.DEFERRED)
     except ResourceNotFound:
         return Answer(Outcome.NOT_FOUND)
     except ResourceForbidden:

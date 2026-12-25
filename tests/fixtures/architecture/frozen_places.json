@@ -1,0 +1,240 @@
+{
+  "R-1": {
+    "access_commands.py": {
+      "attribute:adapter": 5,
+      "name:CLOUD_KIND": 2,
+      "name:LOCAL_KIND": 6,
+      "value:bacon": 1,
+      "value:icom_access": 2,
+      "value:k40_local": 1,
+      "value:local_plant": 2,
+      "value:pointt": 3
+    },
+    "access_precondition.py": {
+      "value:bosch": 1,
+      "value:buderus": 1
+    },
+    "auth_diagnostics.py": {
+      "name:CLOUD_KIND": 1
+    },
+    "cloud_configuration.py": {
+      "name:CLOUD_KIND": 3,
+      "value:bacon": 4,
+      "value:k40_local": 1,
+      "value:local_plant": 3,
+      "value:pointt": 4
+    },
+    "cloud_options_flow.py": {
+      "attribute:adapter": 2,
+      "name:CLOUD_KIND": 2,
+      "value:bacon": 2,
+      "value:pointt": 1
+    },
+    "cloud_pauses.py": {
+      "value:bacon": 1
+    },
+    "configuration.py": {
+      "attribute:adapter": 3,
+      "name:CLOUD_KIND": 2,
+      "name:LOCAL_KIND": 5,
+      "value:bacon": 1,
+      "value:k40_local": 4,
+      "value:local_access": 1,
+      "value:local_plant": 1,
+      "value:pointt": 1,
+      "value:singlekey_cloud": 1
+    },
+    "configuration_access.py": {
+      "name:CLOUD_KIND": 1,
+      "value:bacon": 1,
+      "value:pointt": 2
+    },
+    "configuration_changes.py": {
+      "name:LOCAL_KIND": 1,
+      "value:local_plant": 1
+    },
+    "configuration_management.py": {
+      "attribute:adapter": 5,
+      "name:CLOUD_KIND": 1,
+      "value:bacon": 3,
+      "value:pointt": 3
+    },
+    "connection_flow.py": {
+      "attribute:adapter": 1,
+      "name:CLOUD_KIND": 4,
+      "name:LOCAL_KIND": 5
+    },
+    "connection_inventory.py": {
+      "attribute:adapter": 4,
+      "value:bacon": 1,
+      "value:k40_local": 1,
+      "value:pointt": 1
+    },
+    "connection_runtime.py": {
+      "attribute:adapter": 7,
+      "name:CLOUD_KIND": 1,
+      "name:LOCAL_KIND": 6,
+      "value:bacon": 1,
+      "value:pointt": 1
+    },
+    "connection_status.py": {
+      "name:CLOUD_KIND": 4,
+      "name:LOCAL_KIND": 2
+    },
+    "controls_flow.py": {
+      "name:CLOUD_KIND": 1
+    },
+    "device.py": {
+      "value:bosch": 1,
+      "value:buderus": 1
+    },
+    "diagnostics.py": {
+      "attribute:adapter": 5,
+      "name:CLOUD_KIND": 3,
+      "name:LOCAL_KIND": 1,
+      "value:bacon": 3,
+      "value:k40_local": 4,
+      "value:local_access": 1,
+      "value:local_plant": 1,
+      "value:pointt": 1
+    },
+    "gateway_exchange.py": {
+      "attribute:adapter": 3,
+      "name:CLOUD_KIND": 1,
+      "name:LOCAL_KIND": 1,
+      "value:pointt": 3
+    },
+    "icom_access.py": {
+      "value:icom_access": 1
+    },
+    "icom_flow.py": {
+      "value:icom_access": 2
+    },
+    "icom_setup.py": {
+      "attribute:adapter": 3,
+      "name:LOCAL_KIND": 5,
+      "value:local_plant": 1,
+      "value:pointt": 2
+    },
+    "icom_source.py": {
+      "attribute:adapter": 4,
+      "name:LOCAL_KIND": 3,
+      "value:local_plant": 1,
+      "value:pointt": 2
+    },
+    "icom_write.py": {
+      "attribute:adapter": 1,
+      "name:LOCAL_KIND": 1
+    },
+    "local_address.py": {
+      "name:LOCAL_KIND": 1
+    },
+    "local_completion.py": {
+      "attribute:adapter": 1,
+      "name:LOCAL_KIND": 2
+    },
+    "local_credentials.py": {
+      "value:local_access": 3
+    },
+    "local_discovery.py": {
+      "name:LOCAL_KIND": 1
+    },
+    "local_enrollment.py": {
+      "name:LOCAL_KIND": 1
+    },
+    "local_fast.py": {
+      "attribute:adapter": 1,
+      "name:LOCAL_KIND": 2
+    },
+    "local_flow.py": {
+      "attribute:adapter": 1,
+      "name:LOCAL_KIND": 2
+    },
+    "local_identity.py": {
+      "attribute:adapter": 3,
+      "name:LOCAL_KIND": 2,
+      "value:pointt": 1
+    },
+    "local_probe.py": {
+      "value:bosch": 1,
+      "value:buderus": 1
+    },
+    "local_selection.py": {
+      "attribute:adapter": 2,
+      "name:CLOUD_KIND": 1,
+      "name:LOCAL_KIND": 2
+    },
+    "local_setup.py": {
+      "attribute:adapter": 2,
+      "name:LOCAL_KIND": 5,
+      "value:local_plant": 1
+    },
+    "local_key_flow.py": {
+      "name:LOCAL_KIND": 1
+    },
+    "managed_cloud.py": {
+      "attribute:adapter": 6,
+      "value:bacon": 1,
+      "value:pointt": 5
+    },
+    "managed_local.py": {
+      "attribute:adapter": 1,
+      "name:CLOUD_KIND": 1,
+      "name:LOCAL_KIND": 2
+    },
+    "managed_local_plant.py": {
+      "attribute:adapter": 1,
+      "value:local_plant": 1,
+      "value:pointt": 1
+    },
+    "managed_platforms.py": {
+      "attribute:adapter": 1
+    },
+    "platform_scope.py": {
+      "value:bacon": 1
+    },
+    "pointt/const.py": {
+      "value:bacon": 1
+    },
+    "pointt/models.py": {
+      "value:bosch": 1,
+      "value:buderus": 1
+    },
+    "repairs.py": {
+      "name:CLOUD_KIND": 1
+    },
+    "rescan.py": {
+      "attribute:adapter": 1,
+      "name:LOCAL_KIND": 1
+    },
+    "startup_data.py": {
+      "value:bosch": 1,
+      "value:buderus": 1
+    },
+    "system_health.py": {
+      "name:CLOUD_KIND": 1
+    }
+  },
+  "R-2": {
+    "auth_diagnostics.py": {
+      "connections": 1
+    },
+    "cloud_options_flow.py": {
+      "bindings": 2
+    },
+    "config_flow.py": {
+      "targets": 1
+    },
+    "configuration_access.py": {
+      "bindings": 1,
+      "connections": 2,
+      "via name:connections": 2
+    },
+    "diagnostics.py": {
+      "connections": 1
+    },
+    "managed_entry.py": {
+      "connections": 2
+    }
+  }
+}

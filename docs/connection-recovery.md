@@ -93,6 +93,23 @@ expects, so Home Assistant 2026.12 reports no deprecated use.
 - A renewal that ends after its access or the whole entry was removed changes
   nothing: it writes no sign-in history and raises no repair note for the
   removed access.
+- An answer of the sign-in service without a usable lifetime (`expires_in`,
+  also accepted as a number in text) is taken, like the app does: the expiry
+  then comes from `expires_at`, else from the expiry written in the access
+  token itself, else a short default of 15 minutes. A token with such a
+  default is renewed halfway, and at once when the cloud rejects it. A new
+  refresh token in the answer is always kept. Where the expiry came from shows
+  in the sign-in history of the diagnostics (`access_token_expiry_source`).
+- At a sign-in (setup or a new sign-in), the addresses of the sign-in page and
+  of the token request are read once from the configuration SingleKey ID
+  publishes (`https://singlekey-id.com/auth/.well-known/openid-configuration`),
+  like the app does. Only addresses on that host itself are taken (https, no
+  other port); any failure or another address keeps the fixed addresses, so a
+  sign-in never fails because of it. A token address other than the fixed one
+  is stored with the tokens (`token_endpoint`) and used for each renewal; a
+  renewal never reads the configuration. Should the stored address answer
+  that it does not exist (404 or 405), that renewal goes once to the fixed
+  address. Stored sign-ins without it keep working unchanged.
 - The token request follows no redirects, so the refresh token and the code
   verifier are only ever sent to the sign-in service itself. Its answer is read
   with a size limit, a refusal across several chunks keeps its OAuth error

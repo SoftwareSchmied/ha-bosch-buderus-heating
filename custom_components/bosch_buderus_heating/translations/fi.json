@@ -28,7 +28,7 @@
       },
       "auth": {
         "title": "Kirjaudu SingleKey ID:llä",
-        "description": "SingleKey ID on sama kirjautuminen, jota Bosch- tai Buderus-sovelluksesi käyttää. Käytä samaa sähköpostiosoitetta tai matkapuhelinnumeroa ja samaa salasanaa. Et tarvitse uutta tiliä, etkä syötä salasanaasi Home Assistantiin **lainkaan**.\n\nKäytä Chromea tietokoneella: [kirjautuminen tabletilla tai puhelimella ei toimi]({phone_help_url}). [Kuvitettu ohje]({guide_url}) näyttää jokaisen vaiheen.\n\n1. Pidä tämä valintaikkuna auki. Avaa [SingleKey ID]({authorization_url}) uudessa Chrome-välilehdessä ja käytä aina tätä juuri luotua linkkiä.\n   ![Luonnos: avaa tämän valintaikkunan linkki uudessa välilehdessä](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Paina kyseisessä välilehdessä `F12` ja avaa kehittäjätyökaluista **Console**.\n3. Avaa konsolin asetukset rataskuvakkeesta, ota käyttöön **Preserve log** ja tyhjennä **Filter**-kenttä.\n   ![Luonnos: ratas, Säilytä loki käytössä ja tyhjä suodatin](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Kirjaudu lämmityssovelluksesi SingleKey ID -tilillä. Sen jälkeen näkyvä ilmoitus verkko-ongelmista tarkoittaa vain, ettei Chrome voinut avata `{redirect_scheme}://`-sovellusosoitetta. Jos sivu ilmoittaa uudelleenohjauksesta eikä mitään tapahdu, valitse sen linkki tai painike.\n5. Etsi konsolista punainen **Failed to launch**- tai **Connecting to** -viesti. Napsauta sen sinistä `{redirect_scheme}://`-osoitetta hiiren oikealla painikkeella ja valitse **Copy link address**. Jos viestiä ei näy, kirjaudu uudelleen tämän valintaikkunan uudella linkillä; muut selaimet eivät joskus näytä tällaista viestiä, Chrome näyttää.\n   ![Luonnos: napsauta sinistä osoitetta hiiren oikealla painikkeella ja kopioi linkin osoite](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Liitä koko osoite alle ja valitse **OK**. Voit myös liittää koko konsolirivin; Home Assistant poimii osoitteen siitä. Kentässä voi näkyä turvallisuussyistä pisteitä.\n   ![Luonnos: liitä osoite tähän valintaikkunaan ja vahvista](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nKäytä juuri tämän kirjautumisyrityksen osoitetta äläkä kopioi pelkkää `code`-parametria. Koko osoite sisältää lyhytikäisen kertakäyttökoodin. Älä koskaan jaa sitä issuessa, keskustelussa, kuvakaappauksessa tai lokissa.",
+        "description": "SingleKey ID on sama kirjautuminen, jota Bosch- tai Buderus-sovelluksesi käyttää. Käytä samaa sähköpostiosoitetta tai matkapuhelinnumeroa ja samaa salasanaa. Et tarvitse uutta tiliä, etkä syötä salasanaasi Home Assistantiin **lainkaan**.\n\nKäytä Chromea tietokoneella: [kirjautuminen tabletilla tai puhelimella ei toimi]({docs_url}help/troubleshooting/#signing-in-with-a-tablet-or-phone-does-not-work). [Kuvitettu ohje]({docs_url}get-started/sign-in/) näyttää jokaisen vaiheen.\n\n1. Pidä tämä valintaikkuna auki. Avaa [SingleKey ID]({authorization_url}) uudessa Chrome-välilehdessä ja käytä aina tätä juuri luotua linkkiä.\n   ![Luonnos: avaa tämän valintaikkunan linkki uudessa välilehdessä](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Paina kyseisessä välilehdessä `F12` ja avaa kehittäjätyökaluista **Console**.\n3. Avaa konsolin asetukset rataskuvakkeesta, ota käyttöön **Preserve log** ja tyhjennä **Filter**-kenttä.\n   ![Luonnos: ratas, Säilytä loki käytössä ja tyhjä suodatin](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Kirjaudu lämmityssovelluksesi SingleKey ID -tilillä. Sen jälkeen näkyvä ilmoitus verkko-ongelmista tarkoittaa vain, ettei Chrome voinut avata `{redirect_scheme}://`-sovellusosoitetta. Jos sivu ilmoittaa uudelleenohjauksesta eikä mitään tapahdu, valitse sen linkki tai painike.\n5. Etsi konsolista punainen **Failed to launch**- tai **Connecting to** -viesti. Napsauta sen sinistä `{redirect_scheme}://`-osoitetta hiiren oikealla painikkeella ja valitse **Copy link address**. Jos viestissä näkyy vain `{redirect_scheme}:` tai viestiä ei näy, kirjaudu uudelleen [verkkomenetelmällä]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome): avaa ennen kirjautumista **Network** ja ota käyttöön **Preserve log**; suodata sitten hakusanalla `callback`, valitse pyyntö, jonka tila on 302, ja kopioi `location`-arvo kohdasta Response Headers.\n   ![Luonnos: napsauta sinistä osoitetta hiiren oikealla painikkeella ja kopioi linkin osoite](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Liitä koko osoite alle ja valitse **OK**. Voit myös liittää koko konsolirivin; Home Assistant poimii osoitteen siitä. Kentässä voi näkyä turvallisuussyistä pisteitä.\n   ![Luonnos: liitä osoite tähän valintaikkunaan ja vahvista](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nKäytä juuri tämän kirjautumisyrityksen osoitetta äläkä kopioi pelkkää `code`-parametria. Koko osoite sisältää lyhytikäisen kertakäyttökoodin. Älä koskaan jaa sitä issuessa, keskustelussa, kuvakaappauksessa tai lokissa.",
         "data": {
           "redirect_url": "Koko uudelleenohjausosoite"
         }
@@ -178,9 +178,9 @@
       "auth_restart": "Tätä kirjautumisyritystä ei voi enää käyttää. Avaa yllä näkyvä uusi SingleKey ID -linkki ja kirjaudu uudelleen.",
       "cannot_connect": "Pilviyhteyteen ei saada yhteyttä. Tarkista internetyhteys, odota hetki ja yritä uudelleen.",
       "invalid_auth": "SingleKey ID hylkäsi valtuutuksen tai se vanheni. Käytä yllä näkyvää uutta SingleKey ID -linkkiä ja toista kirjautuminen.",
-      "invalid_redirect": "Home Assistant ei voinut käyttää tätä osoitetta. Kopioi koko sovellusosoite Chromen konsolin punaisesta **Failed to launch**- tai **Connecting to** -viestistä. Sen on alettava yllä näkyvällä skeemalla ja kuuluttava nykyiseen kirjautumisyritykseen.",
-      "code_without_address": "Tämä on vain koodi. Home Assistant tarvitsee myös tämän kirjautumisyrityksen tilan, joka on osa sovellusosoitetta. Kopioi koko `{redirect_scheme}://`-osoite Chromen konsolin punaisesta **Failed to launch**- tai **Connecting to** -viestistä tai koko viestirivi ja liitä se tähän.",
-      "singlekey_page": "Tämä on SingleKey ID -sivun osoite, ei sovellusosoite. Jos sivu ilmoittaa uudelleenohjauksesta eikä mitään tapahdu, valitse sen linkki tai painike. Kopioi sitten Chromen konsolista `{redirect_scheme}://`-osoite punaisesta **Failed to launch** -viestistä.",
+      "invalid_redirect": "Home Assistant ei voinut käyttää tätä osoitetta. Kopioi koko sovellusosoite Chromen konsolin punaisesta **Failed to launch**- tai **Connecting to** -viestistä. Sen on alettava yllä näkyvällä skeemalla ja kuuluttava nykyiseen kirjautumisyritykseen. Jos viestissä näkyy vain `{redirect_scheme}:` tai viestiä ei näy, käytä [verkkomenetelmää]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "code_without_address": "Tämä on vain koodi. Home Assistant tarvitsee myös tämän kirjautumisyrityksen tilan, joka on osa sovellusosoitetta. Kopioi koko `{redirect_scheme}://`-osoite Chromen konsolin punaisesta **Failed to launch**- tai **Connecting to** -viestistä tai koko viestirivi ja liitä se tähän. Jos konsolissa ei näy koko osoitetta, käytä [verkkomenetelmää]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "singlekey_page": "Tämä on SingleKey ID -sivun osoite, ei sovellusosoite. Jos sivu ilmoittaa uudelleenohjauksesta eikä mitään tapahdu, valitse sen linkki tai painike. Kopioi sitten Chromen konsolista `{redirect_scheme}://`-osoite punaisesta **Failed to launch** -viestistä. Jos konsolissa ei näy koko osoitetta, käytä [verkkomenetelmää]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "gateway_changed": "Yhdyskäytäväluettelo muuttui tämän ikkunan ollessa auki. Sulje ikkuna ja avaa Määritä uudelleen uudelleen.",
       "select_gateway": "Valitse luettelosta vähintään yksi laite ennen jatkamista.",
       "unknown": "Pilviyhteydessä tapahtui odottamaton virhe. Odota hetki ja yritä uudelleen.",
@@ -291,6 +291,7 @@
           "notifications": "Ilmoitukset",
           "holidays": "Hallitse lomajaksoja",
           "rrc_programs": "Huonesäätimen aikaohjelmat",
+          "rrc_installer": "Huonesäätimen asentaja-asetukset",
           "switch_programs": "Lämmityksen ja lämpimän käyttöveden aikaohjelmat",
           "controls": "Käytä laitetta",
           "connections": "Yhteydet",
@@ -851,7 +852,7 @@
       },
       "cloud_auth": {
         "title": "Kirjaudu SingleKey ID:llä",
-        "description": "SingleKey ID on sama kirjautuminen, jota Bosch- tai Buderus-sovelluksesi käyttää. Käytä samaa sähköpostiosoitetta tai matkapuhelinnumeroa ja samaa salasanaa. Et tarvitse uutta tiliä, etkä syötä salasanaasi Home Assistantiin **lainkaan**.\n\nKäytä Chromea tietokoneella: [kirjautuminen tabletilla tai puhelimella ei toimi]({phone_help_url}). [Kuvitettu ohje]({guide_url}) näyttää jokaisen vaiheen.\n\n1. Pidä tämä valintaikkuna auki. Avaa [SingleKey ID]({authorization_url}) uudessa Chrome-välilehdessä ja käytä aina tätä juuri luotua linkkiä.\n   ![Luonnos: avaa tämän valintaikkunan linkki uudessa välilehdessä](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Paina kyseisessä välilehdessä `F12` ja avaa kehittäjätyökaluista **Console**.\n3. Avaa konsolin asetukset rataskuvakkeesta, ota käyttöön **Preserve log** ja tyhjennä **Filter**-kenttä.\n   ![Luonnos: ratas, Säilytä loki käytössä ja tyhjä suodatin](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Kirjaudu lämmityssovelluksesi SingleKey ID -tilillä. Sen jälkeen näkyvä ilmoitus verkko-ongelmista tarkoittaa vain, ettei Chrome voinut avata `{redirect_scheme}://`-sovellusosoitetta. Jos sivu ilmoittaa uudelleenohjauksesta eikä mitään tapahdu, valitse sen linkki tai painike.\n5. Etsi konsolista punainen **Failed to launch**- tai **Connecting to** -viesti. Napsauta sen sinistä `{redirect_scheme}://`-osoitetta hiiren oikealla painikkeella ja valitse **Copy link address**. Jos viestiä ei näy, kirjaudu uudelleen tämän valintaikkunan uudella linkillä; muut selaimet eivät joskus näytä tällaista viestiä, Chrome näyttää.\n   ![Luonnos: napsauta sinistä osoitetta hiiren oikealla painikkeella ja kopioi linkin osoite](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Liitä koko osoite alle ja valitse **OK**. Voit myös liittää koko konsolirivin; Home Assistant poimii osoitteen siitä. Kentässä voi näkyä turvallisuussyistä pisteitä.\n   ![Luonnos: liitä osoite tähän valintaikkunaan ja vahvista](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nKäytä juuri tämän kirjautumisyrityksen osoitetta äläkä kopioi pelkkää `code`-parametria. Koko osoite sisältää lyhytikäisen kertakäyttökoodin. Älä koskaan jaa sitä issuessa, keskustelussa, kuvakaappauksessa tai lokissa.",
+        "description": "SingleKey ID on sama kirjautuminen, jota Bosch- tai Buderus-sovelluksesi käyttää. Käytä samaa sähköpostiosoitetta tai matkapuhelinnumeroa ja samaa salasanaa. Et tarvitse uutta tiliä, etkä syötä salasanaasi Home Assistantiin **lainkaan**.\n\nKäytä Chromea tietokoneella: [kirjautuminen tabletilla tai puhelimella ei toimi]({docs_url}help/troubleshooting/#signing-in-with-a-tablet-or-phone-does-not-work). [Kuvitettu ohje]({docs_url}get-started/sign-in/) näyttää jokaisen vaiheen.\n\n1. Pidä tämä valintaikkuna auki. Avaa [SingleKey ID]({authorization_url}) uudessa Chrome-välilehdessä ja käytä aina tätä juuri luotua linkkiä.\n   ![Luonnos: avaa tämän valintaikkunan linkki uudessa välilehdessä](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Paina kyseisessä välilehdessä `F12` ja avaa kehittäjätyökaluista **Console**.\n3. Avaa konsolin asetukset rataskuvakkeesta, ota käyttöön **Preserve log** ja tyhjennä **Filter**-kenttä.\n   ![Luonnos: ratas, Säilytä loki käytössä ja tyhjä suodatin](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Kirjaudu lämmityssovelluksesi SingleKey ID -tilillä. Sen jälkeen näkyvä ilmoitus verkko-ongelmista tarkoittaa vain, ettei Chrome voinut avata `{redirect_scheme}://`-sovellusosoitetta. Jos sivu ilmoittaa uudelleenohjauksesta eikä mitään tapahdu, valitse sen linkki tai painike.\n5. Etsi konsolista punainen **Failed to launch**- tai **Connecting to** -viesti. Napsauta sen sinistä `{redirect_scheme}://`-osoitetta hiiren oikealla painikkeella ja valitse **Copy link address**. Jos viestissä näkyy vain `{redirect_scheme}:` tai viestiä ei näy, kirjaudu uudelleen [verkkomenetelmällä]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome): avaa ennen kirjautumista **Network** ja ota käyttöön **Preserve log**; suodata sitten hakusanalla `callback`, valitse pyyntö, jonka tila on 302, ja kopioi `location`-arvo kohdasta Response Headers.\n   ![Luonnos: napsauta sinistä osoitetta hiiren oikealla painikkeella ja kopioi linkin osoite](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Liitä koko osoite alle ja valitse **OK**. Voit myös liittää koko konsolirivin; Home Assistant poimii osoitteen siitä. Kentässä voi näkyä turvallisuussyistä pisteitä.\n   ![Luonnos: liitä osoite tähän valintaikkunaan ja vahvista](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nKäytä juuri tämän kirjautumisyrityksen osoitetta äläkä kopioi pelkkää `code`-parametria. Koko osoite sisältää lyhytikäisen kertakäyttökoodin. Älä koskaan jaa sitä issuessa, keskustelussa, kuvakaappauksessa tai lokissa.",
         "data": {
           "redirect_url": "Koko uudelleenohjausosoite"
         }
@@ -1516,6 +1517,17 @@
           "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
+      "rrc_program_delete_last": {
+        "title": "Poista ainoa lämmitysaikaohjelma",
+        "description": "**{program}** on huonesäätimen ainoa lämmitysaikaohjelma.\n\nSitä käyttävät vyöhykkeet: {zones}\n\nPoiston jälkeen huonesäätimellä ei ole aikaohjelmaa: nämä vyöhykkeet eivät silloin noudata mitään ohjelmaa, eikä ole vahvistettu, mitä säädin niille tekee. Uuden aikaohjelman voi luoda sen jälkeen. Pyyntö lähetetään kerran ja aikaohjelmaluettelo luetaan takaisin.",
+        "data": {
+          "confirm": "Poista ainoa aikaohjelma",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
+      },
       "result_rrc_program_created": {
         "title": "Tulos",
         "description": "Lämmitysaikaohjelma {name} luotiin ja vahvistettiin lukemalla aikaohjelmien luettelo. Sen jälkeen järjestelmä haetaan uudelleen, jotta aikaohjelmaa voi muokata ja sen voi valita."
@@ -1531,6 +1543,54 @@
       "result_rrc_program_copy_partial": {
         "title": "Tulos",
         "description": "Kopio {name} lähetettiin, mutta sitä ei ole vahvistettu kokonaan: uusi lämmitysaikaohjelma voi olla olemassa ilman kopioituja kytkentäpisteitä. Sitä ei poisteta eikä lähetetä uudelleen; tarkista se aikaohjelmien luettelosta."
+      },
+      "rrc_installer": {
+        "title": "Asentaja-asetukset",
+        "description": "Nämä asetukset on tarkoitettu asentajalle. Väärä arvo voi heikentää lämmityksen toimintaa. Valitse asetus; jokainen muutos vahvistetaan omalla sivullaan ja lähetetään kerran.",
+        "data": {
+          "setting": "Asetus"
+        }
+      },
+      "rrc_installer_value": {
+        "title": "Uusi arvo",
+        "description": "Nykyinen arvo: {current}\n\nLämmityskäyrän nykyiset arvot (lämmitysjärjestelmän tyypin muutos palauttaa ne):\n{curve}",
+        "data": {
+          "value": "Uusi arvo",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
+      },
+      "rrc_installer_confirm_heating_type": {
+        "title": "Vaihdetaanko lämmitysjärjestelmän tyyppi?",
+        "description": "Lämmitysjärjestelmän tyyppi vaihtuu arvosta {current} arvoon {value}. Säädin asettaa sen jälkeen uudet lämmityskäyrän arvot. Kirjaa nykyiset muistiin:\n{curve}\n\nMuutoksen jälkeen kaikki lämmityskäyrän arvot luetaan uudelleen. Vaihda tyyppi vain, jos itse lämmitysjärjestelmää on muutettu.",
+        "data": {
+          "confirm": "Vaihda lämmitysjärjestelmän tyyppi",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
+      },
+      "rrc_installer_confirm_ems_interface": {
+        "title": "Muutetaanko EMS-liitäntää?",
+        "description": "EMS-liitäntä vaihtuu arvosta {current} arvoon {value}. Pois päältä säädin ei enää viesti lämmönlähteen kanssa EMS-väylän kautta; lämmitys ja lämmin vesi voivat pysähtyä. Muuta sitä vain, jos laitteisto sitä vaatii.",
+        "data": {
+          "confirm": "Muuta EMS-liitäntää",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
+      },
+      "result_rrc_installer_heating_type_changed": {
+        "title": "Tulos",
+        "description": "Säädin vahvisti uuden lämmitysjärjestelmän tyypin. Lämmityskäyrän arvot luettiin uudelleen; tarkista ne."
+      },
+      "result_rrc_installer_ems_interface_changed": {
+        "title": "Tulos",
+        "description": "Säädin vahvisti EMS-liitännän uuden asetuksen."
       }
     },
     "error": {
@@ -1545,6 +1605,7 @@
       "holiday_time_nonexistent": "Valittua alkamis- tai päättymisaikaa ei ole, koska kello siirtyy eteenpäin lämmitysjärjestelmän aikavyöhykkeellä. Valitse toinen aika.",
       "holiday_time_ambiguous": "Valittu alkamis- tai päättymisaika toistuu kahdesti, koska kello siirtyy taaksepäin lämmitysjärjestelmän aikavyöhykkeellä. Valitse yksiselitteinen aika.",
       "holiday_dates_out_of_range": "Loman on oltava vuosien 2000 ja 2100 välillä. Mitään ei lähetetty.",
+      "holiday_dates_before_first_day": "Tässä järjestelmässä loma alkaa aikaisintaan 1. tammikuuta 2009. Mitään ei lähetetty.",
       "write_authentication_failed": "Pilvikirjautuminen ei ole enää voimassa. Kirjaudu uudelleen kohdassa Määritä → Yhteydet → pilviyhteys → **Kirjaudu uudelleen** ja yritä sen jälkeen uudelleen.",
       "write_failed": "Lomaasetuksia ei voitu muuttaa.",
       "write_busy": "Lämmitysjärjestelmää luetaan tai toinen muutos on vielä käynnissä. Mitään ei lähetetty. Yritä hetken kuluttua uudelleen.",
@@ -1616,9 +1677,9 @@
       "bacon_selection_unavailable": "Muita pilvilaitteita ei voitu kysyä tällä hetkellä. Voit valita tavoitettavissa olevia lämmitysyhdyskäytäviä. Olemassa olevat pilvilaitevalinnat säilyvät.",
       "invalid_auth": "SingleKey ID hylkäsi valtuutuksen tai se vanheni. Käytä yllä näkyvää uutta SingleKey ID -linkkiä ja toista kirjautuminen.",
       "reauth_targets_missing": "Tämä kirjautuminen ei löytänyt yhtään käytössä olevaa järjestelmää tai laitetta. Aiemmat tunnistetiedot säilyvät. Tarkista, että kirjauduit samalla tilillä kuin aiemmin. Jos järjestelmät poistettiin tililtä, avaa Määritä → Yhteydet → pilviyhteys: ota käyttöön järjestelmä, joka on edelleen tilillä, kohdassa **Käytä järjestelmille ja laitteille**, tai poista poistetut käytöstä ja poista ne valinnalla **Unohda valitsemattomat järjestelmät**. Jos mitään ei ole jäljellä, poista pilviyhteys ja yhdistä se uudelleen.",
-      "invalid_redirect": "Home Assistant ei voinut käyttää tätä osoitetta. Kopioi koko sovellusosoite Chromen konsolin punaisesta **Failed to launch**- tai **Connecting to** -viestistä. Sen on alettava yllä näkyvällä skeemalla ja kuuluttava nykyiseen kirjautumisyritykseen.",
-      "code_without_address": "Tämä on vain koodi. Home Assistant tarvitsee myös tämän kirjautumisyrityksen tilan, joka on osa sovellusosoitetta. Kopioi koko `{redirect_scheme}://`-osoite Chromen konsolin punaisesta **Failed to launch**- tai **Connecting to** -viestistä tai koko viestirivi ja liitä se tähän.",
-      "singlekey_page": "Tämä on SingleKey ID -sivun osoite, ei sovellusosoite. Jos sivu ilmoittaa uudelleenohjauksesta eikä mitään tapahdu, valitse sen linkki tai painike. Kopioi sitten Chromen konsolista `{redirect_scheme}://`-osoite punaisesta **Failed to launch** -viestistä.",
+      "invalid_redirect": "Home Assistant ei voinut käyttää tätä osoitetta. Kopioi koko sovellusosoite Chromen konsolin punaisesta **Failed to launch**- tai **Connecting to** -viestistä. Sen on alettava yllä näkyvällä skeemalla ja kuuluttava nykyiseen kirjautumisyritykseen. Jos viestissä näkyy vain `{redirect_scheme}:` tai viestiä ei näy, käytä [verkkomenetelmää]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "code_without_address": "Tämä on vain koodi. Home Assistant tarvitsee myös tämän kirjautumisyrityksen tilan, joka on osa sovellusosoitetta. Kopioi koko `{redirect_scheme}://`-osoite Chromen konsolin punaisesta **Failed to launch**- tai **Connecting to** -viestistä tai koko viestirivi ja liitä se tähän. Jos konsolissa ei näy koko osoitetta, käytä [verkkomenetelmää]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "singlekey_page": "Tämä on SingleKey ID -sivun osoite, ei sovellusosoite. Jos sivu ilmoittaa uudelleenohjauksesta eikä mitään tapahdu, valitse sen linkki tai painike. Kopioi sitten Chromen konsolista `{redirect_scheme}://`-osoite punaisesta **Failed to launch** -viestistä. Jos konsolissa ei näy koko osoitetta, käytä [verkkomenetelmää]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "cannot_connect": "Pilviyhteyteen ei saada yhteyttä. Tarkista internetyhteys, odota hetki ja yritä uudelleen.",
       "select_gateway": "Valitse luettelosta vähintään yksi laite ennen jatkamista.",
       "no_gateways": "Laitteita ei löytynyt. Tarkista, että valittu merkki ja SingleKey ID -tili vastaavat sovellustasi. Vanhemmalla laiteohjelmistolla varustettu huonesäädin näkyy vasta, kun sen laiteohjelmisto on päivitetty ja se on otettu käyttöön nykyisessä sovelluksessa SingleKey ID:lläsi.",
@@ -1682,6 +1743,7 @@
       "connection_remove_unconfirmed": "Kytke myös kytkin ”Poista tämä yhteys” päälle: tunnus perutaan vain yhdessä yhteyden poistamisen kanssa. Mitään ei lähetetty eikä poistettu.",
       "switch_program_value": "Anna lämpötila {minimum}–{maximum} °C {step} °C:n portain.",
       "switch_program_day_emptied": "Päivä, jolla on kytkentäpisteitä, säilyttää vähintään yhden; ei tiedetä, mitä tyhjä päivä merkitsee säätimelle.",
+      "switch_program_one_segment": "Tässä ohjelmassa on yksi jakso päivässä: päivä alkaa klo 00:00 yhdellä tasolla, voi vaihtaa kerran toiselle tasolle ja sitten takaisin ensimmäiselle.",
       "rrc_point_limit": "Tällä päivällä on jo suurin sallittu määrä kytkentäpisteitä ({per_day}).",
       "rrc_point_duplicate": "Tällä päivällä on jo kytkentäpiste tähän aikaan.",
       "rrc_points_required": "Valitse vähintään yksi kytkentäpiste.",
@@ -1712,7 +1774,10 @@
       "rrc_program_name_invalid": "Anna nimi tulostettavana tekstinä.",
       "rrc_program_pending": "Aiemmin luotua uutta lämmitysaikaohjelmaa ei ole vielä vahvistettu. Mitään ei lähetetty; odota, kunnes se näkyy luettelossa, tai yritä uudelleen kymmenen minuutin kuluttua.",
       "rrc_program_delete_confirm_required": "Ota kytkin käyttöön vahvistaaksesi poiston. Mitään ei lähetetty.",
-      "rrc_program_last": "Tämä on huonesäätimen ainoa lämmitysaikaohjelma, eikä sitä voi poistaa: ilman aikaohjelmaa uutta ei voi luoda. Mitään ei lähetetty."
+      "rrc_program_last": "Tämä on nyt huonesäätimen ainoa lämmitysaikaohjelma. Sen poistaminen vaatii oman vahvistuksen: avaa poisto uudelleen. Mitään ei lähetetty.",
+      "rrc_installer_changed": "Asetus on muuttunut säätimessä tai sitä ei enää tarjota; mitään ei lähetetty. Valitse se uudelleen.",
+      "rrc_installer_value_invalid": "Valitse jokin tarjotuista arvoista.",
+      "rrc_installer_confirm_required": "Vahvista muutos lähettääksesi sen."
     },
     "abort": {
       "no_notification_gateways": "Lämmitysjärjestelmää ei ole määritetty.",
@@ -1770,7 +1835,8 @@
       "local_already_connected": "Tällä järjestelmällä on jo toisenlainen paikallinen käyttö.",
       "local_target_unavailable": "Valittu järjestelmä ei ole enää saatavilla.",
       "local_identity_conflict": "Paikallinen yhdyskäytävä ei vastaa järjestelmää.",
-      "identity_contract_scope_changed": "Järjestelmä muuttui, kun valintaikkuna oli auki. Sulje ikkuna ja yritä uudelleen."
+      "identity_contract_scope_changed": "Järjestelmä muuttui, kun valintaikkuna oli auki. Sulje ikkuna ja yritä uudelleen.",
+      "no_rrc_installer_settings": "Mikään huonesäädin ei nyt tarjoa muutettavaa asentaja-asetusta (sen on oltava ilmoitettu kirjoitettavaksi arvoineen; EMS-liitäntä vaatii laiteohjelmiston 1.7.1 tai uudemman)."
     },
     "progress": {
       "local_work": "Tarkistetaan paikallista yhteyttä. Odota."
@@ -1949,6 +2015,33 @@
         }
       }
     },
+    "icom_private_password_reset": {
+      "title": "Aseta uusi yksityinen salasana iCom-yhdyskäytävään",
+      "fix_flow": {
+        "step": {
+          "password": {
+            "title": "Aseta yksityinen salasana",
+            "description": "iCom-yhdyskäytävä vastaa kuin yhdyskäytävä, jonka yksityinen salasana on nollattu, joten paikallinen yhteys ei voi lukea. Tässä voit asettaa yhdyskäytävään uuden yksityisen salasanan: 4–16 merkkiä (kirjaimia, numeroita ja tavallisia erikoismerkkejä, ei ä-, ö- tai å-kirjaimia); isot ja pienet kirjaimet erotetaan.\n\nJuuri ennen lähettämistä yhdyskäytävä tarkistetaan vielä kerran; mitään ei lähetetä, jos se ei enää ole nollatussa tilassa. Asetettua yksityistä salasanaa ei koskaan muuteta täällä. Pyyntö lähetetään kerran; luku uudella salasanalla vahvistaa sen, ja vasta sitten se tallennetaan paikallista yhteyttä varten. Muut sovellukset, jotka käyttävät yhdyskäytävää paikallisesti, tarvitsevat myös uuden salasanan.\n\nTämä noudattaa yhdyskäytävän protokollaa, mutta sitä ei ole kokeiltu jokaisella yhdyskäytävällä. Jos et halua tätä, sulje ikkuna; voit myös asettaa salasanan laitesovelluksessa ja syöttää sen kohdassa ”Muuta iCom-käyttötietoja”.",
+            "data": {
+              "new_password": "Uusi yksityinen salasana",
+              "repeat_password": "Toista uusi yksityinen salasana"
+            }
+          }
+        },
+        "error": {
+          "icom_password_invalid": "Käytä 4–16 tulostettavaa merkkiä ilman ä-, ö- tai å-kirjaimia.",
+          "icom_password_mismatch": "Syötteet eroavat toisistaan."
+        },
+        "abort": {
+          "entry_not_found": "Tämän integraation kyseistä merkintää ei ole enää olemassa.",
+          "icom_password_not_reset": "Yhdyskäytävä ei ole enää nollatussa tilassa (tai paikallinen yhteys ei ole käynnissä). Mitään ei lähetetty.",
+          "icom_password_unreachable": "Yhdyskäytävä ei vastannut. Mitään ei muutettu; avaa korjaus myöhemmin uudelleen.",
+          "icom_password_refused": "Yhdyskäytävä hylkäsi uuden salasanan. Mitään ei muutettu.",
+          "icom_password_not_confirmed": "Pyyntö lähetettiin, mutta uutta salasanaa ei voitu vahvistaa lukemalla. Se voi olla asetettu yhdyskäytävään: suorita yhteystesti tai syötä uusi salasana kohdassa ”Muuta iCom-käyttötietoja”.",
+          "icom_password_set_not_saved": "Uusi salasana on asetettu yhdyskäytävään, mutta yhteys on muuttunut sillä välin eikä salasanaa voitu tallentaa. Syötä se kohdassa ”Muuta iCom-käyttötietoja”."
+        }
+      }
+    },
     "icom_address_refused": {
       "title": "iCom-yhdyskäytävä ei vastaa osoitteessaan odotetusti",
       "description": "Osoitteessa {address} oleva laite on hylännyt paikallisen iCom-yhteyden pyynnöt useita kertoja peräkkäin (HTTP-virhe, kuten 400 tai 410), joten yhdyskäytävää ei voida tunnistaa siinä osoitteessa. Ehkä toisella laitteella on nyt tämä osoite, tai osoite ei kuulu yhdyskäytävälle. Paikallinen yhteys pitää tauon ja yrittää itse uudelleen; tämä ilmoitus katoaa heti, kun yhdyskäytävä vastaa taas. Tämä ei vaikuta pilviyhteyteen.\n\nJos haluat tarkistaa osoitteen tai salasanat, avaa integraatiossa **Määritä → Yhteydet**, valitse iCom-yhteys ja valitse ”Muuta iCom-käyttötietoja”. Yhdyskäytävälle suositellaan kiinteää osoitetta (varaus reitittimessä)."
@@ -2086,6 +2179,10 @@
       "title": "Hybridiasetukset vaativat yhdyskäytävän päivityksen",
       "description": "Tämän järjestelmän hybridiohjain (XCU) vaatii yhdyskäytävän laiteohjelmiston {minimum} tai uudemman; yhdyskäytävä ilmoittaa {firmware}. Kunnes yhdyskäytävä päivitetään, hybridisäätöstrategiaa ja energian hintoja ei voi muuttaa Home Assistantista, kuten ei myöskään HomeCom Easy -sovelluksessa. Mittausarvot pysyvät käytettävissä. Päivitä yhdyskäytävä esimerkiksi HomeCom Easy- tai MyBuderus-sovelluksessa."
     },
+    "cooling_gateway_update_required": {
+      "title": "Jäähdytys vaatii yhdyskäytävän päivityksen",
+      "description": "Lämmityspiirien {circuits} jäähdytys vastaa tavalla, joka osoittaa yhdyskäytävän laiteohjelmiston olevan sille liian vanha. Kunnes yhdyskäytävä päivitetään, näiden piirien jäähdytystä ei voi näyttää eikä muuttaa Home Assistantista. Muut arvot pysyvät käytettävissä. Päivitä yhdyskäytävä esimerkiksi HomeCom Easy- tai MyBuderus-sovelluksessa. Järjestelmään ei muutettu mitään."
+    },
     "entity_ids_renamed": {
       "title": "Entiteettitunnukset vastaavat nyt nykyisiä nimiä",
       "description": "{count} entiteettitunnusta sisälsi vielä entiteettiensä vanhat nimet ja vastaa nyt nykyisiä nimiä kuten uudessa asennuksessa (vanha → uusi): {entities}. Asetukset, historia ja tilastot siirtyivät mukana. Vanhaa entiteettitunnusta käyttävät automaatiot, skriptit, kojelaudat ja mallit tarvitsevat uuden. Home Assistant ei päivitä energiakojelautaa: valitse siellä uudelleen energialähteet ja laitteet, joiden entiteettitunnus muuttui; historia ja tilastot säilyvät. Itse muuttamasi entiteettitunnukset pysyvät ennallaan. Voit ohittaa tämän ilmoituksen."
@@ -2150,6 +2247,9 @@
     },
     "holiday_dates_out_of_range": {
       "message": "Loman on oltava vuosien 2000 ja 2100 välillä. Mitään ei lähetetty."
+    },
+    "holiday_dates_before_first_day": {
+      "message": "Tässä järjestelmässä loma alkaa aikaisintaan 1. tammikuuta 2009. Mitään ei lähetetty."
     },
     "holiday_changes_unavailable": {
       "message": "Tämä lämmitysjärjestelmä ei tällä hetkellä salli lomien muuttamista."
@@ -2239,7 +2339,7 @@
       "message": "Muutosta ei lähetetty: yhdyskäytävän paikallinen yhteys ei voi kirjoittaa nyt (keskeytetty, ei vielä tunnistettu tai odottaa uusia salasanoja). Mitään ei lähetetty myöskään pilven kautta."
     },
     "write_refused_precondition": {
-      "message": "Lämmitysjärjestelmä hylkäsi muutoksen, koska jokin edellytys puuttuu. Hybridisäätöstrategian kohdalla syynä ovat yleensä puuttuvat energian hinnat; syötä ne ensin sovelluksessa. Mitään ei muutettu; nykyinen arvo pysyy näkyvissä."
+      "message": "Lämmitysjärjestelmä hylkäsi muutoksen, koska jokin edellytys puuttuu. Hybridisäätöstrategian kohdalla syynä ovat yleensä puuttuvat energian hinnat; syötä ne sovelluksessa tai tämän integraation energian hintojen entiteeteillä (oletuksena pois käytöstä). Mitään ei muutettu; nykyinen arvo pysyy näkyvissä."
     },
     "command_cloud_auth_required": {
       "message": "Ei mahdollista juuri nyt: pilviyhteys tarvitsee uuden kirjautumisen. Mitään ei lähetetty."
@@ -2472,6 +2572,9 @@
     "switch_points_too_many_in_all": {
       "message": "Viikolla on enemmän kytkentäpisteitä kuin lämmitysjärjestelmä sallii ({total})."
     },
+    "switch_points_one_segment": {
+      "message": "Tässä ohjelmassa on yksi jakso päivässä: jokainen päivä alkaa klo 00:00 yhdellä tasolla ja voi vaihtaa kerran toiselle tasolle ja sitten takaisin ensimmäiselle."
+    },
     "switch_points_level_not_allowed": {
       "message": "Käytettävissä ovat vain nämä tasot: {levels}."
     },
@@ -2565,6 +2668,9 @@
     "wallbox_charging_mode_incomplete": {
       "message": "Lataustilan muutos keskeytyi kesken: ensimmäinen vaihe vahvistettiin, joten latausasema lataa nyt manuaalitilassa, mutta seuraava vaihe epäonnistui. Mitään ei peruttu; tarkista lataustila ja latausvirta."
     },
+    "wallbox_strategy_incomplete": {
+      "message": "Boost lopetettiin, mutta paluu normaaliin lataukseen epäonnistui: latausasema lataa edelleen aurinkoenergialla, nyt ilman Boostia. Mitään ei peruttu; valitse normaali lataus uudelleen."
+    },
     "wallbox_charging_mode_limit_skipped": {
       "message": "Lataustila on nyt manuaalinen, mutta latausvirtaa ei asetettu uudelleen: latausasema ei ilmoittanut kokonaislukuista virtaa väliltä 6–63 A. Tarkista latausvirta."
     },
@@ -2602,7 +2708,7 @@
       "message": "Venttiilin kalibrointia tarkistetaan vielä (enintään minuutin ajan). Mitään ei lähetetty."
     },
     "tbso_active": {
-      "message": "SmartGrid-tariffi (TBSO) on käytössä. Kytke se pois päältä EasyRemote- tai IVT Anywhere -sovelluksen kohdassa SmartGrid."
+      "message": "SmartGrid-tariffi (TBSO) on käytössä. Kytke se pois päältä EasyRemote- tai IVT Anywhere -sovelluksen kohdassa SmartGrid tai tämän integraation kytkimellä ”SmartGrid-tariffioptimointi” (oletuksena pois käytöstä)."
     },
     "hybrid_gateway_update_required": {
       "message": "Yhdyskäytävä tarvitsee laiteohjelmistopäivityksen, ennen kuin hybridiasetuksia voi muuttaa. Mitään ei lähetetty."
@@ -2666,6 +2772,75 @@
     },
     "legacy_bus_holiday_not_activated": {
       "message": "Lomajakso on asetettu, mutta lomaa ei voitu kytkeä päälle. Kytke se uudelleen päälle tai tarkista se sovelluksessa."
+    },
+    "bacon_softener_regeneration_running": {
+      "message": "Regenerointi on käynnissä. Lomatilaa ja uutta regenerointia voi muuttaa, kun se on päättynyt."
+    },
+    "tbso_no_tariff": {
+      "message": "SmartGridin voi kytkeä päälle vain, kun tariffi on valittu. Valitse tariffi ensin sovelluksessa. Mitään ei muutettu."
+    },
+    "tbso_circuits_not_manual": {
+      "message": "SmartGridin voi kytkeä päälle vain, kun kaikki lämmityspiirit ovat käsikäytöllä. Aseta lämmityspiirit ensin käsikäytölle. Mitään ei muutettu."
+    },
+    "hybrid_reminder_date_required": {
+      "message": "Energian hintojen muistutuksen voi kytkeä päälle vain, kun muistutuspäivä on aikaisintaan huomenna. Aseta päivämäärä ensin. Mitään ei muutettu."
+    },
+    "hybrid_reminder_date_too_early": {
+      "message": "Muistutuspäivän on oltava huomenna tai myöhemmin. Mitään ei muutettu."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "Lämmitysjärjestelmä ei hyväksy tätä vyöhykettä laitteelle (ilmoitettujen rajojen ulkopuolella). Mitään ei lähetetty."
+    },
+    "isrc_one_gateway": {
+      "message": "Valitse täsmälleen yksi yhdyskäytävälaite. Mitään ei lähetetty."
+    },
+    "isrc_no_target": {
+      "message": "Valitse tämän integraation K30/K40-yhdyskäytävän laite."
+    },
+    "isrc_not_supported": {
+      "message": "Tämä yhdyskäytävä ei ilmoita huonekohtaista säätöä, jota voisi muuttaa täällä. Mitään ei lähetetty."
+    },
+    "isrc_confirm_required": {
+      "message": "Ota Vahvista käyttöön tehdäksesi tämän muutoksen. Mitään ei lähetetty."
+    },
+    "isrc_zone_not_listed": {
+      "message": "Lämmitysjärjestelmä ei (enää) luettele tätä vyöhykettä. Mitään ei lähetetty."
+    },
+    "isrc_device_not_listed": {
+      "message": "Lämmitysjärjestelmä ei (enää) luettele tätä radiolaitetta. Mitään ei lähetetty."
+    },
+    "isrc_device_unknown": {
+      "message": "Anna radiolaite muodossa deviceN tai sen numerona N (1–999). Mitään ei lähetetty."
+    },
+    "isrc_icon_unknown": {
+      "message": "Lämmitysjärjestelmä ei tarjoa tätä symbolia vyöhykkeilleen. Mitään ei lähetetty."
+    },
+    "isrc_name_coding_unknown": {
+      "message": "Lämmitysjärjestelmä ilmoittaa vyöhykkeidensä nimille tuntemattoman koodauksen. Mitään ei lähetetty."
+    },
+    "isrc_list_unreadable": {
+      "message": "Huonekohtaisen säädön luetteloa ei voitu lukea. Mitään ei lähetetty."
+    },
+    "isrc_change_pending": {
+      "message": "Aiempi huonekohtaisen säädön muutos lähetettiin, mutta sitä ei ole vielä vahvistettu. Mitään ei lähetetty; yritä uudelleen, kun se näkyy, tai muutaman minuutin kuluttua."
+    },
+    "isrc_create_other_open": {
+      "message": "Aiempi vyöhykkeen luonti toisella nimellä tai symbolilla lähetettiin, eikä sitä ole vielä vahvistettu tai se näkyy vasta nyt. Mitään ei lähetetty; tarkista vyöhykkeet ja yritä uudelleen, kun aiempi vyöhyke näkyy, tai muutaman minuutin kuluttua."
+    },
+    "isrc_zone_name_taken": {
+      "message": "Luettelossa olevalla vyöhykkeellä on jo tämä nimi. Mitään ei lähetetty; valitse toinen nimi tai käytä olemassa olevaa vyöhykettä."
+    },
+    "rrc_room_name_invalid": {
+      "message": "Huoneen nimen on oltava 1–32 tavua tulostettavaa tekstiä (UTF-8)."
+    },
+    "rrc_room_name_changed": {
+      "message": "Huoneen nimeä on sillä välin muutettu säätimessä tai sitä ei voi enää kirjoittaa; mitään ei lähetetty. Tarkista nykyinen nimi ja yritä uudelleen."
+    },
+    "rrc_device_name_invalid": {
+      "message": "Laitteen nimen on oltava 1–32 tavua tulostettavaa tekstiä (UTF-8)."
+    },
+    "rrc_device_name_changed": {
+      "message": "Laitteen nimeä on sillä välin muutettu säätimessä tai sitä ei voi enää kirjoittaa; mitään ei lähetetty. Tarkista nykyinen nimi ja yritä uudelleen."
     }
   },
   "selector": {
@@ -2769,7 +2944,10 @@
         "mixed_setpoints": "lämpötiloja ilmoitetaan sekä tekstinä että numeroina",
         "unsupported_setpoint_property": "ohjelma ei viittaa piirinsä lämpötilatasoihin",
         "unsupported_schema": "ohjelma ilmoittaa muodon, jota ei muuteta täällä",
-        "program_over_limit": "ohjelmassa on enemmän kytkentäpisteitä kuin muutos säilyttää"
+        "program_over_limit": "ohjelmassa on enemmän kytkentäpisteitä kuin muutos säilyttää",
+        "dhw_temperature_points": "lämpimän käyttöveden ohjelma sisältää lämpötiloja tasojen sijaan",
+        "point_unknown_day": "kytkentäpisteellä on tuntematon viikonpäivä",
+        "segment_day_shape": "päivällä ei ole täsmälleen yhtä alkua ja yhtä loppua"
       }
     },
     "switch_program_save_note": {
@@ -2901,6 +3079,25 @@
         "empty_day": "Sitä, mitä säädin tekee päivänä ilman kytkentäpisteitä, ei ole vahvistettu.",
         "heat_pump_setback": "Kytkentäpiste poikkeaa viikon ensimmäisestä kytkentäpisteestä vähintään 2 K. Lämpöpumpulla suuret alennukset voivat heikentää hyötysuhdetta."
       }
+    },
+    "rrc_installer_setting": {
+      "options": {
+        "heating_type": "Lämmitysjärjestelmän tyyppi (lämmityspiiri 1)",
+        "ems_interface": "EMS-liitäntä"
+      }
+    },
+    "rrc_heating_type": {
+      "options": {
+        "radiator": "Patterit",
+        "floor": "Lattialämmitys",
+        "convector": "Konvektorit"
+      }
+    },
+    "rrc_ems_interface": {
+      "options": {
+        "true": "Päällä",
+        "false": "Pois"
+      }
     }
   },
   "entity": {
@@ -2919,6 +3116,9 @@
       },
       "ventilation_summer_bypass_duration": {
         "name": "Kesäohituksen kesto"
+      },
+      "ventilation_level_air_flow": {
+        "name": "Ilmanvaihtotason ilmamäärä"
       },
       "heating_temperature": {
         "name": "Lämmityslämpötila"
@@ -3160,11 +3360,71 @@
       "legacy_bus_level_exception": {
         "name": "Poikkeuslämpötila"
       },
+      "legacy_bus_level_frost": {
+        "name": "Jäätymisenestolämpötila"
+      },
+      "legacy_bus_level_low": {
+        "name": "Laskettu lämpötila"
+      },
+      "legacy_bus_level_high": {
+        "name": "Mukavuuslämpötila"
+      },
       "legacy_bus_dhw_level": {
         "name": "Lämpimän käyttöveden taso"
       },
+      "legacy_bus_dhw_level_on": {
+        "name": "Käyttöveden lämpötila (päällä)"
+      },
+      "legacy_bus_dhw_level_off": {
+        "name": "Käyttöveden lämpötila (pois)"
+      },
       "legacy_bus_extra_dhw_hours": {
         "name": "Lisälämmin käyttövesi (tunnit)"
+      },
+      "bacon_purifier_switch_on_in": {
+        "name": "Kytke päälle"
+      },
+      "bacon_purifier_switch_off_in": {
+        "name": "Kytke pois"
+      },
+      "bacon_dry_switch_on_in": {
+        "name": "Kytke päälle"
+      },
+      "bacon_dry_switch_off_in": {
+        "name": "Kytke pois"
+      },
+      "bacon_dry_laundry_end_in": {
+        "name": "Pyykkitila päättyy"
+      },
+      "bacon_softener_salt_alarm_threshold": {
+        "name": "Suolahälytysraja"
+      },
+      "bacon_softener_scheduled_regeneration": {
+        "name": "Ajasta regenerointi"
+      },
+      "hybrid_bivalence_point": {
+        "name": "Bivalenssipiste"
+      },
+      "fuel_tank_level": {
+        "name": "Säiliön täyttöaste"
+      },
+      "fuel_tank_minimum": {
+        "name": "Säiliön vähimmäistaso"
+      },
+      "fuel_tank_maximum": {
+        "name": "Säiliön enimmäistaso"
+      },
+      "fuel_correction_factor": {
+        "name": "Korjauskerroin"
+      },
+      "fuel_consumption": {
+        "name": "Kulutus (energianseuranta)"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Kattila-arvojen korjauskerroin"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "LEDien sammutusaika"
       }
     },
     "select": {
@@ -3245,6 +3505,12 @@
           "freefct": "Vapaa toiminto"
         }
       },
+      "ventilation_demand_air_quality": {
+        "name": "Tarve ilmanlaadun mukaan"
+      },
+      "ventilation_demand_humidity": {
+        "name": "Tarve kosteuden mukaan"
+      },
       "summer_winter_switching": {
         "name": "Kesä-/talvivaihto",
         "state": {
@@ -3270,6 +3536,15 @@
           "isrc": "Huonekohtainen säätö (iSRC)",
           "vbh": "VBH",
           "external": "Ulkoinen ohjaus"
+        }
+      },
+      "heating_circuit_program_b_release": {
+        "name": "Aikaohjelman B käyttöönotto",
+        "state": {
+          "on": "Käytössä",
+          "off": "Ei käytössä",
+          "true": "Käytössä",
+          "false": "Ei käytössä"
         }
       },
       "cooling_operation_mode": {
@@ -3493,6 +3768,64 @@
           "eco": "Eco",
           "comfort": "Mukavuus"
         }
+      },
+      "legacy_bus_active_dhw_program": {
+        "name": "Aktiivinen lämpimän käyttöveden ohjelma"
+      },
+      "hot_water_disinfection_mode": {
+        "name": "Lämpödesinfioinnin tila",
+        "state": {
+          "on": "Päällä",
+          "off": "Pois"
+        }
+      },
+      "zone_icon": {
+        "name": "Vyöhykkeen symboli"
+      },
+      "zone_assignment": {
+        "name": "Vyöhykkeen liitos"
+      },
+      "rrc_device_room": {
+        "name": "Huone"
+      },
+      "rrc_splash_screen": {
+        "name": "Näytönsäästäjä",
+        "state": {
+          "off": "Pois",
+          "weather": "Sää",
+          "clock": "Kello"
+        }
+      },
+      "rrc_time_zone": {
+        "name": "Aikavyöhyke"
+      },
+      "rrc_room_icon": {
+        "name": "Huoneen kuvake",
+        "state": {
+          "living_room": "Olohuone",
+          "kitchen": "Keittiö",
+          "dining_room": "Ruokailuhuone",
+          "storage": "Varasto",
+          "tv_room": "TV-huone",
+          "bedroom": "Makuuhuone",
+          "guest_room": "Vierashuone",
+          "kids_room": "Lastenhuone",
+          "study": "Työhuone",
+          "bathroom": "Kylpyhuone",
+          "others": "Muut",
+          "library": "Kirjasto",
+          "hobby_room": "Harrastehuone",
+          "laundry": "Kodinhoitohuone"
+        }
+      },
+      "rrc_room_control_type": {
+        "name": "Huonesäädön tyyppi"
+      },
+      "rrc_building_heatup": {
+        "name": "Lämmitysnopeus"
+      },
+      "gateway_time_zone": {
+        "name": "Aikavyöhyke"
       }
     },
     "switch": {
@@ -3631,6 +3964,12 @@
       "wallbox_locked": {
         "name": "Latausasema lukittu"
       },
+      "wallbox_require_authentication": {
+        "name": "Vaadi tunnistautuminen"
+      },
+      "wallbox_rfid_lock": {
+        "name": "RFID-lukitus"
+      },
       "aircon_full_power": {
         "name": "Täysi teho"
       },
@@ -3684,6 +4023,27 @@
       },
       "wddw2_safety_temperature": {
         "name": "Turvalämpötila"
+      },
+      "bacon_softener_holiday_mode": {
+        "name": "Lomatila"
+      },
+      "tbso_enable": {
+        "name": "SmartGrid-tariffioptimointi"
+      },
+      "hybrid_price_reminder": {
+        "name": "Energian hintojen muistutus"
+      },
+      "rrc_whisper_mode": {
+        "name": "Venttiilin hiljainen käyttö"
+      },
+      "rrc_presence_sensor": {
+        "name": "Läsnäoloanturi"
+      },
+      "rrc_heat_source_connected": {
+        "name": "Lämmönlähde liitetty"
+      },
+      "firmware_auto_update": {
+        "name": "Yhdyskäytävän automaattiset päivitykset"
       }
     },
     "sensor": {
@@ -3754,6 +4114,23 @@
           "defrosting": "Sulatus",
           "idle": "Lepotila",
           "off": "Pois"
+        }
+      },
+      "calculated_air_quality_level": {
+        "name": "Ilmanlaadun taso (laskettu)",
+        "state": {
+          "good": "Hyvä",
+          "moderate": "Kohtalainen",
+          "poor": "Huono"
+        }
+      },
+      "calculated_solar_state": {
+        "name": "Aurinkolämmön tila (laskettu)",
+        "state": {
+          "tank_maximum_reached": "Varaajan maksimilämpötila saavutettu",
+          "hot_water_ready_heating_up": "Lämmin vesi valmis, varaaja lämpenee",
+          "heating_up": "Lämpenee",
+          "hot_water_ready": "Lämmin vesi valmis"
         }
       },
       "calculated_last_defrost": {
@@ -4176,7 +4553,10 @@
         "state": {
           "not_supported": "Ei tuettu",
           "supported": "Tuettu",
-          "active": "Aktiivinen"
+          "active": "Aktiivinen",
+          "vta_gateway": "Käytettävissä",
+          "blocked": "Estetty",
+          "in_evaluation": "Arvioitavana"
         }
       },
       "update_status": {
@@ -4380,7 +4760,7 @@
         "name": "Päiviä ajastettuun regenerointiin"
       },
       "bacon_softener_regeneration_enabled": {
-        "name": "Regenerointi (raaka-arvo)"
+        "name": "Regenerointi käynnissä (raaka-arvo)"
       },
       "bacon_purifier_filter_life": {
         "name": "Suodattimen jäljellä oleva käyttöikä"
@@ -4723,8 +5103,15 @@
         "state": {
           "wired": "Langallinen",
           "wireless": "Langaton",
-          "none": "Ei mitään"
+          "none": "Ei mitään",
+          "not_configured": "Ei vielä määritetty"
         }
+      },
+      "rrc_heat_source_modulation": {
+        "name": "Lämmönlähteen modulaatio"
+      },
+      "rrc_heat_source_eco_value": {
+        "name": "Lämmönlähteen eco-arvo"
       },
       "rrc_hybrid_compressor_status": {
         "name": "Kompressorin tila (hybridi)",
@@ -4925,6 +5312,9 @@
       "name_part_program_hot_water": {
         "name": "Lämpimän käyttöveden aikaohjelma"
       },
+      "name_part_program_can_hot_water": {
+        "name": "Lämpimän käyttöveden aikaohjelma {program} (CAN-väylä)"
+      },
       "wallbox_last_session_cost": {
         "name": "Viimeisen latauksen hinta"
       },
@@ -4979,6 +5369,67 @@
           "active_energy_manager": "Ohjaa latausasemaa"
         }
       },
+      "wallbox_solar_surplus": {
+        "name": "Aurinkoenergian ylijäämä",
+        "state": {
+          "available": "Saatavilla",
+          "not_available": "Ei saatavilla"
+        }
+      },
+      "wallbox_brand": {
+        "name": "Merkki"
+      },
+      "wallbox_gateway_brand": {
+        "name": "Yhdyskäytävän merkki"
+      },
+      "wallbox_temperature": {
+        "name": "Ilmoitettu lämpötila"
+      },
+      "wallbox_charge_permission": {
+        "name": "Latauslupa"
+      },
+      "wallbox_phases": {
+        "name": "Vaiheet"
+      },
+      "wallbox_meter_source": {
+        "name": "Mittarin lähde"
+      },
+      "wallbox_connected_phases": {
+        "name": "Kytketyt vaiheet"
+      },
+      "wallbox_mid_expiry_date": {
+        "name": "MID-mittarin vanhenemispäivä"
+      },
+      "wallbox_serial_number": {
+        "name": "Sarjanumero"
+      },
+      "wallbox_hcb_part_number": {
+        "name": "HCB-osanumero"
+      },
+      "wallbox_hcb_serial_number": {
+        "name": "HCB-sarjanumero"
+      },
+      "wallbox_hcb_date": {
+        "name": "HCB-valmistuspäivä"
+      },
+      "wallbox_hmi_part_number": {
+        "name": "HMI-osanumero"
+      },
+      "wallbox_hmi_serial_number": {
+        "name": "HMI-sarjanumero"
+      },
+      "wallbox_hmi_date": {
+        "name": "HMI-valmistuspäivä"
+      },
+      "wallbox_external_meter_product": {
+        "name": "Ulkoinen mittari – tuote"
+      },
+      "wallbox_external_meter_vendor": {
+        "name": "Ulkoinen mittari – valmistaja"
+      },
+      "wallbox_external_meter_software": {
+        "name": "Ulkoinen mittari – ohjelmistoversio"
+      },
       "aircon_switch_program": {
         "name": "Aikaohjelma {number}",
         "state": {
@@ -4989,6 +5440,12 @@
           "dry": "Kuivaus",
           "fan_only": "Vain puhallin"
         }
+      },
+      "aircon_pv_commissioning_state": {
+        "name": "Aurinkosähkön käyttöönoton tila"
+      },
+      "aircon_pv_commissioning_enable": {
+        "name": "Aurinkosähkön käyttöönotto käytössä"
       },
       "name_part_program_aircon": {
         "name": "Aikaohjelma {number}"
@@ -5089,6 +5546,12 @@
       "rrc_energy_currency": {
         "name": "Valuutta"
       },
+      "rrc_energy_export_status": {
+        "name": "EcoDesign-viennin tila"
+      },
+      "rrc_energy_export_coefficient": {
+        "name": "EcoDesign-viennin kerroin"
+      },
       "name_part_energy_history_environmental_energy_heating": {
         "name": "Ympäristöenergia: lämmitykseen (laskettu, kWh, ei vahvistettu)"
       },
@@ -5138,6 +5601,83 @@
       },
       "legacy_bus_dhw_switch_program": {
         "name": "Lämpimän käyttöveden aikaohjelma (CAN-väylä)"
+      },
+      "bacon_gateway_firmware": {
+        "name": "Radiomoduulin laiteohjelmisto"
+      },
+      "bacon_signal_strength": {
+        "name": "Signaalin voimakkuus"
+      },
+      "bacon_signal_quality": {
+        "name": "Signaalin laatu"
+      },
+      "bacon_dhw_vacation_start": {
+        "name": "Loman alku"
+      },
+      "bacon_dhw_vacation_end": {
+        "name": "Loman loppu"
+      },
+      "bacon_dhw_disinfection_temperature": {
+        "name": "Lämpödesinfioinnin lämpötila"
+      },
+      "bacon_purifier_switch_on_time": {
+        "name": "Päällekytkentäaika"
+      },
+      "bacon_purifier_switch_off_time": {
+        "name": "Poiskytkentäaika"
+      },
+      "bacon_dry_switch_on_time": {
+        "name": "Päällekytkentäaika"
+      },
+      "bacon_dry_switch_off_time": {
+        "name": "Poiskytkentäaika"
+      },
+      "bacon_dry_laundry_end": {
+        "name": "Pyykkitilan loppu"
+      },
+      "softener_capacity": {
+        "name": "Kapasiteetti"
+      },
+      "tbso_hour_price": {
+        "name": "SmartGrid-hinta kuluvalla tunnilla"
+      },
+      "price_level": {
+        "name": "Nykyinen hintataso",
+        "state": {
+          "low": "Matala",
+          "neutral": "Neutraali",
+          "high": "Korkea"
+        }
+      },
+      "price_indication": {
+        "name": "Hintataso",
+        "state": {
+          "low": "Matala",
+          "neutral": "Neutraali",
+          "high": "Korkea"
+        }
+      },
+      "price_status": {
+        "name": "Hinnan tila",
+        "state": {
+          "ok": "OK",
+          "missing": "Puuttuu",
+          "out_of_range": "Alueen ulkopuolella",
+          "not_processed": "Ei käsitelty",
+          "unknown": "Tuntematon"
+        }
+      },
+      "hot_water_state_calculated": {
+        "name": "Lämpimän veden tila (laskettu)",
+        "state": {
+          "heating_up": "Lämpenee",
+          "on": "Päällä",
+          "off": "Pois",
+          "unknown": "Tuntematon"
+        }
+      },
+      "gateway_part_number": {
+        "name": "Yhdyskäytävän osanumero"
       }
     },
     "binary_sensor": {
@@ -5260,7 +5800,25 @@
         "name": "Lepotila"
       },
       "bacon_dry_device_error": {
-        "name": "Ilmoitettu laitevirhe"
+        "name": "Ilmoitettu laitevirhe",
+        "state_attributes": {
+          "display_code": {
+            "name": "Näyttökoodi"
+          },
+          "cause_code": {
+            "name": "Syykoodi"
+          },
+          "severity": {
+            "name": "Vakavuus",
+            "state": {
+              "locking": "Lukitseva",
+              "blocking": "Estävä",
+              "warning": "Varoitus",
+              "maintenance": "Huolto",
+              "general": "Yleinen vika"
+            }
+          }
+        }
       },
       "rrc_window_open": {
         "name": "Ikkuna auki"
@@ -5270,6 +5828,9 @@
       },
       "rrc_coming_home": {
         "name": "Kotiinpaluu odotettavissa"
+      },
+      "rrc_user_away": {
+        "name": "Käyttäjä {user} poissa"
       },
       "rrc_hydraulic_balancing": {
         "name": "Hydraulinen tasapainotus"
@@ -5328,8 +5889,64 @@
       "wallbox_authentication_required": {
         "name": "Tunnistautuminen vaaditaan"
       },
+      "wallbox_rfid_lock_active": {
+        "name": "RFID-lukitus aktiivinen"
+      },
+      "wallbox_light": {
+        "name": "Valo"
+      },
+      "wallbox_mid_available": {
+        "name": "MID-mittari käytettävissä"
+      },
+      "wallbox_rfid_available": {
+        "name": "RFID-lukija käytettävissä"
+      },
+      "wallbox_plc_available": {
+        "name": "Powerline (PLC) käytettävissä"
+      },
       "aircon_solar_operation": {
         "name": "Aurinkokäyttö"
+      },
+      "bacon_fault": {
+        "name": "Vika",
+        "state_attributes": {
+          "display_code": {
+            "name": "Näyttökoodi"
+          },
+          "cause_code": {
+            "name": "Syykoodi"
+          },
+          "severity": {
+            "name": "Vakavuus",
+            "state": {
+              "locking": "Lukitseva",
+              "blocking": "Estävä",
+              "warning": "Varoitus",
+              "maintenance": "Huolto",
+              "general": "Yleinen vika"
+            }
+          }
+        }
+      },
+      "bacon_softener_regeneration_enabled": {
+        "name": "Regenerointi käynnissä"
+      },
+      "bacon_dhw_boost": {
+        "name": "Tehostus käynnissä"
+      },
+      "bacon_dhw_manual_disinfection": {
+        "name": "Manuaalinen lämpödesinfiointi"
+      },
+      "bacon_purifier_schedule": {
+        "name": "Aikaohjelma",
+        "state_attributes": {
+          "active_schedule": {
+            "name": "Aktiivinen aikaohjelma"
+          },
+          "schedules": {
+            "name": "Aikaohjelmat"
+          }
+        }
       }
     },
     "calendar": {
@@ -5422,6 +6039,18 @@
             "name": "Kalibrointi tarkistettu"
           }
         }
+      },
+      "bacon_softener_forced_regeneration": {
+        "name": "Käynnistä regenerointi"
+      },
+      "wddw2_recirculation_start": {
+        "name": "Käynnistä käyttövesikierto"
+      },
+      "variable_tariff_sign_off": {
+        "name": "Peru muuttuva tariffi"
+      },
+      "gateway_update_start": {
+        "name": "Käynnistä yhdyskäytävän päivitys"
       }
     },
     "water_heater": {
@@ -5672,6 +6301,20 @@
       },
       "wallbox_label": {
         "name": "Näyttönimi"
+      },
+      "zone_name": {
+        "name": "Vyöhykkeen nimi"
+      },
+      "rrc_room_name": {
+        "name": "Huoneen nimi"
+      },
+      "rrc_device_name": {
+        "name": "Laitteen nimi"
+      }
+    },
+    "date": {
+      "hybrid_price_reminder_date": {
+        "name": "Energian hintojen muistutuksen päivämäärä"
       }
     }
   },
@@ -5747,7 +6390,7 @@
     },
     "get_wallbox_charge_log": {
       "name": "Hae latausaseman latausloki",
-      "description": "Vastaa latausaseman lataustapahtumilla valitulta jaksolta (enintään kuusi kuukautta; ilman päivämääriä viimeiset 30 päivää): kunkin latauksen alku, loppu, latausaika, energia ja laskettu keskiteho. Kortti-, käyttäjä- ja tunnistautumistietoja ei koskaan sisällytetä. Toimii vain, kun latausaseman asetus Lue lataushistoria on käytössä; yksi pyyntö kutsua kohden.",
+      "description": "Vastaa latausaseman lataustapahtumilla valitulta jaksolta (enintään kuusi kuukautta; ilman päivämääriä viimeiset 30 päivää): kunkin latauksen alku, loppu, latausaika, energia ja laskettu keskiteho. Jos latausasema ilmoittaa ne, jokainen lataus sisältää myös kustannukset ja valuutan. Kortti-, käyttäjä- ja tunnistautumistietoja ei koskaan sisällytetä. Toimii vain, kun latausaseman asetus Lue lataushistoria on käytössä; yksi pyyntö kutsua kohden.",
       "fields": {
         "device_id": {
           "name": "Laite",
@@ -5786,6 +6429,64 @@
         "active": {
           "name": "Loma päällä",
           "description": "Päällä asettaa jakson ja kytkee loman päälle; pois lopettaa loman ja säilyttää jakson."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Luo huonekohtaisen säädön vyöhyke",
+      "description": "Luo uuden vyöhykkeen K30/K40-yhdyskäytävän huonekohtaiseen säätöön (esimerkiksi MX400:lla). Vyöhykeluettelo luetaan ensin uudelleen; vyöhyke luodaan täsmälleen yhdellä pyynnöllä ja vahvistetaan, kun luettelo näyttää sen; mitään ei lähetetä uudelleen. Nimi koodataan niin kuin yhdyskäytävä sen vyöhykkeilleen ilmoittaa. Radiolaitteet paritetaan sovelluksessa. Odotetaan toimivan, ei testattu oikeassa asennuksessa.",
+      "fields": {
+        "device_id": {
+          "name": "Laite",
+          "description": "Yhdyskäytävän laite."
+        },
+        "name": {
+          "name": "Nimi",
+          "description": "Uuden vyöhykkeen nimi."
+        },
+        "icon": {
+          "name": "Symboli",
+          "description": "Valinnainen: jokin symboleista, joita yhdyskäytävä tarjoaa vyöhykkeilleen."
+        },
+        "confirm": {
+          "name": "Vahvista",
+          "description": "Oltava päällä: vyöhyke luodaan lämmitysjärjestelmään."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Poista huonekohtaisen säädön vyöhyke",
+      "description": "Poistaa yhden vyöhykkeen K30/K40-yhdyskäytävän huonekohtaisesta säädöstä asetuksineen ja aikaohjelmineen; tätä ei voi perua Home Assistantissa. Vyöhykeluettelo luetaan ensin uudelleen, ja vyöhyke, jota luettelossa ei ole, hylätään. Pyyntö lähetetään kerran ja vahvistetaan, kun luettelo ei enää näytä vyöhykettä; mitään ei lähetetä uudelleen. Odotetaan toimivan, ei testattu oikeassa asennuksessa.",
+      "fields": {
+        "device_id": {
+          "name": "Laite",
+          "description": "Yhdyskäytävän laite."
+        },
+        "zone": {
+          "name": "Vyöhyke",
+          "description": "Vyöhykkeen numero kuten vyöhykeluettelossa, esimerkiksi 3."
+        },
+        "confirm": {
+          "name": "Vahvista",
+          "description": "Oltava päällä: vyöhyke ja sen asetukset poistetaan pysyvästi."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Poista huonekohtainen radiolaite",
+      "description": "Poistaa yhden huonekohtaisen radiolaitteen (esimerkiksi termostaatin) K30/K40-yhdyskäytävän huonekohtaisesta säädöstä; uusi paritus vaatii sovelluksen. Laiteluettelo luetaan ensin uudelleen, ja laite, jota luettelossa ei ole, hylätään. Pyyntö lähetetään kerran ja vahvistetaan, kun luettelo ei enää näytä laitetta; mitään ei lähetetä uudelleen. Odotetaan toimivan, ei testattu oikeassa asennuksessa.",
+      "fields": {
+        "device_id": {
+          "name": "Laite",
+          "description": "Yhdyskäytävän laite."
+        },
+        "radio_device": {
+          "name": "Radiolaite",
+          "description": "Laite muodossa deviceN tai sen numerona N, kuten sen entiteettitunnuksissa."
+        },
+        "confirm": {
+          "name": "Vahvista",
+          "description": "Oltava päällä: laite poistetaan huonekohtaisesta säädöstä."
         }
       }
     }

@@ -5,16 +5,30 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
-from collections.abc import Awaitable, Callable, Coroutine, Mapping
+from collections.abc import (
+    Awaitable,
+    Callable,
+    Collection,
+    Coroutine,
+    Iterable,
+    Mapping,
+)
 from contextlib import suppress
 from dataclasses import dataclass, field, replace
-from enum import StrEnum
+from enum import IntEnum, StrEnum
 from types import MappingProxyType
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Final, Protocol, cast
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import issue_registry as ir
 
+from .access_types import (
+    access_type,
+    adapter_type,
+    is_heating_cloud,
+    reauthenticates,
+)
 from .configuration import (
     CLOUD_KIND,
     LOCAL_KIND,
@@ -26,17 +40,35 @@ from .configuration import (
 )
 from .configuration_changes import ConfigurationRuns, RequestGeneration
 from .configuration_management import ConfigurationManagement, section
+from .const import DOMAIN
 from .gateway_identity import GatewayNamespace, IdentityContext
 from .local_state import LocalCondition, LocalSourceState
 from .log_helpers import log_failure
+from .plant_access import (
+    BINDING_STATES,
+    NO_ACCESS,
+    NO_HEALTH,
+    SHOWN_ALONE,
+    BindingState,
+    PlantAccess,
+    PlantHealth,
+    plant_access,
+    plant_gateway,
+    resting_bindings,
+)
 from .pointt import AuthenticationError, RateLimited
 from .pointt.retry_after import (
     DEFAULT_CLOUD_PAUSE_SECONDS,
     MAX_CLOUD_PAUSE_SECONDS,
     MIN_CLOUD_PAUSE_SECONDS,
 )
+from .repair_scope import repair_data, repair_id
 from .source_restarts import StartHistory, StartReason
 from .unknown_access import sync_unknown_access_issues
+
+if TYPE_CHECKING:
+    from .capabilities import ViewFlags
+    from .connection_inventory import RetainedEntity
 
 _LOGGER = logging.getLogger(__name__)
 CLOSE_TIMEOUT = 5.0
@@ -52,9 +84,42 @@ RETRY_MAX_SECONDS = 1800.0
 _SOURCE_KINDS = {"pointt": "cloud", "bacon": "additional devices", LOCAL_KIND: "local"}
 _CONNECTION_KINDS = {CLOUD_KIND: "cloud", LOCAL_KIND: "local"}
 
+# B-076: the fixable note of an access whose new sign-in waits while another
+# access of the entry signs in again first (only with accesses of two kinds).
+REAUTH_WAITING_PREFIX: Final = "reauth_waiting_"
+REAUTH_WAITING_KEY: Final = "reauth_waiting"
+
+
+def _arbitration(
+    accesses: Mapping[str, PlantAccess],
+) -> dict[str, tuple[str | None, str | None, str]]:
+    """What decides which sources run and what a plant shows: the active
+    cloud, the local binding and the view mode of each plant (R9: only a
+    change of these counts the epoch up)."""
+    return {
+        target_id: (access.active_cloud, access.local, access.view_mode)
+        for target_id, access in accesses.items()
+    }
+
 
 def _source_subject(adapter: str) -> str:
     return _SOURCE_KINDS.get(adapter, "unsupported") + " source"
+
+
+def shown_per_plant(adapter: str) -> bool:
+    """Plan 3.14: whether the entities of bindings with this adapter show
+    what their plant shows (``display_for``). A local access's own entities
+    stay with their binding; an adapter this version does not know counts
+    as a cloud (it runs like today)."""
+    known = adapter_type(adapter)
+    access = None if known is None else access_type(known[0])
+    return access is None or access.role_in_plant != "local"
+
+
+def _shows(data: object, path: str) -> bool:
+    """Whether a view has a value of ``path`` (its data maps paths)."""
+    values = getattr(data, "data", None)
+    return isinstance(values, Mapping) and path in values
 
 
 class RuntimeChange(StrEnum):
@@ -106,6 +171,43 @@ class RepeatedFailure:
             self._failing.pop(key, None)
 
 
+class SourceMode(StrEnum):
+    """How the source of a binding runs (Plan 3.4 start rule).
+
+    ``NORMAL``: it reads and publishes to its plant. ``PROBE``: the mode
+    of a binding the backup access displaced (RESERVE.md 6.1): it publishes
+    nothing to the plant and sends only the return probes. Today every
+    running binding runs ``NORMAL``.
+    """
+
+    NORMAL = "normal"
+    PROBE = "probe"
+
+
+class DisplayRank(IntEnum):
+    """Plan 3.14: what the entities of a plant show, in this order."""
+
+    # The data the plant's active cloud binding published (or another
+    # running cloud binding of the plant).
+    CLOUD = 1
+    # A view kept for a cloud binding of the plant: the binding's own view
+    # kept for local readings, or the previous binding's view handed to it
+    # until it publishes.
+    RETAINED = 2
+    # The plant's view from its local readings alone (no cloud).
+    LOCAL = 3
+
+
+@dataclass(frozen=True, slots=True)
+class TargetDisplay:
+    """What a plant shows now: the view, its rank and its binding (None for
+    the plant's local view)."""
+
+    rank: DisplayRank
+    data: object
+    binding_id: str | None
+
+
 class ConnectionPhase(StrEnum):
     CONNECTING = "connecting"
     READY = "ready"
@@ -115,48 +217,6 @@ class ConnectionPhase(StrEnum):
     UNSUPPORTED = "unsupported"
     IDLE = "idle"
     STOPPED = "stopped"
-
-
-def plant_gateway(kind: str, target: Mapping[str, Any]) -> str | None:
-    """The gateway ID of a plant: its cloud identity, or for a plant set up
-    locally (P49b step 7) its local one, the same string the cloud uses."""
-    identities = target.get("identities")
-    values = {
-        item.get("namespace"): item.get("value")
-        for item in (identities if isinstance(identities, list) else ())
-        if isinstance(item, dict)
-    }
-    gateway = values.get("pointt_gateway")
-    if gateway is None and kind == "local_installation":
-        gateway = values.get("local_system_gateway")
-    return gateway if isinstance(gateway, str) else None
-
-
-def cloud_state(
-    snapshot: ConfigurationSnapshot, target_id: str, options: JsonObject | None = None
-) -> str | None:
-    """X152: how the cloud reaches a system now, from the configuration.
-
-    ``"on"``: a selected system of a switched-on cloud access; ``"off"``:
-    every selected cloud binding of the system belongs to a switched-off
-    access (its sign-in and selection stay); None: no selected cloud binding
-    (none, removed or the system deselected).
-    """
-    options = snapshot.to_options() if options is None else options
-    bindings = section(options, "bindings")
-    connections = section(options, "connections")
-    state: str | None = None
-    for key, binding in snapshot.bindings.items():
-        if (
-            binding.target_id != target_id
-            or binding.adapter != "pointt"
-            or not bindings.get(key, {}).get("enabled")
-        ):
-            continue
-        if connections.get(binding.connection_id, {}).get("enabled"):
-            return "on"
-        state = "off"
-    return state
 
 
 class CachedConfiguration(ConfigurationManagement):
@@ -307,12 +367,23 @@ type DriverFactory = Callable[[str, StoredConnection], ConnectionDriver]
 type RuntimeListener = Callable[[], None]
 
 
+class PlantViewBuilder(Protocol):
+    """Plan 3.14: builds the view of a plant shown from its local readings
+    alone, for every kind of access (the cloud factories build none)."""
+
+    async def build(self, target_id: str, gateway_id: str) -> Any:
+        """The plant's view, not kept yet; None when nothing can show it."""
+
+
 @dataclass(frozen=True, slots=True)
 class SourceContext:
     """Capture provenance before starting a request or a long-running source."""
 
     runtime: ConnectionRuntime = field(repr=False)
     generation: RequestGeneration = field(repr=False)
+    # How the source runs (``SourceMode``); views built for a binding that
+    # does not run use the default.
+    mode: SourceMode = field(default=SourceMode.NORMAL, repr=False)
 
     @property
     def current(self) -> bool:
@@ -344,6 +415,7 @@ class SourceContext:
 @dataclass(slots=True)
 class _SourceRun:
     generation: RequestGeneration
+    mode: SourceMode = SourceMode.NORMAL
     task: asyncio.Task[None] | None = None
     driver: SourceDriver | None = None
 
@@ -372,14 +444,43 @@ class ConnectionRuntime:
         entry: ConfigEntry[Any],
         factories: Mapping[str, DriverFactory],
         *,
+        plant_views: PlantViewBuilder | None = None,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
         self.hass = hass
         self.entry = entry
+        # Plan 3.14: the builder of the views of plants shown alone; without
+        # one no such view is built.
+        self._plant_views = plant_views
         self.management = CachedConfiguration(hass, entry)
         self.snapshot = self.management.current()
         # The decoded options of ``snapshot``, read-only (``_options``).
         self._options_cache: tuple[ConfigurationSnapshot, JsonObject] | None = None
+        # Plan 3.4: how each plant is reached, for the snapshot and the iCom
+        # switch it was worked out for, with the bindings no plant starts.
+        # The key is the snapshot, the iCom switch and the generation of the
+        # runtime facts (``PlantHealth``, hook R9).
+        self._plants: (
+            tuple[
+                ConfigurationSnapshot,
+                tuple[bool, int],
+                Mapping[str, PlantAccess],
+                frozenset[str],
+            ]
+            | None
+        ) = None
+        self._arbiter_epoch = 0
+        self._health: PlantHealth = NO_HEALTH
+        self._health_generation = 0
+        # Plan 4.2: bindings whose state is not "ok" (none today).
+        self._binding_states: dict[str, BindingState] = {}
+        # B-076: the access whose reauthentication was started last, the
+        # accesses whose dialog ended without a new sign-in (oldest first) and
+        # the notes of the waiting accesses.
+        self._reauth_offered: str | None = None
+        self._reauth_preferred: str | None = None
+        self._reauth_declined: dict[str, None] = {}
+        self._waiting_issues: set[str] = set()
         self._generations = ConfigurationRuns(self.snapshot)
         self._factories = dict(factories)
         self._sleep = sleep
@@ -471,6 +572,10 @@ class ConnectionRuntime:
 
     def _notify(self, change: RuntimeChange = RuntimeChange.STATE) -> None:
         values_only = change is RuntimeChange.LOCAL_VALUES
+        if not values_only and (
+            self._waiting_issues or self._reauth_declined or self._reauth_preferred
+        ):
+            self._end_waiting()
         for listener, local_values in tuple(self._listeners):
             if values_only and not local_values:
                 continue
@@ -526,13 +631,185 @@ class ConnectionRuntime:
         task.add_done_callback(self._builds.discard)
         return task
 
-    def _bindings(self, connection_id: str) -> dict[str, StoredBinding]:
+    def _bindings(
+        self, connection_id: str
+    ) -> dict[str, tuple[StoredBinding, SourceMode]]:
+        """The bindings of an access that run, each with how its source runs
+        (Plan 3.4, start rule: switched on and not resting; a resting binding
+        sends no request). Every one runs ``NORMAL`` today; a binding the
+        backup access displaced will run as ``PROBE`` (RESERVE.md 6.1)."""
         options = section(self._options(), "bindings")
+        self.plant_accesses()
+        assert self._plants is not None
+        resting = self._plants[3]
         return {
-            key: binding
+            key: (binding, SourceMode.NORMAL)
             for key, binding in self.snapshot.bindings.items()
-            if binding.connection_id == connection_id and options[key]["enabled"]
+            if binding.connection_id == connection_id
+            and options[key]["enabled"]
+            and key not in resting
         }
+
+    def _cloud_bindings(self, target_id: str) -> list[tuple[str, StoredBinding, bool]]:
+        """The cloud bindings of a plant that do not rest, in stored order,
+        each with whether it is the cloud of a heating plant. A binding of an
+        adapter this version does not know counts as a cloud (it runs like
+        today); local bindings never do."""
+        resting = resting_bindings(self.plant_accesses())
+        found: list[tuple[str, StoredBinding, bool]] = []
+        for key, binding in self.snapshot.bindings.items():
+            if binding.target_id != target_id or key in resting:
+                continue
+            adapter = binding.adapter
+            if shown_per_plant(adapter):
+                found.append((key, binding, is_heating_cloud(adapter)))
+        return found
+
+    def display_for(
+        self,
+        target_id: str,
+        path: str | None = None,
+        *,
+        skip: Collection[DisplayRank] = (),
+    ) -> TargetDisplay | None:
+        """Plan 3.14: what the entities of a plant show now, or None.
+
+        In this order: the data the plant's active cloud binding published
+        (then another running cloud binding of the plant); a view kept for a
+        cloud binding of the plant (its own view kept for local readings, or
+        the previous binding's view handed to the plant until the new one
+        publishes); the plant's view from its local readings alone. With
+        ``path``, only a view that has the path counts (each path may come
+        from another rank); ``skip`` leaves ranks out (none by default).
+        """
+        for display in self._displays(target_id, skip):
+            if path is None or _shows(display.data, path):
+                return display
+        return None
+
+    def unavailable_entities(
+        self, items: Iterable[RetainedEntity]
+    ) -> dict[tuple[str, str], tuple[str, str]]:
+        """Plan 3.14: the recorded entities that show nothing now (platform,
+        unique ID), each with what decides it: its plant (``display_for``),
+        or the binding of a local access's own entity (it has no data, no
+        kept view and its plant is not shown alone, as before)."""
+        shown = self.target_views()
+        plants: dict[str, bool] = {}
+        gone: dict[tuple[str, str], tuple[str, str]] = {}
+        for item in items:
+            target_id = item.target_id
+            if shown_per_plant(item.adapter):
+                if target_id not in plants:
+                    plants[target_id] = self.display_for(target_id) is None
+                if plants[target_id]:
+                    gone[item.platform, item.unique_id] = ("target", target_id)
+            elif (
+                target_id not in shown
+                and self.source_phase(item.binding_id) is not ConnectionPhase.READY
+                and self.display_data(item.binding_id) is None
+            ):
+                gone[item.platform, item.unique_id] = ("binding", item.binding_id)
+        return gone
+
+    def _displays(
+        self, target_id: str, skip: Collection[DisplayRank]
+    ) -> list[TargetDisplay]:
+        active = self.plant_access(target_id).active_cloud
+        keys = sorted(
+            (key for key, _, _ in self._cloud_bindings(target_id)),
+            key=lambda key: key != active,
+        )
+        found: list[TargetDisplay] = []
+        if DisplayRank.CLOUD not in skip:
+            for key in keys:
+                if (data := self.source_data(key)) is not None:
+                    found.append(TargetDisplay(DisplayRank.CLOUD, data, key))
+        if DisplayRank.RETAINED not in skip:
+            for key in keys:
+                if self.source_data(key) is None and (
+                    (data := self.display_data(key)) is not None
+                ):
+                    found.append(TargetDisplay(DisplayRank.RETAINED, data, key))
+        view = self._target_views.get(target_id)
+        if DisplayRank.LOCAL not in skip and view is not None:
+            found.append(TargetDisplay(DisplayRank.LOCAL, view, None))
+        return found
+
+    def plant_accesses(self) -> Mapping[str, PlantAccess]:
+        """Plan 3.4: how each plant is reached now (``plant_access``).
+
+        Worked out in the generation fence (``synchronize``), again only when
+        the snapshot, the switch of the iCom view or the runtime facts
+        (``reevaluate``) changed since. An answer with another active cloud,
+        local binding or view mode of a plant counts ``arbiter_epoch`` up.
+        """
+        from . import icom_source
+
+        key = (icom_source.LOCAL_PLANT_TREE, self._health_generation)
+        cached = self._plants
+        if cached is None or cached[0] is not self.snapshot or cached[1] != key:
+            accesses = plant_access(
+                self.snapshot, self._options(), icom_tree=key[0], health=self._health
+            )
+            if cached is None or _arbitration(cached[2]) != _arbitration(accesses):
+                self._arbiter_epoch += 1
+            cached = (self.snapshot, key, accesses, resting_bindings(accesses))
+            self._plants = cached
+        return cached[2]
+
+    @callback
+    def reevaluate(self, target_id: str, health: PlantHealth | None = None) -> bool:
+        """RESERVE.md 6.1 (hook R9): work the plants out again after a runtime
+        fact changed, without a new snapshot and without saving anything.
+
+        ``health``: the new runtime facts (None: the same ones). The epoch
+        counts up only for a changed active cloud, local binding or view mode;
+        then only the runs of the bindings of the changed plants follow, the
+        views are handed over and listeners hear of it. Returns whether
+        anything followed. No caller today: the backup access calls it for
+        ``target_id`` when a fact of that plant changed.
+        """
+        if self._closed:
+            return False
+        if health is not None and health != self._health:
+            self._health = health
+            self._health_generation += 1
+        before = self._plants[2] if self._plants is not None else None
+        epoch = self._arbiter_epoch
+        after = self.plant_accesses()
+        if before is None or self._arbiter_epoch == epoch:
+            return False
+        old, new = _arbitration(before), _arbitration(after)
+        changed = {
+            key for key in old.keys() | new.keys() if old.get(key) != new.get(key)
+        }
+        changed.add(target_id)
+        affected = {
+            binding.connection_id
+            for binding in self.snapshot.bindings.values()
+            if binding.target_id in changed
+        }
+        for key in affected:
+            run = self._runs.get(key)
+            if run is not None and run.connected:
+                self._synchronize_sources(run)
+        self._hand_over_views(before)
+        self._synchronize_target_views()
+        self._notify()
+        return True
+
+    def plant_access(self, target_id: str) -> PlantAccess:
+        """How one plant is reached now; an unknown target by nothing."""
+        return self.plant_accesses().get(target_id, NO_ACCESS)
+
+    @property
+    def arbiter_epoch(self) -> int:
+        """The epoch of the plant accesses worked out last (in the generation
+        fence, or on demand after the switch of the iCom view changed); it
+        counts each changed answer. It starts anew with every runtime, so it
+        is comparable only within one instance."""
+        return self._arbiter_epoch
 
     @callback
     def synchronize(self, snapshot: ConfigurationSnapshot) -> None:
@@ -545,7 +822,11 @@ class ConnectionRuntime:
                 self._target_waits.setdefault(binding.target_id, set()).add(key)
         for key in changes.bindings:
             self._source_starts.note(key, StartReason.CONFIGURATION)
+        before = self._plants[2] if self._plants is not None else None
         self.snapshot = snapshot
+        # Worked out early, so that the epoch stands before anything starts or
+        # stops; later reads of the same snapshot use the cache.
+        self.plant_accesses()
         for key in changes.connections:
             self._stop_connection(key, retain=True)
         for key in changes.bindings:
@@ -568,9 +849,15 @@ class ConnectionRuntime:
                     del failures[key]
         self._source_starts.keep(snapshot.bindings)
         self._connection_starts.keep(snapshot.connections)
+        for key in tuple(self._binding_states):
+            if key not in snapshot.bindings:
+                del self._binding_states[key]
         options = section(snapshot.to_options(), "connections")
         for key, connection in snapshot.connections.items():
             enabled = options[key]["enabled"]
+            # An access becomes idle only without a binding that runs in any
+            # mode (RESERVE.md 6.1: one whose bindings are all displaced keeps
+            # its phase, also "sign-in required").
             if not enabled or not self._bindings(key):
                 # A switched-off access keeps local-backed data; a deselected
                 # system does not.
@@ -600,58 +887,78 @@ class ConnectionRuntime:
         self._unknown_access_issues = sync_unknown_access_issues(
             self.hass, self.entry, snapshot, self._unknown_access_issues
         )
+        if before is not None:
+            self._hand_over_views(before)
         self._synchronize_target_views()
         self._notify()
 
+    def _hand_over_views(self, before: Mapping[str, PlantAccess]) -> None:
+        """Plan 3.14: the active cloud of a plant changed from one binding to
+        another: the view kept for the previous binding goes to the new one
+        at once and shows until that publishes (like the view of a plant
+        shown alone when its cloud access is added again, R1). The plant is
+        the owner of the view, not the binding. Nothing is stored."""
+        for target_id, access in self.plant_accesses().items():
+            old = before.get(target_id, NO_ACCESS).active_cloud
+            new = access.active_cloud
+            if old is None or new is None or old == new:
+                continue
+            item = self._retained.get(old)
+            if (
+                item is None
+                or new in self._retained
+                # The new binding already publishes (it ran before, e.g. after
+                # a later re-evaluation of the plant, R9): nothing to hand.
+                or self.source_data(new) is not None
+            ):
+                continue
+            check = getattr(item[0], "retain_for_local", None)
+            if check is None or not check():
+                continue
+            binding = self.snapshot.bindings[new]
+            del self._retained[old]
+            self._retained[new] = (
+                item[0],
+                SourceContext(self, self._generations.peek(binding.connection_id, new)),
+            )
+
     # ----------------------------------- R1: systems without a cloud access
 
-    def target_view_gateways(self, *, marked: bool = False) -> dict[str, str]:
+    def target_view_gateways(self) -> dict[str, str]:
         """Targets shown from their local readings without a cloud, with
-        their gateway.
+        their gateway (view modes ``local_plant`` and ``icom_tree``).
 
         R1 (P49b): with the explicit mark set when the cloud access was
-        removed, no cloud binding of the target and an enabled local access
-        (``marked``: every marked target, with or without a local access,
-        for its kept descriptions; the mark stays when the local access is
-        removed). X152: also an iCom system whose cloud access is switched off
-        while its local access is on; it is read in full like a system whose
-        cloud access was removed (not with ``marked``: its cloud binding
-        keeps its descriptions).
+        removed, no cloud binding of the target and an enabled local access.
+        X152: also an iCom system whose cloud access is switched off while its
+        local access is on; it is read in full like a system whose cloud
+        access was removed.
         """
-        from .local_selection import LocalSelection
-
-        snapshot = self.snapshot
-        options = section(self._options(), "targets")
+        targets = self.snapshot.targets
         result: dict[str, str] = {}
-        for target_id, target in snapshot.targets.items():
-            removed = options.get(target_id, {}).get("local_plant") is True and not any(
-                binding.target_id == target_id and binding.adapter == "pointt"
-                for binding in snapshot.bindings.values()
-            )
-            if not removed and (marked or not self.switched_off_tree(target_id)):
+        for target_id, access in self.plant_accesses().items():
+            if access.view_mode not in SHOWN_ALONE:
                 continue
+            target = targets[target_id]
             gateway = plant_gateway(target.kind, target.to_data())
-            if isinstance(gateway, str) and (
-                marked or LocalSelection(self, target_id).has_local_access
-            ):
+            if gateway is not None:
                 result[target_id] = gateway
         return result
 
     # ---------- X152: an iCom system with its cloud access switched off
 
     def cloud_state(self, target_id: str) -> str | None:
-        """X152: "on", "off" (switched off) or None (see ``cloud_state``)."""
-        return cloud_state(self.snapshot, target_id, self._options())
+        """X152: "on", "off" (switched off) or None (see ``PlantAccess``)."""
+        return self.plant_access(target_id).cloud_state
 
     def _icom_tree(self, target_id: str) -> bool:
         """Whether the target can be read in full through an enabled iCom
         access (P16b.1)."""
         from .icom_plant import icom_plant_target
-        from .local_selection import LocalSelection
 
         return (
             icom_plant_target(self, target_id)
-            and LocalSelection(self, target_id).has_local_access
+            and self.plant_access(target_id).local is not None
         )
 
     def switched_off_tree(self, target_id: str) -> bool:
@@ -659,7 +966,8 @@ class ConnectionRuntime:
         local access is on is read in full through it, like one whose cloud
         access was removed: the same entities, controls and fault list, only
         the sign-in stays. Never a K30/K40 system (their view is unchanged)."""
-        return self.cloud_state(target_id) == "off" and self._icom_tree(target_id)
+        access = self.plant_access(target_id)
+        return access.cloud_state == "off" and access.view_mode == "icom_tree"
 
     def tree_handover_allowed(self, target_id: str) -> bool:
         """X152: the cloud access of such a system was switched on again: its
@@ -692,8 +1000,9 @@ class ConnectionRuntime:
         """X152: the view of a switched-off cloud binding ends before the
         target's full view starts; the build waits until it saved its fault
         baseline (like the bindings of a removed cloud access, R1)."""
-        for key, binding in self.snapshot.bindings.items():
-            if binding.target_id != target_id or binding.adapter != "pointt":
+        # A resting binding never started: nothing to wait for.
+        for key, _, heating in self._cloud_bindings(target_id):
+            if not heating:
                 continue
             self._target_waits.setdefault(target_id, set()).add(key)
             retained = self._retained.get(key)
@@ -738,7 +1047,10 @@ class ConnectionRuntime:
                 # P85 (P74 4A): the switched-off cloud access was removed; one
                 # added again later starts anew, like after any removal (X152:
                 # only a cloud access switched on again takes the view over).
-                view.for_switched_off_cloud = False
+                flagged = cast("ViewFlags", view)
+                flagged.view_capabilities = replace(
+                    flagged.view_capabilities, switched_off_cloud=False
+                )
             outdated = getattr(view, "outdated", None)
             if target_id not in eligible:
                 self._end_target_view(target_id)
@@ -761,12 +1073,14 @@ class ConnectionRuntime:
     def _start_target_view(self, target_id: str, gateway_id: str) -> None:
         if self._closed or target_id in self._target_building:
             return
-        build = getattr(self._factories.get(CLOUD_KIND), "target_plant_view", None)
-        if build is None:
+        views = self._plant_views
+        if views is None:
             return
         self._target_building.add(target_id)
         generation = self._next_target_generation(target_id)
-        self._build(self._build_target_view(build, target_id, gateway_id, generation))
+        self._build(
+            self._build_target_view(views.build, target_id, gateway_id, generation)
+        )
 
     def _target_current(self, target_id: str, generation: int) -> bool:
         return (
@@ -885,13 +1199,13 @@ class ConnectionRuntime:
         view = self._target_views.pop(target_id)
         self._next_target_generation(target_id)
         options = section(self.snapshot.to_options(), "bindings")
-        binding_id = next(
+        # The cloud binding that serves the target, or one of a switched-off
+        # access; never a resting one (it never starts or publishes).
+        binding_id = self.plant_access(target_id).active_cloud or next(
             (
                 key
-                for key, binding in self.snapshot.bindings.items()
-                if binding.target_id == target_id
-                and binding.adapter == "pointt"
-                and options[key]["enabled"]
+                for key, _, heating in self._cloud_bindings(target_id)
+                if heating and options[key]["enabled"]
             ),
             None,
         )
@@ -929,7 +1243,12 @@ class ConnectionRuntime:
         assert run.driver is not None
         bindings = self._bindings(run.identifier)
         for key, source in tuple(run.sources.items()):
-            if key not in bindings or not self._generations.accepts(source.generation):
+            if (
+                key not in bindings
+                or not self._generations.accepts(source.generation)
+                # Another mode: the source starts anew in its new mode.
+                or source.mode is not bindings[key][1]
+            ):
                 self._source_starts.note(key, StartReason.CONFIGURATION)
                 if source.task is not None and not source.task.cancelling():
                     source.task.cancel()
@@ -938,9 +1257,11 @@ class ConnectionRuntime:
                 self._data.pop(key, None)
                 self._local_states.pop(key, None)
                 self._source_phases.pop(key, None)
-        for key, binding in bindings.items():
+        for key, (binding, mode) in bindings.items():
             if key not in run.sources:
-                source = _SourceRun(self._generations.capture(run.identifier, key))
+                source = _SourceRun(
+                    self._generations.capture(run.identifier, key), mode
+                )
                 run.sources[key] = source
                 self._source_phases[key] = ConnectionPhase.CONNECTING
                 source.task = self._task(self._run_source(run, key, binding, source))
@@ -1190,7 +1511,7 @@ class ConnectionRuntime:
             and self.accepts(source.generation)
             and self.connection_phase(run.identifier) is ConnectionPhase.READY
         ):
-            context = SourceContext(self, source.generation)
+            context = SourceContext(self, source.generation, source.mode)
             self._contexts[binding_id] = context
             driver: SourceDriver | None = None
             delay = RETRY_BASE_SECONDS
@@ -1485,21 +1806,31 @@ class ConnectionRuntime:
 
         Without a running source there is nothing to keep, so the factory builds
         a never-polling view from the stored inventory (P49). Bindings that
-        already have a view, or whose build is running, are skipped.
+        already have a view, or whose build is running, are skipped, and so
+        are resting bindings (``PlantAccess.dormant``, never shown).
+
+        "Dormant" here is the view of a switched-off access (P49); a binding
+        that rests in ``PlantAccess.dormant`` (Plan 3.4) is another thing.
         """
         factory = self._factories.get(connection.kind)
         build = getattr(factory, "dormant_view", None)
         if build is None:
             return
         options = section(self._options(), "bindings")
+        resting = resting_bindings(self.plant_accesses())
         for binding_id, binding in self.snapshot.bindings.items():
             if (
                 binding.connection_id != connection_id
                 or not options[binding_id]["enabled"]
+                or binding_id in resting
                 or binding_id in self._retained
                 or binding_id in self._dormant
                 # X152: the system is read in full through its iCom access.
                 or self.switched_off_tree(binding.target_id)
+                # Plan 3.14: another cloud binding serves the plant; one view
+                # decides per plant.
+                or self.plant_access(binding.target_id).active_cloud
+                not in (None, binding_id)
             ):
                 continue
             context = SourceContext(
@@ -1596,8 +1927,10 @@ class ConnectionRuntime:
         """End a retained dormant view and build the binding's view again.
 
         For example once its inventory passed its age limit (P49b): the new
-        build waits until the old view saved its fault baseline.
+        build waits until the old view saved its fault baseline. A view handed
+        to another binding of the plant counts for that binding.
         """
+        binding_id = self.view_holder(binding_id, data) or binding_id
         binding = self.snapshot.bindings.get(binding_id)
         connection = (
             self.snapshot.connections.get(binding.connection_id)
@@ -1765,6 +2098,31 @@ class ConnectionRuntime:
         item = self._retained.get(binding_id)
         return item is not None and item[0] is data
 
+    def view_holder(self, binding_id: str, data: object) -> str | None:
+        """The binding the runtime keeps the view ``data`` of ``binding_id``
+        for: that binding, or the binding of the same plant the view was
+        handed to (Plan 3.14); None once it keeps it no more."""
+        if self.is_retained(binding_id, data):
+            return binding_id
+        bindings = self.snapshot.bindings
+        binding = bindings.get(binding_id)
+        if binding is None:
+            return None
+        for key, item in self._retained.items():
+            held = bindings.get(key)
+            if (
+                item[0] is data
+                and held is not None
+                and held.target_id == binding.target_id
+            ):
+                return key
+        return None
+
+    def holds_view(self, binding_id: str, data: object) -> bool:
+        """Whether the runtime still keeps the view of ``binding_id`` for
+        its plant (also after it was handed to another binding)."""
+        return self.view_holder(binding_id, data) is not None
+
     def _release(self, binding_id: str) -> None:
         item = self._retained.pop(binding_id, None)
         release = getattr(item[0], "async_release_retention", None) if item else None
@@ -1837,6 +2195,145 @@ class ConnectionRuntime:
             if self._connection_phases.get(key) is ConnectionPhase.AUTH_REQUIRED
         )
 
+    # ------------------------------------- B-076: the order of new sign-ins
+
+    @callback
+    def next_reauthentication(self, *, in_progress: bool) -> str | None:
+        """The access whose reauthentication starts now, or None.
+
+        Only accesses of a kind Home Assistant renews (``reauthenticates``)
+        count; ``in_progress``: a reauthentication or reconfiguration dialog
+        of the entry is open. With waiting accesses of one kind it is the
+        first in stored order, as before. With accesses of two kinds waiting
+        (an app account next to an Open Web API access): first the one that
+        serves the active cloud of a heating plant (primary role), then one
+        serving any plant, then stored order; one whose dialog ended without a
+        new sign-in waits behind the others, so the waiting one starts next,
+        and each access that waits gets a fixable note. Nothing is stored.
+        """
+        if self._closed:
+            return None
+        connections = self.snapshot.connections
+        pending = [
+            key
+            for key in self.pending_reauthentication
+            if reauthenticates(connections[key].kind)
+        ]
+        for key in tuple(self._reauth_declined):
+            if key not in pending:
+                del self._reauth_declined[key]
+        mixed = len({connections[key].kind for key in pending}) > 1
+        offered = self._reauth_offered
+        if in_progress and offered is not None and offered == self._reauth_preferred:
+            # The dialog the user chose is open; a later abort counts again.
+            self._reauth_preferred = None
+        if not in_progress and offered is not None:
+            self._reauth_offered = None
+            if mixed and offered in pending and offered != self._reauth_preferred:
+                # The dialog ended without a new sign-in (it was aborted).
+                self._reauth_declined.pop(offered, None)
+                self._reauth_declined[offered] = None
+        if mixed:
+            pending.sort(key=self._reauthentication_rank)
+        chosen = pending[0] if pending and not in_progress else None
+        if chosen is not None:
+            self._reauth_offered = chosen
+        current = chosen or self._reauth_offered
+        if current not in pending:
+            # A dialog opened before two kinds waited: the first in stored order.
+            current = min(pending, key=list(connections).index, default=None)
+        self._sync_waiting_issues(
+            [key for key in pending if key != current] if mixed else []
+        )
+        return chosen
+
+    @callback
+    def prefer_reauthentication(self, connection_id: str) -> bool:
+        """B-076: the user chose to sign in to a waiting access now (its note);
+        the access whose dialog is open waits behind it. False for an access
+        that does not wait."""
+        if connection_id not in self.pending_reauthentication:
+            return False
+        offered = self._reauth_offered
+        if offered is not None and offered != connection_id:
+            self._reauth_declined.pop(offered, None)
+            self._reauth_declined[offered] = None
+        self._reauth_declined.pop(connection_id, None)
+        self._reauth_offered = self._reauth_preferred = connection_id
+        return True
+
+    def _end_waiting(self) -> None:
+        """B-076: once accesses of two kinds no longer wait, the order and the
+        notes of the waiting accesses end (one kind: stored order again)."""
+        connections = self.snapshot.connections
+        kinds = {
+            connections[key].kind
+            for key in self.pending_reauthentication
+            if reauthenticates(connections[key].kind)
+        }
+        if len(kinds) < 2:
+            self._reauth_declined.clear()
+            self._reauth_offered = self._reauth_preferred = None
+            self._sync_waiting_issues(())
+
+    def _reauthentication_rank(self, key: str) -> tuple[int, int, int, int]:
+        declined = list(self._reauth_declined)
+        serving = 2
+        for target_id, access in self.plant_accesses().items():
+            for binding_id, binding, heating in self._cloud_bindings(target_id):
+                if binding_id == access.active_cloud and binding.connection_id == key:
+                    serving = min(serving, 0 if heating else 1)
+        return (
+            0 if key == self._reauth_preferred else 1,
+            declined.index(key) + 1 if key in declined else 0,
+            serving,
+            list(self.snapshot.connections).index(key),
+        )
+
+    def _sync_waiting_issues(self, waiting: Iterable[str]) -> None:
+        wanted = {
+            repair_id(REAUTH_WAITING_PREFIX, self.entry, key): key for key in waiting
+        }
+        for issue_id in self._waiting_issues - wanted.keys():
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+        for issue_id, key in wanted.items():
+            if issue_id not in self._waiting_issues:
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    issue_id,
+                    is_fixable=True,
+                    is_persistent=False,
+                    severity=ir.IssueSeverity.WARNING,
+                    translation_key=REAUTH_WAITING_KEY,
+                    translation_placeholders={"title": self.entry.title},
+                    data=repair_data(self.entry, key),
+                )
+        self._waiting_issues = set(wanted)
+
+    # ------------------------------------------- plan 4.2: binding states
+
+    def binding_state(self, binding_id: str) -> BindingState:
+        """The state of a binding at gateway errors; "ok" unless an access
+        reported another one (``note_binding_state``)."""
+        return self._binding_states.get(binding_id, "ok")
+
+    @callback
+    def note_binding_state(self, binding_id: str, state: BindingState) -> None:
+        """An access reports the state of one of its bindings (plan 3.12);
+        only that binding changes (INV-35). No access reports one today."""
+        if state not in BINDING_STATES:
+            raise ValueError(state)
+        if binding_id not in self.snapshot.bindings or state == self.binding_state(
+            binding_id
+        ):
+            return
+        if state == "ok":
+            del self._binding_states[binding_id]
+        else:
+            self._binding_states[binding_id] = state
+        self._notify()
+
     def connection_phase(self, connection_id: str) -> ConnectionPhase:
         return self._connection_phases.get(connection_id, ConnectionPhase.STOPPED)
 
@@ -1876,6 +2373,8 @@ class ConnectionRuntime:
         self._local_states.clear()
         self._contexts.clear()
         self._source_phases.clear()
+        self._binding_states.clear()
+        self._sync_waiting_issues(())
         self._connection_phases = {
             key: ConnectionPhase.STOPPED for key in self.snapshot.connections
         }

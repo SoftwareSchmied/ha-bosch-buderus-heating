@@ -126,6 +126,30 @@ async def test_a_week_changed_in_the_app_sends_nothing(gateway):
     assert gateway.puts == 0
 
 
+@pytest.mark.parametrize(
+    "point",
+    [
+        {"d": "Sa", "t": 1440, "Th": 22.0},
+        {"d": "Sa", "t": 480.0, "Th": 22.0},
+        {"d": "Sa", "t": 480, "Th": 31.0},
+    ],
+    ids=["minute_clamped", "minute_not_integer", "temperature_range"],
+)
+async def test_a_tolerated_week_is_shown_but_never_written(gateway, point):
+    """S-18/S-24: the week is read tolerantly, writing stays strict."""
+    gateway.change(WEEK, value=[{"d": "Mo", "t": 360, "Th": 21.0}, point])
+    shown = gateway.read(WEEK)
+    parsed = parse_schedule(shown)
+    assert parsed is not None and not parsed.editable
+    with pytest.raises(WriteValidationError):
+        await gateway.coordinator.async_write_rrc_week(shown, parsed.points)
+    with pytest.raises(WriteValidationError):
+        await gateway.coordinator.async_write_rrc_day(shown, "Mo", [(360, 20.0)])
+    with pytest.raises(WriteValidationError):
+        copy_day(parsed, "Mo", ("Tu",))
+    assert gateway.puts == 0
+
+
 async def test_a_week_that_is_not_writable_sends_nothing(gateway):
     gateway.change(WEEK, writeable=False)
     shown = resource(ITEMS[WEEK])

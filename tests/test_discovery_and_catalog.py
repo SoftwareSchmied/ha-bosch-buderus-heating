@@ -593,12 +593,18 @@ async def test_discovery_probes_optional_families_only_after_container_exists() 
 def test_catalog_privacy_polling_devices_and_names() -> None:
     assert is_private_resource("/gateway/wifi/mac")
     assert is_private_resource("/devices/device1/sgtin")
-    assert is_private_resource("/pv/commissioning/status")
+    assert is_private_resource("/pv/commissioning")
+    assert is_private_resource("/pv/commissioning/params")
+    assert is_private_resource("/pv/commissioning/params/inverterIp")
+    assert is_private_resource("/pv/commissioning/inverterInfo")
+    assert not is_private_resource("/pv/commissioning/state")
+    assert not is_private_resource("/pv/commissioning/enable")
     assert is_opt_in_diagnostic_resource("/gateway/serialId")
     assert is_opt_in_diagnostic_resource("/gateway/uuid")
     assert is_opt_in_diagnostic_resource("/system/country")
     assert is_opt_in_diagnostic_resource("/system/info")
-    assert not is_opt_in_diagnostic_resource("/gateway/wifi/mac")
+    assert not is_opt_in_diagnostic_resource("/gateway/wifi/ssid")
+    assert is_opt_in_diagnostic_resource("/gateway/wifi/mac")  # R-39
     assert not supports_entity(
         Resource(path="/gateway/serialId", value="secret", has_value=True)
     )
@@ -1148,7 +1154,8 @@ def test_the_module_version_sensors_are_disabled_diagnostics():
     descriptions = {
         item.resource_path: item for item in build_sensor_descriptions(resources)
     }
-    assert set(descriptions) == set(MODULE_VERSIONS)
+    # R-39: the MAC address is a disabled diagnostic too, the SSID never.
+    assert set(descriptions) == {*MODULE_VERSIONS, "/gateway/wifi/mac"}
     for description in descriptions.values():
         assert description.entity_registry_enabled_default is False
         assert description.entity_category is EntityCategory.DIAGNOSTIC

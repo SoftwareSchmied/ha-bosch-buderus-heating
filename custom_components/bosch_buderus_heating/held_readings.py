@@ -13,7 +13,6 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
-from .cloud_hold import GRACE_CYCLES
 from .coordinator import Freshness, ResourceSnapshot
 
 if TYPE_CHECKING:
@@ -58,7 +57,7 @@ def held_snapshot(
 
     A current reading is returned as stored. A reading that failed without an
     answer for it (no connection, timeout, server error) and failed at most
-    ``GRACE_CYCLES`` times in a row is returned with its last good value as
+    ``ReadPlan.hold_cycles`` times in a row is returned with its last good value as
     current, as long as that value is within its validity limit. An explicit
     answer for the reading (an error status, invalid data) and a longer failure
     leave the stored snapshot, which is not current. P16c.3: while the
@@ -73,7 +72,7 @@ def held_snapshot(
     if (local := local_control_snapshot(coordinator, path)) is not None:
         # P16c.3: read through the local access while the cloud is down.
         return local
-    if snapshot.consecutive_failures > GRACE_CYCLES:
+    if snapshot.consecutive_failures > coordinator.read_plan.hold_cycles:
         return snapshot
     displayed = getattr(coordinator, "displayed_cloud_snapshot", None)
     if not callable(displayed):

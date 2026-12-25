@@ -13,21 +13,27 @@ from types import MappingProxyType
 from . import (
     charge_duration,
     circuit_controls,
+    dhw_disinfection,
     family_controls,
+    gateway_settings,
     hc_controls_extra,
     hybrid_controls,
+    hybrid_settings,
     rrc,
     rrc_contract_zone,
     rrc_contracts,
     system_controls_extra,
+    tank_controls,
+    tbso_policy,
     variable_tariff_controls,
     zone_child_lock,
+    zone_settings,
 )
 from .aircon_policies import AIRCON_ENUM_POLICIES, AIRCON_NUMBER_POLICIES
+from .capabilities import AccessBlock
 from .dhw_levels import level_setpoint
 from .legacy_holidays import WDDW2_HOLIDAY_PATH
 from .pointt import (
-    PointTClient,
     PointTError,
     ProtocolError,
     RateLimited,
@@ -45,10 +51,13 @@ from .pointt import (
 from .pointt import WriteRefused as WriteRefused
 from .pointt import refusal_from as refusal_from
 from .pointt.models import JsonScalar
+from .resource_client import ResourceClient
 from .rrc_contracts import ContractConflict
 from .switch_program_selection import ACTIVE_SWITCH_PROGRAM_POLICY
 from .unit_contracts import DURATION_UNITS, TEMPERATURE_UNITS, canonical_unit
+from .ventilation_controls import ENUM_POLICIES as VENTILATION_ENUM_POLICIES
 from .ventilation_controls import FILTER_RUN_TIME_POLICY as FILTER_RUN_TIME_POLICY
+from .ventilation_controls import NUMBER_POLICIES as VENTILATION_NUMBER_POLICIES
 from .ventilation_controls import (
     SUMMER_BYPASS_DURATION_POLICY,
     SUMMER_BYPASS_ENABLE_POLICY,
@@ -57,7 +66,12 @@ from .ventilation_controls import (
 from .ventilation_controls import (
     VENTILATION_OPERATION_MODE_POLICY as VENTILATION_OPERATION_MODE_POLICY,
 )
-from .water_softener import softener_capability, softener_schema_issue, softener_unit
+from .water_softener import (
+    SOFTENER_PLAN_BOUNDS,
+    softener_capability,
+    softener_schema_issue,
+    softener_unit,
+)
 from .write_policies import DEFAULT_READ_BACK_ATTEMPTS as DEFAULT_READ_BACK_ATTEMPTS
 from .write_policies import DEFAULT_READ_BACK_DELAY as DEFAULT_READ_BACK_DELAY
 from .write_policies import GENERIC_CONTEXT as GENERIC_CONTEXT
@@ -75,7 +89,7 @@ from .write_policies import context_of as context_of
 from .zone_controls import (
     ZONE_MANUAL_PATTERN,
     ZONE_MODE_PATTERN,
-    ZONE_MODES,
+    ZONE_MODE_SPELLINGS,
     ZONE_TEMPORARY_PATTERN,
     is_zone_control,
     zone_control_issue,
@@ -140,13 +154,28 @@ class ControlUnused(ControlLocked):
 
 # The zone controls keep entity rules of their own (``zone_control_issue``);
 # their flags decide about each write, on the reading of its own request.
+# S-29: read in any letter case; a current mode that is not offered is shown
+# (choosing it sends nothing), only offered modes are written; without any
+# list the three known modes, as for the room controller's mode.
 ZONE_OPERATION_MODE_POLICY = EnumWritePolicy(
     ZONE_MODE_PATTERN,
     frozenset({"stringValue"}),
-    ZONE_MODES,
+    ZONE_MODE_SPELLINGS,
     known_only=True,
+    fallback_options=("off", "manual", "auto"),
+    equivalent_reads=MappingProxyType(
+        {
+            spelling: frozenset(
+                other
+                for other in ZONE_MODE_SPELLINGS
+                if other != spelling and other.casefold() == spelling.casefold()
+            )
+            for spelling in ZONE_MODE_SPELLINGS
+        }
+    ),
     honor_flags=False,
     write_flags=True,
+    show_current=True,
 )
 # #113: the TC100.2 advertises no allowedValues for userMode; the controller
 # has exactly the two fallback modes.
@@ -252,9 +281,10 @@ STRING_SWITCH_POLICIES = (
         frozenset({"on", "off"}),
     ),
 )
-# The pool target follows the advertised limits and step of each gateway.
+# The pool target follows the advertised limits and step of each gateway;
+# without a reported step it moves in steps of 0.5 (S-46).
 POOL_SETPOINT_POLICY = NumberWritePolicy(
-    r"^/pool/setpointTemp$", "C", 1.0, live_step=True
+    r"^/pool/setpointTemp$", "C", 0.5, live_step=True
 )
 # The value that ends a temporary setpoint of a heating circuit.
 TEMPORARY_SETPOINT_CLEAR_VALUE = -1.0
@@ -423,6 +453,8 @@ NUMBER_WRITE_POLICIES = (
         rrc.MANUAL_PATTERN,
         "C",
         0.5,
+        # S-27: without reported limits those of the app (5 to 30 °C).
+        fallback_bounds=rrc_contract_zone.SETPOINT_FALLBACK_BOUNDS,
         value_check=rrc_contract_zone.manual_value_check,
         honor_flags=False,
     ),
@@ -439,7 +471,8 @@ NUMBER_WRITE_POLICIES = (
     ),
     ZONE_TEMPORARY_SETPOINT_POLICY,
     # X93: the salt alert threshold and the days until a planned
-    # regeneration are whole numbers.
+    # regeneration are whole numbers. S-42: a missing limit of the planned
+    # regeneration counts as the app's 1 or 15 days.
     NumberWritePolicy(
         r"^/swCircuits/[^/]+/sensor/saltLevelAlarm$",
         "%",
@@ -453,6 +486,7 @@ NUMBER_WRITE_POLICIES = (
         enabled_by_default=False,
         read_back_delays=SOFTENER_READ_BACK_DELAYS,
         value_check=_whole_number_check,
+        fallback_bounds=SOFTENER_PLAN_BOUNDS,
     ),
     circuit_controls.MANUAL_SETPOINT_POLICY,
     HEATING_CIRCUIT_TEMPORARY_SETPOINT_POLICY,
@@ -473,8 +507,14 @@ NUMBER_WRITE_POLICIES = (
     FILTER_RUN_TIME_POLICY,
     # P22.2: how long a summer bypass release of a ventilation unit lasts.
     SUMMER_BYPASS_DURATION_POLICY,
+    # R-28: the air flow of each level of a ventilation unit.
+    *VENTILATION_NUMBER_POLICIES,
     # Hybrid plants: the energy prices.
     hybrid_controls.PRICE_POLICY,
+    # R-03: the bivalence point of a hybrid plant.
+    *hybrid_settings.NUMBER_POLICIES,
+    # L-43: the fuel tank of an appliance.
+    *tank_controls.NUMBER_POLICIES,
     # Heating circuit settings besides the climate entity (0.9.2).
     *circuit_controls.NUMBER_POLICIES,
     # Boost, season thresholds and further circuit settings (0.9.2).
@@ -484,6 +524,8 @@ NUMBER_WRITE_POLICIES = (
     *system_controls_extra.NUMBER_POLICIES,
     # The variable tariff of a K30/K40: the heating setpoints (P11.6).
     *variable_tariff_controls.NUMBER_POLICIES,
+    # R-35: the switch-off time of a cloud gateway's LEDs.
+    *gateway_settings.NUMBER_POLICIES,
     # Air conditioners on a PointT gateway (``/airConditioning``).
     *AIRCON_NUMBER_POLICIES,
 )
@@ -502,6 +544,10 @@ class ControlAssessment:
     unit: str | None = None
     ui_step: float | None = None
     current_value_issue: str | None = None
+    # R8: why the active access does not take a change of this readable value
+    # (Plan 3.5, 3.10); never for the app cloud. It does not change which
+    # policy applies or whether the control is eligible.
+    blocked_by_access: AccessBlock | None = None
 
     @property
     def eligible(self) -> bool:
@@ -569,7 +615,7 @@ class WriteService:
 
     def __init__(
         self,
-        client: PointTClient,
+        client: ResourceClient,
         *,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         read_back_delay: float = DEFAULT_READ_BACK_DELAY,
@@ -952,6 +998,13 @@ def _contract_availability_issue(
     state = rrc.flag_state(resource)
     if state == "invalid":
         return "rrc_unavailable"
+    if (
+        isinstance(policy, EnumWritePolicy)
+        and policy.used_required
+        and resource.metadata.used is False
+    ):
+        # R-01: not used, no control (an existing entity goes unavailable).
+        return "rrc_unused"
     if policy.unused_writable:
         if state == "unavailable" and resource.metadata.used is not True:
             return "rrc_unavailable"
@@ -1006,6 +1059,8 @@ def _validate_number(
     ):
         raise WriteValidationError("Resource path is not approved for this write")
     assessment = assess_control(resource, context)
+    # S-01: a missing limit counts as the policy's fallback.
+    resource = with_fallback_bounds(resource, policy)
     if not assessment.eligible or assessment.policy != (policy.command_of or policy):
         raise WriteValidationError(
             "Resource does not advertise a numeric write contract"
@@ -1061,7 +1116,9 @@ def _validate_number(
         and (minimum is not None or policy.strict_grid)
     ):
         ticks = (request.value - (minimum or 0.0)) / step
-        if not math.isclose(ticks, round(ticks), abs_tol=1e-7):
+        if not math.isclose(
+            ticks, round(ticks), abs_tol=1e-7
+        ) and not _on_grid_from_maximum(resource, policy, request.value, step):
             raise WriteValidationError("Requested value is outside the step size")
     if rrc.is_control(resource.path):
         if rrc.control_issue(replace(resource, value=request.value, has_value=True)):
@@ -1083,6 +1140,18 @@ def _validate_number(
                     "Requested RRC temperature is outside the step size"
                 )
     _run_value_check(policy, resource, request.value, related)
+
+
+def _on_grid_from_maximum(
+    resource: Resource, policy: NumberWritePolicy, value: float, step: float
+) -> bool:
+    """S-25: a value on the step counted from ``maxValue``, for a policy
+    that accepts that grid as well (the app counts its picker from there)."""
+    maximum = resource.metadata.maximum
+    if not policy.grid_from_maximum or maximum is None:
+        return False
+    ticks = (maximum - value) / step
+    return math.isclose(ticks, round(ticks), abs_tol=1e-7)
 
 
 def _sentinel_outside_limits(
@@ -1116,6 +1185,29 @@ def _zone_readback_valid(resource: Resource) -> bool:
     )
 
 
+def with_fallback_bounds(resource: Resource, policy: NumberWritePolicy) -> Resource:
+    """S-01: the resource with the policy's fallback for a limit it does not
+    report (both, or the missing one); unchanged without a fallback or with
+    both limits. S-07: a missing or empty unit counts as °C where the policy
+    says so (``missing_unit_celsius``)."""
+    if policy.missing_unit_celsius and not (resource.metadata.unit or "").strip():
+        resource = replace(resource, metadata=replace(resource.metadata, unit="C"))
+    fallback = policy.fallback_bounds
+    metadata = resource.metadata
+    if fallback is None or (
+        metadata.minimum is not None and metadata.maximum is not None
+    ):
+        return resource
+    return replace(
+        resource,
+        metadata=replace(
+            metadata,
+            minimum=fallback[0] if metadata.minimum is None else metadata.minimum,
+            maximum=fallback[1] if metadata.maximum is None else metadata.maximum,
+        ),
+    )
+
+
 def _number_rejection_reason(
     resource: Resource, policy: NumberWritePolicy
 ) -> str | None:
@@ -1128,7 +1220,10 @@ def _number_rejection_reason(
     if policy.free_unit:
         pass
     elif policy.accepted_units is not None:
-        if not _unit_accepted(metadata.unit or "", policy.accepted_units):
+        unit = metadata.unit or ""
+        if policy.units_any_case:
+            unit = unit.strip().casefold()
+        if not _unit_accepted(unit, policy.accepted_units):
             return "unsupported_unit"
     elif policy.unit in {"%", "d"}:
         supported_units = {"%"} if policy.unit == "%" else {"d", "days"}
@@ -1239,7 +1334,44 @@ def _number_value_rejection_reason(resource: Resource, value: object) -> str | N
     return None
 
 
+# R-09: with an HMI800 HP Light the hot water mode "ownprogram" and the
+# heating circuit mode "auto" are not offered (the readings stay).
+_HMI800_HIDDEN = (
+    (re.compile(r"/dhwCircuits/dhw[1-9][0-9]*/operationMode"), "ownprogram"),
+    (re.compile(r"/heatingCircuits/hc[1-9][0-9]*/operationMode"), "auto"),
+)
+
+
 def advertised_options(
+    resource: Resource,
+    policy: EnumWritePolicy,
+    context: ControlContext | None = None,
+) -> tuple[JsonScalar, ...]:
+    """The options offered (``_reported_options``); R-09: without the
+    modes an HMI800 HP Light does not offer. A hidden mode that is the
+    current reading stays, so the value stays readable (choosing it again
+    changes nothing). Expected, untested: no such controller has been
+    observed."""
+    options = _reported_options(resource, policy, context)
+    if context is None or not context.hmi800_hp_light:
+        return options
+    hidden = {
+        value for pattern, value in _HMI800_HIDDEN if pattern.fullmatch(resource.path)
+    }
+    current = resource.value if resource.has_value else None
+    return tuple(
+        value
+        for value in options
+        if value not in hidden
+        or (
+            isinstance(current, str)
+            and isinstance(value, str)
+            and policy.confirms(current, value)
+        )
+    )
+
+
+def _reported_options(
     resource: Resource,
     policy: EnumWritePolicy,
     context: ControlContext | None = None,
@@ -1257,14 +1389,10 @@ def advertised_options(
     list or with an empty one, whatever the current value is.
     """
     metadata = resource.metadata
+    if policy.fallback_any_current and policy.fallbacks and not metadata.allowed_values:
+        return policy.fallbacks
     if (
-        policy.fallback_any_current
-        and policy.fallback_options
-        and not metadata.allowed_values
-    ):
-        return policy.fallback_options
-    if (
-        policy.fallback_options
+        policy.fallbacks
         and metadata.allowed_values_missing
         and not metadata.allowed_values
         and resource.has_value
@@ -1276,16 +1404,16 @@ def advertised_options(
             if context is not None and context.heat_pump
             else ()
         )
-        options = tuple(dict.fromkeys((*policy.fallback_options, *heat_pump)))
+        options = tuple(dict.fromkeys((*policy.fallbacks, *heat_pump)))
         if heat_pump and any(policy.confirms(current, option) for option in options):
             return options
-        if any(policy.confirms(current, option) for option in policy.fallback_options):
-            return policy.fallback_options
+        if any(policy.confirms(current, option) for option in policy.fallbacks):
+            return policy.fallbacks
         if any(
             policy.confirms(current, option)
             for option in policy.fallback_current_options
         ):
-            return (*policy.fallback_options, *policy.fallback_current_options)
+            return (*policy.fallbacks, *policy.fallback_current_options)
     if policy.ignored_options:
         return tuple(
             value
@@ -1318,17 +1446,15 @@ def _enum_rejection_reason(
         for value in allowed
     ):
         return "invalid_options"
-    if policy.known_only and not policy.known_values.intersection(allowed):
+    if policy.known_only and not policy.known.intersection(allowed):
         return "unsupported_options"
     advertised = set(allowed)
-    if (policy.options_rule == "subset" and not advertised <= policy.known_values) or (
-        policy.options_rule == "exact" and advertised != policy.known_values
+    if (policy.options_rule == "subset" and not advertised <= policy.known) or (
+        policy.options_rule == "exact" and advertised != policy.known
     ):
         return "unsupported_options"
     usable = {
-        value
-        for value in advertised
-        if not policy.known_only or value in policy.known_values
+        value for value in advertised if not policy.known_only or value in policy.known
     }
     if len(usable) < policy.min_options:
         return "too_few_options"
@@ -1344,6 +1470,14 @@ def _enum_current_value_issue(
         return "missing_value"
     if not isinstance(resource.value, str):
         return "invalid_value_type"
+    if (
+        (policy.off_reads_any or policy.show_current)
+        and resource.value.strip()
+        and resource.value.isprintable()
+    ):
+        # R-15: every other reading shows off; S-29, R-16: an unknown current
+        # value is shown as it is. The control stays usable either way.
+        return None
     if not any(
         isinstance(option, str) and policy.confirms(resource.value, option)
         for option in advertised_options(resource, policy, context)
@@ -1353,10 +1487,12 @@ def _enum_current_value_issue(
 
 
 # P08.9 (U-19 q1): with an HMI800 HP Light the heating circuit's program
-# selection and its temperature levels are not offered; hot water stays.
+# selection (also the release of program B, L-12) and its temperature levels
+# are not offered; hot water stays.
 _HMI800_LOCKED = re.compile(
     r"/heatingCircuits/hc[1-9][0-9]*/"
-    r"(?:activeSwitchProgram|temperatureLevels/(?:comfort2|eco))"
+    r"(?:activeSwitchProgram|switchPrograms/enableB"
+    r"|temperatureLevels/(?:comfort2|eco))"
 )
 
 
@@ -1388,8 +1524,19 @@ def assess_control(
     """Assess scalar controls without cloud requests or exposing raw values.
 
     S11: an RRC contract policy applies only with an RRC ``context``, and
-    before the generic policies.
+    before the generic policies. R8: the choice does not depend on the
+    access; ``blocked_by_access`` comes from the view's capabilities.
     """
+    assessment = _assess_control(resource, context)
+    blocked = _context(context).capabilities.blocked_by_access(resource.path)
+    if blocked is None:
+        return assessment
+    return replace(assessment, blocked_by_access=blocked)
+
+
+def _assess_control(
+    resource: Resource, context: ControlContext | None
+) -> ControlAssessment:
     # A known path and writable metadata do not make a compound response a
     # supported scalar. Share the read-side contract with every control caller.
     schema_issue = (
@@ -1421,6 +1568,8 @@ def assess_control(
         )
     except ContractConflict:
         return ControlAssessment(None, "rrc_contract_conflict")
+    # L-04: a setpoint optimization over "yes"/"no" has a switch of its own.
+    policy = hc_controls_extra.policy_variant(policy, resource)
     if policy in circuit_controls.GENERIC_ONLY_POLICIES:
         if _context(context).rrc_plant:
             # A room controller's circuit settings follow its contracts only.
@@ -1445,13 +1594,15 @@ def assess_control(
                     if isinstance(value, str)
                     and value
                     and value.isprintable()
-                    and (not policy.known_only or value in policy.known_values)
+                    and (not policy.known_only or value in policy.known)
                 )
             ),
             current_value_issue=current_issue,
         )
     if isinstance(policy, NumberWritePolicy):
         number_policy = policy
+        # S-01: a missing limit counts as the policy's fallback.
+        resource = with_fallback_bounds(resource, number_policy)
         if number_policy is CHARGE_DURATION_POLICY and (
             hours := _full_hour_assessment(resource, context)
         ):
@@ -1531,6 +1682,8 @@ _ENUM_POLICIES = (
     VENTILATION_OPERATION_MODE_POLICY,
     # P22.2: the summer bypass release of a ventilation unit.
     SUMMER_BYPASS_ENABLE_POLICY,
+    # R-28: the demand sensitivity of a ventilation unit.
+    *VENTILATION_ENUM_POLICIES,
     SOFTENER_REGENERATION_POLICY,
     # Z1: the active weekly program of a heating circuit (A/B).
     ACTIVE_SWITCH_PROGRAM_POLICY,
@@ -1543,10 +1696,18 @@ _ENUM_POLICIES = (
     *hc_controls_extra.ENUM_POLICIES,
     # The child lock of a zone (0.9.3).
     *zone_child_lock.ENUM_POLICIES,
+    # L-20: the symbol of a zone of a ConnectKey zone controller.
+    *zone_settings.ENUM_POLICIES,
     # Low-noise operation mode and the pool mode of the auxiliary heater.
     *system_controls_extra.ENUM_POLICIES,
+    # L-13: the thermal disinfection mode of a hot water circuit.
+    *dhw_disinfection.ENUM_POLICIES,
     # The variable tariff of a K30/K40: switches and the tariff (P11.6).
     *variable_tariff_controls.ENUM_POLICIES,
+    # R-29: the SmartGrid tariff optimisation of an iCom gateway.
+    *tbso_policy.ENUM_POLICIES,
+    # R-04: the energy price reminder of a hybrid plant.
+    *hybrid_settings.ENUM_POLICIES,
     # Air conditioners on a PointT gateway (``/airConditioning``).
     *AIRCON_ENUM_POLICIES,
 )

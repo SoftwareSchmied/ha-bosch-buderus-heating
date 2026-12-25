@@ -138,7 +138,7 @@ async def test_a_closed_port_is_a_connection_failure(gateway, session):
     assert client.metrics.failures == {"connection_failed": 1}
 
 
-async def test_a_wrong_password_is_undecryptable_not_invalid(gateway, session):
+async def test_a_wrong_passcode_is_undecryptable_not_invalid(gateway, session):
     client = client_for(gateway, session, key=derive_key(GATEWAY_PASSWORD, "other"))
     with pytest.raises(IcomError) as raised:
         await client.get("/gateway/uuid")
@@ -268,7 +268,11 @@ async def test_each_status_of_a_read_has_one_kind_of_failure(
     ("problem", "kind"),
     [
         (IcomProblem.EMPTY, IcomFailure.BUSY),
-        (IcomProblem.UNDECRYPTABLE, IcomFailure.PASSWORDS),
+        pytest.param(
+            IcomProblem.UNDECRYPTABLE,
+            IcomFailure.PASSWORDS,
+            id="undecryptable-passcodes",
+        ),
         (IcomProblem.UNUSABLE, IcomFailure.UNUSABLE),
         (IcomProblem.CONNECT, IcomFailure.UNREACHABLE),
         (IcomProblem.TIMEOUT, IcomFailure.UNREACHABLE),
@@ -293,13 +297,13 @@ async def test_no_compression_is_asked_for(gateway, session):
     assert "Accept-Encoding" not in gateway.headers_seen[0]
 
 
-async def test_a_control_character_in_a_text_is_no_wrong_password(gateway, session):
+async def test_a_control_character_in_a_text_is_no_wrong_passcode(gateway, session):
     gateway.plain = b'{"id":"/x","type":"stringValue","value":"a\tb\x01c"}\x00\x00'
     reply = await client_for(gateway, session).get("/x")
     assert reply.document["value"] == "a\tb\x01c"
 
 
-async def test_a_byte_of_another_encoding_is_no_wrong_password(gateway, session):
+async def test_a_byte_of_another_encoding_is_no_wrong_passcode(gateway, session):
     gateway.plain = b'{"id":"/x","type":"stringValue","value":"K\xfchl"}'
     reply = await client_for(gateway, session).get("/x")
     assert reply.document["value"].startswith("K") and reply.document["value"].endswith(
@@ -315,7 +319,7 @@ async def test_a_byte_of_another_encoding_is_no_wrong_password(gateway, session)
         b"[\xff\xfe\xfd\xfc\xfb\xfa\xf9\xf8\x01\x02\x03",
     ],
 )
-async def test_noise_that_is_no_readable_json_text_is_still_a_wrong_password(
+async def test_noise_that_is_no_readable_json_text_is_still_a_wrong_passcode(
     gateway, session, plain
 ):
     # What a wrong key gives: no JSON text, or a first bracket followed by

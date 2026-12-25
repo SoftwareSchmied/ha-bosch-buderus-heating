@@ -17,11 +17,19 @@ from homeassistant.config_entries import (
 from homeassistant.core import HassJob, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 
-from . import rrc_platforms
-from .configuration import CLOUD_KIND, LOCAL_KIND, ConfigurationError, JsonObject
-from .configuration_management import section, sync_not_found_issues
+# The driver factories of access_behaviors.DRIVER_FACTORIES: loaded here, with
+# the integration in Home Assistant's import executor, never in the event loop.
+from . import managed_cloud, managed_local, rrc_platforms  # noqa: F401
+from .access_types import reauthenticates
+from .configuration import ConfigurationError
+from .configuration_management import sync_not_found_issues
 from .connection_inventory import ConnectionInventory
-from .connection_runtime import ConnectionPhase, ConnectionRuntime, DriverFactory
+from .connection_runtime import (
+    ConnectionPhase,
+    ConnectionRuntime,
+    DriverFactory,
+    PlantViewBuilder,
+)
 from .const import DOMAIN, PLATFORMS
 from .log_helpers import log_failure
 from .managed_platforms import ManagedPlatforms
@@ -63,24 +71,25 @@ class ManagedEntry:
         hass: HomeAssistant,
         entry: ConfigEntry[Any],
         factories: Mapping[str, DriverFactory] | None = None,
+        plant_views: PlantViewBuilder | None = None,
     ) -> None:
         self.hass = hass
         self.entry = entry
         if factories is None:
-            from .managed_cloud import CloudDriverFactory
-            from .managed_local import LocalDriverFactory
+            from .access_behaviors import driver_factories
+            from .managed_local_plant import PlantViewFactory
 
-            factories = {
-                CLOUD_KIND: CloudDriverFactory(hass, entry, lambda: self.connections),
-                LOCAL_KIND: LocalDriverFactory(hass, entry, lambda: self.connections),
-            }
-        self.connections = ConnectionRuntime(hass, entry, factories)
+            factories = driver_factories(hass, entry, lambda: self.connections)
+            plant_views = PlantViewFactory(hass, entry, lambda: self.connections)
+        self.connections = ConnectionRuntime(
+            hass, entry, factories, plant_views=plant_views
+        )
         self.inventory = ConnectionInventory(hass, entry)
         self.platforms = ManagedPlatforms(self)
         self.services = ManagedServices(self)
         self._platforms_started = False
         self._unsubscribe: list[Callable[[], None]] = []
-        self._unavailable: set[str] = set()
+        self._unavailable: set[tuple[str, str]] = set()
         self._closed = False
 
     async def start(self) -> None:
@@ -134,18 +143,14 @@ class ManagedEntry:
 
     @callback
     def _state_changed(self) -> None:
-        # R1 (P49b): entities of a target shown alone stay with that view.
-        shown = self.connections.target_views()
-        unavailable = {
-            item.binding_id
-            for item in self.inventory.entities
-            if item.target_id not in shown
-            and self.connections.source_phase(item.binding_id)
-            is not ConnectionPhase.READY
-            and self.connections.display_data(item.binding_id) is None
-        }
+        # Plan 3.14: per plant, never per recorded binding (a local access's
+        # own entities stay with their binding).
+        gone = self.connections.unavailable_entities(self.inventory.entities)
+        unavailable = set(gone.values())
         if changed := unavailable - self._unavailable:
-            self.inventory.restore_unavailable(bindings=changed)
+            self.inventory.restore_unavailable(
+                records={record for record, key in gone.items() if key in changed}
+            )
         self._unavailable = unavailable
         self._sync_setup_issue()
         self._sync_not_found_issues()
@@ -175,15 +180,11 @@ class ManagedEntry:
         if self._closed or not inventory.loaded:
             return
         try:
-            snapshot = self.connections.snapshot
-            bindings = section(snapshot.to_options(), "bindings")
-            kept = {
-                cast(str, cast(JsonObject, binding.to_data()["locator"])["value"])
-                for key, binding in snapshot.bindings.items()
-                if binding.adapter == "pointt" and bindings[key]["enabled"]
-            }
-            # 6B-a: also systems shown from their local readings alone (R1).
-            kept.update(self.connections.target_view_gateways(marked=True).values())
+            # Per plant: its selected cloud bindings and (6B-a) a system whose
+            # cloud access was removed, shown from its local readings (R1).
+            kept: set[str] = set()
+            for access in self.connections.plant_accesses().values():
+                kept.update(access.keep_descriptions)
             inventory.keep_templates(kept)
         except Exception as err:  # descriptions are optional; never block the entry
             log_failure(
@@ -212,13 +213,24 @@ class ManagedEntry:
         pending = tuple(
             key
             for key in self.connections.pending_reauthentication
-            if self.connections.snapshot.connections[key].kind == CLOUD_KIND
+            if reauthenticates(self.connections.snapshot.connections[key].kind)
         )
-        if not pending or any(
+        in_progress = any(
             self.entry.async_get_active_flows(
                 self.hass, {SOURCE_REAUTH, SOURCE_RECONFIGURE}
             )
-        ):
+        )
+        connections = self.connections.snapshot.connections
+        if len({connections[key].kind for key in pending}) > 1:
+            # B-076: accesses of two kinds wait; the runtime keeps their order.
+            pending = tuple(
+                key
+                for key in (
+                    self.connections.next_reauthentication(in_progress=in_progress),
+                )
+                if key is not None
+            )
+        if not pending or in_progress:
             return
         self.entry.async_start_reauth(
             self.hass, context=cast(ConfigFlowContext, {"connection_id": pending[0]})

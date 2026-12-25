@@ -170,7 +170,8 @@ RADIO_DISPLAY_CODE = "A84"
 _FAULT_DISPLAY_LEVEL = 8
 _MAINTENANCE_CLASSES = frozenset({18, 20})
 # SYSTEM-08: display levels below the user's (0 not displayed, 2 expert,
-# 4 installer). On a room controller a notification with such a level and a
+# 4 installer). S-23: a missing or other display level is information.
+# On a room controller a notification with such a level and a
 # numeric class other than 18 or 20 is information for the installer: it
 # stays listed, but is no problem. Other gateways keep their classes at every
 # level: the real K40 fault 6249 came with display level 4.
@@ -248,6 +249,9 @@ class FaultEventType(StrEnum):
     APPEARED = "appeared"
     RESOLVED = "resolved"
 
+
+# R-33: the class of a general message (a warning, named as such).
+GENERAL_MESSAGE_CLASS = "generic_error"
 
 # SYSTEM-06: severities whose summary without a text of its own names the
 # kind of message rather than an unknown fault.
@@ -655,6 +659,15 @@ def fault_summary(fault: ActiveFault, language: str | None) -> str:
         return fault_texts.HINT_JOIN.join(
             localize(language, part["de"], part["en"]) for part in parts
         )
+    if fault.family is FaultFamily.HOMECOM and fault_texts.single_room_range(
+        fault.code
+    ):
+        # S-32: a code between the single-room groups has no text of its own.
+        return localize(
+            language,
+            "Einzelraumregelung: Meldung (Code {code})",
+            "Single-room control: message (code {code})",
+        ).format(code=fault.code)
     # SYSTEM-06: a message that is no fault is never called one.
     if fault.severity in _NOTICE_SEVERITIES:
         if fault.class_unknown:
@@ -669,6 +682,8 @@ def fault_summary(fault: ActiveFault, language: str | None) -> str:
                 "Warning, class unknown (code {code})",
             ).format(code=fault.code)
         if not fault.code:
+            if fault.pointt_class == GENERAL_MESSAGE_CLASS:
+                return localize(language, "Allgemeine Meldung", "General message")
             return fault_severity_label(fault.severity, language)
         if fault.severity is FaultSeverity.MAINTENANCE:
             text = localize(
@@ -678,6 +693,13 @@ def fault_summary(fault: ActiveFault, language: str | None) -> str:
             )
         elif fault.severity is FaultSeverity.WARNING:
             text = localize(language, "Warnung (Code {code})", "Warning (code {code})")
+            if fault.pointt_class == GENERAL_MESSAGE_CLASS:
+                # R-33: a general message is named as one.
+                text = localize(
+                    language,
+                    "Allgemeine Meldung (Code {code})",
+                    "General message (code {code})",
+                )
         else:
             text = localize(
                 language, "Information (Code {code})", "Information (code {code})"
@@ -763,6 +785,13 @@ def _documented_summary(fault: ActiveFault) -> tuple[fault_texts.Texts, ...]:
         texts := _DISPLAY_CODE_SUMMARIES.get(family, {}).get(display)
     ):
         return (texts,)
+    elif (
+        family is FaultFamily.AIR_CONDITIONER
+        and _whole_number(fault.pointt_class_raw) in fault_texts.WIFI_MODULE_CLASSES
+    ):
+        # L-37: classes 19 and 20 are a fault of the Wi-Fi module; a
+        # refrigerant leak (by its display code, above) comes first.
+        return (fault_texts.WIFI_MODULE,)
     return ()
 
 
@@ -2167,6 +2196,9 @@ def _parse_fault_item(
     elif family in _HEATING_FAMILIES and fault_texts.single_room(code) is not None:
         # U-04: single-room control reports warnings, whatever their class.
         severity = FaultSeverity.WARNING
+    elif family is FaultFamily.HOMECOM and fault_texts.single_room_range(code):
+        # S-32: on a K30/K40 the codes between the groups as well.
+        severity = FaultSeverity.WARNING
     component_type, component_id = _component_from_path(path)
     occurred_at = _parse_timestamp(data.get("t"), now)
     time_source = (
@@ -2428,7 +2460,8 @@ def _classify(value: str | None) -> tuple[str | None, FaultSeverity]:
         "LOCKING": FaultSeverity.FAULT,
         "BLOCKING": FaultSeverity.FAULT,
         "FAULT": FaultSeverity.FAULT,
-        "GENERIC_ERROR": FaultSeverity.FAULT,
+        # R-33: a general message, a warning like in the app.
+        "GENERIC_ERROR": FaultSeverity.WARNING,
         "FATAL": FaultSeverity.CRITICAL,
         "CRITICAL": FaultSeverity.CRITICAL,
     }
@@ -2471,13 +2504,19 @@ def _classify_notification(
     return (*_classify_numeric(number, family), False)
 
 
+# R-33: from this class on a notification is a general message (a warning).
+_GENERAL_MESSAGE_CLASS = 21
+
+
 def _classify_numeric(number: int, family: FaultFamily) -> tuple[str, FaultSeverity]:
     """A numeric class above 0, read per app family (beta.7).
 
     1-6 locking and 7-12 blocking (both faults), 13-16 a warning, 17-20 a
-    maintenance message, 21 and above a fault. Water softeners use this
-    table as well, although an older app layer ends maintenance at 18 there.
-    Air conditioners (P01.7): maintenance only for 17 and 18, a fault from 19.
+    maintenance message, 21 and above a general message (``generic_error``),
+    a warning like in the app (R-33). Water softeners use this table as
+    well, although an older app layer ends maintenance at 18 there. Air
+    conditioners (P01.7): maintenance only for 17 and 18; 19 and 20 stay
+    faults (the Wi-Fi module, L-37), 21 and above a general message.
     """
     last_maintenance = 18 if family is FaultFamily.AIR_CONDITIONER else 20
     if number <= 6:
@@ -2488,7 +2527,9 @@ def _classify_numeric(number: int, family: FaultFamily) -> tuple[str, FaultSever
         return "warning", FaultSeverity.WARNING
     if number <= last_maintenance:
         return "maintenance", FaultSeverity.MAINTENANCE
-    return "generic_error", FaultSeverity.FAULT
+    if number < _GENERAL_MESSAGE_CLASS:
+        return "generic_error", FaultSeverity.FAULT
+    return "generic_error", FaultSeverity.WARNING
 
 
 def _classify_room_controller(
@@ -2496,18 +2537,26 @@ def _classify_room_controller(
 ) -> tuple[str | None, FaultSeverity]:
     """A room controller: 18 and 20 are maintenance; every other numeric
     class is a fault at the user's display level 8 and information for the
-    installer below it (SYSTEM-08). Anything else stays unknown, so it still
-    counts as a problem; a missing display level as well."""
+    installer below it (SYSTEM-08).
+
+    S-23, like the controller app: an entry without a display level or with
+    one other than 0, 2, 4 or 8 is information (listed, no problem). A
+    missing or unreadable class is a fault at display level 8 (the app takes
+    it as a minor fault, class 16) and information at any other level."""
+    level = _whole_number(display_level)
+    if level != _FAULT_DISPLAY_LEVEL and level not in _HIDDEN_DISPLAY_LEVELS:
+        return None, FaultSeverity.INFO
     if number is None:
-        return None, FaultSeverity.UNKNOWN
+        return (
+            ("fault", FaultSeverity.FAULT)
+            if level == _FAULT_DISPLAY_LEVEL
+            else (None, FaultSeverity.INFO)
+        )
     if number in _MAINTENANCE_CLASSES:
         return "maintenance", FaultSeverity.MAINTENANCE
-    level = _whole_number(display_level)
     if level == _FAULT_DISPLAY_LEVEL:
         return "fault", FaultSeverity.FAULT
-    if level in _HIDDEN_DISPLAY_LEVELS:
-        return None, FaultSeverity.INFO
-    return None, FaultSeverity.UNKNOWN
+    return None, FaultSeverity.INFO
 
 
 def _whole_number(value: str | None) -> int | None:

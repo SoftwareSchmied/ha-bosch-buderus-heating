@@ -35,13 +35,15 @@ Reads (``async_run``):
   (``gating.extra_cloud_keys``: burner, boiler electricity, cooling, pool,
   solar, ventilation, temperatures; energy before temperatures), throttled
   for the many installations without a local access: yesterday until it
-  is final (then at most every ``CLOUD_REREAD``) for the series something
-  needs, today only for the current month and year or the import, and
-  ``CLOUD_BACKFILL`` older days, months and years per hourly run (none in
-  the start run, none after a rate limit until the next day) until the
-  history is complete; at most ``CLOUD_BUDGET`` reads per run. A path
-  whose read fails is left out for ``CLOUD_FAIL_PAUSE`` while the others
-  answer; a rate limit, a pause or no connection ends the run.
+  is final (then at most every ``RecordingAccess.reread``) for the series
+  something needs, today only for the current month and year or the import,
+  and ``backfill_per_run`` older days, months and years per hourly run (none
+  in the start run, none after a rate limit until the next day) until the
+  history is complete; at most ``reads_per_run`` reads per run. A path
+  whose read fails is left out for ``fail_pause`` while the others answer;
+  a rate limit, a pause or no connection ends the run, a request a request
+  gate held back (not sent) as well. The form and the throttle are those of
+  the binding (``ReadPlan.recordings``), never chosen by "local or cloud".
 - Nothing is read while no entity, no import and no other feature needs the
   recordings.
 
@@ -86,9 +88,11 @@ from .gating import (
     allowed_keys,
     circuit_keys,
     extra_cloud_keys,
+    gap_value_gateway,
     heat_pump_keys,
     heat_pump_source,
     heat_pump_source_basis,
+    icom_can_outdoor,
     icom_gateway,
     icom_heat_pump,
     softener_plant,
@@ -137,6 +141,7 @@ from .series import (
     CIRCUIT_SERIES,
     HEAT_SOURCE_SERIES,
     REQUIRES_ICOM,
+    REQUIRES_ICOM_CAN,
     SERIES,
     WDDW2_GAS,
     WDDW2_GAS_VOLUME,
@@ -150,6 +155,7 @@ from .sources import Outcome, local_query, read_cloud, read_local
 
 if TYPE_CHECKING:
     from ..coordinator import BoschBuderusDataUpdateCoordinator
+    from ..read_plan import RecordingAccess
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -159,13 +165,6 @@ ISSUE_PREFIX: Final = "recordings_statistics_"
 STORE_VERSION: Final = 1
 START_DELAY: Final = 90.0
 RUN_MINUTE: Final = 20
-CLOUD_BUDGET: Final = 24
-# Older intervals (back-fill) read from the cloud per hourly run.
-CLOUD_BACKFILL: Final = 4
-# A cloud path whose read failed while others answered is left out this long.
-CLOUD_FAIL_PAUSE: Final = timedelta(hours=3)
-# Failed cloud reads that end a run.
-CLOUD_FAILURES_PER_RUN: Final = 3
 # Failed reads in a row after which a local path that answered before is
 # treated as failing (tried again once a day).
 LOCAL_FAILURES: Final = 2
@@ -177,12 +176,7 @@ INVALID: Final = "invalid"
 # (X145, like the decimals 0.9.3-beta.8 rejected while it took whole numbers):
 # taken as usual, but logged once per start and named in the diagnostics.
 MOSTLY_INVALID_SHARE: Final = 0.5
-# Older days whose hours the cloud is asked for (hourly statistics).
-CLOUD_HOUR_DAYS: Final = 7
 RECHECK_MISSING: Final = timedelta(days=1)
-# An open month, year or older day (and yesterday once final) is read again
-# at most this often; today and an open yesterday are read every run.
-CLOUD_REREAD: Final = timedelta(hours=12)
 LOCAL_FULL_AFTER: Final = timedelta(hours=36)
 # Long-term statistics of a counter are complete this long after a period.
 COUNTER_SETTLE: Final = timedelta(minutes=80)
@@ -419,6 +413,13 @@ class RecordingsManager:
             return latest
         return next(iter(self._coordinators), None)
 
+    def recording_access(self) -> RecordingAccess | None:
+        """The form and the throttle of the cloud recordings: those of the
+        binding of the coordinator (``ReadPlan.recordings``); None without
+        one."""
+        coordinator = self.coordinator()
+        return None if coordinator is None else coordinator.read_plan.recordings
+
     async def async_start(self, *, schedule: bool = True) -> None:
         self.digest = await async_gateway_digest(self.hass, self.gateway_id)
         # The gateway is back: the options delete its statistics again.
@@ -625,7 +626,7 @@ class RecordingsManager:
                 text = self.unit_texts.get(path)
                 missing = (
                     text is None
-                    and not missing_rechecked
+                    and (not missing_rechecked or BY_PATH[path].missing_unit_watt)
                     and series_unit_factor(BY_PATH[path], None, icom=icom) is not None
                 )
                 if (
@@ -906,6 +907,7 @@ class RecordingsManager:
             not heat
             and not softener_plant(coordinator)
             and not wddw2_plant(coordinator)
+            and not icom_can_outdoor(coordinator)
         ):
             # A room controller with a bare heat source (no counters, no
             # starts, no heat pump): nothing the recordings belong to.
@@ -1159,7 +1161,13 @@ class RecordingsManager:
         path = series.path
         if answer.outcome is Outcome.OK:
             read_at = self._now()
-            parsed = parse_local(answer.data, series, zone, read_at)
+            parsed = parse_local(
+                answer.data,
+                series,
+                zone,
+                read_at,
+                gap_values=gap_value_gateway(self.coordinator()),
+            )
             if parsed is None:
                 self.local_paths[path] = ["unit", read_at.timestamp()]
                 self._note_unit(path, getattr(answer.data, "unit", None))
@@ -1352,7 +1360,10 @@ class RecordingsManager:
                 series.key in needed
                 or known is None
                 or (
-                    (series.key in extra or series.requires == REQUIRES_ICOM)
+                    (
+                        series.key in extra
+                        or series.requires in (REQUIRES_ICOM, REQUIRES_ICOM_CAN)
+                    )
                     and known[0] == "missing"
                 )
                 # Answered before without anything kept (read for the
@@ -1363,13 +1374,20 @@ class RecordingsManager:
         return tasks
 
     def _later_tasks(
-        self, today: date, now: datetime, exclusive: bool = False
+        self,
+        today: date,
+        now: datetime,
+        exclusive: bool = False,
+        access: RecordingAccess | None = None,
     ) -> list[tuple[Series, str, Rate]]:
         """The back-fill of the series something needs: months, years,
         older months by the day and, for the import, older days by the
-        hour; a past interval whose slots are all final is not read again."""
+        hour; a past interval whose slots are all final is not read again.
+        ``access``: the recordings of the run's binding (else asked here)."""
         needed = self.hourly_series()
         hours = import_enabled(self.entry)
+        if access is None:
+            access = self.recording_access()
         later: list[tuple[Series, str, Rate]] = []
         first = month_start(today)
         for series in self._cloud_candidates(now, exclusive):
@@ -1379,8 +1397,9 @@ class RecordingsManager:
                 later.append((series, f"{month.year:04d}-{month.month:02d}", Rate.DAY))
             for year in (today.year, today.year - 1):
                 later.append((series, f"{year:04d}", Rate.MONTH))
-            if hours:
-                for back in range(2, CLOUD_HOUR_DAYS + 1):
+            if hours and access is not None:
+                # Older days whose hours the cloud is asked for.
+                for back in range(2, access.hour_days + 1):
                     later.append(
                         (series, (today - timedelta(days=back)).isoformat(), Rate.HOUR)
                     )
@@ -1434,7 +1453,7 @@ class RecordingsManager:
 
     def _every_run(self, series: Series, interval: str, today: date) -> bool:
         """Today is read every run, yesterday until its day is final; then
-        like an older day at most every ``CLOUD_REREAD``."""
+        like an older day at most every ``RecordingAccess.reread``."""
         if interval == today.isoformat():
             return True
         yesterday = today - timedelta(days=1)
@@ -1472,15 +1491,17 @@ class RecordingsManager:
             report["cloud"] = "no_heat_source"
             return False
         client = coordinator.client
+        access = coordinator.read_plan.recordings
         icom = icom_gateway(coordinator)
         today = now.astimezone(zone).date()
         tasks = [(*task, False) for task in self._current_tasks(today, now, exclusive)]
         if self._backfill_allowed(reason, today):
             tasks.extend(
-                (*task, True) for task in self._later_tasks(today, now, exclusive)
+                (*task, True)
+                for task in self._later_tasks(today, now, exclusive, access)
             )
-        budget = CLOUD_BUDGET
-        backfill = CLOUD_BACKFILL
+        budget = access.reads_per_run
+        backfill = access.backfill_per_run
         succeeded = False
         limited = False
         failed: list[str] = []
@@ -1493,7 +1514,9 @@ class RecordingsManager:
             if (
                 not self._every_run(series, interval, today)
                 and last is not None
-                and now.timestamp() - last < CLOUD_REREAD.total_seconds()
+                # An open month, year or older day (and yesterday once final)
+                # is read again at most this often.
+                and now.timestamp() - last < access.reread.total_seconds()
             ):
                 continue
             if (
@@ -1518,6 +1541,11 @@ class RecordingsManager:
             answer = await read_cloud(
                 client, coordinator.gateway.gateway_id, series, interval
             )
+            if answer.outcome is Outcome.DEFERRED:
+                # A request gate held it back, not sent: no read is counted and
+                # the task stays due; the next run goes on.
+                report["cloud"] = "deferred"
+                break
             report["cloud_reads"] += 1
             self._cloud_read_at[task] = now.timestamp()
             outcome = answer.outcome
@@ -1528,7 +1556,13 @@ class RecordingsManager:
                 read_at = self._now()
                 series = self._gas_answer(series, cloud_unit(answer.data))
                 parsed = parse_cloud(
-                    answer.data, series, interval, zone, read_at, icom=icom
+                    answer.data,
+                    series,
+                    interval,
+                    zone,
+                    read_at,
+                    icom=icom,
+                    gap_values=gap_value_gateway(coordinator),
                 )
                 if parsed is None:
                     self.cloud_paths[series.path] = ["unit", read_at.timestamp()]
@@ -1561,7 +1595,7 @@ class RecordingsManager:
             elif outcome is Outcome.FAILED:
                 # This path only; the others go on, a few failures end it.
                 failed.append(series.path)
-                if len(failed) >= CLOUD_FAILURES_PER_RUN:
+                if len(failed) >= access.failures_per_run:
                     break
             else:
                 # A rate limit or no connection: the next run goes on.
@@ -1572,7 +1606,7 @@ class RecordingsManager:
         if failed and succeeded:
             # Failing while the others answered: left out for a while. When
             # nothing answered, the cloud itself failed; no path is left out.
-            until = now.timestamp() + CLOUD_FAIL_PAUSE.total_seconds()
+            until = now.timestamp() + access.fail_pause.total_seconds()
             for path in failed:
                 self._cloud_deferred[path] = until
             report["cloud_paths_left_out"] = len(failed)

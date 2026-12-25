@@ -92,7 +92,11 @@ zurück; nichts wird wiederholt.
   schaltet das ganze Gerät aus und ein; ausgeschaltet gibt es kein warmes
   Wasser.
 - **Zirkulation** (`recirculation/enabled`): das Gerät braucht eine Weile
-  dafür, daher wird nach 2, 4 und 8 Sekunden zurückgelesen.
+  dafür, daher wird nach 2, 4 und 8 Sekunden zurückgelesen. Listet das Gerät
+  nicht genau `on` und `off` (oder gar keine Werte), gibt es statt des
+  Schalters die Taste **Zirkulation starten** (aktiviert): Sie sendet bei
+  jedem Druck einmal `on` und liest ebenso zurück; wo eine gemeldete Liste
+  `on` nicht enthält, gibt es keine Taste.
 - **Sicherheitstemperatur** (`safetyTemperature`, Konfiguration): Achtung,
   ausgeschaltet entfällt dieser Verbrühungsschutz. Der Binärsensor bleibt.
 - **Einheitensystem** (`/system/systemOfUnits`, Konfiguration): nur die Werte,
@@ -140,8 +144,17 @@ ihre Entitäts-IDs bleiben; seit 0.9.4 liest die Integration sie auch
 bei einem abgelehnten Verzeichnis einzeln. Erwartet, an keinem echten Gerät
 getestet.
 
-Die eigenen Sollwerte je Nutzung (`operationSetpoints`) biete ich noch nicht
-an, weil ihre Form nicht bekannt ist. Programm und Urlaub bleiben wie bisher.
+Die eigenen Sollwerte je Nutzung (`operationSetpoints`) zeige ich als
+deaktivierte, rein lesende Sensoren in °C, einen je Nutzung (zum Beispiel
+`bath`, `shower`, `eco`, `max`): aus einem Objekt (`{"bath": "43"}`)
+oder aus einer Liste von Einträgen mit `key` und `value`; ein Wert, der
+keine ganze Zahl ist, bleibt unbekannt. Geschrieben wird nichts. Programm und
+Urlaub bleiben wie bisher.
+
+Nach einem bestätigten Boost (`charge`) liest die Integration den Modus der
+thermischen Desinfektion (`tdMode`) und nach einer neuen Betriebsart die
+Lernwoche (`learningWeek`) etwa fünf Sekunden später einmal neu, sofern das
+Gerät diese Pfade gemeldet hat. Das gilt für jeden Warmwasserkreis.
 
 ### Lokale Prüfung am 23.10.2026
 
@@ -218,7 +231,11 @@ one request and reads it back; nothing is sent again.
 - **Water heater power** (`/system/appliance/enabled`, configuration):
   switches the whole device off and on; switched off there is no hot water.
 - **Recirculation** (`recirculation/enabled`): the device takes a while, so
-  the read-back waits 2, 4 and 8 seconds.
+  the read-back waits 2, 4 and 8 seconds. Where the device does not list
+  exactly `on` and `off` (or lists no values at all), the button **Start
+  recirculation** (enabled) takes the place of the switch: each press sends
+  `on` once and reads it back the same way; where a reported list leaves
+  `on` out, there is no button.
 - **Safety temperature** (`safetyTemperature`, configuration): note that
   switched off this protection against scalding is gone. The binary sensor
   stays.
@@ -261,8 +278,16 @@ their names of before ("Hand Wash", "Shower", "Bath", "Dish Wash"), so their
 entity IDs stay; since 0.9.4 the integration also reads them one by
 one when the directory is refused. Expected, untested on a real device.
 
-The custom setpoints per use (`operationSetpoints`) are not offered yet,
-because their form is not known. Program and holiday stay as they were.
+The custom setpoints per use (`operationSetpoints`) are disabled read-only
+sensors in °C, one per use (for example `bath`, `shower`, `eco`, `max`):
+from one object (`{"bath": "43"}`) or from a list of entries with `key` and
+`value`; a value that is no whole number stays unknown. Nothing is written.
+Program and holiday stay as they were.
+
+After a confirmed boost (`charge`) the integration reads the thermal
+disinfection mode (`tdMode`) again, and after a new mode the learning week
+(`learningWeek`), once, about five seconds later, where the device reported
+these paths. This applies to every hot water circuit.
 
 Local validation on 23 October 2026: both initial defects were reproduced by
 two failing regression tests. After the correction, 388 targeted cases and

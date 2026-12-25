@@ -45,7 +45,7 @@ Wärmepumpe der Anlage abtaut. Es werden nur die Standardaktionen verwendet:
 
 | Aktivität | Wann |
 |---|---|
-| `off` | Die Betriebsart des Kreises ist aus, oder sein Heiz-/Kühlstatus (`currentSuWiMode`) ist aus (Sommer). Auch ein iCom-Kreis ohne die Betriebsart aus, der mit dem Sollwert 0 seiner Betriebsart ausgeschaltet ist, wie ihn sein Thermostat zeigt. |
+| `off` | Die Betriebsart des Kreises ist aus, oder sein Heiz-/Kühlstatus (`currentSuWiMode`) ist aus (Sommer). Auch ein iCom-Kreis ohne die Betriebsart aus, der mit dem Sollwert 0 seiner Betriebsart ausgeschaltet ist, wie ihn sein Thermostat zeigt. Wie in der App außerdem, solange der Kreis heizt (nicht, solange er ruht) und sein manueller Sollwert (in Automatik sein vorübergehender Sollwert) auf dem vom Gateway dafür gemeldeten Eintrag „aus“ steht oder in Automatik der jetzt gültige Punkt seines aktiven Wochenprogramms „aus“ ist (nach der Uhr des Gateways), und solange er einem Urlaub folgt, dessen Heizbetrieb „aus“ ist (ein Urlaubsplatz eines iCom-Gateways oder ein Zeitraum der Urlaubsliste; auch beim Kühlen). |
 | `defrosting` | Die Wärmepumpe taut ab (siehe unten); nur an einer Anlage, die überhaupt abtaut. |
 | `idle` | Die Wärmequelle läuft nicht, läuft für Warmwasser oder den Pool, oder die Heizkreispumpe ist aus. |
 | `heating` | Die Wärmequelle läuft für die Heizungsseite und die Heizkreispumpe läuft. |
@@ -276,6 +276,34 @@ Modul mit Produktnamen, entsteht der Sensor trotzdem, ohne Zustand und mit
 Die Diagnose zeigt den Typ und seine Belege (`heat_source_type`,
 `heat_source_type_evidence`) und unter `unnamed_modules` die Modulzeilen
 ohne Produktnamen, gezählt nach Hardwaretyp, nie mit Seriennummern.
+
+## Luftqualitätsstufe und Solarzustand
+
+**Luftqualität (Stufe, berechnet)** (standardmäßig deaktiviert) bewertet das
+Kohlendioxid einer Lüftungszone (`/ventilation/{zone}/maxIndoorAirQuality`,
+ppm) bis 1100 ppm als *Gut*, bis 1700 ppm als *Mittel* und darüber als
+*Schlecht*. Der Platzhalter einer fehlenden Messung (65535) und ein Wert
+unter 0 ergeben keine Stufe. Der Sensor ist verfügbar, solange der Messwert
+aktuell ist.
+
+**Solarzustand (berechnet)** (standardmäßig deaktiviert) jedes Solarkreises,
+der seine Pumpenmodulation meldet (`/solarCircuits/{sc}/pumpModulation`),
+sagt, was der Kreis für den Warmwasserspeicher tut:
+
+1. der Kreis meldet, dass der Speicher seine Maximaltemperatur erreicht hat
+   (`maxTemperatureReached` `yes`): *Speicher-Maximaltemperatur erreicht*;
+2. mit der Speichertemperatur unten (`dhwTankBottomTemperature`) und dem
+   Sollwert des ersten Warmwasserkreises
+   (`/dhwCircuits/dhw1/currentSetpoint`, 0, solange seine Betriebsart `off`
+   ist) über 0: Das Warmwasser ist bereit, wenn die Temperatur unten den
+   Sollwert erreicht. Pumpe läuft und bereit: *Warmwasser bereit, Speicher
+   heizt nach*; Pumpe läuft: *Heizt auf*; bereit: *Warmwasser bereit*; sonst
+   kein Zustand;
+3. ohne diese Werte: Läuft die Pumpe, *Heizt auf*, sonst kein Zustand.
+
+Der Sensor ist verfügbar, solange die Pumpenmodulation oder das Kennzeichen
+der Maximaltemperatur aktuell ist. Beide Sensoren sind nur mit
+automatisierten Tests geprüft.
 
 ## Aktuelle Leistungszahl, Arbeitszahlen und Spreizungen
 
@@ -700,14 +728,14 @@ Name endet auf „(berechnet)“.
   (`reason: implausible`); ein fehlender Stromwert wird nie als 1
   angenommen.
 - **Kesselwirkungsgrad** (gesamt aktiviert, Heizung und Warmwasser
-  deaktiviert): Kesselwärme geteilt durch Gas plus den eigenen Strom des
-  Kessels, in Prozent. Solarwärme zählt nicht, und ein Wert über 150 % wird
-  angezeigt, wie er ist. Ohne den Strom des Kessels zählt er als 0, und das
-  Attribut `auxiliary_electricity_included` ist `false`. Mit weniger als
+  deaktiviert): Kesselwärme geteilt durch Gas, in Prozent, wie in der eigenen
+  Energieansicht des Reglers. Der eigene Strom des Kessels steht nicht im
+  Nenner; er bleibt als Attribut `auxiliary_electricity_kwh` sichtbar, und
+  `auxiliary_electricity_included` ist immer `false`. Solarwärme zählt
+  nicht, und ein Wert über 150 % wird angezeigt, wie er ist. Mit weniger als
   0,1 kWh Gas ist der Wert unbekannt (`reason: too_little_fuel`). Der
-  Korrekturfaktor für Kesselwerte gilt für die Kesselwärme und das Gas,
-  ändert diesen Wert also nur über den Strom des Kessels. Die eigene
-  Energieansicht des Reglers teilt nur durch das Gas.
+  Korrekturfaktor für Kesselwerte gilt für Kesselwärme und Gas gleichermaßen
+  und ändert diesen Wert daher nicht.
 - **Wärmepumpenanteil an der Wärme** (deaktiviert, nur mit Kessel- und
   Wärmepumpenwerten): die Wärme der Wärmepumpe (Heizen, Warmwasser und
   Kühlen) als Anteil an Kesselwärme, Wärme der Wärmepumpe und dem Solarwert
@@ -724,3 +752,28 @@ Name endet auf „(berechnet)“.
   mit `reason: history_loading`. Sie werden nach jedem Import-Lauf und kurz
   nach Mitternacht erneut gelesen. `days` und `missing_days` zählen die Tage,
   die der Import abdeckt.
+
+## Leistungsbegrenzung und Warmwasser-Zustand
+
+- **Leistungsbegrenzung gesamt (berechnet)**
+  (`<gateway>:system:power_limitation_total`, Binärsensor, standardmäßig
+  deaktiviert): wie in der App an, solange die Leistungsbegrenzung
+  (`/system/powerLimitation/active`) oder der Leistungswächter
+  (`/system/powerGuard/active`) „on“ meldet oder eine Leistungsbeschränkung
+  den Zuheizer der Heizung, des Warmwasserspeichers oder des Primärkreises
+  oder den Kältekreis begrenzt (`powerElecLimitation`, `powerGuard` oder
+  `powerPeakShaving` unter `/system/powerConstraints/affectedDomain/`). An
+  einer Hybridanlage zählt nur die Leistungsbegrenzung. Aus, solange einer
+  dieser Werte aktuell ist und keiner begrenzt; ohne jeden nicht verfügbar.
+- **Warmwasser-Zustand (berechnet)**
+  (`<gateway>:heatSources:hot_water_state_calculated`, diagnostischer
+  Enum-Sensor, standardmäßig deaktiviert; an einer Wärmepumpenanlage, die
+  ihren Verdichterstatus und Warmwasserkreise meldet): `heating_up`, solange
+  der Verdichter oder der elektrische Zuheizer für Warmwasser läuft; `off`,
+  solange jeder Warmwasserkreis sein Extra-Warmwasser als gestoppt und seine
+  aktive Stufe als `off` meldet; `unknown` ohne diese Werte; sonst `on`.
+  An einer Anlage mit MID-Regler (Komponente 158) tritt der aktuelle Sollwert
+  an die Stelle der aktiven Stufe: unter 30 °C zählt als aus.
+
+Beide werden aus Werten berechnet, die die Integration ohnehin zeigt, und sind
+erwartet, an keiner echten Anlage getestet.

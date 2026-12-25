@@ -44,12 +44,17 @@ def duration(minimum: float, maximum: float, value: float = 60) -> Resource:
     )
 
 
+def _token(item: str) -> str:
+    """S-21: the HMI800 HP Light (type 240) carries the token 9."""
+    return "9" if item == "240" else "1"
+
+
 def system_info(*ids: str) -> Resource:
     return parse_resource(
         {
             "id": "/system/info",
             "type": "systeminfo",
-            "values": [{"Id": item, "Tok": "1"} for item in ids],
+            "values": [{"Id": item, "Tok": _token(item)} for item in ids],
         }
     )
 

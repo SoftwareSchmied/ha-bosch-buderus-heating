@@ -310,7 +310,6 @@ async def test_setpoint_shown_in_manual_mode_is_not_written(
     "change",
     [
         {"writeable": 0},
-        {"minValue": None},
         {"stepSize": 100.0},
         {"unitOfMeasure": "%"},
         {"type": "stringValue"},
@@ -349,6 +348,49 @@ async def test_malformed_metadata_offers_no_temporary_setpoint(
         with pytest.raises(ServiceValidationError):
             await set_temperature(hass, climate(hass, 2), temperature=22.0)
         assert not cloud.writes
+    finally:
+        await teardown(hass, entry, stack)
+
+
+@pytest.mark.parametrize(
+    "missing", [("minValue",), ("maxValue",), ("minValue", "maxValue")]
+)
+async def test_missing_limits_of_the_temporary_setpoint_use_those_of_the_app(
+    hass: HomeAssistant, missing: tuple[str, ...]
+) -> None:
+    """S-27: without reported limits the temporary setpoint is set between
+    the manual minimum and 30 °C (0 still clears it); 30.5 is refused."""
+    from custom_components.bosch_buderus_heating.pointt.parsers import (
+        parse_resource,
+    )
+
+    tree = zone_cloud().tree
+    target = path(2, OVERRIDE)
+    wire = {
+        "id": target,
+        "type": "floatValue",
+        "writeable": 1,
+        "recordable": 0,
+        "unitOfMeasure": "C",
+        "minValue": 0.0,
+        "maxValue": 30.0,
+        "stepSize": 0.5,
+        "value": 23.5,
+    }
+    tree[target] = parse_resource(
+        {key: v for key, v in wire.items() if key not in missing}
+    )
+    cloud = zone_cloud(tree)
+    entry, _coordinator, _sleeps, stack, _clock = await setup(hass, cloud)
+    try:
+        state = hass.states.get(climate(hass, 2))
+        assert state.attributes["supported_features"] & 1
+        assert state.attributes["max_temp"] == 30.0
+        with pytest.raises(ServiceValidationError):
+            await set_temperature(hass, climate(hass, 2), temperature=30.5)
+        assert not cloud.writes
+        await set_temperature(hass, climate(hass, 2), temperature=22.0)
+        assert cloud.written("PUT") == [("PUT", target, 22.0)]
     finally:
         await teardown(hass, entry, stack)
 

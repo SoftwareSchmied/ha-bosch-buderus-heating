@@ -62,8 +62,8 @@ read per kind of gateway:
 | 7–12 | fault (`blocking`) | fault at display level 8 |
 | 13–16 | warning | fault at display level 8 |
 | 17–20 | maintenance message | 18 and 20 maintenance; 17 and 19 a fault at display level 8 |
-| 21 and above | fault (`generic_error`) | fault at display level 8 |
-| missing, no number, 0 or below | warning, marked `class_unknown` | unknown (counts as a problem) |
+| 21 and above | general message (`generic_error`), a warning | fault at display level 8 |
+| missing, no number, 0 or below | warning, marked `class_unknown` | fault at display level 8, otherwise information |
 
 On every gateway but a room controller, the display level does not change
 the class: the real fault 6249 of a K40 came with class 12 and display level
@@ -74,6 +74,14 @@ it is listed in **Active notifications** and raises an event with severity
 it keeps the link to the code search. Notifications stored by an earlier
 version take their new class with the first complete read, without a new
 event.
+
+A general message (class 21 and above, or the name `GENERIC_ERROR`) is a
+warning like in the app: it is listed in **Active notifications**, raises an
+event with severity `warning` and does not turn on System fault. Its summary
+reads "General message (code …)". On an air conditioner, classes 19 and 20
+stay a fault (the Wi-Fi module, see below); 21 and above is a general message
+there too. A general message stored as a fault by an earlier version takes
+the warning with the first complete read, without a new event.
 
 ### Current and history entries
 
@@ -136,9 +144,12 @@ class other than 18 and 20 and an explicit level 0, 2 or 4 counts as
 (the diagnostics count it as `below_user_display_level`), and System
 notifications reports it, but it does not turn on System fault, does not
 count as an active fault and does not show in the bell notification. A
-notification without a display level, or with another one, keeps counting as
-a problem. Class 12 follows this rule like every other number; named classes
-keep their meaning, and 18 or 20 stay maintenance at any level. Which levels a TC100.2 or a CT200 sends still
+notification without a display level, or with a level other than 0, 2, 4
+or 8, is information as well, also with class 18 or 20. A notification
+without a usable class is a fault at level 8 and information at any other
+level. Class 12 follows this rule like every other number; named classes
+keep their meaning, and 18 or 20 stay maintenance at the levels 0, 2, 4
+and 8. Which levels a TC100.2 or a CT200 sends still
 has to be confirmed on a real controller.
 
 ## Where do I find faults?
@@ -246,8 +257,11 @@ meaning, each only on the kind of gateway it belongs to:
   escaping), 5060 (emergency operation with the electric heater), 5062,
   5063, 5065, 5068, 5070 (permanent safety shutdown) and 5071.
 - Single-room control on K30, K40 and iCom gateways: 1300–1304, 1311–1314,
-  1321–1324, 1331–1334, 1341–1344 and 1351–1354. These are always warnings;
-  codes between the groups keep their class and get no summary.
+  1321–1324, 1331–1334, 1341–1344 and 1351–1354. These are always warnings.
+  On K30 and K40 gateways, as in the app, the codes between the groups
+  (1305–1310 and so on up to 1350) are warnings as well, with the summary
+  "Single-room control: message (code …)"; on iCom gateways they keep their
+  class and get no summary.
 - Room controllers (RRC 2.0), except with display code A84: 1180, 2983, 5103,
   5135, 5152, 5165, 5453, 5480, 5481, 5485, 5489 and 5514; all but 5489 add
   "contact a qualified installer if needed".
@@ -259,10 +273,15 @@ meaning, each only on the kind of gateway it belongs to:
   untested). The gateway does
   not say which kind of water heater it is, so a code with different
   meanings on different kinds (for example E1 or A1) keeps no summary.
+- Air conditioners on their own PointT gateway: a refrigerant leak (display
+  code EHC1 or EHC2, always **critical**) and classes 19 and 20, a fault of
+  the Wi-Fi module (press the AUX button on the indoor unit for more than 10
+  seconds; if the fault remains, contact a qualified installer); a
+  refrigerant leak comes first (expected, untested).
 
 The stage still follows the class (see
-[notification classes](#notification-classes)), except for 5061 and the
-single-room groups. Look them up in the official
+[notification classes](#notification-classes)), except for 5061, the
+single-room groups and a refrigerant leak of an air conditioner. Look them up in the official
 [Bosch error-code search](https://www.bosch-homecomfort.com/de/de/wohngebaeude/service-und-support/bosch-fehlercode-suche/),
 which lists possible causes and remedies, or in the troubleshooting chapter of
 your appliance's installation and service manual, which has the complete list.

@@ -58,7 +58,9 @@ Urlaube liegen zwischen 2000 und 2100. Einen Urlaub mit einem Tag außerhalb
 dieser Jahre lehnen Dialog und Kalender mit eigener Meldung ab, bevor etwas
 gesendet wird, denn er ließe sich nicht zurücklesen. Ein gespeicherter Urlaub
 außerhalb dieser Jahre, etwa mit dem offenen Ende 9999-12-31, gilt als nicht
-lesbar; die übrigen Urlaube der Liste bleiben.
+lesbar; die übrigen Urlaube der Liste bleiben. Ein Datum mit einstelligem
+Monat oder Tag (etwa `2026-1-5`) wird wie seine zweistellige Form gelesen,
+auch mit Uhrzeit oder 24:00; geschrieben wird ein Datum immer zweistellig.
 
 ## Eine Urlaubszeit anlegen
 
@@ -172,10 +174,17 @@ zurückgegeben hat, nicht nur, dass es die Anfrage angenommen hat.
 3. Ändere den vorausgefüllten Namen, Beginn oder das Ende. Heizungseinstellungen
    lassen sich im selben Formular anpassen. Der Name ist optional: Lass ihn leer
    oder lösche ihn, um den Standardnamen der Heizungsanlage zu speichern
-   (erwartet, nicht getestet).
+   (erwartet, nicht getestet). Ein leerer Name geht als leerer Text hinaus,
+   wo das Gateway ein Namensformat meldet, sonst als null.
 4. Wähle die Schaltfläche zum Absenden des Formulars. Muss eine Eingabe
    korrigiert werden, bleiben die eingegebenen Werte im Formular. Zeiten
    verwenden Viertelstunden-Schritte, ohne automatisches Runden.
+
+Ein Urlaub, der ohne konstante Temperatur gespeichert ist, bleibt änderbar:
+Die konstante Temperatur bleibt aus der Änderung heraus, solange du keine
+einträgst. Eine leere Heiz- oder Warmwasser-Betriebsart eines gespeicherten
+Urlaubs gilt als keine und bleibt ebenfalls aus der Änderung heraus; die
+Betriebsart, die das Gateway dann behält, wird angenommen.
 
 Mit Uhrzeiten ist das Ende ausschließlich. Ein ganztägiger Urlaub vom 1. bis
 einschließlich 8. August endet zum Beispiel am 9. August um 00:00. Bei einem
@@ -264,6 +273,11 @@ wird.
   Eintrag verschwunden ist, auch als nicht lesbarer. Ein Eintrag ohne eigene ID
   oder eine doppelt aufgeführte ID blockiert alle Änderungen.
 - Ort und Beschreibung speichert PointT nicht.
+- Während ein Urlaub oder eine Extra-Warmwasserladung aktiv ist, bleiben die
+  Bedienelemente der Heizkreise und des Warmwassers nutzbar, und eine Änderung
+  wird wie sonst gesendet; das Gerät kann sie erst nach dem Ende des Urlaubs
+  übernehmen. Der Binärsensor **Urlaubsmodus aktiv** zeigt, ob ein Urlaub
+  läuft.
 - Ein Kalendertermin mit Uhrzeiten bei einem Gateway, das nur ganze Tage
   speichert, und ein geänderter Titel bei einem Gateway, das keinen Urlaubsnamen
   speichert, werden mit eigener Meldung abgelehnt, bevor etwas gesendet wird.

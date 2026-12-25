@@ -16,6 +16,7 @@ import gzip
 import tracemalloc
 from collections.abc import Awaitable, Callable
 from datetime import date, datetime
+from unittest.mock import patch
 
 import aiohttp
 import pytest
@@ -35,7 +36,7 @@ from custom_components.bosch_buderus_heating.pointt.auth import (
     OAuthClient,
 )
 from custom_components.bosch_buderus_heating.pointt.const import MAX_RESPONSE_BYTES
-from custom_components.bosch_buderus_heating.pointt.models import Brand
+from custom_components.bosch_buderus_heating.pointt.models import AuthTokens, Brand
 from tests.helpers.chaos_external import (
     JSON,
     SECRET,
@@ -346,42 +347,59 @@ REJECTION = {"error": "invalid_grant", "error_description": "refresh " + SECRET}
     answer=Answer(body=json_text({**TOKEN, "refresh_expires_in": -(10**400)})),
 )
 @example(refresh=True, answer=Answer(status=400, body=nested(4000, closed=False)))
-async def test_any_answer_of_the_sign_in_is_tokens_or_a_pointt_error(
+async def test_any_answer_of_the_sign_in_is_keys_or_a_pointt_error(
     refresh: bool, answer: Answer
 ) -> None:
     with captured_logs() as records:
         async with answer_server() as server, aiohttp.ClientSession() as session:
             server.answer = answer
             client = OAuthClient(session, token_url=server.url + "/token")
-            try:
-                if refresh:
-                    tokens = await client.refresh("synthetic-refresh-" + SECRET)
-                else:
-                    tokens = await client.exchange_code(
-                        Brand.BOSCH,
-                        AuthorizationGrant(
-                            "synthetic-code-" + SECRET, "synthetic-verifier-" + SECRET
-                        ),
-                    )
-            except PointTError as err:
-                assert SECRET not in f"{err} {err!r}"
-                assert SECRET not in repr(getattr(err, "rejection", None))
-            else:
-                assert tokens.access_token
-                assert tokens.expires_at == tokens.expires_at  # never NaN
-                assert SECRET not in repr(tokens)
-    assert server.requests == [("POST", "/token")]
+            # L-49: where another token address answers 404 or 405, the code
+            # goes once to the fixed address; here the same local server.
+            fixed = patch(
+                "custom_components.bosch_buderus_heating.pointt.auth.OAUTH_TOKEN_URL",
+                server.url + "/fixed-token",
+            )
+            with fixed:
+                tokens = await _sign_in(client, refresh=refresh)
+    fallback = not refresh and answer.status in (404, 405)
+    assert server.requests == [("POST", "/token")] + (
+        [("POST", "/fixed-token")] if fallback else []
+    )
     assert not [record for record in records if SECRET in record.getMessage()]
+    if tokens is not None:
+        assert tokens.access_token
+        assert tokens.expires_at == tokens.expires_at  # never NaN
+        assert SECRET not in repr(tokens)
+
+
+async def _sign_in(client: OAuthClient, *, refresh: bool) -> AuthTokens | None:
+    """The tokens of the sign-in or renewal, or None after a PointT error."""
+    try:
+        if refresh:
+            return await client.refresh("synthetic-refresh-" + SECRET)
+        return await client.exchange_code(
+            Brand.BOSCH,
+            AuthorizationGrant(
+                "synthetic-code-" + SECRET, "synthetic-verifier-" + SECRET
+            ),
+        )
+    except PointTError as err:
+        assert SECRET not in f"{err} {err!r}"
+        assert SECRET not in repr(getattr(err, "rejection", None))
+        return None
 
 
 @pytest.mark.parametrize("lifetime", [10**400, -(10**400)])
-async def test_a_token_lifetime_beyond_the_float_range_is_an_invalid_answer(
+async def test_a_session_lifetime_beyond_the_float_range_falls_back_to_the_default(
     lifetime: int,
 ) -> None:
+    """S-48: an unusable lifetime is no error; the short default applies."""
     async with answer_server() as server, aiohttp.ClientSession() as session:
         server.answer = Answer(body=json_text({**TOKEN, "expires_in": lifetime}))
-        with pytest.raises(InvalidPayload):
-            await OAuthClient(session, token_url=server.url).refresh("synthetic")
+        tokens = await OAuthClient(session, token_url=server.url).refresh("synthetic")
+    assert tokens.expiry_source == "default"
+    assert tokens.refresh_token == TOKEN["refresh_token"]
 
 
 async def test_a_refresh_lifetime_beyond_the_float_range_is_not_reported() -> None:

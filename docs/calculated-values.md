@@ -41,7 +41,7 @@ defrosts. Only the standard actions are used:
 
 | Activity | When |
 |---|---|
-| `off` | The circuit's mode is off, or its heating/cooling status (`currentSuWiMode`) is off (summer). Also an iCom circuit without the mode off that is switched off with the setpoint 0 of its mode, as its thermostat shows it. |
+| `off` | The circuit's mode is off, or its heating/cooling status (`currentSuWiMode`) is off (summer). Also an iCom circuit without the mode off that is switched off with the setpoint 0 of its mode, as its thermostat shows it. Like the app, also while the circuit heats (not while it idles) and its manual setpoint (in auto its temporary setpoint) stands on the "off" entry the gateway reports for it, or in auto the point of its active week program in effect now is "off" (on the gateway's clock), and while it follows a holiday whose heating mode is "off" (a holiday slot of an iCom gateway or a period of the holiday list; also while it cools). |
 | `defrosting` | The heat pump defrosts (see below); only on a plant that defrosts at all. |
 | `idle` | The heat source does not run, runs for hot water or the pool, or the circuit pump is off. |
 | `heating` | The heat source runs for the heating side and the circuit pump runs. |
@@ -254,6 +254,34 @@ created all the same, without a state and with `known: false`.
 The diagnostics show the type and its evidence (`heat_source_type`,
 `heat_source_type_evidence`) and, under `unnamed_modules`, the module rows
 without a product name counted by hardware type, never with serial numbers.
+
+## Air quality level and solar state
+
+**Air quality level (calculated)** (disabled by default) rates the carbon
+dioxide of a ventilation zone (`/ventilation/{zone}/maxIndoorAirQuality`,
+ppm) as *good* up to 1100 ppm, *moderate* up to 1700 ppm and *poor* above.
+The placeholder of a missing measurement (65535) and a value below 0 give no
+level. The sensor is available while the reading is current.
+
+**Solar state (calculated)** (disabled by default) of each solar circuit
+that reports its pump modulation (`/solarCircuits/{sc}/pumpModulation`)
+says what the circuit does for the hot water tank:
+
+1. the circuit reports that the tank reached its maximum temperature
+   (`maxTemperatureReached` `yes`): *Tank maximum temperature reached*;
+2. with the tank temperature at the bottom (`dhwTankBottomTemperature`)
+   and the setpoint of the first hot water circuit
+   (`/dhwCircuits/dhw1/currentSetpoint`, 0 while its mode is `off`) above
+   0: the hot water is ready when the bottom temperature reaches the
+   setpoint. The pump running and ready: *Hot water ready, tank heating up*;
+   the pump running: *Heating up*; ready: *Hot water ready*; otherwise no
+   state;
+3. without these values: the pump running is *Heating up*, otherwise no
+   state.
+
+The sensor is available while the pump modulation or the maximum
+temperature flag is current. Both sensors are tested with automated tests
+only.
 
 ## Current COP, performance factors and spreads
 
@@ -644,14 +672,14 @@ only, so there is no value for today. Every name ends with "(calculated)".
   unknown (`reason: too_little_electricity`), above 15 as well (`reason:
   implausible`); a missing electricity value is never taken as 1.
 - **Boiler efficiency** (total enabled, heating and hot water disabled):
-  boiler heat divided by the gas plus the boiler's own electricity, in
-  percent. Solar heat does not count, and a value above 150 % is shown as it
-  is. Without the boiler's electricity it counts as 0 and the attribute
-  `auxiliary_electricity_included` is `false`. With less than 0.1 kWh of gas
-  the value is unknown (`reason: too_little_fuel`). The correction factor
-  for boiler values applies to the boiler heat and the gas, so it changes
-  this value only through the boiler's electricity. The controller's own
-  energy view divides by the gas only.
+  boiler heat divided by the gas, in percent, like the controller's own
+  energy view. The boiler's own electricity is not in the denominator; it
+  stays visible as the attribute `auxiliary_electricity_kwh`, and
+  `auxiliary_electricity_included` is always `false`. Solar heat does not
+  count, and a value above 150 % is shown as it is. With less than 0.1 kWh
+  of gas the value is unknown (`reason: too_little_fuel`). The correction
+  factor for boiler values applies to the boiler heat and the gas alike, so
+  it does not change this value.
 - **Heat pump share of heat** (disabled, only with boiler and heat pump
   values): the heat of the heat pump (heating, hot water and cooling) as a
   share of the boiler heat, the heat of the heat pump and the solar value of
@@ -668,3 +696,26 @@ only, so there is no value for today. Every name ends with "(calculated)".
   with `reason: history_loading`. They are read again after every import
   run and shortly after midnight. `days` and `missing_days` count the days
   the import covers.
+
+## Power limitation and hot water state
+
+- **Power limitation total (calculated)** (`<gateway>:system:power_limitation_total`,
+  binary sensor, disabled by default): like the app, on while the power
+  limitation (`/system/powerLimitation/active`) or the power guard
+  (`/system/powerGuard/active`) reads "on", or a power constraint limits the
+  auxiliary heater of the heating, of the hot water tank or of the primary
+  circuit, or the refrigerant circuit (`powerElecLimitation`, `powerGuard`
+  or `powerPeakShaving` below `/system/powerConstraints/affectedDomain/`).
+  On a hybrid system only the power limitation counts. Off while one of
+  these readings is current and none limits; unavailable without any.
+- **Hot water state (calculated)** (`<gateway>:heatSources:hot_water_state_calculated`,
+  diagnostic enum sensor, disabled by default; on a heat pump system that
+  reports its compressor status and hot water circuits): `heating_up` while
+  the compressor or the electric heater runs for hot water; `off` while
+  every hot water circuit reports its extra hot water stopped and its active
+  level `off`; `unknown` without these readings; `on` otherwise. On a
+  system with a MID controller (component 158) the current setpoint takes
+  the place of the active level: below 30 °C counts as off.
+
+Both are calculated from readings the integration already shows and are
+expected, untested on a real installation.

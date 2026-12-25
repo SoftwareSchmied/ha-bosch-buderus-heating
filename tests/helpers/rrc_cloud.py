@@ -13,6 +13,8 @@ method and path. Failure modes are set per path:
   answers 429 with that ``Retry-After`` (``None`` without one);
   ``rate_limit_writes`` the same for its writes only.
 - ``forbidden``: the path answers 403, for reads and writes.
+- ``write_errors[path]``: the error a write of the path raises (after it
+  is counted), such as a 404 or 500 answer; its reads stay as they are.
 - a missing path answers 404 for a root and 500 otherwise, as these
   controllers do (``missing_as_500``).
 - ``down[path]``: an HTTP status (a path error) or an error instance (such
@@ -20,7 +22,8 @@ method and path. Failure modes are set per path:
 - ``tariff_hours``: the answer of the tariff service for the optimised
   hours (P11.5), by default the synthetic one of
   ``contracts/icom/tbso-hours.json``; every request is counted in
-  ``tariff_requests`` (tariff, day), apart from ``calls``.
+  ``tariff_requests`` (tariff, day), apart from ``calls``. The other tariff
+  requests (the bridge, the prices, the price entries of a day) are refused.
 
 ``cloud_patches`` routes ``PointTClient`` to the fake for a real config-entry
 setup. Values and names in the fixtures are synthetic.
@@ -145,6 +148,7 @@ class RrcCloud:
         self.writes: list[tuple[str, str, Any]] = []
         self.adopt_after: dict[str, int] = {}
         self.ignore_writes: set[str] = set()
+        self.write_errors: dict[str, PointTError] = {}
         self.timeout_after_write: dict[str, bool] = {}
         self.rate_limit: dict[str, float | None] = {}
         self.rate_limit_writes: dict[str, float | None] = {}
@@ -282,6 +286,28 @@ class RrcCloud:
         self.tariff_requests.append((tariff, str(day)))
         return copy.deepcopy(self.tariff_hours)
 
+    async def get_tariff_bridge(self, gateway_id, tariff, recording_type, **_kwargs):
+        """F-08: the other way to the tariff service; refused (404) here, so
+        the resource way answers."""
+        raise ResourceError("/hcRetroBridge/gservice_tariff", 404)
+
+    async def get_tariff_prices(self, gateway_id, tariff, day, **_kwargs):
+        """R-31: the prices of one tariff and day; refused (404) here."""
+        raise ResourceError("/gservice_tariff/relativePrice", 404)
+
+    async def get_price_info(self, gateway_id, day, **_kwargs):
+        """F-07: the price entries of one day; refused (404) here, so the
+        reading of the regular cycle stays."""
+        raise ResourceError("/system/variableTariff/priceInfo", 404)
+
+    async def get_part_number(self, gateway_id, **_kwargs):
+        """B-08: the part number of the gateway; refused (404) here unless a
+        test sets ``part_number``."""
+        self.part_number_requests = getattr(self, "part_number_requests", 0) + 1
+        if (number := getattr(self, "part_number", None)) is None:
+            raise ResourceError("/partnumber", 404)
+        return number
+
     async def get_resource_payload(self, gateway_id, path, query=None, **_kwargs):
         """A read answered as sent (P14.6, the hourly energy values): from
         ``payloads[path]`` (a list of answers, one per page, or a callable
@@ -315,6 +341,8 @@ class RrcCloud:
             raise RateLimited(retry_after=self.rate_limit_writes[path])
         if path in self.forbidden:
             raise ResourceError(path, 403)
+        if path in self.write_errors:
+            raise self.write_errors[path]
 
     def _settle(self, path: str, value: Any) -> None:
         """Apply a write now or after ``adopt_after`` reads."""
@@ -432,6 +460,32 @@ def cloud_patches(
             PointTClient,
             "get_tariff_hours",
             AsyncMock(side_effect=cloud.get_tariff_hours),
+            create=True,
+        ),
+        # F-08, R-31, F-07: the other tariff requests (refused here).
+        patch.object(
+            PointTClient,
+            "get_tariff_bridge",
+            AsyncMock(side_effect=cloud.get_tariff_bridge),
+            create=True,
+        ),
+        patch.object(
+            PointTClient,
+            "get_tariff_prices",
+            AsyncMock(side_effect=cloud.get_tariff_prices),
+            create=True,
+        ),
+        patch.object(
+            PointTClient,
+            "get_price_info",
+            AsyncMock(side_effect=cloud.get_price_info),
+            create=True,
+        ),
+        # B-08: the part number of the gateway (refused unless a test sets it).
+        patch.object(
+            PointTClient,
+            "get_part_number",
+            AsyncMock(side_effect=cloud.get_part_number),
             create=True,
         ),
         # F1: the firmware update list names no gateway unless a test says so.

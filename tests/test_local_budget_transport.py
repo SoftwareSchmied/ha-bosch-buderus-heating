@@ -94,7 +94,10 @@ async def test_setup_probe_waits_for_reads_and_paces_each_actual_request(
         assess_local_probe(exchange.responses, current_context=CONTEXT).status
         == ProbeStatus.READY_FOR_IDENTITY_COMPARISON
     )
-    assert len(requests) == len(granted) == inspect.await_count == 3
+    assert len(requests) == len(granted) == 3
+    # One certificate inspection; the later requests use its address with the
+    # same pin, as the regular reads do.
+    assert inspect.await_count == 1
     # The headers as the budget let them go, never closer than the documented
     # 100 ms. I183: not their arrival at the test gateway, which a busy
     # machine delays unevenly.

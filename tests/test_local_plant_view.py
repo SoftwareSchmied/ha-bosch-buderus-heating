@@ -806,6 +806,8 @@ async def test_diagnostics_compare_the_local_entities_with_the_cloud(hass) -> No
         "number:heatingCircuits:hc2:manualRoomSetpoint:control",
         "sensor:active_faults",
         "sensor:active_notifications",
+        # B-08: the part number is read from the cloud only.
+        "sensor:gateway_part_number",
         "sensor:heatingCircuits:hc2:manualRoomSetpoint",
     ]
     assert report["counts"]["per_source_entities"] == 2

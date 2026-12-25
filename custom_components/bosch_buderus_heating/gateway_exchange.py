@@ -34,6 +34,7 @@ from .configuration import (
 )
 from .configuration_management import ConfigurationManagement, ConnectionEdit, section
 from .const import DOMAIN, GATEWAY_EXCHANGE_ISSUE_PREFIX
+from .entry_runtime import runtime_of
 from .log_helpers import log_failure
 from .repair_scope import repair_data, repair_id
 
@@ -507,7 +508,7 @@ async def async_verify_exchange_list(
     from .managed_entry import ManagedEntry
     from .pointt.exceptions import PointTError
 
-    runtime = getattr(entry, "runtime_data", None)
+    runtime = runtime_of(entry)
     if entry.version != 4 or not isinstance(runtime, ManagedEntry):
         raise GatewayExchangeError("exchange_unavailable")
     driver = runtime.connections.connection_driver(connection_id)
@@ -1138,7 +1139,7 @@ async def _async_finish(
         (
             "inventory",
             lambda: ConnectionInventory(hass, entry).rekey(
-                plan.binding_id, f"{plan.old}:", f"{plan.new}:"
+                plan.target_id, f"{plan.old}:", f"{plan.new}:"
             ),
         ),
         (

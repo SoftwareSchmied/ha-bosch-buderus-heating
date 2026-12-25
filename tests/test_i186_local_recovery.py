@@ -34,6 +34,9 @@ from custom_components.bosch_buderus_heating.local_polling import (
 from custom_components.bosch_buderus_heating.local_polling.service import (
     ACCESS_BACKOFF,
     CONNECTION_BACKOFF,
+    RAMP_UP_READS,
+    STEADY_READS,
+    STEADY_SECONDS,
 )
 from custom_components.bosch_buderus_heating.local_probe import (
     LocalEndpoint,
@@ -209,25 +212,48 @@ class SignalGateway(Gateway):
 
 
 class Concurrency:
-    """The reads in flight at once, per phase of a test."""
+    """The reads in flight at once, per phase of a test.
+
+    A loopback read can end before the service starts its second read, so
+    whether two reads overlap would depend on timing. After ``pair()`` the
+    first read of the phase waits (up to two seconds of real time) until a
+    second read is in flight, so both slots overlap exactly when the service
+    starts the second read while the first one runs. A service that reads
+    one at a time still shows one read at a time.
+    """
+
+    PAIR_WAIT = 2.0
 
     def __init__(self, client):
         self.now = 0
         self.most = 0
+        self._pair: asyncio.Event | None = None
         read = client.read
 
         async def counted(*args, **kwargs):
             self.now += 1
             self.most = max(self.most, self.now)
             try:
+                pair = self._pair
+                if pair is not None:
+                    if self.now >= 2:
+                        pair.set()
+                    elif not pair.is_set():
+                        with suppress(TimeoutError):
+                            await asyncio.wait_for(pair.wait(), self.PAIR_WAIT)
                 return await read(*args, **kwargs)
             finally:
                 self.now -= 1
 
         client.read = counted
 
+    def pair(self) -> None:
+        """Hold the first read of the next phase until a second one runs."""
+        self._pair = asyncio.Event()
+
     def reset(self) -> None:
         self.most = self.now
+        self._pair = None
 
 
 async def _started(
@@ -270,6 +296,7 @@ async def test_after_a_pause_only_one_probe_read_until_one_succeeds(
     reads = Concurrency(client)
     try:
         # Both read slots are in use while the gateway answers (LAT01).
+        reads.pair()
         service.request((*LIVE, SIGNAL))
         await run.run(5)
         assert reads.most == 2
@@ -286,17 +313,43 @@ async def test_after_a_pause_only_one_probe_read_until_one_succeeds(
                 assert front.attempts(since) == 1
         front.set("up")
         reads.reset()
+        failures = service._failures
+        starts: list[tuple[str, int]] = []
+        counted = client.read
+
+        async def staged(*args, **kwargs):
+            # The recovery stage and the reads already running at each start.
+            starts.append((service.recovery_diagnostics()["stage"], reads.now))
+            return await counted(*args, **kwargs)
+
+        client.read = staged
         before = len(gateway.reads[LIVE[0].path]) + len(gateway.reads[SIGNAL.path])
         await run.run(service.budget.pause_seconds + 0.01)
-        # The probe read succeeded; then both slots read again.
+        # The probe read succeeded; the reads go on one at a time (p9-i186).
         assert reads.most == 1 and not service._probing
+        assert starts[0] == ("probe", 0)
         assert len(gateway.reads[LIVE[0].path]) + len(gateway.reads[SIGNAL.path]) > (
             before
         )
         service.request((*LIVE, SIGNAL))
         await run.run(5)
+        # The ramp-up: RAMP_UP_READS further reads, each alone.
+        ramp = [start for start in starts if start[0] == "ramp_up"]
+        assert ramp == [("ramp_up", 0)] * RAMP_UP_READS, starts
+        assert not service.ramping
+        assert service.recovery_diagnostics()["stage"] == "normal"
+        # Then both slots read again.
+        reads.reset()
+        reads.pair()
+        service.request((*LIVE, SIGNAL))
+        await run.run(5)
         assert reads.most == 2
         assert service.condition is LocalCondition.READY
+        # The pause steps start again from the first only after a run of
+        # working reads a minute after the probe, not after one read.
+        assert service._failures == failures > 0
+        await run.run(STEADY_SECONDS + 10)
+        assert service.recovery_diagnostics()["successes_in_row"] >= STEADY_READS
         assert service._failures == 0
     finally:
         await service.close()
@@ -327,8 +380,10 @@ async def test_a_slow_handshake_no_longer_fails_the_certificate_inspection(
     keepalive_gateway, clock, front, monkeypatch
 ) -> None:
     """The 2-second case: the separate inspection had less time than a read
-    (2 of 5 seconds, here 0.1 of 0.4); a handshake in between failed it."""
-    monkeypatch.setattr(transport, "PEER_TIMEOUT", 0.1)
+    (2 of 5 seconds, here 0.1 of 0.4); a handshake in between failed it. The
+    read client gives it the time of its own new connection, whatever the
+    default of the setup is."""
+    monkeypatch.setattr(transport, "CONNECT_TIMEOUT", 0.1)
     transport_client, budget, state = await _client(keepalive_gateway, clock, front)
     front.set("slow_tls", 0.2)
     async with transport_client:
@@ -638,7 +693,41 @@ async def test_an_answer_that_breaks_off_is_a_response_failure(
     async with transport_client:
         result = await _read(transport_client, budget, clock)
         assert result.state is ReadState.PATH_ERROR
+        assert result.problem == TransportFailure.INVALID_RESPONSE
+        assert result.broke_off
         assert transport_client.health()["failure_stages"] == {"response": 1}
+        # No sign of a working link, and no answer either.
+        assert not service_module._answered(result)
+        assert service_module._unanswered(result)
+
+
+@pytest.mark.parametrize(
+    "content_type", ["text/html", "application/json; charset=latin-1"]
+)
+async def test_an_answer_of_another_form_shows_the_link_working(
+    keepalive_gateway, clock, front, content_type
+) -> None:
+    """A complete answer with another content type or charset: the same
+    problem code as an answer that broke off, but the gateway answered."""
+
+    async def other(raw, writer, number):
+        writer.write(
+            b"HTTP/1.1 200 OK\r\nContent-Type: "
+            + content_type.encode()
+            + b"\r\nContent-Length: 2\r\n\r\n{}"
+        )
+        await writer.drain()
+        return False
+
+    transport_client, budget, _ = await _client(keepalive_gateway, clock, front, other)
+    async with transport_client:
+        result = await _read(transport_client, budget, clock)
+        assert result.state is ReadState.PATH_ERROR
+        assert result.problem == TransportFailure.INVALID_RESPONSE
+        assert result.status == 200
+        assert not result.broke_off
+        assert service_module._answered(result)
+        assert not service_module._unanswered(result)
 
 
 async def test_a_changed_certificate_is_a_certificate_failure(
@@ -724,7 +813,7 @@ def _answered_reads(gateway) -> int:
         (ReadState.PATH_ERROR, 403, ReadProblem.FORBIDDEN, False),
         (ReadState.PATH_ERROR, 408, TransportFailure.TIMEOUT, False),
         (ReadState.PATH_ERROR, 200, TransportFailure.TIMEOUT, False),
-        (ReadState.PATH_ERROR, 200, TransportFailure.INVALID_RESPONSE, False),
+        (ReadState.PATH_ERROR, 200, TransportFailure.INVALID_RESPONSE, True),
         (ReadState.PATH_ERROR, None, TransportFailure.TIMEOUT, False),
         (ReadState.PATH_ERROR, 500, ReadProblem.SERVICE_UNAVAILABLE, False),
         (ReadState.PATH_ERROR, 503, ReadProblem.SERVICE_UNAVAILABLE, False),
@@ -739,6 +828,31 @@ def test_which_answers_show_the_gateway_reachable(
 ) -> None:
     result = local_read.ReadResult(REQUEST, state, status, problem)
     assert service_module._answered(result) is answered
+
+
+@pytest.mark.parametrize(
+    ("status", "problem", "broke_off", "unanswered"),
+    [
+        (408, ReadProblem.HTTP_ERROR, False, True),
+        (None, TransportFailure.TIMEOUT, False, True),
+        (200, TransportFailure.TIMEOUT, False, True),
+        (200, TransportFailure.INVALID_RESPONSE, True, True),
+        (200, TransportFailure.INVALID_RESPONSE, False, False),
+        (200, TransportFailure.BODY_TOO_LARGE, False, False),
+        (404, ReadProblem.NOT_FOUND, False, False),
+        (503, ReadProblem.SERVICE_UNAVAILABLE, False, False),
+    ],
+)
+def test_which_answers_count_as_unanswered(
+    status, problem, broke_off, unanswered
+) -> None:
+    """Only no answer in time (also 408) and an answer that broke off."""
+    result = local_read.ReadResult(
+        REQUEST, ReadState.PATH_ERROR, status, problem, broke_off=broke_off
+    )
+    assert service_module._unanswered(result) is unanswered
+    if broke_off:
+        assert not service_module._answered(result)
 
 
 @pytest.mark.parametrize(
@@ -832,6 +946,37 @@ async def test_a_direct_read_waits_for_the_probe_read(
         await run.run(service.budget.pause_seconds + 0.01)
         assert service.condition is LocalCondition.READY
         assert not service.probing and source.pause_reason is None
+        # p9-i186: during the ramp-up after the probe a direct read still
+        # waits while one of its reads runs; the reads go one at a time. A
+        # held read makes that moment certain.
+        assert service.recovery_diagnostics()["stage"] == "ramp_up"
+        held = asyncio.Event()
+        read = client.read
+
+        async def held_read(*args, **kwargs):
+            await held.wait()
+            return await read(*args, **kwargs)
+
+        client.read = held_read
+        try:
+            service.request(LIVE)
+            for _ in range(5000):
+                await asyncio.sleep(0)
+                if service._workers:
+                    break
+                # Time passes up to the next due read of the ramp-up.
+                now = clock()
+                clock.advance(min(max(service.planner.next_wake(now) - now, 0.01), 1.0))
+                service.wake()
+            assert service.ramping
+            busy = source._probe_wait(LIVE[0])
+            assert busy is not None and busy.problem == ReadProblem.BUSY
+            assert len(service._workers) == 1
+        finally:
+            held.set()
+            client.read = read
+        await run.run(10)
+        assert service.recovery_diagnostics()["stage"] == "normal"
         assert source._probe_wait(LIVE[0]) is None
     finally:
         await service.close()
@@ -859,6 +1004,7 @@ async def test_a_pause_of_another_reader_ends_with_one_probe_read(
 
     client.read = watched
     try:
+        reads.pair()
         service.request((*LIVE, SIGNAL))
         await run.run(5)
         assert reads.most == 2

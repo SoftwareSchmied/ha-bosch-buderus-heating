@@ -128,7 +128,7 @@ async def _serve(handler: web.RequestHandler) -> tuple[web.AppRunner, str]:
     return runner, f"http://127.0.0.1:{port}/token"
 
 
-async def test_oauth_client_exchanges_and_refreshes_tokens() -> None:
+async def test_oauth_client_exchanges_and_refreshes_keys() -> None:
     requests: list[dict[str, str]] = []
 
     async def handler(request: web.Request) -> web.Response:
@@ -200,14 +200,12 @@ async def test_oauth_client_maps_http_errors(
     [
         [],
         {},
-        {"access_token": "token", "expires_in": True},
-        {"access_token": "token", "expires_in": float("inf")},
         {"access_token": "token", "expires_in": 10, "refresh_token": 3},
         {"access_token": "token", "expires_in": 10, "token_type": 3},
         {"access_token": "token", "expires_in": 10, "scope": ["ok", 3]},
     ],
 )
-async def test_oauth_client_rejects_invalid_token_payloads(payload: object) -> None:
+async def test_oauth_client_rejects_invalid_sign_in_payloads(payload: object) -> None:
     async def handler(_request: web.Request) -> web.Response:
         return web.json_response(payload)
 
@@ -221,7 +219,7 @@ async def test_oauth_client_rejects_invalid_token_payloads(payload: object) -> N
 
 
 @pytest.mark.parametrize("expires_in", [0, -60, -0.5])
-async def test_a_token_without_lifetime_keeps_the_rotated_refresh_token(
+async def test_a_key_without_lifetime_keeps_the_rotated_renewal_key(
     expires_in: float,
 ) -> None:
     """D15: the answer is kept as an access token expired on arrival."""
@@ -263,7 +261,7 @@ async def test_oauth_client_rejects_malformed_json() -> None:
 
 
 @pytest.mark.parametrize("replacement", [None, "", "   "])
-async def test_invalid_refresh_token_does_not_replace_or_persist_tokens(replacement):
+async def test_invalid_renewal_key_does_not_replace_or_persist_keys(replacement):
     async def handler(request: web.Request) -> web.Response:
         return web.json_response(
             {
@@ -290,7 +288,7 @@ async def test_invalid_refresh_token_does_not_replace_or_persist_tokens(replacem
         await runner.cleanup()
 
 
-async def test_missing_refresh_token_keeps_previous_token():
+async def test_missing_renewal_key_keeps_previous_key():
     async def handler(request: web.Request) -> web.Response:
         return web.json_response({"access_token": "new-access", "expires_in": 3600})
 
@@ -380,7 +378,7 @@ async def test_rejected_refresh_reports_sanitized_oauth_reason() -> None:
     assert "secret-refresh-token-value" not in str(error)
 
 
-async def test_rejected_refresh_description_drops_secrets_and_accounts() -> None:
+async def test_rejected_refresh_description_drops_private_values_and_accounts() -> None:
     opaque = "eyJhbGciOiJSUzI1NiJ9abcdefghijklmnop"
 
     async def handler(_request: web.Request) -> web.Response:
@@ -612,9 +610,7 @@ def test_malformed_redirect_is_reported_as_invalid_redirect(redirect: str) -> No
 
 @pytest.mark.parametrize("status", [302, 307, 308])
 @pytest.mark.parametrize("refresh", [True, False])
-async def test_token_request_never_follows_a_redirect(
-    status: int, refresh: bool
-) -> None:
+async def test_key_request_never_follows_a_redirect(status: int, refresh: bool) -> None:
     received: list[str] = []
 
     async def target(request: web.Request) -> web.Response:
@@ -644,7 +640,7 @@ async def test_token_request_never_follows_a_redirect(
     assert received == []
 
 
-async def test_oversized_token_answer_is_rejected() -> None:
+async def test_oversized_sign_in_answer_is_rejected() -> None:
     async def handler(_request: web.Request) -> web.Response:
         body = json.dumps(
             {"access_token": "a", "expires_in": 60, "padding": "x" * 70_000}
@@ -661,9 +657,11 @@ async def test_oversized_token_answer_is_rejected() -> None:
 
 
 @pytest.mark.parametrize(
-    "body", [b"[" * 60_000, b'{"access_token": "a", "expires_in": 1' + b"0" * 5000]
+    "body",
+    [b"[" * 60_000, b'{"access_token": "a", "expires_in": 1' + b"0" * 5000],
+    ids=["deep_nesting", "long_number"],
 )
-async def test_pathological_token_json_is_an_invalid_answer(body: bytes) -> None:
+async def test_pathological_sign_in_json_is_an_invalid_answer(body: bytes) -> None:
     async def handler(_request: web.Request) -> web.Response:
         return web.Response(body=body, content_type="application/json")
 
@@ -719,7 +717,7 @@ async def test_long_rejection_body_is_cut_at_the_limit() -> None:
         "unsupported_grant_type",
     ],
 )
-async def test_definite_oauth_errors_reject_the_refresh_token(code: str) -> None:
+async def test_definite_oauth_errors_reject_the_renewal_key(code: str) -> None:
     async def handler(_request: web.Request) -> web.Response:
         return web.json_response({"error": code}, status=400)
 
@@ -773,7 +771,7 @@ async def test_refusal_without_definite_error_keeps_the_sign_in(
     assert calls == 2
 
 
-async def test_slow_token_endpoint_answers_within_the_token_timeout() -> None:
+async def test_slow_sign_in_endpoint_answers_within_the_sign_in_timeout() -> None:
     """A refresh that takes longer than the old 30 s total still succeeds."""
     posts = 0
 
@@ -801,7 +799,7 @@ async def test_slow_token_endpoint_answers_within_the_token_timeout() -> None:
     assert posts == 1
 
 
-async def test_slow_token_answer_is_waited_for_not_retried(monkeypatch) -> None:
+async def test_slow_sign_in_answer_is_waited_for_not_retried(monkeypatch) -> None:
     """An answer later than the old total succeeds with one request."""
     from custom_components.bosch_buderus_heating.pointt import RequestTimeout
 

@@ -34,6 +34,9 @@ from custom_components.bosch_buderus_heating.pointt import Gateway
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
 from custom_components.bosch_buderus_heating.rrc_contract_base import RrcContract
 from custom_components.bosch_buderus_heating.rrc_write import RrcWritePending
+from custom_components.bosch_buderus_heating.write_policies import (
+    CONNECTKEY_READ_BACK_DELAYS,
+)
 from custom_components.bosch_buderus_heating.writes import (
     RRC_CONTEXT,
     ControlContext,
@@ -162,7 +165,9 @@ async def test_rrc_write_waits_longer_and_counts_a_late_confirmation(
             "extras",
             "hybrid_low_noise",  # P11.11
             "energy",  # P14
+            "settings",  # L-21, R-16
             "readings",  # G3
+            "device_room",  # R-10
             "core",
         }
         writes = features["contracts"]["core"]["writes"]
@@ -278,7 +283,10 @@ async def test_heat_pump_gateway_keeps_its_write_schedule_and_message(
         with pytest.raises(HomeAssistantError) as unconfirmed:
             await _set_number(hass, number, current - 1)
         assert unconfirmed.value.translation_key == "write_not_confirmed"
-        assert sleeps == [0.5, 1.0, 2.0]
+        # S-08: a K30/K40 gateway reads a change back five times (0.5 to
+        # 4 seconds), one write; the room controller schedule stays its own.
+        assert sleeps == [0.5, 1.0, 2.0, 3.0, 4.0]
+        assert tuple(sleeps) == CONNECTKEY_READ_BACK_DELAYS
         assert cloud.calls["PUT", ECO] == 1
         diagnostics = await async_get_config_entry_diagnostics(hass, entry)
         assert "rrc_features" not in diagnostics["gateways"][0]

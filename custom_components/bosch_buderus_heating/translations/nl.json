@@ -28,7 +28,7 @@
       },
       "auth": {
         "title": "Aanmelden met SingleKey ID",
-        "description": "SingleKey ID is dezelfde aanmelding die je Bosch- of Buderus-app gebruikt. Gebruik hetzelfde e-mailadres of mobiele nummer en hetzelfde wachtwoord. Je hebt geen nieuw account nodig en je voert je wachtwoord **niet** in Home Assistant in.\n\nGebruik Chrome op een computer: [aanmelden met een tablet of telefoon werkt niet]({phone_help_url}). De [geïllustreerde handleiding]({guide_url}) toont elke stap.\n\n1. Laat dit dialoogvenster open. Open [SingleKey ID]({authorization_url}) in een nieuw Chrome-tabblad en gebruik altijd deze nieuw gegenereerde link.\n   ![Schets: open de link van dit dialoogvenster in een nieuw tabblad](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Druk in dat tabblad op `F12` en open **Console** in de ontwikkelaarstools.\n3. Open de console-instellingen met het tandwielpictogram, schakel **Preserve log** in en maak het veld **Filter** leeg.\n   ![Schets: het tandwielpictogram, Preserve log ingeschakeld en een leeg filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Meld je aan met het SingleKey ID-account van je verwarmingsapp. Een melding over netwerkproblemen daarna betekent alleen dat Chrome het app-adres `{redirect_scheme}://` niet kon openen. Als een pagina een doorverwijzing aankondigt en er niets gebeurt, kies dan de link of knop op die pagina.\n5. Zoek in de console de rode melding **Failed to launch** of **Connecting to**. Klik met de rechtermuisknop op het blauwe `{redirect_scheme}://`-adres erin en kies **Copy link address**. Verschijnt de melding niet, meld je dan opnieuw aan met een nieuwe link uit dit dialoogvenster; andere browsers tonen zo'n melding soms niet, Chrome wel.\n   ![Schets: klik met de rechtermuisknop op het blauwe adres en kopieer het linkadres](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Plak het volledige adres hieronder en selecteer **OK**. Je kunt ook de hele consoleregel plakken; Home Assistant haalt het adres eruit. Het veld kan om veiligheidsredenen puntjes tonen.\n   ![Schets: plak het adres in dit dialoogvenster en bevestig](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nGebruik het adres van precies deze aanmeldpoging en kopieer niet alleen de parameter `code`. Het volledige adres bevat een kortlevende eenmalige code. Deel het nooit in een issue, chat, screenshot of log.",
+        "description": "SingleKey ID is dezelfde aanmelding die je Bosch- of Buderus-app gebruikt. Gebruik hetzelfde e-mailadres of mobiele nummer en hetzelfde wachtwoord. Je hebt geen nieuw account nodig en je voert je wachtwoord **niet** in Home Assistant in.\n\nGebruik Chrome op een computer: [aanmelden met een tablet of telefoon werkt niet]({docs_url}help/troubleshooting/#signing-in-with-a-tablet-or-phone-does-not-work). De [geïllustreerde handleiding]({docs_url}get-started/sign-in/) toont elke stap.\n\n1. Laat dit dialoogvenster open. Open [SingleKey ID]({authorization_url}) in een nieuw Chrome-tabblad en gebruik altijd deze nieuw gegenereerde link.\n   ![Schets: open de link van dit dialoogvenster in een nieuw tabblad](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Druk in dat tabblad op `F12` en open **Console** in de ontwikkelaarstools.\n3. Open de console-instellingen met het tandwielpictogram, schakel **Preserve log** in en maak het veld **Filter** leeg.\n   ![Schets: het tandwielpictogram, Preserve log ingeschakeld en een leeg filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Meld je aan met het SingleKey ID-account van je verwarmingsapp. Een melding over netwerkproblemen daarna betekent alleen dat Chrome het app-adres `{redirect_scheme}://` niet kon openen. Als een pagina een doorverwijzing aankondigt en er niets gebeurt, kies dan de link of knop op die pagina.\n5. Zoek in de console de rode melding **Failed to launch** of **Connecting to**. Klik met de rechtermuisknop op het blauwe `{redirect_scheme}://`-adres erin en kies **Copy link address**. Toont de melding alleen `{redirect_scheme}:` of verschijnt ze niet, meld je dan opnieuw aan met de [netwerkmethode]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome): open vóór het aanmelden **Network** en schakel **Preserve log** in; filter daarna op `callback`, kies het verzoek met status 302 en kopieer de waarde van `location` onder Response Headers.\n   ![Schets: klik met de rechtermuisknop op het blauwe adres en kopieer het linkadres](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Plak het volledige adres hieronder en selecteer **OK**. Je kunt ook de hele consoleregel plakken; Home Assistant haalt het adres eruit. Het veld kan om veiligheidsredenen puntjes tonen.\n   ![Schets: plak het adres in dit dialoogvenster en bevestig](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nGebruik het adres van precies deze aanmeldpoging en kopieer niet alleen de parameter `code`. Het volledige adres bevat een kortlevende eenmalige code. Deel het nooit in een issue, chat, screenshot of log.",
         "data": {
           "redirect_url": "Volledig doorverwijzingsadres"
         }
@@ -178,9 +178,9 @@
       "auth_restart": "Deze aanmeldpoging kan niet meer worden gebruikt. Open de nieuwe SingleKey ID-link die hierboven wordt getoond en meld je opnieuw aan.",
       "cannot_connect": "De cloudtoegang is niet bereikbaar. Controleer de internetverbinding, wacht even en probeer het opnieuw.",
       "invalid_auth": "SingleKey ID heeft de autorisatie geweigerd of laten verlopen. Gebruik de nieuwe SingleKey ID-link die hierboven wordt getoond en herhaal de aanmelding.",
-      "invalid_redirect": "Home Assistant kon dit adres niet gebruiken. Kopieer het volledige app-adres uit de rode melding **Failed to launch** of **Connecting to** in de Chrome-console. Het moet beginnen met het hierboven getoonde schema en bij de huidige aanmeldpoging horen.",
-      "code_without_address": "Dit is alleen de code. Home Assistant heeft ook de status van deze aanmeldpoging nodig, die deel uitmaakt van het app-adres. Kopieer het volledige `{redirect_scheme}://`-adres uit de rode melding **Failed to launch** of **Connecting to** in de Chrome-console, of de hele meldingsregel, en plak het hier.",
-      "singlekey_page": "Dit is het adres van de SingleKey ID-pagina, niet het app-adres. Meldt die pagina dat je wordt doorgestuurd en gebeurt er niets, kies dan de link of knop op die pagina. Kopieer daarna in de Chrome-console het `{redirect_scheme}://`-adres uit de rode melding **Failed to launch**.",
+      "invalid_redirect": "Home Assistant kon dit adres niet gebruiken. Kopieer het volledige app-adres uit de rode melding **Failed to launch** of **Connecting to** in de Chrome-console. Het moet beginnen met het hierboven getoonde schema en bij de huidige aanmeldpoging horen. Toont de melding alleen `{redirect_scheme}:` of verschijnt ze niet, gebruik dan de [netwerkmethode]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "code_without_address": "Dit is alleen de code. Home Assistant heeft ook de status van deze aanmeldpoging nodig, die deel uitmaakt van het app-adres. Kopieer het volledige `{redirect_scheme}://`-adres uit de rode melding **Failed to launch** of **Connecting to** in de Chrome-console, of de hele meldingsregel, en plak het hier. Toont de console geen volledig adres, gebruik dan de [netwerkmethode]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "singlekey_page": "Dit is het adres van de SingleKey ID-pagina, niet het app-adres. Meldt die pagina dat je wordt doorgestuurd en gebeurt er niets, kies dan de link of knop op die pagina. Kopieer daarna in de Chrome-console het `{redirect_scheme}://`-adres uit de rode melding **Failed to launch**. Toont de console geen volledig adres, gebruik dan de [netwerkmethode]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "gateway_changed": "De gatewaylijst is gewijzigd terwijl dit dialoogvenster open was. Sluit het dialoogvenster en open Opnieuw configureren opnieuw.",
       "select_gateway": "Selecteer minstens één apparaat uit de lijst voordat je verdergaat.",
       "unknown": "Er is een onverwachte fout in de cloudtoegang opgetreden. Wacht even en probeer het opnieuw.",
@@ -291,6 +291,7 @@
           "notifications": "Notificaties",
           "holidays": "Vakantieperiodes beheren",
           "rrc_programs": "Tijdprogramma's van de kamerregelaar",
+          "rrc_installer": "Installateursinstellingen van de ruimteregelaar",
           "switch_programs": "Tijdprogramma's voor verwarming en warm water",
           "controls": "Apparaat bedienen",
           "connections": "Verbindingen",
@@ -851,7 +852,7 @@
       },
       "cloud_auth": {
         "title": "Aanmelden met SingleKey ID",
-        "description": "SingleKey ID is dezelfde aanmelding die je Bosch- of Buderus-app gebruikt. Gebruik hetzelfde e-mailadres of mobiele nummer en hetzelfde wachtwoord. Je hebt geen nieuw account nodig en je voert je wachtwoord **niet** in Home Assistant in.\n\nGebruik Chrome op een computer: [aanmelden met een tablet of telefoon werkt niet]({phone_help_url}). De [geïllustreerde handleiding]({guide_url}) toont elke stap.\n\n1. Laat dit dialoogvenster open. Open [SingleKey ID]({authorization_url}) in een nieuw Chrome-tabblad en gebruik altijd deze nieuw gegenereerde link.\n   ![Schets: open de link van dit dialoogvenster in een nieuw tabblad](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Druk in dat tabblad op `F12` en open **Console** in de ontwikkelaarstools.\n3. Open de console-instellingen met het tandwielpictogram, schakel **Preserve log** in en maak het veld **Filter** leeg.\n   ![Schets: het tandwielpictogram, Preserve log ingeschakeld en een leeg filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Meld je aan met het SingleKey ID-account van je verwarmingsapp. Een melding over netwerkproblemen daarna betekent alleen dat Chrome het app-adres `{redirect_scheme}://` niet kon openen. Als een pagina een doorverwijzing aankondigt en er niets gebeurt, kies dan de link of knop op die pagina.\n5. Zoek in de console de rode melding **Failed to launch** of **Connecting to**. Klik met de rechtermuisknop op het blauwe `{redirect_scheme}://`-adres erin en kies **Copy link address**. Verschijnt de melding niet, meld je dan opnieuw aan met een nieuwe link uit dit dialoogvenster; andere browsers tonen zo'n melding soms niet, Chrome wel.\n   ![Schets: klik met de rechtermuisknop op het blauwe adres en kopieer het linkadres](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Plak het volledige adres hieronder en selecteer **OK**. Je kunt ook de hele consoleregel plakken; Home Assistant haalt het adres eruit. Het veld kan om veiligheidsredenen puntjes tonen.\n   ![Schets: plak het adres in dit dialoogvenster en bevestig](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nGebruik het adres van precies deze aanmeldpoging en kopieer niet alleen de parameter `code`. Het volledige adres bevat een kortlevende eenmalige code. Deel het nooit in een issue, chat, screenshot of log.",
+        "description": "SingleKey ID is dezelfde aanmelding die je Bosch- of Buderus-app gebruikt. Gebruik hetzelfde e-mailadres of mobiele nummer en hetzelfde wachtwoord. Je hebt geen nieuw account nodig en je voert je wachtwoord **niet** in Home Assistant in.\n\nGebruik Chrome op een computer: [aanmelden met een tablet of telefoon werkt niet]({docs_url}help/troubleshooting/#signing-in-with-a-tablet-or-phone-does-not-work). De [geïllustreerde handleiding]({docs_url}get-started/sign-in/) toont elke stap.\n\n1. Laat dit dialoogvenster open. Open [SingleKey ID]({authorization_url}) in een nieuw Chrome-tabblad en gebruik altijd deze nieuw gegenereerde link.\n   ![Schets: open de link van dit dialoogvenster in een nieuw tabblad](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Druk in dat tabblad op `F12` en open **Console** in de ontwikkelaarstools.\n3. Open de console-instellingen met het tandwielpictogram, schakel **Preserve log** in en maak het veld **Filter** leeg.\n   ![Schets: het tandwielpictogram, Preserve log ingeschakeld en een leeg filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Meld je aan met het SingleKey ID-account van je verwarmingsapp. Een melding over netwerkproblemen daarna betekent alleen dat Chrome het app-adres `{redirect_scheme}://` niet kon openen. Als een pagina een doorverwijzing aankondigt en er niets gebeurt, kies dan de link of knop op die pagina.\n5. Zoek in de console de rode melding **Failed to launch** of **Connecting to**. Klik met de rechtermuisknop op het blauwe `{redirect_scheme}://`-adres erin en kies **Copy link address**. Toont de melding alleen `{redirect_scheme}:` of verschijnt ze niet, meld je dan opnieuw aan met de [netwerkmethode]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome): open vóór het aanmelden **Network** en schakel **Preserve log** in; filter daarna op `callback`, kies het verzoek met status 302 en kopieer de waarde van `location` onder Response Headers.\n   ![Schets: klik met de rechtermuisknop op het blauwe adres en kopieer het linkadres](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Plak het volledige adres hieronder en selecteer **OK**. Je kunt ook de hele consoleregel plakken; Home Assistant haalt het adres eruit. Het veld kan om veiligheidsredenen puntjes tonen.\n   ![Schets: plak het adres in dit dialoogvenster en bevestig](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nGebruik het adres van precies deze aanmeldpoging en kopieer niet alleen de parameter `code`. Het volledige adres bevat een kortlevende eenmalige code. Deel het nooit in een issue, chat, screenshot of log.",
         "data": {
           "redirect_url": "Volledig doorverwijzingsadres"
         }
@@ -1516,6 +1517,17 @@
           "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
+      "rrc_program_delete_last": {
+        "title": "Het enige verwarmingstijdprogramma verwijderen",
+        "description": "**{program}** is het enige verwarmingstijdprogramma van de kamerregelaar.\n\nZones die het gebruiken: {zones}\n\nNa het verwijderen heeft de kamerregelaar geen tijdprogramma meer: deze zones volgen dan geen programma, en wat de regelaar met ze doet, is niet bevestigd. Daarna kan een nieuw tijdprogramma worden aangemaakt. Het verzoek wordt één keer verzonden en de lijst met tijdprogramma's wordt teruggelezen.",
+        "data": {
+          "confirm": "Het enige tijdprogramma verwijderen",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
+        }
+      },
       "result_rrc_program_created": {
         "title": "Resultaat",
         "description": "Het verwarmingstijdprogramma {name} is aangemaakt en bevestigd door de lijst met tijdprogramma's te lezen. Daarna volgt een zoekactie in de installatie, zodat het kan worden bewerkt en geselecteerd."
@@ -1531,6 +1543,54 @@
       "result_rrc_program_copy_partial": {
         "title": "Resultaat",
         "description": "De kopie {name} is verzonden, maar niet volledig bevestigd: het nieuwe verwarmingstijdprogramma kan bestaan zonder de gekopieerde schakelpunten. Het wordt niet verwijderd of opnieuw verzonden; controleer het in de lijst met tijdprogramma's."
+      },
+      "rrc_installer": {
+        "title": "Installateursinstellingen",
+        "description": "Deze instellingen zijn voor de installateur. Een verkeerde waarde kan de verwarming slecht laten werken. Kies een instelling; elke wijziging wordt op een eigen pagina bevestigd en één keer verzonden.",
+        "data": {
+          "setting": "Instelling"
+        }
+      },
+      "rrc_installer_value": {
+        "title": "Nieuwe waarde",
+        "description": "Huidige waarde: {current}\n\nHuidige waarden van de stooklijn (een wijziging van het type verwarmingssysteem zet ze terug):\n{curve}",
+        "data": {
+          "value": "Nieuwe waarde",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
+        }
+      },
+      "rrc_installer_confirm_heating_type": {
+        "title": "Type verwarmingssysteem wijzigen?",
+        "description": "Het type verwarmingssysteem verandert van {current} naar {value}. De regelaar stelt daarna nieuwe stooklijnwaarden in. Noteer de huidige:\n{curve}\n\nNa de wijziging worden alle stooklijnwaarden opnieuw gelezen. Wijzig het alleen als het verwarmingssysteem zelf is veranderd.",
+        "data": {
+          "confirm": "Type verwarmingssysteem wijzigen",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
+        }
+      },
+      "rrc_installer_confirm_ems_interface": {
+        "title": "EMS-interface wijzigen?",
+        "description": "De EMS-interface verandert van {current} naar {value}. Uitgeschakeld communiceert de regelaar niet meer via de EMS-bus met de warmteopwekker; verwarming en warm water kunnen uitvallen. Wijzig dit alleen als de installatie het vereist.",
+        "data": {
+          "confirm": "EMS-interface wijzigen",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
+        }
+      },
+      "result_rrc_installer_heating_type_changed": {
+        "title": "Resultaat",
+        "description": "De regelaar heeft het nieuwe type verwarmingssysteem bevestigd. De stooklijnwaarden zijn opnieuw gelezen; controleer ze."
+      },
+      "result_rrc_installer_ems_interface_changed": {
+        "title": "Resultaat",
+        "description": "De regelaar heeft de nieuwe instelling van de EMS-interface bevestigd."
       }
     },
     "error": {
@@ -1545,6 +1605,7 @@
       "holiday_time_nonexistent": "De geselecteerde begin- of eindtijd bestaat niet omdat de klok in de tijdzone van de verwarmingsinstallatie vooruitgaat. Kies een andere tijd.",
       "holiday_time_ambiguous": "De geselecteerde begin- of eindtijd komt twee keer voor omdat de klok in de tijdzone van de verwarmingsinstallatie teruggaat. Kies een ondubbelzinnige tijd.",
       "holiday_dates_out_of_range": "De vakantie moet tussen 2000 en 2100 liggen. Er is niets verzonden.",
+      "holiday_dates_before_first_day": "Op dit systeem begint een vakantie op zijn vroegst op 1 januari 2009. Er is niets verzonden.",
       "write_authentication_failed": "De cloudaanmelding is niet meer geldig. Meld je opnieuw aan onder Configureren → Verbindingen → cloudtoegang → **Opnieuw aanmelden** en probeer het daarna opnieuw.",
       "write_failed": "De vakantie-instellingen konden niet worden gewijzigd.",
       "write_busy": "De verwarmingsinstallatie wordt gelezen of een andere wijziging loopt nog. Er is niets verzonden. Probeer het over een moment opnieuw.",
@@ -1616,9 +1677,9 @@
       "bacon_selection_unavailable": "Extra cloudapparaten konden nu niet worden opgevraagd. Je kunt bereikbare verwarmingsgateways selecteren. Bestaande selecties van cloudapparaten blijven behouden.",
       "invalid_auth": "SingleKey ID heeft de autorisatie geweigerd of laten verlopen. Gebruik de nieuwe SingleKey ID-link die hierboven wordt getoond en herhaal de aanmelding.",
       "reauth_targets_missing": "Bij deze aanmelding is geen van de ingeschakelde installaties en apparaten gevonden. De vorige inloggegevens blijven behouden. Controleer of je je met hetzelfde account hebt aangemeld als eerder. Als de installaties uit het account zijn verwijderd, open dan Configureren → Verbindingen → de cloudtoegang: schakel een installatie in die nog in het account staat onder **Gebruiken voor installaties en apparaten**, of schakel de verwijderde installaties uit en verwijder ze met **Niet-geselecteerde installaties vergeten**. Als er geen meer over is, verwijder dan de cloudtoegang en verbind deze opnieuw.",
-      "invalid_redirect": "Home Assistant kon dit adres niet gebruiken. Kopieer het volledige app-adres uit de rode melding **Failed to launch** of **Connecting to** in de Chrome-console. Het moet beginnen met het hierboven getoonde schema en bij de huidige aanmeldpoging horen.",
-      "code_without_address": "Dit is alleen de code. Home Assistant heeft ook de status van deze aanmeldpoging nodig, die deel uitmaakt van het app-adres. Kopieer het volledige `{redirect_scheme}://`-adres uit de rode melding **Failed to launch** of **Connecting to** in de Chrome-console, of de hele meldingsregel, en plak het hier.",
-      "singlekey_page": "Dit is het adres van de SingleKey ID-pagina, niet het app-adres. Meldt die pagina dat je wordt doorgestuurd en gebeurt er niets, kies dan de link of knop op die pagina. Kopieer daarna in de Chrome-console het `{redirect_scheme}://`-adres uit de rode melding **Failed to launch**.",
+      "invalid_redirect": "Home Assistant kon dit adres niet gebruiken. Kopieer het volledige app-adres uit de rode melding **Failed to launch** of **Connecting to** in de Chrome-console. Het moet beginnen met het hierboven getoonde schema en bij de huidige aanmeldpoging horen. Toont de melding alleen `{redirect_scheme}:` of verschijnt ze niet, gebruik dan de [netwerkmethode]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "code_without_address": "Dit is alleen de code. Home Assistant heeft ook de status van deze aanmeldpoging nodig, die deel uitmaakt van het app-adres. Kopieer het volledige `{redirect_scheme}://`-adres uit de rode melding **Failed to launch** of **Connecting to** in de Chrome-console, of de hele meldingsregel, en plak het hier. Toont de console geen volledig adres, gebruik dan de [netwerkmethode]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "singlekey_page": "Dit is het adres van de SingleKey ID-pagina, niet het app-adres. Meldt die pagina dat je wordt doorgestuurd en gebeurt er niets, kies dan de link of knop op die pagina. Kopieer daarna in de Chrome-console het `{redirect_scheme}://`-adres uit de rode melding **Failed to launch**. Toont de console geen volledig adres, gebruik dan de [netwerkmethode]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "cannot_connect": "De cloudtoegang is niet bereikbaar. Controleer de internetverbinding, wacht even en probeer het opnieuw.",
       "select_gateway": "Selecteer minstens één apparaat uit de lijst voordat je verdergaat.",
       "no_gateways": "Er zijn geen apparaten gevonden. Controleer of het geselecteerde merk en het SingleKey ID-account bij je app passen. Een kamerregelaar met oudere firmware verschijnt pas als de firmware is bijgewerkt en hij in de huidige app met je SingleKey ID is ingesteld.",
@@ -1682,6 +1743,7 @@
       "connection_remove_unconfirmed": "Schakel ook de schakelaar „Deze toegang verwijderen” in: een token wordt alleen samen met het verwijderen van de toegang ingetrokken. Er is niets verstuurd of verwijderd.",
       "switch_program_value": "Voer een temperatuur in van {minimum} tot {maximum} °C in stappen van {step} °C.",
       "switch_program_day_emptied": "Een dag met schakelpunten behoudt er minstens één; wat een lege dag voor de regelaar betekent, is niet bekend.",
+      "switch_program_one_segment": "Dit programma heeft één blok per dag: een dag begint om 00:00 op één niveau, kan één keer naar een ander niveau wisselen en daarna terug naar het eerste.",
       "rrc_point_limit": "Deze dag heeft al het hoogste toegestane aantal schakelpunten ({per_day}).",
       "rrc_point_duplicate": "Deze dag heeft al een schakelpunt op dit tijdstip.",
       "rrc_points_required": "Kies minstens één schakelpunt.",
@@ -1712,7 +1774,10 @@
       "rrc_program_name_invalid": "Voer een naam in van afdrukbare tekst.",
       "rrc_program_pending": "Een eerder nieuw verwarmingstijdprogramma is nog niet bevestigd. Er is niets verzonden; wacht tot het in de lijst verschijnt of probeer het over tien minuten opnieuw.",
       "rrc_program_delete_confirm_required": "Schakel de schakelaar in om het verwijderen te bevestigen. Er is niets verzonden.",
-      "rrc_program_last": "Dit is het enige verwarmingstijdprogramma van de kamerregelaar en kan niet worden verwijderd: zonder tijdprogramma kan er geen nieuw worden aangemaakt. Er is niets verzonden."
+      "rrc_program_last": "Dit is nu het enige verwarmingstijdprogramma van de kamerregelaar. Verwijderen vraagt een eigen bevestiging: open het verwijderen opnieuw. Er is niets verzonden.",
+      "rrc_installer_changed": "De instelling is op de regelaar gewijzigd of wordt niet meer aangeboden; er is niets verzonden. Kies haar opnieuw.",
+      "rrc_installer_value_invalid": "Kies een van de aangeboden waarden.",
+      "rrc_installer_confirm_required": "Bevestig de wijziging om haar te verzenden."
     },
     "abort": {
       "no_notification_gateways": "Er is geen verwarmingsinstallatie geconfigureerd.",
@@ -1770,7 +1835,8 @@
       "local_already_connected": "Deze installatie heeft al een lokale toegang van een andere soort.",
       "local_target_unavailable": "De gekozen installatie is niet meer beschikbaar.",
       "local_identity_conflict": "De lokale gateway komt niet overeen met de installatie.",
-      "identity_contract_scope_changed": "De installatie is gewijzigd terwijl dit dialoogvenster openstond. Sluit het venster en probeer het opnieuw."
+      "identity_contract_scope_changed": "De installatie is gewijzigd terwijl dit dialoogvenster openstond. Sluit het venster en probeer het opnieuw.",
+      "no_rrc_installer_settings": "Geen ruimteregelaar biedt nu een wijzigbare installateursinstelling aan (ze moet als schrijfbaar met haar waarden gemeld zijn; de EMS-interface vereist firmware 1.7.1 of nieuwer)."
     },
     "progress": {
       "local_work": "De lokale verbinding wordt gecontroleerd. Een moment geduld."
@@ -1949,6 +2015,33 @@
         }
       }
     },
+    "icom_private_password_reset": {
+      "title": "Nieuw privéwachtwoord instellen op de iCom-gateway",
+      "fix_flow": {
+        "step": {
+          "password": {
+            "title": "Privéwachtwoord instellen",
+            "description": "De iCom-gateway antwoordt als een gateway waarvan het privéwachtwoord is teruggezet, dus de lokale toegang kan niet lezen. Hier kun je een nieuw privéwachtwoord op de gateway instellen: 4 tot 16 tekens (letters, cijfers en gangbare speciale tekens, geen accenten); hoofdletters en kleine letters tellen.\n\nVlak voor het verzenden wordt de gateway nog een keer gecontroleerd; er wordt niets verzonden als hij niet meer in de teruggezette toestand is. Een ingesteld privéwachtwoord wordt hier nooit gewijzigd. Het verzoek wordt één keer verzonden; een leesactie met het nieuwe wachtwoord bevestigt het, en pas dan wordt het voor de lokale toegang opgeslagen. Andere apps die de gateway lokaal gebruiken, hebben het nieuwe wachtwoord ook nodig.\n\nDit volgt het protocol van de gateway, maar is niet op elke gateway uitgeprobeerd. Als je dit niet wilt, sluit je het venster; je kunt het wachtwoord ook in de apparaat-app instellen en het invoeren via ‘iCom-toegangsgegevens wijzigen’.",
+            "data": {
+              "new_password": "Nieuw privéwachtwoord",
+              "repeat_password": "Nieuw privéwachtwoord herhalen"
+            }
+          }
+        },
+        "error": {
+          "icom_password_invalid": "Gebruik 4 tot 16 afdrukbare tekens zonder accenten.",
+          "icom_password_mismatch": "De twee invoeren verschillen."
+        },
+        "abort": {
+          "entry_not_found": "De betreffende vermelding van deze integratie bestaat niet meer.",
+          "icom_password_not_reset": "De gateway is niet meer in de teruggezette toestand (of de lokale toegang draait niet). Er is niets verzonden.",
+          "icom_password_unreachable": "De gateway heeft niet geantwoord. Er is niets gewijzigd; open de reparatie later opnieuw.",
+          "icom_password_refused": "De gateway heeft het nieuwe wachtwoord geweigerd. Er is niets gewijzigd.",
+          "icom_password_not_confirmed": "Het verzoek is verzonden, maar het nieuwe wachtwoord kon niet door lezen worden bevestigd. Het is mogelijk op de gateway ingesteld: voer de verbindingstest uit of voer het nieuwe wachtwoord in via ‘iCom-toegangsgegevens wijzigen’.",
+          "icom_password_set_not_saved": "Het nieuwe wachtwoord is op de gateway ingesteld, maar de toegang is intussen gewijzigd en het kon niet worden opgeslagen. Voer het in via ‘iCom-toegangsgegevens wijzigen’."
+        }
+      }
+    },
     "icom_address_refused": {
       "title": "iCom-gateway antwoordt niet zoals verwacht op zijn adres",
       "description": "Het apparaat op {address} heeft de verzoeken van de lokale iCom-toegang meerdere keren achter elkaar geweigerd (een HTTP-fout zoals 400 of 410), waardoor de gateway daar niet kan worden herkend. Misschien heeft een ander apparaat nu dit adres, of hoort het adres niet bij de gateway. De lokale toegang pauzeert en blijft het zelf proberen; deze melding verdwijnt zodra de gateway weer antwoordt. Een cloudtoegang wordt niet beïnvloed.\n\nOm het adres of de wachtwoorden te controleren, open je bij de integratie **Configureren → Verbindingen**, kies je de iCom-toegang en selecteer je \"iCom-toegangsgegevens wijzigen\". Een vast adres voor de gateway (een reservering in de router) wordt aanbevolen."
@@ -2086,6 +2179,10 @@
       "title": "Gateway-update nodig voor de hybride instellingen",
       "description": "De hybride manager (XCU) van deze installatie heeft gatewayfirmware {minimum} of nieuwer nodig; de gateway meldt {firmware}. Totdat de gateway is bijgewerkt, kunnen de hybride regelstrategie en de energieprijzen niet vanuit Home Assistant worden gewijzigd, net als in de app HomeCom Easy. De meetwaarden blijven beschikbaar. Werk de gateway bij, bijvoorbeeld in de app HomeCom Easy of MyBuderus."
     },
+    "cooling_gateway_update_required": {
+      "title": "Gateway-update nodig voor koeling",
+      "description": "De koeling van de verwarmingscircuits {circuits} antwoordt op een manier die laat zien dat de gatewayfirmware er te oud voor is. Tot de gateway is bijgewerkt, kan de koeling van deze circuits niet vanuit Home Assistant worden getoond of gewijzigd. De overige waarden blijven beschikbaar. Werk de gateway bij, bijvoorbeeld in de app HomeCom Easy of MyBuderus. Er is niets aan de installatie veranderd."
+    },
     "entity_ids_renamed": {
       "title": "Entiteits-ID's aangepast aan de huidige namen",
       "description": "{count} entiteits-ID's droegen nog de oude namen van hun entiteiten en passen nu bij de huidige namen, zoals bij een nieuwe installatie (oud → nieuw): {entities}. Instellingen, geschiedenis en statistieken zijn meeverhuisd. Automatiseringen, scripts, dashboards en sjablonen die een oud entiteits-ID gebruiken, hebben het nieuwe nodig. Home Assistant past het energiedashboard niet aan: selecteer daar de energiebronnen en apparaten met een gewijzigd entiteits-ID opnieuw; geschiedenis en statistieken blijven behouden. Entiteits-ID's die je zelf hebt gewijzigd, blijven zoals ze zijn. Je kunt deze melding negeren."
@@ -2150,6 +2247,9 @@
     },
     "holiday_dates_out_of_range": {
       "message": "De vakantie moet tussen 2000 en 2100 liggen. Er is niets verzonden."
+    },
+    "holiday_dates_before_first_day": {
+      "message": "Op dit systeem begint een vakantie op zijn vroegst op 1 januari 2009. Er is niets verzonden."
     },
     "holiday_changes_unavailable": {
       "message": "Deze verwarmingsinstallatie staat momenteel geen wijzigingen van vakanties toe."
@@ -2239,7 +2339,7 @@
       "message": "De wijziging is niet verzonden: de lokale toegang van de gateway kan nu niet schrijven (gepauzeerd, nog niet herkend of wacht op nieuwe wachtwoorden). Er is ook niets via de cloud verzonden."
     },
     "write_refused_precondition": {
-      "message": "De verwarmingsinstallatie heeft de wijziging geweigerd omdat aan een voorwaarde niet is voldaan. Voor de hybride regelstrategie ontbreken meestal de energieprijzen; voer die eerst in de app in. Er is niets gewijzigd; de huidige waarde blijft weergegeven."
+      "message": "De verwarmingsinstallatie heeft de wijziging geweigerd omdat aan een voorwaarde niet is voldaan. Voor de hybride regelstrategie ontbreken meestal de energieprijzen; voer die in de app in of met de energieprijs-entiteiten van deze integratie (standaard uitgeschakeld). Er is niets gewijzigd; de huidige waarde blijft weergegeven."
     },
     "command_cloud_auth_required": {
       "message": "Nu niet mogelijk: de cloudtoegang vereist een nieuwe aanmelding. Er is niets verzonden."
@@ -2472,6 +2572,9 @@
     "switch_points_too_many_in_all": {
       "message": "De week heeft meer schakelpunten dan de verwarmingsinstallatie toestaat ({total})."
     },
+    "switch_points_one_segment": {
+      "message": "Dit programma heeft één blok per dag: elke dag begint om 00:00 op één niveau en kan één keer naar een ander niveau wisselen en daarna terug naar het eerste."
+    },
     "switch_points_level_not_allowed": {
       "message": "Alleen deze niveaus kunnen worden gebruikt: {levels}."
     },
@@ -2565,6 +2668,9 @@
     "wallbox_charging_mode_incomplete": {
       "message": "De wijziging van de laadmodus is halverwege gestopt: de eerste stap is bevestigd, dus de laadpaal laadt nu in de handmatige modus, maar de volgende stap is mislukt. Er is niets ongedaan gemaakt; controleer de laadmodus en de laadstroom."
     },
+    "wallbox_strategy_incomplete": {
+      "message": "Boost is beëindigd, maar terugschakelen naar normaal laden is mislukt: de laadpaal laadt nog steeds op zonne-energie, nu zonder boost. Er is niets ongedaan gemaakt; kies opnieuw normaal laden."
+    },
     "wallbox_charging_mode_limit_skipped": {
       "message": "De laadmodus is nu handmatig, maar de laadstroom is niet opnieuw ingesteld: de laadpaal meldde geen hele stroomwaarde van 6 tot 63 A. Controleer de laadstroom."
     },
@@ -2602,7 +2708,7 @@
       "message": "De klepkalibratie wordt nog gecontroleerd (tot één minuut). Er is niets verzonden."
     },
     "tbso_active": {
-      "message": "Het SmartGrid-tarief (TBSO) is actief. Schakel het uit onder SmartGrid in de app EasyRemote of IVT Anywhere."
+      "message": "Het SmartGrid-tarief (TBSO) is actief. Schakel het uit onder SmartGrid in de app EasyRemote of IVT Anywhere, of met de schakelaar 'SmartGrid-tariefoptimalisatie' van deze integratie (standaard uitgeschakeld)."
     },
     "hybrid_gateway_update_required": {
       "message": "De gateway heeft een firmware-update nodig voordat de hybride instellingen kunnen worden gewijzigd. Er is niets verzonden."
@@ -2666,6 +2772,75 @@
     },
     "legacy_bus_holiday_not_activated": {
       "message": "De vakantieperiode is ingesteld, maar de vakantie kon niet worden ingeschakeld. Schakel ze opnieuw in of controleer ze in de app."
+    },
+    "bacon_softener_regeneration_running": {
+      "message": "Er loopt een regeneratie. Vakantiemodus en een nieuwe regeneratie kunnen worden gewijzigd zodra die is afgelopen."
+    },
+    "tbso_no_tariff": {
+      "message": "SmartGrid kan alleen worden ingeschakeld als er een tarief is gekozen. Kies eerst het tarief in de app. Er is niets gewijzigd."
+    },
+    "tbso_circuits_not_manual": {
+      "message": "SmartGrid kan alleen worden ingeschakeld als alle verwarmingscircuits op handmatig staan. Zet de verwarmingscircuits eerst op handmatig. Er is niets gewijzigd."
+    },
+    "hybrid_reminder_date_required": {
+      "message": "De herinnering energieprijzen kan alleen worden ingeschakeld met een herinneringsdatum vanaf morgen. Stel eerst de datum in. Er is niets gewijzigd."
+    },
+    "hybrid_reminder_date_too_early": {
+      "message": "De herinneringsdatum moet morgen of later zijn. Er is niets gewijzigd."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "Het verwarmingssysteem accepteert deze zone niet voor het apparaat (buiten de gemelde grenzen). Er is niets verzonden."
+    },
+    "isrc_one_gateway": {
+      "message": "Kies precies één gateway-apparaat. Er is niets verzonden."
+    },
+    "isrc_no_target": {
+      "message": "Kies het apparaat van een K30/K40-gateway van deze integratie."
+    },
+    "isrc_not_supported": {
+      "message": "Deze gateway meldt geen individuele kamerregeling die hier kan worden gewijzigd. Er is niets verzonden."
+    },
+    "isrc_confirm_required": {
+      "message": "Schakel Bevestigen in om deze wijziging uit te voeren. Er is niets verzonden."
+    },
+    "isrc_zone_not_listed": {
+      "message": "Het verwarmingssysteem vermeldt deze zone (niet meer). Er is niets verzonden."
+    },
+    "isrc_device_not_listed": {
+      "message": "Het verwarmingssysteem vermeldt dit radioapparaat (niet meer). Er is niets verzonden."
+    },
+    "isrc_device_unknown": {
+      "message": "Geef het radioapparaat op als deviceN of met zijn nummer N (1 tot 999). Er is niets verzonden."
+    },
+    "isrc_icon_unknown": {
+      "message": "Het verwarmingssysteem biedt dit symbool niet aan voor zijn zones. Er is niets verzonden."
+    },
+    "isrc_name_coding_unknown": {
+      "message": "Het verwarmingssysteem meldt een onbekende codering voor de namen van zijn zones. Er is niets verzonden."
+    },
+    "isrc_list_unreadable": {
+      "message": "De lijst van de individuele kamerregeling kon niet worden gelezen. Er is niets verzonden."
+    },
+    "isrc_change_pending": {
+      "message": "Een eerdere wijziging van de individuele kamerregeling is verzonden maar nog niet bevestigd. Er is niets verzonden; probeer het opnieuw zodra die zichtbaar is of over een paar minuten."
+    },
+    "isrc_create_other_open": {
+      "message": "Een eerdere aanmaak van een zone met een andere naam of een ander symbool is verzonden en nog niet bevestigd, of is pas nu zichtbaar. Er is niets verzonden; controleer de zones en probeer het opnieuw zodra de eerdere zone zichtbaar is of over een paar minuten."
+    },
+    "isrc_zone_name_taken": {
+      "message": "Een vermelde zone heeft deze naam al. Er is niets verzonden; kies een andere naam of gebruik de bestaande zone."
+    },
+    "rrc_room_name_invalid": {
+      "message": "De naam van de ruimte moet 1 tot 32 bytes afdrukbare tekst (UTF-8) zijn."
+    },
+    "rrc_room_name_changed": {
+      "message": "De naam van de ruimte is intussen op de regelaar gewijzigd of is niet meer schrijfbaar; er is niets verzonden. Controleer de huidige naam en probeer het opnieuw."
+    },
+    "rrc_device_name_invalid": {
+      "message": "De apparaatnaam moet 1 tot 32 bytes afdrukbare tekst (UTF-8) zijn."
+    },
+    "rrc_device_name_changed": {
+      "message": "De apparaatnaam is intussen op de regelaar gewijzigd of is niet meer schrijfbaar; er is niets verzonden. Controleer de huidige naam en probeer het opnieuw."
     }
   },
   "selector": {
@@ -2769,7 +2944,10 @@
         "mixed_setpoints": "temperaturen worden zowel als tekst als als getallen gemeld",
         "unsupported_setpoint_property": "het programma verwijst niet naar de temperatuurniveaus van zijn circuit",
         "unsupported_schema": "het programma meldt een vorm die hier niet wordt gewijzigd",
-        "program_over_limit": "het programma bevat meer schakelpunten dan een wijziging kan behouden"
+        "program_over_limit": "het programma bevat meer schakelpunten dan een wijziging kan behouden",
+        "dhw_temperature_points": "het warmwaterprogramma bevat temperaturen in plaats van niveaus",
+        "point_unknown_day": "een schakelpunt heeft een onbekende weekdag",
+        "segment_day_shape": "een dag heeft niet precies één begin en één einde"
       }
     },
     "switch_program_save_note": {
@@ -2901,6 +3079,25 @@
         "empty_day": "Wat de regelaar doet op een dag zonder schakelpunten, is niet bevestigd.",
         "heat_pump_setback": "Een schakelpunt wijkt 2 K of meer af van het eerste schakelpunt van de week. Bij een warmtepomp kunnen grote verlagingen het rendement verminderen."
       }
+    },
+    "rrc_installer_setting": {
+      "options": {
+        "heating_type": "Type verwarmingssysteem (verwarmingscircuit 1)",
+        "ems_interface": "EMS-interface"
+      }
+    },
+    "rrc_heating_type": {
+      "options": {
+        "radiator": "Radiatoren",
+        "floor": "Vloerverwarming",
+        "convector": "Convectoren"
+      }
+    },
+    "rrc_ems_interface": {
+      "options": {
+        "true": "Aan",
+        "false": "Uit"
+      }
     }
   },
   "entity": {
@@ -2919,6 +3116,9 @@
       },
       "ventilation_summer_bypass_duration": {
         "name": "Duur zomerbypass"
+      },
+      "ventilation_level_air_flow": {
+        "name": "Luchtdebiet van de ventilatiestand"
       },
       "heating_temperature": {
         "name": "Verwarmingstemperatuur"
@@ -3160,11 +3360,71 @@
       "legacy_bus_level_exception": {
         "name": "Uitzonderingstemperatuur"
       },
+      "legacy_bus_level_frost": {
+        "name": "Vorstbeveiligingstemperatuur"
+      },
+      "legacy_bus_level_low": {
+        "name": "Verlaagde temperatuur"
+      },
+      "legacy_bus_level_high": {
+        "name": "Comforttemperatuur"
+      },
       "legacy_bus_dhw_level": {
         "name": "Warmwaterniveau"
       },
+      "legacy_bus_dhw_level_on": {
+        "name": "Warmwatertemperatuur (aan)"
+      },
+      "legacy_bus_dhw_level_off": {
+        "name": "Warmwatertemperatuur (uit)"
+      },
       "legacy_bus_extra_dhw_hours": {
         "name": "Extra warm water (uren)"
+      },
+      "bacon_purifier_switch_on_in": {
+        "name": "Inschakelen over"
+      },
+      "bacon_purifier_switch_off_in": {
+        "name": "Uitschakelen over"
+      },
+      "bacon_dry_switch_on_in": {
+        "name": "Inschakelen over"
+      },
+      "bacon_dry_switch_off_in": {
+        "name": "Uitschakelen over"
+      },
+      "bacon_dry_laundry_end_in": {
+        "name": "Wasgoedmodus eindigt over"
+      },
+      "bacon_softener_salt_alarm_threshold": {
+        "name": "Drempel zoutmelding"
+      },
+      "bacon_softener_scheduled_regeneration": {
+        "name": "Regeneratie plannen"
+      },
+      "hybrid_bivalence_point": {
+        "name": "Bivalentiepunt"
+      },
+      "fuel_tank_level": {
+        "name": "Tankniveau"
+      },
+      "fuel_tank_minimum": {
+        "name": "Minimaal tankniveau"
+      },
+      "fuel_tank_maximum": {
+        "name": "Maximaal tankniveau"
+      },
+      "fuel_correction_factor": {
+        "name": "Correctiefactor"
+      },
+      "fuel_consumption": {
+        "name": "Verbruik (energiebewaking)"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Correctiefactor ketelwaarden"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "LED-uitschakeltijd"
       }
     },
     "select": {
@@ -3245,6 +3505,12 @@
           "freefct": "Vrije functie"
         }
       },
+      "ventilation_demand_air_quality": {
+        "name": "Vraag naar luchtkwaliteit"
+      },
+      "ventilation_demand_humidity": {
+        "name": "Vraag naar luchtvochtigheid"
+      },
       "summer_winter_switching": {
         "name": "Zomer-/winteromschakeling",
         "state": {
@@ -3270,6 +3536,15 @@
           "isrc": "Individuele kamerregeling (iSRC)",
           "vbh": "VBH",
           "external": "Externe regeling"
+        }
+      },
+      "heating_circuit_program_b_release": {
+        "name": "Vrijgave tijdprogramma B",
+        "state": {
+          "on": "Vrijgegeven",
+          "off": "Niet vrijgegeven",
+          "true": "Vrijgegeven",
+          "false": "Niet vrijgegeven"
         }
       },
       "cooling_operation_mode": {
@@ -3493,6 +3768,64 @@
           "eco": "Eco",
           "comfort": "Comfort"
         }
+      },
+      "legacy_bus_active_dhw_program": {
+        "name": "Actief warmwaterprogramma"
+      },
+      "hot_water_disinfection_mode": {
+        "name": "Modus thermische desinfectie",
+        "state": {
+          "on": "Aan",
+          "off": "Uit"
+        }
+      },
+      "zone_icon": {
+        "name": "Zonesymbool"
+      },
+      "zone_assignment": {
+        "name": "Zonetoewijzing"
+      },
+      "rrc_device_room": {
+        "name": "Ruimte"
+      },
+      "rrc_splash_screen": {
+        "name": "Schermbeveiliging",
+        "state": {
+          "off": "Uit",
+          "weather": "Weer",
+          "clock": "Klok"
+        }
+      },
+      "rrc_time_zone": {
+        "name": "Tijdzone"
+      },
+      "rrc_room_icon": {
+        "name": "Ruimtepictogram",
+        "state": {
+          "living_room": "Woonkamer",
+          "kitchen": "Keuken",
+          "dining_room": "Eetkamer",
+          "storage": "Berging",
+          "tv_room": "Tv-kamer",
+          "bedroom": "Slaapkamer",
+          "guest_room": "Logeerkamer",
+          "kids_room": "Kinderkamer",
+          "study": "Werkkamer",
+          "bathroom": "Badkamer",
+          "others": "Overig",
+          "library": "Bibliotheek",
+          "hobby_room": "Hobbyruimte",
+          "laundry": "Wasruimte"
+        }
+      },
+      "rrc_room_control_type": {
+        "name": "Type ruimteregeling"
+      },
+      "rrc_building_heatup": {
+        "name": "Opwarmsnelheid"
+      },
+      "gateway_time_zone": {
+        "name": "Tijdzone"
       }
     },
     "switch": {
@@ -3631,6 +3964,12 @@
       "wallbox_locked": {
         "name": "Laadpaal vergrendeld"
       },
+      "wallbox_require_authentication": {
+        "name": "Authenticatie vereisen"
+      },
+      "wallbox_rfid_lock": {
+        "name": "RFID-vergrendeling"
+      },
       "aircon_full_power": {
         "name": "Vol vermogen"
       },
@@ -3684,6 +4023,27 @@
       },
       "wddw2_safety_temperature": {
         "name": "Veiligheidstemperatuur"
+      },
+      "bacon_softener_holiday_mode": {
+        "name": "Vakantiemodus"
+      },
+      "tbso_enable": {
+        "name": "SmartGrid-tariefoptimalisatie"
+      },
+      "hybrid_price_reminder": {
+        "name": "Herinnering energieprijzen"
+      },
+      "rrc_whisper_mode": {
+        "name": "Stille klepaandrijving"
+      },
+      "rrc_presence_sensor": {
+        "name": "Aanwezigheidssensor"
+      },
+      "rrc_heat_source_connected": {
+        "name": "Warmteopwekker verbonden"
+      },
+      "firmware_auto_update": {
+        "name": "Automatische gateway-updates"
       }
     },
     "sensor": {
@@ -3754,6 +4114,23 @@
           "defrosting": "Ontdooien",
           "idle": "Inactief",
           "off": "Uit"
+        }
+      },
+      "calculated_air_quality_level": {
+        "name": "Luchtkwaliteitsniveau (berekend)",
+        "state": {
+          "good": "Goed",
+          "moderate": "Matig",
+          "poor": "Slecht"
+        }
+      },
+      "calculated_solar_state": {
+        "name": "Zonnetoestand (berekend)",
+        "state": {
+          "tank_maximum_reached": "Maximale boilertemperatuur bereikt",
+          "hot_water_ready_heating_up": "Warm water gereed, boiler warmt verder op",
+          "heating_up": "Warmt op",
+          "hot_water_ready": "Warm water gereed"
         }
       },
       "calculated_last_defrost": {
@@ -4176,7 +4553,10 @@
         "state": {
           "not_supported": "Niet ondersteund",
           "supported": "Ondersteund",
-          "active": "Actief"
+          "active": "Actief",
+          "vta_gateway": "Beschikbaar",
+          "blocked": "Geblokkeerd",
+          "in_evaluation": "Wordt beoordeeld"
         }
       },
       "update_status": {
@@ -4380,7 +4760,7 @@
         "name": "Dagen tot geplande regeneratie"
       },
       "bacon_softener_regeneration_enabled": {
-        "name": "Regeneratie (ruwe waarde)"
+        "name": "Regeneratie actief (ruwe waarde)"
       },
       "bacon_purifier_filter_life": {
         "name": "Resterende levensduur filter"
@@ -4723,8 +5103,15 @@
         "state": {
           "wired": "Bekabeld",
           "wireless": "Draadloos",
-          "none": "Geen"
+          "none": "Geen",
+          "not_configured": "Nog niet ingesteld"
         }
+      },
+      "rrc_heat_source_modulation": {
+        "name": "Modulatie warmteopwekker"
+      },
+      "rrc_heat_source_eco_value": {
+        "name": "Eco-waarde warmteopwekker"
       },
       "rrc_hybrid_compressor_status": {
         "name": "Status compressor (hybride)",
@@ -4925,6 +5312,9 @@
       "name_part_program_hot_water": {
         "name": "Warmwatertijdprogramma"
       },
+      "name_part_program_can_hot_water": {
+        "name": "Warmwatertijdprogramma {program} (CAN-bus)"
+      },
       "wallbox_last_session_cost": {
         "name": "Kosten van de laatste lading"
       },
@@ -4979,6 +5369,67 @@
           "active_energy_manager": "Stuurt de laadpaal"
         }
       },
+      "wallbox_solar_surplus": {
+        "name": "Zonne-overschot",
+        "state": {
+          "available": "Beschikbaar",
+          "not_available": "Niet beschikbaar"
+        }
+      },
+      "wallbox_brand": {
+        "name": "Merk"
+      },
+      "wallbox_gateway_brand": {
+        "name": "Merk van de gateway"
+      },
+      "wallbox_temperature": {
+        "name": "Gemelde temperatuur"
+      },
+      "wallbox_charge_permission": {
+        "name": "Laadtoestemming"
+      },
+      "wallbox_phases": {
+        "name": "Fasen"
+      },
+      "wallbox_meter_source": {
+        "name": "Meterbron"
+      },
+      "wallbox_connected_phases": {
+        "name": "Aangesloten fasen"
+      },
+      "wallbox_mid_expiry_date": {
+        "name": "Vervaldatum MID-meter"
+      },
+      "wallbox_serial_number": {
+        "name": "Serienummer"
+      },
+      "wallbox_hcb_part_number": {
+        "name": "HCB-onderdeelnummer"
+      },
+      "wallbox_hcb_serial_number": {
+        "name": "HCB-serienummer"
+      },
+      "wallbox_hcb_date": {
+        "name": "HCB-productiedatum"
+      },
+      "wallbox_hmi_part_number": {
+        "name": "HMI-onderdeelnummer"
+      },
+      "wallbox_hmi_serial_number": {
+        "name": "HMI-serienummer"
+      },
+      "wallbox_hmi_date": {
+        "name": "HMI-productiedatum"
+      },
+      "wallbox_external_meter_product": {
+        "name": "Externe meter – product"
+      },
+      "wallbox_external_meter_vendor": {
+        "name": "Externe meter – fabrikant"
+      },
+      "wallbox_external_meter_software": {
+        "name": "Externe meter – softwareversie"
+      },
       "aircon_switch_program": {
         "name": "Tijdprogramma {number}",
         "state": {
@@ -4989,6 +5440,12 @@
           "dry": "Drogen",
           "fan_only": "Alleen ventilator"
         }
+      },
+      "aircon_pv_commissioning_state": {
+        "name": "Status inbedrijfstelling zonnepanelen"
+      },
+      "aircon_pv_commissioning_enable": {
+        "name": "Inbedrijfstelling zonnepanelen ingeschakeld"
       },
       "name_part_program_aircon": {
         "name": "Tijdprogramma {number}"
@@ -5089,6 +5546,12 @@
       "rrc_energy_currency": {
         "name": "Valuta"
       },
+      "rrc_energy_export_status": {
+        "name": "EcoDesign-exportstatus"
+      },
+      "rrc_energy_export_coefficient": {
+        "name": "EcoDesign-exportcoëfficiënt"
+      },
       "name_part_energy_history_environmental_energy_heating": {
         "name": "Omgevingsenergie verwarmen (berekend, kWh, onbevestigd)"
       },
@@ -5138,6 +5601,83 @@
       },
       "legacy_bus_dhw_switch_program": {
         "name": "Warmwatertijdprogramma (CAN-bus)"
+      },
+      "bacon_gateway_firmware": {
+        "name": "Firmware van de radiomodule"
+      },
+      "bacon_signal_strength": {
+        "name": "Signaalsterkte"
+      },
+      "bacon_signal_quality": {
+        "name": "Signaalkwaliteit"
+      },
+      "bacon_dhw_vacation_start": {
+        "name": "Begin vakantie"
+      },
+      "bacon_dhw_vacation_end": {
+        "name": "Einde vakantie"
+      },
+      "bacon_dhw_disinfection_temperature": {
+        "name": "Temperatuur thermische desinfectie"
+      },
+      "bacon_purifier_switch_on_time": {
+        "name": "Inschakeltijd"
+      },
+      "bacon_purifier_switch_off_time": {
+        "name": "Uitschakeltijd"
+      },
+      "bacon_dry_switch_on_time": {
+        "name": "Inschakeltijd"
+      },
+      "bacon_dry_switch_off_time": {
+        "name": "Uitschakeltijd"
+      },
+      "bacon_dry_laundry_end": {
+        "name": "Einde wasgoedmodus"
+      },
+      "softener_capacity": {
+        "name": "Capaciteit"
+      },
+      "tbso_hour_price": {
+        "name": "SmartGrid-prijs van het huidige uur"
+      },
+      "price_level": {
+        "name": "Huidig prijsniveau",
+        "state": {
+          "low": "Laag",
+          "neutral": "Neutraal",
+          "high": "Hoog"
+        }
+      },
+      "price_indication": {
+        "name": "Prijsniveau",
+        "state": {
+          "low": "Laag",
+          "neutral": "Neutraal",
+          "high": "Hoog"
+        }
+      },
+      "price_status": {
+        "name": "Prijsstatus",
+        "state": {
+          "ok": "OK",
+          "missing": "Ontbreekt",
+          "out_of_range": "Buiten bereik",
+          "not_processed": "Niet verwerkt",
+          "unknown": "Onbekend"
+        }
+      },
+      "hot_water_state_calculated": {
+        "name": "Warmwaterstatus (berekend)",
+        "state": {
+          "heating_up": "Opwarmen",
+          "on": "Aan",
+          "off": "Uit",
+          "unknown": "Onbekend"
+        }
+      },
+      "gateway_part_number": {
+        "name": "Onderdeelnummer van de gateway"
       }
     },
     "binary_sensor": {
@@ -5260,7 +5800,25 @@
         "name": "Inactieve toestand"
       },
       "bacon_dry_device_error": {
-        "name": "Gemelde apparaatfout"
+        "name": "Gemelde apparaatfout",
+        "state_attributes": {
+          "display_code": {
+            "name": "Displaycode"
+          },
+          "cause_code": {
+            "name": "Oorzaakcode"
+          },
+          "severity": {
+            "name": "Ernst",
+            "state": {
+              "locking": "Vergrendelend",
+              "blocking": "Blokkerend",
+              "warning": "Waarschuwing",
+              "maintenance": "Onderhoud",
+              "general": "Algemene storing"
+            }
+          }
+        }
       },
       "rrc_window_open": {
         "name": "Raam open"
@@ -5270,6 +5828,9 @@
       },
       "rrc_coming_home": {
         "name": "Thuiskomst verwacht"
+      },
+      "rrc_user_away": {
+        "name": "Gebruiker {user} afwezig"
       },
       "rrc_hydraulic_balancing": {
         "name": "Hydraulisch inregelen"
@@ -5328,8 +5889,64 @@
       "wallbox_authentication_required": {
         "name": "Authenticatie vereist"
       },
+      "wallbox_rfid_lock_active": {
+        "name": "RFID-vergrendeling actief"
+      },
+      "wallbox_light": {
+        "name": "Licht"
+      },
+      "wallbox_mid_available": {
+        "name": "MID-meter aanwezig"
+      },
+      "wallbox_rfid_available": {
+        "name": "RFID-lezer aanwezig"
+      },
+      "wallbox_plc_available": {
+        "name": "Powerline (PLC) aanwezig"
+      },
       "aircon_solar_operation": {
         "name": "Zonnebedrijf"
+      },
+      "bacon_fault": {
+        "name": "Storing",
+        "state_attributes": {
+          "display_code": {
+            "name": "Displaycode"
+          },
+          "cause_code": {
+            "name": "Oorzaakcode"
+          },
+          "severity": {
+            "name": "Ernst",
+            "state": {
+              "locking": "Vergrendelend",
+              "blocking": "Blokkerend",
+              "warning": "Waarschuwing",
+              "maintenance": "Onderhoud",
+              "general": "Algemene storing"
+            }
+          }
+        }
+      },
+      "bacon_softener_regeneration_enabled": {
+        "name": "Regeneratie actief"
+      },
+      "bacon_dhw_boost": {
+        "name": "Boost actief"
+      },
+      "bacon_dhw_manual_disinfection": {
+        "name": "Handmatige thermische desinfectie"
+      },
+      "bacon_purifier_schedule": {
+        "name": "Tijdprogramma",
+        "state_attributes": {
+          "active_schedule": {
+            "name": "Actief tijdprogramma"
+          },
+          "schedules": {
+            "name": "Tijdprogramma's"
+          }
+        }
       }
     },
     "calendar": {
@@ -5422,6 +6039,18 @@
             "name": "Kalibratie gecontroleerd om"
           }
         }
+      },
+      "bacon_softener_forced_regeneration": {
+        "name": "Regeneratie starten"
+      },
+      "wddw2_recirculation_start": {
+        "name": "Circulatie starten"
+      },
+      "variable_tariff_sign_off": {
+        "name": "Variabel tarief afmelden"
+      },
+      "gateway_update_start": {
+        "name": "Gateway-update starten"
       }
     },
     "water_heater": {
@@ -5672,6 +6301,20 @@
       },
       "wallbox_label": {
         "name": "Weergavenaam"
+      },
+      "zone_name": {
+        "name": "Zonenaam"
+      },
+      "rrc_room_name": {
+        "name": "Naam van de ruimte"
+      },
+      "rrc_device_name": {
+        "name": "Apparaatnaam"
+      }
+    },
+    "date": {
+      "hybrid_price_reminder_date": {
+        "name": "Datum herinnering energieprijzen"
       }
     }
   },
@@ -5747,7 +6390,7 @@
     },
     "get_wallbox_charge_log": {
       "name": "Laadlogboek van de laadpaal ophalen",
-      "description": "Antwoordt met de laadsessies van een laadpaal in een gekozen periode (hoogstens zes maanden; zonder datums de laatste 30 dagen): begin, einde, laadtijd, energie en het berekende gemiddelde vermogen van elke sessie. Kaart-, gebruikers- en authenticatiegegevens worden nooit meegestuurd. Werkt alleen als de laadpaaloptie Laadgeschiedenis lezen is ingeschakeld; één verzoek per aanroep.",
+      "description": "Antwoordt met de laadsessies van een laadpaal in een gekozen periode (hoogstens zes maanden; zonder datums de laatste 30 dagen): begin, einde, laadtijd, energie en het berekende gemiddelde vermogen van elke sessie. Als de laadpaal ze meldt, bevat elke sessie ook de kosten met de valuta. Kaart-, gebruikers- en authenticatiegegevens worden nooit meegestuurd. Werkt alleen als de laadpaaloptie Laadgeschiedenis lezen is ingeschakeld; één verzoek per aanroep.",
       "fields": {
         "device_id": {
           "name": "Apparaat",
@@ -5786,6 +6429,64 @@
         "active": {
           "name": "Vakantie aan",
           "description": "Aan stelt de periode in en schakelt de vakantie in; uit beëindigt de vakantie en behoudt de periode."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Zone van kamerregeling aanmaken",
+      "description": "Maakt een nieuwe zone van de individuele kamerregeling van een K30/K40-gateway aan (bijvoorbeeld met een MX400). De zonelijst wordt eerst opnieuw gelezen; de zone wordt met precies één verzoek aangemaakt en bevestigd zodra de lijst haar toont; er wordt niets opnieuw verzonden. De naam wordt gecodeerd zoals de gateway die voor zijn zones meldt. Radioapparaten worden in de app gekoppeld. Naar verwachting werkend, nog niet getest met een echte installatie.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "Het apparaat van de gateway."
+        },
+        "name": {
+          "name": "Naam",
+          "description": "De naam van de nieuwe zone."
+        },
+        "icon": {
+          "name": "Symbool",
+          "description": "Optioneel: een van de symbolen die de gateway voor zijn zones aanbiedt."
+        },
+        "confirm": {
+          "name": "Bevestigen",
+          "description": "Moet ingeschakeld zijn: de zone wordt in het verwarmingssysteem aangemaakt."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Zone van kamerregeling verwijderen",
+      "description": "Verwijdert een zone van de individuele kamerregeling van een K30/K40-gateway met haar instellingen en tijdprogramma; dit kan niet vanuit Home Assistant ongedaan worden gemaakt. De zonelijst wordt eerst opnieuw gelezen en een zone die er niet in staat, wordt geweigerd. Het verzoek wordt één keer verzonden en bevestigd zodra de lijst de zone niet meer toont; er wordt niets opnieuw verzonden. Naar verwachting werkend, nog niet getest met een echte installatie.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "Het apparaat van de gateway."
+        },
+        "zone": {
+          "name": "Zone",
+          "description": "Het nummer van de zone zoals in de zonelijst, bijvoorbeeld 3."
+        },
+        "confirm": {
+          "name": "Bevestigen",
+          "description": "Moet ingeschakeld zijn: de zone en haar instellingen worden definitief verwijderd."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Radio-ruimteapparaat verwijderen",
+      "description": "Verwijdert een radio-ruimteapparaat (bijvoorbeeld een thermostaat) uit de individuele kamerregeling van een K30/K40-gateway; opnieuw koppelen kan alleen in de app. De apparatenlijst wordt eerst opnieuw gelezen en een apparaat dat er niet in staat, wordt geweigerd. Het verzoek wordt één keer verzonden en bevestigd zodra de lijst het apparaat niet meer toont; er wordt niets opnieuw verzonden. Naar verwachting werkend, nog niet getest met een echte installatie.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "Het apparaat van de gateway."
+        },
+        "radio_device": {
+          "name": "Radioapparaat",
+          "description": "Het apparaat als deviceN of met zijn nummer N, zoals in zijn entiteit-ID's."
+        },
+        "confirm": {
+          "name": "Bevestigen",
+          "description": "Moet ingeschakeld zijn: het apparaat wordt uit de individuele kamerregeling verwijderd."
         }
       }
     }

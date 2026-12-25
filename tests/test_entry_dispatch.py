@@ -30,6 +30,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     RefreshTokenRejected,
     ServiceUnavailable,
 )
+from custom_components.bosch_buderus_heating.storage_compat import KNOWN_MAX_MINOR
 from custom_components.bosch_buderus_heating.storage_migration import (
     migrate_entry_storage,
 )
@@ -330,7 +331,7 @@ async def test_a_newer_minor_version_is_read_like_the_current_format(
     entry = legacy_entry(hass)
     migrate_entry_storage(hass, entry)
     (cloud,) = entry.data["connections"]
-    newer = BoschBuderusConfigFlow.MINOR_VERSION + 1
+    newer = KNOWN_MAX_MINOR + 1
     hass.config_entries.async_update_entry(
         entry,
         data={**entry.data, "later_optional_data": {"kept": True}},
@@ -547,7 +548,7 @@ async def test_unload_without_platforms_is_idempotent(hass):
     assert owner._closed and not entry.update_listeners
 
 
-async def test_failed_token_persistence_prevents_migration(
+async def test_failed_key_persistence_prevents_migration(
     hass, active_version, assert_not_logged
 ):
     entry = entry_for(hass, data=legacy(["000123"], []))

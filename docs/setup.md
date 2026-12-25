@@ -219,9 +219,10 @@ sketches):
 6. Paste the complete address into the dialog and select **OK**. The whole
    console line works too; Home Assistant takes the address from it.
 
-In Firefox, or when Chrome signs in with a saved passkey and shows no app
-address, use the [network method](#network-method-firefox-and-chrome)
-instead.
+In Firefox, when Chrome signs in with a saved passkey and shows no app
+address, or when the message shows only the scheme, for example
+`Failed to launch 'com.bosch.tt.dashtt.pointt:'` without path and code, use
+the [network method](#network-method-firefox-and-chrome) instead.
 
 The detailed steps follow. Use Google Chrome on a computer for the steps below. Open Developer Tools
 before signing in and keep its messages across page changes:
@@ -259,6 +260,12 @@ before signing in and keep its messages across page changes:
 
    - Bosch: `com.bosch.tt.dashtt.pointt://app/login?code=...`
    - Buderus: `com.buderus.tt.dashtt://app/login?code=...`
+
+   Some Chrome versions show only the scheme, such as
+   `Failed to launch 'com.bosch.tt.dashtt.pointt:'` or
+   `Failed to launch 'com.buderus.tt.dashtt:'`, without path and code. That
+   line cannot be used; sign in again with the
+   [network method](#network-method-firefox-and-chrome).
 
    ![Chrome Console: right-click the app address and select Copy link address](images/setup/05-copy-link-address.png)
 
@@ -353,6 +360,12 @@ complete yet, the gateway is still collecting it. This can take several
 minutes; on a K40RF with firmware 15.00.01 it took about nine minutes during
 the first local setup. Wait a few minutes and try the read check again; there
 is no need to start over.
+
+The setup waits for the gateway as long as the regular reads do: a new
+connection has 6 seconds and each request 10 seconds, so a gateway on a weak
+Wi-Fi link that answers slowly still completes the steps. If the gateway does
+not answer at all, the dialog shows the error after about 6 seconds; the read
+check takes at most about 40 seconds before it reports one.
 
 If Home Assistant shows more than one "Discovered" card for the gateway, open
 the one of Bosch/Buderus Home Comfort.
@@ -687,7 +700,9 @@ to open the app address. It is not enough to identify an expired token.
 4. Look for **Failed to launch** or **Connecting to** and the
    `com.bosch...://` or `com.buderus...://` address. If it appears, use
    **Copy link address** and paste the full address into the still-open
-   Home Assistant dialog.
+   Home Assistant dialog. If the message shows only the scheme, for example
+   `Failed to launch 'com.bosch.tt.dashtt.pointt:'` without path and code,
+   use the [network method](#network-method-firefox-and-chrome).
 5. Other browsers, for example Firefox or Edge, sometimes show no such
    message at all. Use the [network method](#network-method-firefox-and-chrome)
    there; it works in Firefox and Chrome alike. If Chrome signs in with a
@@ -720,7 +735,7 @@ for the setting.
 
 The app address is also the target of a redirect that the browser records in
 its **Network** tab. This works in Firefox and Chrome, also when the Console
-shows nothing or only a blocked form submission (for example with a passkey
+shows nothing, only the scheme of the address or only a blocked form submission (for example with a passkey
 saved in Chrome).
 
 1. Start a fresh sign-in attempt in Home Assistant. Keep that dialog open and
@@ -778,6 +793,9 @@ or `com.buderus...://` address from the console and paste it straight away.
   **Failed to launch** or **Connecting to** message in the Chrome console.
 - The whole message line, for example `Failed to launch '…' because …`, can
   be pasted as it is; Home Assistant takes the app address from it.
+- A line with only the scheme, such as
+  `Failed to launch 'com.bosch.tt.dashtt.pointt:'`, holds no address. Use the
+  [network method](#network-method-firefox-and-chrome).
 - A code whose final `-1` was lost while copying is completed; the rest of
   the address must be complete.
 - Only the code, without the address, is not enough: the address also carries
@@ -989,10 +1007,15 @@ each further failure in a row; a rate limit (HTTP 429) or a server error can
 grow to 600 seconds. When a pause ends, a single read checks the gateway. Only
 when the gateway answers it does the access count as available again (log
 line *The local access is available again after N s*, **Gateway reachable**
-on), and both read tracks read as usual. A successful read counts, and so
-does another HTTP answer such as 404 for a path the gateway does not have;
-no answer in time, a server error, 429, 401 and 403 do not. Values stay valid for three intervals, so a short
-pause shows no gap.
+on). A successful read counts, and so does another HTTP answer such as 404
+for a path the gateway does not have; no answer in time, a server error, 429,
+401 and 403 do not. The access then starts slowly: three more reads run one
+at a time, over the connection of the check where it is still open, and only
+then do both read tracks read as usual. The pauses start again at 60 seconds
+only after ten working reads in a row, at least a minute after the check, so
+a link that answers for a few seconds between two failures keeps the longer
+pause. A new connection has 6 seconds and a read 10 seconds in all, like the
+apps. Values stay valid for three intervals, so a short pause shows no gap.
 
 Frequent pauses with `connection` as the reason (attribute
 `local_pause_reason` of **Gateway reachable**) mostly come from the network

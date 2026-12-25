@@ -20,12 +20,7 @@ from custom_components.bosch_buderus_heating.const import (
     PollingProfile,
 )
 from custom_components.bosch_buderus_heating.coordinator import (
-    ACTIVE_NOTIFICATION_INTERVAL,
-    CIRCUIT_FAILURE_THRESHOLD,
     FORBIDDEN_PAUSE_THRESHOLD,
-    POLL_INTERVALS,
-    POLL_INTERVALS_CLOUD_FRIENDLY,
-    RATE_LIMIT_REPAIR_THRESHOLD,
     BoschBuderusDataUpdateCoordinator,
     Freshness,
     ResourceSnapshot,
@@ -60,6 +55,10 @@ from custom_components.bosch_buderus_heating.pointt import (
     WriteRequest,
     WriteResult,
     WriteValidationError,
+)
+from custom_components.bosch_buderus_heating.read_plan import (
+    APP_READ_PLAN,
+    APP_READ_PLAN_CLOUD_FRIENDLY,
 )
 from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
 from custom_components.bosch_buderus_heating.writes import (
@@ -286,7 +285,7 @@ async def test_polling_preserves_last_good_values(hass: HomeAssistant) -> None:
         PollGroup.FAST: (fast_path,),
         PollGroup.SLOW: (slow_path,),
     }
-    coordinator._next_update = {group: 0.0 for group in POLL_INTERVALS}
+    coordinator._next_update = {group: 0.0 for group in APP_READ_PLAN.intervals}
     coordinator.data = {
         fast_path: _snapshot(first),
         slow_path: _snapshot(second),
@@ -837,8 +836,8 @@ def test_cloud_friendly_profile_uses_longer_intervals(hass: HomeAssistant) -> No
         PollingProfile.CLOUD_FRIENDLY,
     )
 
-    assert coordinator._poll_intervals == POLL_INTERVALS_CLOUD_FRIENDLY
-    assert coordinator.update_interval == ACTIVE_NOTIFICATION_INTERVAL
+    assert coordinator._poll_intervals == APP_READ_PLAN_CLOUD_FRIENDLY.intervals
+    assert coordinator.update_interval == APP_READ_PLAN.wake_interval
     coordinator._advance_groups((PollGroup.CONTROL,), 100.0)
     assert coordinator._next_update[PollGroup.CONTROL] == 700.0
     assert coordinator.diagnostics_summary()["polling_profile"] == "cloud_friendly"
@@ -865,7 +864,7 @@ async def test_manual_refresh_forces_dynamic_groups_due(
 
 def test_repeated_rate_limits_create_repair_issue(hass: HomeAssistant) -> None:
     coordinator = _coordinator(hass, AsyncMock())
-    for _ in range(RATE_LIMIT_REPAIR_THRESHOLD):
+    for _ in range(APP_READ_PLAN.rate_limit_repair):
         coordinator._activate_rate_limit_backoff(RateLimited(retry_after=10), 100.0)
 
     issue = ir.async_get(hass).async_get_issue(
@@ -1143,7 +1142,7 @@ async def test_local_path_errors_do_not_accelerate_control_polling(hass, status)
         path: _snapshot(resource) for path, resource in coordinator.resources.items()
     }
     coordinator._paths_by_group = {PollGroup.CONTROL: paths}
-    coordinator._next_update = {group: 0.0 for group in POLL_INTERVALS}
+    coordinator._next_update = {group: 0.0 for group in APP_READ_PLAN.intervals}
     client.get_resources_bulk.return_value = (
         _success(paths[0], 2.0),
         BatchItemResult("gateway-one", paths[1], status),
@@ -1151,7 +1150,7 @@ async def test_local_path_errors_do_not_accelerate_control_polling(hass, status)
     client.get_resource.side_effect = ServiceUnavailable()
     await coordinator._async_update_data()
     assert coordinator._next_update[PollGroup.CONTROL] >= (
-        monotonic() + POLL_INTERVALS[PollGroup.CONTROL].total_seconds() - 1
+        monotonic() + APP_READ_PLAN.intervals[PollGroup.CONTROL].total_seconds() - 1
     )
     await coordinator._async_update_data()
     client.get_resources_bulk.assert_awaited_once()
@@ -1171,7 +1170,7 @@ async def test_partial_poll_advances_completed_groups_only(hass: HomeAssistant):
         PollGroup.CONTROL: (control,),
         PollGroup.ENERGY: (energy,),
     }
-    coordinator._next_update = {group: 0.0 for group in POLL_INTERVALS}
+    coordinator._next_update = {group: 0.0 for group in APP_READ_PLAN.intervals}
     client.get_resources_bulk.side_effect = [
         tuple(_success(path, 2.0) for path in fast),
         ServiceUnavailable(),
@@ -1459,14 +1458,14 @@ async def test_repeated_gateway_failure_opens_circuit_breaker(
     coordinator._next_update = {PollGroup.SLOW: 0.0}
     client.get_resources_bulk.side_effect = ServiceUnavailable()
 
-    for _ in range(CIRCUIT_FAILURE_THRESHOLD):
+    for _ in range(APP_READ_PLAN.circuit_failures):
         with pytest.raises(UpdateFailed, match="no usable resources"):
             await coordinator._async_update_data()
 
     with pytest.raises(UpdateFailed, match="protection pause"):
         await coordinator._async_update_data()
 
-    assert client.get_resources_bulk.await_count == CIRCUIT_FAILURE_THRESHOLD
+    assert client.get_resources_bulk.await_count == APP_READ_PLAN.circuit_failures
 
 
 async def test_poll_auth_failure_and_empty_due_cycle(hass: HomeAssistant) -> None:

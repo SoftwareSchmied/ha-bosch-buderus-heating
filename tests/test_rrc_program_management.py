@@ -326,7 +326,8 @@ def test_management_needs_a_valid_list_and_writable_names():
     locked = resources(writable=0)
     assert management_issue(programs, names_of(locked)) == "name_not_writable"
     empty = replace(programs, value=[])
-    assert management_issue(empty, {}) == "program_list_empty"
+    # S-17: a validly read empty list allows a creation, like the app.
+    assert management_issue(empty, {}) is None
 
 
 async def test_without_writable_names_nothing_is_offered_or_sent(hass):
@@ -997,22 +998,52 @@ async def test_dialog_copy_with_an_open_creation_is_not_sent_again(
     assert gateway.write_count("PUT") == 0
 
 
-async def test_the_only_program_is_not_deleted(hass):
-    """Without a program none can be created any more: the last one is
-    refused with a hint, and nothing is sent."""
+async def test_the_only_program_needs_a_second_confirmation(hass):
+    """S-17: like the app, the only program can be deleted, but only after
+    a second confirmation that names the zones left without a program."""
     gateway = ProgramGateway(*resources(count=1))
     coordinator = contract_coordinator(hass, gateway, device_type="rrc2")
     flow = make_flow(hass, coordinator, gateway)
     await open_program(flow)
     ask = await flow.async_step_rrc_schedule({"action": "delete"})
     assert ask["step_id"] == "rrc_program_delete"
-    assert ask["errors"] == {"base": "rrc_program_last"}
-    refused = await flow.async_step_rrc_program_delete({"confirm": True})
-    assert refused["errors"] == {"base": "rrc_program_last"}
-    with pytest.raises(ContractRejected) as last:
-        await coordinator.async_delete_rrc_program(1)
-    assert last.value.reason == "rrc_program_last"
+    assert ask["errors"] == {}
+    last = await flow.async_step_rrc_program_delete({"confirm": True})
+    assert last["step_id"] == "rrc_program_delete_last"
+    assert last["description_placeholders"]["zones"] == "Wohnzimmer"
     assert gateway.sent == []
+    refused = await flow.async_step_rrc_program_delete_last({"confirm": False})
+    assert refused["errors"] == {"confirm": "rrc_program_delete_confirm_required"}
+    assert gateway.sent == []
+    # Without the confirmation the service sends nothing either.
+    with pytest.raises(ContractRejected) as unconfirmed:
+        await coordinator.async_delete_rrc_program(1)
+    assert unconfirmed.value.reason == "rrc_program_last"
+    assert gateway.sent == []
+    result = await flow.async_step_rrc_program_delete_last({"confirm": True})
+    assert await outcome(hass, result) == "rrc_program_deleted"
+    assert [(s.method, s.path) for s in gateway.sent] == [("DELETE", "/programs/pg1")]
+    assert gateway.write_count("DELETE") == 1
+
+
+async def test_an_empty_program_list_allows_a_new_program(hass):
+    """S-17: a validly read empty list can be filled, like the app."""
+    gateway = ProgramGateway(*resources(count=1))
+    gateway.state[LIST] = replace(gateway.state[LIST], value=[])
+    coordinator = contract_coordinator(hass, gateway, device_type="rrc2")
+    assert coordinator.rrc_program_admin_issue() is None
+    flow = make_flow(hass, coordinator, gateway)
+    form = await flow.async_step_rrc_programs()
+    options = [
+        option["value"] if isinstance(option, dict) else option
+        for option in form["data_schema"].schema["program"].config["options"]
+    ]
+    assert "new:1" in options
+    new = await flow.async_step_rrc_programs({"program": "new:1"})
+    assert new["step_id"] == "rrc_program_new"
+    result = await flow.async_step_rrc_program_new({"name": "Neu"})
+    assert result["step_id"] == "result_rrc_program_created"
+    assert gateway.write_count("POST") == 1
 
 
 async def test_a_program_left_alone_meanwhile_is_not_deleted(

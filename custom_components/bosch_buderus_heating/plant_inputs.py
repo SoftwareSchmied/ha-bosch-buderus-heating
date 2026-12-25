@@ -61,7 +61,7 @@ from .component_rows import (
     rows_from_lists,
 )
 from .derived_store import DerivedStore, derived_store
-from .device_family import BUS_CAN, bus_of, k21_class
+from .device_family import BUS_CAN, BUS_MODBUS, BUS_NONE, bus_of, k21_class
 from .plant_detection import (
     CONFLICT_CODES,
     EVIDENCE_CODES,
@@ -503,6 +503,15 @@ def _gather(coordinator: Any, readings: _Readings) -> _Gathered:
         # /system/appliance/type alone; no EMS path stands for it.
         heat_sources_type = value(APPLIANCE_TYPE_PATH)
         heat_source_types = []
+    elif (
+        bus_of(bus) in (BUS_MODBUS, BUS_NONE)
+        and heat_sources_type is None
+        and not heat_source_types
+        and not heat_pump_types
+    ):
+        # L-23 (expected, untested): a Modbus or bus-less system without any
+        # EMS type names its kind in /system/appliance/type; only then.
+        heat_sources_type = value(APPLIANCE_TYPE_PATH)
     outdoor = value(OUTDOOR_STATUS_PATH)
     firmware = _value(coordinator, local, FIRMWARE_PATH)
     firmware_text = clean_version(firmware[0]) if firmware is not None else None

@@ -7,6 +7,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from custom_components.bosch_buderus_heating.capabilities import ViewSource
 from custom_components.bosch_buderus_heating.local_api.catalog import request_for_path
 from custom_components.bosch_buderus_heating.local_budget import LocalReadBudget
 from custom_components.bosch_buderus_heating.local_polling import service as module
@@ -366,7 +367,9 @@ async def test_a_local_only_sensor_only_looks_again_when_its_path_changed(hass):
     sensor._handle_coordinator_update()
     assert write.call_count == 2
     # The local plant view has its own readings: always.
-    coordinator.read_only_view = True
+    coordinator.view_capabilities = replace(
+        coordinator.view_capabilities, source=ViewSource.LOCAL_READINGS
+    )
     coordinator.local_changed_paths = frozenset({other})
     sensor._handle_coordinator_update()
     assert write.call_count == 3

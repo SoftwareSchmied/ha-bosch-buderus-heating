@@ -282,6 +282,22 @@ NUMERIC_ERROR_STATES = ("short", "open", "overflow", "underflow", "invalid")
 # system pressure without a valid measurement is no pressure of 0 bar.
 NOT_AVAILABLE_STATE = "na"
 NOT_AVAILABLE_PATHS = frozenset({"/heatSources/systemPressure"})
+# L-17: further readings whose "na" is no value, as the apps read them: the
+# primary pump and the flow of a fresh water station, the solar pump and the
+# mean humidity of a zone (any circuit or zone).
+_NOT_AVAILABLE_PATTERN = re.compile(
+    r"^/(?:dhwCircuits/[^/]+/(?:friwaPrimaryPumpModulation|volumeFlow)"
+    r"|solarCircuits/[^/]+/pumpModulation"
+    r"|zones/[^/]+/averageActualHumidity)$"
+)
+
+
+def not_available_path(path: str) -> bool:
+    """Whether the state "na" of this reading marks it as no value (L-17):
+    the system pressure and the readings of ``_NOT_AVAILABLE_PATTERN``."""
+    return path in NOT_AVAILABLE_PATHS or bool(_NOT_AVAILABLE_PATTERN.fullmatch(path))
+
+
 # P01-F4: a generous bound of the state list (memory protection). A longer
 # list keeps its first entries up to the bound; its value stays a reading.
 MAX_STATE_ENTRIES = 256
@@ -587,7 +603,7 @@ def parse_resource(payload: object, *, path: str | None = None) -> Resource:
 
     error_keys = (
         (*NUMERIC_ERROR_STATES, NOT_AVAILABLE_STATE)
-        if resource_path in NOT_AVAILABLE_PATHS
+        if not_available_path(resource_path)
         else NUMERIC_ERROR_STATES
     )
     numeric_error_values, numeric_error_states_valid = _parse_numeric_error_states(

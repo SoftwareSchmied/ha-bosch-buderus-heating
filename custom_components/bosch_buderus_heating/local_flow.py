@@ -1342,7 +1342,7 @@ class LocalSetupFlow(ConfigEntryBaseFlow):
             or record.credentials.origin != TokenOrigin.CREATED
         ):
             return False
-        from .local_token_flow import token_use
+        from .local_key_flow import token_use
 
         token = record.credentials.token
         try:

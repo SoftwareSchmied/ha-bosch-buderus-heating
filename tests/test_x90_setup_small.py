@@ -80,7 +80,7 @@ def test_only_home_network_addresses_are_candidates(host, home) -> None:
     assert home_network_address(host) is home
 
 
-async def test_the_icom_setup_form_offers_the_typed_passwords_again(
+async def test_the_icom_setup_form_offers_the_typed_passcodes_again(
     hass, gateway, loopback
 ) -> None:
     gateway.value(UUID_PATH, "999999")  # another gateway answers
