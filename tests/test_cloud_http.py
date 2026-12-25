@@ -124,7 +124,7 @@ async def test_another_cloud_sends_its_key_in_its_own_header_only() -> None:
         )
     assert answer == {"value": 1}
     (request,) = seen
-    assert request.headers["x-api-key"] == SECRET
+    assert request.headers.get("x-api-key") == SECRET
     assert "Authorization" not in request.headers
     assert request.headers["User-Agent"] == "synthetic-agent/1"
     assert SECRET not in request.raw_path
@@ -384,8 +384,9 @@ async def test_no_redirect_is_followed_so_the_key_stays_home(
 def test_a_redirect_is_an_error_whatever_the_status_table_says() -> None:
     """AR-11: the redirect lock is central, not a line of a status table."""
     table = {302: lambda status, headers, path: RateLimited(1.0)}
-    with pytest.raises(UnexpectedHttpStatus):
+    with pytest.raises(PointTError) as caught:
         raise_http_error(table, 302, {"Location": "/x"}, None)  # type: ignore[dict-item]
+    assert type(caught.value) is UnexpectedHttpStatus
 
 
 def _all_texts(err: BaseException) -> str:
