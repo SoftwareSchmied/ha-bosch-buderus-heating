@@ -60,8 +60,12 @@ class AccessKindUi:
     label: str | None = None
     # The status text key of the last successful answer.
     last_success: str | None = None
-    # The result code of "Test connection" when the sign-in is needed.
+    # The result code of "Test connection" when the sign-in is needed, and
+    # the code of an access with one of these markers instead.
     test_auth: str | None = None
+    test_auth_by_marker: Mapping[str, str] = field(
+        default_factory=lambda: MappingProxyType({})
+    )
     # The translation keys of the repairs this kind raises.
     repairs: tuple[str, ...] = ()
 
@@ -215,6 +219,8 @@ ACCESS_TYPES: Mapping[str, AccessType] = MappingProxyType(
                 ),
                 label=None,
                 last_success="last_local",
+                test_auth="auth_local",
+                test_auth_by_marker=MappingProxyType({ICOM_ACCESS_MARKER: "auth_icom"}),
                 repairs=(
                     "local_certificate_changed",
                     "local_start_certificate",

@@ -6,8 +6,8 @@ The rows in ``access_types.py`` are data only. What a kind does lives here:
   ``credentials_schema``; ``configuration.py`` checks stored accesses only
   through ``credential_check(kind)``, without a branch per kind. Error codes
   never contain credentials.
-- ``driver_factories(...)``: the driver factory of each kind by the row's
-  ``driver_factory``.
+- ``DRIVER_FACTORIES`` and ``driver_factories(...)``: the driver factory of
+  each kind by the row's ``driver_factory``.
 
 No Home Assistant import at module level: the factories are imported when
 they are built. The checks share the storage shape helpers of
@@ -17,8 +17,9 @@ they are built. The checks share the storage shape helpers of
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from importlib import import_module
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from .access_types import ACCESS_TYPES, ICOM_ACCESS_MARKER, LOCAL_ACCESS_MARKER
 from .configuration import (
@@ -111,20 +112,32 @@ def credential_check(kind: str) -> CredentialCheck | None:
     return None if access is None else CREDENTIAL_CHECKS[access.credentials_schema]
 
 
+# Factory name of a registry row -> "module:class" in this package; the
+# module is imported only when the factories are built.
+DRIVER_FACTORIES: Mapping[str, str] = MappingProxyType(
+    {
+        "cloud": "managed_cloud:CloudDriverFactory",
+        "local": "managed_local:LocalDriverFactory",
+    }
+)
+
+
+def driver_factory_class(name: str) -> Callable[..., DriverFactory]:
+    """The factory class of a name in DRIVER_FACTORIES, imported now."""
+    module, _, attribute = DRIVER_FACTORIES[name].partition(":")
+    return cast(
+        "Callable[..., DriverFactory]",
+        getattr(import_module(f".{module}", __package__), attribute),
+    )
+
+
 def driver_factories(
     hass: HomeAssistant,
     entry: ConfigEntry[Any],
     runtime: Callable[[], ConnectionRuntime],
 ) -> dict[str, DriverFactory]:
     """The driver factory of every kind, in the order of the registry."""
-    from .managed_cloud import CloudDriverFactory
-    from .managed_local import LocalDriverFactory
-
-    builders: Mapping[str, Callable[..., DriverFactory]] = {
-        "cloud": CloudDriverFactory,
-        "local": LocalDriverFactory,
-    }
     return {
-        kind: builders[access.driver_factory](hass, entry, runtime)
+        kind: driver_factory_class(access.driver_factory)(hass, entry, runtime)
         for kind, access in ACCESS_TYPES.items()
     }
