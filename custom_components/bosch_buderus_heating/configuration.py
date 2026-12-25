@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import cast
 
+from .access_types import ICOM_ACCESS_MARKER, access_type, adapter_type
 from .icom_access import ICOM_ACCESS_KEY, load_icom_access
 from .local_credentials import LOCAL_STORAGE_MINOR_VERSION, load_local_access
 
@@ -300,60 +301,25 @@ def unknown_access_marker(raw: Mapping[str, object]) -> str | None:
 
 
 def _connection(raw: JsonObject, minor_version: int) -> StoredConnection:
+    # Imported here: access_behaviors builds on the helpers of this module.
+    from .access_behaviors import credential_check
+
     kind = require_identifier(raw.get("kind"))
     epoch = _counter(raw.get("auth_epoch"))
     revision = _counter(raw.get("config_revision"))
-    if kind == CLOUD_KIND:
-        if raw.get("brand") not in ("bosch", "buderus"):
-            raise ConfigurationError("invalid_brand")
-        validate_cloud_credentials(_object(raw.get("credentials")))
-        if raw.get("account_evidence") is not None:
-            _object(raw["account_evidence"])
-    elif kind == LOCAL_KIND and ICOM_ACCESS_KEY in raw:
-        # An iCom gateway's access (encrypted local HTTP); same storage level.
-        if minor_version < LOCAL_STORAGE_MINOR_VERSION:
-            raise ConfigurationError("unsupported_local_storage_version")
-        try:
-            load_icom_access(raw)
-        except ValueError as error:
-            raise ConfigurationError(str(error)) from None
-    elif kind == LOCAL_KIND and "local_access" in raw:
-        if minor_version < LOCAL_STORAGE_MINOR_VERSION:
-            raise ConfigurationError("unsupported_local_storage_version")
-        try:
-            load_local_access(raw)
-        except ValueError as error:
-            raise ConfigurationError(str(error)) from None
-    elif kind == LOCAL_KIND and unknown_access_marker(raw) is not None:
-        # X119: a kind of local access of a later version. It is kept, unused,
-        # instead of making the whole entry unreadable; nothing of it is read.
-        if minor_version < LOCAL_STORAGE_MINOR_VERSION:
-            raise ConfigurationError("unsupported_local_storage_version")
-    elif kind == LOCAL_KIND:
-        credentials = _object(raw.get("credentials"))
-        if not isinstance(credentials.get("token"), str) or not credentials["token"]:
-            raise ConfigurationError("invalid_credentials")
-        if "open_api.read" not in _strings(credentials.get("scope")):
-            raise ConfigurationError("invalid_local_scope")
-        expiry = credentials.get("expires_at")
-        if expiry is not None:
-            _expiry(expiry)
-        endpoint = _object(raw.get("endpoint"))
-        host = require_identifier(endpoint.get("host"))
-        if any(character in host for character in "/\\?#@"):
-            raise ConfigurationError("invalid_endpoint")
-        port = endpoint.get("port")
-        if type(port) is not int or not 1 <= port <= 65535:
-            raise ConfigurationError("invalid_endpoint")
-        if endpoint.get("transport") != "https_local_api":
-            raise ConfigurationError("invalid_endpoint")
+    # A kind this version does not know is kept as stored and never started.
+    check = credential_check(kind)
+    if check is not None:
+        check(raw, minor_version)
+    # Only kinds told apart by markers have an iCom or a later marker.
+    markers = access.markers if (access := access_type(kind)) is not None else ()
     return StoredConnection(
         kind,
         epoch,
         revision,
         _encoded(raw),
-        icom=kind == LOCAL_KIND and ICOM_ACCESS_KEY in raw,
-        unknown_access=unknown_access_marker(raw) if kind == LOCAL_KIND else None,
+        icom=ICOM_ACCESS_MARKER in markers and ICOM_ACCESS_KEY in raw,
+        unknown_access=unknown_access_marker(raw) if markers else None,
     )
 
 
@@ -412,12 +378,12 @@ def _binding(
     locator = _identity(raw.get("locator"))
     if locator not in identities[target_id]:
         raise ConfigurationError("binding_identity_conflict")
-    expected = {
-        "pointt": (CLOUD_KIND, "pointt_gateway"),
-        "bacon": (CLOUD_KIND, "bacon_device"),
-        "k40_local": (LOCAL_KIND, "local_system_gateway"),
-    }.get(adapter)
-    if expected and (connections[connection_id].kind, locator[0]) != expected:
+    # A known adapter links only accesses of its kind, by its namespaces.
+    known = adapter_type(adapter)
+    if known is not None and (
+        connections[connection_id].kind != known[0]
+        or locator[0] not in known[1].namespaces
+    ):
         raise ConfigurationError("adapter_conflict")
     connection_data = connections[connection_id].to_data()
     if (
