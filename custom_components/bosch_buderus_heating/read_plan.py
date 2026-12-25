@@ -27,6 +27,7 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import Final
 
+from .pointt.const import MAX_BULK_PATHS
 from .poll_group import PollGroup
 
 # Every poll group with an interval; STATIC readings are read once.
@@ -201,6 +202,9 @@ class ReadPlan:
             _at_least_one("a validity", count)
         _positive("paired_interval", self.paired_interval)
         _at_least_one("max_batch", self.max_batch)
+        if self.max_batch > MAX_BULK_PATHS:
+            # A bulk request carries at most this many paths (pointt.bulk).
+            raise ValueError(f"max_batch must be at most {MAX_BULK_PATHS}")
         _positive("outage_error_after", self.outage_error_after)
         _at_least_one("outage_min_failures", self.outage_min_failures)
         _at_least_one("circuit_failures", self.circuit_failures)

@@ -447,7 +447,7 @@ async def test_sign_in_outage_sends_no_gateway_requests_and_keeps_values(hass, e
         with (
             patch.object(
                 coordinator,
-                "read_plan",
+                "_read_plan",
                 replace(coordinator.read_plan, max_batch=2),
             ),
             patch.object(

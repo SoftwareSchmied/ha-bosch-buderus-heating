@@ -60,6 +60,7 @@ from homeassistant.util.unit_conversion import (
 )
 
 from . import circuit_controls, circuit_switch_off, rrc, setpoint_off
+from .capabilities import offers
 from .circuit_controls import (
     COOLING_LEVEL_POLICY,
     COOLING_SETPOINT_POLICY,
@@ -783,12 +784,13 @@ class HeatingCircuitClimate(
 
         The coordinator reads it again on the gateway right before the one
         request; a change since it was shown refuses the write unsent. ``()``
-        for one the circuit never reported, ``None`` for one without a
-        current reading: then nothing is written.
+        for one the circuit never reported or the active access does not
+        offer (Plan 3.5), ``None`` for one without a current reading: then
+        nothing is written.
         """
         path = self.root + "/" + suffix
         snapshot = (self.coordinator.data or {}).get(path)
-        if snapshot is None:
+        if snapshot is None or not offers(self.coordinator, path):
             return ()
         if (
             not self.coordinator.last_update_success

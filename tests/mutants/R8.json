@@ -1,0 +1,151 @@
+{
+  "package": "R8",
+  "note": "Refactor mutants of package R8 (test catalogue, section 3; AR-04) and probes of the capabilities. Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
+  "mutants": [
+    {
+      "id": "M-R8",
+      "description": "offers() always answers True",
+      "file": "custom_components/bosch_buderus_heating/capabilities.py",
+      "search": "        return self.paths_read is None or path in self.paths_read\n",
+      "replace": "        return True\n",
+      "killers": [
+        "tests/test_capabilities.py::test_r8_s02_the_app_offers_what_is_known_and_a_set_offers_its_paths",
+        "tests/test_capabilities.py::test_r8_s04_a_guard_the_access_does_not_offer_counts_as_never_reported",
+        "tests/test_capabilities.py::test_r8_s05_the_expected_parts_are_those_the_access_offers"
+      ]
+    },
+    {
+      "id": "M-R8b",
+      "description": "the coordinator's flag is not derived from its ViewCapabilities",
+      "file": "custom_components/bosch_buderus_heating/capabilities.py",
+      "search": "    @property\n    def read_only_view(self) -> bool:\n        return self.view_capabilities.read_only_view\n",
+      "replace": "    @property\n    def read_only_view(self) -> bool:\n        return False\n",
+      "killers": [
+        "tests/test_capabilities.py::test_r8_s01_the_view_flags_and_refusals_stay_as_recorded",
+        "tests/test_capabilities.py::test_r8_s03_the_flags_of_a_coordinator_come_from_its_capabilities"
+      ]
+    },
+    {
+      "id": "M-R8-1",
+      "description": "the local plant view keeps the capabilities of the app cloud",
+      "file": "custom_components/bosch_buderus_heating/managed_local_plant.py",
+      "search": "    view_capabilities = LOCAL_READINGS_VIEW\n",
+      "replace": "",
+      "killers": [
+        "tests/test_capabilities.py::test_r8_s01_the_view_flags_and_refusals_stay_as_recorded"
+      ]
+    },
+    {
+      "id": "M-R8-2",
+      "description": "an iCom plant view forgets that it was built for a switched-off cloud",
+      "file": "custom_components/bosch_buderus_heating/icom_plant.py",
+      "search": "            GATEWAY_TREE_VIEW, switched_off_cloud=for_switched_off_cloud\n",
+      "replace": "            GATEWAY_TREE_VIEW, switched_off_cloud=False\n",
+      "killers": [
+        "tests/test_icom_cloud_switched_off.py::test_a_switched_off_cloud_reads_the_system_in_full_locally"
+      ]
+    },
+    {
+      "id": "M-R8-3",
+      "description": "the dialogs keep a coordinator whose cloud account lacks the function",
+      "file": "custom_components/bosch_buderus_heating/capabilities.py",
+      "search": "        item for item in coordinators if not view_capabilities(item).lacks(feature)\n",
+      "replace": "        item for item in coordinators\n",
+      "killers": [
+        "tests/test_capabilities.py::test_r8_s07_dialogs_and_actions_ask_the_view"
+      ]
+    },
+    {
+      "id": "M-R8-4",
+      "description": "assess_control drops blocked_by_access",
+      "file": "custom_components/bosch_buderus_heating/writes.py",
+      "search": "    if blocked is None:\n        return assessment\n    return replace(assessment, blocked_by_access=blocked)\n",
+      "replace": "    return assessment\n",
+      "killers": [
+        "tests/test_capabilities.py::test_r8_s06_blocked_by_access_leaves_the_choice_of_the_policy_alone"
+      ]
+    },
+    {
+      "id": "M-R8-5",
+      "description": "the expected parts of the inventory are not filtered by offers()",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        return self.view_capabilities.gateway.offered(\n            self.inventory.resources(self.gateway.gateway_id)\n        )\n",
+      "replace": "        return dict(self.inventory.resources(self.gateway.gateway_id))\n",
+      "killers": [
+        "tests/test_capabilities.py::test_r8_s05_the_expected_parts_are_those_the_access_offers"
+      ]
+    },
+    {
+      "id": "M-R8-6",
+      "description": "the write context leaves the view out",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "            if self.view_capabilities is not APP_VIEW:\n                context = replace(context, capabilities=self.view_capabilities)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_capabilities.py::test_r8_s03_the_write_context_carries_the_view"
+      ]
+    },
+    {
+      "id": "M-R8-7",
+      "description": "a cloud-only action is never refused",
+      "file": "custom_components/bosch_buderus_heating/cloud_only_actions.py",
+      "search": "    if not view_capabilities(coordinator).carries(feature):\n",
+      "replace": "    if False:\n",
+      "killers": [
+        "tests/test_capabilities.py::test_r8_s01_the_view_flags_and_refusals_stay_as_recorded",
+        "tests/test_p9_k40_zones.py::test_without_a_cloud_account_nothing_is_sent"
+      ]
+    },
+    {
+      "id": "M-R8-8",
+      "description": "the climate guard ignores whether the access offers the path",
+      "file": "custom_components/bosch_buderus_heating/heating_climate.py",
+      "search": "        if snapshot is None or not offers(self.coordinator, path):\n",
+      "replace": "        if snapshot is None:\n",
+      "killers": [
+        "tests/test_capabilities.py::test_r8_s04_a_guard_the_access_does_not_offer_counts_as_never_reported"
+      ]
+    },
+    {
+      "id": "M-R8-9",
+      "description": "the tariff guard ignores whether the access offers the switch",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        if not self.offers(TARIFF_ENABLE_PATH):\n            return None\n",
+      "replace": "",
+      "killers": [
+        "tests/test_capabilities.py::test_r8_s08_the_tariff_guard_asks_whether_the_access_offers_it"
+      ]
+    },
+    {
+      "id": "M-R8-10",
+      "description": "a read plan may ask more readings than a bulk request carries (RV-R5 K3)",
+      "file": "custom_components/bosch_buderus_heating/read_plan.py",
+      "search": "        if self.max_batch > MAX_BULK_PATHS:\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_read_plan.py::test_r8_s10_a_read_plan_asks_no_more_than_a_bulk_request_carries"
+      ]
+    },
+    {
+      "id": "M-R8-11",
+      "description": "a view without a cloud account counts as one with it",
+      "file": "custom_components/bosch_buderus_heating/capabilities.py",
+      "search": "        return self.account_features is not None and not self.account_features\n",
+      "replace": "        return False\n",
+      "killers": [
+        "tests/test_capabilities.py::test_r8_s01_the_view_flags_and_refusals_stay_as_recorded",
+        "tests/test_capabilities.py::test_r8_s02_the_views_carry_the_functions_of_their_account"
+      ]
+    },
+    {
+      "id": "M-R8-12",
+      "description": "the cached write context ignores a change of the view",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "            or cached[8] is not self.view_capabilities\n",
+      "replace": "",
+      "killers": [
+        "tests/test_capabilities.py::test_r8_s03_the_write_context_carries_the_view"
+      ]
+    }
+  ]
+}

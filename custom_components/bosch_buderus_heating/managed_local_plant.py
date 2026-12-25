@@ -40,6 +40,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
 
+from .capabilities import LOCAL_READINGS_VIEW
 from .connection_runtime import RepeatedFailure
 from .const import PollingProfile
 from .coordinator import (
@@ -343,7 +344,7 @@ def _fits(current: Resource, shape: Resource) -> bool:
 class LocalPlantCoordinator(ManagedPointTCoordinator):
     """A read-only plant view whose data comes from the local readings."""
 
-    read_only_view = True
+    view_capabilities = LOCAL_READINGS_VIEW
 
     def __init__(
         self,

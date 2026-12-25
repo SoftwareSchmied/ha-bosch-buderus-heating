@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Final, TypedDict
 
+from .capabilities import APP_VIEW, ViewCapabilities
 from .pointt import Resource, WriteNotConfirmed, WriteValidationError
 from .pointt.models import JsonScalar
 
@@ -104,6 +105,9 @@ class ControlContext:
     # older than 14.00.00 (``hybrid_gateway_update``): its strategy and
     # prices are not offered. None while that gateway firmware is not known.
     hybrid_update_required: bool | None = False
+    # R8: what the plant view can do (Plan 3.5); not compared, so a context
+    # equals the one of a plant shown otherwise.
+    capabilities: ViewCapabilities = field(default=APP_VIEW, compare=False)
 
 
 # A gateway whose room controller check is still open.
