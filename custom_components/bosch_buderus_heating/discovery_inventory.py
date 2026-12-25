@@ -36,6 +36,7 @@ from .rrc import (
     profile_evidence,
 )
 from .rrc_contract_energy import is_unread_energy_entry
+from .storage_compat import project_description
 from .system_update import stored_resource as system_update_stored
 
 _LOGGER = logging.getLogger(__name__)
@@ -576,13 +577,15 @@ class DiscoveryInventory:
                     "resources": {
                         path: {
                             "seen": item.seen.isoformat(),
-                            "resource": resource_to_data(item.resource),
+                            "resource": project_description(
+                                resource_to_data(item.resource)
+                            ),
                         }
                         for path, item in stored.resources.items()
                     },
                     # Ignored by versions before 1A (P49b).
                     "templates": {
-                        path: resource_to_data(item)
+                        path: project_description(resource_to_data(item))
                         for path, item in stored.templates.items()
                     },
                 }
