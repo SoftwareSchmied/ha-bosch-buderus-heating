@@ -44,6 +44,7 @@ from .configuration import CLOUD_KIND, LOCAL_KIND
 from .configuration_access import EntryConfiguration
 from .configuration_management import section
 from .configuration_migration import legacy_cloud_connection_id
+from .connection_status import access_facets
 from .const import CONF_BRAND, CONF_GATEWAY_IDS
 from .coordinator import (
     BoschBuderusDataUpdateCoordinator,
@@ -339,9 +340,13 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
     targets = {key: number for number, key in enumerate(snapshot.targets, 1)}
     bindings = {key: number for number, key in enumerate(snapshot.bindings, 1)}
     connection_reports = []
+    binding_states: dict[str, str] = {}
     for key, number in connections.items():
         record = snapshot.connections[key]
         driver = state.connection_driver(key)
+        facets = access_facets(state, key)
+        if facets is not None:
+            binding_states.update(facets.binding_states)
         report: dict[str, Any] = {
             "connection": number,
             "kind": record.kind
@@ -359,6 +364,12 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
             # X119: the marker of a kind of local access of a later version,
             # kept unused; a fixed key name, never a value of it.
             report["unknown_access"] = unknown
+        # R9: the level of the request budget and what the key may do, only
+        # for an access that keeps them (the Open Web API).
+        if facets is not None and facets.level is not None:
+            report["level"] = facets.level
+        if facets is not None and facets.permission is not None:
+            report["permission"] = facets.permission
         if record.kind == CLOUD_KIND:
             report["cloud_pause"] = cloud_pause_store(runtime.hass).diagnostics(
                 (runtime.entry.entry_id, key)
@@ -410,6 +421,9 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
                 "starts": state.source_starts(key),
             }
         )
+        # R9 (plan 4.2): the state of a binding at gateway errors, when not "ok".
+        if (binding_state := binding_states.get(key, "ok")) != "ok":
+            sources[-1]["binding_state"] = binding_state
         value = state.source_data(key)
         if isinstance(value, BoschBuderusDataUpdateCoordinator):
             gateways.append(

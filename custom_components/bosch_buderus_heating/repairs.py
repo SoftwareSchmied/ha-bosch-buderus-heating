@@ -9,7 +9,12 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final, Literal, Protocol, cast
 
 from homeassistant.components.repairs import RepairsFlow
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.config_entries import (
+    SOURCE_REAUTH,
+    ConfigEntry,
+    ConfigEntryState,
+    ConfigFlowContext,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.selector import BooleanSelector
@@ -25,7 +30,11 @@ from .configuration_management import (
     ConfigurationManagement,
     ConnectionEdit,
 )
-from .connection_runtime import SourceContext
+from .connection_runtime import (
+    REAUTH_WAITING_KEY,
+    REAUTH_WAITING_PREFIX,
+    SourceContext,
+)
 from .const import (
     DOMAIN,
     FIRMWARE_ISSUE_PREFIX,
@@ -264,6 +273,46 @@ class ManagedRepairFlow(RepairsFlow):
                 raise ConfigurationError("binding_unavailable")
         except ConfigurationError:
             return self.async_abort(reason="configuration_changed")
+        return self.async_create_entry(data={})
+
+
+class WaitingReauthRepairFlow(RepairsFlow):
+    """B-076: sign in now to an access that waits while another access of the
+    entry signs in again first. The open sign-in ends and is offered again
+    afterwards; nothing is stored here."""
+
+    def __init__(self, entry_id: str, connection_id: str) -> None:
+        self._entry_id, self._connection_id = entry_id, connection_id
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        return await self.async_step_confirm()
+
+    async def async_step_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        from .managed_entry import ManagedEntry
+
+        entry = self.hass.config_entries.async_get_entry(self._entry_id)
+        if entry is None:
+            return self.async_abort(reason="entry_not_found")
+        runtime = getattr(entry, "runtime_data", None)
+        if (
+            not isinstance(runtime, ManagedEntry)
+            or self._connection_id not in runtime.connections.pending_reauthentication
+        ):
+            return self.async_abort(reason="not_waiting")
+        if user_input is None:
+            return self.async_show_form(step_id="confirm")
+        if not runtime.connections.prefer_reauthentication(self._connection_id):
+            return self.async_abort(reason="not_waiting")
+        for flow in entry.async_get_active_flows(self.hass, {SOURCE_REAUTH}):
+            self.hass.config_entries.flow.async_abort(flow["flow_id"])
+        entry.async_start_reauth(
+            self.hass,
+            context=cast(ConfigFlowContext, {"connection_id": self._connection_id}),
+        )
         return self.async_create_entry(data={})
 
 
@@ -942,6 +991,14 @@ REPAIR_SPECS: Final[Mapping[str, RepairSpec]] = MappingProxyType(
                 "local_only_entities_continued",
             ),
             _spec("local_only_entities_kept_", "gateway", "local_only_entities_kept"),
+            _spec(
+                REAUTH_WAITING_PREFIX,
+                "access",
+                REAUTH_WAITING_KEY,
+                flow=lambda context: WaitingReauthRepairFlow(
+                    _entry_id(context), _connection(context)
+                ),
+            ),
         )
     }
 )
