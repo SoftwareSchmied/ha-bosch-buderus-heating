@@ -37,8 +37,9 @@ TRANSLATIONS = PACKAGE / "translations"
 PENDING = Path(__file__).parent / "translation_pending"
 # W<n> and P<nn>: a work package (P<nn><letter>: its follow-up package, for
 # example P16b); B8-P<nn>: a work package of 0.9.3-beta.8; M: the
-# integration of the packages.
-PENDING_FILE = r"(?:W[0-9]|P[0-9]{2}[a-z]?|B8-P[0-9]{2}|M)\.json"
+# integration of the packages; OA-<name>: a package of the Open Web API plan
+# (for example OA-R9, OA-2a).
+PENDING_FILE = r"(?:W[0-9]|P[0-9]{2}[a-z]?|B8-P[0-9]{2}|M|OA-[0-9A-Z]+[a-z]?)\.json"
 DIALOGS = ("controls", "holiday")
 # A text of a dialog (`i18n/*.json`) still missing in the other languages is
 # listed as `dialogs.<dialog>.<key>` among the pending keys.
@@ -279,6 +280,13 @@ def test_pending_translations_name_existing_texts() -> None:
         ("p01.json", False),
         ("P01.yaml", False),
         ("X01.json", False),
+        ("OA-R9.json", True),
+        ("OA-2a.json", True),
+        ("OA-RESb.json", True),
+        ("OA-.json", False),
+        ("OA-r9.json", False),
+        ("OA-R9ab.json", False),
+        ("oa-R9.json", False),
     ],
 )
 def test_pending_files_are_named_after_their_package(name: str, allowed: bool) -> None:

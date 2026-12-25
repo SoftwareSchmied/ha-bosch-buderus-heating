@@ -15,7 +15,7 @@ Assistant, like the registry it asks.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Final, Literal
 
@@ -83,6 +83,29 @@ class PlantAccess:
 NO_ACCESS: Final = PlantAccess()
 
 
+def _no_facts() -> Mapping[str, Any]:
+    return MappingProxyType({})
+
+
+@dataclass(frozen=True, slots=True)
+class PlantHealth:
+    """Runtime facts that will decide how a plant is reached (hook R9 for the
+    backup access, RESERVE.md 5.2 and 6.1): per access its phase, per binding
+    its state, per access the seconds left of an account pause.
+
+    Empty today: ``plant_access`` works from the stored configuration alone
+    (health only from static facts). The runtime keeps the generation of the
+    health it passed in the key of its cache of plant accesses.
+    """
+
+    phases: Mapping[str, str] = field(default_factory=_no_facts)
+    binding_states: Mapping[str, str] = field(default_factory=_no_facts)
+    pauses: Mapping[str, float] = field(default_factory=_no_facts)
+
+
+NO_HEALTH: Final = PlantHealth()
+
+
 def plant_gateway(kind: str, target: Mapping[str, Any]) -> str | None:
     """The gateway ID of a plant: its cloud identity, or for a plant set up
     locally (P49b step 7) its local one, the same string the cloud uses."""
@@ -108,14 +131,18 @@ def plant_access(
     options: Mapping[str, Any] | None = None,
     *,
     icom_tree: bool = True,
+    health: PlantHealth = NO_HEALTH,
 ) -> Mapping[str, PlantAccess]:
     """Per target of ``snapshot``, how it is reached now.
 
     ``options``: the snapshot's decoded options when the caller has them;
     ``icom_tree``: whether a plant with an iCom access and no cloud is read in
-    full from its gateway (the switch ``icom_source.LOCAL_PLANT_TREE``). Never
-    stores anything; the same input always gives the same answer.
+    full from its gateway (the switch ``icom_source.LOCAL_PLANT_TREE``);
+    ``health``: the runtime facts of the plants (``PlantHealth``), read by no
+    rule today (hook R9). Never stores anything; the same input always gives
+    the same answer.
     """
+    del health  # hook R9: the backup access reads it (RESERVE.md 5.2)
     options = snapshot.to_options() if options is None else options
     linked: dict[str, list[tuple[str, StoredBinding]]] = {
         target_id: [] for target_id in snapshot.targets
