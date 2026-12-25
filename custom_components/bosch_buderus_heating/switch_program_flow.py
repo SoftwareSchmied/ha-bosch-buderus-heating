@@ -53,6 +53,7 @@ from .aircon_program_rules import (
 from .const import DOMAIN
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import grouped_entity_name
+from .entry_runtime import runtime_of
 from .entry_sources import (
     CLOUD_ACCOUNT_ABORT,
     pointt_coordinators,
@@ -177,7 +178,7 @@ def _read_only_reason(
 
 def aircons_of(entry: ConfigEntry[Any]) -> tuple[AirconCoordinator, ...]:
     """The air conditioners the entry currently runs."""
-    runtime = getattr(entry, "runtime_data", None)
+    runtime = runtime_of(entry)
     legacy = getattr(runtime, "aircons", None)
     if isinstance(legacy, tuple):
         return legacy

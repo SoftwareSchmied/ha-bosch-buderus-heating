@@ -353,6 +353,7 @@ class FakeCoordinator:
                 return_value=None if isinstance(answer, Exception) else answer,
             )
         )
+        self.app_client = self.client
         self.gateway = Gateway(GATEWAY_ID)
         self.update_interval: timedelta | None = timedelta(minutes=1)
         self.read_only_view = False

@@ -267,7 +267,7 @@ class FirmwareUpdateTracker:
         self.attempts += 1
         self._attempted_at = monotonic()
         try:
-            updates = await coordinator.client.get_firmware_updates(
+            updates = await coordinator.app_client.get_firmware_updates(
                 coordinator.gateway.gateway_id
             )
         except SourceStopped:

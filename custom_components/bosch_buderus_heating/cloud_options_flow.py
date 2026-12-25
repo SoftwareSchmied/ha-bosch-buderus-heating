@@ -37,6 +37,7 @@ from .configuration_access import EntryConfiguration
 from .configuration_management import ConnectionEdit, not_found_bindings
 from .connection_flow import ConnectionOptionsFlow
 from .const import CONF_BRAND, DOMAIN
+from .entry_runtime import runtime_of
 from .local_identity import (
     ComparisonRefused,
     LocalAccessRefused,
@@ -284,7 +285,7 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
         self._auth_outcome(None)
         from .managed_entry import ManagedEntry
 
-        runtime = getattr(self._entry, "runtime_data", None)
+        runtime = runtime_of(self._entry)
         if isinstance(runtime, ManagedEntry):
             self.hass.loop.call_soon(runtime.schedule_reauthentication)
         self._end_pending_reauth(edit.connection_id)
