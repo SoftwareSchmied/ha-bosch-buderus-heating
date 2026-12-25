@@ -43,6 +43,16 @@ class SourceStopped(PointTError):
         super().__init__("PointT source is no longer active")
 
 
+class RequestDeferred(PointTError):
+    """A request gate held the request back: it was not sent (plan 3.12).
+
+    Neither a ``TransportError`` nor a ``RateLimited``: a catcher of
+    ``PointTError`` takes it as a failure (fail-safe), while the polling
+    cycle and the recordings take it as "not sent" before that, so readings
+    keep their values and no failure is counted.
+    """
+
+
 class AuthenticationError(PointTError):
     """Base class for authentication failures."""
 

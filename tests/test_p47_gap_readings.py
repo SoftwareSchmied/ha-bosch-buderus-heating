@@ -18,12 +18,12 @@ from datetime import timedelta
 import pytest
 
 from custom_components.bosch_buderus_heating import i18n
-from custom_components.bosch_buderus_heating.coordinator import (
-    POLL_INTERVALS,
-    POLL_INTERVALS_CLOUD_FRIENDLY,
-)
 from custom_components.bosch_buderus_heating.i18n import localize
 from custom_components.bosch_buderus_heating.pointt import Resource, ResourceMetadata
+from custom_components.bosch_buderus_heating.read_plan import (
+    APP_READ_PLAN,
+    APP_READ_PLAN_CLOUD_FRIENDLY,
+)
 from custom_components.bosch_buderus_heating.resource_catalog import (
     GAP_READINGS,
     CapabilityMaturity,
@@ -246,8 +246,8 @@ def test_the_supply_target_is_read_every_minute() -> None:
     """The fast group reads every 60 s (120 s with the cloud-friendly
     profile): 56 (28) more reads an hour per circuit than the slow group."""
     target = poll_group(_number(TARGET))
-    assert POLL_INTERVALS[target] == timedelta(seconds=60)
-    assert POLL_INTERVALS_CLOUD_FRIENDLY[target] == timedelta(minutes=2)
+    assert APP_READ_PLAN.intervals[target] == timedelta(seconds=60)
+    assert APP_READ_PLAN_CLOUD_FRIENDLY.intervals[target] == timedelta(minutes=2)
 
 
 # ------------------------------------------------- another shape: no entity

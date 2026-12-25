@@ -28,7 +28,6 @@ from custom_components.bosch_buderus_heating.configuration_migration import (
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.coordinator import (
-    CIRCUIT_FAILURE_THRESHOLD,
     BoschBuderusDataUpdateCoordinator,
 )
 from custom_components.bosch_buderus_heating.data import tokens_to_data
@@ -57,6 +56,7 @@ from custom_components.bosch_buderus_heating.pointt import (
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
     ServiceUnavailable,
 )
+from custom_components.bosch_buderus_heating.read_plan import APP_READ_PLAN
 from tests.ha_test_helpers import MockConfigEntry
 from tests.test_cloud_outages_plant import (
     INTERVAL,
@@ -113,7 +113,7 @@ async def test_failing_sign_in_is_no_gateway_failure(
     with _plant(hass, clock) as (coordinator, cloud):
         _sign_in_fails(coordinator)
         gets_before = len(cloud.gets)
-        for _ in range(CIRCUIT_FAILURE_THRESHOLD + 2):
+        for _ in range(APP_READ_PLAN.circuit_failures + 2):
             await _cycle(coordinator, clock)
             assert not coordinator.last_update_success
         # No count for the gateway breaker, no protection pause, no fallback.
@@ -162,9 +162,9 @@ async def test_failing_gateway_still_opens_the_breaker(
     caplog.set_level(logging.WARNING, logger=coordinator_module.__name__)
     with _plant(hass, clock) as (coordinator, _cloud):
         _gateway_fails(coordinator)
-        for _ in range(CIRCUIT_FAILURE_THRESHOLD):
+        for _ in range(APP_READ_PLAN.circuit_failures):
             await _cycle(coordinator, clock)
-        assert coordinator._gateway_failure_count == CIRCUIT_FAILURE_THRESHOLD
+        assert coordinator._gateway_failure_count == APP_READ_PLAN.circuit_failures
         assert coordinator.cloud_down_reason() == "protection_pause"
         coordinator.client.get_resource.assert_called()
         report = coordinator.last_failed_refresh.diagnostics()

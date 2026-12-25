@@ -9,9 +9,11 @@ changed at the plant (H-B3-2).
 The same rules hold for every cloud family: the heating coordinator (generic
 controls, room controllers, zones), the air conditioner and wallbox
 coordinators of a PointT gateway and the separately connected cloud devices.
-Each keeps this state: while at most ``GRACE_CYCLES``
-refreshes in a row failed, and the outage began less than ``GRACE_MAX_SECONDS``
-ago, entities that need a current cloud cycle show their last values instead.
+Each keeps this state: while at most ``cycles`` refreshes in a row failed,
+and the outage began less than ``max_seconds`` ago, entities that need a
+current cloud cycle show their last values instead. The heating coordinator
+takes both from its read plan (``ReadPlan.hold_cycles``, ``hold_max``); the
+other families keep ``GRACE_CYCLES`` and ``GRACE_MAX_SECONDS``.
 Afterwards they are ``unavailable`` as before. The hold only concerns the
 display. Every write still reads the setting again from the gateway and is
 refused after a failed refresh (``coordinator.control_status`` and the write
@@ -28,9 +30,11 @@ from typing import Final
 
 from .pointt.redaction import resource_path_template
 
-# Failed refreshes in a row whose values are still shown: one more failed
-# refresh ends the hold. With the one-minute refresh that is about three
-# minutes; the cloud protection pause opens after the same three failures.
+# The hold of the families without a read plan (air conditioner, wallbox,
+# separately connected cloud devices). Failed refreshes in a row whose values
+# are still shown: one more failed refresh ends the hold. With the one-minute
+# refresh that is about three minutes; the cloud protection pause opens after
+# the same three failures.
 GRACE_CYCLES: Final = 3
 # An outage never holds longer than this, however few refreshes were counted
 # (a long-running refresh, a profile with fewer wake-ups). The same length as
@@ -47,13 +51,20 @@ class CloudHold:
         "_cancelled",
         "_counted_expiry",
         "_planned",
+        "cycles",
         "expired",
         "failures",
+        "max_seconds",
         "since",
         "started",
     )
 
-    def __init__(self) -> None:
+    def __init__(
+        self, *, cycles: int = GRACE_CYCLES, max_seconds: float = GRACE_MAX_SECONDS
+    ) -> None:
+        # The limits of the hold: failed refreshes in a row and seconds.
+        self.cycles = cycles
+        self.max_seconds = max_seconds
         self.failures = 0
         self.since: float | None = None
         self._cancelled = False
@@ -108,7 +119,7 @@ class CloudHold:
             or (self.failures < 1 and not self._planned)
         ):
             return False
-        if self.failures > GRACE_CYCLES or now - self.since > GRACE_MAX_SECONDS:
+        if self.failures > self.cycles or now - self.since > self.max_seconds:
             self._count_expiry(now)
             return False
         return True
@@ -117,7 +128,7 @@ class CloudHold:
         if (
             not self._counted_expiry
             and self.since is not None
-            and (self.failures > GRACE_CYCLES or now - self.since > GRACE_MAX_SECONDS)
+            and (self.failures > self.cycles or now - self.since > self.max_seconds)
         ):
             self._counted_expiry = True
             self.expired += 1
@@ -125,8 +136,8 @@ class CloudHold:
     def diagnostics(self, now: float) -> dict[str, object]:
         """Counts and fixed limits only."""
         return {
-            "grace_cycles": GRACE_CYCLES,
-            "grace_max_seconds": GRACE_MAX_SECONDS,
+            "grace_cycles": self.cycles,
+            "grace_max_seconds": self.max_seconds,
             "holding": self.holding(now),
             "failed_cycles_in_a_row": self.failures,
             "holds_started": self.started,

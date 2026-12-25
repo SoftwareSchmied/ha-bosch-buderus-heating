@@ -12,23 +12,34 @@ from __future__ import annotations
 
 import logging
 from time import monotonic
+from typing import TYPE_CHECKING
 
-# An outage is an error once it has lasted this long and at least this many
-# refreshes in a row failed. With the one-minute cycle that is the sixth failed
-# refresh: three failed cycles open the circuit breaker (one warning), its
-# five-minute pause follows.
-ERROR_GRACE_SECONDS = 5 * 60
-ERROR_MIN_FAILURES = 3
+if TYPE_CHECKING:
+    from .read_plan import ReadPlan
 
 
 class RefreshOutageLog:
-    """The failed refreshes of the current outage of one coordinator."""
+    """The failed refreshes of the current outage of one coordinator.
 
-    __slots__ = ("_logger", "_name", "failures", "reported", "since")
+    An outage is an error once it has lasted ``ReadPlan.outage_error_after``
+    and at least ``ReadPlan.outage_min_failures`` refreshes in a row failed.
+    """
 
-    def __init__(self, logger: logging.Logger, name: str) -> None:
+    __slots__ = (
+        "_error_after",
+        "_logger",
+        "_min_failures",
+        "_name",
+        "failures",
+        "reported",
+        "since",
+    )
+
+    def __init__(self, logger: logging.Logger, name: str, plan: ReadPlan) -> None:
         self._logger = logger
         self._name = name
+        self._error_after = int(plan.outage_error_after.total_seconds())
+        self._min_failures = plan.outage_min_failures
         self.failures = 0
         self.since: float | None = None
         self.reported = False
@@ -48,7 +59,7 @@ class RefreshOutageLog:
                 error,
             )
             return
-        if self.failures >= ERROR_MIN_FAILURES and lasted >= ERROR_GRACE_SECONDS:
+        if self.failures >= self._min_failures and lasted >= self._error_after:
             self.reported = True
             self._logger.error(
                 "Error fetching %s data: %s. No usable cloud data for %.0f "
@@ -64,7 +75,7 @@ class RefreshOutageLog:
             "Error fetching %s data: %s. Logged as an error if it lasts %d minutes",
             self._name,
             error,
-            ERROR_GRACE_SECONDS // 60,
+            self._error_after // 60,
         )
 
     def recovered(self) -> None:

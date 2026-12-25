@@ -58,6 +58,7 @@ from custom_components.bosch_buderus_heating.pointt.models import (
     MAX_SHARED_METADATA,
     shared_metadata,
 )
+from custom_components.bosch_buderus_heating.read_plan import APP_READ_PLAN
 from custom_components.bosch_buderus_heating.resource_catalog import (
     PollGroup,
     poll_group,
@@ -589,7 +590,7 @@ def test_a_container_with_references_stays_static() -> None:
 
     resource = Resource("/devices", references=(ResourceReference("/devices/list"),))
     assert poll_group(resource) is PollGroup.STATIC
-    assert coordinator_module.POLL_INTERVALS[PollGroup.HOURLY] == timedelta(hours=1)
+    assert APP_READ_PLAN.intervals[PollGroup.HOURLY] == timedelta(hours=1)
 
 
 # ----------------------------------------------- O80-O82 log messages

@@ -29,7 +29,6 @@ from custom_components.bosch_buderus_heating import (
 from custom_components.bosch_buderus_heating import performance as performance_module
 from custom_components.bosch_buderus_heating import performance_history
 from custom_components.bosch_buderus_heating.coordinator import (
-    POLL_INTERVALS,
     SnapshotSource,
 )
 from custom_components.bosch_buderus_heating.derived_store import derived_store
@@ -56,6 +55,7 @@ from custom_components.bosch_buderus_heating.performance_sensors import (
     factor_name,
 )
 from custom_components.bosch_buderus_heating.pointt import Resource, ResourceMetadata
+from custom_components.bosch_buderus_heating.read_plan import APP_READ_PLAN
 from custom_components.bosch_buderus_heating.recordings.ledger import DailyValue
 from custom_components.bosch_buderus_heating.recordings.periods import PeriodValue
 from custom_components.bosch_buderus_heating.resource_catalog import (
@@ -412,7 +412,7 @@ def test_tc3_is_read_with_tc1_and_tc0_every_minute() -> None:
         for path in (TC3, TC3_HS2, TC1, TC0)
     }
     assert set(groups.values()) == {PollGroup.FAST}
-    assert POLL_INTERVALS[PollGroup.FAST] == timedelta(seconds=60)
+    assert APP_READ_PLAN.intervals[PollGroup.FAST] == timedelta(seconds=60)
 
 
 def test_the_spread_is_created_where_it_was_before(

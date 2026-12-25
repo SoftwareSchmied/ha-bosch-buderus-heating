@@ -684,7 +684,9 @@ async def test_a_write_never_waits_for_the_whole_cycle(hass):
 
     coordinator.client.get_resources_bulk.side_effect = slow
     with (
-        patch.object(coordinator_module, "MAX_BULK_PATHS", 8),
+        patch.object(
+            coordinator, "read_plan", replace(coordinator.read_plan, max_batch=8)
+        ),
         patch.object(
             coordinator_module,
             "WRITE_LOCK_TIMEOUT",

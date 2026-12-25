@@ -1384,8 +1384,7 @@ def paired_cloud_interval(
     """
     if not _paired_reading(path):
         return None  # most readings: before the imports, asked every period
-    from .const import PollingProfile
-    from .coordinator import POLL_INTERVALS, POLL_INTERVALS_CLOUD_FRIENDLY
+    from .read_plan import app_read_plan
     from .resource_catalog import PollGroup
 
     options = options if options is not None else snapshot.to_options()
@@ -1408,12 +1407,7 @@ def paired_cloud_interval(
         known, interval = scheduled(key, path) if scheduled else (False, None)
         if not known:
             profile = connection_options[binding.connection_id].get("polling_profile")
-            table = (
-                POLL_INTERVALS_CLOUD_FRIENDLY
-                if profile == PollingProfile.CLOUD_FRIENDLY
-                else POLL_INTERVALS
-            )
-            interval = table[PollGroup.FAST]
+            interval = app_read_plan(profile).intervals[PollGroup.FAST]
         if interval is not None:
             intervals.append(int(interval.total_seconds()))
     return min(intervals, default=None)
