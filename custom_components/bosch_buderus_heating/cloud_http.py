@@ -22,18 +22,31 @@ Rules for every cloud, not configurable:
   ``_single_http_attempt`` turns that drop into an error of the one
   attempt. Only our own, counted retry loop repeats a request.
 
-The module imports nothing from Home Assistant.
+An error answer of a cloud whose rules give an ``error_factory`` is read up
+to a small limit: of its RFC 9457 body (problem+json) only the status, the
+type and the request ID are kept, never ``detail`` or ``title``; the request
+ID shows only in a DEBUG line through ``safe_log_line``. The error itself is
+built from the method, the status and the headers.
+
+The module imports nothing from Home Assistant, and it may be the first
+module of the integration that is imported: the leaf modules of the app
+client it shares (``pointt.const``, ``exceptions``, ``metrics``, ``models``,
+``redaction``) are imported at the end of this module, because loading them
+runs ``pointt/__init__``, whose client and transport import the names defined
+here (RV-W2).
 """
 
 from __future__ import annotations
 
 import asyncio
+import logging
 import math
 import random
+import re
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from time import monotonic
-from typing import Final, NoReturn, Protocol
+from typing import TYPE_CHECKING, Final, NoReturn, Protocol
 from urllib.parse import quote, urlencode
 
 import aiohttp
@@ -45,24 +58,11 @@ from aiohttp import (
 )
 
 from .json_answer import JsonAnswerError, load_answer
-from .pointt.const import DEFAULT_CONCURRENCY, MAX_RESPONSE_BYTES
-from .pointt.exceptions import (
-    AccessTokenRejected,
-    InvalidPayload,
-    PointTError,
-    RateLimited,
-    RequestTimeout,
-    ResourceForbidden,
-    ResourceNotAcceptable,
-    ResourceNotFound,
-    ResourcePasswordChanged,
-    ResourcePreconditionRequired,
-    ServiceUnavailable,
-    TransportError,
-    UnexpectedHttpStatus,
-)
-from .pointt.metrics import RequestMetrics, bulk_resource_count, request_category
-from .pointt.models import JsonValue
+
+if TYPE_CHECKING:
+    from .pointt.models import JsonValue
+
+_LOGGER = logging.getLogger(__name__)
 
 REDACTED: Final = "<redacted>"
 # A redirect is never followed (see the module docstring).
@@ -75,6 +75,46 @@ type HttpErrorFactory = Callable[[int, Mapping[str, str], str], PointTError]
 # Called with the status and the headers of every answer (before an error
 # status raises); the Open Web API feeds its request gate this way.
 type HeaderObserver = Callable[[int, Mapping[str, str]], None]
+# Builds the error of an answer that is no success from all the transport
+# knows of it; for rules that give one (the Open Web API), instead of the
+# status table.
+type ErrorFactory = Callable[[ErrorAnswer], PointTError]
+# The HTTP session the transport sends with (Home Assistant's shared one).
+type HttpSession = aiohttp.ClientSession
+
+# At most this much of an error answer is read for its problem details; a
+# longer or unreadable body counts as none.
+MAX_PROBLEM_BYTES: Final = 16384
+_PROBLEM_TYPES: Final = ("application/problem+json", "application/json")
+# A request ID is kept only in this form (measured: 32 hexadecimal digits).
+_REQUEST_ID: Final = re.compile(r"[A-Za-z0-9._:-]{1,64}")
+_PROBLEM_TYPE: Final = re.compile(r"[A-Za-z0-9._:/#?=&%~+-]{1,200}")
+
+
+@dataclass(frozen=True, slots=True)
+class ProblemDetails:
+    """What the transport keeps of an RFC 9457 error body (problem+json).
+
+    Never ``detail`` or ``title``: errors are classified by the method, the
+    status and the headers, never by a text of the server (Plan 3.12).
+    ``request_id`` shows only in a DEBUG line through ``safe_log_line``, never
+    in an error, a diagnosis or a store.
+    """
+
+    status: int | None = None
+    problem_type: str | None = None
+    request_id: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ErrorAnswer:
+    """An answer that is no success, as the error factory of the rules sees it."""
+
+    method: str
+    status: int
+    headers: Mapping[str, str]
+    path: str
+    problem: ProblemDetails | None = None
 
 
 class SecretValue:
@@ -162,6 +202,58 @@ class RequestScope(Protocol):
         ...
 
 
+class LimitedScope:
+    """A request scope with fixed time limits of its own (connect, read,
+    write) around another scope: a request gets the shorter of both limits,
+    and the repeated attempts and the record stay with the inner scope (the
+    write transaction of the app transport, for example)."""
+
+    def __init__(
+        self, inner: RequestScope, *, connect: float, read: float, write: float
+    ) -> None:
+        if min(connect, read, write) <= 0:
+            raise ValueError("Time limits must be positive")
+        self._inner = inner
+        self._connect = connect
+        self._read = read
+        self._write = write
+
+    def timeout(self, method: str, path: str) -> aiohttp.ClientTimeout:
+        own = self._read if is_read_request(method, path) else self._write
+        inner = self._inner.timeout(method, path)
+        total = min(own, inner.total) if inner.total is not None else own
+        connect = min(self._connect, total)
+        if inner.connect is not None:
+            connect = min(connect, inner.connect)
+        return aiohttp.ClientTimeout(connect=connect, total=total)
+
+    async def between_attempts(self) -> None:
+        await self._inner.between_attempts()
+
+    def record(
+        self,
+        *,
+        method: str,
+        category: str,
+        resource_path: str | None,
+        status: int | None,
+        outcome: str,
+        duration_ms: float,
+        attempt: int,
+        bulk_size: int,
+    ) -> None:
+        self._inner.record(
+            method=method,
+            category=category,
+            resource_path=resource_path,
+            status=status,
+            outcome=outcome,
+            duration_ms=duration_ms,
+            attempt=attempt,
+            bulk_size=bulk_size,
+        )
+
+
 def is_read_request(method: str, path: str) -> bool:
     """A GET or the bulk read (``POST bulk``); every other request writes."""
     verb = method.upper()
@@ -177,6 +269,10 @@ class TransportRules:
     a read) is sent at most once, also when the caller asks for retries; a
     dropped connection, a timeout or a server error after a write is
     reported, never repeated, because the cloud may have applied it.
+    ``error_factory``: when given, it builds the error of every answer that
+    is no success (a redirect stays ``UnexpectedHttpStatus``) and the
+    transport reads the problem details of the answer for it; the status
+    table is then not used.
     """
 
     status_table: Mapping[int, HttpErrorFactory]
@@ -187,6 +283,7 @@ class TransportRules:
     credential_scheme: str = ""
     header_observer: HeaderObserver | None = None
     write_once: bool = True
+    error_factory: ErrorFactory | None = None
 
     def attempts(self, method: str, path: str, retryable: bool) -> int:
         """How often a request may be sent by the retry loop."""
@@ -202,14 +299,22 @@ def raise_http_error(
     status: int,
     headers: Mapping[str, str],
     resource_path: str | None,
+    *,
+    error_factory: ErrorFactory | None = None,
+    method: str = "GET",
+    problem: ProblemDetails | None = None,
 ) -> NoReturn:
     """Raise the error of a status that is no success.
 
-    A redirect is an error whatever the table says: it is never followed.
+    A redirect is an error whatever the table or the factory says: it is
+    never followed. With an error factory, the factory builds every other
+    error from the answer.
     """
     if 300 <= status < 400:
         raise UnexpectedHttpStatus(status)
     path = resource_path or "/"
+    if error_factory is not None:
+        raise error_factory(ErrorAnswer(method.upper(), status, headers, path, problem))
     error = table.get(status)
     if error is not None:
         raise error(status, headers, path)
@@ -292,13 +397,15 @@ class CloudHttpTransport:
         *,
         base_url: str,
         user_agent: str,
-        concurrency: int = DEFAULT_CONCURRENCY,
+        concurrency: int | None = None,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         random_value: Callable[[], float] = random.random,
         metrics: RequestMetrics | None = None,
         request_guard: Callable[[], None] | None = None,
         request_semaphore: asyncio.Semaphore | None = None,
     ) -> None:
+        if concurrency is None:
+            concurrency = DEFAULT_CONCURRENCY
         if concurrency < 1:
             raise ValueError("Transport concurrency must be positive")
         self._session = session
@@ -319,6 +426,19 @@ class CloudHttpTransport:
     def rules(self) -> TransportRules:
         """The rules of the cloud this transport sends to."""
         return self._rules
+
+    def _observe(self, status: int, headers: Mapping[str, str]) -> None:
+        """Hand the answer headers to the observer of the rules; its error is
+        logged without the headers and never stops the request (RV-R6 K2)."""
+        observer = self._rules.header_observer
+        if observer is None:
+            return
+        try:
+            observer(status, headers)
+        except Exception as err:
+            _LOGGER.debug(
+                "The observer of the answer headers failed (%s)", type(err).__name__
+            )
 
     async def request(
         self,
@@ -451,14 +571,20 @@ class CloudHttpTransport:
                     ) as response,
                 ):
                     status = response.status
-                    if rules.header_observer is not None:
-                        rules.header_observer(response.status, response.headers)
+                    self._observe(response.status, response.headers)
                     if not 200 <= response.status < 300:
+                        problem = None
+                        if rules.error_factory is not None:
+                            problem = await _read_problem(response)
+                            _log_problem(response.status, problem)
                         raise_http_error(
                             rules.status_table,
                             response.status,
                             response.headers,
                             resource_path,
+                            error_factory=rules.error_factory,
+                            method=method,
+                            problem=problem,
                         )
                     if response.status == 204:
                         raw = b""
@@ -560,6 +686,69 @@ class CloudHttpTransport:
         return result, request_sequence
 
 
+async def _read_problem(response: aiohttp.ClientResponse) -> ProblemDetails | None:
+    """The problem details of an error answer (RFC 9457), read up to
+    ``MAX_PROBLEM_BYTES``; None for another, a longer or an unreadable body.
+
+    Only the status, the type and the request ID are kept; the request ID
+    also from the ``x-request-id`` header. A failed read leaves no error of
+    the HTTP library behind (it holds the request headers).
+    """
+    header_id = response.headers.get("x-request-id")
+    content_type = response.headers.get("Content-Type", "")
+    body: bytes | None = None
+    if content_type.split(";", 1)[0].strip().lower() in _PROBLEM_TYPES:
+        try:
+            body = await _read_problem_body(response)
+        except aiohttp.ClientError, TimeoutError, ValueError:
+            body = None
+    parsed: object = None
+    if body and len(body) <= MAX_PROBLEM_BYTES:
+        try:
+            parsed = load_answer(body)
+        except JsonAnswerError:
+            parsed = None
+    data: Mapping[str, object] = parsed if isinstance(parsed, dict) else {}
+    status = data.get("status")
+    kind = data.get("type")
+    request_id = data.get("requestId", header_id)
+    if not data and header_id is None:
+        return None
+    return ProblemDetails(
+        status=status if type(status) is int and 100 <= status <= 599 else None,
+        problem_type=(
+            kind if isinstance(kind, str) and _PROBLEM_TYPE.fullmatch(kind) else None
+        ),
+        request_id=(
+            request_id
+            if isinstance(request_id, str) and _REQUEST_ID.fullmatch(request_id)
+            else None
+        ),
+    )
+
+
+async def _read_problem_body(response: aiohttp.ClientResponse) -> bytes:
+    """The body of an error answer up to one byte over ``MAX_PROBLEM_BYTES``,
+    also when it comes in several chunks."""
+    body = bytearray()
+    while len(body) <= MAX_PROBLEM_BYTES and (
+        chunk := await response.content.read(MAX_PROBLEM_BYTES + 1 - len(body))
+    ):
+        body.extend(chunk)
+    return bytes(body)
+
+
+def _log_problem(status: int, problem: ProblemDetails | None) -> None:
+    """The request ID of an error answer, only at DEBUG and only through
+    ``safe_log_line`` (Plan 3.19, B-004)."""
+    if problem is None or problem.request_id is None:
+        return
+    _LOGGER.debug(
+        "%s",
+        safe_log_line(f"Cloud answer HTTP {status}, request {problem.request_id}"),
+    )
+
+
 async def _read_limited(response: aiohttp.ClientResponse) -> bytes:
     """Bound the decompressed response while reading, including chunked bodies."""
     body = bytearray()
@@ -590,3 +779,30 @@ def _validate_json(value: object) -> JsonValue:
     if isinstance(value, dict) and all(isinstance(key, str) for key in value):
         return {str(key): _validate_json(item) for key, item in value.items()}
     raise InvalidPayload("PointT response contained an unsupported JSON value")
+
+
+# The shared leaf modules of the app client, imported last (see the module
+# docstring): importing them runs pointt/__init__, whose client and transport
+# import the names above, so cloud_http may be imported first.
+from .pointt.const import DEFAULT_CONCURRENCY, MAX_RESPONSE_BYTES  # noqa: E402
+from .pointt.exceptions import (  # noqa: E402
+    AccessTokenRejected,
+    InvalidPayload,
+    PointTError,
+    RateLimited,
+    RequestTimeout,
+    ResourceForbidden,
+    ResourceNotAcceptable,
+    ResourceNotFound,
+    ResourcePasswordChanged,
+    ResourcePreconditionRequired,
+    ServiceUnavailable,
+    TransportError,
+    UnexpectedHttpStatus,
+)
+from .pointt.metrics import (  # noqa: E402
+    RequestMetrics,
+    bulk_resource_count,
+    request_category,
+)
+from .pointt.redaction import safe_log_line  # noqa: E402

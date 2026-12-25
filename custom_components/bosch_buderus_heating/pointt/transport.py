@@ -313,7 +313,9 @@ class RateLimitBackoff:
     ``retry_after``. Activations only extend the deadline. An optional change
     listener lets the integration persist the pause across restarts; more
     parts follow a change through ``add_listener`` (R6, Fakt T3 of the
-    backup access), and ``remaining`` tells the rest of the pause.
+    backup access), and ``remaining`` tells the rest of the pause. A pause
+    restored from storage after a restart reaches these listeners as well
+    (RV-R6 K3), but not the store's ``on_change``: it is stored already.
     """
 
     def __init__(
@@ -330,7 +332,8 @@ class RateLimitBackoff:
 
     def add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
         """Call ``listener`` after every start or extension of the pause,
-        after ``on_change``; returns the call that removes it again.
+        after ``on_change``, and after a restored pause; returns the call that
+        removes it again.
 
         A failing listener is logged and never stops the brake.
         """
@@ -357,6 +360,7 @@ class RateLimitBackoff:
         if until > self._until:
             self._until = until
             self.restored = True
+            self._notify()
 
     @property
     def remaining(self) -> float:
@@ -373,6 +377,9 @@ class RateLimitBackoff:
         self.restored = False
         if self.on_change is not None:
             self.on_change()
+        self._notify()
+
+    def _notify(self) -> None:
         for listener in tuple(self._listeners):
             try:
                 listener()

@@ -70,8 +70,11 @@ class ApiKeyRejected(AuthenticationError):
     it.
     """
 
-    def __init__(self, category: str = "invalid") -> None:
+    def __init__(self, category: str = "invalid", *, epoch: int | None = None) -> None:
         self.category = category
+        # The key epoch the rejected request was sent with (Plan 3.12): a 401
+        # of an older epoch does not count.
+        self.epoch = epoch
         super().__init__(f"The key was rejected ({category})")
 
 
