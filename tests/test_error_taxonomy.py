@@ -160,10 +160,12 @@ def test_r9_s01_the_new_classes_have_the_bases_of_the_plan() -> None:
 
 def test_r9_s02_the_app_cloud_raises_none_of_the_new_classes() -> None:
     """R9-S02: the app cloud raises what it raised before; no product module
-    builds one of the new classes yet (the Open Web API packages will)."""
+    builds one of the new classes, except the package of the Open Web API
+    (from OA-1 on), which the app cloud never uses."""
     used: list[str] = []
     for path in sorted(PACKAGE.rglob("*.py")):
-        if path.relative_to(PACKAGE).as_posix() == "pointt/exceptions.py":
+        relative = path.relative_to(PACKAGE).as_posix()
+        if relative == "pointt/exceptions.py" or relative.startswith("open_web_api/"):
             continue
         for node in ast.walk(ast.parse(path.read_text("utf-8"))):
             if isinstance(node, ast.Call) and _name(node.func) in NEW_CLASSES:

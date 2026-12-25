@@ -1,0 +1,257 @@
+{
+  "package": "OA-1",
+  "note": "Killer mutants of package OA-1 (client of the Open Web API, header parser, error classes, values, problem+json in the shared transport, import order, restored pause). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "mutants": [
+    {
+      "id": "M-05",
+      "description": "the client diagnostics hold the key",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "            \"rate_headers_unusable\": self._unusable_headers,\n",
+      "replace": "            \"rate_headers_unusable\": self._unusable_headers,\n            \"key\": self._key.reveal(),\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_the_diagnostics_hold_no_key_gateway_or_request_id"
+      ]
+    },
+    {
+      "id": "M-06",
+      "description": "a DEBUG line of the client holds the key",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "                        diagnostic_resource_path(path),\n                        type(err).__name__,\n",
+      "replace": "                        diagnostic_resource_path(path),\n                        type(err).__name__ + sent_key.reveal(),\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_no_key_or_request_id_reaches_a_log_line"
+      ]
+    },
+    {
+      "id": "M-07",
+      "description": "the key travels in the query as well",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "            target = f\"{target}?{query}\"\n",
+      "replace": "            target = f\"{target}?{query}&key={self._key.reveal()}\"\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_the_key_travels_only_in_its_header"
+      ]
+    },
+    {
+      "id": "M-10",
+      "description": "a bulk query takes 11 paths",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "MAX_QUERY_PATHS: Final = 10\n",
+      "replace": "MAX_QUERY_PATHS: Final = 11\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_a_bulk_query_reads_at_most_ten_paths"
+      ]
+    },
+    {
+      "id": "M-11",
+      "description": "bulk entries are matched by their position, not by their id",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "        item = found.get(path)\n",
+      "replace": "        index = wanted.index(path)\n        item = list(found.values())[index] if index < len(found) else None\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_entries_are_matched_by_id_and_a_status_is_no_value"
+      ]
+    },
+    {
+      "id": "M-12",
+      "description": "an entry statusCode is read as a value",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "        elif item.get(\"type\") == \"statusCode\":\n",
+      "replace": "        elif False:\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_entries_are_matched_by_id_and_a_status_is_no_value"
+      ]
+    },
+    {
+      "id": "M-29",
+      "description": "the read time limit of the Open Web API is an hour",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "            read=limits.read,\n",
+      "replace": "            read=3600.0,\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_a_hanging_answer_ends_at_its_time_limit"
+      ]
+    },
+    {
+      "id": "M-33",
+      "description": "the client no longer checks the positive list",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "            or not self._allowed(method, path)\n",
+      "replace": "            or False\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_a_path_outside_the_positive_list_is_refused_unsent",
+        "tests/test_open_web_api_client.py::test_the_client_refuses_every_path_off_the_list"
+      ]
+    },
+    {
+      "id": "M-48",
+      "description": "a burst 429 is sent once more without waiting w",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "                    await self._sleep(wait)\n",
+      "replace": "                    pass\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_a_burst_429_on_a_put_is_sent_once_more_after_its_wait"
+      ]
+    },
+    {
+      "id": "M-55",
+      "description": "the transport of the Open Web API has a brake again",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "        brake=None,\n",
+      "replace": "        brake=__import__(\"custom_components.bosch_buderus_heating.pointt.transport\", fromlist=[\"RateLimitBackoff\"]).RateLimitBackoff(),\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_the_transport_of_the_open_web_api_has_no_brake"
+      ]
+    },
+    {
+      "id": "M-71",
+      "description": "the request ID of an error reaches the diagnostics",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "        self._last_error = category\n",
+      "replace": "        self._last_error = (answer.problem.request_id if answer.problem else None) or category\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_the_diagnostics_hold_no_key_gateway_or_request_id"
+      ]
+    },
+    {
+      "id": "M-OA-1-1",
+      "description": "a 401 carries the epoch of the current key, not of the key it was sent with",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "                    raise ApiKeyRejected(err.category, epoch=sent_epoch) from None\n",
+      "replace": "                    raise ApiKeyRejected(err.category, epoch=self._epoch) from None\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_a_401_carries_the_epoch_of_its_key"
+      ]
+    },
+    {
+      "id": "M-OA-1-2",
+      "description": "an exception of the header observer stops the request",
+      "file": "custom_components/bosch_buderus_heating/cloud_http.py",
+      "search": "        try:\n            observer(status, headers)\n        except Exception as err:\n",
+      "replace": "        try:\n            observer(status, headers)\n        except ZeroDivisionError as err:\n",
+      "killers": [
+        "tests/test_cloud_http.py::test_a_failing_header_observer_never_stops_a_request"
+      ]
+    },
+    {
+      "id": "M-OA-1-3",
+      "description": "a pause restored after a restart no longer reaches the listeners",
+      "file": "custom_components/bosch_buderus_heating/pointt/transport.py",
+      "search": "            self.restored = True\n            self._notify()\n",
+      "replace": "            self.restored = True\n",
+      "killers": [
+        "tests/test_cloud_http.py::test_the_rest_of_the_app_pause_is_readable_and_heard_by_each_listener"
+      ]
+    },
+    {
+      "id": "M-OA-1-4",
+      "description": "cloud_http imports pointt at its top again (import cycle)",
+      "file": "custom_components/bosch_buderus_heating/cloud_http.py",
+      "search": "\nimport aiohttp\n",
+      "replace": "\nimport aiohttp\n\nfrom .pointt import exceptions as _early  # noqa: F401\n",
+      "killers": [
+        "tests/test_open_web_api_architecture.py::test_cloud_http_loads_as_the_first_module"
+      ]
+    },
+    {
+      "id": "M-OA-1-5",
+      "description": "open_web_api imports Home Assistant",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/headers.py",
+      "search": "from ..pointt.retry_after import parse_retry_after\n",
+      "replace": "from ..pointt.retry_after import parse_retry_after\nfrom homeassistant.const import Platform  # noqa: F401\n",
+      "killers": [
+        "tests/test_open_web_api_architecture.py::test_ar15_open_web_api_imports_no_home_assistant"
+      ]
+    },
+    {
+      "id": "M-OA-1-6",
+      "description": "the problem text replaces the problem type",
+      "file": "custom_components/bosch_buderus_heating/cloud_http.py",
+      "search": "    kind = data.get(\"type\")\n",
+      "replace": "    kind = data.get(\"detail\")\n",
+      "killers": [
+        "tests/test_cloud_http.py::test_the_problem_details_reach_the_error_factory_without_text"
+      ]
+    },
+    {
+      "id": "M-OA-1-7",
+      "description": "a second burst 429 is not raised as a pause of the gateway",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "                    if attempt == 2:\n",
+      "replace": "                    if attempt == 3:\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_a_burst_429_on_a_put_is_sent_once_more_after_its_wait"
+      ]
+    },
+    {
+      "id": "M-OA-1-8",
+      "description": "a 429 with readable headers but no broken burst rule counts as a burst",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/errors.py",
+      "search": "    if DEFAULT_RULE in broken or BURST_RULE not in broken or broken - {BURST_RULE}:\n",
+      "replace": "    if DEFAULT_RULE in broken:\n",
+      "killers": [
+        "tests/test_open_web_api_rules.py::test_the_order_of_a_429"
+      ]
+    },
+    {
+      "id": "M-OA-1-9",
+      "description": "a read that broke a write rule counts as a write limit",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/errors.py",
+      "search": "    if answer.method.upper() == \"PUT\" and WRITE_RULE in broken:\n",
+      "replace": "    if WRITE_RULE in broken:\n",
+      "killers": [
+        "tests/test_open_web_api_rules.py::test_the_order_of_a_429"
+      ]
+    },
+    {
+      "id": "M-OA-1-10",
+      "description": "the alias r of the header parameter a is not read",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/headers.py",
+      "search": "        raw_available = params[\"a\"] if \"a\" in params else params.get(\"r\")\n",
+      "replace": "        raw_available = params.get(\"a\")\n",
+      "killers": [
+        "tests/test_open_web_api_rules.py::test_order_alias_case_and_several_lines_read_alike"
+      ]
+    },
+    {
+      "id": "M-OA-1-11",
+      "description": "65535 of a pumpVolumeFlow becomes a reading",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/values.py",
+      "search": "            data[\"state\"] = [*rows, {\"lowflow\": LOW_FLOW_RAW}]\n",
+      "replace": "            data[\"state\"] = rows\n",
+      "killers": [
+        "tests/test_open_web_api_rules.py::test_state_limits_and_low_flow_are_never_a_reading"
+      ]
+    },
+    {
+      "id": "M-OA-1-12",
+      "description": "the unit of an emonValue is lost",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/values.py",
+      "search": "        data[\"unitOfMeasure\"] = data[\"unit\"]\n",
+      "replace": "        pass\n",
+      "killers": [
+        "tests/test_open_web_api_rules.py::test_values_and_units_read_like_the_local_decoder"
+      ]
+    },
+    {
+      "id": "M-OA-1-13",
+      "description": "a key longer than allowed passes the form check",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/key_format.py",
+      "search": "    if len(text) > MAX_KEY_LENGTH:\n",
+      "replace": "    if len(text) > MAX_KEY_LENGTH + 1:\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_a_key_is_checked_for_its_form_without_showing_it"
+      ]
+    },
+    {
+      "id": "M-OA-1-14",
+      "description": "the gateway list of the Open Web API is read on its first page only",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "            query = build_query({\"page\": page}) if page else \"\"\n",
+      "replace": "            query = \"\"\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_gateway_types_and_pages_of_the_list"
+      ]
+    }
+  ]
+}
