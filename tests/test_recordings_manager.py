@@ -177,7 +177,6 @@ async def manager(hass, clock, drivers=(), cloud=None, **kwargs):
 
 
 def module_backfill() -> int:
-
     return APP_READ_PLAN.recordings.backfill_per_run
 
 

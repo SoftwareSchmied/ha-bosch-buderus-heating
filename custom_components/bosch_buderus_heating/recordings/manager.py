@@ -154,10 +154,8 @@ from .series import (
 from .sources import Outcome, local_query, read_cloud, read_local
 
 if TYPE_CHECKING:
-    from ..read_plan import RecordingAccess
-
-if TYPE_CHECKING:
     from ..coordinator import BoschBuderusDataUpdateCoordinator
+    from ..read_plan import RecordingAccess
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -1376,13 +1374,20 @@ class RecordingsManager:
         return tasks
 
     def _later_tasks(
-        self, today: date, now: datetime, exclusive: bool = False
+        self,
+        today: date,
+        now: datetime,
+        exclusive: bool = False,
+        access: RecordingAccess | None = None,
     ) -> list[tuple[Series, str, Rate]]:
         """The back-fill of the series something needs: months, years,
         older months by the day and, for the import, older days by the
-        hour; a past interval whose slots are all final is not read again."""
+        hour; a past interval whose slots are all final is not read again.
+        ``access``: the recordings of the run's binding (else asked here)."""
         needed = self.hourly_series()
         hours = import_enabled(self.entry)
+        if access is None:
+            access = self.recording_access()
         later: list[tuple[Series, str, Rate]] = []
         first = month_start(today)
         for series in self._cloud_candidates(now, exclusive):
@@ -1392,7 +1397,7 @@ class RecordingsManager:
                 later.append((series, f"{month.year:04d}-{month.month:02d}", Rate.DAY))
             for year in (today.year, today.year - 1):
                 later.append((series, f"{year:04d}", Rate.MONTH))
-            if hours and (access := self.recording_access()) is not None:
+            if hours and access is not None:
                 # Older days whose hours the cloud is asked for.
                 for back in range(2, access.hour_days + 1):
                     later.append(
@@ -1492,7 +1497,8 @@ class RecordingsManager:
         tasks = [(*task, False) for task in self._current_tasks(today, now, exclusive)]
         if self._backfill_allowed(reason, today):
             tasks.extend(
-                (*task, True) for task in self._later_tasks(today, now, exclusive)
+                (*task, True)
+                for task in self._later_tasks(today, now, exclusive, access)
             )
         budget = access.reads_per_run
         backfill = access.backfill_per_run

@@ -45,6 +45,7 @@ from .access_precondition import (
     refusal_status,
     refusal_translation_key,
 )
+from .capabilities import APP_VIEW, ViewFlags
 from .circuit_controls import (
     GENERIC_ONLY_POLICIES,
     coupled_paths,
@@ -793,7 +794,7 @@ def write_read_back_schedule(
 
 
 class BoschBuderusDataUpdateCoordinator(
-    DataUpdateCoordinator[dict[str, ResourceSnapshot]]
+    ViewFlags, DataUpdateCoordinator[dict[str, ResourceSnapshot]]
 ):
     """Discover and refresh safe PointT resources for one gateway."""
 
@@ -801,8 +802,6 @@ class BoschBuderusDataUpdateCoordinator(
     local_retained: bool = False
     # P49: age of the inventory a start used, for its announcement.
     startup_age_seconds: int | None = None
-    # P49b: a view from local readings alone: never writes, never requests.
-    read_only_view: bool = False
     # P16.2: the way of the last write ("cloud" or "local", diagnostics).
     last_write_route: str = "cloud"
     # P16c.3: see ``controls_local`` (set per instance in __init__).
@@ -839,7 +838,7 @@ class BoschBuderusDataUpdateCoordinator(
             update_interval=read_plan.wake_interval,
             config_entry=config_entry,
         )
-        self.read_plan: ReadPlan = read_plan
+        self._read_plan = read_plan
         self.write_plan: WritePlan = APP_WRITE_PLAN
         self.client = client
         self.connection_id = connection_id
@@ -1174,12 +1173,14 @@ class BoschBuderusDataUpdateCoordinator(
 
     @property
     def app_client(self) -> PointTClient:
-        """The client of the app cloud, for its requests beyond ``client``.
-
-        What holds under a kind of access without the app cloud is decided
-        by R8 with ``offers()``.
-        """
+        """The client of the app cloud, for its requests beyond ``client``;
+        asked only for a view that carries the function (``capabilities``)."""
         return cast(PointTClient, self.client)
+
+    @property
+    def read_plan(self) -> ReadPlan:
+        """The binding's cadence, fixed for the coordinator's life (Plan 3.9)."""
+        return self._read_plan
 
     def _poll_group(self, resource: Resource) -> PollGroup:
         """The group a resource is polled in (O51: a control path whose
@@ -1228,6 +1229,7 @@ class BoschBuderusDataUpdateCoordinator(
             or cached[5] is not system_info
             or cached[6] is not update_required
             or cached[7] is not bus_reading
+            or cached[8] is not self.view_capabilities
         ):
             from .device import is_rrc_plant
 
@@ -1255,6 +1257,8 @@ class BoschBuderusDataUpdateCoordinator(
             )
             if family is not None or bus is not None:
                 context = replace(context, family=family, bus=bus)
+            if self.view_capabilities is not APP_VIEW:
+                context = replace(context, capabilities=self.view_capabilities)
             self._control_context = context
             self._control_context_key = (
                 data,
@@ -1265,6 +1269,7 @@ class BoschBuderusDataUpdateCoordinator(
                 system_info,
                 update_required,
                 bus_reading,
+                self.view_capabilities,
             )
         return self._control_context
 
@@ -1850,6 +1855,8 @@ class BoschBuderusDataUpdateCoordinator(
         write of a heating circuit on an iCom gateway reads with its guards;
         None where the gateway does not report it or the write is free."""
         if not context.icom or not tariff_locks_write(path):
+            return None
+        if not self.offers(TARIFF_ENABLE_PATH):
             return None
         snapshot = (self.data or {}).get(TARIFF_ENABLE_PATH)
         if snapshot is not None:
@@ -6357,6 +6364,15 @@ class BoschBuderusDataUpdateCoordinator(
         )
         return profile_evidence(self.gateway.device_type, {**stored, **self.resources})
 
+    def _expected_resources(self) -> dict[str, Resource]:
+        """The inventory's parts the active access offers (Plan 3.5: filtered
+        once, here; the search and the missing controls inherit it)."""
+        if self.inventory is None:
+            return {}
+        return self.view_capabilities.gateway.offered(
+            self.inventory.resources(self.gateway.gateway_id)
+        )
+
     def _missing_reason(self, path: str) -> str:
         report = self.discovery_diagnostics.paths.get(path)
         if report is None:
@@ -6367,11 +6383,7 @@ class BoschBuderusDataUpdateCoordinator(
         self, discovered: dict[str, Resource], *, announce: bool = True
     ) -> None:
         """Compare with the parts known before and plan a bounded search (P46)."""
-        reference = (
-            self.inventory.resources(self.gateway.gateway_id)
-            if self.inventory is not None
-            else {}
-        )
+        reference = self._expected_resources()
         self.firmware.compare_with_last_start(
             firmware_values(reference), firmware_values(discovered)
         )
@@ -6485,7 +6497,7 @@ class BoschBuderusDataUpdateCoordinator(
             # X148: a part not seen within the age limit of the inventory is
             # no longer expected, and no longer searched after the schedule
             # (P79: nor every hour during it).
-            expected = self.inventory.resources(self.gateway.gateway_id)
+            expected = self._expected_resources()
             recovery.expire([path for path in recovery.missing if path not in expected])
             if not recovery.missing:
                 self._forget_ended()
