@@ -33,7 +33,6 @@ from .aircon_policies import AIRCON_ENUM_POLICIES, AIRCON_NUMBER_POLICIES
 from .dhw_levels import level_setpoint
 from .legacy_holidays import WDDW2_HOLIDAY_PATH
 from .pointt import (
-    PointTClient,
     PointTError,
     ProtocolError,
     RateLimited,
@@ -51,6 +50,7 @@ from .pointt import (
 from .pointt import WriteRefused as WriteRefused
 from .pointt import refusal_from as refusal_from
 from .pointt.models import JsonScalar
+from .resource_client import ResourceClient
 from .rrc_contracts import ContractConflict
 from .switch_program_selection import ACTIVE_SWITCH_PROGRAM_POLICY
 from .unit_contracts import DURATION_UNITS, TEMPERATURE_UNITS, canonical_unit
@@ -610,7 +610,7 @@ class WriteService:
 
     def __init__(
         self,
-        client: PointTClient,
+        client: ResourceClient,
         *,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         read_back_delay: float = DEFAULT_READ_BACK_DELAY,

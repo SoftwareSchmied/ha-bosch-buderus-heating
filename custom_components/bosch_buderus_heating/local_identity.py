@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any, Protocol, cast
 from homeassistant.core import HomeAssistant
 
 from .configuration import LOCAL_KIND, ConfigurationError, ConfigurationSnapshot
+from .entry_runtime import runtime_of
 from .gateway_identity import (
     POINTT_ID_FIELDS,
     GatewayNamespace,
@@ -394,7 +395,7 @@ class LocalIdentityPolicy:
         from .managed_entry import ManagedEntry
 
         entry = self.hass.config_entries.async_get_entry(snapshot.owner_id)
-        owner = getattr(entry, "runtime_data", None)
+        owner = runtime_of(entry)
         if not isinstance(owner, ManagedEntry) or proof.system is None:
             return None
         candidates = [
@@ -682,7 +683,7 @@ async def verify_local_first_merges(
         snapshot.to_data(), snapshot.to_options(), set(gateways)
     )
     entry = hass.config_entries.async_get_entry(snapshot.owner_id)
-    owner = getattr(entry, "runtime_data", None)
+    owner = runtime_of(entry)
     proofs = {}
     # The cloud client is created only for such a plant: saving any other
     # selection makes no request (and is not blocked by a cloud pause).

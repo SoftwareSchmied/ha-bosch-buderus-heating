@@ -27,6 +27,7 @@ from .control_presentation import control_category, control_icon, control_label
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .dhw_combi import COMBI_DURATION, combi_duration
 from .entity_resources import fresh_resource
+from .entry_runtime import runtime_of
 from .entry_sources import local_control_views, pointt_coordinators
 from .enum_translation import enum_value_to_ha
 from .ha_schema import validation as vol
@@ -377,7 +378,7 @@ def _missing_cloud_reason(entry: ConfigEntry) -> str:
     from .connection_runtime import ConnectionPhase
     from .managed_entry import ManagedEntry
 
-    runtime = getattr(entry, "runtime_data", None)
+    runtime = runtime_of(entry)
     if not isinstance(runtime, ManagedEntry):
         return "controls_not_loaded"
     connections = runtime.connections

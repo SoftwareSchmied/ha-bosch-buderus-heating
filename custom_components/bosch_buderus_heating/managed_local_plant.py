@@ -48,6 +48,7 @@ from .coordinator import (
     ResourceSnapshot,
     SnapshotSource,
 )
+from .entry_runtime import runtime_of
 from .local_only_sensor import UNIQUE_ID_PART
 from .local_plant_view import (
     build_local_plant_view,
@@ -181,7 +182,7 @@ async def async_build_local_plant(
         **inventory.templates(gateway_id),
         **inventory.resources(gateway_id),
     }
-    owner = getattr(connection.entry, "runtime_data", None)
+    owner = runtime_of(connection.entry)
     records = getattr(getattr(owner, "inventory", None), "entities", ())
     # Every recorded cloud entity of the target, also of a removed access.
     cloud_paths = {

@@ -12,6 +12,7 @@ from homeassistant.core import HomeAssistant, callback
 from .configuration import CLOUD_KIND
 from .connection_status import access_status
 from .const import DOMAIN
+from .entry_runtime import runtime_of
 from .managed_entry import ManagedEntry
 
 
@@ -35,7 +36,7 @@ async def system_health_info(hass: HomeAssistant) -> dict[str, Any]:
     local: Counter[str] = Counter()
     latest: datetime | None = None
     for entry in hass.config_entries.async_entries(DOMAIN):
-        runtime = getattr(entry, "runtime_data", None)
+        runtime = runtime_of(entry)
         if not isinstance(runtime, ManagedEntry):
             continue
         for key, connection in runtime.connections.snapshot.connections.items():

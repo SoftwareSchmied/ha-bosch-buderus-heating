@@ -12,7 +12,6 @@ from time import monotonic
 from .pointt import (
     AuthenticationError,
     BatchItemResult,
-    PointTClient,
     PointTError,
     RateLimited,
     RequestTimeout,
@@ -21,6 +20,7 @@ from .pointt import (
 )
 from .pointt.redaction import resource_path_template
 from .refusal_wave import is_wave_item, without_refusal_wave
+from .resource_client import BrakedResourceClient
 from .startup_data import (
     LICENSE_PATH,
     REFUSAL_WAVE,
@@ -49,7 +49,7 @@ class StartupReader:
 
     def __init__(
         self,
-        client: PointTClient,
+        client: BrakedResourceClient,
         gateway_id: str,
         state: StartupGatewayData,
         *,

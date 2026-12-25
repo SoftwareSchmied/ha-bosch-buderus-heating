@@ -48,7 +48,6 @@ from .pointt import (
     AuthenticationError,
     BatchItemResult,
     Gateway,
-    PointTClient,
     PointTError,
     ProtocolError,
     RateLimited,
@@ -67,6 +66,7 @@ from .resource_catalog import (
     is_never_read,
     is_private_resource,
 )
+from .resource_client import ResourceClient
 from .rrc import (
     DEVICE_LIST,
     PRODUCT_TYPE_PATH,
@@ -789,7 +789,7 @@ _DIRECT_CHILD_SUFFIXES = known_child_suffixes(
 
 
 async def async_discover_resources(
-    client: PointTClient,
+    client: ResourceClient,
     gateway_id: str,
     *,
     roots: tuple[str, ...] = ROOT_RESOURCE_PATHS,
@@ -890,7 +890,7 @@ def _finish_module_probes(
 
 
 async def _async_discover(
-    client: PointTClient,
+    client: ResourceClient,
     gateway_id: str,
     *,
     roots: tuple[str, ...],
@@ -1685,7 +1685,7 @@ def _late_unread(
 
 
 async def _recover_invalid_bulk_results(
-    client: PointTClient,
+    client: ResourceClient,
     gateway_id: str,
     results: tuple[BatchItemResult, ...],
     *,

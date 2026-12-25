@@ -1,0 +1,46 @@
+{
+  "package": "R4",
+  "note": "Package checks of R4; the test catalogue names no refactor mutant for R4 (CH-03). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "mutants": [
+    {
+      "id": "M-R4-1",
+      "description": "runtime_of() never returns the stored owner",
+      "file": "custom_components/bosch_buderus_heating/entry_runtime.py",
+      "search": "    return cast(\"EntryRuntime | None\", getattr(entry, \"runtime_data\", None))\n",
+      "replace": "    return cast(\"EntryRuntime | None\", None)\n",
+      "killers": [
+        "tests/test_resource_client_protocol.py::test_ch03_runtime_of_returns_what_setup_stored"
+      ]
+    },
+    {
+      "id": "M-R4-2",
+      "description": "a moved place reads runtime_data itself again",
+      "file": "custom_components/bosch_buderus_heating/connection_status.py",
+      "search": "    runtime = runtime_of(entry)\n",
+      "replace": "    runtime = getattr(entry, \"runtime_data\", None)\n",
+      "killers": [
+        "tests/test_resource_client_protocol.py::test_ch03_runtime_data_is_read_only_through_runtime_of"
+      ]
+    },
+    {
+      "id": "M-R4-3",
+      "description": "the protocol renames a parameter of get_resource",
+      "file": "custom_components/bosch_buderus_heating/resource_client.py",
+      "search": "        fallback_reason: str | None = None,\n    ) -> Resource: ...\n",
+      "replace": "        fallback: str | None = None,\n    ) -> Resource: ...\n",
+      "killers": [
+        "tests/test_resource_client_protocol.py::test_ch03_pointt_client_offers_every_request_of_the_protocol"
+      ]
+    },
+    {
+      "id": "M-R4-4",
+      "description": "the discovery takes the app client again",
+      "file": "custom_components/bosch_buderus_heating/discovery.py",
+      "search": "async def async_discover_resources(\n    client: ResourceClient,\n",
+      "replace": "async def async_discover_resources(\n    client: PointTClient,\n",
+      "killers": [
+        "tests/test_resource_client_protocol.py::test_ch03_modules_take_the_protocol_not_the_app_client"
+      ]
+    }
+  ]
+}
