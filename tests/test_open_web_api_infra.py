@@ -297,7 +297,8 @@ def test_the_refactor_mutant_data_is_valid() -> None:
     belongs to an R package; written mutants load without error, each carries
     a planned ID (or one with a "-<n>" suffix) or is an extra check of its
     own package ("M-<package>-<n>", for packages the catalogue gives no
-    mutant), and belongs to an R package."""
+    mutant), and belongs to an R package; a feature package of the Open Web
+    API (OA-1, ...) carries catalogue IDs (M-<nn>) or M-<package>-<n>."""
     data = json.loads((mutation.DATA_DIR / "refactor.json").read_text(encoding="utf-8"))
     assert sorted(data["planned"]) == sorted(
         [
@@ -318,9 +319,10 @@ def test_the_refactor_mutant_data_is_valid() -> None:
     )
     assert all(package.startswith("R") for package in data["planned"].values())
     written = mutation.load()
+    refactor = [m for m in written if not m.package.startswith("OA-")]
     strays = [
         (m.id, m.package)
-        for m in written
+        for m in refactor
         if (
             mutation.planned_id(m.id, data["planned"]) is None
             and not re.fullmatch(rf"M-{re.escape(m.package)}-\d+", m.id)
@@ -328,6 +330,15 @@ def test_the_refactor_mutant_data_is_valid() -> None:
         or not re.fullmatch(r"R\d+[a-z]?", m.package)
     ]
     assert not strays
+    # The feature packages of the Open Web API (OA-1, ...) carry catalogue
+    # mutants (M-<nn>) or extra checks of their own (M-<package>-<n>).
+    features = [
+        (m.id, m.package)
+        for m in written
+        if m.package.startswith("OA-")
+        and not re.fullmatch(rf"M-(\d+|{re.escape(m.package)}-\d+)", m.id)
+    ]
+    assert not features
 
 
 def test_the_mutant_data_may_name_the_package_once(tmp_path: Path) -> None:
