@@ -163,7 +163,8 @@ class AccessFacets:
 
 def access_facets(connections: Any, connection_id: str) -> AccessFacets | None:
     """The facets of one access of a running entry, None for an unknown one."""
-    from .connection_runtime import PERMISSIONS, QUOTA_LEVELS, ConnectionPhase
+    from .connection_runtime import ConnectionPhase
+    from .plant_access import PERMISSIONS, QUOTA_LEVELS
 
     if connections is None or connection_id not in connections.snapshot.connections:
         return None

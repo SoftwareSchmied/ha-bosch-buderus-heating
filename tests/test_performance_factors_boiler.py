@@ -12,6 +12,7 @@ use.
 from __future__ import annotations
 
 from collections.abc import AsyncGenerator, Callable
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
 
@@ -23,6 +24,7 @@ from homeassistant.util import slugify
 
 from custom_components.bosch_buderus_heating import performance_history
 from custom_components.bosch_buderus_heating import performance_sensors as ps
+from custom_components.bosch_buderus_heating.capabilities import ViewSource
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.performance_history import Period
 from custom_components.bosch_buderus_heating.plant_detection import PlantResult
@@ -322,7 +324,9 @@ async def test_no_removal_without_a_settled_boiler_alone(
     elif case == "hybrid":
         kind.set("hybrid")
     elif case == "read_only":
-        plant.coordinator.read_only_view = True
+        plant.coordinator.view_capabilities = replace(
+            plant.coordinator.view_capabilities, source=ViewSource.LOCAL_READINGS
+        )
     else:
         added = tuple(
             f"factor:{mode}:{period.value}" for mode in MODES for period in Period

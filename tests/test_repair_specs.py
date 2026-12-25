@@ -225,3 +225,55 @@ async def test_r9_s06_without_an_entry_only_the_statistics_note_opens(
     for prefix in REPAIR_SPECS:
         flow = await repairs.async_create_fix_flow(hass, prefix + "x", data)
         assert isinstance(flow, InvalidRepairFlow), prefix
+
+
+def _persistence() -> tuple[dict[str, set[bool]], list[str]]:
+    """Per translation key, the values of ``is_persistent`` its raising calls
+    pass (False when left out), and the calls with a key worked out at run
+    time that pass True."""
+    found: dict[str, set[bool]] = {}
+    open_persistent: list[str] = []
+    for path in sorted(PACKAGE.rglob("*.py")):
+        tree = ast.parse(path.read_text("utf-8"))
+        calls = [
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "async_create_issue"
+        ]
+        if not calls:
+            continue
+        module = importlib.import_module(_module(path))
+        for call in calls:
+            keywords = {item.arg: item.value for item in call.keywords}
+            flag = keywords.get("is_persistent")
+            assert flag is None or isinstance(flag, ast.Constant), (
+                path.name,
+                call.lineno,
+            )
+            persistent = flag is not None and flag.value is True
+            key = keywords.get("translation_key")
+            values = None if key is None else _resolved(key, module)
+            if values is None:
+                if persistent:
+                    open_persistent.append(f"{path.name}:{call.lineno}")
+                continue
+            for value in values:
+                found.setdefault(value, set()).add(persistent)
+    return found, open_persistent
+
+
+def test_r9_s23_persistent_specs_are_the_notes_raised_as_persistent() -> None:
+    """R9-S23 (RV-R9 K2): ``RepairSpec.persistent`` matches the
+    ``is_persistent`` of every place that raises a note of the spec; a
+    persistent spec is raised as persistent somewhere, no other spec is."""
+    keys = _keys()
+    found, open_persistent = _persistence()
+    assert open_persistent == []
+    for key, flags in found.items():
+        spec = REPAIR_SPECS[keys[key]]
+        assert flags == {spec.persistent}, (key, flags)
+    persistent = {prefix for prefix, spec in REPAIR_SPECS.items() if spec.persistent}
+    assert persistent == {keys[key] for key, flags in found.items() if True in flags}
+    assert persistent  # the note of systems a sign-in did not find
