@@ -39,6 +39,9 @@ from tests.helpers.upgrade_cases import (
     CASES,
     DOMAIN,
     INVENTORY_WARNING,
+    REGISTRY_FILES,
+    flush,
+    load_registries,
     prepare_storage,
     replay,
 )
@@ -396,3 +399,68 @@ def test_the_result_cache_key_ignores_only_volatile_places() -> None:
     assert stored[f"{DOMAIN}.local_setup_history.e"] == {"data": {"attempts": [{}]}}
     assert f"{DOMAIN}.auth_history.e" not in stored
     assert stored[f"{DOMAIN}.discovery_inventory.e"]["data"]["program"] == {"id": "p1"}
+
+
+# ------------------------------------- registries on every supported version
+def _device_key(row: dict[str, Any]) -> tuple[tuple[str, ...], ...]:
+    return tuple(sorted(tuple(item) for item in row.get("identifiers", [])))
+
+
+def _registry_view(case: dict[str, Any]) -> dict[str, Any]:
+    """What a registry file says, without the fields of one version (row
+    IDs, times, format): per entity and per device the values that count."""
+    storage = case["storage"]
+    devices = storage["core.device_registry"]["data"]["devices"]
+    by_id = {row["id"]: _device_key(row) for row in devices}
+    return {
+        "entities": {
+            (row["platform"], row["unique_id"]): (
+                row["entity_id"],
+                by_id.get(row.get("device_id")),
+                row.get("disabled_by"),
+                row.get("hidden_by"),
+                row.get("name"),
+                row.get("options") or {},
+            )
+            for row in storage["core.entity_registry"]["data"]["entities"]
+        },
+        "devices": {
+            _device_key(row): (
+                by_id.get(row.get("via_device_id")),
+                row.get("name"),
+                row.get("model"),
+                row.get("area_id"),
+            )
+            for row in devices
+        },
+    }
+
+
+@pytest.mark.parametrize("tag", TAGS)
+@pytest.mark.parametrize("kind", ["A", "RRC", "iCom"])
+async def test_the_registry_files_of_a_case_load_on_this_version(
+    hass, hass_storage, tag, kind
+) -> None:
+    """OA-T0-S29: the registry files of a fixture are written by Home
+    Assistant 2026.12 (device registry version 3); built through the registry
+    API they come out in the format of the running version with the same
+    entity IDs, devices, via devices, areas, disabled and hidden flags,
+    names and options. prepare_storage() leaves the registry files out."""
+    from tests.ha_test_helpers import MockConfigEntry
+
+    case = load_fixture(tag, kind)
+    prepare_storage(hass_storage, case)
+    assert not set(REGISTRY_FILES) & set(hass_storage)
+    (stored,) = case["entries"]
+    MockConfigEntry(
+        domain=DOMAIN, entry_id=stored["entry_id"], unique_id=stored["unique_id"]
+    ).add_to_hass(hass)
+    await load_registries(hass, case)
+    await flush(hass)
+    written = {"storage": {key: hass_storage[key] for key in REGISTRY_FILES}}
+    assert _registry_view(written) == _registry_view(case)
+    # A second load (the way back from the old code) changes nothing.
+    await load_registries(hass, case)
+    await flush(hass)
+    again = {"storage": {key: hass_storage[key] for key in REGISTRY_FILES}}
+    assert _registry_view(again) == _registry_view(case)
