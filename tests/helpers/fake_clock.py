@@ -1,0 +1,131 @@
+"""An injected test clock: steady time, wall-clock jumps, no real waiting.
+
+SteadyClock keeps two times, as a real machine does: a monotonic time that
+only moves forward (advance) and a wall-clock time that also jumps
+(jump: forward or backward, as after a clock correction). Code under test
+takes the clock as a dependency (monotonic(), time(), now(), sleep()); the
+simulator and the request gate of later packages read the same instance.
+sleep() never waits for real: it moves the clock and yields to the loop.
+
+LoopBridge carries a clock step into Home Assistant: it advances the clock
+and fires the time-changed event of the Home Assistant test helpers, so
+timers of the integration run as if the time had passed (plan 8.1: 24-hour
+and 7-day runs only with the fake clock).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import heapq
+import itertools
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+DEFAULT_START = datetime(2026, 12, 25, 1, 0, tzinfo=UTC)
+
+
+@dataclass(order=True)
+class _Timer:
+    due: float
+    order: int
+    callback: Callable[[], Any] = field(compare=False)
+    cancelled: bool = field(default=False, compare=False)
+
+    def cancel(self) -> None:
+        self.cancelled = True
+
+
+class SteadyClock:
+    """Monotonic and wall-clock time of a test; both start fixed."""
+
+    def __init__(
+        self, start: datetime = DEFAULT_START, monotonic: float = 1000.0
+    ) -> None:
+        if start.tzinfo is None:
+            raise ValueError("the start of the clock needs a time zone")
+        self._monotonic = float(monotonic)
+        self._wall = start.timestamp()
+        self._timers: list[_Timer] = []
+        self._order = itertools.count()
+        self.jumps: list[float] = []
+
+    # -- reading
+    def monotonic(self) -> float:
+        return self._monotonic
+
+    def time(self) -> float:
+        return self._wall
+
+    def now(self) -> datetime:
+        return datetime.fromtimestamp(self._wall, UTC)
+
+    __call__ = monotonic
+
+    # -- moving
+    def advance(self, seconds: float) -> None:
+        """Let time pass: both clocks move; due timers run in order."""
+        if seconds < 0:
+            raise ValueError("steady time never goes back; use jump()")
+        target = self._monotonic + seconds
+        while self._timers and self._timers[0].due <= target:
+            timer = heapq.heappop(self._timers)
+            if timer.cancelled:
+                continue
+            step = max(0.0, timer.due - self._monotonic)
+            self._monotonic += step
+            self._wall += step
+            timer.callback()
+        step = target - self._monotonic
+        self._monotonic = target
+        self._wall += step
+
+    def jump(self, seconds: float) -> None:
+        """Only the wall clock jumps (forward or back); steady time stays."""
+        self._wall += seconds
+        self.jumps.append(seconds)
+
+    def set_wall(self, when: datetime) -> None:
+        self.jump(when.timestamp() - self._wall)
+
+    def call_later(self, delay: float, callback: Callable[[], Any]) -> _Timer:
+        timer = _Timer(self._monotonic + max(0.0, delay), next(self._order), callback)
+        heapq.heappush(self._timers, timer)
+        return timer
+
+    async def sleep(self, seconds: float) -> None:
+        """Pass the time without waiting; other tasks get one turn."""
+        self.advance(max(0.0, seconds))
+        await asyncio.sleep(0)
+
+
+class LoopBridge:
+    """Advance a clock and Home Assistant's time together."""
+
+    def __init__(self, hass: Any, clock: SteadyClock) -> None:
+        from homeassistant.util import dt as dt_util
+
+        self.hass = hass
+        self.clock = clock
+        # Home Assistant's own clock does not move in tests: the bridge adds
+        # up the steps from where it started.
+        self.start = dt_util.utcnow()
+        self.elapsed = 0.0
+
+    async def advance(self, seconds: float, *, step: float | None = None) -> None:
+        """Advance in steps (default: one); after each step Home Assistant
+        sees the time change and finishes its pending work."""
+        from tests.ha_test_helpers import async_fire_time_changed
+
+        remaining = seconds
+        step = seconds if step is None or step <= 0 else step
+        while remaining > 1e-9:
+            part = min(step, remaining)
+            self.clock.advance(part)
+            remaining -= part
+            self.elapsed += part
+            async_fire_time_changed(
+                self.hass, self.start + timedelta(seconds=self.elapsed)
+            )
+            await self.hass.async_block_till_done()
