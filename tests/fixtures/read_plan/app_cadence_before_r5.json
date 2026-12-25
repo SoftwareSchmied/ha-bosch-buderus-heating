@@ -1,0 +1,70 @@
+{
+  "circuit_failures": 3,
+  "circuit_open": 300.0,
+  "fault_candidate_retry_delays": [
+    900.0,
+    3600.0,
+    21600.0
+  ],
+  "gateway_timeout_pause": 900.0,
+  "hold_cycles": 3,
+  "hold_max": 300.0,
+  "max_batch": 30,
+  "outage_error_after": 300,
+  "outage_min_failures": 3,
+  "paired_interval": 900.0,
+  "profiles": {
+    "cloud_friendly": {
+      "active_fault_interval": 120.0,
+      "intervals": {
+        "control": 600.0,
+        "energy": 600.0,
+        "fast": 120.0,
+        "hourly": 3600.0,
+        "notifications": 300.0,
+        "slow": 1800.0
+      },
+      "wake_interval": 60.0
+    },
+    "standard": {
+      "active_fault_interval": 60.0,
+      "intervals": {
+        "control": 300.0,
+        "energy": 300.0,
+        "fast": 60.0,
+        "hourly": 3600.0,
+        "notifications": 300.0,
+        "slow": 900.0
+      },
+      "wake_interval": 60.0
+    }
+  },
+  "rate_limit_repair": 3,
+  "rate_limit_window": 86400.0,
+  "read_back_delays": {
+    "icom": [
+      1.0,
+      2.0,
+      3.0,
+      4.0
+    ],
+    "k30_k40": [
+      0.5,
+      1.0,
+      2.0,
+      3.0,
+      4.0
+    ],
+    "other": null
+  },
+  "recordings": {
+    "backfill_per_run": 4,
+    "fail_pause": 10800.0,
+    "failures_per_run": 3,
+    "hour_days": 7,
+    "reads_per_run": 24,
+    "reread": 43200.0
+  },
+  "source": "constants of work/r96-beta2 @ 57f1c0bd before R5, in seconds",
+  "validity_intervals": 3
+}
