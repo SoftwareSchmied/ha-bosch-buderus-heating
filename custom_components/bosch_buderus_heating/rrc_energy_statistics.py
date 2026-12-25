@@ -322,7 +322,7 @@ class _CloudSource:
     """The reads of a cycle through the coordinator's client."""
 
     def __init__(self, coordinator: BoschBuderusDataUpdateCoordinator) -> None:
-        self._client = coordinator.client
+        self._client = coordinator.app_client
         self._gateway_id = coordinator.gateway.gateway_id
 
     async def entries(self) -> int | None:

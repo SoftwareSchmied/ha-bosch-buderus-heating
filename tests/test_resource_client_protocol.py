@@ -34,12 +34,16 @@ PACKAGE = ROOT / "custom_components" / "bosch_buderus_heating"
 
 # The modules that take the protocol, and the annotation of their client.
 PROTOCOL_MODULES = {
+    "coordinator.py": "BrakedResourceClient",
     "discovery.py": "ResourceClient",
     "recordings/sources.py": "ResourceClient",
     "single_value_write.py": "ResourceClient",
     "startup_reader.py": "BrakedResourceClient",
     "writes.py": "ResourceClient",
 }
+# The one typed way to the requests of the app cloud: the coordinator's
+# property ``app_client`` (may name the app client and import it).
+APP_CLIENT_PROPERTY = {"coordinator.py": "app_client"}
 # Reads of ``runtime_data`` outside entry_runtime.py (getattr and attribute
 # reads; setting it is no read). Only shrinks: lower a count after a place
 # moved to runtime_of().
@@ -104,16 +108,30 @@ def test_ch03_the_protocol_names_the_four_requests() -> None:
 def test_ch03_modules_take_the_protocol_not_the_app_client(
     module: str, annotation: str
 ) -> None:
-    """CH-03: the module does not name the app client; its clients are
-    annotated with the protocol."""
+    """CH-03: the module does not name the app client (the coordinator only
+    in ``app_client``); its clients are annotated with the protocol."""
     tree = ast.parse((PACKAGE / module).read_text(encoding="utf-8"))
-    names = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
-    names |= {
-        alias.name
+    allowed = {
+        id(inner)
         for node in ast.walk(tree)
-        if isinstance(node, ast.ImportFrom)
-        for alias in node.names
+        if isinstance(node, ast.FunctionDef)
+        and node.name == APP_CLIENT_PROPERTY.get(module)
+        for inner in ast.walk(node)
     }
+    names = {
+        node.id
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Name) and id(node) not in allowed
+    }
+    if module not in APP_CLIENT_PROPERTY:
+        names |= {
+            alias.name
+            for node in ast.walk(tree)
+            if isinstance(node, ast.ImportFrom)
+            for alias in node.names
+        }
+    else:
+        assert allowed, "the coordinator has its typed app_client"
     assert "PointTClient" not in names
     annotated = [
         ast.unparse(node.annotation)

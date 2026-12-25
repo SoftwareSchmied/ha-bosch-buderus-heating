@@ -41,6 +41,16 @@
       "killers": [
         "tests/test_resource_client_protocol.py::test_ch03_modules_take_the_protocol_not_the_app_client"
       ]
+    },
+    {
+      "id": "M-R4-5",
+      "description": "the coordinator takes the app client again",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        client: BrakedResourceClient,\n        gateway: Gateway,\n",
+      "replace": "        client: PointTClient,\n        gateway: Gateway,\n",
+      "killers": [
+        "tests/test_resource_client_protocol.py::test_ch03_modules_take_the_protocol_not_the_app_client"
+      ]
     }
   ]
 }
