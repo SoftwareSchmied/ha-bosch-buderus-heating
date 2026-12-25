@@ -13,6 +13,8 @@ Rules for every cloud, not configurable:
 
 - No redirect is followed: a 3xx answer is an error, so the credential never
   goes to another address (AR-11, M-R6).
+- An error of the HTTP library that holds the request (and with it the
+  credential) is neither the cause nor the context of the transport's error.
 - The HTTP library never sends a request again by itself. aiohttp 3.14
   repeats GET, PUT, DELETE and the other idempotent methods once after a
   dropped connection (``ServerDisconnectedError``, ``ClientOSError``),
@@ -419,6 +421,8 @@ class CloudHttpTransport:
         status: int | None = None
         outcome = "success"
         result: JsonValue = None
+        unreadable_answer = False
+        raw = b""
         try:
             url = f"{self._base_url}/{path.lstrip('/')}"
             headers = {
@@ -470,12 +474,20 @@ class CloudHttpTransport:
                         else None
                     ),
                 ) from err
+            except aiohttp.ClientResponseError:
+                # An unreadable answer. The error holds the request and its
+                # headers (the credential): it is dropped here and the error
+                # of the transport is raised below, outside this handler, so
+                # it is neither the cause nor the context (AR-11).
+                unreadable_answer = True
             except aiohttp.ClientError as err:
                 raise ServiceUnavailable(
                     request_sent=(
                         False if isinstance(err, aiohttp.ClientConnectorError) else None
                     )
                 ) from err
+            if unreadable_answer:
+                raise ServiceUnavailable()
 
             if raw:
                 try:

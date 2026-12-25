@@ -9,6 +9,7 @@ the connection after it read the request, so the write may have been applied.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import pickle
 import traceback
@@ -40,6 +41,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     UnexpectedHttpStatus,
 )
 from custom_components.bosch_buderus_heating.pointt.models import AuthTokens
+from custom_components.bosch_buderus_heating.pointt.redaction import safe_log_line
 from custom_components.bosch_buderus_heating.pointt.session_manager import (
     RefreshAttempt,
     TokenManager,
@@ -433,6 +435,70 @@ async def test_no_key_in_an_error_or_a_log(
     assert all(SECRET not in _all_texts(err) for err in errors)
     assert all(SECRET not in record.getMessage() for record in caplog.records)
     assert SECRET not in caplog.text
+
+
+@pytest.mark.parametrize("cloud", ["app", "other"])
+async def test_an_unreadable_answer_leaves_no_key_behind(cloud: str) -> None:
+    """AR-11: an answer the HTTP library cannot read raises an error that
+    holds the request headers; the transport's error neither keeps it as its
+    cause nor as its context."""
+    received = 0
+
+    async def answer(
+        reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+    ) -> None:
+        nonlocal received
+        received += 1
+        await reader.readuntil(b"\r\n\r\n")
+        writer.write(b"HTTP/1.1 abc Broken\r\nContent-Length: 0\r\n\r\n")
+        await writer.drain()
+        writer.close()
+
+    server = await asyncio.start_server(answer, "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    url = f"http://127.0.0.1:{port}"
+    try:
+        async with aiohttp.ClientSession() as session:
+            with pytest.raises(ServiceUnavailable) as caught:
+                if cloud == "app":
+                    await PointTTransport(session, base_url=url).request_json(
+                        "GET", "a", SECRET
+                    )
+                else:
+                    await transport_for(session, url, other_cloud()).request(
+                        "GET", "a", SecretValue(SECRET)
+                    )
+    finally:
+        server.close()
+        await server.wait_closed()
+    assert received == 1
+    assert caught.value.request_sent is None
+    assert caught.value.__cause__ is None
+    assert caught.value.__context__ is None
+    assert SECRET not in _all_texts(caught.value)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "x-api-key: plainvalue",
+        'headers {"x-api-key": "plainvalue"}',
+        "X-Api-Key=plainvalue sent",
+        "api_key=plainvalue",
+        "apiKey 'plainvalue'",
+        "API key plainvalue rejected",
+    ],
+    ids=["header", "json", "equals", "snake", "quoted", "words"],
+)
+def test_the_key_of_an_interface_in_a_log_line_is_hidden(line: str) -> None:
+    """AR-11 (Plan 3.19): the value after an API key name goes, also in the
+    forms ``x-api-key``, ``api_key`` and with quotes, even when it looks
+    like a plain word."""
+    shown = safe_log_line(f"update {line} done")
+    assert shown is not None
+    assert "plainvalue" not in shown
+    assert "[id]" in shown
+    assert shown.startswith("update ")
 
 
 # ------------------------------------ hooks for the backup access (OA-RES)
