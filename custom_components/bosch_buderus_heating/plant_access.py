@@ -21,6 +21,7 @@ from typing import Any, Final, Literal
 
 from .access_types import access_type, adapter_type, is_heating_cloud
 from .configuration import ConfigurationSnapshot, StoredBinding, StoredTarget
+from .storage_compat import BINDING_ROLE
 
 type CloudState = Literal["on", "off"]
 type ViewMode = Literal["cloud", "local_plant", "icom_tree", "none"]
@@ -196,7 +197,7 @@ def _plant(
             value = locator.get("value") if isinstance(locator, dict) else None
             if isinstance(value, str):
                 keep.add(value)
-        if setting.get("role", PRIMARY_ROLE) != PRIMARY_ROLE:
+        if setting.get(BINDING_ROLE, PRIMARY_ROLE) != PRIMARY_ROLE:
             dormant.append(RestingBinding(key, "unknown_role"))
         elif connection_setting.get("enabled"):
             rank = _UNRANKED if access.seniority is None else access.seniority
