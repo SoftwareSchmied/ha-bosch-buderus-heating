@@ -1,0 +1,14 @@
+The contract files k40-web.yaml, k30-web.yaml and k40-local.yaml in this
+directory are extracted from the K 40 RF / MX400 and K 30 RF / MX300 Open Web
+API specifications and the K 40 RF Open Local API specification
+(openapi/k40-web.yaml, openapi/k30-web.yaml, openapi/k40-local.yaml, version
+v16.00.01).
+Copyright Bosch Thermotechnik GmbH 2026.
+Source: https://github.com/bosch-home-comfort/api-docs/tree/9b278213c8bdde530615a903338874babcdb5d71
+Licensed under Apache License 2.0; see LICENSE in this directory.
+The extraction (tests/helpers/open_web_api_extract.py) removes descriptions,
+summaries, titles and examples and retains paths, parameters, schema
+constraints, rate-limit rules and status codes. Source and extract checksums
+are listed in PIN.json.
+capture-2026-12-25.json is synthetic test data in the shape of the answers
+of a real gateway; it is not part of the specifications.

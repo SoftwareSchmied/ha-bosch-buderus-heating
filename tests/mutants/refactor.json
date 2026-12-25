@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "about": "Refactor mutants of the Open Web API work (plan 7.3/7.4). The R packages add their mutants here or in a file of their own (the binding format is the docstring of tests/helpers/mutation.py: package per row or once per file, note or description); tests/helpers/mutation.py runs them in the test copy. 'planned' lists the IDs still without a pattern.",
+  "planned": {
+    "M-R1a": "R1a",
+    "M-R1c": "R1c",
+    "M-R2": "R2",
+    "M-R2b": "R2",
+    "M-R3": "R3",
+    "M-R3b": "R3",
+    "M-R5": "R5",
+    "M-R5b": "R5",
+    "M-R6": "R6",
+    "M-R7": "R7",
+    "M-R8": "R8",
+    "M-R8b": "R8",
+    "M-R9": "R9"
+  },
+  "mutants": []
+}
