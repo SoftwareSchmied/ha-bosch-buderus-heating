@@ -47,7 +47,8 @@ from dataclasses import dataclass
 from typing import Final, cast
 
 from .access_types import access_type, adapter_type, inventory_family, is_heating_cloud
-from .configuration import ConfigurationSnapshot, JsonObject, JsonValue
+from .configuration import ConfigurationSnapshot
+from .storage_shape import JsonObject, JsonValue
 
 # K06: the minor version the setup flow advertises (config_flow MINOR_VERSION)
 # and the highest one this version knows. An entry is raised above the

@@ -37,7 +37,7 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     SignInUnavailable,
     TransportError,
 )
-from custom_components.bosch_buderus_heating.recordings import manager as module
+from custom_components.bosch_buderus_heating.read_plan import APP_READ_PLAN
 from custom_components.bosch_buderus_heating.recordings import sources
 from custom_components.bosch_buderus_heating.recordings.ledger import (
     CLOUD,
@@ -421,7 +421,9 @@ async def test_cloud_reads_stay_far_below_the_normal_load(
         per_run.append(len(calls))
         today = clock.now.astimezone(Z).date().isoformat()
         assert today not in {day for _, day in calls}
-    assert max(per_run) <= len(CLOUD_PATHS) - 1 + module.CLOUD_BACKFILL
+    assert (
+        max(per_run) <= len(CLOUD_PATHS) - 1 + APP_READ_PLAN.recordings.backfill_per_run
+    )
     assert sum(per_run[:24]) / 24 < 10
     # Locally the start run is confirmed soon after.
     local_rec = await manager(
@@ -572,7 +574,7 @@ async def test_one_failing_cloud_path_does_not_block_the_others(
     done = len(cloud.calls)
     await rec.async_run("hourly")
     assert failing not in {path for path, _ in cloud.calls[done:]}
-    clock.now += module.CLOUD_FAIL_PAUSE
+    clock.now += APP_READ_PLAN.recordings.fail_pause
     done = len(cloud.calls)
     await rec.async_run("hourly")
     assert failing in {path for path, _ in cloud.calls[done:]}

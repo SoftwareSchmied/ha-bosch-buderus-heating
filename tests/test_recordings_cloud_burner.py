@@ -22,9 +22,9 @@ from custom_components.bosch_buderus_heating.pointt import (
     Resource,
     ResourceMetadata,
 )
+from custom_components.bosch_buderus_heating.read_plan import APP_READ_PLAN
 from custom_components.bosch_buderus_heating.recordings import gating
 from custom_components.bosch_buderus_heating.recordings.manager import (
-    CLOUD_BUDGET,
     RECHECK_MISSING,
 )
 from custom_components.bosch_buderus_heating.recordings.measures import entity_name
@@ -137,7 +137,7 @@ async def test_a_cloud_boiler_reads_its_burner_and_electricity(
     await manager.async_run("start")
     asked = {path for path, _ in calls}
     assert set(BURNER.values()) <= asked
-    assert len(calls) <= CLOUD_BUDGET
+    assert len(calls) <= APP_READ_PLAN.recordings.reads_per_run
     available = set(manager.available())
     assert {"total_burner", "total_electricity", "ch_electricity"} <= available
     assert not available & {"dhw_burner", "dhw_electricity", "ch_burner"}
