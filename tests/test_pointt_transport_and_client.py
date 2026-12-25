@@ -10,6 +10,10 @@ import aiohttp
 import pytest
 from aiohttp import web
 
+from custom_components.bosch_buderus_heating.cloud_http import (
+    _read_limited,
+    _validate_json,
+)
 from custom_components.bosch_buderus_heating.pointt import (
     InvalidPayload,
     PointTClient,
@@ -33,8 +37,6 @@ from custom_components.bosch_buderus_heating.pointt.models import AuthTokens
 from custom_components.bosch_buderus_heating.pointt.transport import (
     PointTTransport,
     RateLimitBackoff,
-    _read_limited,
-    _validate_json,
 )
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")

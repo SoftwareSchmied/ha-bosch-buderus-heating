@@ -37,7 +37,6 @@ from custom_components.bosch_buderus_heating.calendar import (
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN, PollingProfile
 from custom_components.bosch_buderus_heating.coordinator import (
-    GATEWAY_TIMEOUT_PAUSE,
     BoschBuderusDataUpdateCoordinator,
     ResourceSnapshot,
 )
@@ -52,6 +51,7 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     ServiceUnavailable,
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import resource_error
+from custom_components.bosch_buderus_heating.read_plan import APP_READ_PLAN
 from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
 from custom_components.bosch_buderus_heating.sensor import (
     BoschBuderusActiveFaultsSensor,
@@ -548,7 +548,7 @@ async def test_a_slow_fault_list_is_still_paused_while_the_rest_answers(
         assert coordinator.last_update_success
         assert cloud.batches[-1][1] == (NOTIFICATIONS,)
         remaining = coordinator.resource_pause_remaining_seconds(NOTIFICATIONS)
-        assert GATEWAY_TIMEOUT_PAUSE.total_seconds() - 5 < remaining
+        assert APP_READ_PLAN.gateway_timeout_pause.total_seconds() - 5 < remaining
         assert not coordinator._fault_reread_due
         assert NOTIFICATIONS not in coordinator._failing_batch_paths
         # Paused: the next cycles read the others only and keep working.
@@ -767,7 +767,7 @@ async def _cycles_with_failing_fault_sources(
     assert outcome == [False, *[True] * 9]
     for path in sources:
         remaining = coordinator.resource_pause_remaining_seconds(path)
-        assert 0 < remaining <= GATEWAY_TIMEOUT_PAUSE.total_seconds()
+        assert 0 < remaining <= APP_READ_PLAN.gateway_timeout_pause.total_seconds()
     assert not coordinator._fault_reread_due
 
 
@@ -789,7 +789,7 @@ async def test_a_fault_list_with_a_lasting_server_error_fails_no_further_cycle(
         requests = [p for _, p in cloud.batches[sent:] if NOTIFICATIONS in p]
         assert len(requests) == 2
         # After the pause it is read again.
-        clock.now += GATEWAY_TIMEOUT_PAUSE.total_seconds()
+        clock.now += APP_READ_PLAN.gateway_timeout_pause.total_seconds()
         cloud.failing, cloud.get_status = {}, None
         _due(coordinator, clock, PollGroup.NOTIFICATIONS)
         start = clock.now
@@ -844,7 +844,7 @@ async def test_a_fault_list_without_an_answer_in_time_at_its_own_cadence(
         requests = [p for _, p in cloud.batches[sent:] if NOTIFICATIONS in p]
         assert len(requests) == 2
         remaining = coordinator.resource_pause_remaining_seconds(NOTIFICATIONS)
-        assert 0 < remaining <= GATEWAY_TIMEOUT_PAUSE.total_seconds()
+        assert 0 < remaining <= APP_READ_PLAN.gateway_timeout_pause.total_seconds()
         await coordinator.async_shutdown()
 
 
@@ -871,7 +871,7 @@ async def test_a_fault_list_without_an_answer_in_time_keeps_the_held_state(
             assert not coordinator.faults.current_state_confirmed, cycle
         # The fault list answers again after its pause: confirmed again.
         cloud.failing, cloud.get_status = {}, None
-        clock.now += GATEWAY_TIMEOUT_PAUSE.total_seconds()
+        clock.now += APP_READ_PLAN.gateway_timeout_pause.total_seconds()
         _due(coordinator, clock, PollGroup.NOTIFICATIONS)
         await _refresh(coordinator)
         assert coordinator.faults.current_state_confirmed
@@ -983,7 +983,7 @@ async def test_a_lasting_slow_reading_warns_once_until_it_answers_again(
         assert len(warnings()) == 1
         # It answers again: the outage ended, a new server error warns again.
         cloud.failing, cloud.get_status = {}, None
-        clock.now += GATEWAY_TIMEOUT_PAUSE.total_seconds()
+        clock.now += APP_READ_PLAN.gateway_timeout_pause.total_seconds()
         await _refresh(coordinator)
         assert coordinator.data[COMPRESSOR].available
         assert not coordinator._bulk_server_error_paths

@@ -10,11 +10,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import aiohttp_client
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from custom_components.bosch_buderus_heating.cloud_http import _session_middlewares
 from custom_components.bosch_buderus_heating.pointt.exceptions import TransportError
-from custom_components.bosch_buderus_heating.pointt.transport import (
-    PointTTransport,
-    _session_middlewares,
-)
+from custom_components.bosch_buderus_heating.pointt.transport import PointTTransport
 
 
 async def test_home_assistant_session_still_exposes_its_middleware_chain(

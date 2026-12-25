@@ -375,6 +375,14 @@ _LOG_NAMED = re.compile(
     r"(?!\[(?:url|email|ip|mac|id|redacted)\])"
     r"(\S+(?:\s+(?=\S*\d)(?!\[)\S+)*)"
 )
+# R6 (Plan 3.19): an API key, also written "x-api-key", "api_key" or "apikey",
+# and with quotes around the name or the value (a JSON text, a header line).
+_LOG_API_KEY = re.compile(
+    r"(?i)(\b(?:x-)?api[ _-]?key)"
+    r"([\"']?\s*[:=#]\s*[\"']?|[\"']?\s+[\"']?)"
+    r"(?!\[(?:url|email|ip|mac|id|redacted)\])"
+    r"([^\s\"']+(?:\s+(?=\S*\d)(?!\[)\S+)*)"
+)
 # Shorter or more general keywords: only with ":", "=" or "#" before the value.
 _LOG_NAMED_SET = re.compile(
     r"(?i)\b(id|mac|ip|host(?:name)?|login|e-?mail|key|pin|auth\w*)"
@@ -504,7 +512,7 @@ def safe_log_line(value: object) -> str | None:
     ):
         text = pattern.sub(f" {mark} ", text)
     text = _LOG_NAMED_TEXT.sub(lambda match: f"{match[1]}{match[2]} [redacted] ", text)
-    for pattern in (_LOG_NAMED, _LOG_NAMED_SET):
+    for pattern in (_LOG_API_KEY, _LOG_NAMED, _LOG_NAMED_SET):
         text = pattern.sub(lambda match: f"{match[1]}{match[2]} [id] ", text)
     shown: list[str] = []
     run: list[int] = []  # the positions in ``shown`` of the current run

@@ -1,0 +1,116 @@
+{
+  "package": "R5",
+  "note": "Mutants of R5 (plan 7.3, TESTKATALOG CH-04/CH-08). Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
+  "mutants": [
+    {
+      "id": "M-R5",
+      "description": "an interval of APP_READ_PLAN moved by one step (the live group to two minutes)",
+      "file": "custom_components/bosch_buderus_heating/read_plan.py",
+      "search": "        PollGroup.FAST: timedelta(seconds=60),\n",
+      "replace": "        PollGroup.FAST: timedelta(seconds=120),\n",
+      "killers": [
+        "tests/test_read_plan.py::test_ch04_the_app_plans_hold_the_cadence_used_before"
+      ]
+    },
+    {
+      "id": "M-R5b",
+      "description": "the hold limit of the app cloud moved by one refresh",
+      "file": "custom_components/bosch_buderus_heating/read_plan.py",
+      "search": "    hold_cycles=3,\n",
+      "replace": "    hold_cycles=4,\n",
+      "killers": [
+        "tests/test_read_plan.py::test_ch08_the_heating_hold_ends_at_the_limit_of_the_app_plan"
+      ]
+    },
+    {
+      "id": "M-R5-1",
+      "description": "the coordinator pauses after a rate limit although the request gate owns the pauses",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        if owns_pause:\n            self._cloud_backoff_until = now_monotonic + delay\n",
+      "replace": "        if True:\n            self._cloud_backoff_until = now_monotonic + delay\n",
+      "killers": [
+        "tests/test_read_plan.py::test_r5_s03_only_the_owner_of_the_pauses_pauses"
+      ]
+    },
+    {
+      "id": "M-R5-2",
+      "description": "a request the gate held back counts as skipped for the cycle: its readings turn stale",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                deferred = True\n                break\n",
+      "replace": "                deferred = False\n                break\n",
+      "killers": [
+        "tests/test_read_plan.py::test_r5_s04_readings_after_a_request_held_back_keep_their_values"
+      ]
+    },
+    {
+      "id": "M-R5-3",
+      "description": "a recording the gate held back is taken as a failed read",
+      "file": "custom_components/bosch_buderus_heating/recordings/sources.py",
+      "search": "    except RequestDeferred:\n        return Answer(Outcome.DEFERRED)\n",
+      "replace": "    except RequestDeferred:\n        return Answer(Outcome.FAILED)\n",
+      "killers": [
+        "tests/test_read_plan.py::test_r5_s04_a_recording_held_back_is_not_counted"
+      ]
+    },
+    {
+      "id": "M-R5-4",
+      "description": "the recordings count a read that was not sent",
+      "file": "custom_components/bosch_buderus_heating/recordings/manager.py",
+      "search": "            if answer.outcome is Outcome.DEFERRED:\n",
+      "replace": "            if False:\n",
+      "killers": [
+        "tests/test_read_plan.py::test_r5_s04_a_recording_held_back_is_not_counted"
+      ]
+    },
+    {
+      "id": "M-R5-5",
+      "description": "the single reads after a partial failure ignore follow_up_reads",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        \"\"\"Retry a bounded set of recoverable bulk items with individual GETs.\"\"\"\n        if not self.read_plan.follow_up_reads:\n            return ()\n",
+      "replace": "        \"\"\"Retry a bounded set of recoverable bulk items with individual GETs.\"\"\"\n",
+      "killers": [
+        "tests/test_read_plan.py::test_r5_s05_follow_up_reads_only_where_the_plan_has_them"
+      ]
+    },
+    {
+      "id": "M-R5-6",
+      "description": "the core fallback ignores follow_up_reads",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        \"\"\"Read only a small set of essential paths after one batch failure.\"\"\"\n        if not self.read_plan.follow_up_reads:\n            return ()\n",
+      "replace": "        \"\"\"Read only a small set of essential paths after one batch failure.\"\"\"\n",
+      "killers": [
+        "tests/test_read_plan.py::test_r5_s05_follow_up_reads_only_where_the_plan_has_them"
+      ]
+    },
+    {
+      "id": "M-R5-7",
+      "description": "the validity of a setting ignores its value class",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        limit = (interval + cycle) * self.read_plan.validity(\n            snapshot.resource.metadata.writable\n        )\n",
+      "replace": "        limit = (interval + cycle) * self.read_plan.validity(False)\n",
+      "killers": [
+        "tests/test_read_plan.py::test_r5_s06_the_validity_follows_the_class_of_the_reading"
+      ]
+    },
+    {
+      "id": "M-R5-8",
+      "description": "a cadence constant is defined in the coordinator again",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "MAX_FALLBACK_PATHS = 5\n",
+      "replace": "MAX_FALLBACK_PATHS = 5\nCIRCUIT_FAILURE_THRESHOLD = 3\n",
+      "killers": [
+        "tests/test_read_plan.py::test_ch04_no_cadence_constant_outside_the_read_plan"
+      ]
+    },
+    {
+      "id": "M-R5-9",
+      "description": "the hold of the heating coordinator ignores the plan's limit (family default)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        self.cloud_hold = CloudHold(\n            cycles=read_plan.hold_cycles, max_seconds=read_plan.hold_max.total_seconds()\n        )\n",
+      "replace": "        self.cloud_hold = CloudHold()\n",
+      "killers": [
+        "tests/test_read_plan.py::test_r5_s02_the_coordinator_runs_the_plan_of_its_profile"
+      ]
+    }
+  ]
+}

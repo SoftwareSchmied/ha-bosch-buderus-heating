@@ -14,8 +14,7 @@ import re
 from collections.abc import Mapping
 from typing import cast
 
-from .access_types import LOCAL_ACCESS_MARKER
-from .icom_access import ICOM_ACCESS_KEY
+from .access_types import ICOM_ACCESS_MARKER, LOCAL_ACCESS_MARKER
 
 type JsonValue = str | int | float | bool | list[JsonValue] | JsonObject | None
 type JsonObject = dict[str, JsonValue]
@@ -90,7 +89,7 @@ def unknown_access_marker(raw: Mapping[str, object]) -> str | None:
     like "local_access" and "icom_access". A known marker always wins; of
     several unknown ones the first in sorted order is named.
     """
-    if ICOM_ACCESS_KEY in raw or LOCAL_ACCESS_MARKER in raw:
+    if ICOM_ACCESS_MARKER in raw or LOCAL_ACCESS_MARKER in raw:
         return None
     return next(
         (key for key in sorted(raw) if _ACCESS_MARKER.fullmatch(key) is not None),
