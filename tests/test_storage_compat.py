@@ -752,6 +752,7 @@ def _date_registry_entry(case: dict[str, Any], date: RetainedEntity) -> dict:
     }
 
 
+@pytest.mark.old_code_process
 async def test_the_old_code_keeps_an_inventory_with_a_date_entity(
     hass, enable_custom_integrations, hass_storage, request, caplog, freezer
 ) -> None:

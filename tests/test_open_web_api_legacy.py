@@ -265,6 +265,7 @@ def test_the_upgrade_fixtures_match_their_manifest() -> None:
 
 
 # ------------------------------------------ old code in its own process
+@pytest.mark.old_code_process
 @pytest.mark.parametrize(
     ("tag", "kind"), [(tag, kind) for tag in TAGS for kind in KINDS]
 )
