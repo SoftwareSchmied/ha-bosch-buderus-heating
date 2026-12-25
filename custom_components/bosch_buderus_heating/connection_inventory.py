@@ -16,17 +16,12 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 
 from .access_types import inventory_family
-from .configuration import (
-    ConfigurationError,
-    JsonObject,
-    JsonValue,
-    json_object,
-    require_identifier,
-)
+from .configuration import ConfigurationError, json_object, require_identifier
 from .configuration_management import ConfigurationManagement
 from .connection_runtime import SourceContext, shown_per_plant
 from .const import DOMAIN, PLATFORMS
 from .storage_compat import LATER_ENTITIES, project_inventory
+from .storage_shape import JsonObject, JsonValue
 
 _LOGGER = logging.getLogger(__name__)
 MAX_ENTITY_RECORDS = 4096

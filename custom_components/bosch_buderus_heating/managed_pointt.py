@@ -312,7 +312,7 @@ class ManagedPointTCoordinator(
         self._inventory_expiry = None
         source = self.source
         runtime = source.connection.runtime
-        if self.inventory is None or not runtime.is_retained(source.binding_id, self):
+        if self.inventory is None or not runtime.holds_view(source.binding_id, self):
             return
         if self.inventory.startup_gateways((self.gateway.gateway_id,)) is not None:
             self.schedule_inventory_expiry(recheck=True)  # still valid
@@ -472,7 +472,7 @@ class ManagedPointTCoordinator(
         connection_id = self.source.connection.connection_id
         if (
             self.faults.baseline_known
-            and runtime.is_retained(self.source.binding_id, self)
+            and runtime.holds_view(self.source.binding_id, self)
             and connection_id is not None
             and runtime.connection_phase(connection_id) is ConnectionPhase.DISABLED
         ):

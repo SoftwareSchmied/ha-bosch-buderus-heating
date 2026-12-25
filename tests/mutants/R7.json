@@ -9,7 +9,8 @@
       "search": "            del self._retained[old]\n            self._retained[new] = (\n                item[0],\n",
       "replace": "            continue\n            self._retained[new] = (\n                item[0],\n",
       "killers": [
-        "tests/test_target_display.py::test_oa_i_26_the_view_follows_the_active_cloud_without_a_gap"
+        "tests/test_target_display.py::test_oa_i_26_the_view_follows_the_active_cloud_without_a_gap",
+        "tests/test_target_display.py::test_oa_i_26_a_real_cloud_source_keeps_the_handed_view_alive"
       ]
     },
     {
@@ -101,6 +102,46 @@
       "replace": "",
       "killers": [
         "tests/test_target_display.py::test_r7_s05_a_gateway_exchange_moves_the_records_of_the_plant"
+      ]
+    },
+    {
+      "id": "M-R7-10",
+      "description": "the stopped source asks only for its own binding and switches the handed view off (RV-R7 W1)",
+      "file": "custom_components/bosch_buderus_heating/managed_cloud_source.py",
+      "search": "        if self._plant_coordinator(coordinator) and runtime.holds_view(\n",
+      "replace": "        if self._plant_coordinator(coordinator) and runtime.is_retained(\n",
+      "killers": [
+        "tests/test_target_display.py::test_oa_i_26_a_real_cloud_source_keeps_the_handed_view_alive"
+      ]
+    },
+    {
+      "id": "M-R7-11",
+      "description": "display_for ignores which cloud binding of the plant is active",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "            key=lambda key: key != active,\n",
+      "replace": "            key=lambda key: key == active,\n",
+      "killers": [
+        "tests/test_target_display.py::test_r7_s06_two_clouds_of_one_plant_show_one_view"
+      ]
+    },
+    {
+      "id": "M-R7-12",
+      "description": "an inventory start updates the stored gateway list (RV-R7 K2)",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "        if not listed:\n            return\n",
+      "replace": "",
+      "killers": [
+        "tests/test_target_display.py::test_r7_s07_an_inventory_start_leaves_the_gateway_list_alone"
+      ]
+    },
+    {
+      "id": "M-R7-13",
+      "description": "a failed start ignores the active pause of the account (RV-R7 K2)",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "        self.connection.backoff.raise_if_active()\n        # An identified wallbox",
+      "replace": "        # An identified wallbox",
+      "killers": [
+        "tests/test_target_display.py::test_r7_s08_an_active_pause_ends_a_failed_start_with_rate_limited"
       ]
     }
   ]

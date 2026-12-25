@@ -20,6 +20,7 @@ from copy import deepcopy
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import Mock, patch
 
 import pytest
 from hypothesis import given
@@ -37,14 +38,31 @@ from custom_components.bosch_buderus_heating.connection_runtime import (
     ConnectionPhase,
     ConnectionRuntime,
     DisplayRank,
+    SourceFailure,
     SourceMode,
     TargetDisplay,
 )
+from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.managed_entry import ManagedEntry
+from custom_components.bosch_buderus_heating.managed_pointt import (
+    ManagedPointTCoordinator,
+    PointTSource,
+)
+from custom_components.bosch_buderus_heating.plant_access import resting_bindings
+from custom_components.bosch_buderus_heating.pointt.exceptions import RateLimited
 from tests.test_configuration import OWNER
 from tests.test_connection_runtime import Driver, Harness, Source, build, settle
+from tests.test_local_backed import (
+    ReadingBackend,
+    local_values,
+    publish_local,
+    started,
+    state,
+)
+from tests.test_managed_pointt import eventually, running
 from tests.test_plant_access import RECORDED as CH01_RECORDED
 from tests.test_plant_access import _runtime, _second_cloud, random_configuration
+from tests.test_source_isolation import paired_target
 
 ROOT = Path(__file__).resolve().parents[1]
 CH05_RECORDED = (
@@ -661,3 +679,196 @@ async def test_r7_s05_a_gateway_exchange_moves_the_records_of_the_plant(hass) ->
         "old:c",
         "old:d",
     ]
+
+
+def _paired_second_cloud(data, options):
+    """The paired plant of the local readings (test_local_backed) is also
+    bound by a second app account; the first serves, the second rests."""
+    local_values()(data, options)
+    target, binding = paired_target(data, options)
+    cloud = data["bindings"][binding]["connection_id"]
+    data["connections"]["second"] = deepcopy(data["connections"][cloud])
+    options["connections"]["second"] = deepcopy(options["connections"][cloud])
+    data["bindings"]["second"] = {
+        **deepcopy(data["bindings"][binding]),
+        "connection_id": "second",
+    }
+    options["bindings"]["second"] = {"enabled": True}
+    options["targets"][target]["read_order"].append("second")
+
+
+@pytest.mark.usefixtures(
+    "socket_enabled", "enable_custom_integrations", "local_passes_at_once"
+)
+async def test_oa_i_26_a_real_cloud_source_keeps_the_handed_view_alive(hass) -> None:
+    """OA-I-26 (app form, real PointT sources, RV-R7 W1): the first app
+    account is switched off while a second one binds the plant; the stopped
+    source's view, handed to the second binding, keeps its local listener and
+    shows local readings without a gap until the second binding publishes;
+    then it is released."""
+    hass.config.components.add(DOMAIN)
+    backend = ReadingBackend()
+    async with running(hass, backend, configure=_paired_second_cloud) as (
+        _,
+        cloud,
+        owner,
+        _,
+    ):
+        runtime = owner.connections
+        target = runtime.snapshot.bindings["second"].target_id
+        await started(hass, owner)
+        first = runtime.plant_access(target).active_cloud
+        assert first not in (None, "second")
+        old = runtime.source_data(first)
+        assert isinstance(old, ManagedPointTCoordinator)
+        # The second account waits for its gateway list.
+        backend.gates["gateways"] = asyncio.Event()
+        backend.entered.pop("gateways", None)
+        management = runtime.management
+        management.set_enabled(management.edit(cloud), False)
+        await eventually(lambda: "gateways" in backend.entered)
+        await settle(hass)
+        assert runtime.plant_access(target).active_cloud == "second"
+        assert runtime.display_for(target) == TargetDisplay(
+            DisplayRank.RETAINED, old, "second"
+        )
+        assert old.local_retained and old._remove_local_listener is not None
+        publish_local(owner, 21.0)
+        await eventually(lambda: state(hass, owner) == "21.0")
+        # The second binding publishes: its data shows, the handed view ends.
+        backend.gates["gateways"].set()
+        await eventually(
+            lambda: (
+                (shown := runtime.display_for(target)) is not None
+                and shown.rank is DisplayRank.CLOUD
+                and shown.binding_id == "second"
+            )
+        )
+        await eventually(lambda: not old.local_retained)
+        assert runtime.retained_data("second") is None
+
+
+@given(seed=st.integers(0, 2**32 - 1), switched_off=st.booleans())
+def test_r7_s06_two_clouds_of_one_plant_show_one_view(
+    seed: int, switched_off: bool
+) -> None:
+    """R7-S06 (CH-01 with two clouds per plant, RV-R7): a second app account
+    binds a plant of a random entry; its first access may be switched off.
+    Resting bindings never run and never show; the plant shows the data of
+    its active cloud first, then a kept view, then its view from local
+    readings; the entities of the bindings that run report like the frozen
+    listener per binding."""
+    rng = random.Random(seed)
+    data, options = random_configuration(rng)
+    first = next(
+        (key for key, item in data["bindings"].items() if item["adapter"] == "pointt"),
+        None,
+    )
+    if first is None:
+        return
+    cloud = data["bindings"][first]["connection_id"]
+    _second_cloud(data, options, cloud, adapter="pointt")
+    options["connections"][cloud]["enabled"] = not switched_off
+    runtime = _runtime(data, options)
+    target = data["bindings"][first]["target_id"]
+    _state(runtime, rng)
+    resting = set(resting_bindings(runtime.plant_accesses()))
+    published, phase = runtime.source_data, runtime.source_phase
+    runtime.source_data = lambda key: None if key in resting else published(key)  # type: ignore[method-assign]
+    runtime.source_phase = lambda key: (  # type: ignore[method-assign]
+        ConnectionPhase.STOPPED if key in resting else phase(key)
+    )
+    for key in resting:
+        runtime._retained.pop(key, None)
+
+    def label(data: object) -> str | None:
+        return data.label if isinstance(data, _View) else None
+
+    assert runtime.plant_access(target).active_cloud not in resting
+    for target_id in runtime.snapshot.targets:
+        views = {
+            "bindings": {
+                key: {
+                    "source": label(runtime.source_data(key)),
+                    "display": label(runtime.display_data(key)),
+                }
+                for key, binding in runtime.snapshot.bindings.items()
+                if binding.target_id == target_id
+            },
+            "target_view": label(runtime.target_views().get(target_id)),
+        }
+        shown = runtime.display_for(target_id)
+        assert _shown(shown) == _expected_display(runtime, views, target_id)
+        assert shown is None or shown.binding_id not in resting
+    items = [
+        item for item in _items(runtime, local=True) if item.binding_id not in resting
+    ]
+    inventory = _Inventory(items)
+    owner = SimpleNamespace(
+        connections=runtime,
+        inventory=inventory,
+        _unavailable=set(),
+        _sync_setup_issue=lambda: None,
+        _sync_not_found_issues=lambda: None,
+        schedule_reauthentication=lambda: None,
+        _keep_templates=lambda: None,
+    )
+    ManagedEntry._state_changed(owner)  # type: ignore[arg-type]
+    shown_alone = runtime.target_views()
+    frozen = {
+        item.binding_id
+        for item in items
+        if item.target_id not in shown_alone
+        and runtime.source_phase(item.binding_id) is not ConnectionPhase.READY
+        and runtime.display_data(item.binding_id) is None
+    }
+    expected = sorted(
+        item.unique_id
+        for item in items
+        if item.binding_id in frozen
+        # Plan 3.14: a cloud record goes by what its plant shows (with one
+        # cloud per plant the same as per binding, CH-05).
+        and not (item.adapter != _LOCAL and runtime.display_for(item.target_id))
+    )
+    assert sorted(inventory.restored) == expected
+
+
+def test_r7_s07_an_inventory_start_leaves_the_gateway_list_alone() -> None:
+    """R7-S07 (RV-R7 K2, provider hook): a gateway found in the inventory
+    (not listed by the cloud) neither updates the stored gateway list nor
+    clears an exchange notice; a listed one does both."""
+    connection = SimpleNamespace(hass=object(), entry=object(), connection_id="cloud")
+    source = PointTSource(connection, "binding", SimpleNamespace())  # type: ignore[arg-type]
+    source._inventory = SimpleNamespace(remember_gateways=Mock())  # type: ignore[assignment]
+    gateway = SimpleNamespace(gateway_id="000123")
+    with (
+        patch.object(PointTSource, "_switch_icom_profile") as switch,
+        patch(
+            "custom_components.bosch_buderus_heating.gateway_exchange.clear_exchange_issue"
+        ) as cleared,
+    ):
+        source._gateway_found(gateway, listed=False)  # type: ignore[arg-type]
+        assert switch.call_count == 1
+        assert not source._inventory.remember_gateways.called
+        assert not cleared.called
+        source._gateway_found(gateway, listed=True)  # type: ignore[arg-type]
+        source._inventory.remember_gateways.assert_called_once_with((gateway,))
+        assert cleared.call_count == 1
+
+
+def test_r7_s08_an_active_pause_ends_a_failed_start_with_rate_limited() -> None:
+    """R7-S08 (RV-R7 K2, provider hook): while the account's pause is
+    active, a start that failed ends with the pause (RateLimited), not with
+    a plain source failure."""
+    pause = RateLimited(900)
+    connection = SimpleNamespace(backoff=SimpleNamespace(raise_if_active=Mock()))
+    source = PointTSource(connection, "binding", SimpleNamespace())  # type: ignore[arg-type]
+    coordinator = SimpleNamespace(
+        gateway_access=SimpleNamespace(precondition=SimpleNamespace(active=False))
+    )
+    with pytest.raises(SourceFailure):
+        source._startup_failed(coordinator)  # type: ignore[arg-type]
+    connection.backoff.raise_if_active.side_effect = pause
+    with pytest.raises(Exception) as caught:
+        source._startup_failed(coordinator)  # type: ignore[arg-type]
+    assert caught.value is pause
