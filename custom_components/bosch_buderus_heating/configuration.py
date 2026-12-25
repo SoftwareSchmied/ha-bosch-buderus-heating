@@ -10,7 +10,12 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import cast
 
-from .access_types import ICOM_ACCESS_MARKER, access_type, adapter_type
+from .access_types import (
+    ICOM_ACCESS_MARKER,
+    LOCAL_ACCESS_MARKER,
+    access_type,
+    adapter_type,
+)
 from .icom_access import ICOM_ACCESS_KEY, load_icom_access
 from .local_credentials import LOCAL_STORAGE_MINOR_VERSION, load_local_access
 
@@ -292,7 +297,7 @@ def unknown_access_marker(raw: Mapping[str, object]) -> str | None:
     like "local_access" and "icom_access". A known marker always wins; of
     several unknown ones the first in sorted order is named.
     """
-    if ICOM_ACCESS_KEY in raw or "local_access" in raw:
+    if ICOM_ACCESS_KEY in raw or LOCAL_ACCESS_MARKER in raw:
         return None
     return next(
         (key for key in sorted(raw) if _ACCESS_MARKER.fullmatch(key) is not None),

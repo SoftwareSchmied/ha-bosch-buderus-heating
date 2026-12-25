@@ -6,7 +6,7 @@ import hashlib
 import logging
 import math
 import re
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from contextlib import suppress
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
@@ -57,7 +57,7 @@ from .cloud_configuration import (
 from .cloud_options_flow import CloudOptionsFlow
 from .component_devices import offered as component_devices_offered
 from .component_devices_flow import ComponentDevicesOptionsFlow
-from .configuration import CLOUD_KIND, ConfigurationError, load_configuration
+from .configuration import ConfigurationError, load_configuration
 from .configuration_access import CredentialContext, EntryConfiguration
 from .configuration_management import (
     ConfigurationManagement,
@@ -242,7 +242,11 @@ _CONFIG_NEXT_STEPS = frozenset(
 
 
 class BoschBuderusConfigFlow(
-    AccessSteps, LocalSetupFlow, CloudAuthorizationFlow, ConfigFlow, domain=DOMAIN
+    AccessSteps[ConfigFlowResult],
+    LocalSetupFlow,
+    CloudAuthorizationFlow,
+    ConfigFlow,
+    domain=DOMAIN,
 ):
     """Configure a PointT account and its gateways."""
 
@@ -519,18 +523,19 @@ class BoschBuderusConfigFlow(
         self._reauth_entry = self._get_reauth_entry()
         connection_id = self.context.get("connection_id")
         # An entry before version 4 has only its app account.
-        step = self.access_step(CLOUD_KIND, "reauth")
+        step: Callable[[], Awaitable[ConfigFlowResult]] = self.async_step_reauth_confirm
         if self._reauth_entry.version == 4:
             if not isinstance(connection_id, str):
                 return self.async_abort(reason="connection_required")
             try:
                 management = ConfigurationManagement(self.hass, self._reauth_entry)
                 self._managed_edit = management.edit(connection_id)
-                step = self.access_step(
+                found = self.access_step(
                     management.current().connections[connection_id].kind, "reauth"
                 )
-                if step is None:
+                if found is None:
                     return self.async_abort(reason="connection_settings_required")
+                step = found
             except ConfigurationError:
                 return self.async_abort(reason="configuration_changed")
         configuration = EntryConfiguration(
@@ -540,9 +545,7 @@ class BoschBuderusConfigFlow(
         if self._managed_edit is None:
             self._configuration_context = configuration.dialog_context()
         self._brand = Brand(configuration.cloud_data()[CONF_BRAND])
-        if step is None:
-            return self.async_abort(reason="connection_settings_required")
-        return cast(ConfigFlowResult, await step())
+        return await step()
 
     async def async_step_reauth_confirm(
         self, user_input: dict[str, Any] | None = None

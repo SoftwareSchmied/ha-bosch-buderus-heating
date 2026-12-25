@@ -23,16 +23,13 @@
     "cloud_pauses.py": {
       "value:bacon": 1
     },
-    "config_flow.py": {
-      "name:CLOUD_KIND": 1
-    },
     "configuration.py": {
       "attribute:adapter": 3,
       "name:CLOUD_KIND": 2,
       "name:LOCAL_KIND": 5,
       "value:bacon": 1,
       "value:k40_local": 4,
-      "value:local_access": 2,
+      "value:local_access": 1,
       "value:local_plant": 1,
       "value:pointt": 1,
       "value:singlekey_cloud": 1

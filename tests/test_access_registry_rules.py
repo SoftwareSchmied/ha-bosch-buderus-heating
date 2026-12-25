@@ -19,8 +19,11 @@ from collections import Counter
 from collections.abc import Iterator
 from dataclasses import fields
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+from unittest.mock import Mock
 
-from custom_components.bosch_buderus_heating import access_behaviors
+from custom_components.bosch_buderus_heating import access_behaviors, access_types
 from custom_components.bosch_buderus_heating.access_types import (
     ACCESS_TYPES,
     ICOM_ACCESS_MARKER,
@@ -33,6 +36,7 @@ from custom_components.bosch_buderus_heating.access_types import (
     is_heating_cloud,
     reauthenticates,
 )
+from custom_components.bosch_buderus_heating.bacon.models import account_key
 from custom_components.bosch_buderus_heating.config_flow import (
     BoschBuderusConfigFlow,
 )
@@ -40,11 +44,21 @@ from custom_components.bosch_buderus_heating.configuration import (
     CLOUD_KIND,
     LOCAL_KIND,
     STORAGE_MINOR_VERSION,
+    ConfigurationError,
+    load_configuration,
 )
+from custom_components.bosch_buderus_heating.configuration_migration import (
+    convert_legacy_configuration,
+)
+from custom_components.bosch_buderus_heating.connection_flow import (
+    ConnectionOptionsFlow,
+)
+from custom_components.bosch_buderus_heating.connection_status import _TEXTS
 from custom_components.bosch_buderus_heating.icom_access import ICOM_ACCESS_KEY
 from custom_components.bosch_buderus_heating.local_credentials import (
     LOCAL_STORAGE_MINOR_VERSION,
 )
+from custom_components.bosch_buderus_heating.managed_entry import ManagedEntry
 from custom_components.bosch_buderus_heating.pointt.models import Brand
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -343,3 +357,122 @@ def test_ar01_registry_modules_import_no_home_assistant() -> None:
                 names = [alias.name for alias in node.names]
                 assert not module.startswith("homeassistant"), name
                 assert not any(n.startswith("homeassistant") for n in names), name
+
+
+def test_ar01_adapter_names_are_unique_across_kinds() -> None:
+    """AR-01: no adapter belongs to two kinds (the adapter table would hide
+    one of them)."""
+    assert len(access_types._ADAPTERS) == sum(
+        len(access.adapters) for access in ACCESS_TYPES.values()
+    )
+
+
+def test_ar01_ui_keys_of_every_kind_exist() -> None:
+    """AR-01: the menu, status, test and repair keys of each row exist as
+    texts today."""
+    strings = json.loads((PACKAGE / "strings.json").read_text("utf-8"))
+    steps = strings["options"]["step"]
+    for kind, access in ACCESS_TYPES.items():
+        ui = access.ui
+        assert set(ui.menu) <= set(steps["connection"]["menu_options"]), kind
+        for code in (ui.test_auth, *ui.test_auth_by_marker.values()):
+            if code is not None:
+                assert f"connection_test_{code}" in steps, (kind, code)
+        assert set(ui.test_auth_by_marker) <= set(access.markers), kind
+        assert set(ui.repairs) <= set(strings["issues"]), kind
+        for key in (ui.label, ui.last_success):
+            assert key is None or key in _TEXTS["en"], (kind, key)
+
+
+def test_ar01_only_kinds_with_a_reauth_step_start_a_reauthentication() -> None:
+    """AR-01: of the accesses waiting for a sign-in, only one whose kind names
+    a reauth step starts Home Assistant's reauthentication (the app account,
+    not a local access)."""
+    records = {
+        "local": SimpleNamespace(kind=LOCAL_KIND),
+        "cloud": SimpleNamespace(kind=CLOUD_KIND),
+    }
+    for pending, expected in ((("local",), None), (("local", "cloud"), "cloud")):
+        owner = ManagedEntry.__new__(ManagedEntry)
+        owner.hass = Mock()
+        owner._closed = False
+        owner.entry = Mock()
+        owner.entry.async_get_active_flows.return_value = iter(())
+        owner.connections = SimpleNamespace(
+            pending_reauthentication=pending,
+            snapshot=SimpleNamespace(connections=records),
+        )
+        owner.schedule_reauthentication()
+        calls = owner.entry.async_start_reauth.call_args_list
+        assert [call.kwargs["context"]["connection_id"] for call in calls] == (
+            [] if expected is None else [expected]
+        )
+
+
+class _Binding:
+    def __init__(self, connection_id: str, adapter: str, value: str) -> None:
+        self.connection_id, self.adapter, self._value = connection_id, adapter, value
+
+    def to_data(self) -> dict[str, Any]:
+        return {"locator": {"value": self._value}}
+
+
+def test_ar01_forget_offers_only_the_adapters_of_the_registry() -> None:
+    """AR-01: "Forget gateway" lists deselected bindings of the adapters named
+    in ``forget_adapters`` (app cloud and additional devices), never those
+    of a local access."""
+    bindings = {
+        "plant": _Binding("cloud", "pointt", "gateway-1"),
+        "device": _Binding("cloud", "bacon", "device-1"),
+        "local": _Binding("local", "k40_local", "gateway-1"),
+    }
+    snapshot = SimpleNamespace(
+        bindings=bindings,
+        to_options=lambda: {"bindings": {key: {"enabled": False} for key in bindings}},
+    )
+    assert ConnectionOptionsFlow._forgettable(snapshot, "cloud") == {
+        "plant": "gateway-1",
+        "device": "device-1",
+    }
+    assert ConnectionOptionsFlow._forgettable(snapshot, "local") == {}
+
+
+def _cloud_entry() -> tuple[dict[str, Any], dict[str, Any]]:
+    old = {
+        "brand": "buderus",
+        "gateway_ids": ["000123"],
+        "bacon_device_ids": [],
+        "bacon_account": account_key("synthetic-account"),
+        "access_token": "synthetic-token",
+        "refresh_token": "synthetic-refresh",
+        "expires_at": 0.0,
+        "scope": ["bacon"],
+        "token_type": "Bearer",
+    }
+    snapshot = convert_legacy_configuration("private-owner", old, {})
+    return snapshot.to_data(), snapshot.to_options()
+
+
+def test_ar01_binding_locator_namespace_must_fit_the_adapter() -> None:
+    """AR-01: a binding of the app cloud whose locator is in the namespace of
+    another adapter is refused as ``adapter_conflict``, even on a cloud
+    access and a plant target."""
+    data, options = _cloud_entry()
+    load_configuration("private-owner", data, options)
+    target = next(iter(data["targets"].values()))
+    binding = next(iter(data["bindings"].values()))
+    assert binding["adapter"] == "pointt"
+    other = {
+        "namespace": "bacon_device",
+        "value": "device-2",
+        "account_key": account_key("synthetic-account"),
+    }
+    target["identities"].append({**other, "evidence": "synthetic_reference"})
+    binding["locator"] = other
+    try:
+        load_configuration("private-owner", data, options)
+    except ConfigurationError as error:
+        code: str | None = str(error)
+    else:
+        code = None
+    assert code == "adapter_conflict"
