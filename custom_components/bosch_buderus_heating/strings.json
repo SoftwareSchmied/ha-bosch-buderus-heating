@@ -1861,6 +1861,21 @@
         }
       }
     },
+    "reauth_waiting": {
+      "title": "A second access waits for a new sign-in: {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Sign in to the waiting access now",
+            "description": "Two accesses of this entry need a new sign-in. Home Assistant asks for one at a time, so this access waits until the other sign-in is done or cancelled. Select **Submit** to sign in to this access now instead; the other sign-in is offered again afterwards."
+          }
+        },
+        "abort": {
+          "entry_not_found": "The affected Bosch/Buderus Home Comfort entry no longer exists.",
+          "not_waiting": "This access no longer waits for a new sign-in."
+        }
+      }
+    },
     "incompatible_firmware": {
       "title": "Capabilities changed after a firmware update",
       "fix_flow": {

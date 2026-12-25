@@ -213,11 +213,22 @@ class ManagedEntry:
             for key in self.connections.pending_reauthentication
             if reauthenticates(self.connections.snapshot.connections[key].kind)
         )
-        if not pending or any(
+        in_progress = any(
             self.entry.async_get_active_flows(
                 self.hass, {SOURCE_REAUTH, SOURCE_RECONFIGURE}
             )
-        ):
+        )
+        connections = self.connections.snapshot.connections
+        if len({connections[key].kind for key in pending}) > 1:
+            # B-076: accesses of two kinds wait; the runtime keeps their order.
+            pending = tuple(
+                key
+                for key in (
+                    self.connections.next_reauthentication(in_progress=in_progress),
+                )
+                if key is not None
+            )
+        if not pending or in_progress:
             return
         self.entry.async_start_reauth(
             self.hass, context=cast(ConfigFlowContext, {"connection_id": pending[0]})
