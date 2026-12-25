@@ -5,7 +5,8 @@ OA-T0-S.., AR-.., CH-.., MOD-..) keeps to the rule:
 
 - at most 20 s wall time for its call (checked in the report: a slower
   test fails with its time); the multi-day simulations are their own level
-  and are exempt from this limit (see makereport);
+  and are exempt from this limit (see makereport), and so are the tests that
+  run the released code in its own process (marker "old_code_process");
 - no real wait over 0.1 s: asyncio.sleep and time.sleep longer than that
   fail the test (clock jumps go through tests/helpers/fake_clock.py).
 
@@ -38,6 +39,7 @@ MAX_WALL_SECONDS: Final = 20.0
 MAX_REAL_WAIT: Final = 0.1
 MAX_TOTAL_CPU_SECONDS: Final = 600.0
 MULTIDAY: Final = "multiday"
+OLD_CODE: Final = "old_code_process"
 _real_asyncio_sleep = asyncio.sleep
 _real_time_sleep = time.sleep
 # Kept at import, inside a dict: a frozen clock (freezer) replaces time.monotonic
@@ -66,6 +68,11 @@ def configure(config: pytest.Config) -> None:
         "markers",
         "multiday: a 7- or 31-day simulation; runs only with --multiday or "
         "BBH_MULTIDAY=1",
+    )
+    config.addinivalue_line(
+        "markers",
+        "old_code_process: runs the released code in a pytest process of its "
+        "own; exempt from the 20 s limit of TL-20",
     )
 
 
@@ -142,8 +149,12 @@ def record(item: pytest.Item, ids: tuple[str, ...], wall: float, cpu: float) -> 
 
 
 def is_multiday(item: pytest.Item) -> bool:
+    return _marked(item, MULTIDAY)
+
+
+def _marked(item: pytest.Item, name: str) -> bool:
     marker = getattr(item, "get_closest_marker", None)
-    return marker is not None and marker(MULTIDAY) is not None
+    return marker is not None and marker(name) is not None
 
 
 def makereport(item: pytest.Item, report: pytest.TestReport) -> None:
@@ -155,6 +166,11 @@ def makereport(item: pytest.Item, report: pytest.TestReport) -> None:
     # take 10-15 s here, so a slower runner would cross the 20 s of a normal
     # test. They still may not wait in real time (no_real_waits applies).
     if is_multiday(item):
+        return
+    # The released code runs in a pytest process of its own (unpack the tag,
+    # start Home Assistant, load the entry): on a cold cache and a slower
+    # runner that alone takes over 20 s, none of it in this process.
+    if _marked(item, OLD_CODE):
         return
     if report.duration > MAX_WALL_SECONDS:
         report.outcome = "failed"

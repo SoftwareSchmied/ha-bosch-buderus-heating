@@ -143,6 +143,35 @@ def test_multiday_simulations_are_exempt_from_the_wall_limit() -> None:
         assert report.outcome == outcome
 
 
+def test_the_old_code_process_is_exempt_from_the_wall_limit(pytestconfig) -> None:
+    """AR-12: a test that runs the released code in a process of its own
+    (marker old_code_process) may take over 20 s; the same test without the
+    marker, or with another marker, fails."""
+
+    def downgrade() -> None:
+        """OA-M-06."""
+
+    def marked_with(wanted: str) -> SimpleNamespace:
+        return SimpleNamespace(
+            function=downgrade,
+            get_closest_marker=lambda name: object() if name == wanted else None,
+        )
+
+    for item, outcome in (
+        (marked_with("old_code_process"), "passed"),
+        (marked_with("chaos"), "failed"),
+        (SimpleNamespace(function=downgrade), "failed"),
+    ):
+        report = SimpleNamespace(
+            when="call", passed=True, duration=25.0, outcome="passed", longrepr=None
+        )
+        runtime_rule.makereport(item, report)
+        assert report.outcome == outcome
+    assert any(
+        line.startswith("old_code_process:") for line in pytestconfig.getini("markers")
+    )
+
+
 def test_a_failed_test_is_recorded_in_the_times_file(tmp_path, monkeypatch) -> None:
     """AR-12: the times file also gets a line for a test that fails."""
 

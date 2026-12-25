@@ -473,13 +473,17 @@ def r4_branches(scope: tuple[str, ...] = R4_SCOPE) -> list[str]:
                     elif isinstance(part, ast.Constant) and part.value in values:
                         seen.append(f"{where} compares {part.value!r}")
                 found.extend(dict.fromkeys(seen))
-            elif (isinstance(node, ast.ImportFrom) and (
-                "open_web_api" in (node.module or "")
-                # from . import open_web_api
-                or any("open_web_api" in alias.name for alias in node.names)
-            )) or (isinstance(node, ast.Import) and any(
-                "open_web_api" in alias.name for alias in node.names
-            )):
+            elif (
+                isinstance(node, ast.ImportFrom)
+                and (
+                    "open_web_api" in (node.module or "")
+                    # from . import open_web_api
+                    or any("open_web_api" in alias.name for alias in node.names)
+                )
+            ) or (
+                isinstance(node, ast.Import)
+                and any("open_web_api" in alias.name for alias in node.names)
+            ):
                 found.append(f"{where} imports open_web_api")
     return found
 
