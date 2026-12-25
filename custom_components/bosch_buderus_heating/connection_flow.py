@@ -17,6 +17,7 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
 )
 
+from .access_types import forgettable_adapter
 from .configuration import (
     CLOUD_KIND,
     LOCAL_KIND,
@@ -296,7 +297,7 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
             key: str(cast(dict[str, Any], binding.to_data()["locator"])["value"])
             for key, binding in snapshot.bindings.items()
             if binding.connection_id == connection_id
-            and binding.adapter in ("pointt", "bacon")
+            and forgettable_adapter(binding.adapter)
             and not options[key]["enabled"]
         }
 
