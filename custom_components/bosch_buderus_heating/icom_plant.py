@@ -25,6 +25,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Final, cast
 
 from homeassistant.config_entries import ConfigEntry
@@ -32,6 +33,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from . import icom_source
+from .capabilities import GATEWAY_TREE_VIEW
 from .const import PollingProfile
 from .icom_client import IcomError, IcomProblem, IcomReply
 from .icom_profile import is_icom_gateway
@@ -302,11 +304,10 @@ class IcomPlantHost(TargetHost):
 class IcomPlantCoordinator(ManagedPointTCoordinator):
     """The coordinator of a system without a cloud, reading its gateway."""
 
-    # Reported in the diagnostics like a gateway of a binding.
-    reads_gateway_tree = True
-    # P16b: no cloud account; control.cloud_down_error names the local access
-    # instead of the cloud.
-    without_cloud = True
+    # Read in full through the gateway's local access, without a cloud
+    # account (P16b): reported in the diagnostics like a gateway of a binding;
+    # control.cloud_down_error names the local access instead of the cloud.
+    view_capabilities = GATEWAY_TREE_VIEW
 
     def __init__(
         self,
@@ -320,7 +321,9 @@ class IcomPlantCoordinator(ManagedPointTCoordinator):
         self._host = host
         # X152: built for a system whose cloud access is switched off (not
         # removed): kept for that cloud switched on again until it publishes.
-        self.for_switched_off_cloud = for_switched_off_cloud
+        self.view_capabilities = replace(
+            GATEWAY_TREE_VIEW, switched_off_cloud=for_switched_off_cloud
+        )
         # The readings are the gateway's own: no pairing with a cloud reading,
         # no entity per source.
         self.local_selection = None

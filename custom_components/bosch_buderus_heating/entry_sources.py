@@ -7,6 +7,7 @@ from typing import Any, Final
 from homeassistant.config_entries import ConfigEntry
 
 from .access_types import is_cloud_kind
+from .capabilities import capable_coordinators
 from .configuration import ConfigurationError, load_configuration
 from .configuration_access import EntryConfiguration
 from .coordinator import BoschBuderusDataUpdateCoordinator
@@ -21,13 +22,15 @@ CLOUD_ACCOUNT_ABORT: Final = "needs_cloud_account"
 def pointt_coordinators(
     entry: ConfigEntry[Any],
 ) -> tuple[BoschBuderusDataUpdateCoordinator, ...] | None:
+    """The cloud coordinators of the entry whose view carries the cloud
+    account (Plan 3.5, ``capable_coordinators``); None without a runtime."""
     from .managed_entry import ManagedEntry
 
     runtime = runtime_of(entry)
     if isinstance(runtime, BoschBuderusRuntimeData):
-        return runtime.coordinators
+        return capable_coordinators(runtime.coordinators)
     if isinstance(runtime, ManagedEntry):
-        return tuple(
+        return capable_coordinators(
             source
             for key in runtime.connections.snapshot.bindings
             if isinstance(

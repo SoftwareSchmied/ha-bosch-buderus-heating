@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.exceptions import ServiceValidationError
 
+from .capabilities import view_capabilities
 from .const import DOMAIN
 from .entry_runtime import runtime_of
 from .ha_compat import device_entry_ids
@@ -37,13 +38,21 @@ def cloud_account_error(*, switched_off: bool = False) -> ServiceValidationError
     )
 
 
-def refuse_without_cloud(coordinator: object) -> None:
-    """Refuse the action for a system shown without a cloud: one without a
-    cloud account, or (X152) one whose cloud access is switched off."""
-    if getattr(coordinator, "without_cloud", False) is True:
+def refuse_unless(coordinator: object, feature: str | None = None) -> None:
+    """Refuse the action unless the view of the system carries ``feature``
+    of the cloud account (Plan 3.5; ``None``: the account itself): a system
+    without a cloud account, or (X152) one whose cloud access is switched
+    off, says so."""
+    if not view_capabilities(coordinator).carries(feature):
         raise cloud_account_error(
             switched_off=getattr(coordinator, "cloud_switched_off", False) is True
         )
+
+
+def refuse_without_cloud(coordinator: object) -> None:
+    """Refuse the action for a system shown without a cloud: one without a
+    cloud account, or (X152) one whose cloud access is switched off."""
+    refuse_unless(coordinator)
 
 
 def refuse_cloudless_device(hass: HomeAssistant, device: Any) -> None:
