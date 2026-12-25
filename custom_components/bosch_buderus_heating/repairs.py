@@ -42,8 +42,8 @@ from .gateway_exchange import (
 from .ha_schema import validation as vol
 from .icom_address import ISSUE_PREFIX as ICOM_ADDRESS_PREFIX
 from .icom_address import issue_id as icom_issue_id
-from .icom_private_password import ISSUE_PREFIX as ICOM_PASSWORD_PREFIX
-from .icom_private_password import issue_id as icom_password_issue_id
+from .icom_private_passcode import ISSUE_PREFIX as ICOM_PASSWORD_PREFIX
+from .icom_private_passcode import issue_id as icom_password_issue_id
 from .log_helpers import log_failure
 from .repair_scope import repair_id
 
@@ -352,7 +352,7 @@ class IcomPrivatePasswordRepairFlow(RepairsFlow):
             TextSelectorType,
         )
 
-        from .icom_private_password import (
+        from .icom_private_passcode import (
             SET,
             async_set_private_password,
             valid_new_password,

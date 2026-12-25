@@ -141,7 +141,7 @@ from .icom_profile import is_icom_gateway
 from .legacy_holidays import WDDW2_HOLIDAY_PATH, icom_slots, is_icom_slot
 from .local_credentials import LOCAL_STORAGE_MINOR_VERSION
 from .local_flow import LocalSetupFlow
-from .local_token_flow import LocalTokenFlow
+from .local_key_flow import LocalTokenFlow
 from .markdown_text import markdown_literal
 from .name_match import same_name
 from .notifications import (
