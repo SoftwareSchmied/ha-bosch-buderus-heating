@@ -27,10 +27,16 @@ Checked (IDs in `claims`): INV-31 (own requests per sliding 24 h within
 request during a pause after 429; no 429 of our own making while the gate
 knew the bucket), read purposes within 0.75 q and probe_recovery never in
 the write reserve, discovery within 0.2 q, purpose priority, the admission
-table and the time-based spacing, the stages with hysteresis, a_est never
-above the smallest reported value, never a lock without header (liveness),
-state "unknown" ends with every answer and time-out, the reconciliation
-spreads the shortfall over the day, the book stays bounded.
+table and the time-based spacing (per purpose, whatever the subset), the
+stages with hysteresis, a_est never above the smallest reported value,
+never a lock without header (liveness), a start without store books nothing
+(poll_core at once), state "unknown" ends with every answer and time-out,
+the reconciliation spreads the shortfall over the day, the book stays
+bounded.
+
+`critical_tour()` is a fixed run (no randomness) through the stages
+critical and exhausted; with the comparison to the reference it checks
+every claim (tests OA-T1b-S35 for O and OL).
 """
 
 from __future__ import annotations
@@ -46,15 +52,19 @@ from hypothesis.stateful import initialize, invariant, precondition, rule
 
 from tests.helpers.open_web_api_server import Bucket
 from tests.models.budget_model import (
+    ACCESS_PAUSE_MAX,
     BOOK_SLOTS,
     DAY,
     DISCOVERY_CAP,
     HEADERLESS_2XX_LIMIT,
     HYSTERESIS,
+    NOT_IN_STAGE,
+    PAUSED,
     READ_CAP,
     READ_PURPOSES,
     SLOT_SECONDS,
     SLOTS_PER_DAY,
+    SPACING,
     STAGE_FLOOR,
     STAGES,
     STORE_DELAY,
@@ -186,10 +196,12 @@ class Server:
             return Answer.not_sent(), False
         if outcome == "edge_429":
             return Answer(429, (("retry-after", "120"),)), False
-        if outcome == "burst_429":
+        if outcome == "burst_429" and self.bucket.can_take(now):
+            # Only the burst rule is broken; with "default" empty the gateway
+            # answers with the 429 of "default" (below), never a=1 it lacks.
             left, wait = self.bucket.state(now)
             headers = (
-                ("ratelimit", f'"default";a={max(left, 1)};w={wait}, "burst";a=0;w=1'),
+                ("ratelimit", f'"default";a={left};w={wait}, "burst";a=0;w=1'),
                 (
                     "ratelimit-policy",
                     f'"default";q={self.quota};w={DAY}, "burst";q=10;w=1',
@@ -293,6 +305,8 @@ class BudgetMachine(ModelMachine):
         "reconcile": "the shortfall is booked and spread over the day",
         "book-bounded": "the book keeps at most 96 + 1 quarter-hour slots",
         "reference": "the system decides as the reference model",
+        "fresh-start": "a start without store books nothing: poll_core goes at once",
+        "tour": "the fixed run through critical gives the answers of the table",
     }
     system_factory: ClassVar[SystemFactory] = staticmethod(
         lambda policy, now: BudgetModel(policy, now)
@@ -319,6 +333,7 @@ class BudgetMachine(ModelMachine):
         self.quotas_allowed: set[int] = {self.policy.quota}
         self.gateway_pause = -math.inf
         self.access_pause = -math.inf
+        self.last_edge_429 = -math.inf
         self.excused = False
         self.backup_at: float | None = None
 
@@ -332,7 +347,7 @@ class BudgetMachine(ModelMachine):
         # because each step is monotone), or None before the first report.
         self.bound: tuple[Fraction, float] | None = None
         self.quota_seen: int = 0
-        self.last_admitted: dict[tuple[Purpose, Subset], float] = {}
+        self.last_admitted: dict[Purpose, float] = {}
         self.last_stage: Stage | None = None
         self.reconciled: tuple[float, int] | None = None
         self.started = self.now
@@ -466,7 +481,16 @@ class BudgetMachine(ModelMachine):
         """The write target as the system must see it at least (its book
         holds every request the store cannot have lost)."""
         writes = self.ledger.known(self.now, Purpose.WRITE)
-        return writes >= WRITE_TARGET * quota
+        return writes > WRITE_TARGET * quota
+
+    @staticmethod
+    def _spacing_key(request: BudgetRequest) -> Purpose | None:
+        """Plan 3.7: the spacing runs per purpose, whatever the subset; of
+        explicit only the full query has one (kept apart from the model's
+        spacing_key on purpose, so the check does not share a fault)."""
+        if request.purpose is Purpose.EXPLICIT:
+            return Purpose.EXPLICIT if request.subset is Subset.ALL else None
+        return request.purpose
 
     def _cap(self, share: Fraction, quota: int, count: int) -> bool:
         return count + 1 <= share * quota
@@ -492,7 +516,8 @@ class BudgetMachine(ModelMachine):
         )
         self.check("table", spacing is not None, f"{request} in stage {decision.stage}")
         assert spacing is not None
-        last = self.last_admitted.get((request.purpose, request.subset))
+        key = self._spacing_key(request)
+        last = None if key is None else self.last_admitted.get(key)
         self.check(
             "spacing",
             is_due(last, spacing, self.policy, now),
@@ -518,7 +543,8 @@ class BudgetMachine(ModelMachine):
                 self._cap(DISCOVERY_CAP, quota, found),
                 f"{found} discovery requests in 24 h, q {quota}",
             )
-        self.last_admitted[(request.purpose, request.subset)] = now
+        if key is not None:
+            self.last_admitted[key] = now
 
     def _admit(self, request: BudgetRequest) -> Admission:
         before = self._observe(f"before {request.purpose}")
@@ -599,6 +625,7 @@ class BudgetMachine(ModelMachine):
         if answer.status == 429:
             if reading is None:
                 self.access_pause = max(self.access_pause, self.now + 300)
+                self.last_edge_429 = self.now
             elif reading.broken_rules() != {"burst"}:
                 retry = next(
                     int(value)
@@ -710,10 +737,7 @@ class BudgetMachine(ModelMachine):
     def foreign_use(self, count: str) -> None:
         quota = self.server.quota
         amount = {"one": 1, "five": 5, "half": quota // 2, "all": quota}[count]
-        taken = self.server.foreign(self.now, amount)
-        self.step(f"foreign_use({amount}) took {taken} at {self.now}")
-        if taken:
-            self.excused = True
+        self._foreign(amount)
 
     @rule(quota=st.sampled_from(QUOTAS))
     def change_quota(self, quota: int) -> None:
@@ -759,6 +783,21 @@ class BudgetMachine(ModelMachine):
             self.reference.restart(self.now, fate)
         self._fresh_lineage()
         self._observe(f"restart {fate}")
+        if fate == "missing" or (fate == "backup" and self.backup_at is None):
+            self._check_fresh_start()
+
+    def _check_fresh_start(self) -> None:
+        """M-56: a start without store books nothing and locks nothing:
+        poll_core goes at once (book empty, state unknown, single flight),
+        unless an access pause (at most 1 h, in cloud_pauses) still runs."""
+        decision = self._decide(BudgetRequest(Purpose.POLL_CORE))
+        in_access_pause = self.now < self.last_edge_429 + ACCESS_PAUSE_MAX
+        self.check(
+            "fresh-start",
+            decision.admitted or (decision.reason == PAUSED and in_access_pause),
+            f"poll_core {decision.outcome} ({decision.reason}) right after a start "
+            "without store",
+        )
 
     @rule(mode=st.sampled_from(("full", "missing")))
     def quiet_day(self, mode: str) -> None:
@@ -767,18 +806,94 @@ class BudgetMachine(ModelMachine):
         self._time_out_held()
         request = BudgetRequest(Purpose.POLL_CORE)
         start = self.now
-        while self.now - start <= LIVENESS_LIMIT:
-            decision = self._decide(request)
+        admitted = False
+        while not admitted and self.now - start <= LIVENESS_LIMIT:
+            admitted = self._decide(request).admitted
             self._observe("quiet day")
-            if decision.admitted:
-                self._request_cycle(request, "ok", mode)
-                return
-            self.now += SLOT_SECONDS
+            if not admitted:
+                self.now += SLOT_SECONDS
         self.check(
             "no-lock",
-            False,
+            admitted,
             f"poll_core not admitted for {LIVENESS_LIMIT} s ({mode} headers)",
         )
+        self._request_cycle(request, "ok", mode)
+
+    def _foreign(self, amount: int) -> int:
+        taken = self.server.foreign(self.now, amount)
+        self.step(f"foreign use of {amount} took {taken} at {self.now}")
+        if taken:
+            self.excused = True
+        return taken
+
+    def critical_tour(self) -> None:
+        """A fixed run through the stages critical and exhausted (plan 3.7).
+
+        Independent of the examples of the profile ci, every suite runs the
+        table in critical for O and OL (as set up: q = 100) and the steps
+        after it: a 429 of our own after foreign use, a start without store,
+        a quiet day. Every answer is checked against the table, so a system of
+        any system_factory passes the same steps (scripted(...).critical_tour()).
+        """
+        assert self.server.quota == 100, "the tour is set for q = 100"
+        local = self.policy.local_values
+        core_o = ("admitted", None) if not local else ("deferred", NOT_IN_STAGE)
+        core_again = ("deferred", SPACING) if not local else ("deferred", NOT_IN_STAGE)
+        self._expect(Purpose.DISCOVERY, ("admitted", None))
+        self._expect(Purpose.WRITE, ("admitted", None))
+        self._foreign(self.server.available(self.now) - 14)
+        self._expect(Purpose.WRITE, ("admitted", None))
+        self._expect_stage(Stage.CRITICAL)
+        self._expect(Purpose.POLL_CORE, core_o)
+        self._expect(Purpose.POLL_CORE, core_again)
+        self._expect(Purpose.POLL_CORE, core_again, Subset.CORE)
+        for purpose in (
+            Purpose.POLL_SETTINGS,
+            Purpose.PROBE_USER,
+            Purpose.PROBE_RECOVERY,
+        ):
+            self._expect(purpose, ("admitted", None))
+            self._expect(purpose, ("deferred", SPACING))
+        for purpose, subset in (
+            (Purpose.RECORDING, Subset.ALL),
+            (Purpose.EXPLICIT, Subset.ALL),
+            (Purpose.EXPLICIT, Subset.SETTINGS),
+            (Purpose.DISCOVERY, Subset.CORE),
+            (Purpose.UNCLASSIFIED, Subset.ALL),
+        ):
+            self._expect(purpose, ("deferred", NOT_IN_STAGE), subset)
+        self._expect(Purpose.WRITE, ("admitted", None))
+        self._expect_stage(Stage.CRITICAL)
+        self.advance(3 * self.policy.main_interval)
+        self._expect(Purpose.POLL_CORE, core_o)
+        self._expect(Purpose.PROBE_USER, ("admitted", None))
+        self._foreign(self.server.available(self.now))
+        self._expect(Purpose.WRITE, ("admitted", None))
+        self._expect_stage(Stage.EXHAUSTED)
+        self._expect(Purpose.WRITE, ("deferred", PAUSED))
+        self.restart("missing")
+        self.quiet_day("full")
+
+    def _expect(
+        self,
+        purpose: Purpose,
+        wanted: tuple[str, str | None],
+        subset: Subset = Subset.ALL,
+    ) -> None:
+        decision = self._request_cycle(BudgetRequest(purpose, subset), "ok", "full")
+        self.a_write_goes_where_a_read_goes()
+        outcome, reason = wanted
+        self.check(
+            "tour",
+            decision.outcome == outcome
+            and (reason is None or decision.reason == reason),
+            f"{purpose}/{subset} in stage {decision.stage}: {decision.outcome} "
+            f"({decision.reason}), expected {outcome} ({reason})",
+        )
+
+    def _expect_stage(self, stage: Stage) -> None:
+        shown = self._observe(f"tour stage {stage}").stage
+        self.check("tour", shown is stage, f"stage {shown}, expected {stage}")
 
     # ---------------------------------------------------------- invariants
     @invariant()

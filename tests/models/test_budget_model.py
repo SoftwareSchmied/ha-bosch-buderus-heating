@@ -4,7 +4,8 @@ Fixed examples pin the rules of the model (they are the specification the
 model check uses for every system, so a changed rule shows here first); the
 model check runs random sequences (tests/models/budget_machine.py); scripted
 runs show that the model check catches a gate with the faults of the planned
-mutants of OA-2a (M-59, M-61, M-69, M-56) and a gate without hysteresis.
+mutants of OA-2a (M-59, M-61, M-69, M-56), a lasting lock without header and
+a gate without hysteresis; a fixed tour runs stage critical in every suite.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from tests.models.budget_model import (
     DAY,
     RECONCILED,
     SLOT_SECONDS,
+    TOTAL_CAP,
     Admission,
     Answer,
     BudgetModel,
@@ -28,6 +30,7 @@ from tests.models.budget_model import (
     BudgetRequest,
     Purpose,
     Stage,
+    StoreFate,
     Subset,
     admission_rule,
     is_due,
@@ -44,6 +47,9 @@ MEASURED = (
     ("ratelimit-policy", '"default";q=1000;w=86400, "burst";q=10;w=1'),
 )
 T0 = 100_000
+# pytest-timeout (120 s in pyproject.toml) would stop a run of the profile chaos
+# (2,000 examples, about 2-6 min); in the profile ci a run takes seconds.
+CHAOS_TIMEOUT = 900
 
 
 def _model(quota: int = 20, **policy: object) -> tuple[BudgetModel, Server]:
@@ -270,14 +276,16 @@ def test_discovery_ends_at_a_fifth_of_the_quota() -> None:
 
 
 def test_the_write_target_stretches_poll_core() -> None:
-    """MOD-02, OA-T1b-S10: over 0.15 q of writes poll_core keeps 2 main
-    intervals in stage normal."""
+    """MOD-02, OA-T1b-S10: over 0.15 q of writes (more than 15 of q = 100)
+    poll_core keeps 2 main intervals in stage normal; 15 writes are not over."""
     model, server = _model(100)
     for index in range(15):
         assert _cycle(model, server, T0 + index, Purpose.WRITE).admitted
     assert model.view(T0 + 20).stage is Stage.NORMAL
     assert _cycle(model, server, T0 + 20, Purpose.POLL_CORE).admitted
-    decision = model.decide(T0 + 21, BudgetRequest(Purpose.POLL_CORE))
+    assert model.decide(T0 + 21, BudgetRequest(Purpose.POLL_CORE)).admitted
+    assert _cycle(model, server, T0 + 22, Purpose.WRITE).admitted
+    decision = model.decide(T0 + 23, BudgetRequest(Purpose.POLL_CORE))
     assert (decision.outcome, decision.reason) == ("deferred", "spacing")
     assert model.decide(T0 + 20 + 1800 - 30, BudgetRequest(Purpose.POLL_CORE)).admitted
 
@@ -460,6 +468,7 @@ def test_the_store_keeps_pauses_at_once_and_the_book_a_minute_late() -> None:
 
 # ----------------------------------------------------------- model check
 @pytest.mark.chaos
+@pytest.mark.timeout(CHAOS_TIMEOUT)
 def test_the_budget_model_holds_the_invariants_of_mod_02() -> None:
     """MOD-02: random sequences of purposes, header variants, gaps without
     header, 504 and time-outs in state unknown, foreign use, a changed q,
@@ -474,6 +483,7 @@ class _AgainstTheReference(BudgetMachine):
 
 
 @pytest.mark.chaos
+@pytest.mark.timeout(CHAOS_TIMEOUT)
 def test_the_model_check_compares_a_system_with_the_reference() -> None:
     """MOD-02, OA-T1b-S18: the comparison OA-2a uses for its gate (here the
     model against itself: every decision and view matches)."""
@@ -512,14 +522,23 @@ class _WaitsAfterTimeOut(BudgetModel):
         super().settle(now, ticket, answer)
 
 
-class _LocksWithoutStore(BudgetModel):
-    """M-56 of OA-2a: a missing store books full and waits for a header."""
+class _LocksWhileUnknown(BudgetModel):
+    """A gate that waits for a header it never asks for ("Dauersperre")."""
 
     def decide(self, now: float, request: BudgetRequest) -> Admission:
         decision = super().decide(now, request)
-        if self.unknown and self._persisted is None:
+        if self.unknown:
             return Admission("deferred", decision.stage, "total_cap")
         return decision
+
+
+class _BooksFullWithoutStore(BudgetModel):
+    """M-56 of OA-2a: a missing store books 0.8 q (and waits for a header)."""
+
+    def restart(self, now: float, fate: StoreFate) -> None:
+        super().restart(now, fate)
+        if fate == "missing":
+            self._book(Fraction(now), Purpose.UNCLASSIFIED, int(TOTAL_CAP * self.quota))
 
 
 class _NoHysteresis(BudgetModel):
@@ -528,12 +547,24 @@ class _NoHysteresis(BudgetModel):
         return self.stage
 
 
-def _scripted(system: type[BudgetModel], quota: int = 20) -> BudgetMachine:
+class _NoCriticalSpacing(BudgetModel):
+    """A gate that forgets the spacing of probes in stage critical."""
+
+    def decide(self, now: float, request: BudgetRequest) -> Admission:
+        decision = super().decide(now, request)
+        if decision.reason == "spacing" and request.purpose is Purpose.PROBE_USER:
+            return Admission("admitted", decision.stage, None)
+        return decision
+
+
+def _scripted(
+    system: type[BudgetModel], quota: int = 20, *, local: bool = False
+) -> BudgetMachine:
     class Scripted(BudgetMachine):
         system_factory = staticmethod(lambda policy, now: system(policy, now))
 
     machine = Scripted()
-    machine.set_up(quota=quota, local=False, main=900)
+    machine.set_up(quota=quota, local=local, main=900)
     return machine
 
 
@@ -567,12 +598,25 @@ def test_the_check_catches_a_wait_that_outlives_a_time_out() -> None:
 
 
 def test_the_check_catches_a_lock_without_header() -> None:
-    """MOD-02, OA-T1b-S22 (M-56 of OA-2a, "nie Sperre ohne Header"): a gate
-    that waits for a header it never asks for fails the quiet day."""
-    machine = _scripted(_LocksWithoutStore)
-    machine.restart("missing")
+    """MOD-02, OA-T1b-S22 ("nie Sperre ohne Header"): a gate that waits for a
+    header it never asks for fails the quiet day (a lasting lock)."""
+    machine = _scripted(_LocksWhileUnknown)
+    machine.restart("stop")
     with pytest.raises(InvariantBroken, match="no-lock"):
         machine.quiet_day("full")
+
+
+def test_the_check_catches_a_full_book_after_a_missing_store() -> None:
+    """MOD-02, OA-T1b-S32 (M-56 of OA-2a): a start without store books
+    nothing; a gate that books 0.8 q fails at once, before any header."""
+    machine = _scripted(_BooksFullWithoutStore, quota=100)
+    machine.request(Purpose.POLL_CORE, Subset.ALL, "ok", "full")
+    with pytest.raises(InvariantBroken, match="fresh-start"):
+        machine.restart("missing")
+    machine = _scripted(BudgetModel, quota=100)
+    machine.request(Purpose.POLL_CORE, Subset.ALL, "ok", "full")
+    machine.restart("missing")
+    assert "fresh-start" in machine.checked
 
 
 def test_the_check_catches_stages_without_hysteresis() -> None:
@@ -598,3 +642,53 @@ def test_the_model_check_runs_without_shrinking_into_a_fault_quickly() -> None:
     )
     with pytest.raises(AssertionError):
         run_state_machine_as_test(Broken, settings=quick)
+
+
+def _to_stage(model: BudgetModel, server: Server, left: int) -> float:
+    """Bring a (q = 100) to `left` by foreign use; the gate learns it from the
+    header of a write. Returns the next free time."""
+    assert _cycle(model, server, T0, Purpose.WRITE).admitted
+    server.foreign(T0 + 1, server.available(T0 + 1) - left)
+    assert _cycle(model, server, T0 + 2, Purpose.WRITE).admitted
+    return T0 + 3
+
+
+def test_the_spacing_runs_per_purpose_whatever_the_subset() -> None:
+    """MOD-02, OA-T1b-S33 (plan 3.7, review W1): in stage low poll_core with
+    CORE shortly after poll_core with ALL waits for the spacing of the purpose."""
+    model, server = _model(100)
+    now = _to_stage(model, server, 25)
+    assert model.view(now).stage is Stage.LOW
+    assert _cycle(model, server, now, Purpose.POLL_CORE).admitted
+    decision = model.decide(now + 60, BudgetRequest(Purpose.POLL_CORE, Subset.CORE))
+    assert (decision.outcome, decision.reason) == ("deferred", "spacing")
+    explicit = model.decide(now + 60, BudgetRequest(Purpose.EXPLICIT, Subset.SETTINGS))
+    assert explicit.admitted
+
+
+def test_a_skipped_explicit_refresh_counts_only_in_stage_critical() -> None:
+    """MOD-02, OA-T1b-S34 (plan 3.7, review K4): explicit with ALL deferred in
+    low counts no "explicit_refresh_skipped"; in critical it counts."""
+    model, server = _model(100)
+    now = _to_stage(model, server, 25)
+    assert not model.admit(now, BudgetRequest(Purpose.EXPLICIT)).admitted
+    assert "explicit_refresh_skipped" not in model.view(now).counters
+    model, server = _model(100)
+    now = _to_stage(model, server, 12)
+    assert model.view(now).stage is Stage.CRITICAL
+    assert not model.admit(now, BudgetRequest(Purpose.EXPLICIT)).admitted
+    assert model.view(now).counters["explicit_refresh_skipped"] == 1
+
+
+@pytest.mark.parametrize("local", [False, True], ids=["O", "OL"])
+def test_the_fixed_tour_through_stage_critical(local: bool) -> None:
+    """MOD-02, OA-T1b-S35 (review W3): independent of the examples of the
+    profile ci, every suite runs the table in critical and exhausted for O and
+    OL; the tour against the reference checks every claim of the machine."""
+    machine = _AgainstTheReference()
+    machine.set_up(quota=100, local=local, main=900)
+    machine.critical_tour()
+    assert machine.checked == set(machine.claims)
+    broken = _scripted(_NoCriticalSpacing, quota=100, local=local)
+    with pytest.raises(InvariantBroken, match=r"tour|spacing"):
+        broken.critical_tour()

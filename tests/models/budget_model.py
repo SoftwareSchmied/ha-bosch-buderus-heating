@@ -17,13 +17,13 @@ What it keeps (plan 3.7 "Budgetmodell"):
   forgets a request younger than 24 h (an exact sliding window, INV-31);
 - the ceilings: all own requests <= 0.8 q, read purposes (all but write and
   probe_user) end at 0.75 q (the write reserve 0.05 q, never for
-  probe_recovery), discovery <= 0.2 q, the write target 0.15 q stretches
-  poll_core as in stage low;
+  probe_recovery), discovery <= 0.2 q, a write target exceeded (over
+  0.15 q) stretches poll_core as in stage low;
 - the stages from a_est with hysteresis (normal >= 0.30 q, low 0.15-0.30 q,
   critical 0.05-0.15 q, exhausted < 0.05 q; back 0.05 q above the bound);
 - admission per purpose and stage (the table of plan 3.7) with time-based
-  minimum spacing since the last admitted request since the start; due from
-  "spacing - half the wake interval";
+  minimum spacing per purpose (any subset) since the last admitted request
+  since the start; due from "spacing - half the wake interval";
 - at most one request at a time (single flight, also in state "unknown");
 - state "unknown" after every start until the first usable header; that
   header reconciles: shortfall = max(0, (q - a) - own book), spread evenly
@@ -438,6 +438,15 @@ def is_due(last: float | None, spacing: int, policy: BudgetPolicy, now: float) -
     return Fraction(now) - Fraction(last) >= spacing - Fraction(policy.wake_interval, 2)
 
 
+def spacing_key(request: BudgetRequest) -> Purpose | None:
+    """The key of the minimum spacing: the purpose (plan 3.7: "je Zweck und
+    Stufe ... seit der letzten zugelassenen Lesung"), whatever the subset;
+    for explicit only the full query has a spacing, so only it counts."""
+    if request.purpose is Purpose.EXPLICIT and request.subset is not Subset.ALL:
+        return None
+    return request.purpose
+
+
 def serve_order(
     waiting: Sequence[BudgetRequest], limit: int = QUEUE_LIMIT
 ) -> tuple[list[BudgetRequest], list[BudgetRequest]]:
@@ -500,7 +509,7 @@ class BudgetModel:
             self.a_base, self.t_base = stored.a_base, stored.t_base
             self.gateway_pause_until = stored.gateway_pause_until
         self.in_flight: dict[int, BudgetRequest] = {}
-        self.last_admitted: dict[tuple[Purpose, Subset], Fraction] = {}
+        self.last_admitted: dict[Purpose, Fraction] = {}
         self.unknown = True
         self.headerless_2xx = 0
         self.headers_unusable = False
@@ -600,7 +609,7 @@ class BudgetModel:
         stage = self._stage(moment)
         if self._paused_until() is not None:
             return Admission("deferred", stage, PAUSED)
-        write_over = self.book_of(Purpose.WRITE) >= WRITE_TARGET * self.quota
+        write_over = self.book_of(Purpose.WRITE) > WRITE_TARGET * self.quota
         spacing = admission_rule(request, stage, self.policy, write_over)
         if spacing is None:
             return Admission("deferred", stage, NOT_IN_STAGE)
@@ -614,7 +623,8 @@ class BudgetModel:
             and self.book_of(Purpose.DISCOVERY) + 1 > DISCOVERY_CAP * self.quota
         ):
             return Admission("deferred", stage, DISCOVERY)
-        last = self.last_admitted.get((request.purpose, request.subset))
+        key = spacing_key(request)
+        last = None if key is None else self.last_admitted.get(key)
         if not is_due(last, spacing, self.policy, moment):
             return Admission("deferred", stage, SPACING)
         if self.in_flight:
@@ -625,14 +635,18 @@ class BudgetModel:
         decision = self.decide(now, request)
         if decision.outcome == "deferred":
             self.counters[f"deferred:{request.purpose}:{decision.reason}"] += 1
-            if request.purpose is Purpose.EXPLICIT and decision.reason == NOT_IN_STAGE:
+            # Plan 3.7: in stage critical an explicit refresh is answered
+            # without a request and counted.
+            if request.purpose is Purpose.EXPLICIT and decision.stage is Stage.CRITICAL:
                 self.counters["explicit_refresh_skipped"] += 1
         if not decision.admitted:
             return decision
         ticket = self._next_ticket
         self._next_ticket += 1
         self.in_flight[ticket] = request
-        self.last_admitted[(request.purpose, request.subset)] = Fraction(now)
+        key = spacing_key(request)
+        if key is not None:
+            self.last_admitted[key] = Fraction(now)
         if request.purpose is Purpose.UNCLASSIFIED:
             self.counters["unclassified"] += 1
         return Admission("admitted", decision.stage, ticket=ticket)

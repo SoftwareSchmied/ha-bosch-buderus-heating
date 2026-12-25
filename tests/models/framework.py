@@ -19,15 +19,12 @@ variable BBH_HYPOTHESIS_PROFILE (tests/conftest.py, CONTRIBUTING.md):
 `model_settings(model_id)` gives the settings of a model for the active
 profile; `ModelMachine` is the base of every model: it keeps the trail of
 the steps of the running example and fails an invariant with its ID, the
-detail and the trail (`check`). `SlidingWindow` counts events in sliding
-time windows (INV-31 and the other budget rules).
+detail and the trail (`check`).
 """
 
 from __future__ import annotations
 
-import bisect
 import os
-from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any, ClassVar, Final
 
@@ -130,11 +127,18 @@ class ModelMachine(RuleBasedStateMachine):
 
     A model lists the invariants it checks in `claims` (ID -> short text);
     `check` refuses an ID the model does not claim, so the list stays true.
+    `ever_checked` collects, per model class, every ID checked by any run
+    (a test can then see that no claim is a check that never runs).
     """
 
     model_id: ClassVar[str] = ""
     claims: ClassVar[dict[str, str]] = {}
     trail_length: ClassVar[int] = 40
+    ever_checked: ClassVar[set[str]]
+
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        super().__init_subclass__(**kwargs)
+        cls.ever_checked = set()
 
     def __init__(self) -> None:
         super().__init__()
@@ -150,6 +154,7 @@ class ModelMachine(RuleBasedStateMachine):
         if invariant not in self.claims:
             raise KeyError(f"{type(self).__name__} does not claim {invariant}")
         self.checked.add(invariant)
+        type(self).ever_checked.add(invariant)
         if condition:
             return
         steps = "\n  ".join(self.trail[-self.trail_length :]) or "(no step)"
@@ -164,48 +169,3 @@ def run_model(machine: type[ModelMachine], profile: str | None = None) -> None:
     run_state_machine_as_test(
         machine, settings=model_settings(machine.model_id, profile)
     )
-
-
-def model_test(machine: type[ModelMachine]) -> Callable[[], None]:
-    """A plain test function running the model (for a module-level test)."""
-
-    def test() -> None:
-        run_model(machine)
-
-    return test
-
-
-class SlidingWindow:
-    """Times of events (with a weight) and their sum in sliding windows.
-
-    `total(end, length)` sums the events in (end - length, end]; events are
-    added in time order (the time of a model never goes back).
-    """
-
-    def __init__(self) -> None:
-        self._times: list[float] = []
-        self._weights: list[int] = []
-        self._sums: list[int] = [0]
-
-    def add(self, time: float, weight: int = 1) -> None:
-        if self._times and time < self._times[-1]:
-            raise ValueError("events come in time order")
-        self._times.append(time)
-        self._weights.append(weight)
-        self._sums.append(self._sums[-1] + weight)
-
-    def total(self, end: float, length: float) -> int:
-        """The sum of the events in the half-open window (end - length, end]."""
-        low = bisect.bisect_right(self._times, end - length)
-        high = bisect.bisect_right(self._times, end)
-        return self._sums[high] - self._sums[low]
-
-    def worst(self, length: float) -> int:
-        """The largest sum of any window of this length (ending at an event)."""
-        return max((self.total(time, length) for time in self._times), default=0)
-
-    def __len__(self) -> int:
-        return len(self._times)
-
-    def times(self) -> Iterable[float]:
-        return tuple(self._times)

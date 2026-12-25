@@ -2,7 +2,7 @@
 
 Profiles "ci" (every suite) and "chaos" (on request) per model, MOD-04 in
 "ci" with 8 examples of 12 steps, the base class with named invariants and
-the sliding window used by the budget rules.
+the record of every invariant a model class checked.
 """
 
 from __future__ import annotations
@@ -20,7 +20,6 @@ from tests.models.framework import (
     InvariantBroken,
     ModelMachine,
     Profile,
-    SlidingWindow,
     active_profile,
     model_profile,
     model_settings,
@@ -98,7 +97,8 @@ def test_a_model_runs_with_the_settings_of_its_id() -> None:
 
 def test_a_broken_invariant_names_itself_and_the_last_steps() -> None:
     """OA-T1b-S29: check() fails as an assertion with model, invariant, detail
-    and trail; an invariant the model does not claim is refused."""
+    and trail; an invariant the model does not claim is refused; the class
+    records every invariant checked (ever_checked, one record per class)."""
     machine = _Counter()
     machine.up()
     machine.value = -1
@@ -109,6 +109,12 @@ def test_a_broken_invariant_names_itself_and_the_last_steps() -> None:
     with pytest.raises(KeyError):
         machine.check("INV-99", True)
     assert machine.checked == {"positive"}
+    assert "positive" in _Counter.ever_checked
+
+    class _Quiet(ModelMachine):
+        """Each model class keeps a record of its own."""
+
+    assert _Quiet.ever_checked == set()
 
 
 def test_only_the_chaos_profile_lifts_the_wall_limit_of_a_model_run(
@@ -116,12 +122,16 @@ def test_only_the_chaos_profile_lifts_the_wall_limit_of_a_model_run(
 ) -> None:
     """AR-12, OA-T1b-S31: a model test (marker chaos) over 20 s fails in the
     profile "ci"; in the profile "chaos" (2,000 examples) it is exempt like
-    the multi-day level; a test without the marker keeps the limit."""
+    the multi-day level; a test without the marker, and a chaos test that
+    names no model ID (only AR-12), keep the limit (K7)."""
 
-    def report_of(marked: bool) -> object:
-        def test() -> None:
-            """MOD-02."""
+    def model_test() -> None:
+        """MOD-02."""
 
+    def other_test() -> None:
+        """AR-12."""
+
+    def report_of(marked: bool, test: object = model_test) -> object:
         item = type(
             "Item",
             (),
@@ -145,19 +155,4 @@ def test_only_the_chaos_profile_lifts_the_wall_limit_of_a_model_run(
     monkeypatch.setenv(framework.PROFILE_VARIABLE, "chaos")
     assert report_of(marked=True) == "passed"
     assert report_of(marked=False) == "failed"
-
-
-def test_the_sliding_window_counts_half_open_windows() -> None:
-    """OA-T1b-S30: events in (end - length, end]; the worst window; events in
-    time order only."""
-    window = SlidingWindow()
-    for time in (0, 10, 10, 50, 100):
-        window.add(time)
-    window.add(110, weight=3)
-    assert window.total(100, 100) == 4
-    assert window.total(110, 100) == 5
-    assert window.total(9, 10) == 1
-    assert window.worst(60) == 4
-    assert len(window) == 6
-    with pytest.raises(ValueError):
-        window.add(5)
+    assert report_of(marked=True, test=other_test) == "failed"

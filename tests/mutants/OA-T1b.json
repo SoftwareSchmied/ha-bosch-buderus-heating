@@ -1,6 +1,6 @@
 {
   "package": "OA-T1b",
-  "note": "Mutants of OA-T1b (plan 7.3 W3, 8.4 MOD-02; TESTKATALOG MOD-02). The model and its check are test code: M-OA-T1b-1..12 break the reference model (tests/models/budget_model.py), M-OA-T1b-13..17 weaken the model check (tests/models/budget_machine.py), 18..19 the profiles. The planned mutants M-59, M-61, M-69 guard request_gate.py of OA-2a; their faults run here as broken systems through the model check (tests OA-T1b-S19..S24). Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
+  "note": "Mutants of OA-T1b (plan 7.3 W3, 8.4 MOD-02; TESTKATALOG MOD-02). The model and its check are test code: M-OA-T1b-1..12, 20, 22..24 break the reference model (tests/models/budget_model.py), M-OA-T1b-13..17 and 21 weaken the model check (tests/models/budget_machine.py), 18, 19 and 25 the profiles and the time rule. The planned mutants M-59, M-61, M-69 and M-56 guard request_gate.py of OA-2a; their faults run here as broken systems through the model check (tests OA-T1b-S19..S21 and S32; S22 is the lasting lock without header, S23 the missing hysteresis). Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
   "mutants": [
     {
       "id": "M-OA-T1b-1",
@@ -160,8 +160,8 @@
       "id": "M-OA-T1b-16",
       "description": "the quiet day no longer fails without poll_core",
       "file": "tests/models/budget_machine.py",
-      "search": "            \"no-lock\",\n            False,\n",
-      "replace": "            \"no-lock\",\n            True,\n",
+      "search": "            admitted,\n            f\"poll_core not admitted for",
+      "replace": "            True,\n            f\"poll_core not admitted for",
       "killers": [
         "tests/models/test_budget_model.py::test_the_check_catches_a_lock_without_header"
       ]
@@ -190,8 +190,69 @@
       "id": "M-OA-T1b-19",
       "description": "every chaos test is exempt from the 20 s limit, also in the profile ci",
       "file": "tests/helpers/runtime_rule.py",
-      "search": "    return _marked(item, CHAOS) and os.environ.get(\"BBH_HYPOTHESIS_PROFILE\") == CHAOS\n",
-      "replace": "    return _marked(item, CHAOS)\n",
+      "search": "        and os.environ.get(\"BBH_HYPOTHESIS_PROFILE\") == CHAOS\n",
+      "replace": "        and True\n",
+      "killers": [
+        "tests/models/test_model_framework.py::test_only_the_chaos_profile_lifts_the_wall_limit_of_a_model_run"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-20",
+      "description": "the minimum spacing runs per (purpose, subset) again (review W1)",
+      "file": "tests/models/budget_model.py",
+      "search": "    return request.purpose\n",
+      "replace": "    return (request.purpose, request.subset)  # type: ignore[return-value]\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_the_spacing_runs_per_purpose_whatever_the_subset",
+        "tests/models/test_budget_model.py::test_the_fixed_tour_through_stage_critical"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-21",
+      "description": "the model check no longer looks at a start without store (M-56, review W2)",
+      "file": "tests/models/budget_machine.py",
+      "search": "            self._check_fresh_start()\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_the_check_catches_a_full_book_after_a_missing_store"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-22",
+      "description": "the write target counts as exceeded at exactly 0.15 q (review K1)",
+      "file": "tests/models/budget_model.py",
+      "search": "        write_over = self.book_of(Purpose.WRITE) > WRITE_TARGET * self.quota\n",
+      "replace": "        write_over = self.book_of(Purpose.WRITE) >= WRITE_TARGET * self.quota\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_the_write_target_stretches_poll_core"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-23",
+      "description": "a skipped explicit refresh counts in every stage (review K4)",
+      "file": "tests/models/budget_model.py",
+      "search": "            if request.purpose is Purpose.EXPLICIT and decision.stage is Stage.CRITICAL:\n",
+      "replace": "            if request.purpose is Purpose.EXPLICIT:\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_a_skipped_explicit_refresh_counts_only_in_stage_critical"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-24",
+      "description": "probes have no spacing in stage critical (the fixed tour, review W3)",
+      "file": "tests/models/budget_model.py",
+      "search": "        return CRITICAL_PROBE_SPACING if stage is Stage.CRITICAL else 0\n",
+      "replace": "        return 0\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_the_fixed_tour_through_stage_critical"
+      ]
+    },
+    {
+      "id": "M-OA-T1b-25",
+      "description": "every chaos test is exempt in the profile chaos, also one without a model ID (review K7)",
+      "file": "tests/helpers/runtime_rule.py",
+      "search": "        and any(MODEL_ID.fullmatch(found) for found in catalog_ids(item))\n",
+      "replace": "        and True\n",
       "killers": [
         "tests/models/test_model_framework.py::test_only_the_chaos_profile_lifts_the_wall_limit_of_a_model_run"
       ]

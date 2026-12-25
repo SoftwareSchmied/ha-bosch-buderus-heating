@@ -7,8 +7,9 @@ OA-T0-S.., AR-.., CH-.., MOD-..) keeps to the rule:
   test fails with its time); the multi-day simulations are their own level
   and are exempt from this limit (see makereport), and so are the tests that
   run the released code in its own process (marker "old_code_process")
-  and the long model runs (marker "chaos" while BBH_HYPOTHESIS_PROFILE is
-  "chaos"; in the profile "ci" of every suite they keep the limit);
+  and the long model runs (marker "chaos" and a model ID MOD-.. while
+  BBH_HYPOTHESIS_PROFILE is "chaos"; in the profile "ci" of every suite
+  they keep the limit, and so does any other chaos test);
 - no real wait over 0.1 s: asyncio.sleep and time.sleep longer than that
   fail the test (clock jumps go through tests/helpers/fake_clock.py).
 
@@ -43,6 +44,7 @@ MAX_TOTAL_CPU_SECONDS: Final = 600.0
 MULTIDAY: Final = "multiday"
 OLD_CODE: Final = "old_code_process"
 CHAOS: Final = "chaos"
+MODEL_ID: Final = re.compile(r"MOD-\d+")
 _real_asyncio_sleep = asyncio.sleep
 _real_time_sleep = time.sleep
 # Kept at import, inside a dict: a frozen clock (freezer) replaces time.monotonic
@@ -152,8 +154,12 @@ def record(item: pytest.Item, ids: tuple[str, ...], wall: float, cpu: float) -> 
 
 
 def is_long_model_run(item: pytest.Item) -> bool:
-    """A chaos test while the hypothesis profile "chaos" is chosen."""
-    return _marked(item, CHAOS) and os.environ.get("BBH_HYPOTHESIS_PROFILE") == CHAOS
+    """A model test of plan 8.4 (marker chaos, ID MOD-..) in the profile chaos."""
+    return (
+        _marked(item, CHAOS)
+        and os.environ.get("BBH_HYPOTHESIS_PROFILE") == CHAOS
+        and any(MODEL_ID.fullmatch(found) for found in catalog_ids(item))
+    )
 
 
 def is_multiday(item: pytest.Item) -> bool:
