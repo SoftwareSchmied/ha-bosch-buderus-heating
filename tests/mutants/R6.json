@@ -1,0 +1,149 @@
+{
+  "package": "R6",
+  "note": "Refactor mutant M-R6 of the test catalogue and package checks of R6 (shared cloud transport, central write and redirect rules, AR-11, hooks for the backup access). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "mutants": [
+    {
+      "id": "M-R6",
+      "description": "the transport follows redirects again (redirect lock removed)",
+      "file": "custom_components/bosch_buderus_heating/cloud_http.py",
+      "search": "FOLLOW_REDIRECTS: Final = False\n",
+      "replace": "FOLLOW_REDIRECTS: Final = True\n",
+      "killers": [
+        "tests/test_cloud_http.py::test_no_redirect_is_followed_so_the_key_stays_home"
+      ]
+    },
+    {
+      "id": "M-R6-1",
+      "description": "the HTTP library may send a dropped request again (single-attempt middleware removed)",
+      "file": "custom_components/bosch_buderus_heating/cloud_http.py",
+      "search": "                            *_session_middlewares(self._session),\n                            _single_http_attempt,\n",
+      "replace": "                            *_session_middlewares(self._session),\n",
+      "killers": [
+        "tests/test_cloud_http.py::test_a_dropped_write_reaches_the_server_once",
+        "tests/test_cloud_http.py::test_the_http_library_alone_would_send_a_dropped_write_twice"
+      ]
+    },
+    {
+      "id": "M-R6-2",
+      "description": "write_once is ignored: the own retry loop repeats a write",
+      "file": "custom_components/bosch_buderus_heating/cloud_http.py",
+      "search": "        if self.write_once and not is_read_request(method, path):\n            return 1\n",
+      "replace": "",
+      "killers": [
+        "tests/test_cloud_http.py::test_a_write_with_a_server_error_is_not_repeated"
+      ]
+    },
+    {
+      "id": "M-R6-3",
+      "description": "the header observer is not called",
+      "file": "custom_components/bosch_buderus_heating/cloud_http.py",
+      "search": "                        rules.header_observer(response.status, response.headers)\n",
+      "replace": "                        pass\n",
+      "killers": [
+        "tests/test_cloud_http.py::test_the_header_observer_sees_every_answer_before_its_error"
+      ]
+    },
+    {
+      "id": "M-R6-4",
+      "description": "a rate limit does not start the brake of the rules",
+      "file": "custom_components/bosch_buderus_heating/cloud_http.py",
+      "search": "                rules.brake.activate(err.retry_after)\n",
+      "replace": "                pass\n",
+      "killers": [
+        "tests/test_cloud_http.py::test_a_rate_limit_starts_the_brake_only_where_the_rules_have_one"
+      ]
+    },
+    {
+      "id": "M-R6-5",
+      "description": "the credential goes in the app's header for every cloud",
+      "file": "custom_components/bosch_buderus_heating/cloud_http.py",
+      "search": "                rules.credential_header: rules.credential_scheme + credential.reveal(),\n",
+      "replace": "                \"Authorization\": rules.credential_scheme + credential.reveal(),\n",
+      "killers": [
+        "tests/test_cloud_http.py::test_another_cloud_sends_its_key_in_its_own_header_only"
+      ]
+    },
+    {
+      "id": "M-R6-6",
+      "description": "SecretValue shows the secret in its representation",
+      "file": "custom_components/bosch_buderus_heating/cloud_http.py",
+      "search": "    def __repr__(self) -> str:\n        return REDACTED\n",
+      "replace": "    def __repr__(self) -> str:\n        return self.__value\n",
+      "killers": [
+        "tests/test_cloud_http.py::test_a_hidden_value_never_shows_in_a_text"
+      ]
+    },
+    {
+      "id": "M-R6-7",
+      "description": "an unreadable answer keeps the library error (with the request headers) as context",
+      "file": "custom_components/bosch_buderus_heating/cloud_http.py",
+      "search": "            except aiohttp.ClientResponseError:\n",
+      "replace": "            except aiohttp.ClientResponseError as unreadable:\n                raise ServiceUnavailable() from unreadable\n",
+      "killers": [
+        "tests/test_cloud_http.py::test_an_unreadable_answer_leaves_no_key_behind"
+      ]
+    },
+    {
+      "id": "M-R6-8",
+      "description": "a redirect status listed in a status table is not an error",
+      "file": "custom_components/bosch_buderus_heating/cloud_http.py",
+      "search": "    if 300 <= status < 400:\n        raise UnexpectedHttpStatus(status)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_cloud_http.py::test_a_redirect_is_an_error_whatever_the_status_table_says"
+      ]
+    },
+    {
+      "id": "M-R6-9",
+      "description": "the listeners of the app pause are not called",
+      "file": "custom_components/bosch_buderus_heating/pointt/transport.py",
+      "search": "        for listener in tuple(self._listeners):\n            try:\n                listener()\n",
+      "replace": "        for listener in ():\n            try:\n                listener()\n",
+      "killers": [
+        "tests/test_cloud_http.py::test_the_rest_of_the_app_pause_is_readable_and_heard_by_each_listener",
+        "tests/test_cloud_http.py::test_a_rate_limit_of_the_app_reaches_the_pause_listeners"
+      ]
+    },
+    {
+      "id": "M-R6-10",
+      "description": "the renewal listeners hear nothing",
+      "file": "custom_components/bosch_buderus_heating/pointt/session_manager.py",
+      "search": "            for observer in (self._observer, *self._refresh_listeners)\n",
+      "replace": "            for observer in (self._observer,)\n",
+      "killers": [
+        "tests/test_cloud_http.py::test_each_renewal_attempt_reaches_the_listeners_next_to_the_observer",
+        "tests/test_cloud_http.py::test_a_listener_works_without_the_diagnostics_observer"
+      ]
+    },
+    {
+      "id": "M-R6-11",
+      "description": "an API key in an update log line is not hidden",
+      "file": "custom_components/bosch_buderus_heating/pointt/redaction.py",
+      "search": "    for pattern in (_LOG_API_KEY, _LOG_NAMED, _LOG_NAMED_SET):\n",
+      "replace": "    for pattern in (_LOG_NAMED, _LOG_NAMED_SET):\n",
+      "killers": [
+        "tests/test_cloud_http.py::test_the_key_of_an_interface_in_a_log_line_is_hidden"
+      ]
+    },
+    {
+      "id": "M-R6-12",
+      "description": "the app client builds its queries without encoding a slash",
+      "file": "custom_components/bosch_buderus_heating/cloud_http.py",
+      "search": "    return urlencode(parameters, safe=safe)\n",
+      "replace": "    return urlencode(parameters, safe=safe + \"/\")\n",
+      "killers": [
+        "tests/test_cloud_http.py::test_queries_and_paths_are_built_by_pure_functions"
+      ]
+    },
+    {
+      "id": "M-R6-13",
+      "description": "BA-4 proposal undone: the app's own retry loop repeats a write a caller asks to repeat",
+      "file": "custom_components/bosch_buderus_heating/pointt/transport.py",
+      "search": "                credential_scheme=\"Bearer \",\n            ),\n",
+      "replace": "                credential_scheme=\"Bearer \",\n                write_once=False,\n            ),\n",
+      "killers": [
+        "tests/test_cloud_http.py::test_the_app_never_repeats_a_write_even_when_asked"
+      ]
+    }
+  ]
+}
