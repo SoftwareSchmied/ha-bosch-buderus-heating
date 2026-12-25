@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
+from contextlib import suppress
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from inspect import isawaitable
@@ -180,6 +181,7 @@ class TokenManager:
         self._rejection: TokenEndpointRejection | None = None
         self._backoff = backoff if backoff is not None else RateLimitBackoff()
         self._observer = observer
+        self._refresh_listeners: list[RefreshObserver] = []
         self._retry_clock = retry_clock
         self._failures = 0
         self._retry_not_before = 0.0
@@ -199,6 +201,22 @@ class TokenManager:
         if not self._closed:
             self._observer = observer
 
+    def add_refresh_listener(self, listener: RefreshObserver) -> Callable[[], None]:
+        """Report every finished refresh attempt to ``listener`` as well,
+        after the diagnostics observer (R6, Fakt T4 of the backup access);
+        returns the call that removes it again.
+
+        A closed manager reports nothing; a failing listener is logged and
+        never changes the sign-in.
+        """
+        self._refresh_listeners.append(listener)
+
+        def remove() -> None:
+            with suppress(ValueError):
+                self._refresh_listeners.remove(listener)
+
+        return remove
+
     def close(self) -> None:
         """X85: the access was removed; a running renewal changes nothing more.
 
@@ -209,6 +227,7 @@ class TokenManager:
         """
         self._closed = True
         self._observer = None
+        self._refresh_listeners.clear()
 
     @property
     def pending_refresh(self) -> asyncio.Task[str] | None:
@@ -607,8 +626,12 @@ class TokenManager:
         error: BaseException | None = None,
         details: _AttemptDetails,
     ) -> None:
-        observer = self._observer
-        if observer is None or self._closed:
+        observers = [
+            observer
+            for observer in (self._observer, *self._refresh_listeners)
+            if observer is not None
+        ]
+        if not observers or self._closed:
             return
         attempt = RefreshAttempt(
             trigger=trigger,
@@ -625,11 +648,12 @@ class TokenManager:
             retry_in=details.retry_in,
             after_lost_answer=details.after_lost_answer,
         )
-        try:
-            observer(attempt)
-        except Exception:
-            # Diagnostics must never change authentication behavior.
-            _LOGGER.debug("Refresh diagnostics observer failed", exc_info=True)
+        for observer in observers:
+            try:
+                observer(attempt)
+            except Exception:
+                # Diagnostics must never change authentication behavior.
+                _LOGGER.debug("Refresh diagnostics observer failed", exc_info=True)
 
 
 def _failure_case(err: BaseException) -> str | None:

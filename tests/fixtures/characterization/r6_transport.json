@@ -1,0 +1,5521 @@
+{
+ "client": [
+  {
+   "case": "gateway",
+   "error": "InvalidPayload",
+   "requests": [
+    "GET /gateways/gw-1"
+   ]
+  },
+  {
+   "case": "gateway_spaces",
+   "error": "InvalidPayload",
+   "requests": [
+    "GET /gateways/g%20w%2F1%252F"
+   ]
+  },
+  {
+   "case": "gateway_dots",
+   "error": "ValueError",
+   "requests": []
+  },
+  {
+   "case": "gateway_dot",
+   "error": "ValueError",
+   "requests": []
+  },
+  {
+   "case": "gateway_blank",
+   "error": "ValueError",
+   "requests": []
+  },
+  {
+   "case": "gateway_control",
+   "error": "ValueError",
+   "requests": []
+  },
+  {
+   "case": "gateway_inner_dots",
+   "error": "InvalidPayload",
+   "requests": [
+    "GET /gateways/a..b"
+   ]
+  },
+  {
+   "case": "resource",
+   "error": null,
+   "requests": [
+    "GET /gateways/gw-1/resource/heatingCircuits/hc1/x"
+   ]
+  },
+  {
+   "case": "resource_odd",
+   "error": null,
+   "requests": [
+    "GET /gateways/gw-1/resource/a%20b/c%252Fd/%C3%BC"
+   ]
+  },
+  {
+   "case": "resource_query",
+   "error": null,
+   "requests": [
+    "GET /gateways/gw-1/resource/dhwCircuits/dhw1/x?date=2026-12-24&entry=1"
+   ]
+  },
+  {
+   "case": "resource_query_odd",
+   "error": "ValueError",
+   "requests": []
+  },
+  {
+   "case": "payload_query",
+   "error": "ValueError",
+   "requests": []
+  },
+  {
+   "case": "payload_plain",
+   "error": null,
+   "requests": [
+    "GET /gateways/gw-1/resource/a"
+   ]
+  },
+  {
+   "case": "recording",
+   "error": null,
+   "requests": [
+    "GET /gateways/gw-1/resource/recordings/heatSources/x?interval=2026-12"
+   ]
+  },
+  {
+   "case": "firmware",
+   "error": "FirmwareUpdatesSchemaError",
+   "requests": [
+    "GET /firmwareUpdates?gatewayId=gw/1%26x%3Dy"
+   ]
+  },
+  {
+   "case": "tariff_hours",
+   "error": null,
+   "requests": [
+    "GET /gateways/gw-1/resource/gservice_tariff/relativePrice/3?interval=2026-12-24"
+   ]
+  },
+  {
+   "case": "price_info",
+   "error": null,
+   "requests": [
+    "GET /gateways/gw-1/resource/system/variableTariff/priceInfo?interval=2026-12-24"
+   ]
+  },
+  {
+   "case": "tariff_bridge",
+   "error": null,
+   "requests": [
+    "GET /tariff/gateways/gw-1/hcRetroBridge/gservice_tariff/relativePrice/3?recording-type=average"
+   ]
+  },
+  {
+   "case": "tariff_prices",
+   "error": null,
+   "requests": [
+    "GET /gateways/gw-1/resource/gservice_tariff/relativePrice/3?interval=2026-12-24T00:00:00/2026-12-24T23:59:59&sample-rate=P1H&recording-type=actual"
+   ]
+  },
+  {
+   "case": "put",
+   "error": null,
+   "requests": [
+    "PUT /gateways/gw-1/resource/a/b%20c"
+   ]
+  },
+  {
+   "case": "delete",
+   "error": null,
+   "requests": [
+    "DELETE /gateways/gw-1/resource/holidayMode/hm1"
+   ]
+  },
+  {
+   "case": "holiday_put",
+   "error": null,
+   "requests": [
+    "PUT /gateways/gw-1/resource/holidayMode/3"
+   ]
+  },
+  {
+   "case": "holiday_delete",
+   "error": null,
+   "requests": [
+    "DELETE /gateways/gw-1/resource/holidayMode/3"
+   ]
+  },
+  {
+   "case": "bulk",
+   "error": "InvalidPayload",
+   "requests": [
+    "POST /bulk"
+   ]
+  }
+ ],
+ "disconnect": [
+  {
+   "case": "read_retryable/disconnect",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": null,
+    "type": "ServiceUnavailable"
+   },
+   "hits": 2,
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 2
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 2
+    },
+    "requests_by_method": {
+     "GET": 2
+    },
+    "requests_successful": 0,
+    "requests_total": 2,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "none": 2
+    },
+    "retry_attempts": 1,
+    "writes_by_path_category": {}
+   }
+  },
+  {
+   "case": "read_once/disconnect",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": null,
+    "type": "ServiceUnavailable"
+   },
+   "hits": 1,
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "none": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   }
+  },
+  {
+   "case": "bulk_retryable/disconnect",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": null,
+    "type": "ServiceUnavailable"
+   },
+   "hits": 2,
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 2
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "bulk": 2
+    },
+    "requests_by_method": {
+     "POST": 2
+    },
+    "requests_successful": 0,
+    "requests_total": 2,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "none": 2
+    },
+    "retry_attempts": 1,
+    "writes_by_path_category": {}
+   }
+  },
+  {
+   "case": "put/disconnect",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": null,
+    "type": "ServiceUnavailable"
+   },
+   "hits": 1,
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "none": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   }
+  },
+  {
+   "case": "delete/disconnect",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": null,
+    "type": "ServiceUnavailable"
+   },
+   "hits": 1,
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "none": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   }
+  },
+  {
+   "case": "post/disconnect",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": null,
+    "type": "ServiceUnavailable"
+   },
+   "hits": 1,
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "none": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   }
+  },
+  {
+   "case": "put/refused",
+   "error": {
+    "path": null,
+    "request_sent": false,
+    "retry_after": null,
+    "status": null,
+    "type": "ServiceUnavailable"
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "other": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "none": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   }
+  }
+ ],
+ "status": [
+  {
+   "answer": {
+    "value": 1
+   },
+   "brake_seconds": 0,
+   "case": "read_retryable/200/plain",
+   "error": null,
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "success": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 1,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": 1
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_retryable/200/not_json",
+   "error": {
+    "path": null,
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": null,
+    "type": "InvalidPayload"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "invalid_payload": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_retryable/200/empty",
+   "error": null,
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "success": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 1,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": 1
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_retryable/204/plain",
+   "error": null,
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "success": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 1,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": 1
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_retryable/301/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 301,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "3xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_retryable/302/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 302,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "3xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_retryable/307/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 307,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "3xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_retryable/400/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 400,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_retryable/401/plain",
+   "error": {
+    "path": null,
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": null,
+    "type": "AccessTokenRejected"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "authentication_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_retryable/403/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 403,
+    "type": "ResourceForbidden"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_retryable/404/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 404,
+    "type": "ResourceNotFound"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_retryable/406/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 406,
+    "type": "ResourceNotAcceptable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_retryable/408/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 408,
+    "type": "ServerTimeout"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 2
+   },
+   "metrics": {
+    "outcomes": {
+     "timeout": 2
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 2
+    },
+    "requests_by_method": {
+     "GET": 2
+    },
+    "requests_successful": 0,
+    "requests_total": 2,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 2
+    },
+    "retry_attempts": 1,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_retryable/418/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 418,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_retryable/423/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 423,
+    "type": "ResourcePasswordChanged"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_retryable/428/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 428,
+    "type": "ResourcePreconditionRequired"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 300,
+   "case": "read_retryable/429/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": null,
+    "type": "RateLimited"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "rate_limited": 1
+    },
+    "rate_limit_events": 1,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 120,
+   "case": "read_retryable/429/retry_after",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": 120,
+    "status": null,
+    "type": "RateLimited"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "rate_limited": 1
+    },
+    "rate_limit_events": 1,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_retryable/499/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 499,
+    "type": "ServerTimeout"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 2
+   },
+   "metrics": {
+    "outcomes": {
+     "timeout": 2
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 2
+    },
+    "requests_by_method": {
+     "GET": 2
+    },
+    "requests_successful": 0,
+    "requests_total": 2,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 2
+    },
+    "retry_attempts": 1,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_retryable/500/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 500,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 2
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 2
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 2
+    },
+    "requests_by_method": {
+     "GET": 2
+    },
+    "requests_successful": 0,
+    "requests_total": 2,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 2
+    },
+    "retry_attempts": 1,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_retryable/502/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 502,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 2
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 2
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 2
+    },
+    "requests_by_method": {
+     "GET": 2
+    },
+    "requests_successful": 0,
+    "requests_total": 2,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 2
+    },
+    "retry_attempts": 1,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_retryable/503/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 503,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 2
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 2
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 2
+    },
+    "requests_by_method": {
+     "GET": 2
+    },
+    "requests_successful": 0,
+    "requests_total": 2,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 2
+    },
+    "retry_attempts": 1,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_retryable/504/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 504,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 2
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 2
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 2
+    },
+    "requests_by_method": {
+     "GET": 2
+    },
+    "requests_successful": 0,
+    "requests_total": 2,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 2
+    },
+    "retry_attempts": 1,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": {
+    "value": 1
+   },
+   "brake_seconds": 0,
+   "case": "read_once/200/plain",
+   "error": null,
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "success": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 1,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": 1
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_once/200/not_json",
+   "error": {
+    "path": null,
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": null,
+    "type": "InvalidPayload"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "invalid_payload": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_once/200/empty",
+   "error": null,
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "success": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 1,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": 1
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_once/204/plain",
+   "error": null,
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "success": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 1,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": 1
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_once/301/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 301,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "3xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_once/302/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 302,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "3xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_once/307/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 307,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "3xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_once/400/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 400,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_once/401/plain",
+   "error": {
+    "path": null,
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": null,
+    "type": "AccessTokenRejected"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "authentication_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_once/403/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 403,
+    "type": "ResourceForbidden"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_once/404/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 404,
+    "type": "ResourceNotFound"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_once/406/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 406,
+    "type": "ResourceNotAcceptable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_once/408/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 408,
+    "type": "ServerTimeout"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "timeout": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_once/418/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 418,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_once/423/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 423,
+    "type": "ResourcePasswordChanged"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_once/428/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 428,
+    "type": "ResourcePreconditionRequired"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 300,
+   "case": "read_once/429/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": null,
+    "type": "RateLimited"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "rate_limited": 1
+    },
+    "rate_limit_events": 1,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 120,
+   "case": "read_once/429/retry_after",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": 120,
+    "status": null,
+    "type": "RateLimited"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "rate_limited": 1
+    },
+    "rate_limit_events": 1,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_once/499/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 499,
+    "type": "ServerTimeout"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "timeout": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_once/500/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 500,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_once/502/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 502,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_once/503/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 503,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "read_once/504/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 504,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "GET": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": {
+    "value": 1
+   },
+   "brake_seconds": 0,
+   "case": "bulk_retryable/200/plain",
+   "error": null,
+   "hits": {
+    "/bulk": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "success": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "bulk": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 1,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": 1
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "bulk_retryable/200/not_json",
+   "error": {
+    "path": null,
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": null,
+    "type": "InvalidPayload"
+   },
+   "hits": {
+    "/bulk": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "invalid_payload": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "bulk": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "bulk_retryable/200/empty",
+   "error": null,
+   "hits": {
+    "/bulk": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "success": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "bulk": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 1,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": 1
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "bulk_retryable/204/plain",
+   "error": null,
+   "hits": {
+    "/bulk": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "success": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "bulk": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 1,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": 1
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "bulk_retryable/301/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 301,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/bulk": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "bulk": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "3xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "bulk_retryable/302/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 302,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/bulk": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "bulk": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "3xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "bulk_retryable/307/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 307,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/bulk": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "bulk": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "3xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "bulk_retryable/400/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 400,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/bulk": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "bulk": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "bulk_retryable/401/plain",
+   "error": {
+    "path": null,
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": null,
+    "type": "AccessTokenRejected"
+   },
+   "hits": {
+    "/bulk": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "authentication_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "bulk": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "bulk_retryable/403/plain",
+   "error": {
+    "path": "/",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 403,
+    "type": "ResourceForbidden"
+   },
+   "hits": {
+    "/bulk": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "bulk": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "bulk_retryable/404/plain",
+   "error": {
+    "path": "/",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 404,
+    "type": "ResourceNotFound"
+   },
+   "hits": {
+    "/bulk": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "bulk": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "bulk_retryable/406/plain",
+   "error": {
+    "path": "/",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 406,
+    "type": "ResourceNotAcceptable"
+   },
+   "hits": {
+    "/bulk": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "bulk": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "bulk_retryable/408/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 408,
+    "type": "ServerTimeout"
+   },
+   "hits": {
+    "/bulk": 2
+   },
+   "metrics": {
+    "outcomes": {
+     "timeout": 2
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "bulk": 2
+    },
+    "requests_by_method": {
+     "POST": 2
+    },
+    "requests_successful": 0,
+    "requests_total": 2,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 2
+    },
+    "retry_attempts": 1,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "bulk_retryable/418/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 418,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/bulk": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "bulk": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "bulk_retryable/423/plain",
+   "error": {
+    "path": "/",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 423,
+    "type": "ResourcePasswordChanged"
+   },
+   "hits": {
+    "/bulk": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "bulk": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "bulk_retryable/428/plain",
+   "error": {
+    "path": "/",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 428,
+    "type": "ResourcePreconditionRequired"
+   },
+   "hits": {
+    "/bulk": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "bulk": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 300,
+   "case": "bulk_retryable/429/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": null,
+    "type": "RateLimited"
+   },
+   "hits": {
+    "/bulk": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "rate_limited": 1
+    },
+    "rate_limit_events": 1,
+    "requests_by_category": {
+     "bulk": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 120,
+   "case": "bulk_retryable/429/retry_after",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": 120,
+    "status": null,
+    "type": "RateLimited"
+   },
+   "hits": {
+    "/bulk": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "rate_limited": 1
+    },
+    "rate_limit_events": 1,
+    "requests_by_category": {
+     "bulk": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "bulk_retryable/499/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 499,
+    "type": "ServerTimeout"
+   },
+   "hits": {
+    "/bulk": 2
+   },
+   "metrics": {
+    "outcomes": {
+     "timeout": 2
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "bulk": 2
+    },
+    "requests_by_method": {
+     "POST": 2
+    },
+    "requests_successful": 0,
+    "requests_total": 2,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 2
+    },
+    "retry_attempts": 1,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "bulk_retryable/500/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 500,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/bulk": 2
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 2
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "bulk": 2
+    },
+    "requests_by_method": {
+     "POST": 2
+    },
+    "requests_successful": 0,
+    "requests_total": 2,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 2
+    },
+    "retry_attempts": 1,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "bulk_retryable/502/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 502,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/bulk": 2
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 2
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "bulk": 2
+    },
+    "requests_by_method": {
+     "POST": 2
+    },
+    "requests_successful": 0,
+    "requests_total": 2,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 2
+    },
+    "retry_attempts": 1,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "bulk_retryable/503/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 503,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/bulk": 2
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 2
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "bulk": 2
+    },
+    "requests_by_method": {
+     "POST": 2
+    },
+    "requests_successful": 0,
+    "requests_total": 2,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 2
+    },
+    "retry_attempts": 1,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "bulk_retryable/504/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 504,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/bulk": 2
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 2
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "bulk": 2
+    },
+    "requests_by_method": {
+     "POST": 2
+    },
+    "requests_successful": 0,
+    "requests_total": 2,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 2
+    },
+    "retry_attempts": 1,
+    "writes_by_path_category": {}
+   },
+   "sequence": null
+  },
+  {
+   "answer": {
+    "value": 1
+   },
+   "brake_seconds": 0,
+   "case": "put/200/plain",
+   "error": null,
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "success": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 1,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": 1
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "put/200/not_json",
+   "error": {
+    "path": null,
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": null,
+    "type": "InvalidPayload"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "invalid_payload": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "put/200/empty",
+   "error": null,
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "success": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 1,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": 1
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "put/204/plain",
+   "error": null,
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "success": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 1,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": 1
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "put/301/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 301,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "3xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "put/302/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 302,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "3xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "put/307/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 307,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "3xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "put/400/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 400,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "put/401/plain",
+   "error": {
+    "path": null,
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": null,
+    "type": "AccessTokenRejected"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "authentication_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "put/403/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 403,
+    "type": "ResourceForbidden"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "put/404/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 404,
+    "type": "ResourceNotFound"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "put/406/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 406,
+    "type": "ResourceNotAcceptable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "put/408/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 408,
+    "type": "ServerTimeout"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "timeout": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "put/418/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 418,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "put/423/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 423,
+    "type": "ResourcePasswordChanged"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "put/428/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 428,
+    "type": "ResourcePreconditionRequired"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 300,
+   "case": "put/429/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": null,
+    "type": "RateLimited"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "rate_limited": 1
+    },
+    "rate_limit_events": 1,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 120,
+   "case": "put/429/retry_after",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": 120,
+    "status": null,
+    "type": "RateLimited"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "rate_limited": 1
+    },
+    "rate_limit_events": 1,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "put/499/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 499,
+    "type": "ServerTimeout"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "timeout": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "put/500/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 500,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "put/502/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 502,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "put/503/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 503,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "put/504/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 504,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "PUT": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": {
+    "value": 1
+   },
+   "brake_seconds": 0,
+   "case": "delete/200/plain",
+   "error": null,
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "success": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 1,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": 1
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "delete/200/not_json",
+   "error": {
+    "path": null,
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": null,
+    "type": "InvalidPayload"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "invalid_payload": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "delete/200/empty",
+   "error": null,
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "success": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 1,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": 1
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "delete/204/plain",
+   "error": null,
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "success": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 1,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": 1
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "delete/301/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 301,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "3xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "delete/302/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 302,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "3xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "delete/307/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 307,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "3xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "delete/400/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 400,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "delete/401/plain",
+   "error": {
+    "path": null,
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": null,
+    "type": "AccessTokenRejected"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "authentication_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "delete/403/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 403,
+    "type": "ResourceForbidden"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "delete/404/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 404,
+    "type": "ResourceNotFound"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "delete/406/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 406,
+    "type": "ResourceNotAcceptable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "delete/408/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 408,
+    "type": "ServerTimeout"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "timeout": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "delete/418/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 418,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "delete/423/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 423,
+    "type": "ResourcePasswordChanged"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "delete/428/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 428,
+    "type": "ResourcePreconditionRequired"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 300,
+   "case": "delete/429/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": null,
+    "type": "RateLimited"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "rate_limited": 1
+    },
+    "rate_limit_events": 1,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 120,
+   "case": "delete/429/retry_after",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": 120,
+    "status": null,
+    "type": "RateLimited"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "rate_limited": 1
+    },
+    "rate_limit_events": 1,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "delete/499/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 499,
+    "type": "ServerTimeout"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "timeout": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "delete/500/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 500,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "delete/502/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 502,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "delete/503/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 503,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "delete/504/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 504,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "DELETE": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": {
+    "value": 1
+   },
+   "brake_seconds": 0,
+   "case": "post/200/plain",
+   "error": null,
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "success": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 1,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": 1
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "post/200/not_json",
+   "error": {
+    "path": null,
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": null,
+    "type": "InvalidPayload"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "invalid_payload": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "post/200/empty",
+   "error": null,
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "success": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 1,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": 1
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "post/204/plain",
+   "error": null,
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "success": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 1,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "2xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": 1
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "post/301/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 301,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "3xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "post/302/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 302,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "3xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "post/307/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 307,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "3xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "post/400/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 400,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "post/401/plain",
+   "error": {
+    "path": null,
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": null,
+    "type": "AccessTokenRejected"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "authentication_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "post/403/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 403,
+    "type": "ResourceForbidden"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "post/404/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 404,
+    "type": "ResourceNotFound"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "post/406/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 406,
+    "type": "ResourceNotAcceptable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "post/408/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 408,
+    "type": "ServerTimeout"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "timeout": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "post/418/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 418,
+    "type": "UnexpectedHttpStatus"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "unexpected_http_status": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "post/423/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 423,
+    "type": "ResourcePasswordChanged"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "post/428/plain",
+   "error": {
+    "path": "/a/b",
+    "request_sent": "absent",
+    "retry_after": null,
+    "status": 428,
+    "type": "ResourcePreconditionRequired"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "resource_error": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {
+     "a": 1
+    },
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 300,
+   "case": "post/429/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": null,
+    "type": "RateLimited"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "rate_limited": 1
+    },
+    "rate_limit_events": 1,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 120,
+   "case": "post/429/retry_after",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": 120,
+    "status": null,
+    "type": "RateLimited"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "rate_limited": 1
+    },
+    "rate_limit_events": 1,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "post/499/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 499,
+    "type": "ServerTimeout"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "timeout": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "4xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "post/500/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 500,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "post/502/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 502,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "post/503/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 503,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  },
+  {
+   "answer": null,
+   "brake_seconds": 0,
+   "case": "post/504/plain",
+   "error": {
+    "path": null,
+    "request_sent": null,
+    "retry_after": null,
+    "status": 504,
+    "type": "ServiceUnavailable"
+   },
+   "hits": {
+    "/gateways/gw-1/resource/a/b": 1
+   },
+   "metrics": {
+    "outcomes": {
+     "service_unavailable": 1
+    },
+    "rate_limit_events": 0,
+    "requests_by_category": {
+     "resource": 1
+    },
+    "requests_by_method": {
+     "POST": 1
+    },
+    "requests_successful": 0,
+    "requests_total": 1,
+    "resource_errors_by_path_category": {},
+    "responses_by_status_class": {
+     "5xx": 1
+    },
+    "retry_attempts": 0,
+    "writes_by_path_category": {
+     "a": 1
+    }
+   },
+   "sequence": null
+  }
+ ],
+ "wire": [
+  {
+   "accept": "application/json",
+   "accept_charset": "UTF-8",
+   "authorization_is_bearer_token": true,
+   "body": "",
+   "content_type": "application/json",
+   "header_names": [
+    "accept",
+    "accept-charset",
+    "accept-encoding",
+    "authorization",
+    "content-type",
+    "host",
+    "user-agent"
+   ],
+   "method": "GET",
+   "raw_path": "/gateways/",
+   "user_agent_is_default": true
+  },
+  {
+   "accept": "application/json",
+   "accept_charset": "UTF-8",
+   "authorization_is_bearer_token": true,
+   "body": "{\"value\": \"\\u00e4\"}",
+   "content_type": "application/json",
+   "header_names": [
+    "accept",
+    "accept-charset",
+    "accept-encoding",
+    "authorization",
+    "content-length",
+    "content-type",
+    "host",
+    "user-agent"
+   ],
+   "method": "PUT",
+   "raw_path": "/gateways/g/resource/a",
+   "user_agent_is_default": true
+  },
+  {
+   "accept": "application/json",
+   "accept_charset": "UTF-8",
+   "authorization_is_bearer_token": true,
+   "body": "[]",
+   "content_type": "application/json",
+   "header_names": [
+    "accept",
+    "accept-charset",
+    "accept-encoding",
+    "authorization",
+    "content-length",
+    "content-type",
+    "host",
+    "user-agent"
+   ],
+   "method": "POST",
+   "raw_path": "/bulk",
+   "user_agent_is_default": true
+  },
+  {
+   "accept": "application/json",
+   "accept_charset": "UTF-8",
+   "authorization_is_bearer_token": true,
+   "body": "",
+   "content_type": "application/json",
+   "header_names": [
+    "accept",
+    "accept-charset",
+    "accept-encoding",
+    "authorization",
+    "content-length",
+    "content-type",
+    "host",
+    "user-agent"
+   ],
+   "method": "DELETE",
+   "raw_path": "/gateways/g/resource/a",
+   "user_agent_is_default": true
+  }
+ ]
+}
