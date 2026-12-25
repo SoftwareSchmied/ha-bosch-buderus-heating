@@ -28,6 +28,7 @@ from .cloud_pauses import (
 )
 from .configuration_access import CredentialContext, EntryConfiguration
 from .const import DOMAIN, SIGN_IN_ANSWER_LOST_ISSUE_PREFIX
+from .entry_runtime import runtime_of
 from .pointt import (
     AuthTokens,
     OAuthClient,
@@ -118,7 +119,7 @@ def entry_auth(
     tokens = configuration.tokens()
     context = configuration.context()
     key = (entry.entry_id, configuration.connection_id)
-    runtime = getattr(entry, "runtime_data", None)
+    runtime = runtime_of(entry)
     backoff = _account_backoff(
         hass,
         key,

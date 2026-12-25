@@ -23,6 +23,7 @@ PARTS = {
     "quality-tests": "quality",
     "quality-coverage": "quality",
     "quality-docs": "quality",
+    "quality-old-code": "quality",
     "frontend-tests": "frontend",
     "compatibility-tests": "compatibility",
     "minimum-version-tests": "minimum-version",

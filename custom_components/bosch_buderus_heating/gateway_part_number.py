@@ -86,7 +86,7 @@ class GatewayPartNumberSensor(
     async def _async_read(self) -> None:
         coordinator = self.coordinator
         try:
-            value = await coordinator.client.get_part_number(
+            value = await coordinator.app_client.get_part_number(
                 coordinator.gateway.gateway_id
             )
         except PointTError:

@@ -9,7 +9,8 @@
       "search": "    \"\"\"Whether bindings with this adapter are the cloud of a heating plant.\"\"\"\n",
       "replace": "    \"\"\"Whether bindings with this adapter are the cloud of a heating plant.\"\"\"\n    if adapter == \"pointt\":\n        return False\n",
       "killers": [
-        "tests/test_access_registry_rules.py::test_ar01_registry_matches_todays_values"
+        "tests/test_access_registry_rules.py::test_ar01_registry_matches_todays_values",
+        "tests/test_plant_access.py::test_ch01_a_switched_off_or_deselected_binding_never_serves"
       ]
     },
     {

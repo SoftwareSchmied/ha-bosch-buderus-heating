@@ -21,7 +21,7 @@ from datetime import UTC, date, datetime, timedelta, tzinfo
 from enum import StrEnum
 from itertools import islice
 from time import monotonic
-from typing import TYPE_CHECKING, Any, Final, overload
+from typing import TYPE_CHECKING, Any, Final, cast, overload
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
@@ -241,6 +241,7 @@ from .refresh_outage import RefreshOutageLog
 from .refusal_wave import MIN_WAVE_ITEMS, NOT_FOUND, without_waves
 from .repair_scope import repair_data, repair_id
 from .resource_catalog import PollGroup, poll_group, slows_when_unused
+from .resource_client import BrakedResourceClient
 from .room_controller_support import (
     ISSUE_PREFIX as ROOM_CONTROLLER_ISSUE_PREFIX,
 )
@@ -844,7 +845,7 @@ class BoschBuderusDataUpdateCoordinator(
     def __init__(
         self,
         hass: HomeAssistant,
-        client: PointTClient,
+        client: BrakedResourceClient,
         gateway: Gateway,
         config_entry: ConfigEntry[Any],
         polling_profile: PollingProfile = PollingProfile.STANDARD,
@@ -1175,13 +1176,14 @@ class BoschBuderusDataUpdateCoordinator(
         self.cloud_signals = CloudSignals()
         self.rrc_write_stats = RrcWriteStats()
         self.rrc_struct_writes = RrcStructWrite()
-        self._rrc_program_service = RrcProgramService(client)
-        self._holiday_write_service = HolidayWriteService(client)
+        self._rrc_program_service = RrcProgramService(self.app_client)
+        self._holiday_write_service = HolidayWriteService(self.app_client)
         self._icom_holiday_write_service = IcomHolidayWriteService(
-            client, read_back_delays=write_read_back_schedule(gateway, icom=icom)
+            self.app_client,
+            read_back_delays=write_read_back_schedule(gateway, icom=icom),
         )
         # Z2: the weekly switch program writes and their value-free counters.
-        self._switch_program_service = SwitchProgramService(client)
+        self._switch_program_service = SwitchProgramService(self.app_client)
         self.switch_program_write_stats = RrcWriteStats()
         self.faults = FaultTracker(
             hass, config_entry.entry_id, gateway.gateway_id, fault_family(gateway)
@@ -1194,6 +1196,15 @@ class BoschBuderusDataUpdateCoordinator(
         self._remove_use_listener: CALLBACK_TYPE | None = self.entity_use.add_listener(
             self._entity_use_changed
         )
+
+    @property
+    def app_client(self) -> PointTClient:
+        """The client of the app cloud, for its requests beyond ``client``.
+
+        What holds under a kind of access without the app cloud is decided
+        by R8 with ``offers()``.
+        """
+        return cast(PointTClient, self.client)
 
     def _poll_group(self, resource: Resource) -> PollGroup:
         """The group a resource is polled in (O51: a control path whose
@@ -2683,7 +2694,7 @@ class BoschBuderusDataUpdateCoordinator(
         """TP-19: write the hot water week of an RRC controller once; with a
         heat pump alone, Eco and Eco+ count as offered levels (P07.1)."""
         service = RrcDhwProgramService(
-            self.client,
+            self.app_client,
             sleep=self._rrc_program_service.sleep,
             delays=self._rrc_program_service.delays,
         )
@@ -2706,7 +2717,7 @@ class BoschBuderusDataUpdateCoordinator(
         was (probably the default already). See ``RrcDhwProgramService.reset``.
         """
         service = RrcDhwProgramService(
-            self.client,
+            self.app_client,
             sleep=self._rrc_program_service.sleep,
             delays=self._rrc_program_service.delays,
         )
@@ -2756,7 +2767,7 @@ class BoschBuderusDataUpdateCoordinator(
         if self.rrc_program_admin_issue() is not None:
             raise WriteValidationError("Programs are not managed on this controller")
         return RrcProgramAdminService(
-            self.client,
+            self.app_client,
             self.rrc_struct_writes,
             sleep=self._rrc_program_service.sleep,
             delays=self._rrc_program_service.delays,
@@ -2916,7 +2927,7 @@ class BoschBuderusDataUpdateCoordinator(
         if not is_writable_name_path(expected.path):
             raise WriteValidationError("Unsupported program name path")
         service = ProgramNameService(
-            self.client,
+            self.app_client,
             sleep=self._switch_program_service.sleep,
             delays=self.write_read_back_delays(),
         )
@@ -7198,7 +7209,7 @@ class BoschBuderusDataUpdateCoordinator(
         ):
             return
         await self.cloud_signals.async_refresh(
-            self.client,
+            self.app_client,
             self.gateway.gateway_id,
             now,
             on_rate_limit=lambda error: self._activate_rate_limit_backoff(

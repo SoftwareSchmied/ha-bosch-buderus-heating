@@ -212,7 +212,7 @@ async def async_set_mode(
             return target
 
         async def send(prepared: low_noise.Shortcut) -> None:
-            await coordinator.client.put_resource_json(
+            await coordinator.app_client.put_resource_json(
                 gateway_id, PATH, prepared.body()
             )
 

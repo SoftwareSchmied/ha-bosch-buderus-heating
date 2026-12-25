@@ -24,7 +24,6 @@ from custom_components.bosch_buderus_heating import gateway_clock_action as cloc
 from custom_components.bosch_buderus_heating.can_holiday_action import (
     async_set_holiday,
 )
-from custom_components.bosch_buderus_heating.connection_runtime import cloud_state
 from custom_components.bosch_buderus_heating.connection_status import (
     access_status,
     connection_description,
@@ -35,6 +34,7 @@ from custom_components.bosch_buderus_heating.icom_plant import IcomPlantCoordina
 from custom_components.bosch_buderus_heating.managed_pointt import (
     ManagedPointTCoordinator,
 )
+from custom_components.bosch_buderus_heating.plant_access import cloud_state
 from custom_components.bosch_buderus_heating.rescan import request_rescan
 from tests.test_connection_runtime import entry_for, settle
 from tests.test_icom_local_plant import (

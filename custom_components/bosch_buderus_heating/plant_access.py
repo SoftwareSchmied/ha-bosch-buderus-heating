@@ -1,0 +1,246 @@
+"""Which bindings serve a plant and how it is shown (Plan 3.4).
+
+``plant_access(snapshot, options)`` is a pure function of the stored
+configuration: per target, at most one active cloud binding and at most one
+local binding, the stored bindings that rest (never started), whether two
+clouds compete, how the cloud reaches the plant now and how the plant is
+shown. ``ConnectionRuntime`` evaluates it in its generation fence and starts
+no resting binding; every other answer to "how is this plant reached" is
+derived from the result.
+
+No Home Assistant import here (rule R-15): the module runs without Home
+Assistant, like the registry it asks.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from types import MappingProxyType
+from typing import Any, Final, Literal
+
+from .access_types import access_type, adapter_type, is_heating_cloud
+from .configuration import ConfigurationSnapshot, StoredBinding, StoredTarget
+
+type CloudState = Literal["on", "off"]
+type ViewMode = Literal["cloud", "local_plant", "icom_tree", "none"]
+type RestReason = Literal["unknown_role", "conflict"]
+type AccessReason = Literal["two_cloud_accesses", "unknown_role"]
+
+# The role of a binding; a missing role is this one (Plan 3.1).
+PRIMARY_ROLE: Final = "primary"
+# Why a plant is not served as stored (the repair and diagnostic codes).
+TWO_CLOUDS: Final = "two_cloud_accesses"
+UNKNOWN_ROLE: Final = "unknown_role"
+# The view modes of a plant shown from its local readings alone.
+SHOWN_ALONE: Final = frozenset({"local_plant", "icom_tree"})
+# The option of a target set when its cloud access was removed (R1, P49b).
+_REMOVED_CLOUD_MARK: Final = "local_plant"
+# Sorts a kind without a rank after every ranked one.
+_UNRANKED: Final = 1 << 30
+
+
+@dataclass(frozen=True, slots=True)
+class RestingBinding:
+    """A stored binding that does not start and sends no request (INV-32)."""
+
+    binding_id: str
+    reason: RestReason
+
+
+@dataclass(frozen=True, slots=True)
+class PlantAccess:
+    """How one plant is reached now (Plan 3.4).
+
+    ``active_cloud``: the one cloud binding that serves the plant (binding and
+    access switched on, primary role); ``local``: the local binding that
+    shows; ``dormant``: stored bindings that rest; ``conflict``: two cloud
+    bindings would serve the plant, the one of the kind with the smaller
+    seniority does; ``cloud_state``: "on", "off" (each selected cloud binding
+    belongs to a switched-off access) or None (no selected cloud binding);
+    ``view_mode``: how the plant is shown; ``keep_descriptions``: the gateways
+    whose stored descriptions stay; ``reason``: why the plant is not served
+    as stored, or None.
+
+    A cloud binding of an unknown role rests also when its access is switched
+    off; it then gives no cloud state ("off" only for a primary binding).
+    ``dormant`` here means "stored, never started" (Plan 3.4); the "dormant
+    view" of ``ConnectionRuntime`` (P49, a switched-off access shown without
+    requests) is another thing.
+    """
+
+    active_cloud: str | None = None
+    local: str | None = None
+    dormant: tuple[RestingBinding, ...] = ()
+    conflict: bool = False
+    cloud_state: CloudState | None = None
+    view_mode: ViewMode = "none"
+    keep_descriptions: frozenset[str] = frozenset()
+    reason: AccessReason | None = None
+
+
+NO_ACCESS: Final = PlantAccess()
+
+
+def plant_gateway(kind: str, target: Mapping[str, Any]) -> str | None:
+    """The gateway ID of a plant: its cloud identity, or for a plant set up
+    locally (P49b step 7) its local one, the same string the cloud uses."""
+    identities = target.get("identities")
+    values = {
+        item.get("namespace"): item.get("value")
+        for item in (identities if isinstance(identities, list) else ())
+        if isinstance(item, dict)
+    }
+    gateway = values.get("pointt_gateway")
+    if gateway is None and kind == "local_installation":
+        gateway = values.get("local_system_gateway")
+    return gateway if isinstance(gateway, str) else None
+
+
+def _section(options: Mapping[str, Any], key: str) -> Mapping[str, Any]:
+    value = options.get(key)
+    return value if isinstance(value, Mapping) else {}
+
+
+def plant_access(
+    snapshot: ConfigurationSnapshot,
+    options: Mapping[str, Any] | None = None,
+    *,
+    icom_tree: bool = True,
+) -> Mapping[str, PlantAccess]:
+    """Per target of ``snapshot``, how it is reached now.
+
+    ``options``: the snapshot's decoded options when the caller has them;
+    ``icom_tree``: whether a plant with an iCom access and no cloud is read in
+    full from its gateway (the switch ``icom_source.LOCAL_PLANT_TREE``). Never
+    stores anything; the same input always gives the same answer.
+    """
+    options = snapshot.to_options() if options is None else options
+    linked: dict[str, list[tuple[str, StoredBinding]]] = {
+        target_id: [] for target_id in snapshot.targets
+    }
+    for key, binding in snapshot.bindings.items():
+        linked.setdefault(binding.target_id, []).append((key, binding))
+    return MappingProxyType(
+        {
+            target_id: _plant(
+                snapshot, options, target_id, target, linked[target_id], icom_tree
+            )
+            for target_id, target in snapshot.targets.items()
+        }
+    )
+
+
+def cloud_state(
+    snapshot: ConfigurationSnapshot,
+    target_id: str,
+    options: Mapping[str, Any] | None = None,
+) -> CloudState | None:
+    """X152: how the cloud reaches one system now (see ``PlantAccess``)."""
+    return plant_access(snapshot, options).get(target_id, NO_ACCESS).cloud_state
+
+
+def resting_bindings(accesses: Mapping[str, PlantAccess]) -> frozenset[str]:
+    """The bindings no plant starts (Plan 3.4, start rule)."""
+    return frozenset(
+        item.binding_id for access in accesses.values() for item in access.dormant
+    )
+
+
+def _plant(
+    snapshot: ConfigurationSnapshot,
+    options: Mapping[str, Any],
+    target_id: str,
+    target: StoredTarget,
+    bindings: list[tuple[str, StoredBinding]],
+    icom_tree: bool,
+) -> PlantAccess:
+    connection_settings = _section(options, "connections")
+    binding_settings = _section(options, "bindings")
+    # Cloud bindings that would serve the plant: (rank, order, key, heating).
+    candidates: list[tuple[int, int, str, bool]] = []
+    dormant: list[RestingBinding] = []
+    keep: set[str] = set()
+    heating_binding = switched_off = icom = False
+    local: str | None = None
+    for order, (key, binding) in enumerate(bindings):
+        found = adapter_type(binding.adapter)
+        access = None if found is None else access_type(found[0])
+        if found is None or access is None:
+            continue  # an adapter of a later version: not judged here
+        connection = snapshot.connections[binding.connection_id]
+        setting = _section(binding_settings, key)
+        connection_setting = _section(connection_settings, binding.connection_id)
+        enabled = setting.get("enabled") is True
+        if access.role_in_plant == "local":
+            # P16b.1: an iCom access of the plant, switched on or off.
+            icom = icom or connection.icom
+            if (
+                local is None
+                and enabled
+                # A switched-off access stops its requests; one of a later
+                # version is kept unused (X119).
+                and connection_setting.get("enabled") is not False
+                and connection.unknown_access is None
+            ):
+                local = key
+            continue
+        # The cloud of a heating plant (not one of additional devices).
+        heating = is_heating_cloud(binding.adapter)
+        heating_binding = heating_binding or heating
+        if not enabled:
+            continue
+        if heating:
+            # 1A (P49b): the descriptions of every selected system stay.
+            locator = binding.to_data().get("locator")
+            value = locator.get("value") if isinstance(locator, dict) else None
+            if isinstance(value, str):
+                keep.add(value)
+        if setting.get("role", PRIMARY_ROLE) != PRIMARY_ROLE:
+            dormant.append(RestingBinding(key, "unknown_role"))
+        elif connection_setting.get("enabled"):
+            rank = _UNRANKED if access.seniority is None else access.seniority
+            candidates.append((rank, order, key, heating))
+        elif heating:
+            switched_off = True
+    candidates.sort()
+    active = candidates[0] if candidates else None
+    dormant.extend(RestingBinding(item[2], "conflict") for item in candidates[1:])
+    state: CloudState | None = (
+        "on" if active is not None and active[3] else "off" if switched_off else None
+    )
+    gateway = plant_gateway(target.kind, target.to_data())
+    # R1 (P49b): the cloud access was removed (the mark stays until a cloud
+    # access is added again).
+    removed = (
+        _section(_section(options, "targets"), target_id).get(_REMOVED_CLOUD_MARK)
+        is True
+        and not heating_binding
+    )
+    tree = icom_tree and icom and local is not None
+    view: ViewMode
+    if (
+        gateway is not None
+        and local is not None
+        and (removed or (state == "off" and tree))
+    ):
+        # Shown from its local readings alone; an iCom system is read in full,
+        # also while its cloud access is switched off (X152).
+        view = "icom_tree" if tree else "local_plant"
+    elif active is not None or state is not None:
+        view = "cloud"
+    else:
+        view = "none"
+    if removed and gateway is not None:
+        keep.add(gateway)  # 6B-a: kept for the system shown alone
+    conflict = len(candidates) > 1
+    return PlantAccess(
+        active_cloud=None if active is None else active[2],
+        local=local,
+        dormant=tuple(dormant),
+        conflict=conflict,
+        cloud_state=state,
+        view_mode=view,
+        keep_descriptions=frozenset(keep),
+        reason=TWO_CLOUDS if conflict else UNKNOWN_ROLE if dormant else None,
+    )

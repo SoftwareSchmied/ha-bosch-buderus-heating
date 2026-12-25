@@ -100,7 +100,7 @@ async def async_read_price_day(
     holder._asked = day
     holder.attempts += 1
     try:
-        resource = await coordinator.client.get_price_info(
+        resource = await coordinator.app_client.get_price_info(
             coordinator.gateway.gateway_id, day
         )
     except SourceStopped:
