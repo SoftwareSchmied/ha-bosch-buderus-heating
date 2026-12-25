@@ -50,7 +50,7 @@
       "value:bacon": 4,
       "value:icom_access": 2,
       "value:k40_local": 1,
-      "value:local_plant": 3,
+      "value:local_plant": 2,
       "value:pointt": 6
     },
     "connection_flow.py": {
