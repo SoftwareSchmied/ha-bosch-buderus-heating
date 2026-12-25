@@ -376,8 +376,13 @@ async def test_the_minor_version_rises_only_with_content_that_needs_it(
     assert entry.minor_version == KNOWN_MAX_MINOR + 1
 
 
+# Home Assistant writes its stores with a JSON encoder that only takes 64-bit
+# integers, so no stored file can hold a larger one.
 _JSON = st.recursive(
-    st.none() | st.booleans() | st.integers() | st.text(max_size=8),
+    st.none()
+    | st.booleans()
+    | st.integers(min_value=-(2**63), max_value=2**63 - 1)
+    | st.text(max_size=8),
     lambda children: (
         st.lists(children, max_size=3)
         | st.dictionaries(st.text(max_size=6), children, max_size=3)
