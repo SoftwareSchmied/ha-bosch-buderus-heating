@@ -1,0 +1,87 @@
+{
+  "package": "R2",
+  "note": "Refactor mutants of package R2 (test catalogue, section 3) and probes of the rewired derivations. Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
+  "mutants": [
+    {
+      "id": "M-R2",
+      "description": "plant_access ignores a switched-off (paused) binding",
+      "file": "custom_components/bosch_buderus_heating/plant_access.py",
+      "search": "        enabled = setting.get(\"enabled\") is True\n",
+      "replace": "        enabled = True\n",
+      "killers": [
+        "tests/test_plant_access.py::test_ch01_a_switched_off_or_deselected_binding_never_serves",
+        "tests/test_plant_access.py::test_ch01_recorded_snapshots_answer_as_before"
+      ]
+    },
+    {
+      "id": "M-R2b",
+      "description": "a resting binding is started",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "        resting = self._plants[3]\n",
+      "replace": "        resting: frozenset[str] = frozenset()\n",
+      "killers": [
+        "tests/test_plant_access.py::test_ch01_resting_bindings_are_never_started"
+      ]
+    },
+    {
+      "id": "M-R2-1",
+      "description": "the view mode ignores the switch of the iCom view",
+      "file": "custom_components/bosch_buderus_heating/plant_access.py",
+      "search": "    tree = icom_tree and icom and local is not None\n",
+      "replace": "    tree = icom and local is not None\n",
+      "killers": [
+        "tests/test_plant_access.py::test_ch01_recorded_snapshots_answer_as_before"
+      ]
+    },
+    {
+      "id": "M-R2-2",
+      "description": "a system whose cloud access was removed loses its descriptions",
+      "file": "custom_components/bosch_buderus_heating/plant_access.py",
+      "search": "        keep.add(gateway)  # 6B-a: kept for the system shown alone\n",
+      "replace": "        pass\n",
+      "killers": [
+        "tests/test_plant_access.py::test_ch01_recorded_snapshots_answer_as_before"
+      ]
+    },
+    {
+      "id": "M-R2-3",
+      "description": "of two clouds the first stored serves, whatever its seniority",
+      "file": "custom_components/bosch_buderus_heating/plant_access.py",
+      "search": "            rank = _UNRANKED if access.seniority is None else access.seniority\n",
+      "replace": "            rank = 0\n",
+      "killers": [
+        "tests/test_plant_access.py::test_ch01_of_two_clouds_the_senior_kind_serves"
+      ]
+    },
+    {
+      "id": "M-R2-4",
+      "description": "a changed plant access does not count the epoch up",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "                self._arbiter_epoch += 1\n",
+      "replace": "                pass\n",
+      "killers": [
+        "tests/test_plant_access.py::test_ch01_the_epoch_counts_each_change_of_plant_access"
+      ]
+    },
+    {
+      "id": "M-R2-5",
+      "description": "a switched-off iCom system is no longer read in full",
+      "file": "custom_components/bosch_buderus_heating/plant_access.py",
+      "search": "        and (removed or (state == \"off\" and tree))\n",
+      "replace": "        and removed\n",
+      "killers": [
+        "tests/test_plant_access.py::test_ch01_recorded_snapshots_answer_as_before"
+      ]
+    },
+    {
+      "id": "M-R2-6",
+      "description": "plant_access.py imports Home Assistant",
+      "file": "custom_components/bosch_buderus_heating/plant_access.py",
+      "search": "from .access_types import access_type, adapter_type, is_heating_cloud\n",
+      "replace": "import homeassistant.core  # noqa: F401\n\nfrom .access_types import access_type, adapter_type, is_heating_cloud\n",
+      "killers": [
+        "tests/test_plant_access.py::test_ar15_plant_access_imports_no_home_assistant"
+      ]
+    }
+  ]
+}

@@ -15,6 +15,7 @@ from typing import Any, Protocol
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 
+from .access_types import is_heating_cloud
 from .configuration import (
     CLOUD_KIND,
     LOCAL_KIND,
@@ -29,6 +30,14 @@ from .configuration_management import ConfigurationManagement, section
 from .gateway_identity import GatewayNamespace, IdentityContext
 from .local_state import LocalCondition, LocalSourceState
 from .log_helpers import log_failure
+from .plant_access import (
+    NO_ACCESS,
+    SHOWN_ALONE,
+    PlantAccess,
+    plant_access,
+    plant_gateway,
+    resting_bindings,
+)
 from .pointt import AuthenticationError, RateLimited
 from .pointt.retry_after import (
     DEFAULT_CLOUD_PAUSE_SECONDS,
@@ -115,48 +124,6 @@ class ConnectionPhase(StrEnum):
     UNSUPPORTED = "unsupported"
     IDLE = "idle"
     STOPPED = "stopped"
-
-
-def plant_gateway(kind: str, target: Mapping[str, Any]) -> str | None:
-    """The gateway ID of a plant: its cloud identity, or for a plant set up
-    locally (P49b step 7) its local one, the same string the cloud uses."""
-    identities = target.get("identities")
-    values = {
-        item.get("namespace"): item.get("value")
-        for item in (identities if isinstance(identities, list) else ())
-        if isinstance(item, dict)
-    }
-    gateway = values.get("pointt_gateway")
-    if gateway is None and kind == "local_installation":
-        gateway = values.get("local_system_gateway")
-    return gateway if isinstance(gateway, str) else None
-
-
-def cloud_state(
-    snapshot: ConfigurationSnapshot, target_id: str, options: JsonObject | None = None
-) -> str | None:
-    """X152: how the cloud reaches a system now, from the configuration.
-
-    ``"on"``: a selected system of a switched-on cloud access; ``"off"``:
-    every selected cloud binding of the system belongs to a switched-off
-    access (its sign-in and selection stay); None: no selected cloud binding
-    (none, removed or the system deselected).
-    """
-    options = snapshot.to_options() if options is None else options
-    bindings = section(options, "bindings")
-    connections = section(options, "connections")
-    state: str | None = None
-    for key, binding in snapshot.bindings.items():
-        if (
-            binding.target_id != target_id
-            or binding.adapter != "pointt"
-            or not bindings.get(key, {}).get("enabled")
-        ):
-            continue
-        if connections.get(binding.connection_id, {}).get("enabled"):
-            return "on"
-        state = "off"
-    return state
 
 
 class CachedConfiguration(ConfigurationManagement):
@@ -380,6 +347,15 @@ class ConnectionRuntime:
         self.snapshot = self.management.current()
         # The decoded options of ``snapshot``, read-only (``_options``).
         self._options_cache: tuple[ConfigurationSnapshot, JsonObject] | None = None
+        # Plan 3.4: how each plant is reached, for the snapshot and the iCom
+        # switch it was worked out for, with the bindings no plant starts.
+        self._plants: (
+            tuple[
+                ConfigurationSnapshot, bool, Mapping[str, PlantAccess], frozenset[str]
+            ]
+            | None
+        ) = None
+        self._arbiter_epoch = 0
         self._generations = ConfigurationRuns(self.snapshot)
         self._factories = dict(factories)
         self._sleep = sleep
@@ -527,12 +503,48 @@ class ConnectionRuntime:
         return task
 
     def _bindings(self, connection_id: str) -> dict[str, StoredBinding]:
+        """The bindings of an access that run: switched on and not resting
+        (Plan 3.4, start rule: a resting binding sends no request)."""
         options = section(self._options(), "bindings")
+        self.plant_accesses()
+        assert self._plants is not None
+        resting = self._plants[3]
         return {
             key: binding
             for key, binding in self.snapshot.bindings.items()
-            if binding.connection_id == connection_id and options[key]["enabled"]
+            if binding.connection_id == connection_id
+            and options[key]["enabled"]
+            and key not in resting
         }
+
+    def plant_accesses(self) -> Mapping[str, PlantAccess]:
+        """Plan 3.4: how each plant is reached now (``plant_access``).
+
+        Worked out in the generation fence (``synchronize``), again only when
+        the snapshot or the switch of the iCom view changed since. A changed
+        answer counts ``arbiter_epoch`` up.
+        """
+        from . import icom_source
+
+        tree = icom_source.LOCAL_PLANT_TREE
+        cached = self._plants
+        if cached is None or cached[0] is not self.snapshot or cached[1] != tree:
+            accesses = plant_access(self.snapshot, self._options(), icom_tree=tree)
+            if cached is None or dict(cached[2]) != dict(accesses):
+                self._arbiter_epoch += 1
+            cached = (self.snapshot, tree, accesses, resting_bindings(accesses))
+            self._plants = cached
+        return cached[2]
+
+    def plant_access(self, target_id: str) -> PlantAccess:
+        """How one plant is reached now; an unknown target by nothing."""
+        return self.plant_accesses().get(target_id, NO_ACCESS)
+
+    @property
+    def arbiter_epoch(self) -> int:
+        """Counts every change of ``plant_accesses``."""
+        self.plant_accesses()
+        return self._arbiter_epoch
 
     @callback
     def synchronize(self, snapshot: ConfigurationSnapshot) -> None:
@@ -546,6 +558,7 @@ class ConnectionRuntime:
         for key in changes.bindings:
             self._source_starts.note(key, StartReason.CONFIGURATION)
         self.snapshot = snapshot
+        self.plant_accesses()  # in the fence, before anything starts or stops
         for key in changes.connections:
             self._stop_connection(key, retain=True)
         for key in changes.bindings:
@@ -605,53 +618,41 @@ class ConnectionRuntime:
 
     # ----------------------------------- R1: systems without a cloud access
 
-    def target_view_gateways(self, *, marked: bool = False) -> dict[str, str]:
+    def target_view_gateways(self) -> dict[str, str]:
         """Targets shown from their local readings without a cloud, with
-        their gateway.
+        their gateway (view modes ``local_plant`` and ``icom_tree``).
 
         R1 (P49b): with the explicit mark set when the cloud access was
-        removed, no cloud binding of the target and an enabled local access
-        (``marked``: every marked target, with or without a local access,
-        for its kept descriptions; the mark stays when the local access is
-        removed). X152: also an iCom system whose cloud access is switched off
-        while its local access is on; it is read in full like a system whose
-        cloud access was removed (not with ``marked``: its cloud binding
-        keeps its descriptions).
+        removed, no cloud binding of the target and an enabled local access.
+        X152: also an iCom system whose cloud access is switched off while its
+        local access is on; it is read in full like a system whose cloud
+        access was removed.
         """
-        from .local_selection import LocalSelection
-
-        snapshot = self.snapshot
-        options = section(self._options(), "targets")
+        targets = self.snapshot.targets
         result: dict[str, str] = {}
-        for target_id, target in snapshot.targets.items():
-            removed = options.get(target_id, {}).get("local_plant") is True and not any(
-                binding.target_id == target_id and binding.adapter == "pointt"
-                for binding in snapshot.bindings.values()
-            )
-            if not removed and (marked or not self.switched_off_tree(target_id)):
+        for target_id, access in self.plant_accesses().items():
+            if access.view_mode not in SHOWN_ALONE:
                 continue
+            target = targets[target_id]
             gateway = plant_gateway(target.kind, target.to_data())
-            if isinstance(gateway, str) and (
-                marked or LocalSelection(self, target_id).has_local_access
-            ):
+            if gateway is not None:
                 result[target_id] = gateway
         return result
 
     # ---------- X152: an iCom system with its cloud access switched off
 
     def cloud_state(self, target_id: str) -> str | None:
-        """X152: "on", "off" (switched off) or None (see ``cloud_state``)."""
-        return cloud_state(self.snapshot, target_id, self._options())
+        """X152: "on", "off" (switched off) or None (see ``PlantAccess``)."""
+        return self.plant_access(target_id).cloud_state
 
     def _icom_tree(self, target_id: str) -> bool:
         """Whether the target can be read in full through an enabled iCom
         access (P16b.1)."""
         from .icom_plant import icom_plant_target
-        from .local_selection import LocalSelection
 
         return (
             icom_plant_target(self, target_id)
-            and LocalSelection(self, target_id).has_local_access
+            and self.plant_access(target_id).local is not None
         )
 
     def switched_off_tree(self, target_id: str) -> bool:
@@ -659,7 +660,8 @@ class ConnectionRuntime:
         local access is on is read in full through it, like one whose cloud
         access was removed: the same entities, controls and fault list, only
         the sign-in stays. Never a K30/K40 system (their view is unchanged)."""
-        return self.cloud_state(target_id) == "off" and self._icom_tree(target_id)
+        access = self.plant_access(target_id)
+        return access.cloud_state == "off" and access.view_mode == "icom_tree"
 
     def tree_handover_allowed(self, target_id: str) -> bool:
         """X152: the cloud access of such a system was switched on again: its
@@ -693,7 +695,7 @@ class ConnectionRuntime:
         target's full view starts; the build waits until it saved its fault
         baseline (like the bindings of a removed cloud access, R1)."""
         for key, binding in self.snapshot.bindings.items():
-            if binding.target_id != target_id or binding.adapter != "pointt":
+            if binding.target_id != target_id or not is_heating_cloud(binding.adapter):
                 continue
             self._target_waits.setdefault(target_id, set()).add(key)
             retained = self._retained.get(key)
@@ -890,7 +892,7 @@ class ConnectionRuntime:
                 key
                 for key, binding in self.snapshot.bindings.items()
                 if binding.target_id == target_id
-                and binding.adapter == "pointt"
+                and is_heating_cloud(binding.adapter)
                 and options[key]["enabled"]
             ),
             None,

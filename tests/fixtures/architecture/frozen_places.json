@@ -65,12 +65,11 @@
       "value:pointt": 1
     },
     "connection_runtime.py": {
-      "attribute:adapter": 9,
+      "attribute:adapter": 7,
       "name:CLOUD_KIND": 2,
       "name:LOCAL_KIND": 6,
       "value:bacon": 1,
-      "value:local_plant": 1,
-      "value:pointt": 5
+      "value:pointt": 1
     },
     "connection_status.py": {
       "name:CLOUD_KIND": 4,
@@ -92,9 +91,6 @@
       "value:local_access": 1,
       "value:local_plant": 1,
       "value:pointt": 1
-    },
-    "entry_sources.py": {
-      "name:CLOUD_KIND": 1
     },
     "gateway_exchange.py": {
       "attribute:adapter": 3,
@@ -174,10 +170,6 @@
       "attribute:adapter": 6,
       "value:bacon": 1,
       "value:pointt": 5
-    },
-    "managed_entry.py": {
-      "attribute:adapter": 1,
-      "value:pointt": 1
     },
     "managed_local.py": {
       "attribute:adapter": 1,
