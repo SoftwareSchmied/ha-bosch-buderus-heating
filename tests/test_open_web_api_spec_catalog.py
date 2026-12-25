@@ -722,3 +722,15 @@ def test_oa_1b_s11_the_weekly_watch_only_reads_and_one_job_writes_issues() -> No
     command = "python scripts/update_local_api_catalog.py --check"
     ci = yaml.safe_load((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))["jobs"]
     assert command in [step.get("run") for step in ci["quality-static"]["steps"]]
+
+
+@pytest.mark.parametrize("profile", ["k40-web", "k30-web"])
+def test_the_client_constants_follow_the_pin(profile: str) -> None:
+    """OA-1-S06 (pin): the base URL and the key header of the client are those
+    of the pinned specification of each web profile, so a change of the pin
+    cannot leave the client on an old address or header."""
+    from custom_components.bosch_buderus_heating.open_web_api import client
+
+    catalog = load_web_catalog(profile)
+    assert catalog.server_url == client.OPEN_WEB_API_BASE_URL + "/gateways/{gatewayId}"
+    assert catalog.api_key_header == client.CREDENTIAL_HEADER
