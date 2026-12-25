@@ -441,8 +441,8 @@ async def test_the_view_of_the_system_reads_its_faults_by_the_icom_rules(
         FaultFamily,
         fault_family,
     )
-    from custom_components.bosch_buderus_heating.managed_cloud import (
-        CloudDriverFactory,
+    from custom_components.bosch_buderus_heating.managed_local_plant import (
+        PlantViewFactory,
     )
 
     # P16b.1: read in full from the gateway; behind its switch the view of
@@ -459,8 +459,8 @@ async def test_the_view_of_the_system_reads_its_faults_by_the_icom_rules(
 
     monkeypatch.setattr(managed_local_plant, "async_build_local_plant", build)
     monkeypatch.setattr(icom_plant, "async_build_icom_plant", build_tree)
-    factory = CloudDriverFactory(hass, runtime.entry, lambda: runtime)
-    await factory.target_plant_view(target, "000123")
+    factory = PlantViewFactory(hass, runtime.entry, lambda: runtime)
+    await factory.build(target, "000123")
     assert seen["device_type"] == "icom" and seen["gateway_id"] == "000123"
     assert seen.get("tree", False) is tree
     from custom_components.bosch_buderus_heating.pointt import Gateway

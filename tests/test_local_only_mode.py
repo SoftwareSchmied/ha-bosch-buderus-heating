@@ -142,12 +142,12 @@ async def test_a_deselected_system_gets_no_view(hass) -> None:
 
 async def test_after_its_age_limit_the_local_readings_take_over(hass, caplog) -> None:
     """S1 (P49b): the stored inventory for 30 days, then the local readings."""
-    from custom_components.bosch_buderus_heating import managed_pointt
+    from custom_components.bosch_buderus_heating import managed_cloud_source
     from custom_components.bosch_buderus_heating.managed_local_plant import (
         LocalPlantCoordinator,
     )
 
-    managed_pointt._OLD_INVENTORY_REPORTED.clear()
+    managed_cloud_source._OLD_INVENTORY_REPORTED.clear()
     backend = ReadingBackend()
     await first_run(hass, backend)
     calls = len(backend.calls)
@@ -169,13 +169,13 @@ async def test_after_its_age_limit_the_local_readings_take_over(hass, caplog) ->
 
 
 async def test_with_the_switch_off_an_old_inventory_is_not_used(hass, caplog) -> None:
-    from custom_components.bosch_buderus_heating import managed_pointt
+    from custom_components.bosch_buderus_heating import managed_cloud_source
 
-    managed_pointt._OLD_INVENTORY_REPORTED.clear()
+    managed_cloud_source._OLD_INVENTORY_REPORTED.clear()
     backend = ReadingBackend()
     await first_run(hass, backend)
     with (
-        patch.object(managed_pointt, "LOCAL_PLANT_VIEW", False),
+        patch.object(managed_cloud_source, "LOCAL_PLANT_VIEW", False),
         patch.object(INVENTORY, "MAX_AGE", timedelta(0)),
     ):
         async with running(hass, backend, configure=cloud_off()) as (_, _, owner, _):

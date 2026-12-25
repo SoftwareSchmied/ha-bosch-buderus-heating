@@ -27,9 +27,9 @@ from custom_components.bosch_buderus_heating.local_identity import CONTRACT
 from custom_components.bosch_buderus_heating.local_only_sensor import (
     local_only_unique_id,
 )
-from custom_components.bosch_buderus_heating.managed_cloud import CloudDriverFactory
 from custom_components.bosch_buderus_heating.managed_local_plant import (
     LocalPlantCoordinator,
+    PlantViewFactory,
 )
 from tests.test_connection_runtime import settle
 from tests.test_local_backed import (
@@ -618,7 +618,7 @@ async def test_adding_the_cloud_again_takes_over_the_same_entities(
 @bounded
 async def test_a_change_during_the_build_drops_the_view(hass) -> None:
     gate, entered = asyncio.Event(), asyncio.Event()
-    original = CloudDriverFactory.target_plant_view
+    original = PlantViewFactory.build
 
     async def slow(self, target_id, gateway_id):
         entered.set()
@@ -626,7 +626,7 @@ async def test_a_change_during_the_build_drops_the_view(hass) -> None:
         return await original(self, target_id, gateway_id)
 
     backend = ReadingBackend()
-    with patch.object(CloudDriverFactory, "target_plant_view", slow):
+    with patch.object(PlantViewFactory, "build", slow):
         async with running(hass, backend, configure=local_values()) as (
             _,
             cloud,

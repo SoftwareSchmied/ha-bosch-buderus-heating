@@ -1039,7 +1039,7 @@ async def test_inventory_records_follow_the_new_gateway(hass) -> None:
             "manual_room_setpoint",
         )
     await inventory.save()
-    assert await ConnectionInventory(hass, entry).rekey(binding, OLD + ":", NEW + ":")
+    assert await ConnectionInventory(hass, entry).rekey(target, OLD + ":", NEW + ":")
     again = ConnectionInventory(hass, entry)
     await again.load()
     assert sorted(item.unique_id for item in again.entities) == [
@@ -1048,5 +1048,5 @@ async def test_inventory_records_follow_the_new_gateway(hass) -> None:
     ]
     assert target in entry.data["targets"]
     assert not await ConnectionInventory(hass, entry).rekey(
-        binding, OLD + ":", NEW + ":"
+        target, OLD + ":", NEW + ":"
     )
