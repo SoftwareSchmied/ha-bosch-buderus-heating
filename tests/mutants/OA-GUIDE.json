@@ -34,10 +34,10 @@
     },
     {
       "id": "M-OA-GUIDE-4",
-      "description": "the guide is shown on the first page before the Open Web API is switched on",
+      "description": "the guide is shown on the first page although the registry offers no way only the guide leads to",
       "file": "custom_components/bosch_buderus_heating/access_guide_flow.py",
-      "search": "ACCESS_GUIDE_SHOWN: Final = False\n",
-      "replace": "ACCESS_GUIDE_SHOWN: Final = True\n",
+      "search": "    return any(mode_offered(mode) for mode in GUIDE_TARGET_MODES)\n",
+      "replace": "    return True\n",
       "killers": [
         "tests/test_access_guide.py::test_oa_ux_20_the_first_page_offers_the_guide_only_while_it_is_shown"
       ]
@@ -87,8 +87,8 @@
       "id": "M-OA-GUIDE-9",
       "description": "the hints of the matrix are never shown",
       "file": "custom_components/bosch_buderus_heating/access_guide_flow.py",
-      "search": "        f\"\\n\\n{HINT_TEXTS[hint](language)}\" for hint in hints if hint in HINT_TEXTS\n",
-      "replace": "        \"\" for hint in hints if hint in HINT_TEXTS\n",
+      "search": "        f\"\\n\\n{localize(language, *texts[hint])}\" for hint in hints if hint in texts\n",
+      "replace": "        \"\" for hint in hints if hint in texts\n",
       "killers": [
         "tests/test_access_guide.py::test_oa_ux_20_the_hints_of_the_matrix_appear_with_their_mode"
       ]
@@ -111,6 +111,16 @@
       "replace": "                return await self.async_step_local_only()\n",
       "killers": [
         "tests/test_access_guide.py::test_oa_ux_20_one_click_leads_into_each_setup"
+      ]
+    },
+    {
+      "id": "M-OA-GUIDE-12",
+      "description": "the overview keeps the gateway answered before (\"local access only\" sets up that K40 at once)",
+      "file": "custom_components/bosch_buderus_heating/access_guide_flow.py",
+      "search": "        self._access_guide_gateway = None\n        options = [STEP_QUESTIONS]\n",
+      "replace": "        options = [STEP_QUESTIONS]\n",
+      "killers": [
+        "tests/test_access_guide.py::test_oa_ux_20_the_overview_forgets_the_gateway_answered_before"
       ]
     }
   ]

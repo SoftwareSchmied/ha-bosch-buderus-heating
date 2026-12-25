@@ -334,7 +334,7 @@ class Constellation:
     422 for this gateway.
 
     ``hint``: an optional line the guide "Not sure which access?" shows with
-    this mode for this gateway (none today); the guide knows its text.
+    this mode for this gateway (none today), with its text in ``HINT_TEXTS``.
     """
 
     offered: bool
@@ -520,6 +520,12 @@ def guide_gateways(mode: str) -> tuple[str, ...]:
     """The classes of gateways among the guide's answers that support a mode,
     in the order of ``GUIDE_GATEWAYS``."""
     return tuple(gateway for gateway in GUIDE_GATEWAYS if _offers(gateway, mode))
+
+
+# The texts of the hints of the matrix cells (``Constellation.hint``): hint ->
+# (German, English), for the guide and the explainer of the documentation;
+# none today.
+HINT_TEXTS: Final[Mapping[str, tuple[str, str]]] = MappingProxyType({})
 
 
 def guide_hints(mode: str) -> tuple[str, ...]:

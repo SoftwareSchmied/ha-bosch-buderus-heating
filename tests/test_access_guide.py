@@ -98,8 +98,9 @@ def _row_id(row: tuple[Any, ...]) -> str:
 
 @pytest.fixture
 def shown(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The menu entry of the guide on the first page (off until OA-ON)."""
-    monkeypatch.setattr(guide, "ACCESS_GUIDE_SHOWN", True)
+    """The menu entry of the guide on the first page, whatever the registry
+    offers (off until OA-ON)."""
+    monkeypatch.setattr(guide, "access_guide_shown", lambda: True)
 
 
 @pytest.fixture
@@ -270,13 +271,20 @@ async def test_oa_ux_15_the_result_page_lists_the_table(
 async def test_oa_ux_20_the_first_page_offers_the_guide_only_while_it_is_shown(
     hass, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """OA-UX-20: dark until the Open Web API is switched on: the first page
-    is unchanged; switched on, the guide is its last entry."""
-    assert guide.ACCESS_GUIDE_SHOWN is False
+    """OA-UX-20: dark until the Open Web API is switched on: without its row
+    in the registry (today) and with its row switched off the first page is
+    unchanged; once the registry offers it, the guide is the last entry, so
+    switching on the Open Web API cannot leave the guide out."""
+    assert not guide.access_guide_shown()
     result = await _start(hass)
     assert result["menu_options"] == FIRST_PAGE
     hass.config_entries.flow.async_abort(result["flow_id"])
-    monkeypatch.setattr(guide, "ACCESS_GUIDE_SHOWN", True)
+    _register(monkeypatch, offered=False)
+    result = await _start(hass)
+    assert result["menu_options"] == FIRST_PAGE
+    hass.config_entries.flow.async_abort(result["flow_id"])
+    _register(monkeypatch, offered=True)
+    assert guide.access_guide_shown()
     result = await _start(hass)
     assert result["menu_options"] == [*FIRST_PAGE, "access_guide"]
 
@@ -374,6 +382,31 @@ async def test_oa_ux_20_one_click_leads_into_each_setup(
     assert requests == []
 
 
+async def test_oa_ux_20_the_overview_forgets_the_gateway_answered_before(
+    hass, shown, requests, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OA-UX-20: after the questions and "Back" the overview no longer knows
+    the gateway: "local access only" there leads to the choice of the gateway
+    instead of setting up the K40 answered before."""
+
+    async def local_only_entry(self: BoschBuderusConfigFlow) -> Any:
+        return self.async_abort(reason="local_only_entry")
+
+    monkeypatch.setattr(
+        BoschBuderusConfigFlow, "_create_local_only_entry", local_only_entry
+    )
+    result = await _result_page(hass, "k40", False, "yes")
+    assert result["menu_options"][0] == "go_local"
+    first = await _choose(hass, result, "user")
+    overview = await _choose(hass, first, "access_guide")
+    flow = _flow(hass, overview)
+    result = await _choose(hass, overview, "go_local")
+    assert result["type"] is FlowResultType.MENU
+    assert result["step_id"] == "local_only"
+    assert flow.access_guide_choice == guide.GuideChoice("L", None)
+    assert requests == []
+
+
 async def test_oa_ux_20_after_the_jump_the_setup_goes_on_as_from_the_first_page(
     hass, shown, requests
 ) -> None:
@@ -414,7 +447,10 @@ async def test_oa_ux_20_without_the_switch_the_guide_names_no_open_web_api(
     ]
     assert overview["description_placeholders"]["open_web_api"] == ""
     for language in ("en", "de"):
-        assert "Open Web API" not in await _rendered(hass, language, overview)
+        rendered = await _rendered(hass, language, overview)
+        assert "Open Web API" not in rendered
+        # The page names no number of accesses it would not show.
+        assert not re.search(r"(?i)\b(?:two|three|zwei|drei)\b", rendered)
     for gateway, in_app, home, mode, alternatives, _ in ORACLE:
         result = await _result_page(hass, gateway, in_app, home)
         assert result["menu_options"] == [
@@ -470,7 +506,7 @@ async def test_oa_ux_20_the_overview_names_the_facts_of_the_matrix(
         "up to 10 main settings",
         "about every 15 minutes",
         "daily requests",
-        "Only K40/K40RF (MX400), iCom;",
+        "Only with K40/K40RF (MX400), iCom;",
         "(https://softwareschmied.github.io/ha-bosch-buderus-heating/"
         "get-started/choose-access/)",
     ):
@@ -484,6 +520,7 @@ async def test_oa_ux_20_the_overview_names_the_facts_of_the_matrix(
         "bis zu 10 Haupteinstellungen",
         "etwa alle 15 Minuten",
         "Anfragen des Tages",
+        "Nur mit K40/K40RF (MX400), iCom;",
         "(https://softwareschmied.github.io/ha-bosch-buderus-heating/de/"
         "get-started/choose-access/)",
     ):
@@ -554,21 +591,22 @@ async def test_oa_ux_20_the_hints_of_the_matrix_appear_with_their_mode(
         MappingProxyType({key: MappingProxyType(row) for key, row in rows.items()}),
     )
     monkeypatch.setattr(
-        guide,
+        access_matrix,
         "HINT_TEXTS",
-        MappingProxyType({"test_hint": lambda language: f"Tip ({language})"}),
+        MappingProxyType({"test_hint": ("Tipp für den Test", "Tip for the test")}),
     )
     assert access_matrix.guide_hints("A") == ("test_hint",)
     assert access_matrix.guide_hints("L") == ()
     overview = await _choose(hass, await _start(hass), "access_guide")
     placeholders = overview["description_placeholders"]
-    assert placeholders["app_account_hints"] == "\n\nTip (en)"
+    assert placeholders["app_account_hints"] == "\n\nTip for the test"
     assert placeholders["local_hints"] == ""
-    assert (await _rendered(hass, "en", overview)).count("Tip (en)") == 1
+    assert (await _rendered(hass, "en", overview)).count("Tip for the test") == 1
     with_hint = await _result_page(hass, "k30", True, "no")
-    assert with_hint["description_placeholders"]["hints"] == "\n\nTip (en)"
+    assert with_hint["description_placeholders"]["hints"] == "\n\nTip for the test"
     without = await _result_page(hass, "k21", True, "no")
     assert without["description_placeholders"]["hints"] == ""
+    assert guide.hint_lines("de", ("test_hint",)) == "\n\nTipp für den Test"
     assert guide.hint_lines("en", ("unknown_hint",)) == ""
     assert requests == []
 

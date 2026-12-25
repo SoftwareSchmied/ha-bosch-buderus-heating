@@ -10,14 +10,15 @@ from every step. The guide sends no request: its facts and its
 recommendation come from ``access_matrix`` (the explainer of the
 documentation uses the same ``recommend()``).
 
-Dark until the Open Web API is switched on (Plan 7.1): ``ACCESS_GUIDE_SHOWN``
-keeps the menu entry off, and the guide names the Open Web API only while the
-registry offers it (``mode_offered``).
+Dark until the Open Web API is switched on (Plan 7.1): the menu entry shows
+while the registry offers a way that only the guide leads to
+(``access_guide_shown``; none today), and the guide names the Open Web API
+only while the registry offers it (``mode_offered``).
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final
@@ -38,10 +39,6 @@ from .ha_schema import validation as vol
 from .i18n import language_code, localize
 from .options_navigation import BACK
 
-# The menu entry on the first page stays off until the Open Web API is
-# switched on (OA-ON, Plan 7.1); the guide is complete without it.
-ACCESS_GUIDE_SHOWN: Final = False
-
 STEP_GUIDE: Final = "access_guide"
 STEP_QUESTIONS: Final = "access_guide_questions"
 STEP_RESULT: Final = "access_guide_result"
@@ -57,6 +54,10 @@ GO_STEPS: Final[Mapping[str, str]] = MappingProxyType(
         matrix.MODE_LOCAL: "go_local",
     }
 )
+# The ways only the guide leads to (the first page names none of them): the
+# menu entry of the guide shows while the registry offers one of them, so it
+# is switched on with the Open Web API (OA-ON, Plan 7.1), and dark with it.
+GUIDE_TARGET_MODES: Final = (matrix.MODE_OPEN_WEB_API_LOCAL, matrix.MODE_OPEN_WEB_API)
 # The page of the documentation with the explainer (below the English or
 # the German site).
 EXPLAINER_PATH: Final = "get-started/choose-access/"
@@ -92,14 +93,16 @@ QUESTIONS_SCHEMA: Final = vol.Schema(
     }
 )
 
-# The texts of the hints of the matrix cells (``Constellation.hint``); none
-# today.
-HINT_TEXTS: Final[Mapping[str, Callable[[object], str]]] = MappingProxyType({})
+
+def access_guide_shown() -> bool:
+    """Whether the first page shows the guide: the registry offers a way that
+    only the guide leads to."""
+    return any(mode_offered(mode) for mode in GUIDE_TARGET_MODES)
 
 
 def access_guide_entry() -> tuple[str, ...]:
     """The menu entry of the guide on the first page, while it is shown."""
-    return (STEP_GUIDE,) if ACCESS_GUIDE_SHOWN else ()
+    return (STEP_GUIDE,) if access_guide_shown() else ()
 
 
 def mode_offered(mode: str) -> bool:
@@ -121,9 +124,11 @@ class GuideChoice:
 
 
 def hint_lines(language: object, hints: Iterable[str]) -> str:
-    """The hints with a text, each as a paragraph of its own."""
+    """The hints with a text (``access_matrix.HINT_TEXTS``), each as a
+    paragraph of its own."""
+    texts = matrix.HINT_TEXTS
     return "".join(
-        f"\n\n{HINT_TEXTS[hint](language)}" for hint in hints if hint in HINT_TEXTS
+        f"\n\n{localize(language, *texts[hint])}" for hint in hints if hint in texts
     )
 
 
