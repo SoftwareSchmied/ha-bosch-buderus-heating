@@ -10,8 +10,9 @@ The rows in ``access_types.py`` are data only. What a kind does lives here:
   each kind by the row's ``driver_factory``.
 
 No Home Assistant import at module level: the factories are imported when
-they are built. The checks share the storage shape helpers of
-``configuration.py`` (``_object``, ``_strings``, ``_expiry``).
+they are built. The checks use the shape helpers of ``storage_shape.py``,
+as ``configuration.py`` does; this module imports nothing from
+``configuration.py``.
 """
 
 from __future__ import annotations
@@ -22,18 +23,18 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, cast
 
 from .access_types import ACCESS_TYPES, ICOM_ACCESS_MARKER, LOCAL_ACCESS_MARKER
-from .configuration import (
+from .icom_access import load_icom_access
+from .local_credentials import LOCAL_STORAGE_MINOR_VERSION, load_local_access
+from .storage_shape import (
     ConfigurationError,
     JsonObject,
-    _expiry,
-    _object,
-    _strings,
+    check_expiry,
     require_identifier,
+    stored_object,
+    string_list,
     unknown_access_marker,
     validate_cloud_credentials,
 )
-from .icom_access import load_icom_access
-from .local_credentials import LOCAL_STORAGE_MINOR_VERSION, load_local_access
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -50,9 +51,9 @@ def check_app_account(raw: JsonObject, minor_version: int) -> None:
     access = ACCESS_TYPES[require_identifier(raw.get("kind"))]
     if raw.get("brand") not in access.brands:
         raise ConfigurationError("invalid_brand")
-    validate_cloud_credentials(_object(raw.get("credentials")))
+    validate_cloud_credentials(stored_object(raw.get("credentials")))
     if raw.get("account_evidence") is not None:
-        _object(raw["account_evidence"])
+        stored_object(raw["account_evidence"])
 
 
 def check_local_access(raw: JsonObject, minor_version: int) -> None:
@@ -78,15 +79,15 @@ def check_local_access(raw: JsonObject, minor_version: int) -> None:
         if minor_version < LOCAL_STORAGE_MINOR_VERSION:
             raise ConfigurationError("unsupported_local_storage_version")
     else:
-        credentials = _object(raw.get("credentials"))
+        credentials = stored_object(raw.get("credentials"))
         if not isinstance(credentials.get("token"), str) or not credentials["token"]:
             raise ConfigurationError("invalid_credentials")
-        if "open_api.read" not in _strings(credentials.get("scope")):
+        if "open_api.read" not in string_list(credentials.get("scope")):
             raise ConfigurationError("invalid_local_scope")
         expiry = credentials.get("expires_at")
         if expiry is not None:
-            _expiry(expiry)
-        endpoint = _object(raw.get("endpoint"))
+            check_expiry(expiry)
+        endpoint = stored_object(raw.get("endpoint"))
         host = require_identifier(endpoint.get("host"))
         if any(character in host for character in "/\\?#@"):
             raise ConfigurationError("invalid_endpoint")
