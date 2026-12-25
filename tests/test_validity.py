@@ -41,6 +41,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     ServiceUnavailable,
 )
 from custom_components.bosch_buderus_heating.pointt.exceptions import RequestTimeout
+from custom_components.bosch_buderus_heating.read_plan import APP_READ_PLAN
 from custom_components.bosch_buderus_heating.resource_catalog import (
     PollGroup,
     poll_group,
@@ -961,9 +962,6 @@ def test_a_climate_room_temperature_placeholder_is_unknown(
 async def test_no_answer_in_time_keeps_the_last_value(
     hass: HomeAssistant, status: int
 ) -> None:
-    from custom_components.bosch_buderus_heating.coordinator import (
-        GATEWAY_TIMEOUT_PAUSE,
-    )
     from custom_components.bosch_buderus_heating.pointt import ServerTimeout
     from tests.test_coordinator_outages import clock
 
@@ -987,7 +985,7 @@ async def test_no_answer_in_time_keeps_the_last_value(
         assert snapshot.last_error_category == f"http_{status}"
         assert sensor.available and sensor.native_value == 30.0
         # Like after a gateway timeout, the reading waits 15 minutes.
-        pause = GATEWAY_TIMEOUT_PAUSE.total_seconds()
+        pause = APP_READ_PLAN.gateway_timeout_pause.total_seconds()
         assert coordinator.resource_pause_remaining_seconds(RETURN) == pause
         # Afterwards the single read answers: the value is updated with it.
         client.get_resource.side_effect = None

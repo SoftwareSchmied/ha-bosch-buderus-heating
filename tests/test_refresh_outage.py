@@ -15,9 +15,8 @@ from custom_components.bosch_buderus_heating import refresh_outage
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
     ServiceUnavailable,
 )
+from custom_components.bosch_buderus_heating.read_plan import APP_READ_PLAN
 from custom_components.bosch_buderus_heating.refresh_outage import (
-    ERROR_GRACE_SECONDS,
-    ERROR_MIN_FAILURES,
     RefreshOutageLog,
 )
 from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
@@ -33,13 +32,13 @@ def _levels(caplog: pytest.LogCaptureFixture) -> list[int]:
 
 
 def test_the_values_match_the_documented_grace() -> None:
-    assert ERROR_GRACE_SECONDS == 300
-    assert ERROR_MIN_FAILURES == 3
+    assert APP_READ_PLAN.outage_error_after.total_seconds() == 300
+    assert APP_READ_PLAN.outage_min_failures == 3
 
 
 def test_a_short_outage_stays_at_debug_level(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.DEBUG, logger=LOGGER.name)
-    log = RefreshOutageLog(LOGGER, "cloud")
+    log = RefreshOutageLog(LOGGER, "cloud", APP_READ_PLAN)
     for now in (0.0, 60.0, 120.0, 180.0, 240.0):
         log.failed(RuntimeError("no usable resources (timeout)"), now)
     assert _levels(caplog) == [logging.DEBUG] * 5
@@ -50,7 +49,7 @@ def test_a_short_outage_stays_at_debug_level(caplog: pytest.LogCaptureFixture) -
 
 def test_a_lasting_outage_is_one_error(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.DEBUG, logger=LOGGER.name)
-    log = RefreshOutageLog(LOGGER, "cloud")
+    log = RefreshOutageLog(LOGGER, "cloud", APP_READ_PLAN)
     for now in (0.0, 60.0, 120.0, 180.0, 240.0, 300.0, 360.0, 420.0):
         log.failed(RuntimeError("no usable resources (timeout)"), now)
     assert (
@@ -72,7 +71,7 @@ def test_both_the_time_and_the_count_must_be_reached(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     caplog.set_level(logging.DEBUG, logger=LOGGER.name)
-    log = RefreshOutageLog(LOGGER, "cloud")
+    log = RefreshOutageLog(LOGGER, "cloud", APP_READ_PLAN)
     # Two failures far apart are not yet an error ...
     log.failed(RuntimeError("x"), 0.0)
     log.failed(RuntimeError("x"), 900.0)
@@ -81,7 +80,7 @@ def test_both_the_time_and_the_count_must_be_reached(
     log.failed(RuntimeError("x"), 901.0)
     assert _levels(caplog)[-1] == logging.ERROR
     # Without a time, the clock of the module is used.
-    log = RefreshOutageLog(LOGGER, "cloud")
+    log = RefreshOutageLog(LOGGER, "cloud", APP_READ_PLAN)
     with patch.object(refresh_outage, "monotonic", return_value=42.0):
         log.failed(RuntimeError("x"))
     assert log.since == 42.0

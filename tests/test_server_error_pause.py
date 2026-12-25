@@ -13,13 +13,13 @@ from homeassistant.core import HomeAssistant
 
 from custom_components.bosch_buderus_heating import coordinator as coordinator_module
 from custom_components.bosch_buderus_heating.coordinator import (
-    GATEWAY_TIMEOUT_PAUSE,
     SERVER_ERROR_PAUSE_THRESHOLD,
 )
 from custom_components.bosch_buderus_heating.pointt import (
     BatchItemResult,
     ServiceUnavailable,
 )
+from custom_components.bosch_buderus_heating.read_plan import APP_READ_PLAN
 from tests.test_coordinator import _success
 from tests.test_coordinator_outages import CORE, OTHER, THIRD, _polling, clock
 
@@ -62,7 +62,7 @@ async def test_a_lasting_500_pauses_only_that_reading(hass: HomeAssistant) -> No
                 assert paused == 0, cycle
             now.now += STEP
         # From the third answer in a row: paused like a gateway timeout.
-        assert paused == GATEWAY_TIMEOUT_PAUSE.total_seconds()
+        assert paused == APP_READ_PLAN.gateway_timeout_pause.total_seconds()
         assert coordinator.resource_pause_remaining_seconds(OTHER) == 0
         assert coordinator.resource_pause_remaining_seconds(THIRD) == 0
 
@@ -78,17 +78,17 @@ async def test_a_lasting_500_pauses_only_that_reading(hass: HomeAssistant) -> No
         assert not coordinator.data[CORE].available
 
         # After the pause it is asked again; still 500: paused again at once.
-        now.now += GATEWAY_TIMEOUT_PAUSE.total_seconds()
+        now.now += APP_READ_PLAN.gateway_timeout_pause.total_seconds()
         await coordinator.async_refresh()
         assert CORE in requested[-1]
         assert coordinator.resource_pause_remaining_seconds(CORE) == (
-            GATEWAY_TIMEOUT_PAUSE.total_seconds()
+            APP_READ_PLAN.gateway_timeout_pause.total_seconds()
         )
 
         # Once it answers again, the series starts from the beginning.
         client.get_resources_bulk.side_effect = None
         _answers(client, lambda path: _success(path, 3.0))
-        now.now += GATEWAY_TIMEOUT_PAUSE.total_seconds() + 1
+        now.now += APP_READ_PLAN.gateway_timeout_pause.total_seconds() + 1
         await coordinator.async_refresh()
         assert coordinator.data[CORE].resource.value == 3.0
         assert coordinator.data[CORE].available
