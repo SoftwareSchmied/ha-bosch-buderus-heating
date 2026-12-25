@@ -19,7 +19,7 @@ from homeassistant.const import Platform
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.bosch_buderus_heating import managed_pointt
+from custom_components.bosch_buderus_heating import managed_cloud_source
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.local_only_sensor import (
     local_only_unique_id,
@@ -60,7 +60,7 @@ def loaded_integration(hass):
 @contextmanager
 def plant_view(*, old_inventory=True):
     with (
-        patch.object(managed_pointt, "LOCAL_PLANT_VIEW", True),
+        patch.object(managed_cloud_source, "LOCAL_PLANT_VIEW", True),
         patch.object(
             INVENTORY, "MAX_AGE", timedelta(0) if old_inventory else INVENTORY.MAX_AGE
         ),
@@ -100,7 +100,7 @@ async def shown(hass, owner, observations):
 
 
 def test_the_switch_is_on() -> None:
-    assert managed_pointt.LOCAL_PLANT_VIEW is True
+    assert managed_cloud_source.LOCAL_PLANT_VIEW is True
 
 
 async def test_the_local_plant_view_shows_the_local_entities(hass) -> None:
@@ -155,7 +155,7 @@ async def test_without_the_switch_nothing_is_shown(hass) -> None:
     backend = ReadingBackend()
     await first_run(hass, backend)
     with (
-        patch.object(managed_pointt, "LOCAL_PLANT_VIEW", False),
+        patch.object(managed_cloud_source, "LOCAL_PLANT_VIEW", False),
         patch.object(INVENTORY, "MAX_AGE", timedelta(0)),
     ):
         async with running(hass, backend, configure=cloud_off()) as (_, _, owner, _):

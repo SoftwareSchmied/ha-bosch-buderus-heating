@@ -17,6 +17,9 @@ from custom_components.bosch_buderus_heating.connection_runtime import Connectio
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.managed_cloud import CloudDriverFactory
 from custom_components.bosch_buderus_heating.managed_entry import ManagedEntry
+from custom_components.bosch_buderus_heating.managed_local_plant import (
+    PlantViewFactory,
+)
 from custom_components.bosch_buderus_heating.managed_pointt import (
     ManagedPointTCoordinator,
 )
@@ -190,6 +193,7 @@ async def running(
         None
         if defaults
         else {"singlekey_cloud": factory, "k40_local": harness.factory},
+        None if defaults else PlantViewFactory(hass, entry, lambda: owner.connections),
     )
     owner.connections._sleep = harness.sleep
     failures = []
