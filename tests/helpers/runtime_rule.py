@@ -1,0 +1,180 @@
+"""Test rule TL-20 (plan 8.1, catalog AR-12) and the multi-day test level.
+
+A test whose docstring names a catalog ID of the Open Web API work (OA-...,
+OA-T0-S.., AR-.., CH-.., MOD-..) keeps to the rule:
+
+- at most 20 s wall time for its call (checked in the report: a slower
+  test fails with its time); the multi-day simulations are their own level
+  and are exempt from this limit (see makereport);
+- no real wait over 0.1 s: asyncio.sleep and time.sleep longer than that
+  fail the test (clock jumps go through tests/helpers/fake_clock.py).
+
+Multi-day runs (7 and 31 days as a simulation) carry the marker "multiday"
+and run only with --multiday or BBH_MULTIDAY=1, never in every suite.
+
+BBH_TEST_TIMES=<file> appends one line per test call (node ID, wall time,
+CPU time of the process, catalog IDs) for the runtime report; summarize()
+adds the lines up (the rule: all new tests together at most ~10 min CPU).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import re
+import threading
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any, Final
+
+import pytest
+
+ID_PATTERN: Final = re.compile(
+    r"\b(OA-T0-S\d+|OA-[A-Z]{1,3}-\d+[a-z]?|AR-\d+|CH-\d+|MOD-\d+)\b"
+)
+MAX_WALL_SECONDS: Final = 20.0
+MAX_REAL_WAIT: Final = 0.1
+MAX_TOTAL_CPU_SECONDS: Final = 600.0
+MULTIDAY: Final = "multiday"
+_real_asyncio_sleep = asyncio.sleep
+_real_time_sleep = time.sleep
+# Kept at import, inside a dict: a frozen clock (freezer) replaces time.monotonic
+# and every module attribute that refers to it.
+_REAL = {"monotonic": time.monotonic}
+
+
+def catalog_ids(item: pytest.Item) -> tuple[str, ...]:
+    """The catalog IDs the test names in its docstring."""
+    function = getattr(item, "function", None)
+    doc = getattr(function, "__doc__", None) or ""
+    return tuple(dict.fromkeys(ID_PATTERN.findall(doc)))
+
+
+def addoption(parser: pytest.Parser) -> None:
+    parser.addoption(
+        "--multiday",
+        action="store_true",
+        default=False,
+        help="also run the 7- and 31-day simulations (marker multiday)",
+    )
+
+
+def configure(config: pytest.Config) -> None:
+    config.addinivalue_line(
+        "markers",
+        "multiday: a 7- or 31-day simulation; runs only with --multiday or "
+        "BBH_MULTIDAY=1",
+    )
+
+
+def multiday_enabled(config: pytest.Config) -> bool:
+    return bool(config.getoption("--multiday", default=False)) or (
+        os.environ.get("BBH_MULTIDAY") == "1"
+    )
+
+
+def setup(item: pytest.Item) -> None:
+    if item.get_closest_marker(MULTIDAY) and not multiday_enabled(item.config):
+        pytest.skip("multi-day simulation: run with --multiday or BBH_MULTIDAY=1")
+
+
+class RealWaitError(AssertionError):
+    """A test of the rule waited in real time."""
+
+
+def _check(seconds: Any, what: str) -> None:
+    try:
+        value = float(seconds)
+    except TypeError, ValueError:
+        return
+    if value > MAX_REAL_WAIT and threading.current_thread() is threading.main_thread():
+        raise RealWaitError(
+            f"{what}({value:g}) waits in real time; at most {MAX_REAL_WAIT} s "
+            "(TL-20): move the test clock instead"
+        )
+
+
+async def _guarded_asyncio_sleep(delay: float, result: Any = None) -> Any:
+    _check(delay, "asyncio.sleep")
+    return await _real_asyncio_sleep(delay, result)
+
+
+def _guarded_time_sleep(seconds: float) -> None:
+    _check(seconds, "time.sleep")
+    _real_time_sleep(seconds)
+
+
+@contextmanager
+def no_real_waits() -> Iterator[None]:
+    """asyncio.sleep and time.sleep over 0.1 s fail (in the test thread)."""
+    asyncio.sleep = _guarded_asyncio_sleep  # type: ignore[assignment]
+    time.sleep = _guarded_time_sleep
+    try:
+        yield
+    finally:
+        asyncio.sleep = _real_asyncio_sleep
+        time.sleep = _real_time_sleep
+
+
+def call(item: pytest.Item) -> Iterator[None]:
+    """Hook body of pytest_runtest_call (wrapper): guard and measure."""
+    ids = catalog_ids(item)
+    wall, cpu = _REAL["monotonic"](), time.process_time()
+    try:
+        if ids:
+            with no_real_waits():
+                yield
+        else:
+            yield
+    finally:
+        # Also for a failed test: the runtime report needs exactly those.
+        record(item, ids, _REAL["monotonic"]() - wall, time.process_time() - cpu)
+
+
+def record(item: pytest.Item, ids: tuple[str, ...], wall: float, cpu: float) -> None:
+    target = os.environ.get("BBH_TEST_TIMES")
+    if not target:
+        return
+    with Path(target).open("a", encoding="utf-8") as handle:
+        handle.write(f"{item.nodeid}\t{wall:.3f}\t{cpu:.3f}\t{','.join(ids)}\n")
+
+
+def is_multiday(item: pytest.Item) -> bool:
+    marker = getattr(item, "get_closest_marker", None)
+    return marker is not None and marker(MULTIDAY) is not None
+
+
+def makereport(item: pytest.Item, report: pytest.TestReport) -> None:
+    """A passed test of the rule fails when its call took over 20 s."""
+    if report.when != "call" or not report.passed or not catalog_ids(item):
+        return
+    # The 7- and 31-day simulations are a level of their own (opt-in with
+    # --multiday, never in every suite): they replay thousands of cycles and
+    # take 10-15 s here, so a slower runner would cross the 20 s of a normal
+    # test. They still may not wait in real time (no_real_waits applies).
+    if is_multiday(item):
+        return
+    if report.duration > MAX_WALL_SECONDS:
+        report.outcome = "failed"
+        report.longrepr = (
+            f"TL-20: the call took {report.duration:.1f} s wall time; "
+            f"at most {MAX_WALL_SECONDS:.0f} s for a test with a catalog ID"
+        )
+
+
+def summarize(path: str | Path, *, only_ids: bool = True) -> dict[str, float]:
+    """Totals of a BBH_TEST_TIMES file (all tests or those with an ID)."""
+    wall = cpu = 0.0
+    slowest = 0.0
+    count = 0
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        _nodeid, seconds, process, ids = line.split("\t")
+        if only_ids and not ids:
+            continue
+        count += 1
+        wall += float(seconds)
+        cpu += float(process)
+        slowest = max(slowest, float(seconds))
+    return {"tests": count, "wall": wall, "cpu": cpu, "slowest": slowest}

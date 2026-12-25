@@ -1,0 +1,398 @@
+"""Legacy loader, upgrade fixtures and old code in its own process (OA-T0).
+
+Plan 8.1: one copy of the loaders of v0.9.5/v0.9.6-beta.1 with a hash test
+(tests/helpers/legacy_loader), upgrade fixtures made by the tag code itself
+(tests/fixtures/upgrade) and the frame for the downgrade into the old code
+in a separate process via git archive (tests/helpers/old_code_process.py;
+OA-M-05/06, killer M-27). Without the tags and without a cache the process
+tests skip; BBH_REQUIRE_OLD_CODE=1 makes that a failure (before every beta).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import io
+import json
+import os
+import subprocess
+import sys
+import tarfile
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from tests.helpers import legacy_loader
+from tests.helpers.legacy_loader import build
+from tests.helpers.old_code_process import (
+    FIXTURES,
+    MARKER,
+    REPO,
+    TAGS,
+    load_fixture,
+    require_tree,
+)
+from tests.helpers.old_code_process import _stable as stable_case
+from tests.helpers.old_code_process import replay as old_replay
+from tests.helpers.upgrade_cases import (
+    CASES,
+    DOMAIN,
+    INVENTORY_WARNING,
+    prepare_storage,
+    replay,
+)
+from tests.test_local_flow import supported  # noqa: F401  (local replays)
+
+LEGACY = Path(legacy_loader.__file__).parent
+COPY = LEGACY / "bosch_buderus_heating"
+MANIFEST = json.loads((LEGACY / "MANIFEST.json").read_text(encoding="utf-8"))
+UPGRADE = json.loads((FIXTURES / "MANIFEST.json").read_text(encoding="utf-8"))
+KINDS = sorted(CASES)
+FROZEN = "2026-12-25T01:00:00+00:00"
+NOW = datetime(2026, 12, 25, 1, 0, tzinfo=UTC)
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _store(case: dict[str, Any], kind: str) -> tuple[str, Any] | None:
+    found = [
+        (key, value)
+        for key, value in case["storage"].items()
+        if key.startswith(f"{DOMAIN}.{kind}")
+    ]
+    return found[0] if found else None
+
+
+def _has_tags() -> bool:
+    if not (build.ROOT / ".git").exists():
+        return False
+    done = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(build.ROOT),
+            "rev-parse",
+            "--verify",
+            "--quiet",
+            "refs/tags/v0.9.5",
+        ],
+        capture_output=True,
+        check=False,
+    )
+    return done.returncode == 0
+
+
+def _unique_ids(case: dict[str, Any], entry_id: str) -> dict[str, str]:
+    registry = case["storage"].get("core.entity_registry")
+    if registry is None:
+        return {}
+    return {
+        row["entity_id"]: row["unique_id"]
+        for row in registry["data"]["entities"]
+        if row.get("config_entry_id") == entry_id
+    }
+
+
+def _entity_ids(case: dict[str, Any]) -> set[str]:
+    (stored,) = case["entries"]
+    return set(_unique_ids(case, stored["entry_id"]))
+
+
+def _known(tag: str, kind: str, case: dict[str, Any]) -> set[str]:
+    """Entity IDs the tag itself created for this kind: from the fixture's
+    registry, or from the fixture of the same golden plant (AL: A)."""
+    found = _entity_ids(case)
+    if found:
+        return found
+    plants = [
+        part for part in CASES[kind]["replay"].split("+") if part.startswith("plant:")
+    ]
+    for other, row in CASES.items():
+        if plants and row["replay"] == plants[0]:
+            return _entity_ids(load_fixture(tag, other))
+    return set()
+
+
+def _records(stored: dict[str, Any]) -> set[tuple[str, str]]:
+    return {(row["platform"], row["unique_id"]) for row in stored["data"]["entities"]}
+
+
+# --------------------------------------------------------------- the copy
+def test_the_legacy_copy_matches_its_manifest() -> None:
+    """OA-T0-S20: every copied file, the loader parts and the platform lists
+    have the checksums recorded from the tags; a hand edit is noticed."""
+    source = MANIFEST["source_tag"]
+    for path, by_tag in MANIFEST["files"].items():
+        copied = COPY / path
+        if path in build.WHOLE:
+            assert _sha(copied.read_text(encoding="utf-8")) == by_tag[source], path
+    loaders = (COPY / "store_loaders.py").read_text(encoding="utf-8")
+    assert _sha(loaders) == MANIFEST["store_loaders_sha256"]
+    platforms = (COPY / "platforms.py").read_text(encoding="utf-8")
+    assert _sha(platforms) == MANIFEST["platforms_sha256"]
+    for path, names in build.PARTS:
+        for name, text in build.segments(loaders, names).items():
+            assert _sha(text) == MANIFEST["parts"][f"{path}:{name}"], (path, name)
+
+
+def test_the_legacy_copy_matches_the_tags() -> None:
+    """OA-T0-S21: with the tags at hand, the recorded checksums are those of
+    the tag files (git show); skipped in a copy without git."""
+    if not _has_tags():
+        pytest.skip("no git tags here")
+    for path, by_tag in MANIFEST["files"].items():
+        for tag in MANIFEST["tags"]:
+            assert _sha(build.show(tag, path)) == by_tag[tag], (tag, path)
+
+
+@pytest.mark.parametrize("tag", TAGS)
+@pytest.mark.parametrize("kind", KINDS)
+def test_the_old_loaders_read_every_upgrade_fixture(tag: str, kind: str) -> None:
+    """OA-T0-S22: the entry, the entity inventory, the discovery inventory and
+    the shown counters of each fixture are read by the old loaders (AR-05
+    frame); a second load comes from the cache."""
+    case = load_fixture(tag, kind)
+    (entry,) = case["entries"]
+    state, snapshot = legacy_loader.load_entry(
+        tag,
+        entry["entry_id"],
+        entry["data"],
+        entry["options"],
+        version=entry["version"],
+        minor_version=entry["minor_version"],
+    )
+    assert state == "ok", snapshot
+    if (found := _store(case, "inventory.")) is not None:
+        state, rows = legacy_loader.load_inventory(
+            tag, found[1], entry["entry_id"], snapshot["targets"]
+        )
+        assert state == "ok", rows
+    if (found := _store(case, "discovery_inventory.")) is not None:
+        state, gateways = legacy_loader.load_discovery(tag, found[1], NOW)
+        assert state == "ok" and gateways, gateways
+    if (found := _store(case, "counter_sources")) is not None:
+        assert legacy_loader.load_counters(tag, found[1])[0] == "ok"
+    hits = legacy_loader.stats["hits"]
+    legacy_loader.load_entry(
+        tag,
+        entry["entry_id"],
+        entry["data"],
+        entry["options"],
+        version=entry["version"],
+        minor_version=entry["minor_version"],
+    )
+    assert legacy_loader.stats["hits"] == hits + 1
+
+
+def test_a_date_entity_in_the_inventory_is_refused_by_v0_9_5_only() -> None:
+    """OA-T0-S23: v0.9.6-beta.1 added the date platform; v0.9.5 does not
+    load an inventory with a date entity (it falls back to the registry)."""
+    case = load_fixture("v0.9.6-beta.1", "A")
+    (entry,) = case["entries"]
+    target = next(iter(entry["data"]["targets"]))
+    binding = next(iter(entry["data"]["bindings"]))
+    stored = {
+        "version": 1,
+        "minor_version": 1,
+        "key": "inventory",
+        "data": {
+            "owner_id": entry["entry_id"],
+            "entities": [
+                {
+                    "platform": "date",
+                    "unique_id": "gateway-one:date-test",
+                    "target_id": target,
+                    "binding_id": binding,
+                    "adapter": "pointt",
+                    "semantic_key": "date-test",
+                    "resource_path": "/system/date",
+                }
+            ],
+        },
+    }
+    assert (
+        legacy_loader.load_inventory(
+            "v0.9.6-beta.1", stored, entry["entry_id"], [target]
+        )[0]
+        == "ok"
+    )
+    assert legacy_loader.load_inventory(
+        "v0.9.5", stored, entry["entry_id"], [target]
+    ) == (
+        "ignored",
+        "invalid_inventory",
+    )
+
+
+def test_newer_files_are_not_read_by_the_old_loaders() -> None:
+    """OA-T0-S24: a newer store version and a newer entry version."""
+    newer = {"version": 2, "minor_version": 1, "key": "x", "data": {"counters": {}}}
+    assert legacy_loader.load_counters("v0.9.5", newer) == (
+        "ignored",
+        "newer_store_version",
+    )
+    assert legacy_loader.load_entry(
+        "v0.9.5", "owner", {}, {}, version=5, minor_version=1
+    ) == (
+        "refused",
+        "newer_entry_version",
+    )
+    with pytest.raises(ValueError):
+        legacy_loader.load_counters("v0.9.4", newer)
+
+
+# ------------------------------------------------------- upgrade fixtures
+def test_the_upgrade_fixtures_match_their_manifest() -> None:
+    """OA-T0-S25: both tags, all five kept kinds (L, AL, A, iCom, RRC), made
+    by the tag's own tests, unchanged since."""
+    assert sorted(UPGRADE["tags"]) == sorted(TAGS)
+    for tag in TAGS:
+        cases = UPGRADE["tags"][tag]["cases"]
+        assert sorted(cases) == KINDS
+        for kind, row in cases.items():
+            text = (FIXTURES / tag / f"{kind}.json").read_text(encoding="utf-8")
+            assert _sha(text) == row["sha256"], (tag, kind)
+            assert row["test"] == CASES[kind]["test"]
+            case = json.loads(text)
+            assert case["kind"] == kind and len(case["entries"]) == 1
+            assert case["entries"][0]["version"] == 4
+
+
+# ------------------------------------------ old code in its own process
+@pytest.mark.parametrize(
+    ("tag", "kind"), [(tag, kind) for tag in TAGS for kind in KINDS]
+)
+async def test_the_old_code_loads_what_the_current_code_wrote(
+    hass, enable_custom_integrations, hass_storage, request, caplog, freezer, tag, kind
+) -> None:
+    """OA-M-05 (v0.9.6-beta.1) and OA-M-06 (v0.9.5), frame for the kept kinds
+    (G-R): the current code runs a tag fixture for one cycle; the old code
+    then loads the result in its own process: the entry loads, the entity
+    inventory gives no warning, the old code warns nothing new, the entity
+    IDs stay and the entry data and the inventory stay unchanged."""
+    require_tree(tag)
+    case = load_fixture(tag, kind)
+    freezer.move_to(FROZEN)
+    prepare_storage(hass_storage, case)
+    current = await replay(hass, hass_storage, case, request, caplog)
+    assert current["state"] == "loaded", current["warnings"]
+    old = (await hass.async_add_executor_job(old_replay, tag, {kind: current["dump"]}))[
+        kind
+    ]
+    assert old["state"] == "loaded", old["warnings"]
+    assert not [w for w in old["warnings"] if INVENTORY_WARNING in w]
+    assert set(old["warnings"]) <= set(current["warnings"]), old["warnings"]
+    assert old["entity_ids_before"] == current["entity_ids"]
+    # The old code keeps every entity it knows itself (those of the fixture
+    # it made) under the same entity ID and adds none; it may drop an entity
+    # of a later version (v0.9.5: the Wi-Fi IPv4 sensor of v0.9.6).
+    (written,) = current["dump"]["entries"]
+    known = _known(tag, kind, case) or set(current["entity_ids"])
+    kept, now = set(old["entity_ids"]), set(current["entity_ids"])
+    assert now & known <= kept, sorted(now & known - kept)
+    assert kept <= now, sorted(kept - now)
+    (reread,) = old["dump"]["entries"]
+    for name in ("version", "minor_version", "data", "options"):
+        assert reread[name] == written[name], name
+    inventory = _store(current["dump"], "inventory.")
+    if inventory is not None:
+        before = _records(inventory[1])
+        after = _records(_store(old["dump"], "inventory.")[1])
+        dropped = {
+            (entity_id.split(".", 1)[0], unique_id)
+            for entity_id, unique_id in _unique_ids(
+                current["dump"], written["entry_id"]
+            ).items()
+            if entity_id in now - kept
+        }
+        assert after <= before and before - after <= dropped, sorted(before - after)[:5]
+
+
+# ------------------------------------------------------- parallel test workers
+_RACER = """
+import os, sys, time
+from pathlib import Path
+from tests.helpers import old_code_process
+archive, ready, count, index = sys.argv[1:]
+Path(ready, index).touch()
+while len(os.listdir(ready)) < int(count):
+    time.sleep(0.001)
+print(old_code_process.extract("v0.9.5", "c0ffee", Path(archive).read_bytes()))
+"""
+
+
+def _tar(files: int) -> bytes:
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w") as archive:
+        for index in range(files):
+            data = f"file {index}\n".encode()
+            info = tarfile.TarInfo(f"tree/dir{index % 20}/f{index}.txt")
+            info.size = len(data)
+            archive.addfile(info, io.BytesIO(data))
+    return buffer.getvalue()
+
+
+def test_parallel_workers_unpack_the_same_tag_safely(tmp_path: Path) -> None:
+    """OA-T0-S28: several processes that unpack the same tag at the same time
+    (xdist workers, cold cache) all get the one finished tree; none fails,
+    nothing half-made stays behind."""
+    files = 1500
+    archive = tmp_path / "tag.tar"
+    archive.write_bytes(_tar(files))
+    ready = tmp_path / "ready"
+    ready.mkdir()
+    cache = tmp_path / "cache"
+    env = {**os.environ, "BBH_OLD_CODE_DIR": str(cache), "PYTHONPATH": str(REPO)}
+    count = 6
+    racers = [
+        subprocess.Popen(
+            [
+                sys.executable,
+                "-c",
+                _RACER,
+                str(archive),
+                str(ready),
+                str(count),
+                str(i),
+            ],
+            cwd=REPO,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+        )
+        for i in range(count)
+    ]
+    outputs = [racer.communicate(timeout=120)[0].decode() for racer in racers]
+    assert [racer.returncode for racer in racers] == [0] * count, outputs
+    tree = cache / "v0.9.5"
+    assert {output.strip() for output in outputs} == {str(tree)}
+    assert json.loads((tree / MARKER).read_text(encoding="utf-8"))["commit"] == "c0ffee"
+    assert len(list((tree / "tree").rglob("*.txt"))) == files
+    assert sorted(path.name for path in cache.iterdir()) == ["v0.9.5"]
+
+
+def test_the_result_cache_key_ignores_only_volatile_places() -> None:
+    """OA-T0-S28: registry IDs and times, setup attempt times and the sign-in
+    history stay out of the cache key; the same field names in other stores
+    (an "id" in the discovery inventory) stay in it."""
+    case = {
+        "storage": {
+            "core.entity_registry": {
+                "key": "core.entity_registry",
+                "data": {"entities": [{"id": "a", "entity_id": "sensor.x"}]},
+            },
+            f"{DOMAIN}.local_setup_history.e": {"data": {"attempts": [{"at": 1}]}},
+            f"{DOMAIN}.auth_history.e": {"data": {"events": [1]}},
+            f"{DOMAIN}.discovery_inventory.e": {"data": {"program": {"id": "p1"}}},
+        }
+    }
+    stored = stable_case(case)["storage"]
+    assert stored["core.entity_registry"] == {
+        "data": {"entities": [{"entity_id": "sensor.x"}]}
+    }
+    assert stored[f"{DOMAIN}.local_setup_history.e"] == {"data": {"attempts": [{}]}}
+    assert f"{DOMAIN}.auth_history.e" not in stored
+    assert stored[f"{DOMAIN}.discovery_inventory.e"]["data"]["program"] == {"id": "p1"}
