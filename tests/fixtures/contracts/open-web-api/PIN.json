@@ -1,0 +1,47 @@
+{
+  "provenance": {
+    "kind": "synthetic",
+    "basis": "compatibility_mapping",
+    "physical_device_verified": false,
+    "firmware": null,
+    "capture_date": null,
+    "note": "pin of the published specification the contract fixtures were extracted from; no device data"
+  },
+  "source": "https://github.com/bosch-home-comfort/api-docs",
+  "commit": "9b278213c8bdde530615a903338874babcdb5d71",
+  "tag": "openapi@2026-12-16",
+  "license": "Apache-2.0",
+  "extractor": "tests/helpers/open_web_api_extract.py",
+  "profiles": {
+    "k40-web": {
+      "source_file": "openapi/k40-web.yaml",
+      "info_version": "v16.00.01",
+      "source_sha256": "d583ee10859ffcda66b86e28393a7c4307db78f0e203d946bddbceb8b790e50b",
+      "extract_sha256": "339cc074f42c69a7ad48b839874030c923cf4b58cd8b7a85eac2d80f152c3e58",
+      "operations": {
+        "get": 369,
+        "put": 10
+      }
+    },
+    "k30-web": {
+      "source_file": "openapi/k30-web.yaml",
+      "info_version": "v16.00.01",
+      "source_sha256": "84c263f2489067170a307cb81a3b1f0bfa016737259d90f9129328e697c43606",
+      "extract_sha256": "62532a8be9fb1d19587adf3cbf6e49626caae1edef901b2f01a974735da49fb6",
+      "operations": {
+        "get": 360,
+        "put": 10
+      }
+    },
+    "k40-local": {
+      "source_file": "openapi/k40-local.yaml",
+      "info_version": "v16.00.01",
+      "source_sha256": "e0ee6627aee16b7a6ebcb56cd79723a4c8d2deb43cbf22d19a35946f7cf825b5",
+      "extract_sha256": "1ad6df65426258f18128651616184e7a449a75ea563e2f8f3a1357d55e593df6",
+      "operations": {
+        "get": 370,
+        "put": 0
+      }
+    }
+  }
+}

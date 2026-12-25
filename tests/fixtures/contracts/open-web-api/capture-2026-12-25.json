@@ -1,0 +1,910 @@
+{
+  "provenance": {
+    "kind": "synthetic",
+    "basis": "compatibility_mapping",
+    "physical_device_verified": false,
+    "firmware": null,
+    "capture_date": null,
+    "shape_source": "form of the Open Web API measurement of 2026-12-25 on a K40 heat pump (field names, value types, header names and format, error form, rate-limit sequence, recording form); every value, identifier, text and time here is constructed",
+    "contract": "PLAN 8.1 calibration of tests/helpers/open_web_api_server.py"
+  },
+  "start": "2026-12-25T01:00:00+00:00",
+  "time_zone": "Europe/Berlin",
+  "history_start": "2026-07-27",
+  "gateway": {
+    "gatewayId": "100000001",
+    "gatewayType": "k40"
+  },
+  "header_names": {
+    "platform": [
+      "x-request-id",
+      "vary",
+      "x-xss-protection",
+      "cache-control",
+      "pragma",
+      "expires",
+      "x-frame-options",
+      "content-type",
+      "content-length",
+      "date",
+      "strict-transport-security",
+      "x-content-type-options",
+      "content-security-policy",
+      "connection"
+    ],
+    "gateway": [
+      "x-request-id",
+      "vary",
+      "ratelimit-policy",
+      "ratelimit",
+      "x-xss-protection",
+      "cache-control",
+      "pragma",
+      "expires",
+      "x-frame-options",
+      "content-type",
+      "content-length",
+      "date",
+      "strict-transport-security",
+      "x-content-type-options",
+      "content-security-policy",
+      "connection"
+    ],
+    "problem": [
+      "x-request-id",
+      "vary",
+      "ratelimit-policy",
+      "ratelimit",
+      "x-xss-protection",
+      "cache-control",
+      "pragma",
+      "expires",
+      "x-frame-options",
+      "content-type",
+      "date",
+      "strict-transport-security",
+      "x-content-type-options",
+      "content-security-policy",
+      "connection",
+      "transfer-encoding"
+    ]
+  },
+  "resources": [
+    {
+      "id": "/system/basicInfo",
+      "type": "systeminfo",
+      "writeable": 0,
+      "status": "completed",
+      "timeStamp": "1766620800",
+      "gatewayId": "100000001",
+      "values": [
+        {
+          "ModuleHwIdentStr": "synthetic-hw-1",
+          "ProductSerialNumber": "synthetic-product-1",
+          "ModuleSerialNumber": "synthetic-module-1",
+          "Id": "1",
+          "Ver": "01.01.00",
+          "ProductName": "Synthetic module 1",
+          "Tok": "synthetic-token-1"
+        },
+        {
+          "ModuleHwIdentStr": "synthetic-hw-2",
+          "ProductSerialNumber": "synthetic-product-2",
+          "ModuleSerialNumber": "synthetic-module-2",
+          "Id": "2",
+          "Ver": "01.02.00",
+          "ProductName": "Synthetic module 2",
+          "Tok": "synthetic-token-2"
+        },
+        {
+          "ModuleHwIdentStr": "synthetic-hw-3",
+          "ProductSerialNumber": "synthetic-product-3",
+          "ModuleSerialNumber": "synthetic-module-3",
+          "Id": "3",
+          "Ver": "01.03.00",
+          "ProductName": "Synthetic module 3",
+          "Tok": "synthetic-token-3"
+        },
+        {
+          "ModuleHwIdentStr": "synthetic-hw-4",
+          "ProductSerialNumber": "synthetic-product-4",
+          "ModuleSerialNumber": "synthetic-module-4",
+          "Id": "4",
+          "Ver": "01.04.00",
+          "ProductName": "Synthetic module 4",
+          "Tok": "synthetic-token-4"
+        },
+        {
+          "ModuleHwIdentStr": "synthetic-hw-5",
+          "ProductSerialNumber": "synthetic-product-5",
+          "ModuleSerialNumber": "synthetic-module-5",
+          "Id": "5",
+          "Ver": "01.05.00",
+          "ProductName": "Synthetic module 5",
+          "Tok": "synthetic-token-5"
+        }
+      ]
+    },
+    {
+      "id": "/heatingCircuits/hc1/operationMode",
+      "type": "stringValue",
+      "writeable": 1,
+      "value": "auto",
+      "allowedValues": [
+        "off",
+        "manual",
+        "auto"
+      ]
+    },
+    {
+      "id": "/heatingCircuits/hc1/manualRoomSetpoint",
+      "type": "floatValue",
+      "writeable": 1,
+      "value": 21.5,
+      "minValue": 5,
+      "maxValue": 30,
+      "unitOfMeasure": "C"
+    },
+    {
+      "id": "/dhwCircuits/dhw1/operationMode",
+      "type": "stringValue",
+      "writeable": 1,
+      "value": "eco",
+      "allowedValues": [
+        "Off",
+        "low",
+        "high",
+        "ownprogram",
+        "eco"
+      ]
+    },
+    {
+      "id": "/dhwCircuits/dhw1/charge",
+      "type": "stringValue",
+      "writeable": 1,
+      "value": "stop",
+      "allowedValues": [
+        "start",
+        "stop"
+      ]
+    },
+    {
+      "id": "/dhwCircuits/dhw1/chargeDuration",
+      "type": "floatValue",
+      "writeable": 1,
+      "value": 60,
+      "minValue": 60,
+      "maxValue": 2880,
+      "unitOfMeasure": "mins"
+    },
+    {
+      "id": "/heatSources/additionalHeater/operationMode",
+      "type": "stringValue",
+      "writeable": 1,
+      "value": "auto",
+      "allowedValues": [
+        "off",
+        "manual",
+        "auto"
+      ]
+    },
+    {
+      "id": "/system/awayMode/enabled",
+      "type": "stringValue",
+      "writeable": 1,
+      "value": "off",
+      "allowedValues": [
+        "on",
+        "off"
+      ]
+    },
+    {
+      "id": "/heatSources/emon/totalConsumption",
+      "type": "emonValue",
+      "writeable": 0,
+      "unit": "kWh",
+      "values": [
+        {
+          "outputProduced": 3210.5
+        },
+        {
+          "eheater": 4.5
+        },
+        {
+          "compressor": 812.25
+        }
+      ]
+    },
+    {
+      "id": "/heatSources/hs1/workingTime",
+      "type": "emonValue",
+      "writeable": 0,
+      "unit": "s",
+      "values": [
+        {
+          "ch": 36000000
+        },
+        {
+          "dhw": 9000000
+        },
+        {
+          "cooling": 0
+        },
+        {
+          "total": 45000000
+        }
+      ]
+    },
+    {
+      "id": "/system/sensors/temperatures/outdoor_t1",
+      "type": "floatValue",
+      "writeable": 0,
+      "value": 6.5,
+      "unitOfMeasure": "C",
+      "state": [
+        {
+          "open": -32768
+        },
+        {
+          "short": 32767
+        }
+      ]
+    },
+    {
+      "id": "/dhwCircuits/dhw1/actualTemp",
+      "type": "floatValue",
+      "writeable": 0,
+      "value": 47.5,
+      "unitOfMeasure": "C",
+      "state": [
+        {
+          "open": -32768
+        },
+        {
+          "short": 32767
+        }
+      ]
+    },
+    {
+      "id": "/heatSources/hs1/pumpVolumeFlow",
+      "type": "integerValue",
+      "writeable": 0,
+      "value": 65535,
+      "unitOfMeasure": "l/h",
+      "state": [
+        {
+          "lowflow": 0
+        }
+      ]
+    },
+    {
+      "id": "/heatSources/hs1/refrigerant/compressorElecPowerActual",
+      "type": "floatValue",
+      "writeable": 0,
+      "value": 450,
+      "unitOfMeasure": "W"
+    },
+    {
+      "id": "/heatSources/hs1/refrigerant/hotGasTemp",
+      "type": "floatValue",
+      "writeable": 0,
+      "value": 42.5,
+      "unitOfMeasure": "C",
+      "state": [
+        {
+          "open": -32768
+        },
+        {
+          "short": 32767
+        }
+      ]
+    },
+    {
+      "id": "/heatSources/returnTemperature",
+      "type": "floatValue",
+      "writeable": 0,
+      "value": 28.5,
+      "unitOfMeasure": "C",
+      "state": [
+        {
+          "open": -32768
+        },
+        {
+          "short": 32767
+        }
+      ]
+    },
+    {
+      "id": "/heatSources/systemPressure",
+      "type": "floatValue",
+      "writeable": 0,
+      "value": 1.5,
+      "unitOfMeasure": "bar",
+      "state": [
+        {
+          "invalid": 255
+        }
+      ]
+    },
+    {
+      "id": "/notifications",
+      "type": "errorList",
+      "writeable": 0,
+      "values": []
+    },
+    {
+      "id": "/heatingCircuits",
+      "type": "refEnum",
+      "references": [
+        {
+          "id": "/heatingCircuits/hc1",
+          "uri": "{baseUrl}/heatingCircuits/hc1"
+        }
+      ]
+    },
+    {
+      "id": "/dhwCircuits",
+      "type": "refEnum",
+      "references": [
+        {
+          "id": "/dhwCircuits/dhw1",
+          "uri": "{baseUrl}/dhwCircuits/dhw1"
+        }
+      ]
+    }
+  ],
+  "missing": [
+    "/heatingCircuits/hc1/cooling/operationMode",
+    "/heatingCircuits/hc1/suWiSwitchMode",
+    "/heatingCircuits/hc1/suWiThreshold",
+    "/heatingCircuits/hc2/operationMode",
+    "/recordings/heatSources/emon/total/electricity"
+  ],
+  "recordings": {
+    "/recordings/heatSources/emon/total/compressor": {
+      "kind": "energy",
+      "unit": "kWh"
+    },
+    "/recordings/heatSources/emon/total/eheater": {
+      "kind": "energy",
+      "unit": "kWh"
+    },
+    "/recordings/heatSources/emon/total/outputProduced": {
+      "kind": "energy",
+      "unit": "kWh"
+    },
+    "/recordings/heatSources/emon/total/numberOfStarts": {
+      "kind": "count",
+      "unit": ""
+    },
+    "/recordings/heatSources/emon/total/workingTime": {
+      "kind": "duration",
+      "unit": "s"
+    },
+    "/recordings/heatSources/emon/ch/compressor": {
+      "kind": "energy",
+      "unit": "kWh"
+    },
+    "/recordings/heatSources/emon/dhw/compressor": {
+      "kind": "energy",
+      "unit": "kWh"
+    },
+    "/recordings/heatSources/emon/cooling/compressor": {
+      "kind": "energy",
+      "unit": "kWh"
+    },
+    "/recordings/system/sensors/temperatures/outdoor_t1": {
+      "kind": "temperature",
+      "unit": "C"
+    },
+    "/recordings/dhwCircuits/dhw1/actualTemp": {
+      "kind": "temperature",
+      "unit": "C"
+    }
+  },
+  "recording_folders": {
+    "/recordings": [
+      "/recordings/dhwCircuits",
+      "/recordings/heatSources",
+      "/recordings/system"
+    ],
+    "/recordings/heatSources/emon": [
+      "/recordings/heatSources/emon/ch",
+      "/recordings/heatSources/emon/cooling",
+      "/recordings/heatSources/emon/dhw",
+      "/recordings/heatSources/emon/total"
+    ],
+    "/recordings/heatSources/emon/total": [
+      "/recordings/heatSources/emon/total/compressor",
+      "/recordings/heatSources/emon/total/eheater",
+      "/recordings/heatSources/emon/total/numberOfStarts",
+      "/recordings/heatSources/emon/total/outputProduced",
+      "/recordings/heatSources/emon/total/workingTime"
+    ]
+  },
+  "recording_rules": {
+    "full_c": {
+      "energy": {
+        "PT1H": 1,
+        "P1D": 24
+      },
+      "temperature": {
+        "PT1H": 60,
+        "P1D": 1440
+      }
+    },
+    "max_hourly_days": 7,
+    "completed_slots_only": [
+      "PT1H",
+      "P1M"
+    ],
+    "running_day_in_P1D": true,
+    "end_time_is_start_of_last_slot": true,
+    "all_groups_for_one_day": [
+      "PT1H",
+      "P1D"
+    ]
+  },
+  "exchanges": [
+    {
+      "name": "PA1",
+      "at_s": -6,
+      "method": "GET",
+      "scope": "platform",
+      "path": "/gateways",
+      "status": 200,
+      "ratelimit": null,
+      "ratelimit_policy": null,
+      "content_type": "application/json",
+      "body": {
+        "data": [
+          {
+            "gatewayId": "100000001",
+            "gatewayType": "k40"
+          }
+        ],
+        "page": {
+          "size": 10,
+          "number": 0,
+          "totalElements": 1,
+          "totalPages": 1
+        }
+      }
+    },
+    {
+      "name": "PA2",
+      "at_s": 0,
+      "method": "GET",
+      "scope": "gateway",
+      "path": "/system/basicInfo",
+      "status": 200,
+      "ratelimit": "\"default\";a=999;w=87, \"burst\";a=9;w=1",
+      "ratelimit_policy": "\"default\";q=1000;w=86400, \"burst\";q=10;w=1",
+      "content_type": "application/json",
+      "body": {
+        "id": "/system/basicInfo",
+        "type": "systeminfo",
+        "writeable": 0,
+        "status": "completed",
+        "timeStamp": "1766620800",
+        "gatewayId": "100000001",
+        "values": [
+          {
+            "ModuleHwIdentStr": "synthetic-hw-1",
+            "ProductSerialNumber": "synthetic-product-1",
+            "ModuleSerialNumber": "synthetic-module-1",
+            "Id": "1",
+            "Ver": "01.01.00",
+            "ProductName": "Synthetic module 1",
+            "Tok": "synthetic-token-1"
+          },
+          {
+            "ModuleHwIdentStr": "synthetic-hw-2",
+            "ProductSerialNumber": "synthetic-product-2",
+            "ModuleSerialNumber": "synthetic-module-2",
+            "Id": "2",
+            "Ver": "01.02.00",
+            "ProductName": "Synthetic module 2",
+            "Tok": "synthetic-token-2"
+          },
+          {
+            "ModuleHwIdentStr": "synthetic-hw-3",
+            "ProductSerialNumber": "synthetic-product-3",
+            "ModuleSerialNumber": "synthetic-module-3",
+            "Id": "3",
+            "Ver": "01.03.00",
+            "ProductName": "Synthetic module 3",
+            "Tok": "synthetic-token-3"
+          },
+          {
+            "ModuleHwIdentStr": "synthetic-hw-4",
+            "ProductSerialNumber": "synthetic-product-4",
+            "ModuleSerialNumber": "synthetic-module-4",
+            "Id": "4",
+            "Ver": "01.04.00",
+            "ProductName": "Synthetic module 4",
+            "Tok": "synthetic-token-4"
+          },
+          {
+            "ModuleHwIdentStr": "synthetic-hw-5",
+            "ProductSerialNumber": "synthetic-product-5",
+            "ModuleSerialNumber": "synthetic-module-5",
+            "Id": "5",
+            "Ver": "01.05.00",
+            "ProductName": "Synthetic module 5",
+            "Tok": "synthetic-token-5"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PA3",
+      "at_s": 2.5,
+      "method": "GET",
+      "scope": "platform",
+      "path": "/gateways",
+      "status": 200,
+      "ratelimit": null,
+      "ratelimit_policy": null,
+      "content_type": "application/json",
+      "body": {
+        "data": [
+          {
+            "gatewayId": "100000001",
+            "gatewayType": "k40"
+          }
+        ],
+        "page": {
+          "size": 10,
+          "number": 0,
+          "totalElements": 1,
+          "totalPages": 1
+        }
+      }
+    },
+    {
+      "name": "PA4",
+      "at_s": 4.5,
+      "method": "GET",
+      "scope": "gateway",
+      "path": "/gateway/query?uri1=%2FheatingCircuits%2Fhc1%2FoperationMode&uri2=%2FheatingCircuits%2Fhc1%2FmanualRoomSetpoint&uri3=%2FheatingCircuits%2Fhc1%2Fcooling%2FoperationMode&uri4=%2FheatingCircuits%2Fhc1%2FsuWiSwitchMode&uri5=%2FheatingCircuits%2Fhc1%2FsuWiThreshold&uri6=%2FdhwCircuits%2Fdhw1%2FoperationMode&uri7=%2FdhwCircuits%2Fdhw1%2Fcharge&uri8=%2FdhwCircuits%2Fdhw1%2FchargeDuration&uri9=%2FheatSources%2FadditionalHeater%2FoperationMode&uri10=%2Fsystem%2FawayMode%2Fenabled",
+      "status": 200,
+      "ratelimit": "\"default\";a=998;w=82, \"burst\";a=0;w=1",
+      "ratelimit_policy": "\"default\";q=1000;w=86400, \"burst\";q=10;w=1",
+      "content_type": "application/json",
+      "body": {
+        "id": "/gateway/query?uri1=%2FheatingCircuits%2Fhc1%2FoperationMode&uri2=%2FheatingCircuits%2Fhc1%2FmanualRoomSetpoint&uri3=%2FheatingCircuits%2Fhc1%2Fcooling%2FoperationMode&uri4=%2FheatingCircuits%2Fhc1%2FsuWiSwitchMode&uri5=%2FheatingCircuits%2Fhc1%2FsuWiThreshold&uri6=%2FdhwCircuits%2Fdhw1%2FoperationMode&uri7=%2FdhwCircuits%2Fdhw1%2Fcharge&uri8=%2FdhwCircuits%2Fdhw1%2FchargeDuration&uri9=%2FheatSources%2FadditionalHeater%2FoperationMode&uri10=%2Fsystem%2FawayMode%2Fenabled",
+        "type": "query",
+        "writeable": 0,
+        "references": [
+          {
+            "id": "/heatingCircuits/hc1/manualRoomSetpoint",
+            "type": "floatValue",
+            "writeable": 1,
+            "value": 21.5,
+            "minValue": 5,
+            "maxValue": 30,
+            "unitOfMeasure": "C"
+          },
+          {
+            "id": "/dhwCircuits/dhw1/operationMode",
+            "type": "stringValue",
+            "writeable": 1,
+            "value": "eco",
+            "allowedValues": [
+              "Off",
+              "low",
+              "high",
+              "ownprogram",
+              "eco"
+            ]
+          },
+          {
+            "id": "/dhwCircuits/dhw1/charge",
+            "type": "stringValue",
+            "writeable": 1,
+            "value": "stop",
+            "allowedValues": [
+              "start",
+              "stop"
+            ]
+          },
+          {
+            "id": "/heatingCircuits/hc1/cooling/operationMode",
+            "type": "statusCode",
+            "value": 404
+          },
+          {
+            "id": "/system/awayMode/enabled",
+            "type": "stringValue",
+            "writeable": 1,
+            "value": "off",
+            "allowedValues": [
+              "on",
+              "off"
+            ]
+          },
+          {
+            "id": "/heatingCircuits/hc1/operationMode",
+            "type": "stringValue",
+            "writeable": 1,
+            "value": "auto",
+            "allowedValues": [
+              "off",
+              "manual",
+              "auto"
+            ]
+          },
+          {
+            "id": "/heatSources/additionalHeater/operationMode",
+            "type": "stringValue",
+            "writeable": 1,
+            "value": "auto",
+            "allowedValues": [
+              "off",
+              "manual",
+              "auto"
+            ]
+          },
+          {
+            "id": "/dhwCircuits/dhw1/chargeDuration",
+            "type": "floatValue",
+            "writeable": 1,
+            "value": 60,
+            "minValue": 60,
+            "maxValue": 2880,
+            "unitOfMeasure": "mins"
+          },
+          {
+            "id": "/heatingCircuits/hc1/suWiThreshold",
+            "type": "statusCode",
+            "value": 404
+          },
+          {
+            "id": "/heatingCircuits/hc1/suWiSwitchMode",
+            "type": "statusCode",
+            "value": 404
+          }
+        ]
+      }
+    },
+    {
+      "name": "PA5a",
+      "at_s": 6.6,
+      "method": "GET",
+      "scope": "gateway",
+      "path": "/gateway/query?uri1=%2FheatSources%2Femon%2FtotalConsumption&uri2=%2FheatSources%2Fhs1%2FworkingTime&uri3=%2Fsystem%2Fsensors%2Ftemperatures%2Foutdoor_t1&uri4=%2FdhwCircuits%2Fdhw1%2FactualTemp&uri5=%2FheatSources%2Fhs1%2FpumpVolumeFlow&uri6=%2FheatSources%2Fhs1%2Frefrigerant%2FcompressorElecPowerActual&uri7=%2FheatSources%2Fhs1%2Frefrigerant%2FhotGasTemp&uri8=%2FheatSources%2FreturnTemperature&uri9=%2FheatSources%2FsystemPressure&uri10=%2Fnotifications",
+      "status": 200,
+      "ratelimit": "\"default\";a=997;w=80, \"burst\";a=0;w=1",
+      "ratelimit_policy": "\"default\";q=1000;w=86400, \"burst\";q=10;w=1",
+      "content_type": "application/json",
+      "body": {
+        "id": "/gateway/query?uri1=%2FheatSources%2Femon%2FtotalConsumption&uri2=%2FheatSources%2Fhs1%2FworkingTime&uri3=%2Fsystem%2Fsensors%2Ftemperatures%2Foutdoor_t1&uri4=%2FdhwCircuits%2Fdhw1%2FactualTemp&uri5=%2FheatSources%2Fhs1%2FpumpVolumeFlow&uri6=%2FheatSources%2Fhs1%2Frefrigerant%2FcompressorElecPowerActual&uri7=%2FheatSources%2Fhs1%2Frefrigerant%2FhotGasTemp&uri8=%2FheatSources%2FreturnTemperature&uri9=%2FheatSources%2FsystemPressure&uri10=%2Fnotifications",
+        "type": "query",
+        "writeable": 0,
+        "references": [
+          {
+            "id": "/heatSources/hs1/workingTime",
+            "type": "emonValue",
+            "writeable": 0,
+            "unit": "s",
+            "values": [
+              {
+                "ch": 36000000
+              },
+              {
+                "dhw": 9000000
+              },
+              {
+                "cooling": 0
+              },
+              {
+                "total": 45000000
+              }
+            ]
+          },
+          {
+            "id": "/heatSources/hs1/refrigerant/compressorElecPowerActual",
+            "type": "floatValue",
+            "writeable": 0,
+            "value": 450,
+            "unitOfMeasure": "W"
+          },
+          {
+            "id": "/heatSources/hs1/refrigerant/hotGasTemp",
+            "type": "floatValue",
+            "writeable": 0,
+            "value": 42.5,
+            "unitOfMeasure": "C",
+            "state": [
+              {
+                "open": -32768
+              },
+              {
+                "short": 32767
+              }
+            ]
+          },
+          {
+            "id": "/system/sensors/temperatures/outdoor_t1",
+            "type": "floatValue",
+            "writeable": 0,
+            "value": 6.5,
+            "unitOfMeasure": "C",
+            "state": [
+              {
+                "open": -32768
+              },
+              {
+                "short": 32767
+              }
+            ]
+          },
+          {
+            "id": "/notifications",
+            "type": "errorList",
+            "writeable": 0,
+            "values": []
+          },
+          {
+            "id": "/heatSources/emon/totalConsumption",
+            "type": "emonValue",
+            "writeable": 0,
+            "unit": "kWh",
+            "values": [
+              {
+                "outputProduced": 3210.5
+              },
+              {
+                "eheater": 4.5
+              },
+              {
+                "compressor": 812.25
+              }
+            ]
+          },
+          {
+            "id": "/heatSources/systemPressure",
+            "type": "floatValue",
+            "writeable": 0,
+            "value": 1.5,
+            "unitOfMeasure": "bar",
+            "state": [
+              {
+                "invalid": 255
+              }
+            ]
+          },
+          {
+            "id": "/heatSources/returnTemperature",
+            "type": "floatValue",
+            "writeable": 0,
+            "value": 28.5,
+            "unitOfMeasure": "C",
+            "state": [
+              {
+                "open": -32768
+              },
+              {
+                "short": 32767
+              }
+            ]
+          },
+          {
+            "id": "/heatSources/hs1/pumpVolumeFlow",
+            "type": "integerValue",
+            "writeable": 0,
+            "value": 65535,
+            "unitOfMeasure": "l/h",
+            "state": [
+              {
+                "lowflow": 0
+              }
+            ]
+          },
+          {
+            "id": "/dhwCircuits/dhw1/actualTemp",
+            "type": "floatValue",
+            "writeable": 0,
+            "value": 47.5,
+            "unitOfMeasure": "C",
+            "state": [
+              {
+                "open": -32768
+              },
+              {
+                "short": 32767
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "PA7",
+      "at_s": 9,
+      "method": "GET",
+      "scope": "gateway",
+      "path": "/heatingCircuits/hc2/operationMode",
+      "status": 404,
+      "ratelimit": "\"default\";a=996;w=78, \"burst\";a=9;w=1",
+      "ratelimit_policy": "\"default\";q=1000;w=86400, \"burst\";q=10;w=1",
+      "content_type": "application/problem+json",
+      "body": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "requestId": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "name": "PA5b",
+      "at_s": 11.8,
+      "method": "GET",
+      "scope": "gateway",
+      "path": "/gateway/query?uri1=%2FheatingCircuits&uri2=%2Fsystem%2FbasicInfo",
+      "status": 200,
+      "ratelimit": "\"default\";a=995;w=75, \"burst\";a=8;w=1",
+      "ratelimit_policy": "\"default\";q=1000;w=86400, \"burst\";q=10;w=1",
+      "content_type": "application/json",
+      "body": {
+        "id": "/gateway/query?uri1=%2FheatingCircuits&uri2=%2Fsystem%2FbasicInfo",
+        "type": "query",
+        "writeable": 0,
+        "references": [
+          {
+            "id": "/system/basicInfo",
+            "type": "statusCode",
+            "value": 403
+          },
+          {
+            "id": "/heatingCircuits",
+            "type": "refEnum",
+            "references": [
+              {
+                "id": "/heatingCircuits/hc1",
+                "uri": "{baseUrl}/heatingCircuits/hc1"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "PA6",
+      "at_s": 13.9,
+      "method": "GET",
+      "scope": "gateway",
+      "path": "/recordings/heatSources/emon/total/electricity?sampleRate=P1D&startDate=2026-12-24&endDate=2026-12-24",
+      "status": 404,
+      "ratelimit": "\"default\";a=994;w=73, \"burst\";a=9;w=1",
+      "ratelimit_policy": "\"default\";q=1000;w=86400, \"burst\";q=10;w=1",
+      "content_type": "application/problem+json",
+      "body": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "requestId": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "name": "PA8",
+      "at_s": 16,
+      "method": "GET",
+      "scope": "platform",
+      "path": "/gateways",
+      "key": "unknown",
+      "status": 401,
+      "ratelimit": null,
+      "ratelimit_policy": null,
+      "content_type": "application/problem+json",
+      "body": {
+        "type": "about:blank",
+        "title": "Unauthorized",
+        "status": 401,
+        "requestId": "0123456789abcdef0123456789abcdef"
+      }
+    }
+  ],
+  "bulk_order": "not the request order (answers of the measurement came in another order than uri1..uriN)"
+}

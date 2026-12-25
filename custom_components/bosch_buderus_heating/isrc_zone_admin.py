@@ -443,7 +443,7 @@ async def async_create_zone(call: ServiceCall) -> ServiceResponse:
     }
     value = creation_value(readings, call.data["name"], call.data.get("icon"))
     text = call.data["name"].strip()
-    client = coordinator.client
+    client = coordinator.app_client
     gateway_id = coordinator.gateway.gateway_id
     before: list[frozenset[int]] = []
 
@@ -511,7 +511,7 @@ async def async_delete_zone(call: ServiceCall) -> ServiceResponse:
     """Delete one listed zone."""
     coordinator = _coordinator(call)
     zone: int = call.data["zone"]
-    client = coordinator.client
+    client = coordinator.app_client
     gateway_id = coordinator.gateway.gateway_id
 
     async def preflight() -> None:
@@ -557,7 +557,7 @@ async def async_remove_device(call: ServiceCall) -> ServiceResponse:
     coordinator = _coordinator(call)
     if DEVICES_ROOT not in coordinator.resources:
         raise _error("isrc_not_supported")
-    client = coordinator.client
+    client = coordinator.app_client
     gateway_id = coordinator.gateway.gateway_id
 
     async def preflight() -> None:
