@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import sys
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from typing import Any, cast
 
@@ -17,12 +18,14 @@ from homeassistant.helpers.storage import Store
 from .configuration import (
     ConfigurationError,
     JsonObject,
+    JsonValue,
     json_object,
     require_identifier,
 )
 from .configuration_management import ConfigurationManagement
 from .connection_runtime import SourceContext
 from .const import DOMAIN, PLATFORMS
+from .storage_compat import LATER_ENTITIES, project_inventory
 
 _LOGGER = logging.getLogger(__name__)
 MAX_ENTITY_RECORDS = 4096
@@ -88,6 +91,41 @@ class RetainedEntity:
         return cls(**cast(dict[str, Any], data))
 
 
+@dataclass(frozen=True, slots=True)
+class _LaterRecords:
+    used: tuple[RetainedEntity, ...]
+    kept: list[JsonValue]
+
+
+def _key(record: JsonValue) -> tuple[object, object] | None:
+    if not isinstance(record, dict):
+        return None
+    return record.get("platform"), record.get("unique_id")
+
+
+def _later_records(value: JsonValue, targets: Collection[str]) -> _LaterRecords:
+    """The records of LATER_ENTITIES, one by one (plan 3.18, B-025).
+
+    A record this version reads and whose target it knows is used; any
+    other record is kept as it was and never used. A field that is no list
+    is dropped.
+    """
+    if not isinstance(value, list):
+        return _LaterRecords((), [])
+    used: list[RetainedEntity] = []
+    kept: list[JsonValue] = []
+    for record in value[:MAX_ENTITY_RECORDS]:
+        try:
+            item = RetainedEntity.from_data(record)
+        except ConfigurationError:
+            item = None
+        if item is not None and item.target_id in targets:
+            used.append(item)
+        else:
+            kept.append(record)
+    return _LaterRecords(tuple(used), kept)
+
+
 class ConnectionInventory:
     """Serialize only reviewed identity descriptions, with ordered disk writes."""
 
@@ -102,6 +140,9 @@ class ConnectionInventory:
             atomic_writes=True,
         )
         self._entities: dict[tuple[str, str], RetainedEntity] = {}
+        # Plan 3.18: records of LATER_ENTITIES this version does not use,
+        # written back as they were.
+        self._later: list[JsonValue] = []
         self._lock = asyncio.Lock()
         self._removed = False
         self._writable = True
@@ -131,7 +172,11 @@ class ConnectionInventory:
             entities = {(item.platform, item.unique_id): item for item in items}
             if len(entities) != len(items):
                 raise ConfigurationError("duplicate_inventory_entity")
+            later = _later_records(data.get(LATER_ENTITIES), snapshot.targets)
+            for item in later.used:
+                entities.setdefault((item.platform, item.unique_id), item)
             self._entities = entities
+            self._later = later.kept
         except Exception as error:
             # STORE-3: HA's Store raises HomeAssistantError (read failure),
             # UnsupportedStorageVersionError (newer file), KeyError or
@@ -182,10 +227,15 @@ class ConnectionInventory:
         async with self._lock:
             if self._removed or not self._writable:
                 return
-            data = {
-                "owner_id": self.entry.entry_id,
-                "entities": [item.to_data() for item in self.entities],
-            }
+            data = project_inventory(
+                self.entry.entry_id,
+                [item.to_data() for item in self.entities],
+                [
+                    record
+                    for record in self._later
+                    if _key(record) not in self._entities
+                ],
+            )
             try:
                 await self._store.async_save(data)
                 self.healthy = True
@@ -267,4 +317,5 @@ class ConnectionInventory:
         async with self._lock:
             self._removed = True
             self._entities.clear()
+            self._later.clear()
             await self._store.async_remove()

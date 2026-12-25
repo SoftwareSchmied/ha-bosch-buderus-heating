@@ -39,6 +39,7 @@ from .icom_access import is_icom_connection
 from .icom_profile import ICOM_PROFILE_KEY, ICOM_PROFILE_REVISION
 from .pointt import AuthTokens, PointTClient
 from .repair_scope import repair_data, repair_id
+from .storage_compat import project_entry
 
 # Switched-on systems a new sign-in did not find; they stay configured.
 TARGETS_NOT_FOUND_PREFIX = "cloud_targets_not_found_"
@@ -283,6 +284,8 @@ class ConfigurationManagement:
         target_minor = before.minor_version if minor_version is None else minor_version
         if target_minor < before.minor_version:
             raise ConfigurationError("unsupported_minor_version")
+        # Plan 3.18: what is stored is what the released versions can read.
+        data, options, target_minor = project_entry(before, data, options, target_minor)
         snapshot = load_configuration(
             before.owner_id, data, options, minor_version=target_minor
         )
@@ -638,12 +641,7 @@ class ConfigurationManagement:
             )
             del section(data, "bindings")[key]
             del section(options, "bindings")[key]
-        for target in section(options, "targets").values():
-            target["read_order"] = [
-                key
-                for key in cast(list[str], target["read_order"])
-                if key not in binding_ids
-            ]
+        # The read orders lose the forgotten bindings in _save (storage_compat).
         return self._save(data, options)
 
     @callback
@@ -737,25 +735,20 @@ class ConfigurationManagement:
         binding_options = section(before.to_options(), "bindings")
         for key in removed:
             binding = before.bindings[key]
-            if binding.adapter == "pointt":
-                target = section(options, "targets")[binding.target_id]
-                if binding_options[key]["enabled"] and any(
+            if binding.adapter == "pointt" and not (
+                binding_options[key]["enabled"]
+                and any(
                     # P16.1: an iCom access keeps its plant as well.
                     other.target_id == binding.target_id and other.adapter == LOCAL_KIND
                     for other in before.bindings.values()
-                ):
-                    # R1 (P49b): the system keeps showing its local readings.
-                    target["local_plant"] = True
-                else:
-                    target.pop("local_plant", None)  # never a stale mark
+                )
+            ):
+                # Never a stale mark. Otherwise the system keeps showing its
+                # local readings (R1, P49b): _save marks it (storage_compat).
+                section(options, "targets")[binding.target_id].pop("local_plant", None)
             del section(data, "bindings")[key]
             del section(options, "bindings")[key]
-        for target in section(options, "targets").values():
-            target["read_order"] = [
-                key
-                for key in cast(list[str], target["read_order"])
-                if key not in removed
-            ]
+        # The read orders lose the removed bindings in _save (storage_compat).
         result = self._save(data, options)
         forget_connection_auth(self.hass, self.entry.entry_id, edit.connection_id)
         return result

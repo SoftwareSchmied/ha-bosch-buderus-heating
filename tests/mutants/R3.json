@@ -1,0 +1,104 @@
+{
+  "package": "R3",
+  "note": "Refactor mutants of package R3 (test catalogue, section 3). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "mutants": [
+    {
+      "id": "M-R3",
+      "description": "project_entry() does not set local_plant",
+      "file": "custom_components/bosch_buderus_heating/storage_compat.py",
+      "search": "            target[\"local_plant\"] = True\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_storage_compat.py::test_removing_the_cloud_access_marks_a_plant_with_a_local_access",
+        "tests/test_local_plant_removal.py"
+      ]
+    },
+    {
+      "id": "M-R3b",
+      "description": "the projection of a counter row writes a new source value",
+      "file": "custom_components/bosch_buderus_heating/storage_compat.py",
+      "search": "    if not kept:\n        return row\n",
+      "replace": "    if not kept:\n        return {**row, \"source\": \"app\"}\n",
+      "killers": [
+        "tests/test_storage_compat.py::test_todays_write_formats_stay_as_recorded",
+        "tests/test_storage_compat.py::test_the_old_loaders_read_every_file_the_current_code_writes",
+        "tests/test_storage_compat.py::test_counters_written_from_both_sources_are_read_by_the_old_loaders"
+      ]
+    },
+    {
+      "id": "M-R3-1",
+      "description": "every save raises the entry to minor version 3 (K06)",
+      "file": "custom_components/bosch_buderus_heating/storage_compat.py",
+      "search": "    return top if top > ADVERTISED_MINOR else None\n",
+      "replace": "    return KNOWN_MAX_MINOR\n",
+      "killers": [
+        "tests/test_storage_compat.py::test_the_projections_are_the_identity_for_todays_files",
+        "tests/test_storage_compat.py::test_the_minor_version_rises_only_with_content_that_needs_it",
+        "tests/test_storage_compat.py::test_todays_write_formats_stay_as_recorded"
+      ]
+    },
+    {
+      "id": "M-R3-2",
+      "description": "an inventory record the released versions cannot read goes into entities",
+      "file": "custom_components/bosch_buderus_heating/storage_compat.py",
+      "search": "        (entities if readable else later).append(stored)\n",
+      "replace": "        entities.append(stored)\n",
+      "killers": [
+        "tests/test_storage_compat.py::test_an_inventory_with_a_date_entity_is_read_by_both_old_loaders",
+        "tests/test_storage_compat.py::test_the_old_code_keeps_an_inventory_with_a_date_entity"
+      ]
+    },
+    {
+      "id": "M-R3-3",
+      "description": "counter rows of an unknown source are not written back",
+      "file": "custom_components/bosch_buderus_heating/counter_selection.py",
+      "search": "            if key not in counters and len(counters) < MAX_ROWS:\n",
+      "replace": "            if False:\n",
+      "killers": [
+        "tests/test_storage_compat.py::test_unknown_fields_and_sources_of_the_counters_stay"
+      ]
+    },
+    {
+      "id": "M-R3-4",
+      "description": "the read order keeps a removed binding",
+      "file": "custom_components/bosch_buderus_heating/storage_compat.py",
+      "search": "    _keep_read_order(data, options)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_storage_compat.py::test_the_read_order_names_only_existing_bindings",
+        "tests/test_storage_compat.py::test_removing_the_cloud_access_marks_a_plant_with_a_local_access"
+      ]
+    },
+    {
+      "id": "M-R3-5",
+      "description": "unused records of later_entities are dropped on load",
+      "file": "custom_components/bosch_buderus_heating/connection_inventory.py",
+      "search": "self._later = later.kept",
+      "replace": "self._later = []",
+      "killers": [
+        "tests/test_storage_compat.py::test_later_records_of_the_inventory_are_read_one_by_one"
+      ]
+    },
+    {
+      "id": "M-R3-6",
+      "description": "unknown fields of a counter row are dropped on save",
+      "file": "custom_components/bosch_buderus_heating/counter_selection.py",
+      "search": "self._extra.get(key, {})",
+      "replace": "{}",
+      "killers": [
+        "tests/test_storage_compat.py::test_unknown_fields_and_sources_of_the_counters_stay",
+        "tests/test_storage_compat.py::test_counters_written_from_both_sources_are_read_by_the_old_loaders"
+      ]
+    },
+    {
+      "id": "M-R3-7",
+      "description": "minor version 3 is warned about as a newer version (K06)",
+      "file": "custom_components/bosch_buderus_heating/__init__.py",
+      "search": "        if entry.minor_version > KNOWN_MAX_MINOR:\n",
+      "replace": "        if entry.minor_version > BoschBuderusConfigFlow.MINOR_VERSION:\n",
+      "killers": [
+        "tests/test_storage_compat.py::test_the_minor_version_rises_only_with_content_that_needs_it"
+      ]
+    }
+  ]
+}
