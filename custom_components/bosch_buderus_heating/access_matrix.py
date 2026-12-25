@@ -75,8 +75,8 @@ GLOSSARY: Final[tuple[Term, ...]] = (
             "registered with in the heating app."
         ),
         avoid=("App-Eingang", "Cloud-Schnittstelle"),
-        check_de=(r"(?i)\b(?:App|Cloud)-?(?:Eingang|Schnittstelle)\b",),
-        check_en=(r"(?i)\b(?:app|cloud) (?:entrance|interface)\b",),
+        check_de=(r"(?i)\b(?:App|Cloud)-?(?:Eing(?:ang|änge)|Schnittstellen?)\b",),
+        check_en=(r"(?i)\b(?:app|cloud) (?:entrances?|interfaces?)\b",),
     ),
     Term(
         key="open_web_api",
@@ -97,9 +97,9 @@ GLOSSARY: Final[tuple[Term, ...]] = (
             '"OpenAPI" in Nutzertexten',
             '"offizielle Schnittstelle" als Gegensatz zum App-Konto',
         ),
-        check_de=(r"(?i)\boffiziellen?[rs]? (?:Schnittstelle|API)\b",),
-        check_en=(r"(?i)\bofficial (?:interface|API)\b",),
-        check_all=(r"\bOpenAPI\b", r"(?i)\bopen[ -]API\b"),
+        check_de=(r"(?i)\boffiziellen?[rs]? (?:Schnittstellen?|APIs?)\b",),
+        check_en=(r"(?i)\bofficial (?:interfaces?|APIs?)\b",),
+        check_all=(r"\bOpenAPIs?\b", r"(?i)\bopen[ -]APIs?\b"),
     ),
     Term(
         key="local_access",
@@ -114,8 +114,8 @@ GLOSSARY: Final[tuple[Term, ...]] = (
             "without the manufacturer's cloud."
         ),
         avoid=("lokale Schnittstelle", '"API" für den lokalen Zugang'),
-        check_de=(r"(?i)\blokalen?[rs]? API\b",),
-        check_en=(r"(?i)(?<!open )\blocal API\b",),
+        check_de=(r"(?i)\blokalen?[rs]? APIs?\b",),
+        check_en=(r"(?i)(?<!open )\blocal APIs?\b",),
     ),
     Term(
         key="key",
@@ -132,7 +132,7 @@ GLOSSARY: Final[tuple[Term, ...]] = (
             "validity."
         ),
         avoid=("Token (für den Schlüssel)",),
-        check_de=(r"(?i)\b(?:API|Schlüssel)-?Token\b",),
+        check_de=(r"(?i)\b(?:API|Schlüssel)-?Tokens?\b",),
         check_en=(r"(?i)\b(?:API|key) tokens?\b",),
     ),
     Term(
@@ -164,7 +164,7 @@ GLOSSARY: Final[tuple[Term, ...]] = (
         meaning_de="Wie oft die Integration die Werte einer Anlage abfragt.",
         meaning_en="How often the integration reads the values of a system.",
         avoid=("Leseplan (intern)",),
-        check_de=(r"(?i)\bLesepl(?:an|äne)\b",),
+        check_de=(r"(?i)\bLesepl(?:an(?:e?s)?|änen?)\b",),
         check_en=(r"(?i)\bread plans?\b",),
     ),
     Term(
@@ -321,7 +321,8 @@ REASON_REJECTED: Final = "rejected_by_open_web_api"
 @dataclass(frozen=True, slots=True)
 class Constellation:
     """One cell of the matrix: whether a class of gateway supports a mode,
-    with a note on an offered mode or the reason why it is not offered.
+    with a note on an offered mode (``note``) or the reason why it is not
+    offered (``reason``).
 
     ``local_read_only``: the local access only reads. ``open_web_api_settings``:
     the values are read locally, the settings the Open Web API offers change
@@ -333,12 +334,13 @@ class Constellation:
 
     offered: bool
     note: str | None = None
+    reason: str | None = None
 
 
 _YES: Final = Constellation(True)
-_NO_LOCAL: Final = Constellation(False, REASON_NO_LOCAL_ACCESS)
-_NOT_OFFERED: Final = Constellation(False, REASON_NOT_OFFERED)
-_REJECTED: Final = Constellation(False, REASON_REJECTED)
+_NO_LOCAL: Final = Constellation(False, reason=REASON_NO_LOCAL_ACCESS)
+_NOT_OFFERED: Final = Constellation(False, reason=REASON_NOT_OFFERED)
+_REJECTED: Final = Constellation(False, reason=REASON_REJECTED)
 
 ACCESS_MATRIX: Final[Mapping[str, Mapping[str, Constellation]]] = MappingProxyType(
     {
