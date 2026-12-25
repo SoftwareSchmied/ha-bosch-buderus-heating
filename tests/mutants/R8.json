@@ -146,6 +146,56 @@
       "killers": [
         "tests/test_capabilities.py::test_r8_s03_the_write_context_carries_the_view"
       ]
+    },
+    {
+      "id": "M-R8-13",
+      "description": "a platform imports the Open Web API relatively (lint probe, RV-R8 W1)",
+      "file": "custom_components/bosch_buderus_heating/capabilities.py",
+      "search": "    def offers(self, path: str) -> bool:\n        \"\"\"Whether the active access delivers this path (Plan 3.5).\"\"\"\n        return self.view_capabilities.offers(path)\n",
+      "replace": "    def offers(self, path: str) -> bool:\n        \"\"\"Whether the active access delivers this path (Plan 3.5).\"\"\"\n        return self.view_capabilities.offers(path)\n\n\ndef _probe(b, k, c, other):  # type: ignore[no-untyped-def]\n    from . import open_web_api\n    return open_web_api\n",
+      "killers": [
+        "tests/test_capabilities.py::test_ar04_the_coordinator_entities_and_writes_never_branch_on_the_kind"
+      ]
+    },
+    {
+      "id": "M-R8-14",
+      "description": "a platform imports the Open Web API by its full name (lint probe)",
+      "file": "custom_components/bosch_buderus_heating/capabilities.py",
+      "search": "    def offers(self, path: str) -> bool:\n        \"\"\"Whether the active access delivers this path (Plan 3.5).\"\"\"\n        return self.view_capabilities.offers(path)\n",
+      "replace": "    def offers(self, path: str) -> bool:\n        \"\"\"Whether the active access delivers this path (Plan 3.5).\"\"\"\n        return self.view_capabilities.offers(path)\n\n\ndef _probe(b, k, c, other):  # type: ignore[no-untyped-def]\n    import custom_components.bosch_buderus_heating.open_web_api\n    return b\n",
+      "killers": [
+        "tests/test_capabilities.py::test_ar04_the_coordinator_entities_and_writes_never_branch_on_the_kind"
+      ]
+    },
+    {
+      "id": "M-R8-15",
+      "description": "a branch on an adapter value inside a tuple (lint probe)",
+      "file": "custom_components/bosch_buderus_heating/capabilities.py",
+      "search": "    def offers(self, path: str) -> bool:\n        \"\"\"Whether the active access delivers this path (Plan 3.5).\"\"\"\n        return self.view_capabilities.offers(path)\n",
+      "replace": "    def offers(self, path: str) -> bool:\n        \"\"\"Whether the active access delivers this path (Plan 3.5).\"\"\"\n        return self.view_capabilities.offers(path)\n\n\ndef _probe(b, k, c, other):  # type: ignore[no-untyped-def]\n    return b.adapter_name in (\"icom\", \"pointt\")\n",
+      "killers": [
+        "tests/test_capabilities.py::test_ar04_the_coordinator_entities_and_writes_never_branch_on_the_kind"
+      ]
+    },
+    {
+      "id": "M-R8-16",
+      "description": "a kind question asked through its module (lint probe)",
+      "file": "custom_components/bosch_buderus_heating/capabilities.py",
+      "search": "    def offers(self, path: str) -> bool:\n        \"\"\"Whether the active access delivers this path (Plan 3.5).\"\"\"\n        return self.view_capabilities.offers(path)\n",
+      "replace": "    def offers(self, path: str) -> bool:\n        \"\"\"Whether the active access delivers this path (Plan 3.5).\"\"\"\n        return self.view_capabilities.offers(path)\n\n\ndef _probe(b, k, c, other):  # type: ignore[no-untyped-def]\n    return access_types.is_cloud_kind(k)\n",
+      "killers": [
+        "tests/test_capabilities.py::test_ar04_the_coordinator_entities_and_writes_never_branch_on_the_kind"
+      ]
+    },
+    {
+      "id": "M-R8-17",
+      "description": "a comparison of two kinds (lint probe)",
+      "file": "custom_components/bosch_buderus_heating/capabilities.py",
+      "search": "    def offers(self, path: str) -> bool:\n        \"\"\"Whether the active access delivers this path (Plan 3.5).\"\"\"\n        return self.view_capabilities.offers(path)\n",
+      "replace": "    def offers(self, path: str) -> bool:\n        \"\"\"Whether the active access delivers this path (Plan 3.5).\"\"\"\n        return self.view_capabilities.offers(path)\n\n\ndef _probe(b, k, c, other):  # type: ignore[no-untyped-def]\n    return c.kind == other.kind\n",
+      "killers": [
+        "tests/test_capabilities.py::test_ar04_the_coordinator_entities_and_writes_never_branch_on_the_kind"
+      ]
     }
   ]
 }

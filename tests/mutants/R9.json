@@ -181,6 +181,16 @@
       "killers": [
         "tests/test_error_taxonomy.py::test_ar07_request_deferred_is_no_transport_error"
       ]
+    },
+    {
+      "id": "M-R9-18",
+      "description": "the spec of the note of systems a sign-in did not find is no longer persistent",
+      "file": "custom_components/bosch_buderus_heating/repairs.py",
+      "search": "                \"cloud_targets_not_found\",\n                persistent=True,\n",
+      "replace": "                \"cloud_targets_not_found\",\n",
+      "killers": [
+        "tests/test_repair_specs.py::test_r9_s23_persistent_specs_are_the_notes_raised_as_persistent"
+      ]
     }
   ]
 }
