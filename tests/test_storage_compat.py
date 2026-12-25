@@ -440,7 +440,7 @@ async def test_unknown_fields_of_the_entry_stay_through_every_save(hass, value) 
 async def test_unknown_fields_and_sources_of_the_counters_stay(
     hass, hass_storage, value, foreign
 ) -> None:
-    """B-024, B-025: a row of the shown counters keeps its unknown fields
+    """OA-M-20 (B-024, B-025): a row of the shown counters keeps its unknown fields
     when it is read, changed and written; a row of a source this version
     does not know stays as it was until this version sets the same counter;
     a damaged row is skipped, the others stay."""
@@ -616,7 +616,7 @@ async def test_a_hybrid_inventory_of_beta_1_moves_its_date_record_on_save(
 async def test_later_records_of_the_inventory_are_read_one_by_one(
     hass, hass_storage
 ) -> None:
-    """B-025: of later_entities, a readable record of a known target is
+    """AR-05 (B-025): of later_entities, a readable record of a known target is
     used, a record of an unknown target or shape is kept unused and written
     back unchanged; the inventory itself stays healthy."""
     case = load_fixture("v0.9.6-beta.1", "A")
