@@ -50,6 +50,7 @@ from .const import (
 )
 from .entry_reloads import OPTIONS as RELOAD_OPTIONS
 from .entry_reloads import note_cause
+from .entry_runtime import runtime_of
 from .gateway_exchange import (
     ExchangeCheck,
     GatewayExchangeError,
@@ -297,7 +298,7 @@ class WaitingReauthRepairFlow(RepairsFlow):
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry is None:
             return self.async_abort(reason="entry_not_found")
-        runtime = getattr(entry, "runtime_data", None)
+        runtime = runtime_of(entry)
         if (
             not isinstance(runtime, ManagedEntry)
             or self._connection_id not in runtime.connections.pending_reauthentication
