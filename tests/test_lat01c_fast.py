@@ -986,7 +986,7 @@ async def test_the_choice_is_saved_for_a_k40_access_only(hass):
 
 
 async def test_an_icom_access_has_no_fast_reads(hass, monkeypatch):
-    from custom_components.bosch_buderus_heating import configuration_management
+    from custom_components.bosch_buderus_heating import access_commands
     from custom_components.bosch_buderus_heating.configuration_management import (
         ConfigurationManagement,
     )
@@ -994,9 +994,7 @@ async def test_an_icom_access_has_no_fast_reads(hass, monkeypatch):
 
     entry, _cloud, _target = entry_for(hass)
     management = ConfigurationManagement(hass, entry)
-    monkeypatch.setattr(
-        configuration_management, "is_icom_connection", lambda data: True
-    )
+    monkeypatch.setattr(access_commands, "is_icom_connection", lambda data: True)
     with pytest.raises(ConfigurationError, match="unsupported_connection"):
         management.set_local_fast(management.edit("local"), True, [POWER])
 

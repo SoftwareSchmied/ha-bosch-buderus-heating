@@ -12,6 +12,28 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .access_commands import (
+    ConfigurationChange,
+    plan_binding_enabled,
+    plan_drop_local_identities,
+    plan_exchange_gateway,
+    plan_forget_bindings,
+    plan_icom_fingerprint,
+    plan_icom_host,
+    plan_icom_private_passcode,
+    plan_icom_profile,
+    plan_local_address,
+    plan_local_fast,
+    plan_local_interval,
+    plan_local_values,
+    plan_polling_profile,
+    plan_proposal,
+    plan_reauthentication,
+    plan_remove,
+    plan_selection,
+    plan_set_enabled,
+    plan_targets_enabled,
+)
 from .auth_lifecycle import (
     connection_backoff,
     connection_bacon_backoff,
@@ -23,20 +45,15 @@ from .bacon.flow import discover
 from .bacon.models import BaconError, account_key, token_subject
 from .configuration import (
     CLOUD_KIND,
-    LOCAL_FAST_KEY,
-    LOCAL_KIND,
     ConfigurationError,
     ConfigurationSnapshot,
     JsonObject,
     load_configuration,
     validate_cloud_credentials,
-    validate_local_fast,
 )
 from .configuration_access import EntryConfiguration
 from .const import DOMAIN, PollingProfile
-from .data import merge_token_data, tokens_to_data
-from .icom_access import is_icom_connection
-from .icom_profile import ICOM_PROFILE_KEY, ICOM_PROFILE_REVISION
+from .data import tokens_to_data
 from .pointt import AuthTokens, PointTClient
 from .repair_scope import repair_data, repair_id
 from .storage_compat import project_entry
@@ -307,6 +324,14 @@ class ConfigurationManagement:
         return snapshot
 
     @callback
+    def _commit(self, change: ConfigurationChange) -> ConfigurationSnapshot:
+        """Store what one command of the command layer worked out: exactly one
+        save (CH-06)."""
+        return self._save(
+            change.data, change.options, minor_version=change.minor_version
+        )
+
+    @callback
     def check_local_access_enabled(self) -> None:
         """Reject an unfinished public setup before changing runtime or storage."""
         from .config_flow import BoschBuderusConfigFlow
@@ -328,19 +353,8 @@ class ConfigurationManagement:
         version reading (for example after a firmware update). Changes only the
         stored reading of an access recognised by values; None otherwise.
         """
-        before = self.current()
-        if connection_id not in before.connections:
-            return None
-        data = before.to_data()
-        raw = cast(JsonObject, cast(JsonObject, data["connections"])[connection_id])
-        access = raw.get("icom_access")
-        if not isinstance(access, dict) or access.get("identity") != "values":
-            return None
-        path, value = renewed
-        if access.get("fingerprint") == {"path": path, "value": value}:
-            return None
-        access["fingerprint"] = {"path": path, "value": value}
-        return self._save(data, before.to_options())
+        change = plan_icom_fingerprint(self.current(), connection_id, renewed)
+        return None if change is None else self._commit(change)
 
     @callback
     def update_icom_private_password(
@@ -352,27 +366,10 @@ class ConfigurationManagement:
         access whose stored gateway password is the one it was set with.
         The access starts again with it. None when nothing fits.
         """
-        from time import time
-
-        from .icom_crypto import validate_private_password
-
-        before = self.current()
-        if connection_id not in before.connections:
-            return None
-        data = before.to_data()
-        raw = cast(JsonObject, cast(JsonObject, data["connections"])[connection_id])
-        access, secrets = raw.get("icom_access"), raw.get("credentials")
-        if (
-            not is_icom_connection(raw)
-            or not isinstance(access, dict)
-            or not isinstance(secrets, dict)
-            or secrets.get("gateway_password") != gateway_password
-        ):
-            return None
-        secrets["private_password"] = validate_private_password(private_password)
-        access["private_password_variant"] = "exact"
-        access["verified_at"] = time()
-        return self._save(data, before.to_options())
+        change = plan_icom_private_passcode(
+            self.current(), connection_id, gateway_password, private_password
+        )
+        return None if change is None else self._commit(change)
 
     @callback
     def commit_local_access(
@@ -404,10 +401,8 @@ class ConfigurationManagement:
                 raise ConfigurationError("local_storage_upgrade_requires_stop")
             if entry_refresh_in_progress(self.hass, self.entry.entry_id):
                 raise ConfigurationError("authentication_in_progress")
-        return self._save(
-            proposed.to_data(),
-            proposed.to_options(),
-            minor_version=proposed.minor_version,
+        return self._commit(
+            plan_proposal(proposed, minor_version=proposed.minor_version)
         )
 
     @callback
@@ -416,7 +411,7 @@ class ConfigurationManagement:
     ) -> ConfigurationSnapshot:
         """Save a selection built from this connection's current configuration."""
         self._checked(edit)
-        return self._save(data, options)
+        return self._commit(plan_selection(data, options))
 
     @callback
     def connect_cloud(
@@ -425,30 +420,19 @@ class ConfigurationManagement:
         """Commit a new verified access without overwriting intervening changes."""
         if self.current() != before or proposed.owner_id != before.owner_id:
             raise ConfigurationError("configuration_changed")
-        return self._save(proposed.to_data(), proposed.to_options())
+        return self._commit(plan_proposal(proposed))
 
     @callback
     def set_enabled(self, edit: ConnectionEdit, enabled: bool) -> ConfigurationSnapshot:
         before = self._checked(edit)
-        data, options = before.to_data(), before.to_options()
-        section(options, "connections")[edit.connection_id]["enabled"] = enabled
-        return self._save(data, options)
+        return self._commit(plan_set_enabled(before, edit.connection_id, enabled))
 
     @callback
     def set_polling_profile(
         self, edit: ConnectionEdit, profile: PollingProfile
     ) -> ConfigurationSnapshot:
         before = self._checked(edit)
-        if before.connections[edit.connection_id].kind != CLOUD_KIND:
-            raise ConfigurationError("unsupported_connection")
-        data, options = before.to_data(), before.to_options()
-        settings = section(options, "connections")[edit.connection_id]
-        settings["polling_profile"] = profile.value
-        # I1: the user's choice is never switched again.
-        settings[ICOM_PROFILE_KEY] = max(
-            ICOM_PROFILE_REVISION, _revision(settings.get(ICOM_PROFILE_KEY))
-        )
-        return self._save(data, options)
+        return self._commit(plan_polling_profile(before, edit.connection_id, profile))
 
     @callback
     def switch_icom_profile(self, connection_id: str) -> bool:
@@ -458,19 +442,10 @@ class ConfigurationManagement:
         The revision is saved with it, so a later choice of the user (or a
         connection already on the profile) is never switched again.
         """
-        before = self.current()
-        connection = before.connections.get(connection_id)
-        if connection is None or connection.kind != CLOUD_KIND:
+        change = plan_icom_profile(self.current(), connection_id)
+        if change is None:
             return False
-        data, options = before.to_data(), before.to_options()
-        settings = section(options, "connections")[connection_id]
-        if _revision(settings.get(ICOM_PROFILE_KEY)) >= ICOM_PROFILE_REVISION:
-            return False
-        if settings.get("polling_profile") == PollingProfile.CLOUD_FRIENDLY.value:
-            return False  # nothing to switch; a later choice is marked then
-        settings["polling_profile"] = PollingProfile.CLOUD_FRIENDLY.value
-        settings[ICOM_PROFILE_KEY] = ICOM_PROFILE_REVISION
-        self._save(data, options)
+        self._commit(change)
         return True
 
     @callback
@@ -478,13 +453,7 @@ class ConfigurationManagement:
         self, edit: ConnectionEdit, seconds: int
     ) -> ConfigurationSnapshot:
         before = self._checked(edit)
-        if before.connections[edit.connection_id].kind != LOCAL_KIND:
-            raise ConfigurationError("unsupported_connection")
-        if type(seconds) is not int or not 60 <= seconds <= 900 or seconds % 60:
-            raise ConfigurationError("invalid_local_interval")
-        data, options = before.to_data(), before.to_options()
-        section(options, "connections")[edit.connection_id]["local_interval"] = seconds
-        return self._save(data, options)
+        return self._commit(plan_local_interval(before, edit.connection_id, seconds))
 
     @callback
     def set_local_fast(
@@ -497,17 +466,7 @@ class ConfigurationManagement:
         without a restart.
         """
         before = self._checked(edit)
-        connection = before.connections[edit.connection_id]
-        if connection.kind != LOCAL_KIND or is_icom_connection(connection.to_data()):
-            raise ConfigurationError("unsupported_connection")
-        # RV095B2 K4: a path given more than once is saved once.
-        value = {"enabled": enabled, "paths": list(dict.fromkeys(paths))}
-        validate_local_fast(value)
-        data, options = before.to_data(), before.to_options()
-        section(options, "connections")[edit.connection_id][LOCAL_FAST_KEY] = cast(
-            JsonObject, value
-        )
-        return self._save(data, options)
+        return self._commit(plan_local_fast(before, edit.connection_id, enabled, paths))
 
     def set_icom_host(
         self, edit: ConnectionEdit, host: str, port: int
@@ -516,21 +475,8 @@ class ConfigurationManagement:
 
         Only the address changes; the passwords and the identity stay.
         """
-        from .icom_setup import normalize_icom_host
-
         before = self._checked(edit)
-        connection = before.connections[edit.connection_id]
-        if connection.kind != LOCAL_KIND or not is_icom_connection(
-            connection.to_data()
-        ):
-            raise ConfigurationError("unsupported_connection")
-        data, options = before.to_data(), before.to_options()
-        record = section(data, "connections")[edit.connection_id]
-        endpoint = cast(dict[str, Any], record["endpoint"])
-        endpoint["host"] = normalize_icom_host(host)
-        endpoint["port"] = port
-        record["config_revision"] = cast(int, record["config_revision"]) + 1
-        return self._save(data, options)
+        return self._commit(plan_icom_host(before, edit.connection_id, host, port))
 
     @callback
     def set_local_address(
@@ -543,24 +489,8 @@ class ConfigurationManagement:
         certificate and gateway identity at the new address before any
         token is sent. The caller proves the certificate first.
         """
-        from .local_credentials import load_local_access
-        from .local_probe import LocalEndpoint
-
         before = self._checked(edit)
-        connection = before.connections[edit.connection_id]
-        if connection.kind != LOCAL_KIND:
-            raise ConfigurationError("unsupported_connection")
-        try:
-            access = load_local_access(connection.to_data())
-            endpoint = LocalEndpoint(host)
-        except ValueError:
-            raise ConfigurationError("invalid_endpoint") from None
-        if endpoint == access.endpoint:
-            raise ConfigurationError("configuration_changed")
-        data, options = before.to_data(), before.to_options()
-        stored = section(data, "connections")[edit.connection_id]
-        cast(JsonObject, stored["endpoint"])["host"] = endpoint.host
-        return self._save(data, options)
+        return self._commit(plan_local_address(before, edit.connection_id, host))
 
     @callback
     def set_local_values(
@@ -568,50 +498,23 @@ class ConfigurationManagement:
     ) -> ConfigurationSnapshot:
         """Let paired local readings supply existing entities of linked targets."""
         before = self._checked(edit)
-        if before.connections[edit.connection_id].kind != LOCAL_KIND:
-            raise ConfigurationError("unsupported_connection")
-        if type(enabled) is not bool:
-            raise ConfigurationError("invalid_local_values")
-        data, options = before.to_data(), before.to_options()
-        targets = {
-            binding.target_id
-            for binding in before.bindings.values()
-            if binding.connection_id == edit.connection_id
-        }
-        if not targets:
-            raise ConfigurationError("binding_changed")
-        for target_id in targets:
-            section(options, "targets")[target_id]["local_values"] = enabled
-        return self._save(data, options)
+        return self._commit(plan_local_values(before, edit.connection_id, enabled))
 
     @callback
     def set_binding_enabled(
         self, edit: ConnectionEdit, binding_id: str, enabled: bool
     ) -> ConfigurationSnapshot:
         before = self._checked(edit)
-        binding = before.bindings.get(binding_id)
-        if binding is None or binding.connection_id != edit.connection_id:
-            raise ConfigurationError("binding_changed")
-        data, options = before.to_data(), before.to_options()
-        section(options, "bindings")[binding_id]["enabled"] = enabled
-        return self._save(data, options)
+        return self._commit(
+            plan_binding_enabled(before, edit.connection_id, binding_id, enabled)
+        )
 
     @callback
     def set_targets_enabled(
         self, edit: ConnectionEdit, selected: set[str]
     ) -> ConfigurationSnapshot:
         before = self._checked(edit)
-        bindings = {
-            key
-            for key, binding in before.bindings.items()
-            if binding.connection_id == edit.connection_id
-        }
-        if not selected.issubset(bindings):
-            raise ConfigurationError("binding_changed")
-        data, options = before.to_data(), before.to_options()
-        for key in bindings:
-            section(options, "bindings")[key]["enabled"] = key in selected
-        return self._save(data, options)
+        return self._commit(plan_targets_enabled(before, edit.connection_id, selected))
 
     @callback
     def forget_bindings(
@@ -624,25 +527,9 @@ class ConfigurationManagement:
         no longer needs to see them.
         """
         before = self._checked(edit)
-        options_before = section(before.to_options(), "bindings")
-        if not binding_ids or any(
-            (binding := before.bindings.get(key)) is None
-            or binding.connection_id != edit.connection_id
-            or binding.adapter not in ("pointt", "bacon")
-            or options_before[key]["enabled"]
-            for key in binding_ids
-        ):
-            raise ConfigurationError("binding_changed")
-        data, options = before.to_data(), before.to_options()
-        for key in binding_ids:
-            # A forgotten system stays hidden (R1, P49b): never a stale mark.
-            section(options, "targets")[before.bindings[key].target_id].pop(
-                "local_plant", None
-            )
-            del section(data, "bindings")[key]
-            del section(options, "bindings")[key]
-        # The read orders lose the forgotten bindings in _save (storage_compat).
-        return self._save(data, options)
+        return self._commit(
+            plan_forget_bindings(before, edit.connection_id, binding_ids)
+        )
 
     @callback
     def exchange_gateway(
@@ -655,41 +542,7 @@ class ConfigurationManagement:
         fault notification option moves along. A local access stays until
         :meth:`drop_local_identities` after its removal.
         """
-        from .const import CONF_FAULT_NOTIFICATIONS
-        from .notifications import gateway_notification_key
-
-        before = self.current()
-        binding = before.bindings.get(binding_id)
-        if (
-            binding is None
-            or binding.adapter != "pointt"
-            or cast(JsonObject, binding.to_data()["locator"]).get("value") != old
-            or old == new
-        ):
-            raise ConfigurationError("binding_changed")
-        data, options = before.to_data(), before.to_options()
-        record = section(data, "bindings")[binding_id]
-        record["locator"] = {**cast(JsonObject, record["locator"]), "value": new}
-        target = section(data, "targets")[binding.target_id]
-        target["identities"] = [
-            {**item, "value": new, "evidence": "confirmed_exchange"}
-            if item["namespace"] == "pointt_gateway" and item["value"] == old
-            else item
-            for item in cast(list[JsonObject], target["identities"])
-        ]
-        legacy = target.get("legacy_identity")
-        if (
-            isinstance(legacy, dict)
-            and legacy.get("format") == "pointt_v3"
-            and legacy.get("gateway_id") == old
-        ):
-            legacy["gateway_id"] = new
-        notifications = options.get(CONF_FAULT_NOTIFICATIONS)
-        old_key, new_key = gateway_notification_key(old), gateway_notification_key(new)
-        if isinstance(notifications, dict) and old_key in notifications:
-            moved = notifications.pop(old_key)
-            notifications.setdefault(new_key, moved)
-        return self._save(data, options)
+        return self._commit(plan_exchange_gateway(self.current(), binding_id, old, new))
 
     @callback
     def drop_local_identities(self, target_id: str) -> ConfigurationSnapshot | None:
@@ -699,57 +552,13 @@ class ConfigurationManagement:
         for the new gateway. Identities a binding still uses stay. None when
         nothing changed.
         """
-        before = self.current()
-        target_record = before.targets.get(target_id)
-        if target_record is None or target_record.kind == "local_installation":
-            return None
-        used = {
-            cast(str, cast(JsonObject, binding.to_data()["locator"])["value"])
-            for binding in before.bindings.values()
-            if binding.target_id == target_id and binding.adapter == "k40_local"
-        }
-        data, options = before.to_data(), before.to_options()
-        target = section(data, "targets")[target_id]
-        identities = cast(list[JsonObject], target["identities"])
-        kept = [
-            item
-            for item in identities
-            if item["namespace"] != "local_system_gateway" or item["value"] in used
-        ]
-        if len(kept) == len(identities):
-            return None
-        target["identities"] = cast(list[Any], kept)
-        return self._save(data, options)
+        change = plan_drop_local_identities(self.current(), target_id)
+        return None if change is None else self._commit(change)
 
     @callback
     def remove(self, edit: ConnectionEdit) -> ConfigurationSnapshot:
         before = self._checked(edit)
-        data, options = before.to_data(), before.to_options()
-        del section(data, "connections")[edit.connection_id]
-        del section(options, "connections")[edit.connection_id]
-        removed = {
-            key
-            for key, binding in before.bindings.items()
-            if binding.connection_id == edit.connection_id
-        }
-        binding_options = section(before.to_options(), "bindings")
-        for key in removed:
-            binding = before.bindings[key]
-            if binding.adapter == "pointt" and not (
-                binding_options[key]["enabled"]
-                and any(
-                    # P16.1: an iCom access keeps its plant as well.
-                    other.target_id == binding.target_id and other.adapter == LOCAL_KIND
-                    for other in before.bindings.values()
-                )
-            ):
-                # Never a stale mark. Otherwise the system keeps showing its
-                # local readings (R1, P49b): _save marks it (storage_compat).
-                section(options, "targets")[binding.target_id].pop("local_plant", None)
-            del section(data, "bindings")[key]
-            del section(options, "bindings")[key]
-        # The read orders lose the removed bindings in _save (storage_compat).
-        result = self._save(data, options)
+        result = self._commit(plan_remove(before, edit.connection_id))
         forget_connection_auth(self.hass, self.entry.entry_id, edit.connection_id)
         return result
 
@@ -873,20 +682,10 @@ class ConfigurationManagement:
         missing: set[str],
     ) -> ConfigurationSnapshot:
         latest = self._checked(edit)
-        data, options = latest.to_data(), latest.to_options()
-        connection = section(data, "connections")[edit.connection_id]
-        connection["credentials"] = merge_token_data(
-            cast(JsonObject, connection["credentials"]), tokens
+        result = self._commit(
+            plan_reauthentication(
+                latest, edit.connection_id, tokens, account_evidence(signed_in)
+            )
         )
-        connection["auth_epoch"] = latest.connections[edit.connection_id].auth_epoch + 1
-        if connection.get("account_evidence") is None and signed_in is not None:
-            # Accepted by the stored account or its systems: later sign-ins
-            # must match this account (only its hash is stored).
-            connection["account_evidence"] = account_evidence(signed_in)
-        result = self._save(data, options)
         set_not_found_issue(self.hass, self.entry, result, edit.connection_id, missing)
         return result
-
-
-def _revision(value: object) -> int:
-    return value if type(value) is int else 0
