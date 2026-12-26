@@ -1876,13 +1876,18 @@
       "local_identity_conflict": "Das lokale Gateway passt nicht zur Anlage.",
       "identity_contract_scope_changed": "Die Anlage hat sich geändert, während dieser Dialog offen war. Schließe den Dialog und versuche es erneut.",
       "no_rrc_installer_settings": "Kein Raumregler bietet gerade eine änderbare Installateureinstellung an (sie muss als schreibbar mit ihren Werten gemeldet sein; die EMS-Schnittstelle braucht Firmware 1.7.1 oder neuer).",
-      "two_cloud_accesses": "Mit dieser Änderung würden zwei Cloud-Zugänge dieselbe Anlage bedienen. Je Anlage kann nur ein Cloud-Zugang aktiv sein: Schalte zuerst den anderen aus oder ändere den Cloud-Zugang der Anlage unter **Konfigurieren → Verbindungen**."
+      "two_cloud_accesses": "Mit dieser Änderung würden zwei Cloud-Zugänge dieselbe Anlage bedienen. Je Anlage kann nur ein Cloud-Zugang aktiv sein: Schalte zuerst den anderen aus oder ändere den Cloud-Zugang der Anlage unter **Konfigurieren → Verbindungen**.",
+      "cloud_change_no_access_left": "Diese Anlage hat keinen lokalen Zugang: Ohne ihren Cloud-Zugang bliebe ihr gar kein Zugang. Richte zuerst den lokalen Zugang ein oder entferne die Anlage mit ihrem Cloud-Zugang."
     },
     "progress": {
       "local_work": "Die lokale Verbindung wird geprüft. Bitte warte einen Moment."
     }
   },
   "issues": {
+    "cloud_change_no_values": {
+      "title": "Keine Werte vom neuen Cloud-Zugang",
+      "description": "Die Anlage in „{title}“ wurde auf einen anderen Cloud-Zugang umgestellt, aber dieser Zugang hat noch keine Werte geliefert. Es wurde nichts rückgängig gemacht: Die Anlage bleibt beim neuen Zugang. Prüfe den Zugang unter **Konfigurieren → Verbindungen** oder stelle dort den Cloud-Zugang der Anlage zurück; dieser Hinweis verschwindet, sobald Werte eintreffen oder der Zugang erneut wechselt."
+    },
     "fault_source_removed": {
       "title": "Eine Störungsquelle gibt es nicht mehr",
       "description": "Die Integration wartet nicht mehr auf {count} Störungsquelle(n) einer Heizungsanlage, die es nicht mehr gibt, zum Beispiel die Fehlerliste eines entfernten oder ersetzten Funk-Raumgeräts. Bisher hat eine solche Quelle verhindert, dass überhaupt eine Störung endet. Störungen, die nur sie gemeldet hat, enden jetzt nach den nächsten zwei vollständigen Abfragen mit einem normalen Ereignis „Behoben“ (`resolved`). Ist das Gerät noch eingebaut, prüfe seine Verbindung zur Anlage; seine Fehlerliste zählt wieder, sobald die Anlage sie wieder meldet. Du kannst diesen Hinweis ignorieren; nach dem nächsten Neustart verschwindet er."

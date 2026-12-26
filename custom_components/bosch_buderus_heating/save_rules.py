@@ -21,7 +21,7 @@ of the configuration (MOD-01) runs it as it is.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Hashable, Mapping
+from collections.abc import Callable, Collection, Hashable, Mapping
 from dataclasses import dataclass
 from typing import Final
 
@@ -69,6 +69,24 @@ SAVE_RULES: Final[tuple[SaveRule, ...]] = (SaveRule(TWO_CLOUDS, competing_clouds
 # it stops (RV-OA-3 K-7), every other refusal of a save as a changed
 # configuration.
 SAVE_RULE_CODES: Final = frozenset(rule.code for rule in SAVE_RULES)
+# G1 of the cloud change (Plan 4.5): no plant may keep no access at all. Not a
+# rule of the save: the command checks it before it saves
+# (access_commands.plan_cloud_change); a dialog names it like a broken rule.
+NO_ACCESS_LEFT: Final = "cloud_change_no_access_left"
+COMMAND_CODES: Final = frozenset({NO_ACCESS_LEFT})
+
+
+def refusal_reason(error: BaseException, known: Collection[str] = ()) -> str:
+    """The reason a dialog stops with for a refused command: the code of a
+    save rule it broke, of a check of the command (COMMAND_CODES) or one of
+    ``known`` (the dialog's own codes), any other refusal as a changed
+    configuration (RV-OA-3 K-7, RV-OA-4b K-6)."""
+    reason = str(error)
+    if isinstance(error, ConfigurationError) and (
+        reason in SAVE_RULE_CODES or reason in COMMAND_CODES or reason in known
+    ):
+        return reason
+    return "configuration_changed"
 
 
 def broken_rule(

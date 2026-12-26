@@ -54,7 +54,6 @@ from .pointt import (
     RateLimited,
 )
 from .pointt.transport import RateLimitBackoff
-from .save_rules import SAVE_RULE_CODES
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -140,11 +139,7 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
             _LOGGER.debug("Cloud comparison attempt not noted")
 
     def _claim_abort(self, error: ConfigurationError) -> ConfigFlowResult:
-        return self.async_abort(
-            reason=str(error)
-            if str(error) in CLAIM_ABORTS | SAVE_RULE_CODES
-            else "configuration_changed"
-        )
+        return self._save_refused(error, CLAIM_ABORTS)
 
     def _cloud_taken_over(self) -> ConfigFlowResult | None:
         if renew_cloud_claim(cast(dict[str, Any], self.context)):
