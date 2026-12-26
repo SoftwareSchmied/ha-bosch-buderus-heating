@@ -217,12 +217,12 @@
     },
     {
       "id": "M-OA-3-14",
-      "description": "the placeholder factory connects",
+      "description": "the dark Open Web API connection asks the gateway list while it connects",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "    async def connect(self) -> None:\n        raise SourceFailure(ConnectionPhase.UNSUPPORTED)\n",
-      "replace": "    async def connect(self) -> None:\n        return None\n",
+      "search": "            on_state=self._provider_changed,\n        )\n",
+      "replace": "            on_state=self._provider_changed,\n        )\n        await self.provider.list_gateways()\n",
       "killers": [
-        "tests/test_open_web_api_data_model.py::test_oa_3_s04_the_placeholder_factory_never_starts_anything"
+        "tests/test_open_web_api_data_model.py::test_oa_3_s04_the_open_web_api_connection_stays_dark"
       ]
     },
     {

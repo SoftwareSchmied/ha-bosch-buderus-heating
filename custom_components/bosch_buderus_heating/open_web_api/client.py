@@ -24,6 +24,11 @@ list comes in from outside (the pinned specification, package OA-1b).
   ``listener(scope, headers, status)`` (scope: the gateway or "platform"); the
   client keeps the last usable rate limit state per gateway for its
   diagnostics, which hold no key, no gateway ID and no request ID.
+- The list of gateways is read page by page only when the answer shows more
+  pages and the name of the page parameter is known (the pinned gateway
+  specifications do not describe ``GET /gateways``); a following page is
+  taken only when it answers with the number asked for. Otherwise the first
+  page stands and the diagnostics say "more pages" (Plan 3.9).
 
 Imports neither Home Assistant nor aiohttp itself (R-3, R-15).
 """
@@ -31,11 +36,13 @@ Imports neither Home Assistant nor aiohttp itself (R-3, R-15).
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import re
 import time
 from collections import Counter
 from collections.abc import Awaitable, Callable, Mapping, Sequence
+from contextlib import AbstractAsyncContextManager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import date
@@ -67,6 +74,7 @@ from ..pointt.metrics import RequestMetrics
 from ..pointt.models import BatchItemResult, JsonValue, Resource
 from ..pointt.redaction import diagnostic_resource_path
 from ..pointt.transport import WRITE_TRANSACTION_SCOPE, RetryPolicy
+from ._spec_catalog import GATEWAY_LIST_PAGE_PARAMETER
 from .errors import (
     BURST_DEFAULT_WAIT,
     MAX_BURST_WAIT,
@@ -104,9 +112,16 @@ _VERSION: Final = re.compile(r"[0-9A-Za-z.+-]{1,32}")
 type PathCheck = Callable[[str, str], bool]
 # Hears the answer headers of every request: (scope, headers, status).
 type HeaderListener = Callable[[str, Mapping[str, str], int], None]
+# The request guard of the gate (``RequestGate.require_ticket``): it gets
+# the mark of the request on its way, so one ticket covers one request.
+type RequestGuard = Callable[[object | None], None]
+# The ticket of the request of one page of GET /gateways (page 0 first).
+type PageTicket = Callable[[int], AbstractAsyncContextManager[object]]
 
 # The scope of the running request (a gateway ID or PLATFORM_SCOPE).
 _SCOPE: ContextVar[str | None] = ContextVar("open_web_api_scope", default=None)
+# The mark of the request on its way (one per attempt, for the request guard).
+_ATTEMPT: ContextVar[object | None] = ContextVar("open_web_api_attempt", default=None)
 
 
 def user_agent(version: str) -> str:
@@ -215,10 +230,13 @@ class OpenWebApiClient:
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         wall_clock: Callable[[], float] = time.time,
         metrics: RequestMetrics | None = None,
+        request_guard: RequestGuard | None = None,
+        page_parameter: str | None = GATEWAY_LIST_PAGE_PARAMETER,
     ) -> None:
         if not isinstance(key, SecretValue):
             raise TypeError("The key of an access is a SecretValue")
         self._key = key
+        self._page_parameter = page_parameter
         self._epoch = epoch
         self._allowed = allowed
         self._header_listener = header_listener
@@ -236,8 +254,12 @@ class OpenWebApiClient:
             user_agent=user_agent,
             sleep=sleep,
             metrics=metrics,
+            request_guard=None if request_guard is None else self._guard,
         )
+        self._request_guard = request_guard
         self._gateway_numbers: dict[str, int] = {}
+        # The last list of gateways had pages that were not read.
+        self._more_pages = False
         self._budget: dict[int, RateLimits] = {}
         self._errors: Counter[str] = Counter()
         self._last_error: str | None = None
@@ -270,20 +292,38 @@ class OpenWebApiClient:
         return error.epoch == self._epoch
 
     # ------------------------------------------------------------ requests
-    async def list_gateways(self) -> tuple[GatewayEntry, ...]:
-        """The gateways the key sees (``GET /gateways``, every page)."""
+    async def list_gateways(
+        self, *, ticket: PageTicket | None = None
+    ) -> tuple[GatewayEntry, ...]:
+        """The gateways the key sees (``GET /gateways``): the first page, and
+        the following ones only as the answers show them (module docstring).
+        ``ticket(page)`` gives the ticket of each page's request (one ticket,
+        one request); without it the caller holds the ticket of the first."""
         entries: list[GatewayEntry] = []
-        page = 0
-        while page < MAX_GATEWAY_PAGES:
-            query = build_query({"page": page}) if page else ""
-            answer = await self._send(
-                "GET", None, GATEWAYS_PATH, query=query, request_type="gateways"
-            )
-            found, pages = _gateway_page(answer)
-            entries.extend(found)
+        seen: set[str] = set()
+        page, more = 0, False
+        while True:
+            parameter = self._page_parameter
+            query = build_query({parameter: page}) if page and parameter else ""
+            async with ticket(page) if ticket else contextlib.nullcontext():
+                answer = await self._send(
+                    "GET", None, GATEWAYS_PATH, query=query, request_type="gateways"
+                )
+            found, pages, number = _gateway_page(answer)
+            if page and number != page:
+                more = True  # the page parameter was not understood
+                break
+            for entry in found:
+                if entry.gateway_id not in seen:
+                    seen.add(entry.gateway_id)
+                    entries.append(entry)
             page += 1
             if page >= pages:
                 break
+            if self._page_parameter is None or page >= MAX_GATEWAY_PAGES:
+                more = True
+                break
+        self._more_pages = more
         return tuple(entries)
 
     async def get_resource(
@@ -395,6 +435,7 @@ class OpenWebApiClient:
             "errors": dict(sorted(self._errors.items())),
             "last_error": self._last_error,
             "rate_headers_unusable": self._unusable_headers,
+            "gateway_list_more_pages": self._more_pages,
             "gateways": [
                 {"gateway": number, **_budget_view(limits)}
                 for number, limits in sorted(self._budget.items())
@@ -419,6 +460,13 @@ class OpenWebApiClient:
         return self._gateway_numbers.setdefault(
             gateway_id, len(self._gateway_numbers) + 1
         )
+
+    def _guard(self) -> None:
+        """The request guard of the transport: the gate's, with the mark of
+        the request on its way (the transport checks several times)."""
+        guard = self._request_guard
+        if guard is not None:
+            guard(_ATTEMPT.get())
 
     def _classify(self, answer: ErrorAnswer) -> PointTError:
         category = problem_category(answer.status)
@@ -466,6 +514,7 @@ class OpenWebApiClient:
         token = _SCOPE.set(scope)
         try:
             for attempt in (1, 2):
+                mark = _ATTEMPT.set(object())
                 try:
                     answer, _sequence = await self._transport.request(
                         method,
@@ -492,6 +541,8 @@ class OpenWebApiClient:
                         type(err).__name__,
                     )
                     raise
+                finally:
+                    _ATTEMPT.reset(mark)
                 return answer
             raise AssertionError("unreachable")  # pragma: no cover
         finally:
@@ -502,8 +553,9 @@ def _is_recording(path: str) -> bool:
     return path == RECORDINGS_PATH or path.startswith(RECORDINGS_PATH + "/")
 
 
-def _gateway_page(answer: JsonValue) -> tuple[list[GatewayEntry], int]:
-    """The gateways of one page of ``GET /gateways`` and the number of pages."""
+def _gateway_page(answer: JsonValue) -> tuple[list[GatewayEntry], int, int | None]:
+    """The gateways of one page of ``GET /gateways``, the number of pages and
+    the number of this page (None when the answer names none)."""
     rows = answer.get("data") if isinstance(answer, dict) else None
     if not isinstance(answer, dict) or not isinstance(rows, list):
         raise InvalidPayload("Open Web API gateway list had no data")
@@ -520,7 +572,12 @@ def _gateway_page(answer: JsonValue) -> tuple[list[GatewayEntry], int]:
         entries.append(GatewayEntry(gateway_id, shown_type, gateway_kind(shown_type)))
     page = answer.get("page")
     pages = page.get("totalPages") if isinstance(page, dict) else None
-    return entries, pages if type(pages) is int and pages > 0 else 1
+    number = page.get("number") if isinstance(page, dict) else None
+    return (
+        entries,
+        pages if type(pages) is int and pages > 0 else 1,
+        number if type(number) is int else None,
+    )
 
 
 def _entries(

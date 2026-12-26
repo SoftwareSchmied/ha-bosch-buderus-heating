@@ -44,6 +44,7 @@ from homeassistant.util import dt as dt_util
 
 from .access_guide_flow import AccessGuideSteps, access_guide_entry
 from .access_steps import AccessSteps
+from .access_types import access_type
 from .auth_lifecycle import clear_answer_lost_issue, entry_auth
 from .bacon import flow as bacon_flow
 from .bacon.models import CONF_BACON_ACCOUNT, CONF_BACON_IDS, BaconError
@@ -552,18 +553,21 @@ class BoschBuderusConfigFlow(
         connection_id = self.context.get("connection_id")
         # An entry before version 4 has only its app account.
         step: Callable[[], Awaitable[ConfigFlowResult]] = self.async_step_reauth_confirm
+        branded = True
         if self._reauth_entry.version == 4:
             if not isinstance(connection_id, str):
                 return self.async_abort(reason="connection_required")
             try:
                 management = ConfigurationManagement(self.hass, self._reauth_entry)
                 self._managed_edit = management.edit(connection_id)
-                found = self.access_step(
-                    management.current().connections[connection_id].kind, "reauth"
-                )
+                kind = management.current().connections[connection_id].kind
+                found = self.access_step(kind, "reauth")
                 if found is None:
                     return self.async_abort(reason="connection_settings_required")
                 step = found
+                # Only a kind stored with a brand has one (not a key).
+                access = access_type(kind)
+                branded = access is not None and bool(access.brands)
             except ConfigurationError:
                 return self.async_abort(reason="configuration_changed")
         configuration = EntryConfiguration(
@@ -572,7 +576,8 @@ class BoschBuderusConfigFlow(
         )
         if self._managed_edit is None:
             self._configuration_context = configuration.dialog_context()
-        self._brand = Brand(configuration.cloud_data()[CONF_BRAND])
+        if branded:
+            self._brand = Brand(configuration.cloud_data()[CONF_BRAND])
         return await step()
 
     async def async_step_reauth_confirm(

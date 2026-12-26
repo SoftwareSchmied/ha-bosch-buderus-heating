@@ -91,13 +91,11 @@
     },
     "diagnostics.py": {
       "attribute:adapter": 5,
-      "name:CLOUD_KIND": 3,
-      "name:LOCAL_KIND": 1,
-      "value:bacon": 3,
-      "value:k40_local": 4,
+      "name:CLOUD_KIND": 2,
+      "value:bacon": 2,
+      "value:k40_local": 3,
       "value:local_access": 1,
-      "value:local_plant": 1,
-      "value:pointt": 1
+      "value:local_plant": 1
     },
     "gateway_exchange.py": {
       "attribute:adapter": 3,

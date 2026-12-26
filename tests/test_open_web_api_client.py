@@ -595,7 +595,9 @@ async def test_gateway_types_and_pages_of_the_list(steady_clock, session) -> Non
         SimGateway("200000003", "k21"),
     ]
     async with SimulatedOpenWebApi(clock=steady_clock, gateways=gateways) as sim:
-        client = client_for(sim, session)
+        # The simulator names its page parameter "page" (OA-4a: the client
+        # reads further pages only with a known parameter).
+        client = client_for(sim, session, page_parameter="page")
         entries = await client.list_gateways()
         assert [entry.gateway_id for entry in entries] == [
             gateway.gateway_id for gateway in gateways

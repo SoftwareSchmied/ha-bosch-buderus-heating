@@ -425,6 +425,21 @@ def test_ar01_registry_modules_import_no_home_assistant() -> None:
                 assert not any(n.startswith("homeassistant") for n in names), name
 
 
+def test_ar15_the_platform_gate_imports_no_home_assistant() -> None:
+    """AR-15 (R-15, RV-W3 K4): the platform gate imports no Home Assistant
+    module, also not inside functions, and loads with Home Assistant refused."""
+    from tests.test_open_web_api_architecture import run_alone
+
+    tree = ast.parse((PACKAGE / "platform_gate.py").read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import | ast.ImportFrom):
+            names = [getattr(node, "module", None) or ""]
+            names.extend(alias.name for alias in node.names)
+            assert not any(name.startswith("homeassistant") for name in names)
+    result = run_alone("import custom_components.bosch_buderus_heating.platform_gate\n")
+    assert result.returncode == 0, result.stderr[-2000:]
+
+
 def test_ar01_adapter_names_are_unique_across_kinds() -> None:
     """AR-01: no adapter belongs to two kinds (the adapter table would hide
     one of them)."""
@@ -466,7 +481,11 @@ def test_ar01_only_kinds_with_a_reauth_step_start_a_reauthentication() -> None:
         owner.entry.async_get_active_flows.return_value = iter(())
         owner.connections = SimpleNamespace(
             pending_reauthentication=pending,
-            snapshot=SimpleNamespace(connections=records),
+            snapshot=SimpleNamespace(
+                connections=records,
+                bindings={},
+                to_options=lambda: {"bindings": {}},
+            ),
         )
         owner.schedule_reauthentication()
         calls = owner.entry.async_start_reauth.call_args_list
