@@ -1,0 +1,193 @@
+"""Downgrade of O and OL entries into the released code (OA-M-05, OA-M-06;
+package OA-T1c, plan 8.1 and 8.9, AK-37, INV-07).
+
+The cases of the new kinds come from the cases the tags made themselves
+(tests/fixtures/upgrade): this version lets the local plant of the L case
+join the Open Web API (OL), replaces the app access of the A case by the
+Open Web API (O, tests/helpers/mode_harness.derive_entry) and adds an Open
+Web API binding of the role ``reserve`` to the AL case; each change goes
+through the save of this version, the access as the planned setup stores
+it (tests/models/configuration_model.add_other).
+The current code runs each one cycle; the code of v0.9.6-beta.1 (OA-M-05)
+and v0.9.5 (OA-M-06) then loads the result in a process of its own
+(tests/helpers/old_code_process.py). Each derived case replays like the
+case of the tag it shares its servers with (the app cloud's loopback for O
+and the reserve case; the released code starts no Open Web API); OL replays
+with a local access that starts and reads in both processes (replay
+"localread" of tests/helpers/upgrade_cases.py), so "OL reads locally under
+the same entity IDs" is compared.
+
+Expected (AK-37): the entry loads, the inventory loads without a warning,
+the released code keeps the entity IDs it knows and adds none, the entry
+(version, minor version, data, options) and the inventory stay as they
+are. The released code may warn that the entry was saved by a newer
+version (minor version 3); no other new warning.
+"""
+
+from __future__ import annotations
+
+import copy
+from typing import Any
+
+import pytest
+
+from custom_components.bosch_buderus_heating.configuration import load_configuration
+from tests.helpers.mode_harness import derive_entry, save_change
+from tests.helpers.old_code_process import TAGS, load_fixture, require_tree
+from tests.helpers.old_code_process import replay as old_replay
+from tests.helpers.upgrade_cases import (
+    INVENTORY_WARNING,
+    prepare_storage,
+    replay,
+)
+from tests.models.configuration_model import add_other
+from tests.test_local_flow import supported  # noqa: F401  (local replays)
+
+FROZEN = "2026-12-25T01:00:00+00:00"
+# Found today, the package that settles it. OL: the local access reads in
+# both processes (replay "localread", the same synthetic answers); the
+# released code shows the plant from its local readings, the current code
+# does not serve an OL plant yet (no entity until OA-5a), so the entity IDs
+# the released code keeps are not all there now.
+FOUND_TODAY: dict[str, str] = {
+    "OL": "OA-5a: the current code does not serve the OL plant yet",
+}
+# Derived case: (case of the tag, replayed like). OL: the local plant of
+# the L case joins the Open Web API (T02); O: the app access of the A case
+# is replaced by the Open Web API (T13); AL+reserve: an Open Web API binding
+# of the role "reserve" beside the active app access (OA-RES). O replays
+# like L: no server it would wait for (the released code starts no Open
+# Web API and the plant has no other access).
+DERIVED: dict[str, tuple[str, str]] = {
+    "OL": ("L", "L"),
+    "O": ("A", "L"),
+    "AL+reserve": ("AL", "AL"),
+}
+NEWER = "newer version"
+
+
+def derived_case(tag: str, name: str) -> dict[str, Any]:
+    """The case of the tag turned into the derived kind by this version."""
+    source, kind = DERIVED[name]
+    case = copy.deepcopy(load_fixture(tag, source))
+    (stored,) = case["entries"]
+    if name == "O":
+        return {**case, "kind": kind, "entries": [derive_entry(stored, "O")]}
+    minor = int(stored["minor_version"])
+    snapshot = load_configuration(
+        stored["entry_id"], stored["data"], stored["options"], minor_version=minor
+    )
+    data, options = snapshot.to_data(), snapshot.to_options()
+    if name == "OL":
+        # The join of the plant (T02): the gateway of its local identity is
+        # the one the key lists (synthetic 000123).
+        for target in data["targets"].values():  # type: ignore[union-attr]
+            local = [
+                item["value"]
+                for item in target["identities"]
+                if item["namespace"] == "local_system_gateway"
+            ]
+            target["identities"].append(
+                {
+                    "namespace": "pointt_gateway",
+                    "value": local[0],
+                    "evidence": "authenticated_listing",
+                }
+            )
+        add_other(data, options)
+    else:
+        add_other(data, options, role="reserve")
+    snapshot, minor = save_change(snapshot, data, options, minor)
+    entry = {
+        **stored,
+        "minor_version": minor,
+        "data": snapshot.to_data(),
+        "options": snapshot.to_options(),
+    }
+    derived = {**case, "kind": kind, "entries": [entry]}
+    if name == "OL":
+        # The local access runs and reads in both processes (the same
+        # synthetic answers), so the entity IDs of its plant are compared.
+        derived["replay"] = "local+localread"
+    return derived
+
+
+def _store(case: dict[str, Any], part: str) -> Any:
+    found = [
+        value
+        for key, value in case["storage"].items()
+        if key.startswith(f"bosch_buderus_heating.{part}")
+    ]
+    return found[0] if found else None
+
+
+@pytest.mark.parametrize("name", list(DERIVED))
+@pytest.mark.parametrize("tag", TAGS)
+def test_the_derived_cases_hold_the_new_content(tag: str, name: str) -> None:
+    """OA-T1c-S13: the derived cases have the Open Web API access and the
+    minor version 3 of its content (K06); OL and O keep no app access, the
+    reserve case keeps the app access active beside the reserve binding."""
+    case = derived_case(tag, name)
+    (stored,) = case["entries"]
+    kinds = sorted(item["kind"] for item in stored["data"]["connections"].values())
+    assert "open_web_api" in kinds and stored["minor_version"] == 3
+    assert ("singlekey_cloud" in kinds) == (name == "AL+reserve")
+    roles = [item.get("role") for item in stored["options"]["bindings"].values()]
+    assert ("reserve" in roles) == (name == "AL+reserve")
+
+
+@pytest.mark.old_code_process
+@pytest.mark.timeout(900)
+@pytest.mark.parametrize(
+    "name",
+    [
+        pytest.param(
+            name,
+            marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason=reason),
+        )
+        if (reason := FOUND_TODAY.get(name))
+        else name
+        for name in DERIVED
+    ],
+)
+@pytest.mark.parametrize("tag", TAGS)
+async def test_the_old_code_loads_an_entry_with_the_open_web_api(
+    hass, enable_custom_integrations, hass_storage, request, caplog, freezer, tag, name
+) -> None:
+    """OA-M-05 (v0.9.6-beta.1) and OA-M-06 (v0.9.5) with OL, O and a
+    reserve binding: the current code runs the derived case one cycle; the
+    released code then loads the result in its own process: the entry
+    loads, the inventory without a warning, the entity IDs it knows stay and
+    none is added, entry and inventory stay unchanged; the only new warning
+    allowed is the one about a newer version."""
+    require_tree(tag)
+    case = derived_case(tag, name)
+    freezer.move_to(FROZEN)
+    prepare_storage(hass_storage, case)
+    current = await replay(hass, hass_storage, case, request, caplog)
+    assert current["state"] == "loaded", current["warnings"]
+    written = {**current["dump"]}
+    if "replay" in case:
+        written["replay"] = case["replay"]
+    old = (await hass.async_add_executor_job(old_replay, tag, {name: written}))[name]
+    assert old["state"] == "loaded", old["warnings"]
+    assert not [w for w in old["warnings"] if INVENTORY_WARNING in w]
+    new = set(old["warnings"]) - set(current["warnings"])
+    assert all(NEWER in warning for warning in new), sorted(new)
+    assert old["entity_ids_before"] == current["entity_ids"]
+    kept, now = set(old["entity_ids"]), set(current["entity_ids"])
+    assert kept <= now, sorted(kept - now)
+    registry = case["storage"].get("core.entity_registry", {"data": {"entities": []}})
+    before_ids = {
+        row["entity_id"]
+        for row in registry["data"]["entities"]
+        if row.get("config_entry_id") == case["entries"][0]["entry_id"]
+    }
+    assert before_ids & now <= kept, sorted(before_ids & now - kept)
+    (written,) = current["dump"]["entries"]
+    (reread,) = old["dump"]["entries"]
+    for field in ("version", "minor_version", "data", "options"):
+        assert reread[field] == written[field], field
+    inventory = _store(current["dump"], "inventory.")
+    if inventory is not None:
+        assert _store(old["dump"], "inventory.") == inventory
