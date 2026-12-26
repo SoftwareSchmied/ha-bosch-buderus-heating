@@ -868,8 +868,8 @@ class Restarting:
         await self.way.write(path, value)
         self.connection.context = "source-2"
 
-    async def read_back(self, paths: Any) -> Any:
-        return await self.way.read_back(paths)
+    async def read_back(self, paths: Any, optional: Any = ()) -> Any:
+        return await self.way.read_back(paths, optional)
 
 
 async def test_oa_f31_a_new_generation_never_confirms_over_the_old_way(
