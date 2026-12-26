@@ -9,6 +9,7 @@ synthetic (paths per group only).
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import timedelta
 
 import pytest
@@ -19,6 +20,7 @@ from custom_components.bosch_buderus_heating.read_plan import (
     EXTRA_GROUPS,
     MAIN_GROUPS,
     OPEN_WEB_API_READ_PLANS,
+    OPEN_WEB_API_RECORDINGS,
     SLOW_GROUPS,
     STRETCH_ORDER,
     ExplicitMode,
@@ -85,6 +87,7 @@ def test_oa_u16_the_plans_of_the_open_web_api_follow_the_table() -> None:
         assert plan.hold_cycles >= 3 * (1 + len(plan.recovery.probe_delays))
         assert (plan.circuit_open, plan.gateway_timeout_pause) == (main, main)
         assert not plan.recordings.read_today
+        assert plan.recordings == replace(OPEN_WEB_API_RECORDINGS, read_today=False)
         assert open_web_api_read_plan(profile, local=local) is plan
     assert open_web_api_read_plan(None, local=False) is STANDARD_O
     assert APP_READ_PLAN.recordings.read_today
