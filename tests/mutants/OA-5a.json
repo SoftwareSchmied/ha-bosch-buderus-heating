@@ -640,7 +640,7 @@
       "search": "                metrics = getattr(value.app_client, \"metrics\", None)\n",
       "replace": "                metrics = value.app_client.metrics\n",
       "killers": [
-        "tests/test_open_web_api_source.py::test_oa_5a_ol_without_inventory_shows_the_local_plant_while_the_api_fails"
+        "tests/test_open_web_api_source.py::test_oa_i27_the_entry_loads_from_the_inventory_while_the_api_hangs"
       ]
     },
     {

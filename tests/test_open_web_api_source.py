@@ -47,6 +47,7 @@ from custom_components.bosch_buderus_heating.open_web_api.discovery import (
     OpenWebApiDiscovery,
     PlantShape,
 )
+from custom_components.bosch_buderus_heating.open_web_api.policy import FALLBACK_QUOTA
 from custom_components.bosch_buderus_heating.open_web_api.provider import (
     OpenWebApiResourceClient,
 )
@@ -63,11 +64,20 @@ from custom_components.bosch_buderus_heating.read_plan import (
     open_web_api_read_plan,
     recordings_per_day,
 )
+from custom_components.bosch_buderus_heating.request_gate import Purpose
 from custom_components.bosch_buderus_heating.storage_compat import KNOWN_MAX_MINOR
 from tests.ha_test_helpers import MockConfigEntry, async_fire_time_changed
+from tests.helpers.legacy_loader.bosch_buderus_heating import (
+    configuration as legacy_configuration,
+)
 from tests.models.configuration_model import stored_entry
 from tests.test_cloud_polling_plan import _capture
 from tests.test_managed_open_web_api import _connection, _runtime
+from tests.test_request_gate import exchange, rate
+
+# At most this many requests to the Open Web API when the entry starts
+# (OA-M-15, AK-38).
+START_REQUESTS = 10
 
 
 def _entry(hass: HomeAssistant, constellation: str = "O") -> tuple[Any, str, str]:
@@ -99,13 +109,18 @@ async def _inventory(hass: HomeAssistant, entry: Any, gateway_id: str) -> int:
 
 
 async def test_oa_i27_the_entry_loads_from_the_inventory_while_the_api_hangs(
-    hass: HomeAssistant, enable_custom_integrations, monkeypatch: pytest.MonkeyPatch
+    hass: HomeAssistant,
+    enable_custom_integrations,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """OA-I-27 (M-70, AK-58): with every request of the Open Web API hanging
     the entry is loaded in less than 10 s: the source starts from the stored
     inventory without waiting for the list of gateways or a first read; its
     entities exist at once, the list and the first read go on in the
-    background. An unload while they hang cancels them (RV-OA-5a K2)."""
+    background. An unload while they hang cancels them (RV-OA-5a K2). The
+    platforms carry the coordinator of the Open Web API: no platform fails
+    on its resource client, which has no request counts (RV-OA-5a-2 W3)."""
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
     entry, binding_id, gateway_id = _entry(hass)
     assert await _inventory(hass, entry, gateway_id) > 10
@@ -140,6 +155,14 @@ async def test_oa_i27_the_entry_loads_from_the_inventory_while_the_api_hangs(
             if item.config_entry_id == entry.entry_id
         ]
         assert registered
+        assert [item for item in registered if item.domain == "sensor"]
+        failed_platforms = [
+            record.getMessage()
+            for record in caplog.records
+            if record.levelname in ("ERROR", "CRITICAL")
+            and "platform" in record.getMessage()
+        ]
+        assert failed_platforms == []
         assert calls  # the list (and the first read) wait in the background
         names = {"home_comfort_first_read", "home_comfort_open_web_api_gateways"}
 
@@ -387,11 +410,9 @@ async def test_oa_5a_ol_without_inventory_shows_the_local_plant_while_the_api_fa
     temporary reason, the source of the Open Web API builds the local plant
     view (2A) with its own resource client; before, the view asked the
     connection for sign-in tokens the Open Web API does not have and the
-    source failed with an AttributeError. The sensor platform carries the
-    view although the resource client of the Open Web API has no request
-    counts (RV-OA-5a-2 W3): no setup error, the plant's sensors exist and
-    no request sensor of the app's kind is made for the access (its own
-    request and quota sensors are OA-UX1)."""
+    source failed with an AttributeError. No platform fails on the view and
+    no request sensor of the app's kind is made for the access (RV-OA-5a-2
+    W3; its own request and quota sensors are OA-UX1)."""
     from custom_components.bosch_buderus_heating import managed_local_plant
 
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
@@ -434,7 +455,6 @@ async def test_oa_5a_ol_without_inventory_shows_the_local_plant_while_the_api_fa
             for item in er.async_get(hass).entities.values()
             if item.config_entry_id == entry.entry_id
         ]
-        assert [item for item in registered if item.domain == "sensor"]
         assert not [item for item in registered if "request_metrics" in item.unique_id]
         await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
@@ -529,5 +549,109 @@ async def test_oa_5a_the_cycle_rebuilds_after_the_discovery_and_holds_once_a_day
         freezer.tick(timedelta(days=1, seconds=1))
         await coordinator.async_refresh()
         assert len(held) == 2
+        await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize("shape", ["O", "OL"])
+async def test_oa_m_07_m_08_back_and_forth_keeps_the_entities_and_the_budget(
+    hass: HomeAssistant,
+    enable_custom_integrations,
+    monkeypatch: pytest.MonkeyPatch,
+    shape: str,
+) -> None:
+    """OA-M-07, OA-M-15 (AK-38) and OA-M-08 (AK-39), the parts of the
+    running source (RV-W4 W3): an O entry starts from its inventory with at
+    most 10 requests to the Open Web API (each fails at once here); after
+    going back to a released version (its loader stores the entry as it
+    loaded it) and up again the entry starts with the same entity IDs and
+    again at most 10 requests, and the budget of the gateway comes from the
+    store of the request gate: the requests booked before the reload are
+    booked after it and the tokens left are those of the last answer.
+    (Restoring from the file after a restart of Home Assistant is OA-U-15.)
+    OL (AK-39, a restored backup started again): the same entity IDs (one
+    driver per access and one source per binding: OA-M-08)."""
+    monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
+    entry, binding_id, gateway_id = _entry(hass, shape)
+    await _inventory(hass, entry, gateway_id)
+    sent: list[str] = []
+
+    async def offline(self: Any, method: str, url: Any, *args: Any, **kw: Any) -> Any:
+        sent.append(str(url))
+        raise aiohttp.ClientConnectionError("no network in tests")
+
+    def entity_ids() -> list[str]:
+        return sorted(
+            item.entity_id
+            for item in er.async_get(hass).entities.values()
+            if item.config_entry_id == entry.entry_id
+        )
+
+    with patch.object(aiohttp.ClientSession, "_request", offline):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        first = entity_ids()
+        assert first
+        assert len(sent) <= START_REQUESTS, sent
+        runtime = entry.runtime_data.connections
+        connection_id = runtime.snapshot.bindings[binding_id].connection_id
+        connection = runtime.connection_driver(connection_id)
+        assert isinstance(connection, OpenWebApiConnection)
+        assert connection.quota(gateway_id) == FALLBACK_QUOTA
+        gate = connection.gate
+        assert gate is not None and gate.view(gateway_id) is not None
+        answered = await exchange(
+            gate,
+            scope=gateway_id,
+            purpose=Purpose.PROBE_USER,
+            path="/system/basicInfo",
+            headers=rate(400),
+        )
+        assert answered == "admitted"
+        before = gate.view(gateway_id)
+        assert before is not None and before.book.get(Purpose.PROBE_USER)
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+        old = legacy_configuration.load_configuration(
+            entry.entry_id,
+            dict(entry.data),
+            dict(entry.options),
+            version=4,
+            minor_version=KNOWN_MAX_MINOR,
+        )
+        assert (old.to_data(), old.to_options()) == (
+            dict(entry.data),
+            dict(entry.options),
+        )
+        hass.config_entries.async_update_entry(
+            entry, data=old.to_data(), options=old.to_options()
+        )
+        sent.clear()
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert entity_ids() == first
+        assert len(sent) <= START_REQUESTS, sent
+        runtime = entry.runtime_data.connections
+        for step in range(1, 6):
+            connection = runtime.connection_driver(connection_id)
+            if isinstance(connection, OpenWebApiConnection) and connection.provider:
+                break
+            # The access starts anew after its retry time (offline here).
+            async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=step))
+            await hass.async_block_till_done()
+        assert isinstance(connection, OpenWebApiConnection)
+        # The access builds its gate (and with it what the store kept) for
+        # its first request, also while its source waits for a new start.
+        connection.resource_client(gateway_id)
+        gate = connection.gate
+        after = None if gate is None else gate.view(gateway_id)
+        assert after is not None, "the budget of the gateway was not restored"
+        assert after.book.get(Purpose.PROBE_USER) == pytest.approx(
+            before.book[Purpose.PROBE_USER]
+        ), (before.book, after.book)
+        # The tokens left are those of the answer before the reload (a=400),
+        # not a fresh budget of the pin.
+        assert after.available == pytest.approx(before.available, abs=5)
+        assert after.available < FALLBACK_QUOTA / 2
         await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
