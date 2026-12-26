@@ -75,6 +75,18 @@ class RecordingForm(StrEnum):
 
     # One request per interval (day, month, year) of a series, as today.
     INTERVAL = "interval"
+    # One request per series and day: the hours (PT1H) of a span of days, from
+    # the first day not final up to yesterday (at most ``hour_days``), and once
+    # the days (P1D) of the whole history without a date (plan 3.11).
+    SPAN = "span"
+
+
+class RecordingResolution(StrEnum):
+    """A sample rate an access answers a recording in."""
+
+    HOUR = "PT1H"
+    DAY = "P1D"
+    MONTH = "P1M"
 
 
 def value_class(writable: bool) -> ValueClass:
@@ -125,6 +137,14 @@ class RecordingAccess:
     reread: timedelta
     # Days of hourly series read back.
     hour_days: int
+    # The sample rates the access answers in.
+    resolutions: frozenset[RecordingResolution] = frozenset(RecordingResolution)
+    # Recording requests per day at most (None: only the limit per run).
+    reads_per_day: int | None = None
+    # The runs: at this minute of every hour, or of this hour of the local day
+    # only (``run_hour``), so the hour before has ended for some minutes.
+    run_minute: int = 20
+    run_hour: int | None = None
 
     def __post_init__(self) -> None:
         _at_least_one("reads_per_run", self.reads_per_run)
@@ -134,6 +154,46 @@ class RecordingAccess:
         _positive("fail_pause", self.fail_pause)
         _positive("reread", self.reread)
         _at_least_one("hour_days", self.hour_days)
+        object.__setattr__(self, "resolutions", frozenset(self.resolutions))
+        if not self.resolutions:
+            raise ValueError("a recording access answers in at least one rate")
+        if self.reads_per_day is not None:
+            _at_least_one("reads_per_day", self.reads_per_day)
+        if not 0 <= self.run_minute <= 59:
+            raise ValueError("run_minute must lie within an hour")
+        if self.run_hour is not None and not 0 <= self.run_hour <= 23:
+            raise ValueError("run_hour must lie within a day")
+        if self.form is RecordingForm.SPAN and (
+            RecordingResolution.HOUR not in self.resolutions
+            or self.reads_per_day is None
+            or self.run_hour is None
+            or self.hour_days > OPEN_WEB_API_HOUR_DAYS
+        ):
+            raise ValueError(
+                "a span of hours is read once a day, counted per day and at most"
+                " a week back"
+            )
+
+
+# The hours of at most this many days come in one request (measured).
+OPEN_WEB_API_HOUR_DAYS: Final = 7
+# The recordings of the Open Web API (plan 3.11): once a day after 01:20 local
+# time, one request per needed series (the hours from the first day not final
+# up to yesterday, at most a week back; the days of the whole history once);
+# a series that fails waits for the next day.
+OPEN_WEB_API_RECORDINGS: Final = RecordingAccess(
+    form=RecordingForm.SPAN,
+    reads_per_run=30,
+    backfill_per_run=0,
+    failures_per_run=3,
+    fail_pause=timedelta(hours=24),
+    reread=timedelta(hours=24),
+    hour_days=OPEN_WEB_API_HOUR_DAYS,
+    resolutions=frozenset({RecordingResolution.HOUR, RecordingResolution.DAY}),
+    reads_per_day=30,
+    run_minute=20,
+    run_hour=1,
+)
 
 
 @dataclass(frozen=True, slots=True)

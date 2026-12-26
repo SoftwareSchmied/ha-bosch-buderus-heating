@@ -6,13 +6,21 @@ timeout on one root) used to lose that part until the next restart. The
 inventory keeps every resource discovered before, per gateway, so a gap is
 noticed and searched again on a bounded schedule. Values are stored only to
 rebuild the same entities later; they are never shown from here.
+
+It is the only store of the descriptions (plan 3.14). Each one names its
+origin: none for the app cloud (as every release wrote them), ``open_web_api``
+for the Open Web API. The app's descriptions come first: the Open Web API
+writes only paths without one and otherwise only confirms them (``record``
+with an origin). Under the Open Web API only the descriptions of paths it
+offers age; a known description it does not offer is held while the plant
+has an entity for it (``hold_unoffered``, INV-34).
 """
 
 from __future__ import annotations
 
 import logging
 import math
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from time import monotonic
@@ -25,6 +33,7 @@ from homeassistant.util.hass_dict import HassKey
 from .const import DOMAIN
 from .log_helpers import log_failure
 from .numbers import finite
+from .open_web_api._spec_catalog import OPEN_WEB_API
 from .pointt import Gateway, Resource, ResourceMetadata, ResourceReference
 from .pointt.parsers import ERROR_STATE_NAMES
 from .pointt.redaction import resource_path_template
@@ -48,6 +57,10 @@ SAVE_DELAY_SECONDS = 30
 CONFIRM_SAVE_SECONDS = 3600
 # A part not seen for this long is no longer expected after a start.
 MAX_AGE = timedelta(days=30)
+# The origin of a description the Open Web API wrote (plan 3.14); a
+# description without one is the app cloud's.
+ORIGIN_OPEN_WEB_API = OPEN_WEB_API
+ORIGINS = frozenset({ORIGIN_OPEN_WEB_API})
 MAX_RESOURCES_PER_GATEWAY = 1024
 # Seconds after the start-up discovery: 5, 15 and 60 minutes, then every six
 # hours until one day has passed. Afterwards only the next load searches again
@@ -338,6 +351,8 @@ def _time(value: object) -> datetime:
 class _Seen:
     resource: Resource
     seen: datetime
+    # None: the app cloud's description (plan 3.14).
+    origin: str | None = None
 
 
 @dataclass(slots=True)
@@ -350,6 +365,8 @@ class GatewayInventory:
     # 1A (P49b): descriptions without values, kept beyond the age limit until
     # the gateway is deselected or forgotten; only templates, never present.
     templates: dict[str, Resource] = field(default_factory=dict)
+    # The origin of the templates the Open Web API wrote (absent: the app's).
+    template_origins: dict[str, str] = field(default_factory=dict)
 
 
 class DiscoveryInventory:
@@ -418,6 +435,7 @@ class DiscoveryInventory:
         for gateway_id, stored in self._gateways.items():
             if gateway_id not in keep and stored.templates:
                 stored.templates = {}
+                stored.template_origins = {}
                 changed = True
         if changed:
             self._store.async_delay_save(self._data, SAVE_DELAY_SECONDS)
@@ -465,6 +483,44 @@ class DiscoveryInventory:
             self._confirm_saved_at = moment
             self._store.async_delay_save(self._data, SAVE_DELAY_SECONDS)
 
+    def origin(self, gateway_id: str, path: str) -> str | None:
+        """Who wrote the stored description of a path: None for the app cloud
+        (also for a path without a description)."""
+        stored = self._gateways.get(gateway_id)
+        if stored is None:
+            return None
+        item = stored.resources.get(path)
+        if item is not None:
+            return item.origin
+        return stored.template_origins.get(path)
+
+    def hold_unoffered(
+        self,
+        gateway_id: str,
+        paths: Iterable[str],
+        offered: Callable[[str], bool],
+    ) -> tuple[str, ...]:
+        """INV-34: under the Open Web API only the descriptions of paths it
+        offers age. A known description of a path it does not offer (an app
+        path outside the positive list) does not age while the plant has an
+        entity for it: ``paths`` are those of the plant's registered entities.
+        Returns the paths held."""
+        stored = self._gateways.get(gateway_id)
+        if stored is None:
+            return ()
+        now = datetime.now(UTC)
+        cutoff = now - MAX_AGE
+        held = []
+        for path in dict.fromkeys(paths):
+            item = stored.resources.get(path)
+            if item is None or item.seen < cutoff or offered(path):
+                continue
+            item.seen = now
+            held.append(path)
+        if held:
+            self._store.async_delay_save(self._data, SAVE_DELAY_SECONDS)
+        return tuple(held)
+
     def knows(self, gateway_id: str, path: str) -> bool:
         """P78: whether this gateway gave the resource within the age limit."""
         stored = self._gateways.get(gateway_id)
@@ -503,10 +559,23 @@ class DiscoveryInventory:
             return None
         return max(0, int((datetime.now(UTC) - stored.saved_at).total_seconds()))
 
-    def record(self, gateway: Gateway, resources: Mapping[str, Resource]) -> None:
-        """Add or refresh discovered resources; keep parts missing right now."""
+    def record(
+        self,
+        gateway: Gateway,
+        resources: Mapping[str, Resource],
+        *,
+        origin: str | None = None,
+    ) -> None:
+        """Add or refresh discovered resources; keep parts missing right now.
+
+        ``origin``: None for the app cloud, which replaces every description it
+        reads. Another origin (the Open Web API) writes only paths without a
+        description of the app and only confirms those (plan 3.14).
+        """
         if not resources:
             return
+        if origin is not None and origin not in ORIGINS:
+            raise ValueError("Unknown origin of a description")
         resources = {
             path: stored_resource(resource)
             for path, resource in resources.items()
@@ -517,12 +586,28 @@ class DiscoveryInventory:
         now = datetime.now(UTC)
         cutoff = now - MAX_AGE
         previous = self._gateways.get(gateway.gateway_id)
+        if origin is not None and previous is not None:
+            # The app's descriptions stay as they are: only seen again.
+            described = {
+                path
+                for path, item in previous.resources.items()
+                if item.origin is None and item.seen >= cutoff and path in resources
+            }
+            for path in described:
+                previous.resources[path].seen = now
+            resources = {
+                path: resource
+                for path, resource in resources.items()
+                if path not in described
+            }
         kept = {
             path: item
             for path, item in (previous.resources if previous else {}).items()
             if item.seen >= cutoff and path not in resources
         }
-        current = {path: _Seen(resource, now) for path, resource in resources.items()}
+        current = {
+            path: _Seen(resource, now, origin) for path, resource in resources.items()
+        }
         merged = {**kept, **current}
         if len(merged) > MAX_RESOURCES_PER_GATEWAY:
             # Keep the most recently seen parts.
@@ -530,12 +615,26 @@ class DiscoveryInventory:
                 merged.items(), key=lambda item: item[1].seen, reverse=True
             )
             merged = dict(ordered[:MAX_RESOURCES_PER_GATEWAY])
-        templates = _bounded_templates(
-            previous.templates if previous else {},
-            {path: metadata_only(resource) for path, resource in resources.items()},
-        )
+        older_templates = previous.templates if previous else {}
+        older_origins = previous.template_origins if previous else {}
+        newer = {path: metadata_only(resource) for path, resource in resources.items()}
+        if origin is not None:
+            # Neither does a template of the app give way to the Open Web API.
+            newer = {
+                path: item
+                for path, item in newer.items()
+                if path not in older_templates or path in older_origins
+            }
+        templates = _bounded_templates(older_templates, newer)
+        template_origins = {
+            path: older_origins[path]
+            for path in templates
+            if path in older_origins and path not in newer
+        }
+        if origin is not None:
+            template_origins.update(dict.fromkeys(set(newer) & set(templates), origin))
         self._gateways[gateway.gateway_id] = GatewayInventory(
-            gateway, now, merged, templates
+            gateway, now, merged, templates, template_origins
         )
         self._store.async_delay_save(self._data, SAVE_DELAY_SECONDS)
 
@@ -547,6 +646,8 @@ class DiscoveryInventory:
         paths = tuple(paths)
         removed = [path for path in paths if stored.resources.pop(path, None)]
         removed += [path for path in paths if stored.templates.pop(path, None)]
+        for path in paths:
+            stored.template_origins.pop(path, None)
         if removed:
             self._store.async_delay_save(self._data, SAVE_DELAY_SECONDS)
 
@@ -578,20 +679,38 @@ class DiscoveryInventory:
                         path: {
                             "seen": item.seen.isoformat(),
                             "resource": project_description(
-                                resource_to_data(item.resource)
+                                _described(item.resource, item.origin)
                             ),
                         }
                         for path, item in stored.resources.items()
                     },
                     # Ignored by versions before 1A (P49b).
                     "templates": {
-                        path: project_description(resource_to_data(item))
+                        path: project_description(
+                            _described(item, stored.template_origins.get(path))
+                        )
                         for path, item in stored.templates.items()
                     },
                 }
                 for gateway_id, stored in self._gateways.items()
             }
         }
+
+
+def _described(resource: Resource, origin: str | None) -> dict[str, Any]:
+    """A stored description; ``origin`` only for another origin than the app
+    (the released versions read the fields they know and ignore it)."""
+    data = resource_to_data(resource)
+    if origin is not None:
+        data["origin"] = origin
+    return data
+
+
+def _origin_of(data: object) -> str | None:
+    """The origin of a stored description; a missing or unknown one is the
+    app cloud's (a version that wrote the file back dropped it)."""
+    origin = data.get("origin") if isinstance(data, Mapping) else None
+    return origin if origin in ORIGINS else None
 
 
 def _gateways(stored: object, now: datetime) -> Iterable[tuple[str, GatewayInventory]]:
@@ -614,6 +733,7 @@ def _gateways(stored: object, now: datetime) -> Iterable[tuple[str, GatewayInven
         if not isinstance(rows, Mapping):
             continue
         described: dict[str, Resource] = {}
+        origins: dict[str, str] = {}
         for path, row in list(rows.items())[:MAX_RESOURCES_PER_GATEWAY]:
             if not isinstance(row, Mapping):
                 continue
@@ -625,10 +745,13 @@ def _gateways(stored: object, now: datetime) -> Iterable[tuple[str, GatewayInven
             if resource.path != path:
                 continue
             described[path] = metadata_only(resource)
+            origin = _origin_of(row.get("resource"))
+            if origin is not None:
+                origins[path] = origin
             if seen >= cutoff:
                 # D34: private values an earlier release stored are not
                 # loaded; the next save no longer contains them.
-                resources[path] = _Seen(stored_resource(resource), seen)
+                resources[path] = _Seen(stored_resource(resource), seen, origin)
         # C8: device keys and personal data an earlier release stored, and
         # on an RRC controller the device parts it no longer reads, are not
         # loaded; the next save no longer contains them.
@@ -640,6 +763,7 @@ def _gateways(stored: object, now: datetime) -> Iterable[tuple[str, GatewayInven
             resources.pop(path, None)
             described.pop(path, None)
         stored_templates: dict[str, Resource] = {}
+        template_origins: dict[str, str] = {}
         raw_templates = data.get("templates")
         if isinstance(raw_templates, Mapping):
             for path, row in list(raw_templates.items())[:MAX_RESOURCES_PER_GATEWAY]:
@@ -649,14 +773,18 @@ def _gateways(stored: object, now: datetime) -> Iterable[tuple[str, GatewayInven
                     continue
                 if resource.path == path and path not in dropped:
                     stored_templates[path] = metadata_only(resource)
+                    if (origin := _origin_of(row)) is not None:
+                        template_origins[path] = origin
+        templates = _bounded_templates(stored_templates, described)
+        # A template follows its newest description (``described`` first).
+        template_origins = {
+            path: origin
+            for path, origin in {**template_origins, **origins}.items()
+            if path in templates and (path not in described or path in origins)
+        }
         yield (
             gateway_id,
-            GatewayInventory(
-                gateway,
-                saved_at,
-                resources,
-                _bounded_templates(stored_templates, described),
-            ),
+            GatewayInventory(gateway, saved_at, resources, templates, template_origins),
         )
 
 
@@ -718,6 +846,8 @@ _TRANSIENT = frozenset(
         "malformed",
         "unavailable",
         "request_failed",
+        # A request gate held the request back: nothing was sent (plan 3.12).
+        "deferred",
     }
 )
 
@@ -789,6 +919,7 @@ class DiscoveryRecovery:
         announce: bool = True,
         late: Iterable[str] = (),
         known: Iterable[str] = (),
+        offered: Callable[[str], bool] | None = None,
     ) -> None:
         """Start a new series after the start-up discovery.
 
@@ -796,8 +927,12 @@ class DiscoveryRecovery:
         reports only the remaining ones (``announce``), as a requested or a
         firmware discovery does (START-5). ``late``: the late reads a failed
         request left unread (X128), named apart in the warning. ``known``:
-        the missing parts the inventory knew before (X148).
+        the missing parts the inventory knew before (X148). ``offered``: the
+        positive list of the Open Web API; a path outside it is never asked,
+        so no search series starts for it (plan 3.11).
         """
+        if offered is not None:
+            missing = {path: why for path, why in missing.items() if offered(path)}
         noticed = datetime.now(UTC)
         self.since = {path: self.since.get(path, noticed) for path in missing}
         self.missing = dict(missing)
