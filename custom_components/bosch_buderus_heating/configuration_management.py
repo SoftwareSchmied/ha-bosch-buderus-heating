@@ -30,6 +30,7 @@ from .access_commands import (
     plan_proposal,
     plan_reauthentication,
     plan_remove,
+    plan_replace_key,
     plan_selection,
     plan_set_enabled,
     plan_targets_enabled,
@@ -559,6 +560,28 @@ class ConfigurationManagement:
         result = self._commit(plan_remove(before, edit.connection_id))
         forget_connection_auth(self.hass, self.entry.entry_id, edit.connection_id)
         return result
+
+    @callback
+    def replace_key(
+        self,
+        edit: ConnectionEdit,
+        key: str,
+        *,
+        key_expiry: str | None,
+        key_validity: str,
+    ) -> ConfigurationSnapshot:
+        """A checked new key of an access that signs in with a key (Plan 6.3;
+        open_web_api_key_entry.apply_key takes the lock of the entry first)."""
+        before = self._checked(edit)
+        return self._commit(
+            plan_replace_key(
+                before,
+                edit.connection_id,
+                key,
+                key_expiry=key_expiry,
+                key_validity=key_validity,
+            )
+        )
 
     async def async_reauthenticate(
         self,

@@ -54,6 +54,7 @@ from .pointt import (
     RateLimited,
 )
 from .pointt.transport import RateLimitBackoff
+from .save_rules import SAVE_RULE_CODES
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -140,7 +141,9 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
 
     def _claim_abort(self, error: ConfigurationError) -> ConfigFlowResult:
         return self.async_abort(
-            reason=str(error) if str(error) in CLAIM_ABORTS else "configuration_changed"
+            reason=str(error)
+            if str(error) in CLAIM_ABORTS | SAVE_RULE_CODES
+            else "configuration_changed"
         )
 
     def _cloud_taken_over(self) -> ConfigFlowResult | None:
@@ -585,7 +588,7 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
                 return self.async_show_form(
                     step_id="connection_discover_retry", errors={"base": str(error)}
                 )
-            return self.async_abort(reason="configuration_changed")
+            return self._save_refused(error)
         except AuthenticationError:
             return await self._begin_reauthentication(error="invalid_auth")
         except RateLimited as error:

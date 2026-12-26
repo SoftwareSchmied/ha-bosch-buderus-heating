@@ -1,0 +1,150 @@
+{
+  "package": "OA-4b",
+  "note": "Killer mutants of package OA-4b (the key of an Open Web API access: one GET /gateways per check with a ticket per page, cleaning of a pasted key, replace_key with its confirmation, lock and fresh gate state, reminder lead, resting access, the text of a refused save). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "mutants": [
+    {
+      "id": "M-30",
+      "description": "the key check reads a resource of each gateway besides GET /gateways (and past the ticket of the gate)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "        request_guard=gate.require_ticket,\n        page_parameter=GATEWAY_LIST_PAGE_PARAMETER,\n    )\n\n    async def pages(ticket: PageTicket) -> tuple[GatewayEntry, ...]:\n        return await client.list_gateways(ticket=ticket)\n",
+      "replace": "        request_guard=None,\n        page_parameter=GATEWAY_LIST_PAGE_PARAMETER,\n    )\n\n    async def pages(ticket: PageTicket) -> tuple[GatewayEntry, ...]:\n        found = await client.list_gateways(ticket=ticket)\n        for gateway in found:\n            await client.get_resource(gateway.gateway_id, \"/system/basicInfo\")\n        return found\n",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_4b_s02_a_new_key_is_checked_with_one_list_only",
+        "tests/test_owa_key_entry.py::test_oa_4b_s04_a_stored_access_names_each_bound_gateway"
+      ]
+    },
+    {
+      "id": "M-OA-4b-1",
+      "description": "the list of the check is read under one ticket for all pages (fetch instead of fetch_pages, RV-OA-4a K-6)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "    platform = PlatformGate(gate, scope, fetch_pages=pages)\n",
+      "replace": "    platform = PlatformGate(gate, scope, client.list_gateways)\n",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_4b_s03_each_page_of_the_list_has_its_own_ticket"
+      ]
+    },
+    {
+      "id": "M-OA-4b-2",
+      "description": "the key is saved under a lock of its own, not the lock of the entry the local setup takes",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "    async with entry_lock(hass, entry.entry_id):\n",
+      "replace": "    async with entry_lock(hass, edit.connection_id):\n",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_4b_s07_the_key_waits_for_the_lock_of_the_local_setup"
+      ]
+    },
+    {
+      "id": "M-OA-4b-3",
+      "description": "missing gateways are not confirmed before the key is saved",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "        if {bound[binding] for binding in missing} - set(confirmed):\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_4b_s05_missing_gateways_are_confirmed_then_rest"
+      ]
+    },
+    {
+      "id": "M-OA-4b-4",
+      "description": "a new key keeps what the store of the request gate kept for the access (permission of the old key)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "        store.drop_access(entry.entry_id, edit.connection_id)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_4b_s05_a_new_key_drops_the_stored_permission_at_once",
+        "tests/test_owa_key_entry.py::test_oa_4b_s05_missing_gateways_are_confirmed_then_rest"
+      ]
+    },
+    {
+      "id": "M-OA-4b-5",
+      "description": "a key with only switched-off bound gateways visible is saved (no reauth_wrong_account)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "        if bound and not visible & candidates:\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_4b_s06_refusals_store_nothing"
+      ]
+    },
+    {
+      "id": "M-OA-4b-6",
+      "description": "invisible characters of a pasted key are not removed",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/key_format.py",
+      "search": "    return check_key_format(\"\".join(char for char in raw if char not in INVISIBLE))\n",
+      "replace": "    return check_key_format(raw)\n",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_u31_a_pasted_key_is_cleaned_or_refused_without_echo",
+        "tests/test_owa_key_entry.py::test_oa_4b_s02_a_new_key_is_checked_with_one_list_only"
+      ]
+    },
+    {
+      "id": "M-OA-4b-7",
+      "description": "a line break or tab around a pasted key is stripped instead of refused",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/key_format.py",
+      "search": "    if any(char < \" \" or \"\\x7f\" <= char <= \"\\x9f\" for char in raw):\n        raise KeyFormatError(\"invalid_characters\")\n",
+      "replace": "",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_u31_a_pasted_key_is_cleaned_or_refused_without_echo"
+      ]
+    },
+    {
+      "id": "M-OA-4b-8",
+      "description": "the reminder comes 30 days ahead also for a validity of at most 90 days",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "    return 14 if days <= 90 else 30\n",
+      "replace": "    return 30\n",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_4b_s08_the_reminder_before_the_stored_expiry"
+      ]
+    },
+    {
+      "id": "M-OA-4b-9",
+      "description": "the reminder of a 7-day key comes 14 days ahead (before the key exists)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "    if days <= 7:\n        return 3\n",
+      "replace": "    if days <= 7:\n        return 14\n",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_4b_s08_the_reminder_before_the_stored_expiry"
+      ]
+    },
+    {
+      "id": "M-OA-4b-10",
+      "description": "an access with a key and without a system shows no resting status",
+      "file": "custom_components/bosch_buderus_heating/connection_status.py",
+      "search": "        return AccessStatus(\"resting\")\n",
+      "replace": "        pass\n",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_4b_s09_an_access_without_a_plant_rests_with_its_key"
+      ]
+    },
+    {
+      "id": "M-OA-4b-11",
+      "description": "a dialog shows configuration_changed for a save the save rules refuse (RV-OA-3 K-7)",
+      "file": "custom_components/bosch_buderus_heating/connection_flow.py",
+      "search": "        if not isinstance(error, ConfigurationError) or reason not in SAVE_RULE_CODES:\n",
+      "replace": "        if True:\n",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_4b_s10_a_refused_save_names_its_rule_in_the_dialog"
+      ]
+    },
+    {
+      "id": "M-OA-4b-12",
+      "description": "replace_key takes a key for an app account or a local access",
+      "file": "custom_components/bosch_buderus_heating/access_commands.py",
+      "search": "    if connection is None or not takes_api_key(connection.kind):\n",
+      "replace": "    if connection is None:\n",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_4b_s11_only_an_access_with_a_key_takes_a_key",
+        "tests/models/test_configuration_model.py::test_mod_01_the_test_only_row_runs_through_the_model"
+      ]
+    },
+    {
+      "id": "M-OA-4b-13",
+      "description": "a key that never expires keeps the old expiry date (a reminder for nothing)",
+      "file": "custom_components/bosch_buderus_heating/access_commands.py",
+      "search": "        settings.pop(\"key_expiry\", None)\n",
+      "replace": "        pass\n",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_4b_s11_only_an_access_with_a_key_takes_a_key"
+      ]
+    }
+  ]
+}

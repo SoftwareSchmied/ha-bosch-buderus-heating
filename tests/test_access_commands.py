@@ -162,6 +162,19 @@ def _stored_gateway_secret(manager: ConfigurationManagement) -> str:
     return str(record["credentials"]["gateway_password"])
 
 
+def _replace_key(manager: ConfigurationManagement, connection_id: str):
+    """OA-4b: the command of a new key; the entry of these tests has no
+    access with a key, so the app access stands in for one (only the check
+    of the kind is lifted)."""
+    with patch.object(access_commands, "takes_api_key", lambda kind: True):
+        return manager.replace_key(
+            manager.edit(connection_id),
+            "owa-test-key-3c4d5e",
+            key_expiry="2027-03-26",
+            key_validity="90",
+        )
+
+
 def _proposal(manager: ConfigurationManagement):
     before = manager.current()
     return before, before
@@ -243,6 +256,7 @@ COMMAND_CALLS: tuple[tuple[str, Callable[[ConfigurationManagement, str], Any]], 
         "reauthentication",
         lambda m, c: m._save_reauthentication(m.edit(c), _tokens(), None, set()),
     ),
+    ("replace_key", lambda m, c: _replace_key(m, c)),
 )
 
 
