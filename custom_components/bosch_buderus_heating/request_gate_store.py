@@ -725,6 +725,17 @@ class RequestGateStore:
             }
         return access
 
+    @callback
+    def drop_access(self, entry_id: str, connection_id: str) -> None:
+        """A new key of an access (Plan 6.3, ``replace_key``): what belonged
+        to the access goes at once, also for the same key (the permission is
+        "unknown" again); the budgets of its gateways and its access pause
+        stay. Saved at once."""
+        if not _identifier(entry_id) or not _identifier(connection_id):
+            raise ValueError("Invalid identifier")
+        if self._accesses.pop(_key(entry_id, connection_id), None) is not None:
+            self.save_now()
+
     def _tidy_access(self, entry_id: str, connection_id: str) -> None:
         key = _key(entry_id, connection_id)
         access = self._accesses.get(key)

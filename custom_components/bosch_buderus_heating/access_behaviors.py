@@ -110,13 +110,23 @@ def check_open_web_api_key(raw: JsonObject, minor_version: int) -> None:
         raise ConfigurationError("invalid_credentials") from None
 
 
+# The credentials schema of a kind whose access is a key (Plan 6.3).
+API_KEY_CREDENTIALS = "open_web_api_key"
+
 CREDENTIAL_CHECKS: Mapping[str, CredentialCheck] = MappingProxyType(
     {
         "app_tokens": check_app_account,
         "local_credentials": check_local_access,
-        "open_web_api_key": check_open_web_api_key,
+        API_KEY_CREDENTIALS: check_open_web_api_key,
     }
 )
+
+
+def takes_api_key(kind: str) -> bool:
+    """Whether an access of the kind signs in with a key (``replace_key``,
+    the resting state "key stored")."""
+    access = ACCESS_TYPES.get(kind)
+    return access is not None and access.credentials_schema == API_KEY_CREDENTIALS
 
 
 def credential_check(kind: str) -> CredentialCheck | None:

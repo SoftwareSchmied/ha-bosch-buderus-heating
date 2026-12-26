@@ -65,6 +65,10 @@ def competing_clouds(
 
 
 SAVE_RULES: Final[tuple[SaveRule, ...]] = (SaveRule(TWO_CLOUDS, competing_clouds),)
+# The error codes of the rules: a dialog names the broken rule as the reason
+# it stops (RV-OA-3 K-7), every other refusal of a save as a changed
+# configuration.
+SAVE_RULE_CODES: Final = frozenset(rule.code for rule in SAVE_RULES)
 
 
 def broken_rule(
