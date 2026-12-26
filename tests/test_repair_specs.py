@@ -145,6 +145,8 @@ def test_ar06_every_prefix_constant_is_a_spec() -> None:
         ("recordings.manager", "ISSUE_PREFIX"),
         ("room_controller_support", "ISSUE_PREFIX"),
         ("unknown_access", "UNKNOWN_ACCESS_ISSUE_PREFIX"),
+        ("unknown_access", "UNKNOWN_KIND_ISSUE_PREFIX"),
+        ("unknown_access", "TWO_CLOUDS_ISSUE_PREFIX"),
     }
     for module, name in expected:
         value = getattr(importlib.import_module(f"{MODULE}.{module}"), name)
