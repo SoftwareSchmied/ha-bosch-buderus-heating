@@ -144,12 +144,18 @@ def describe_change(start: str, end: str, facts: PlantFacts) -> tuple[ChangeNote
         (FEATURES_RESTRICTED, "restrictions"),
         (CONTROLS_LIMITED, "limits"),
     ):
+        # Only what is new or other than before (O <-> OL changes nothing).
         found = {
             c.entity_id: getattr(c, attribute)[after]
             for c in facts.controls
             if after is not None
             and c.entity_id in writes_after
             and after in getattr(c, attribute)
+            and (
+                c.entity_id not in writes_before
+                or getattr(c, attribute).get(before or "")
+                != getattr(c, attribute)[after]
+            )
         }
         if found:
             detail = tuple(f"{key}: {found[key]}" for key in sorted(found))
@@ -168,13 +174,13 @@ def describe_change(start: str, end: str, facts: PlantFacts) -> tuple[ChangeNote
     recordings = RECORDINGS_BY_CLOUD.get(after or "")
     if recordings is not None and RECORDINGS_BY_CLOUD.get(before or "") != recordings:
         notes.append(ChangeNote(RECORDINGS, detail=(recordings,)))
-    if after == MODE_OPEN_WEB_API and facts.app_only_devices:
+    if after == MODE_OPEN_WEB_API != before and facts.app_only_devices:
         notes.append(_note(DEVICES_WITHOUT_ACCESS, facts.app_only_devices))
     if not facts.gateway_supported:
         notes.append(ChangeNote(GATEWAYS_UNSUPPORTED, 1))
     if before is not None and before != after and not facts.old_access_serves_more:
         notes.append(ChangeNote(OLD_ACCESS_UNUSED, detail=(before,)))
-    if after == MODE_OPEN_WEB_API and facts.quota_level != "normal":
+    if after == MODE_OPEN_WEB_API != before and facts.quota_level != "normal":
         notes.append(ChangeNote(BUDGET, detail=(facts.quota_level,)))
     return tuple(notes)
 

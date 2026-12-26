@@ -1876,7 +1876,8 @@
       "local_identity_conflict": "The local gateway does not match the system.",
       "identity_contract_scope_changed": "The system changed while this dialog was open. Close the dialog and try again.",
       "no_rrc_installer_settings": "No room controller currently offers an installer setting that can be changed (it must be reported writable with its values; the EMS interface needs firmware 1.7.1 or later).",
-      "two_cloud_accesses": "This change would let two cloud accesses serve the same system. Only one cloud access per system can be active: switch the other one off first, or change the cloud access of the system under **Configure → Connections**."
+      "two_cloud_accesses": "This change would let two cloud accesses serve the same system. Only one cloud access per system can be active: switch the other one off first, or change the cloud access of the system under **Configure → Connections**.",
+      "cloud_change_no_access_left": "This system has no local access: without its cloud access it would keep no access at all. Add the local access first, or remove the system with its cloud access."
     },
     "progress": {
       "local_work": "Checking the local connection. Please wait."

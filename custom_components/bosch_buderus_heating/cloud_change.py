@@ -33,9 +33,10 @@ from time import monotonic
 from typing import Any, Final, Protocol
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_call_later
+from homeassistant.util.hass_dict import HassKey
 
 from .access_commands import CloudChangeRequest, cloud_bindings, plant_gateway_id
 from .auth_lifecycle import entry_refresh_in_progress, forget_connection_auth
@@ -66,6 +67,11 @@ SETUP_OPEN: Final = "cloud_setup_in_progress"  # G5
 # Plan 4.5 step 10: the new cloud publishes within this time (the validity
 # of the first reading; OA-5a works it out of the read plan).
 FIRST_VALUES_LIMIT: Final = timedelta(hours=1)
+# The pending wait for the first values per (entry, plant): a later change of
+# the same plant ends the earlier wait (RV-OA-7 K1).
+_WATCHES: HassKey[dict[tuple[str, str], CALLBACK_TYPE]] = HassKey(
+    f"{DOMAIN}.cloud_change_watches"
+)
 
 
 class WriteYield(Protocol):
@@ -164,6 +170,7 @@ async def async_cloud_change(
         for connection_id in removed - set(result.connections):
             forget_connection_auth(hass, entry.entry_id, connection_id)
     _clear_no_values(hass, entry, request.target_id)
+    _cancel_watch(hass, entry, request.target_id)
     if request.to_kind is not None:
         watch_first_values(hass, entry, request.target_id)
     return result
@@ -187,13 +194,18 @@ def watch_first_values(
     """Plan 4.5 step 10: name a plant whose new cloud published nothing by
     FIRST_VALUES_LIMIT (``cloud_change_no_values``, not fixable)."""
 
+    watches = hass.data.setdefault(_WATCHES, {})
+    key = (entry.entry_id, target_id)
+    _cancel_watch(hass, entry, target_id)  # the latest change counts (K1)
+
     @callback
     def check(_now: Any) -> None:
+        watches.pop(key, None)
         runtime = _runtime(entry)
         if runtime is None or runtime.snapshot is None:
             return
-        binding_id = plant_access(runtime.snapshot).get(target_id)
-        active = None if binding_id is None else binding_id.active_cloud
+        access = plant_access(runtime.snapshot).get(target_id)
+        active = None if access is None else access.active_cloud
         if active is None or runtime.source_data(active) is not None:
             _clear_no_values(hass, entry, target_id)
             return
@@ -210,6 +222,13 @@ def watch_first_values(
             data={**repair_data(entry, connection_id), "target_id": target_id},
         )
 
-    entry.async_on_unload(
-        async_call_later(hass, FIRST_VALUES_LIMIT.total_seconds(), check)
-    )
+    watches[key] = async_call_later(hass, FIRST_VALUES_LIMIT.total_seconds(), check)
+    entry.async_on_unload(lambda: _cancel_watch(hass, entry, target_id))
+
+
+@callback
+def _cancel_watch(hass: HomeAssistant, entry: ConfigEntry[Any], target_id: str) -> None:
+    """End the wait of an earlier change of the plant (RV-OA-7 K1)."""
+    cancel = hass.data.get(_WATCHES, {}).pop((entry.entry_id, target_id), None)
+    if cancel is not None:
+        cancel()

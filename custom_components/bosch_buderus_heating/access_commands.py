@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from typing import Any, Final, cast
 
 from .access_behaviors import takes_api_key
+from .access_matrix import ACCESS_MATRIX, cloud_mode
 from .access_types import (
     AccessType,
     access_type,
@@ -38,6 +39,7 @@ from .data import merge_token_data
 from .icom_access import is_icom_connection
 from .icom_profile import ICOM_PROFILE_KEY, ICOM_PROFILE_REVISION
 from .pointt import AuthTokens
+from .save_rules import NO_ACCESS_LEFT
 from .storage_compat import LOCAL_PLANT, keeps_local_plant, released_kind
 
 
@@ -579,8 +581,6 @@ def _check_guards(
     before: ConfigurationSnapshot, request: CloudChangeRequest, local: bool
 ) -> None:
     """G1 to G3 of Plan 4.5 for a change to a cloud."""
-    from .access_matrix import ACCESS_MATRIX, cloud_mode
-
     check = request.check
     if check is None or not 0 <= request.now - check.checked_at <= CHECK_VALID_SECONDS:
         raise ConfigurationError(CHECK_EXPIRED)
@@ -620,6 +620,8 @@ def plan_cloud_change(
         and row.role_in_plant == "local"
         for binding in before.bindings.values()
     )
+    if request.to_kind is None and cloud_mode(None, local) is None:
+        raise ConfigurationError(NO_ACCESS_LEFT)
     data, options = _change(before)
     bindings, binding_options = (
         _section(data, "bindings"),

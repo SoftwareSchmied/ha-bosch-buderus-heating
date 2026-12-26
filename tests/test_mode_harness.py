@@ -92,29 +92,37 @@ FOUND_TODAY: dict[str, dict[str, str]] = {
     # The cloud change to the Open Web API (OA-7) saves and hands the view of
     # the app binding to the plant; the entities of the plant go with the app
     # source because the dark source of the Open Web API publishes nothing
-    # (P1, P3, P10: OA-ON); controls stay unavailable instead of blocked and
-    # no write reaches the Open Web API (P5, P9: the write path, OA-6).
+    # (P1, P3, P10: OA-ON); with the source switched on (RV-OA-7 W4, only in
+    # a copy) P1 and P10 stay red: the app's own controls (boost) lose their
+    # object and local_only sensors appear (rule of existence, OA-11a);
+    # controls stay unavailable instead of blocked and no write reaches the
+    # Open Web API (P5, P9: the write path, OA-6).
     "T06": {
-        "P1": "OA-ON",
+        "P1": "OA-ON+OA-11a",
         "P3": "OA-ON",
         "P5": "OA-ON+OA-6",
         "P9": "OA-ON+OA-6",
-        "P10": "OA-ON",
+        "P10": "OA-ON+OA-11a",
     },
     "T08": {
-        "P1": "OA-ON",
+        "P1": "OA-ON+OA-11a",
         "P3": "OA-ON",
+        "P5": "OA-ON+OA-6",
+        "P9": "OA-ON+OA-6",
+        "P10": "OA-ON+OA-11a",
+    },
+    "T13": {
+        "P1": "OA-ON+OA-11a",
         "P5": "OA-ON+OA-6",
         "P9": "OA-ON+OA-6",
         "P10": "OA-ON",
     },
-    "T13": {"P1": "OA-ON", "P5": "OA-ON+OA-6", "P9": "OA-ON+OA-6", "P10": "OA-ON"},
     "T17": {
-        "P1": "OA-ON",
+        "P1": "OA-ON+OA-11a",
         "P3": "OA-ON",
         "P5": "OA-ON+OA-6",
         "P9": "OA-ON+OA-6",
-        "P10": "OA-ON",
+        "P10": "OA-ON+OA-11a",
     },
     # O and OL have no entity today: nothing to compare, and every entity of
     # the end is new (P1); also on the cloud change back to the app (OA-7).
@@ -659,8 +667,10 @@ CLOUD_WAYS = {
 
 # OA-T-29 ways that cannot hold yet: the entities of the plant go with the
 # app source while the dark source of the Open Web API publishes nothing, and
-# O/OL start without any entity (OA-ON).
-CLOUD_WAYS_FOUND: dict[str, str] = dict.fromkeys(CLOUD_WAYS, "OA-ON")
+# O/OL start without any entity (OA-ON); with the source switched on every
+# way stays red (RV-OA-7 W4): the app's own controls lose their object
+# (rule of existence, OA-11a).
+CLOUD_WAYS_FOUND: dict[str, str] = dict.fromkeys(CLOUD_WAYS, "OA-ON+OA-11a")
 
 
 @pytest.mark.parametrize(
@@ -774,7 +784,8 @@ async def test_the_join_compares_the_modules_of_the_gateway(
 ) -> None:
     """OA-T1c-S23 (plan 4.5 step 3, G2): the join of an Open Web API access
     reads /system/basicInfo of the gateway once (purpose probe_user) to
-    compare its modules; the frame's join checks only the key today."""
+    compare its modules; the frame's join reads it through check_plant of
+    the cloud change (OA-7) without a stored fingerprint (UNKNOWN joins)."""
     async with mode_harness(
         hass, "L", hass_storage=hass_storage, tmp_path=tmp_path
     ) as harness:
@@ -787,6 +798,96 @@ async def test_the_join_compares_the_modules_of_the_gateway(
         if entry.gateway_id == "000123" and (entry.resource or entry.path) == BASIC_INFO
     ]
     assert len(basic) == 1, [entry.path for entry in asked]
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason=(
+        "OA-ON+OA-11a: in OL between the steps P1/P3/P5 as T06; at the end the"
+        " local_only sensors of the OL view stay (P1, rule of existence)"
+    ),
+)
+async def test_oa_t_22_al_ol_al_on_one_day_with_a_restart(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog
+) -> None:
+    """OA-T-22 (FR-06, FR-03): AL -> OL -> AL on the same day through the
+    cloud change, then a reload and a new start: the register, the
+    statistics and the requests per server are as at the start (P1-P11 at
+    the end, P1-P8 in OL between the steps)."""
+    async with mode_harness(
+        hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        await harness.advance(300, step=60)
+        evidence = await harness.change(
+            ("cloud_change_to_open_web_api", "cloud_change_to_app"), caplog=caplog
+        )
+    assert evidence.mode == "AL" and evidence.start == "AL"
+    failed = transition_failures(evidence)
+    assert not failed, sorted(failed)
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason="OA-ON+OA-6: no climate entity and no write through the Open Web API",
+)
+async def test_oa_t_26_the_climate_writes_through_the_open_web_api_after_al_ol(
+    hass, enable_custom_integrations, hass_storage, tmp_path
+) -> None:
+    """OA-T-26 (FR-18, FR-24): after AL -> OL the climate entity of the plant
+    stays; its setpoint reaches the Open Web API in manual (a clear refusal
+    in auto is checked with OA-6)."""
+    async with mode_harness(
+        hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        await harness.advance(300, step=60)
+        await harness.run_step("cloud_change_to_open_web_api")
+        await harness.advance(600, step=60)
+        climates = [
+            row["entity_id"]
+            for (platform, _key), row in harness.register().entities.items()
+            if platform == "climate" and row["disabled_by"] is None
+        ]
+        assert climates, "no climate entity after AL -> OL"
+        state = hass.states.get(climates[0])
+        assert state is not None and state.state != "unavailable", state
+        target = float(state.attributes.get("temperature") or 20) + 0.5
+        server, error = await harness.write(
+            climates[0], "climate.set_temperature", {"temperature": target}
+        )
+    assert (server, error) == ("open_web_api", None)
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason="OA-ON: the source of the Open Web API is dark, nothing reads K40",
+)
+async def test_oa_t_27_app_and_open_web_api_side_by_side(
+    hass, enable_custom_integrations, hass_storage, tmp_path
+) -> None:
+    """OA-T-27 (FR-07, FR-56): mixed operation after A -> O: the app access
+    keeps serving what only it reaches while the Open Web API reads the K40
+    plant; their pauses are apart and no cloud_targets_not_found is raised."""
+    from homeassistant.helpers import issue_registry as ir
+
+    async with mode_harness(
+        hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        await harness.advance(300, step=60)
+        await harness.run_step("cloud_change_to_open_web_api")
+        mark = harness.counts()  # without the key check of the join
+        await harness.advance(3600, step=60)
+        asked = harness.counts() - mark
+        notes = [
+            issue_id
+            for (domain, issue_id) in ir.async_get(hass).issues
+            if domain == "bosch_buderus_heating"
+            and issue_id.startswith("cloud_targets_not_found")
+        ]
+    assert not notes, notes
+    assert asked.of("open_web_api") > 0, asked
 
 
 def test_the_cloud_change_xfails_follow_the_product() -> None:

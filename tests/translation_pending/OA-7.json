@@ -2,7 +2,8 @@
   "package": "OA-7",
   "keys": [
     "issues.cloud_change_no_values.title",
-    "issues.cloud_change_no_values.description"
+    "issues.cloud_change_no_values.description",
+    "options.abort.cloud_change_no_access_left"
   ],
   "texts": []
 }

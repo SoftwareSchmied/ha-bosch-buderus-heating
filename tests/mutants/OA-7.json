@@ -181,8 +181,7 @@
       "search": "    if evidence is ModuleEvidence.NO_MATCH:\n        return MODULES_NO_MATCH\n",
       "replace": "",
       "killers": [
-        "tests/test_cloud_change.py::test_oa_u_18_the_join_reads_basic_info_alone",
-        "tests/test_mode_harness.py::test_the_join_compares_the_modules_of_the_gateway"
+        "tests/test_cloud_change.py::test_oa_u_18_the_join_reads_basic_info_alone"
       ]
     },
     {
@@ -263,6 +262,96 @@
       "replace": "",
       "killers": [
         "tests/test_cloud_change.py::test_oa_7_s06_o_and_ol_ask_for_a_new_read_plan"
+      ]
+    },
+    {
+      "id": "M-OA-7-23",
+      "description": "G8 finds no write lock of the running source (plant_write_yields)",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "        lock = getattr(source, \"_poll_yield\", None)\n",
+      "replace": "        lock = None\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_t_23_g8_finds_the_write_lock_of_the_running_source"
+      ]
+    },
+    {
+      "id": "M-OA-7-24",
+      "description": "the way to no cloud stores a plant without any access",
+      "file": "custom_components/bosch_buderus_heating/access_commands.py",
+      "search": "    if request.to_kind is None and cloud_mode(None, local) is None:\n        raise ConfigurationError(NO_ACCESS_LEFT)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s02_no_plant_is_left_without_any_access"
+      ]
+    },
+    {
+      "id": "M-OA-7-25",
+      "description": "a dialog shows configuration_changed instead of the rule of no plant without any access",
+      "file": "custom_components/bosch_buderus_heating/save_rules.py",
+      "search": "SAVE_RULE_CODES: Final = frozenset(rule.code for rule in SAVE_RULES) | {NO_ACCESS_LEFT}\n",
+      "replace": "SAVE_RULE_CODES: Final = frozenset(rule.code for rule in SAVE_RULES)\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s02_no_plant_is_left_without_any_access"
+      ]
+    },
+    {
+      "id": "M-OA-7-26",
+      "description": "\"switch and remove the old sign-in\" does not forget the sign-in in the running entry",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "            forget_connection_auth(hass, entry.entry_id, connection_id)\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_t_06_the_removed_sign_in_is_forgotten"
+      ]
+    },
+    {
+      "id": "M-OA-7-27",
+      "description": "the note of an earlier change stays after a new change of the plant",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "    _clear_no_values(hass, entry, request.target_id)\n    _cancel_watch(hass, entry, request.target_id)\n",
+      "replace": "    _cancel_watch(hass, entry, request.target_id)\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s05_a_later_change_ends_the_earlier_wait"
+      ]
+    },
+    {
+      "id": "M-OA-7-28",
+      "description": "the wait of an earlier change goes on after a new change of the plant",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "    _clear_no_values(hass, entry, request.target_id)\n    _cancel_watch(hass, entry, request.target_id)\n    if request.to_kind is not None:\n",
+      "replace": "    _clear_no_values(hass, entry, request.target_id)\n    if request.to_kind is not None:\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s05_a_later_change_ends_the_earlier_wait"
+      ]
+    },
+    {
+      "id": "M-OA-7-29",
+      "description": "G5 never sees the open setup dialog of another cloud",
+      "file": "custom_components/bosch_buderus_heating/cloud_configuration.py",
+      "search": "        not _orphaned(context, now)\n        for _flows, _id, context in _claims(hass, flow_id or \"\")\n",
+      "replace": "        False\n        for _flows, _id, context in _claims(hass, flow_id or \"\")\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s03_g5_sees_the_open_dialog_of_another_cloud"
+      ]
+    },
+    {
+      "id": "M-OA-7-30",
+      "description": "O <-> OL shows restrictions and limits that do not change",
+      "file": "custom_components/bosch_buderus_heating/cloud_change_notes.py",
+      "search": "            and (\n                c.entity_id not in writes_before\n                or getattr(c, attribute).get(before or \"\")\n                != getattr(c, attribute)[after]\n            )\n",
+      "replace": "",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_ux_14_each_change_shows_only_its_sections"
+      ]
+    },
+    {
+      "id": "M-OA-7-31",
+      "description": "O <-> OL names the devices only the app reaches although nothing changes for them",
+      "file": "custom_components/bosch_buderus_heating/cloud_change_notes.py",
+      "search": "    if after == MODE_OPEN_WEB_API != before and facts.app_only_devices:\n",
+      "replace": "    if after == MODE_OPEN_WEB_API and facts.app_only_devices:\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_ux_14_each_change_shows_only_its_sections"
       ]
     }
   ]

@@ -68,7 +68,10 @@ SAVE_RULES: Final[tuple[SaveRule, ...]] = (SaveRule(TWO_CLOUDS, competing_clouds
 # The error codes of the rules: a dialog names the broken rule as the reason
 # it stops (RV-OA-3 K-7), every other refusal of a save as a changed
 # configuration.
-SAVE_RULE_CODES: Final = frozenset(rule.code for rule in SAVE_RULES)
+# G1 of the cloud change (Plan 4.5): no plant may keep no access at all; the
+# command checks it (access_commands.plan_cloud_change), a dialog names it.
+NO_ACCESS_LEFT: Final = "cloud_change_no_access_left"
+SAVE_RULE_CODES: Final = frozenset(rule.code for rule in SAVE_RULES) | {NO_ACCESS_LEFT}
 
 
 def refusal_reason(error: BaseException, known: Collection[str] = ()) -> str:

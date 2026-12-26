@@ -1876,7 +1876,8 @@
       "local_identity_conflict": "Das lokale Gateway passt nicht zur Anlage.",
       "identity_contract_scope_changed": "Die Anlage hat sich geändert, während dieser Dialog offen war. Schließe den Dialog und versuche es erneut.",
       "no_rrc_installer_settings": "Kein Raumregler bietet gerade eine änderbare Installateureinstellung an (sie muss als schreibbar mit ihren Werten gemeldet sein; die EMS-Schnittstelle braucht Firmware 1.7.1 oder neuer).",
-      "two_cloud_accesses": "Mit dieser Änderung würden zwei Cloud-Zugänge dieselbe Anlage bedienen. Je Anlage kann nur ein Cloud-Zugang aktiv sein: Schalte zuerst den anderen aus oder ändere den Cloud-Zugang der Anlage unter **Konfigurieren → Verbindungen**."
+      "two_cloud_accesses": "Mit dieser Änderung würden zwei Cloud-Zugänge dieselbe Anlage bedienen. Je Anlage kann nur ein Cloud-Zugang aktiv sein: Schalte zuerst den anderen aus oder ändere den Cloud-Zugang der Anlage unter **Konfigurieren → Verbindungen**.",
+      "cloud_change_no_access_left": "Diese Anlage hat keinen lokalen Zugang: Ohne ihren Cloud-Zugang bliebe ihr gar kein Zugang. Richte zuerst den lokalen Zugang ein oder entferne die Anlage mit ihrem Cloud-Zugang."
     },
     "progress": {
       "local_work": "Die lokale Verbindung wird geprüft. Bitte warte einen Moment."

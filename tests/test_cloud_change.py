@@ -38,6 +38,7 @@ from custom_components.bosch_buderus_heating.access_commands import (
     CloudChangeRequest,
     CloudCheck,
     NewAccess,
+    cloud_bindings,
     plan_cloud_change,
 )
 from custom_components.bosch_buderus_heating.access_matrix import (
@@ -81,6 +82,10 @@ from custom_components.bosch_buderus_heating.managed_open_web_api import (
 from custom_components.bosch_buderus_heating.plant_access import plant_access
 from custom_components.bosch_buderus_heating.poll_yield import PollYield
 from custom_components.bosch_buderus_heating.request_gate import Purpose
+from custom_components.bosch_buderus_heating.save_rules import (
+    NO_ACCESS_LEFT,
+    refusal_reason,
+)
 from custom_components.bosch_buderus_heating.target_views import (
     LOCAL_READINGS_CHANGED,
     cloud_moves,
@@ -94,7 +99,7 @@ from tests.ha_test_helpers import MockConfigEntry, async_fire_time_changed
 from tests.helpers.mode_harness import base_case, derive_entry
 from tests.helpers.open_web_api_server import BASIC_INFO, DEFAULT_KEY
 from tests.models.configuration_model import WEB, add_other
-from tests.test_connection_runtime import settle
+from tests.test_connection_runtime import build, settle
 from tests.test_open_web_api_data_model import _both_clouds, _issues, _runtime
 
 GATEWAY = "000123"
@@ -301,6 +306,36 @@ def test_oa_7_s02_the_guards_refuse_before_anything_is_stored(
     before = _snapshot("AL")
     with pytest.raises(ConfigurationError, match=code):
         plan_cloud_change(before, _to_web(before, check=check, held_elsewhere=held))
+
+
+def test_oa_7_s02_the_check_lives_as_long_as_the_discovery_proof() -> None:
+    """OA-7-S02 (G2, RV-OA-7 K6): a check of the join is valid exactly as long
+    as a proof of the cloud discovery (one limit, two places)."""
+    from custom_components.bosch_buderus_heating.access_commands import (
+        CHECK_VALID_SECONDS,
+    )
+    from custom_components.bosch_buderus_heating.cloud_configuration import (
+        DISCOVERY_VALID_SECONDS,
+    )
+
+    assert CHECK_VALID_SECONDS == DISCOVERY_VALID_SECONDS
+
+
+def test_oa_7_s02_no_plant_is_left_without_any_access() -> None:
+    """OA-7-S02 (G1, RV-OA-7 W2): the way to no cloud is refused for a plant
+    without a local access (it would keep no access at all) with the code a
+    dialog names (a save rule code, translated); with its local access the
+    plant goes to L."""
+    for mode in ("A", "O"):
+        before = _snapshot(mode)
+        request = CloudChangeRequest(_target(before), None)
+        with pytest.raises(ConfigurationError, match=NO_ACCESS_LEFT):
+            plan_cloud_change(before, request)
+        assert refusal_reason(ConfigurationError(NO_ACCESS_LEFT)) == NO_ACCESS_LEFT
+    before = _snapshot("AL")
+    after = _saved(before, CloudChangeRequest(_target(before), None))
+    access = plant_access(after)[_target(after)]
+    assert access.active_cloud is None and access.local is not None
 
 
 def test_oa_u_18_match_and_unknown_join_no_match_refuses() -> None:
@@ -583,7 +618,205 @@ async def test_oa_7_s05_no_values_names_the_way_back(hass) -> None:
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
 
 
+async def test_oa_7_s05_a_later_change_ends_the_earlier_wait(hass) -> None:
+    """OA-7-S05 (RV-OA-7 K1, K2): a later change of the same plant (here to
+    its local access alone) ends the note of the earlier change and its
+    wait: the earlier wait raises nothing any more."""
+    entry = _entry(hass)
+    start = dt_util.utcnow()
+    after = await _change(hass, entry)  # AL -> OL, waits for the first values
+    target = _target(after)
+    issue_id = f"{command.NO_VALUES_PREFIX}{entry.entry_id}_{target}"
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="cloud_change_no_values",
+    )
+    async_fire_time_changed(hass, start + timedelta(minutes=50))
+    await hass.async_block_till_done()
+    management = ConfigurationManagement(hass, entry)
+    alone = await command.async_cloud_change(
+        hass,
+        management,
+        management.cloud_change_edit(target),
+        CloudChangeRequest(target, None),
+    )
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+    entry.runtime_data = SimpleNamespace(
+        connections=SimpleNamespace(snapshot=after, source_data={}.get)
+    )
+    # The wait of the first change would raise the note now (the snapshot it
+    # sees still has the silent binding of the Open Web API): it was ended.
+    async_fire_time_changed(hass, start + timedelta(minutes=61))
+    await hass.async_block_till_done()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+    assert not cloud_bindings(alone, target)
+
+
+@pytest.mark.usefixtures("no_watch")
+async def test_oa_t_24_a_change_in_a_429_pause_leaves_the_pause_behind(hass) -> None:
+    """OA-T-24 (FR-04, NFR-ZU-02, M-22): the Open Web API access of a plant is
+    in a 429 pause (access pause of its gate) when the plant changes back to
+    the app: the pause stays with the Open Web API access (its key rests),
+    the app access and its new binding carry none and serve at once."""
+    from custom_components.bosch_buderus_heating.cloud_pauses import (
+        GATE_SERVICE,
+        cloud_pause_store,
+        service_key,
+    )
+
+    class Pause:
+        on_change = None
+        restored = False
+
+        def __init__(self, seconds: float) -> None:
+            self.remaining = seconds
+
+        def restore(self, remaining: float) -> None:
+            self.remaining = remaining
+
+    entry = _entry(hass)
+    ol = await _change(hass, entry)
+    pauses = cloud_pause_store(hass)
+    await pauses.async_initialize()
+    web = service_key((entry.entry_id, WEB), GATE_SERVICE)
+    pauses.attach(web, Pause(600.0))
+    app = _kind(ol, "singlekey_cloud")[0]
+    management = ConfigurationManagement(hass, entry)
+    al = await command.async_cloud_change(
+        hass,
+        management,
+        management.cloud_change_edit(_target(ol), app),
+        CloudChangeRequest(
+            _target(ol),
+            "singlekey_cloud",
+            connection_id=app,
+            binding_id="binding_app_after_pause",
+            check=_check(checked_at=0.0),
+        ),
+        clock=lambda: 10.0,
+    )
+    assert pauses.diagnostics(web)["active"]
+    assert WEB in al.connections
+    for key in (
+        (entry.entry_id, app),
+        service_key((entry.entry_id, app), GATE_SERVICE),
+    ):
+        assert not pauses.diagnostics(key)["active"]
+    access = plant_access(al)[_target(al)]
+    assert access.active_cloud == "binding_app_after_pause"
+    assert al.to_options()["bindings"]["binding_app_after_pause"] == {"enabled": True}  # type: ignore[index]
+
+
+@pytest.mark.usefixtures("no_watch")
+async def test_oa_t_06_the_removed_sign_in_is_forgotten(hass) -> None:
+    """OA-T-06, INV-06 (RV-OA-7 K2): "switch and remove the old sign-in"
+    also forgets the sign-in of the removed access in the running entry;
+    without it nothing is forgotten."""
+    entry = _entry(hass)
+    app = _kind(ConfigurationManagement(hass, entry).current(), "singlekey_cloud")[0]
+    with patch.object(command, "forget_connection_auth") as forget:
+        await _change(hass, entry)
+        forget.assert_not_called()
+    second = _entry(hass)
+    with patch.object(command, "forget_connection_auth") as forget:
+        management = ConfigurationManagement(hass, second)
+        before = management.current()
+        await command.async_cloud_change(
+            hass,
+            management,
+            management.cloud_change_edit(_target(before)),
+            replace(
+                _to_web(before), check=_check(checked_at=0.0), remove_old_access=True
+            ),
+            clock=lambda: 10.0,
+        )
+        forget.assert_called_once_with(hass, second.entry_id, app)
+
+
+@pytest.mark.usefixtures("no_watch")
+async def test_oa_7_s03_g5_sees_the_open_dialog_of_another_cloud(hass) -> None:
+    """OA-7-S03 (G5 without a stand-in, RV-OA-7 K2): a live claim of another
+    cloud dialog refuses the change, the dialog's own claim and an orphaned
+    one do not."""
+    from time import monotonic
+
+    from custom_components.bosch_buderus_heating.cloud_configuration import (
+        CLAIM,
+        CLAIM_ORPHANED_SECONDS,
+        CLAIMED_AT,
+        other_cloud_setup_open,
+    )
+
+    entry = _entry(hass)
+    live = {"flow_id": "other", "context": {CLAIM: True, CLAIMED_AT: monotonic()}}
+    with patch.object(hass.config_entries.flow, "async_progress", return_value=[live]):
+        assert other_cloud_setup_open(hass, "mine")
+        assert not other_cloud_setup_open(hass, "other")
+        with pytest.raises(ConfigurationError, match=command.SETUP_OPEN):
+            await _change(hass, entry, flow_id="mine")
+    old = {
+        "flow_id": "other",
+        "context": {CLAIM: True, CLAIMED_AT: monotonic() - CLAIM_ORPHANED_SECONDS - 1},
+    }
+    with patch.object(hass.config_entries.flow, "async_progress", return_value=[old]):
+        assert not other_cloud_setup_open(hass, "mine")
+
+
 # ------------------------------------------------------------ OA-U-18 (G2)
+async def test_oa_t_23_g8_finds_the_write_lock_of_the_running_source(hass) -> None:
+    """OA-T-23 (G8 in the product path, RV-OA-7 W1): without given write
+    locks the command finds the write lock of the plant's running cloud
+    source through the runtime (plant_write_yields, until OA-6 brings
+    write_lock(target)); a write that holds it longer than the limit refuses
+    the change (write_in_flight) and nothing is stored; a write that ends
+    lets the change store once."""
+    entry, cloud, target, harness, runtime = build(hass)
+    runtime.start()
+    await settle(hass)
+    try:
+        management = runtime.management
+        (key,) = cloud_bindings(management.current(), target)
+        writes = PollYield(asyncio.Lock())
+        harness.drivers[cloud][0].sources[key][-1].messages.put_nowait(
+            SimpleNamespace(_poll_yield=writes)
+        )
+        await settle(hass)
+        entry.runtime_data = SimpleNamespace(connections=runtime)
+        assert command.plant_write_yields(entry, management.current(), target) == (
+            writes,
+        )
+        await writes.acquire_for_write(1)
+        before = management.current()
+        request = CloudChangeRequest(target, None)
+        with (
+            patch.object(command, "WRITE_LOCK_TIMEOUT", timedelta(seconds=0.05)),
+            pytest.raises(ConfigurationError, match=command.WRITE_IN_FLIGHT),
+        ):
+            await command.async_cloud_change(
+                hass, management, management.cloud_change_edit(target), request
+            )
+        assert management.current() == before
+        task = hass.async_create_task(
+            command.async_cloud_change(
+                hass, management, management.cloud_change_edit(target), request
+            )
+        )
+        for _ in range(5):
+            await asyncio.sleep(0)
+        assert not task.done() and management.current() == before
+        writes.release_write()
+        after = await task
+        assert after.revision == before.revision + 1
+        assert not cloud_bindings(after, target)
+        assert not writes._lock.locked()
+    finally:
+        await runtime.close()
+
+
 @pytest.fixture
 def basic_info(open_web_api):
     with patch.object(entry_key, "OPEN_WEB_API_BASE_URL", open_web_api.base_url):
@@ -686,14 +919,14 @@ PAGES: dict[tuple[str, str], set[str]] = {
     ("OL", "L"): {B, OLD},
     ("OL", "AL"): {G, REC, OLD},
     ("OL", "A"): {G, REC, OLD},
-    ("OL", "O"): {R, LIM, CAD, DEV, BUD},
+    ("OL", "O"): {CAD},
     ("A", "L"): {B, NS, OLD},
     ("A", "AL"): set(),
     ("A", "OL"): {B, R, LIM, NS, REC, DEV, OLD, BUD},
     ("A", "O"): {B, R, LIM, NS, CAD, REC, DEV, OLD, BUD},
     ("O", "L"): {B, CAD, OLD},
     ("O", "AL"): {G, CAD, REC, OLD},
-    ("O", "OL"): {R, LIM, CAD, DEV, BUD},
+    ("O", "OL"): {CAD},
     ("O", "A"): {G, CAD, REC, OLD},
 }
 

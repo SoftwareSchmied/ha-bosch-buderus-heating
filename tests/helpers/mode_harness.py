@@ -1163,6 +1163,10 @@ def p4(e: TransitionEvidence, named: Named) -> list[str]:
 # Plan 3.16, RV-OA-T1c K10: "@app" / "@open_web_api" in no_source name the
 # controls of that cloud when the change ends it (the mode before has the
 # cloud, the mode after does not); any other entry is a unique-ID pattern.
+# Named no_source tokens per cloud (RV-OA-T1c K10). Open (RV-OA-7 K4): a
+# token exempts every control of the change from P5, also one the local
+# access still reads, which 3.16 wants blocked instead of unavailable; the
+# narrowing to controls without a local reading comes with OA-11a/E16.
 NO_SOURCE_CLOUDS: Final = {"@app": "A", "@open_web_api": "O"}
 
 
