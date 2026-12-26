@@ -55,6 +55,9 @@ from custom_components.bosch_buderus_heating.managed_pointt import (
 )
 from custom_components.bosch_buderus_heating.plant_access import resting_bindings
 from custom_components.bosch_buderus_heating.pointt.exceptions import RateLimited
+from custom_components.bosch_buderus_heating.target_views import (
+    LOCAL_READINGS_CHANGED,
+)
 from tests.test_configuration import OWNER
 from tests.test_connection_runtime import Driver, Harness, Source, build, settle
 from tests.test_local_backed import (
@@ -524,6 +527,41 @@ async def test_oa_i_26_a_view_with_nobody_to_take_it_is_released(hass) -> None:
         assert runtime.retained_data("second") is None
         await settle(hass)
         assert old.data.released == 1
+    finally:
+        await runtime.close()
+
+
+async def test_oa_7_s06_the_read_plan_follows_the_local_access(
+    hass, monkeypatch
+) -> None:
+    """OA-7-S06 (Plan 3.9, O <-> OL): when the local access of a plant goes
+    or comes back while its cloud stays, the access of that cloud computes
+    its read plan anew (rebuild_read_plan with the reason local_readings);
+    a change of another plant asks nothing."""
+    asked: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        Driver,
+        "rebuild_read_plan",
+        lambda self, binding_id, reason: asked.append((binding_id, reason)),
+        raising=False,
+    )
+    _entry, _cloud, _target, _harness, runtime = build(hass)
+    runtime.start()
+    await settle(hass)
+    try:
+        (target,) = (
+            key
+            for key, access in runtime.plant_accesses().items()
+            if access.local is not None
+        )
+        active = runtime.plant_access(target).active_cloud
+        management = runtime.management
+        management.set_enabled(management.edit("local"), False)
+        await settle(hass)
+        assert asked == [(active, LOCAL_READINGS_CHANGED)]
+        management.set_enabled(management.edit("local"), True)
+        await settle(hass)
+        assert asked == [(active, LOCAL_READINGS_CHANGED)] * 2
     finally:
         await runtime.close()
 

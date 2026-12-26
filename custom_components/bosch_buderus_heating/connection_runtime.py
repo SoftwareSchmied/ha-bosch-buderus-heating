@@ -64,7 +64,12 @@ from .pointt.retry_after import (
 )
 from .repair_scope import repair_data, repair_id
 from .source_restarts import StartHistory, StartReason
-from .target_views import cloud_moves, removed_handovers
+from .target_views import (
+    LOCAL_READINGS_CHANGED,
+    cloud_moves,
+    local_changes,
+    removed_handovers,
+)
 from .unknown_access import sync_unknown_access_issues
 
 if TYPE_CHECKING:
@@ -910,6 +915,10 @@ class ConnectionRuntime:
         for key in handed:
             if key in self._retained:
                 self._release(key)  # nothing to hand: the new one publishes
+        if before is not None:
+            # O <-> OL: the cloud of the plant reads its plan anew (Plan 3.9).
+            for key in local_changes(before, self.plant_accesses()):
+                self._rebuild_read_plan(key)
         self._synchronize_target_views()
         self._notify()
 
@@ -1306,6 +1315,15 @@ class ConnectionRuntime:
                 self._data.pop(binding_id, None)
                 self._local_states.pop(binding_id, None)
                 self._source_phases.pop(binding_id, None)
+
+    def _rebuild_read_plan(self, binding_id: str) -> None:
+        """A cloud binding whose plant gained or lost its local access: an
+        access with a read plan (the Open Web API) computes it anew."""
+        binding = self.snapshot.bindings.get(binding_id)
+        run = None if binding is None else self._runs.get(binding.connection_id)
+        rebuild = getattr(getattr(run, "driver", None), "rebuild_read_plan", None)
+        if callable(rebuild):
+            rebuild(binding_id, LOCAL_READINGS_CHANGED)
 
     def _track_stopping(self, binding_id: str, task: asyncio.Task[None]) -> None:
         self._stopping[binding_id] = task

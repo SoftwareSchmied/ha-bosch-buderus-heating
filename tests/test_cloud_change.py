@@ -75,11 +75,16 @@ from custom_components.bosch_buderus_heating.configuration_management import (
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.entry_locks import entry_lock
 from custom_components.bosch_buderus_heating.gateway_exchange import module_fingerprint
+from custom_components.bosch_buderus_heating.managed_open_web_api import (
+    REBUILD_LOCAL_READINGS,
+)
 from custom_components.bosch_buderus_heating.plant_access import plant_access
 from custom_components.bosch_buderus_heating.poll_yield import PollYield
 from custom_components.bosch_buderus_heating.request_gate import Purpose
 from custom_components.bosch_buderus_heating.target_views import (
+    LOCAL_READINGS_CHANGED,
     cloud_moves,
+    local_changes,
     removed_handovers,
 )
 from custom_components.bosch_buderus_heating.unknown_access import (
@@ -691,6 +696,22 @@ PAGES: dict[tuple[str, str], set[str]] = {
     ("O", "OL"): {R, LIM, CAD, DEV, BUD},
     ("O", "A"): {G, CAD, REC, OLD},
 }
+
+
+def test_oa_7_s06_o_and_ol_ask_for_a_new_read_plan() -> None:
+    """OA-7-S06 (Plan 3.9): the plant whose local access goes or comes while
+    its cloud stays names its cloud binding; a cloud change names none; the
+    reason is the one of managed_open_web_api."""
+    assert LOCAL_READINGS_CHANGED == REBUILD_LOCAL_READINGS
+    ol = plant_access(_saved(_snapshot("AL"), _to_web(_snapshot("AL"))))
+    (target,) = ol
+    alone = {target: replace(ol[target], local=None)}
+    assert local_changes(ol, alone) == {NEW_BINDING}
+    assert local_changes(alone, ol) == {NEW_BINDING}
+    assert local_changes(ol, ol) == frozenset()
+    al = plant_access(_snapshot("AL"))
+    assert local_changes(al, ol) == frozenset()
+    assert local_changes(al, alone) == frozenset()  # a new cloud plans anew
 
 
 @pytest.mark.parametrize(("start", "end"), list(PAGES))
