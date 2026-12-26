@@ -64,7 +64,6 @@ from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import ExitStack, contextmanager
 from copy import deepcopy
 from dataclasses import dataclass, field
-from functools import partial
 from itertools import pairwise
 from pathlib import Path
 from time import monotonic
@@ -139,6 +138,7 @@ CLOUD_OF: Final = {
 }
 SERVERS: Final = ("local", "app", "open_web_api")
 _LOCAL_SERVICE: Final = managed_local.LocalPollingService
+_OPEN_WEB_API_CLIENT: Final = managed_open_web_api.OpenWebApiClient
 # The plant of every mode: the AL case that v0.9.6-beta.1 itself made
 # (tests/fixtures/upgrade, synthetic); the other modes are derived from it
 # with the commands and the save of this version.
@@ -338,7 +338,6 @@ class ModeHarness:
         self.hass_storage = {} if hass_storage is None else hass_storage
         self.mode = mode
         self.clock = clock or SteadyClock()
-        self.bridge = LoopBridge(hass, self.clock)
         self.tmp_path = tmp_path
         self.local = LocalServer()
         self.app: RrcCloud | None = None
@@ -347,6 +346,9 @@ class ModeHarness:
             gateways=[default_gateway(gateway_id=GATEWAY_ID)],
             keys={KEY: "valid"},
         )
+        # A step of the bridge waits for the requests to the simulator in
+        # flight (FIX-TH).
+        self.bridge = LoopBridge(hass, self.clock, busy=(self.simulator.busy,))
         self.entry: MockConfigEntry | None = None
         # Token refreshes of the app account (P6), by the time of the clock.
         self.refreshes: list[float] = []
@@ -395,12 +397,7 @@ class ModeHarness:
             )
             stack.enter_context(
                 _attribute(
-                    managed_open_web_api,
-                    "OpenWebApiClient",
-                    partial(
-                        managed_open_web_api.OpenWebApiClient,
-                        base_url=self.simulator.base_url,
-                    ),
+                    managed_open_web_api, "OpenWebApiClient", self._open_web_api_client
                 )
             )
             yield
@@ -415,6 +412,15 @@ class ModeHarness:
             return await original(manager, trigger)
 
         return refresh
+
+    def _open_web_api_client(self, session: Any, *args: Any, **kwargs: Any) -> Any:
+        """The client of an Open Web API access: routed to the simulator, its
+        exchanges counted for the bridge."""
+        return _OPEN_WEB_API_CLIENT(
+            self.simulator.counted_session(session),
+            *args,
+            **{**kwargs, "base_url": self.simulator.base_url},
+        )
 
     def _local_service(self, *args: Any, **kwargs: Any) -> Any:
         """The local polling service on the common clock; its schedule file

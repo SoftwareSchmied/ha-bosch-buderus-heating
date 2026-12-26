@@ -10,6 +10,7 @@ tests skip; BBH_REQUIRE_OLD_CODE=1 makes that a failure (before every beta).
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import io
 import json
@@ -23,7 +24,7 @@ from typing import Any
 
 import pytest
 
-from tests.helpers import legacy_loader
+from tests.helpers import legacy_loader, old_code_process
 from tests.helpers.legacy_loader import build
 from tests.helpers.old_code_process import (
     FIXTURES,
@@ -400,6 +401,156 @@ def test_the_result_cache_key_ignores_only_volatile_places() -> None:
     assert stored[f"{DOMAIN}.local_setup_history.e"] == {"data": {"attempts": [{}]}}
     assert f"{DOMAIN}.auth_history.e" not in stored
     assert stored[f"{DOMAIN}.discovery_inventory.e"]["data"]["program"] == {"id": "p1"}
+
+
+# --------------------------------------- helper versions in a shared tag tree
+_HELPER = '''"""Case module of helper version {name} (OA-T0-S33)."""
+
+
+def prepare_storage(hass_storage, case):
+    hass_storage.update(case.get("storage", {{}}))
+
+
+async def replay(hass, hass_storage, case, request, caplog):
+    return {result}
+'''
+_FULL = (
+    '{"state": "A", "warnings": [], "entity_ids_before": [], "entity_ids": [],'
+    ' "states": {}, "dump": case}'
+)
+# An older helper version: its replay has no "states" yet.
+_OLDER = (
+    '{"state": "B", "warnings": [], "entity_ids_before": [], "entity_ids": [],'
+    ' "dump": case}'
+)
+# What a tag tree gives the replay test: its own fixtures where the real tree
+# has Home Assistant's, and the local fixture of tests/test_local_flow.py.
+_TREE_FILES = {
+    "pyproject.toml": '[tool.pytest.ini_options]\nasyncio_mode = "auto"\n'
+    'asyncio_default_fixture_loop_scope = "function"\n',
+    "tests/conftest.py": "import pytest\n\n\n"
+    "@pytest.fixture\ndef hass():\n    return object()\n\n\n"
+    "@pytest.fixture\ndef hass_storage():\n    return {}\n\n\n"
+    "@pytest.fixture\ndef enable_custom_integrations():\n    return None\n\n\n"
+    "@pytest.fixture\ndef expected_lingering_timers():\n    return False\n\n\n"
+    "@pytest.fixture(autouse=True)\n"
+    "def lingering(expected_lingering_timers):\n    return None\n",
+    "tests/test_local_flow.py": "import pytest\n\n\n"
+    "@pytest.fixture\ndef supported():\n    return None\n",
+}
+
+
+def _shared_tree(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    cache = tmp_path / "cache"
+    tree = cache / "v0.9.5"
+    for name, text in _TREE_FILES.items():
+        (tree / name).parent.mkdir(parents=True, exist_ok=True)
+        (tree / name).write_text(text, encoding="utf-8")
+    (tree / MARKER).write_text(json.dumps({"tag": "v0.9.5", "commit": "c0ffee"}))
+    monkeypatch.setenv("BBH_OLD_CODE_DIR", str(cache))
+    return tree
+
+
+def _helper(tmp_path: Path, name: str, result: str) -> Path:
+    path = tmp_path / f"helper_{name}.py"
+    path.write_text(_HELPER.format(name=name, result=result), encoding="utf-8")
+    return path
+
+
+@pytest.mark.old_code_process
+def test_a_replay_keeps_its_helper_version_when_another_one_installs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OA-T0-S33 (FIX-TH): two helper versions use the same tag tree (as two
+    worktrees share ~/.cache/bosch-old-code). While the process of version A
+    starts, version B installs itself in the same tree; A's process still
+    imports A's module and A's result is kept under A's key. A stored file
+    under A's key that is not a result of A (here B's, as the first cache
+    layout could hold one) is not taken. Version B alone (no "states") fails
+    the check of the result and stores nothing."""
+    tree = _shared_tree(tmp_path, monkeypatch)
+    helper_a = _helper(tmp_path, "A", _FULL)
+    helper_b = _helper(tmp_path, "B", _OLDER)
+    version_a = old_code_process.helper_version(helper_a.read_bytes())
+    version_b = old_code_process.helper_version(helper_b.read_bytes())
+    assert version_a != version_b
+    case: dict[str, Any] = {"entries": [], "storage": {}}
+    cache = tmp_path / "cache" / "results"
+    cache.mkdir(parents=True)
+    key_a = old_code_process._key(tree, version_a, case)
+    (cache / f"{key_a}.json").write_text(
+        json.dumps({"state": "B", "warnings": [], "dump": case}), encoding="utf-8"
+    )
+    monkeypatch.setattr(old_code_process, "CASES_SOURCE", helper_a)
+    real_run = subprocess.run
+
+    def racing_run(command: list[str], *args: Any, **kwargs: Any) -> Any:
+        # The other worktree installs version B between A's install and the
+        # start of A's process.
+        with monkeypatch.context() as other:
+            other.setattr(old_code_process, "CASES_SOURCE", helper_b)
+            old_code_process._install(tree)
+        return real_run(command, *args, **kwargs)
+
+    monkeypatch.setattr(old_code_process.subprocess, "run", racing_run)
+    result = old_code_process.replay("v0.9.5", {"X": case})["X"]
+    assert result["state"] == "A" and result["states"] == {}
+    stored = json.loads((cache / f"{key_a}.json").read_text("utf-8"))
+    assert stored["helper"] == version_a and stored["result"] == result
+    modules = sorted(path.name for path in (tree / "tests").glob("owa_upgrade*.py"))
+    assert modules == sorted(
+        f"owa_upgrade_cases_{version}.py" for version in (version_a, version_b)
+    )
+    assert (tree / "tests" / f"owa_upgrade_cases_{version_a}.py").read_bytes() == (
+        helper_a.read_bytes()
+    )
+    monkeypatch.setattr(old_code_process.subprocess, "run", real_run)
+    monkeypatch.setattr(old_code_process, "CASES_SOURCE", helper_b)
+    with pytest.raises(AssertionError, match=f"not one of helper version {version_b}"):
+        old_code_process.replay("v0.9.5", {"X": case})
+    assert not (cache / f"{old_code_process._key(tree, version_b, case)}.json").exists()
+
+
+def test_a_stored_result_counts_only_for_its_helper_version(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OA-T0-S34 (FIX-TH): a stored result counts only with the helper
+    version it names and every field of a replay result; a result of the
+    first cache layout (no helper version) never counts. The fields are
+    those that upgrade_cases.replay returns, and the cache key holds the
+    layout and the helper version."""
+    tree = _shared_tree(tmp_path, monkeypatch)
+    case: dict[str, Any] = {"entries": [], "storage": {}}
+    key = old_code_process._key(tree, "a", case)
+    assert old_code_process._key(tree, "b", case) != key
+    monkeypatch.setattr(old_code_process, "CACHE_LAYOUT", "owa-old-code/1")
+    assert old_code_process._key(tree, "a", case) != key
+    full: dict[str, Any] = {field: [] for field in old_code_process.RESULT_FIELDS}
+    assert old_code_process.checked_result({"helper": "a", "result": full}, "a") == full
+    assert old_code_process.checked_result({"helper": "b", "result": full}, "a") is None
+    assert old_code_process.checked_result(full, "a") is None
+    partial = {key: value for key, value in full.items() if key != "states"}
+    checked = old_code_process.checked_result
+    assert checked({"helper": "a", "result": partial}, "a") is None
+    assert old_code_process.checked_result(None, "a") is None
+    source = Path(old_code_process.CASES_SOURCE).read_text(encoding="utf-8")
+    replay_function = next(
+        node
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.AsyncFunctionDef) and node.name == "replay"
+    )
+    returned = next(
+        node.value
+        for node in ast.walk(replay_function)
+        if isinstance(node, ast.Assign)
+        and isinstance(node.value, ast.Dict)
+        and [getattr(target, "id", None) for target in node.targets] == ["result"]
+    )
+    assert isinstance(returned, ast.Dict)
+    keys = {key.value for key in returned.keys if isinstance(key, ast.Constant)}
+    assert keys == old_code_process.RESULT_FIELDS
+    assert "@CASES_MODULE@" in old_code_process.REPLAY_TEST
+    assert "@HELPER@" in old_code_process.REPLAY_TEST
 
 
 # ------------------------------------- registries on every supported version
