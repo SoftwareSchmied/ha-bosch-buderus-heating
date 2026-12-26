@@ -16,6 +16,7 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Any, Final, cast
 
+from .access_behaviors import takes_api_key
 from .access_types import forgettable_adapter, is_heating_cloud
 from .configuration import (
     CLOUD_KIND,
@@ -429,6 +430,38 @@ def plan_reauthentication(
     return ConfigurationChange(data, options)
 
 
+def plan_replace_key(
+    before: ConfigurationSnapshot,
+    connection_id: str,
+    key: str,
+    *,
+    key_expiry: str | None,
+    key_validity: str,
+) -> ConfigurationChange:
+    """A checked new key of an access that signs in with a key (Plan 6.3,
+    3.13): the key, the next sign-in epoch (also for the same key: what the
+    store of the request gate kept for the access is dropped with it), the
+    stored expiry date (None: the key never expires) and the validity the
+    user gave. Bindings and targets stay; missing gateways rest."""
+    connection = before.connections.get(connection_id)
+    if connection is None or not takes_api_key(connection.kind):
+        raise ConfigurationError("unsupported_connection")
+    data, options = _change(before)
+    record = _section(data, "connections")[connection_id]
+    record["credentials"] = {
+        **cast(JsonObject, record.get("credentials") or {}),
+        "api_key": key,
+    }
+    record["auth_epoch"] = connection.auth_epoch + 1
+    settings = _section(options, "connections")[connection_id]
+    if key_expiry is None:
+        settings.pop("key_expiry", None)
+    else:
+        settings["key_expiry"] = key_expiry
+    settings["key_validity"] = key_validity
+    return ConfigurationChange(data, options)
+
+
 def plan_proposal(
     proposed: ConfigurationSnapshot, *, minor_version: int | None = None
 ) -> ConfigurationChange:
@@ -464,6 +497,7 @@ COMMANDS: Final[dict[str, str]] = {
     "update_icom_fingerprint": "plan_icom_fingerprint",
     "update_icom_private_password": "plan_icom_private_passcode",
     "_save_reauthentication": "plan_reauthentication",
+    "replace_key": "plan_replace_key",
     "commit_local_access": "plan_proposal",
     "commit_selection": "plan_selection",
     "connect_cloud": "plan_proposal",

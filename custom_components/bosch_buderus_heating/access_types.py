@@ -260,7 +260,7 @@ ACCESS_TYPES: Mapping[str, AccessType] = MappingProxyType(
             seniority=20,
             # K06: the first save of such an access raises the entry to 3.
             min_minor=3,
-            live_options=("key_expiry",),
+            live_options=("key_expiry", "key_validity"),
             forget_adapters=("open_web_api",),
             offered=False,
             reserve_role=True,

@@ -1,0 +1,16 @@
+{
+  "package": "OA-4b",
+  "keys": [
+    "options.abort.two_cloud_accesses",
+    "selector.key_validity.options.7",
+    "selector.key_validity.options.30",
+    "selector.key_validity.options.90",
+    "selector.key_validity.options.180",
+    "selector.key_validity.options.365",
+    "selector.key_validity.options.never",
+    "selector.key_validity.options.unknown"
+  ],
+  "texts": [
+    "resting (key stored)"
+  ]
+}

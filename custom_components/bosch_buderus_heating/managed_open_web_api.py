@@ -69,7 +69,7 @@ from .open_web_api.policy import open_web_api_policy
 from .open_web_api.provider import SNAPSHOT_VERSION as PROVIDER_SNAPSHOT_VERSION
 from .open_web_api.provider import OpenWebApiProvider
 from .pointt.exceptions import SourceStopped
-from .request_gate import LEVELS, RequestGate
+from .request_gate import LEVELS, QuotaPolicy, RequestGate
 from .request_gate_store import GateBinding, gate_store
 
 if TYPE_CHECKING:
@@ -132,8 +132,7 @@ async def async_open_web_api_gate(hass: HomeAssistant) -> RequestGate:
     async with lock:
         if (gate := hass.data.get(GATE)) is not None:
             return gate
-        catalogs = await _catalogs(hass)
-        puts = frozenset().union(*(catalog.put_paths for catalog in catalogs.values()))
+        catalogs = await async_web_catalogs(hass)
         store = gate_store(hass)
         # cloud_pauses before the binding (its rows of the access pause).
         await cloud_pause_store(hass).async_initialize()
@@ -141,7 +140,7 @@ async def async_open_web_api_gate(hass: HomeAssistant) -> RequestGate:
         gateways, accesses = _stored_accesses(hass)
         binding = store.bind_gate(GATE_NAME, gateways=gateways, accesses=accesses)
         gate = RequestGate(
-            open_web_api_policy(gate_allowed(catalogs), puts),
+            _policy(catalogs),
             restored=binding.restored,
             on_change=binding.changed,
         )
@@ -149,6 +148,20 @@ async def async_open_web_api_gate(hass: HomeAssistant) -> RequestGate:
         hass.data[GATE_BINDING] = binding
         hass.data[GATE] = gate
         return gate
+
+
+async def async_new_key_gate(hass: HomeAssistant) -> RequestGate:
+    """The gate of a new key, checked before it is saved (Plan 6.3): a gate
+    of its own, without the store of the request gate, with the same lists
+    as the gate of the stored accesses."""
+    return RequestGate(_policy(await async_web_catalogs(hass)))
+
+
+def _policy(catalogs: dict[GatewayKind, WebCatalog]) -> QuotaPolicy:
+    """The policy of an Open Web API gate: the positive list and the PUT list
+    of both pinned variants."""
+    puts = frozenset().union(*(catalog.put_paths for catalog in catalogs.values()))
+    return open_web_api_policy(gate_allowed(catalogs), puts)
 
 
 def _stored_accesses(
@@ -185,7 +198,7 @@ def _stored_accesses(
     return gateways, accesses
 
 
-async def _catalogs(hass: HomeAssistant) -> dict[GatewayKind, WebCatalog]:
+async def async_web_catalogs(hass: HomeAssistant) -> dict[GatewayKind, WebCatalog]:
     """The pinned catalogs, their tables imported in the import executor."""
     k40, k30 = await asyncio.gather(
         async_load_web_catalog(hass, K40_WEB), async_load_web_catalog(hass, K30_WEB)
@@ -244,7 +257,7 @@ class OpenWebApiConnection:
     # ------------------------------------------------------------ driver
     async def connect(self) -> None:
         """Build client and provider; never waits for the network."""
-        catalogs = await _catalogs(self.hass)
+        catalogs = await async_web_catalogs(self.hass)
         gate = await async_open_web_api_gate(self.hass)
         integration = await async_get_integration(self.hass, DOMAIN)
         client = OpenWebApiClient(

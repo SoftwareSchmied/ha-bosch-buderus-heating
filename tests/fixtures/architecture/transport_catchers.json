@@ -72,6 +72,7 @@
   "legacy_holiday_writes.py::IcomHolidayWriteService._async_send::except::RateLimited": 1,
   "local_identity.py::LocalIdentityPolicy.verify::except::RateLimited": 1,
   "managed_cloud_source.py::ManagedCloudSource.run::isinstance::RateLimited": 1,
+  "open_web_api_key_entry.py::check_key::except::RateLimited": 1,
   "pointt/session_manager.py::TokenManager._raise_if_paused::except::RateLimited": 1,
   "pointt/session_manager.py::TokenManager._refresh_once::except::RateLimited": 1,
   "pointt/session_manager.py::TokenManager.get_access_token::except::RateLimited": 1,

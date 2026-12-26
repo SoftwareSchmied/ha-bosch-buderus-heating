@@ -36,6 +36,7 @@ from .local_support import setup_support
 from .managed_open_web_api import async_access_removed
 from .options_navigation import BACK, NavigatingOptionsFlow
 from .plant_labels import plant_choices
+from .save_rules import SAVE_RULE_CODES
 
 # The menu entry of the n-th connection (the menu lists them with their
 # labels; the entries name no identifier).
@@ -59,6 +60,15 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
 
     def _management(self) -> ConfigurationManagement:
         return ConfigurationManagement(self.hass, self._entry)
+
+    def _save_refused(self, error: Exception) -> ConfigFlowResult:
+        """A save the save rules refuse names its rule (for example two active
+        cloud accesses of one system); any other refusal: the configuration
+        changed."""
+        reason = str(error)
+        if not isinstance(error, ConfigurationError) or reason not in SAVE_RULE_CODES:
+            reason = "configuration_changed"
+        return self.async_abort(reason=reason)
 
     async def _open_connection(self, connection_id: str) -> ConfigFlowResult:
         try:
@@ -281,8 +291,8 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
             enabled = section(snapshot.to_options(), "connections")[edit.connection_id][
                 "enabled"
             ]
-        except ValueError, KeyError:
-            return self.async_abort(reason="configuration_changed")
+        except (ValueError, KeyError) as error:
+            return self._save_refused(error)
         return self.async_show_form(
             step_id="connection_enabled",
             data_schema=vol.Schema(
@@ -369,8 +379,8 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
                 return self.async_abort(reason="configuration_changed")
             try:
                 management.set_targets_enabled(edit, set(selected))
-            except ConfigurationError:
-                return self.async_abort(reason="configuration_changed")
+            except ConfigurationError as error:
+                return self._save_refused(error)
             return await self._connection_saved()
         options = section(snapshot.to_options(), "bindings")
         # The device names the user knows instead of the identifiers.

@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from homeassistant.util import dt as dt_util
 
+from .access_behaviors import takes_api_key
 from .configuration import (
     CLOUD_KIND,
     LOCAL_KIND,
@@ -43,6 +44,7 @@ _TEXTS: dict[str, dict[str, str]] = {
         "access_denied": "Zugriff verweigert, Rechte am Gateway prüfen",
         "disabled": "deaktiviert",
         "unused": "keiner Anlage zugeordnet",
+        "resting": "ruht (Schlüssel gespeichert)",
         "newer_access": "von einer neueren Version eingerichtet, hier nicht genutzt",
         "starting": "startet",
         "not_loaded": "nicht geladen",
@@ -78,6 +80,7 @@ _TEXTS: dict[str, dict[str, str]] = {
         "access_denied": "access denied, check the rights on the gateway",
         "disabled": "disabled",
         "unused": "not used by any appliance",
+        "resting": "resting (key stored)",
         "newer_access": "set up by a newer version, not used here",
         "starting": "starting",
         "not_loaded": "not loaded",
@@ -300,6 +303,10 @@ def access_status(entry: ConfigEntry[Any], connection_id: str) -> AccessStatus:
         # X119: a kind of local access of a later version, kept unused.
         return AccessStatus("newer_access")
     phase = connections.connection_phase(connection_id)
+    if phase is ConnectionPhase.IDLE and takes_api_key(connection.kind):
+        # Plan 6.3: an access with a key and without a system rests; the key
+        # stays saved and nothing is sent.
+        return AccessStatus("resting")
     bindings = [
         key
         for key, binding in snapshot.bindings.items()
@@ -605,6 +612,7 @@ async def test_connection(
         "not_loaded",
         "starting",
         "unused",
+        "resting",
         "newer_access",
     ):
         return "not_running", {}

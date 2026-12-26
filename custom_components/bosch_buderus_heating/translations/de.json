@@ -1875,7 +1875,8 @@
       "local_target_unavailable": "Die gewählte Anlage ist nicht mehr verfügbar.",
       "local_identity_conflict": "Das lokale Gateway passt nicht zur Anlage.",
       "identity_contract_scope_changed": "Die Anlage hat sich geändert, während dieser Dialog offen war. Schließe den Dialog und versuche es erneut.",
-      "no_rrc_installer_settings": "Kein Raumregler bietet gerade eine änderbare Installateureinstellung an (sie muss als schreibbar mit ihren Werten gemeldet sein; die EMS-Schnittstelle braucht Firmware 1.7.1 oder neuer)."
+      "no_rrc_installer_settings": "Kein Raumregler bietet gerade eine änderbare Installateureinstellung an (sie muss als schreibbar mit ihren Werten gemeldet sein; die EMS-Schnittstelle braucht Firmware 1.7.1 oder neuer).",
+      "two_cloud_accesses": "Mit dieser Änderung würden zwei Cloud-Zugänge dieselbe Anlage bedienen. Je Anlage kann nur ein Cloud-Zugang aktiv sein: Schalte zuerst den anderen aus oder ändere den Cloud-Zugang der Anlage unter **Konfigurieren → Verbindungen**."
     },
     "progress": {
       "local_work": "Die lokale Verbindung wird geprüft. Bitte warte einen Moment."
@@ -3177,6 +3178,17 @@
       "options": {
         "yes": "Ja",
         "no": "Nein",
+        "unknown": "Weiß ich nicht"
+      }
+    },
+    "key_validity": {
+      "options": {
+        "7": "7 Tage",
+        "30": "30 Tage",
+        "90": "90 Tage",
+        "180": "180 Tage",
+        "365": "365 Tage (empfohlen)",
+        "never": "Kein Ablauf (No expiry)",
         "unknown": "Weiß ich nicht"
       }
     }
