@@ -1,6 +1,6 @@
 {
   "package": "OA-4b",
-  "note": "Killer mutants of package OA-4b (the key of an Open Web API access: one GET /gateways per check with a ticket per page, cleaning of a pasted key, replace_key with its confirmation, lock and fresh gate state, reminder lead, resting access, the text of a refused save). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "note": "Killer mutants of package OA-4b (the key of an Open Web API access: one GET /gateways per check with a ticket per page, cleaning of a pasted key, replace_key with its confirmation, lock and fresh gate state, reminder lead, resting access, the text of a refused save in every dialog, 403 of the list, purpose, HA date, key fingerprint). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
   "mutants": [
     {
       "id": "M-30",
@@ -122,7 +122,8 @@
       "search": "        if not isinstance(error, ConfigurationError) or reason not in SAVE_RULE_CODES:\n",
       "replace": "        if True:\n",
       "killers": [
-        "tests/test_owa_key_entry.py::test_oa_4b_s10_a_refused_save_names_its_rule_in_the_dialog"
+        "tests/test_owa_key_entry.py::test_oa_4b_s10_a_refused_save_names_its_rule_in_the_dialog",
+        "tests/test_owa_key_entry.py::test_oa_4b_s10_switching_on_a_second_cloud_names_the_rule"
       ]
     },
     {
@@ -144,6 +145,87 @@
       "replace": "        pass\n",
       "killers": [
         "tests/test_owa_key_entry.py::test_oa_4b_s11_only_an_access_with_a_key_takes_a_key"
+      ]
+    },
+    {
+      "id": "M-OA-4b-14",
+      "description": "a 403 of the gateway list is taken as no answer (cannot_connect) instead of a key of another account",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "    except ResourceForbidden:\n        # A key of another account: 403 or an empty list (phase 0).\n        entries = ()\n",
+      "replace": "    except ResourceForbidden:\n        return KeyCheck(CANNOT_CONNECT)\n",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_4b_s04_a_403_of_the_list_is_a_key_of_another_account"
+      ]
+    },
+    {
+      "id": "M-OA-4b-15",
+      "description": "the key check runs with the purpose of the discovery instead of PROBE_USER",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "purpose=Purpose.PROBE_USER)",
+      "replace": "purpose=Purpose.DISCOVERY)",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_4b_s04_a_403_of_the_list_is_a_key_of_another_account"
+      ]
+    },
+    {
+      "id": "M-OA-4b-16",
+      "description": "the expiry date counts from the date of the system instead of the time zone of Home Assistant",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "today or dt_util.now().date()",
+      "replace": "today or date.today()",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_4b_s12_the_expiry_counts_from_the_date_of_home_assistant"
+      ]
+    },
+    {
+      "id": "M-OA-4b-17",
+      "description": "apply_key takes the check of another key (no fingerprint comparison)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "    if check.fingerprint != key_fingerprint(text):\n",
+      "replace": "    if False:\n",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_4b_s06_refusals_store_nothing"
+      ]
+    },
+    {
+      "id": "M-OA-4b-18",
+      "description": "the cloud dialog shows configuration_changed for a save the save rules refuse (_claim_abort)",
+      "file": "custom_components/bosch_buderus_heating/cloud_options_flow.py",
+      "search": "            if str(error) in CLAIM_ABORTS | SAVE_RULE_CODES\n",
+      "replace": "            if str(error) in CLAIM_ABORTS\n",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_4b_s10_the_cloud_dialogs_name_the_rule_too",
+        "tests/test_cov_flows_cloud_options.py::test_oa_4b_s10_a_new_cloud_two_clouds_would_serve_names_the_rule"
+      ]
+    },
+    {
+      "id": "M-OA-4b-19",
+      "description": "switching on an access shows configuration_changed for a refused save (connection_enabled)",
+      "file": "custom_components/bosch_buderus_heating/connection_flow.py",
+      "search": "        except (ValueError, KeyError) as error:\n            return self._save_refused(error)\n",
+      "replace": "        except ValueError, KeyError:\n            return self.async_abort(reason=\"configuration_changed\")\n",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_4b_s10_switching_on_a_second_cloud_names_the_rule"
+      ]
+    },
+    {
+      "id": "M-OA-4b-20",
+      "description": "the systems of an access show configuration_changed for a refused save (connection_targets)",
+      "file": "custom_components/bosch_buderus_heating/connection_flow.py",
+      "search": "            except ConfigurationError as error:\n                return self._save_refused(error)\n",
+      "replace": "            except ConfigurationError:\n                return self.async_abort(reason=\"configuration_changed\")\n",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_4b_s10_switching_on_a_second_cloud_names_the_rule"
+      ]
+    },
+    {
+      "id": "M-OA-4b-21",
+      "description": "the systems of the cloud access show configuration_changed for a refused save (connection_discover)",
+      "file": "custom_components/bosch_buderus_heating/cloud_options_flow.py",
+      "search": "            return self._save_refused(error)\n        except AuthenticationError:\n",
+      "replace": "            return self.async_abort(reason=\"configuration_changed\")\n        except AuthenticationError:\n",
+      "killers": [
+        "tests/test_cov_flows_cloud_options.py::test_oa_4b_s10_a_selection_two_clouds_would_serve_names_the_rule"
       ]
     }
   ]

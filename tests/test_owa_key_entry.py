@@ -14,7 +14,7 @@ import json
 import logging
 from collections.abc import AsyncIterator
 from copy import deepcopy
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -23,11 +23,14 @@ from unittest.mock import patch
 import aiohttp
 import pytest
 import voluptuous as vol
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.selector import SelectSelector, TextSelector
+from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating import open_web_api_key_entry as entry_key
 from custom_components.bosch_buderus_heating.access_commands import plan_replace_key
+from custom_components.bosch_buderus_heating.cloud_options_flow import CloudOptionsFlow
 from custom_components.bosch_buderus_heating.configuration import (
     ConfigurationError,
     load_configuration,
@@ -67,10 +70,12 @@ from custom_components.bosch_buderus_heating.open_web_api_key_entry import (
     check_key,
     entered_key,
     key_expiry,
+    key_fingerprint,
     key_schema,
     reminder_days,
     reminder_due,
 )
+from custom_components.bosch_buderus_heating.request_gate import Purpose
 from custom_components.bosch_buderus_heating.request_gate_store import gate_store
 from custom_components.bosch_buderus_heating.save_rules import SAVE_RULE_CODES
 from custom_components.bosch_buderus_heating.storage_compat import KNOWN_MAX_MINOR
@@ -84,6 +89,7 @@ from tests.helpers.open_web_api_server import (
 )
 from tests.models.configuration_model import KEY as STORED_KEY
 from tests.models.configuration_model import WEB, stored_entry
+from tests.test_managed_connections import choose_connection
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -153,10 +159,12 @@ def _two_plants(hass, *, second_enabled: bool = True) -> MockConfigEntry:
     return _add(hass, data, options)
 
 
-def _listed(*gateways: str, missing: tuple[str, ...] = ()) -> KeyCheck:
+def _listed(
+    *gateways: str, missing: tuple[str, ...] = (), key: str = DEFAULT_KEY
+) -> KeyCheck:
     results = {gateway: ListResult.LISTED for gateway in gateways}
     results.update({gateway: ListResult.NOT_LISTED for gateway in missing})
-    return KeyCheck(None, (), results)
+    return KeyCheck(None, (), results, key_fingerprint(key))
 
 
 def _not_found(hass) -> list[ir.IssueEntry]:
@@ -271,6 +279,10 @@ async def test_oa_4b_s02_a_new_key_is_checked_with_one_list_only(
     assert sim.count(BASIC_INFO) == 0 and sim.counted() == 0
     assert GATE not in hass.data
     assert DEFAULT_KEY not in repr(check)
+    # RV-OA-4b K-3: the check is bound to the cleaned key, not shown.
+    assert check.fingerprint == key_fingerprint(DEFAULT_KEY)
+    assert DEFAULT_KEY not in check.fingerprint
+    assert check.fingerprint not in repr(check)
 
 
 async def test_oa_4b_s02_the_fixed_errors_of_a_check(
@@ -369,6 +381,69 @@ async def test_oa_4b_s04_a_stored_access_names_each_bound_gateway(
     assert [item.path for item in sim.journal] == [GATEWAYS, GATEWAYS]
 
 
+async def test_oa_4b_s04_a_403_of_the_list_is_a_key_of_another_account(
+    hass, enable_custom_integrations, wired: SimulatedOpenWebApi
+) -> None:
+    """OA-4b-S04b (RV-OA-4b W-3, K-1): a 403 of the gateway list is the key of
+    another account: a new key has no supported gateway, a stored access has
+    none of its gateways in the account (no cannot_connect). Each check is
+    one request with the purpose PROBE_USER on its gate."""
+    sim = wired
+    gates: list[Any] = []
+    real = entry_key.async_new_key_gate
+
+    async def spy(hass_: Any) -> Any:
+        gates.append(await real(hass_))
+        return gates[-1]
+
+    sim.platform_status_next = [403]
+    with patch.object(entry_key, "async_new_key_gate", spy):
+        fresh = await check_key(hass, DEFAULT_KEY)
+    assert fresh.error == NO_SUPPORTED_GATEWAY
+    entry = _entry(hass)
+    sim.platform_status_next = [403]
+    stored = await check_key(
+        hass,
+        DEFAULT_KEY,
+        bound=(_gateway_of(dict(entry.data)),),
+        access=(entry.entry_id, WEB),
+    )
+    assert stored.error == GATEWAY_NOT_IN_ACCOUNT
+    assert stored.missing == (_gateway_of(dict(entry.data)),)
+    assert [item.path for item in sim.journal] == [GATEWAYS, GATEWAYS]
+    assert sim.platform_status_next == []
+    (new_gate,) = gates
+    for gate in (new_gate, hass.data[GATE]):
+        purposes = {item["purpose"] for item in gate.diagnostics()["decisions"]}
+        assert purposes == {Purpose.PROBE_USER.value}
+
+
+async def test_oa_4b_s12_the_expiry_counts_from_the_date_of_home_assistant(
+    hass,
+) -> None:
+    """OA-4b-S12 (RV-OA-4b K-2): without a given day the expiry date counts
+    from today in the time zone of Home Assistant, not of the system."""
+    await hass.config.async_set_time_zone("Pacific/Kiritimati")
+    entry = _entry(hass)
+    gateway = _gateway_of(dict(entry.data))
+    # 11:30 UTC on 26 December is already 27 December in Kiritimati (UTC+14).
+    moment = datetime(2026, 12, 26, 11, 30, tzinfo=UTC)
+    with patch.object(
+        entry_key.dt_util,
+        "now",
+        lambda time_zone=None: moment.astimezone(dt_util.get_default_time_zone()),
+    ):
+        snapshot = await apply_key(
+            hass,
+            entry,
+            ConfigurationManagement(hass, entry).edit(WEB),
+            DEFAULT_KEY,
+            validity="7",
+            check=_listed(gateway),
+        )
+    assert snapshot.to_options()["connections"][WEB]["key_expiry"] == "2027-01-03"
+
+
 # ------------------------------------------------------------ the save
 async def test_oa_4b_s05_missing_gateways_are_confirmed_then_rest(
     hass, caplog: pytest.LogCaptureFixture
@@ -387,10 +462,10 @@ async def test_oa_4b_s05_missing_gateways_are_confirmed_then_rest(
     store = gate_store(hass)
     await store.async_initialize()
     store.set_permission(entry.entry_id, WEB, 0, "read_write")
-    check = _listed(gateway, missing=(SECOND,))
+    new_key = "owa-test-key-5e6f70"
+    check = _listed(gateway, missing=(SECOND,), key=new_key)
     before = (deepcopy(dict(entry.data)), deepcopy(dict(entry.options)))
     edit = management.edit(WEB)
-    new_key = "owa-test-key-5e6f70"
     with pytest.raises(ConfigurationError) as caught:
         await apply_key(hass, entry, edit, new_key, validity="365", check=check)
     assert str(caught.value) == MISSING_NOT_CONFIRMED
@@ -423,7 +498,7 @@ async def test_oa_4b_s05_missing_gateways_are_confirmed_then_rest(
         management.edit(WEB),
         new_key,
         validity="never",
-        check=_listed(gateway, SECOND),
+        check=_listed(gateway, SECOND, key=new_key),
     )
     assert again.connections[WEB].auth_epoch == 2
     assert "key_expiry" not in again.to_options()["connections"][WEB]
@@ -432,7 +507,7 @@ async def test_oa_4b_s05_missing_gateways_are_confirmed_then_rest(
 
 
 async def test_oa_4b_s05_a_new_key_drops_the_stored_permission_at_once(hass) -> None:
-    """OA-4b-S05 (Plan 3.13): what the store of the request gate kept for the
+    """OA-4b-S05b (Plan 3.13): what the store of the request gate kept for the
     access goes with the save, also for the same key, not only once the
     next epoch is written."""
     entry = _entry(hass)
@@ -448,7 +523,7 @@ async def test_oa_4b_s05_a_new_key_drops_the_stored_permission_at_once(hass) -> 
         ConfigurationManagement(hass, entry).edit(WEB),
         STORED_KEY,
         validity="unknown",
-        check=_listed(gateway),
+        check=_listed(gateway, key=STORED_KEY),
     )
     assert key not in store._accesses
 
@@ -457,8 +532,9 @@ async def test_oa_4b_s06_refusals_store_nothing(hass) -> None:
     """OA-4b-S06 (FR-31, B-031): an error of the check, a key that sees only
     a switched-off plant while the switched-on one is missing
     (reauth_wrong_account), a validity the form never offers, a key with a
-    line break and a changed configuration are refused before anything is
-    stored; no error text holds the key."""
+    line break, the check of another key (RV-OA-4b K-3) and a changed
+    configuration are refused before anything is stored; no error text holds
+    the key."""
     entry = _two_plants(hass, second_enabled=False)
     gateway = _gateway_of(dict(entry.data))
     management = ConfigurationManagement(hass, entry)
@@ -469,6 +545,18 @@ async def test_oa_4b_s06_refusals_store_nothing(hass) -> None:
         (_listed(SECOND, missing=(gateway,)), "365", DEFAULT_KEY, WRONG_ACCOUNT),
         (_listed(gateway, SECOND), "1000", DEFAULT_KEY, "invalid_key_validity"),
         (_listed(gateway, SECOND), "365", f"{DEFAULT_KEY}\n", KEY_INVALID_CHARS),
+        (
+            _listed(gateway, SECOND, key="owa-test-key-other"),
+            "365",
+            DEFAULT_KEY,
+            "configuration_changed",
+        ),
+        (
+            KeyCheck(None, (), {gateway: ListResult.LISTED}),
+            "365",
+            DEFAULT_KEY,
+            ("configuration_changed"),
+        ),
     ]
     for check, validity, key, code in cases:
         with pytest.raises(ConfigurationError) as caught:
@@ -645,3 +733,44 @@ def test_oa_4b_s10_a_refused_save_names_its_rule_in_the_dialog() -> None:
         text = texts["options"]["abort"]["two_cloud_accesses"]
         assert "two_cloud_accesses" not in text
         assert len(text) > 40
+
+
+@pytest.mark.parametrize("step", ["connection_enabled", "connection_targets"])
+async def test_oa_4b_s10_switching_on_a_second_cloud_names_the_rule(
+    hass, enable_custom_integrations, step: str
+) -> None:
+    """OA-4b-S10b (RV-OA-3 K-7, RV-OA-4b W-2): in the options dialog,
+    switching on the Open Web API access (or its system) of a plant the app
+    account serves aborts with ``two_cloud_accesses``, not with
+    configuration_changed, and stores nothing."""
+    access_on = step == "connection_targets"
+    data, options = stored_entry(
+        "AOL", enabled=access_on, binding_enabled=not access_on
+    )
+    entry = _add(hass, deepcopy(data), deepcopy(options))
+    result = await choose_connection(hass, entry, WEB)
+    assert step in result["menu_options"]
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": step}
+    )
+    assert result["step_id"] == step
+    submission = {"targets": [WEB]} if access_on else {"enabled": True}
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], submission
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "two_cloud_accesses"
+    assert (dict(entry.data), dict(entry.options)) == (data, options)
+
+
+def test_oa_4b_s10_the_cloud_dialogs_name_the_rule_too() -> None:
+    """OA-4b-S10c (RV-OA-3 K-7, RV-OA-4b W-2): the claims of the cloud dialog
+    (``_claim_abort``) pass the save rule through like their own claim
+    codes; anything else stays configuration_changed."""
+    flow = SimpleNamespace(async_abort=lambda *, reason: reason)
+    claim = CloudOptionsFlow._claim_abort
+    assert claim(flow, ConfigurationError("two_cloud_accesses")) == "two_cloud_accesses"
+    assert claim(flow, ConfigurationError("cloud_setup_in_progress")) == (
+        "cloud_setup_in_progress"
+    )
+    assert claim(flow, ConfigurationError("unexpected")) == "configuration_changed"

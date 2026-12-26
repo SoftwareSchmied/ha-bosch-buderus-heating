@@ -36,7 +36,9 @@ or the text of an exception.
 
 from __future__ import annotations
 
+import hashlib
 import logging
+import secrets
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -57,6 +59,7 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 from homeassistant.loader import async_get_integration
+from homeassistant.util import dt as dt_util
 
 from .cloud_http import SecretValue
 from .configuration import ConfigurationError, ConfigurationSnapshot
@@ -133,6 +136,15 @@ KEY_ERRORS: Final = frozenset(
 WRONG_ACCOUNT: Final = "reauth_wrong_account"
 MISSING_NOT_CONFIRMED: Final = "open_web_api_missing_not_confirmed"
 INVALID_VALIDITY: Final = "invalid_key_validity"
+# Salt of the key fingerprints, new with each start: a fingerprint binds a
+# check to its key within one dialog and says nothing about the key.
+_FINGERPRINT_SALT: Final = secrets.token_bytes(16)
+
+
+def key_fingerprint(key: str) -> str:
+    """The fingerprint of a cleaned key: binds a check to the key it checked
+    (RV-OA-4b K-3); never logged, never stored."""
+    return hashlib.sha256(_FINGERPRINT_SALT + key.encode()).hexdigest()
 
 
 class ListResult(StrEnum):
@@ -148,13 +160,15 @@ class ListResult(StrEnum):
 @dataclass(frozen=True, slots=True)
 class KeyCheck:
     """The result of one check of a key: at most one fixed error code, the
-    gateways of the key and the result per bound gateway. Never the key."""
+    gateways of the key, the result per bound gateway and the fingerprint of
+    the checked key (``key_fingerprint``). Never the key."""
 
     error: str | None
     gateways: tuple[GatewayEntry, ...] = field(default=(), repr=False)
     results: Mapping[str, ListResult] = field(
         default_factory=lambda: MappingProxyType({}), repr=False
     )
+    fingerprint: str = field(default="", repr=False)
 
     @property
     def offered(self) -> tuple[GatewayEntry, ...]:
@@ -218,7 +232,9 @@ def entered_key(raw: object) -> str:
         raise KeyEntryError(INVALID_KEY) from None
 
 
-def evaluate(entries: tuple[GatewayEntry, ...], bound: Collection[str]) -> KeyCheck:
+def evaluate(
+    entries: tuple[GatewayEntry, ...], bound: Collection[str], fingerprint: str = ""
+) -> KeyCheck:
     """What a list of the key means: for a new access a gateway the Open Web
     API serves; for a stored access at least one bound gateway in the list
     (the missing ones are confirmed later)."""
@@ -238,7 +254,7 @@ def evaluate(entries: tuple[GatewayEntry, ...], bound: Collection[str]) -> KeyCh
         error = GATEWAY_NOT_IN_ACCOUNT
     elif not results and not any(entry.offered for entry in entries):
         error = NO_SUPPORTED_GATEWAY
-    return KeyCheck(error, entries, MappingProxyType(results))
+    return KeyCheck(error, entries, MappingProxyType(results), fingerprint)
 
 
 async def check_key(
@@ -289,7 +305,7 @@ async def check_key(
     except PointTError as error:
         _LOGGER.debug("The key check got no answer (%s)", type(error).__name__)
         return KeyCheck(CANNOT_CONNECT)
-    return evaluate(entries, bound)
+    return evaluate(entries, bound, key_fingerprint(text))
 
 
 def bound_gateways(
@@ -357,7 +373,8 @@ async def apply_key(
 ) -> ConfigurationSnapshot:
     """Save a checked key with the command ``replace_key`` (Plan 6.3): one
     save under the lock of the entry. Refused with ``ConfigurationError``
-    before anything is stored: an error of the check, no switched-on bound
+    before anything is stored: an error of the check, a check of another key
+    (``configuration_changed``), no switched-on bound
     gateway visible (``reauth_wrong_account``), a missing gateway not in
     ``confirmed``. Missing gateways rest and are named in the note
     ``cloud_targets_not_found_``; the store of the request gate forgets what
@@ -370,6 +387,9 @@ async def apply_key(
         text = entered_key(key)
     except KeyEntryError as error:
         raise ConfigurationError(error.code) from None
+    if check.fingerprint != key_fingerprint(text):
+        # RV-OA-4b K-3: the check belongs to another key (a new entry).
+        raise ConfigurationError("configuration_changed")
     management = ConfigurationManagement(hass, entry)
     store = gate_store(hass)
     await store.async_initialize()
@@ -394,7 +414,7 @@ async def apply_key(
         snapshot = management.replace_key(
             edit,
             text,
-            key_expiry=key_expiry(validity, today or date.today()),
+            key_expiry=key_expiry(validity, today or dt_util.now().date()),
             key_validity=validity,
         )
         store.drop_access(entry.entry_id, edit.connection_id)
