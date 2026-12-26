@@ -99,7 +99,8 @@ class GcraBucket:
             self.tat = now + max(0.0, quota - left) * self.interval
 
 
-# Wall times in a snapshot are rounded to milliseconds.
+# Wall times in a snapshot are rounded to milliseconds; 10 ms covers that
+# and the error of the floats.
 _ROUNDING: Final = 0.01
 
 

@@ -9,8 +9,10 @@ integration (package OA-2b) is played by the adapter: the book at most 60 s
 late, a gateway pause at once, the access pause outliving every store fate,
 as in the reference model.
 
-Every request of the machine is a reading of its own (reading window 0), as
-in the model.
+GateBudget runs every request as a reading of its own (window 0);
+GateBudgetWindow runs the window of the production (30 s) against a model
+with the same window; marked readings of the machine reach the gate as the
+mark of the producer.
 """
 
 from __future__ import annotations
@@ -29,6 +31,7 @@ from custom_components.bosch_buderus_heating.open_web_api.policy import (
     open_web_api_policy,
 )
 from custom_components.bosch_buderus_heating.request_gate import (
+    READING_WINDOW_SECONDS,
     SNAPSHOT_VERSION,
     HeldBack,
     Purpose,
@@ -106,12 +109,18 @@ class GateAdapter:
         gate = RequestGate(
             self._policy, clock=self._clock, restored=restored, on_change=self._changed
         )
+        policy = self._budget_policy
+        if policy.reading_window:
+            # The production default must be the window of the model.
+            assert policy.reading_window == min(
+                READING_WINDOW_SECONDS, policy.wake_interval / 2
+            )
         gate.set_cadence(
             SCOPE,
-            self._budget_policy.main_interval,
-            local_readings=self._budget_policy.local_values,
-            wake_interval=self._budget_policy.wake_interval,
-            reading_seconds=0,
+            policy.main_interval,
+            local_readings=policy.local_values,
+            wake_interval=policy.wake_interval,
+            reading_seconds=None if policy.reading_window else 0,
         )
         return gate
 
@@ -182,6 +191,7 @@ class GateAdapter:
             "GET",
             Purpose(request.purpose.value),
             subset=Subset(request.subset.value),
+            reading=request.reading,
         )
         if found is None:
             outcome = "admitted"
@@ -201,6 +211,7 @@ class GateAdapter:
             "GET",
             Purpose(request.purpose.value),
             subset=Subset(request.subset.value),
+            reading=request.reading,
         )
         try:
             _drive(admission.__aenter__())
@@ -232,22 +243,20 @@ class GateAdapter:
 
     def view(self, now: float) -> Any:
         self._at(now)
-        gate = self._gate
-        state = gate._scope(SCOPE)
-        moment = self._clock.monotonic()
         stage = self._stage()
-        book = state.book.by_purpose(moment)
+        shown = self._gate.view(SCOPE)
+        assert shown is not None
         return budget_model.BudgetView(
             stage=stage,
-            a_est=Fraction(gate._estimate(state, moment)),
-            quota=gate._quota(state),
-            unknown=state.unknown,
-            headers_unusable=state.own_book_since is not None,
-            in_flight=0 if state.ticket is None else 1,
-            book_total=round(sum(book.values())),
-            book={name: round(amount) for name, amount in book.items()},
-            book_slots=len(state.book),
-            paused_until=gate.paused_until(SCOPE),
+            a_est=Fraction(shown.available),
+            quota=shown.quota,
+            unknown=shown.unknown,
+            headers_unusable=shown.own_book,
+            in_flight=shown.in_flight,
+            book_total=round(sum(shown.book.values())),
+            book={name: round(amount) for name, amount in shown.book.items()},
+            book_slots=shown.book_slots,
+            paused_until=shown.paused_until,
         )
 
 
@@ -258,10 +267,25 @@ class GateBudget(BudgetMachine):
     compare_with_reference = True
 
 
-def test_gate_budget() -> None:
+class GateBudgetWindow(GateBudget):
+    """MOD-02 over the gate with the reading window of the production."""
+
+    reading_window = int(READING_WINDOW_SECONDS)
+
+
+# pytest-timeout (120 s) would stop a run of the profile chaos (2,000
+# examples, minutes); in the profile ci a run takes seconds (as OA-T1b).
+CHAOS_TIMEOUT = 900
+
+
+@pytest.mark.chaos
+@pytest.mark.timeout(CHAOS_TIMEOUT)
+@pytest.mark.parametrize("machine", [GateBudget, GateBudgetWindow], ids=["0", "30s"])
+def test_gate_budget(machine: type[GateBudget]) -> None:
     """GateBudget (MOD-02, M-59): the gate passes the model check of the
-    daily quota and decides as the reference model."""
-    run_model(GateBudget)
+    daily quota and decides as the reference model, with every request a
+    reading and with the reading window of the production."""
+    run_model(machine)
 
 
 @pytest.mark.parametrize("local", [False, True], ids=["O", "OL"])

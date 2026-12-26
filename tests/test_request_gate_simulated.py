@@ -42,7 +42,14 @@ from tests.helpers.open_web_api_server import (
     QUERY,
     SimulatedOpenWebApi,
 )
-from tests.test_request_gate import POLICY, allowed, finished, scope_view
+from tests.test_request_gate import (
+    ACCESS,
+    GATEWAYS,
+    POLICY,
+    allowed,
+    finished,
+    scope_view,
+)
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -252,6 +259,31 @@ async def test_oa_f37_a_cold_start_with_504_never_stops(open_web_api, session) -
     assert view["mode"] == "mirror"
     assert view["own_24h"]["poll_core"] == 8.0
     assert sim.max_concurrent == 1
+
+
+# ------------------------------------------------------------ OA-2a-S13
+async def test_oa_2a_s13_the_gateway_list_answers_to_the_ticket_of_the_access(
+    open_web_api, session
+) -> None:
+    """OA-2a-S13 (RV-OA-2a W1, F-05): GET /gateways through the wired client:
+    the answer belongs to the platform ticket of the access (no scope of its
+    own, nothing in the diagnostics, no gateway book); a 429 of the list
+    without header pauses every access."""
+    sim = open_web_api
+    gate = gate_for(sim)
+    client = wired(sim, session, gate)
+    async with gate.admit(ACCESS, GATEWAYS, "GET", Purpose.PROBE_USER) as ticket:
+        assert await client.list_gateways()
+    assert ticket.answered
+    assert gate.diagnostics()["scopes"] == []
+    assert gate.view("platform") is None
+    sim.clock.advance(11)
+    sim.platform_status_next.append(429)
+    with pytest.raises(PointTError):
+        async with gate.admit(ACCESS, GATEWAYS, "GET", Purpose.PROBE_USER):
+            await client.list_gateways()
+    assert gate.diagnostics()["access_paused"] is True
+    assert await read(gate, client, sim.gateway.gateway_id) == "paused_access"
 
 
 # ------------------------------------------------------------ OA-P-08

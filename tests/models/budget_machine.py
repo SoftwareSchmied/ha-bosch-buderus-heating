@@ -313,6 +313,8 @@ class BudgetMachine(ModelMachine):
     )
     # Compare every decision and view with the reference model (for OA-2a).
     compare_with_reference: ClassVar[bool] = False
+    # The reading window of the policy (0: each request is a reading).
+    reading_window: ClassVar[int] = 0
     # Check the stage after each call exactly (stage_after of the last seen
     # stage); off, only the path-free band of the hysteresis is checked.
     exact_stage_path: ClassVar[bool] = True
@@ -336,6 +338,7 @@ class BudgetMachine(ModelMachine):
         self.last_edge_429 = -math.inf
         self.excused = False
         self.backup_at: float | None = None
+        self.readings = 0
 
     def _fresh_lineage(self) -> None:
         """What a start forgets (expectations of the harness)."""
@@ -348,6 +351,7 @@ class BudgetMachine(ModelMachine):
         self.bound: tuple[Fraction, float] | None = None
         self.quota_seen: int = 0
         self.last_admitted: dict[Purpose, float] = {}
+        self.last_marks: dict[Purpose, int | None] = {}
         self.last_stage: Stage | None = None
         self.reconciled: tuple[float, int] | None = None
         self.started = self.now
@@ -359,7 +363,12 @@ class BudgetMachine(ModelMachine):
         main=st.sampled_from((900, 1800)),
     )
     def set_up(self, quota: int, local: bool, main: int) -> None:
-        self.policy = BudgetPolicy(quota=quota, main_interval=main, local_values=local)
+        self.policy = BudgetPolicy(
+            quota=quota,
+            main_interval=main,
+            local_values=local,
+            reading_window=type(self).reading_window,
+        )
         self.server = Server(quota, self.now)
         self.system = type(self).system_factory(self.policy, self.now)
         if self.compare_with_reference:
@@ -492,6 +501,17 @@ class BudgetMachine(ModelMachine):
             return Purpose.EXPLICIT if request.subset is Subset.ALL else None
         return request.purpose
 
+    def _same_reading(self, request: BudgetRequest, key: Purpose) -> bool:
+        """Part of the reading before (plan 3.7 "Lesung"; kept apart from the
+        model's same_reading): the same mark, or unmarked within the reading
+        window; a probe never."""
+        last = self.last_admitted.get(key)
+        if last is None or key in (Purpose.PROBE_USER, Purpose.PROBE_RECOVERY):
+            return False
+        if request.reading is not None:
+            return self.last_marks.get(key) == request.reading
+        return self.now - last < self.policy.reading_window
+
     def _cap(self, share: Fraction, quota: int, count: int) -> bool:
         return count + 1 <= share * quota
 
@@ -518,9 +538,10 @@ class BudgetMachine(ModelMachine):
         assert spacing is not None
         key = self._spacing_key(request)
         last = None if key is None else self.last_admitted.get(key)
+        same = key is not None and self._same_reading(request, key)
         self.check(
             "spacing",
-            is_due(last, spacing, self.policy, now),
+            same or is_due(last, spacing, self.policy, now),
             f"{request} {now - (last or 0):.0f} s after the last, spacing {spacing}",
         )
         quota = before.quota
@@ -543,8 +564,9 @@ class BudgetMachine(ModelMachine):
                 self._cap(DISCOVERY_CAP, quota, found),
                 f"{found} discovery requests in 24 h, q {quota}",
             )
-        if key is not None:
+        if key is not None and not same:
             self.last_admitted[key] = now
+            self.last_marks[key] = request.reading
 
     def _admit(self, request: BudgetRequest) -> Admission:
         before = self._observe(f"before {request.purpose}")
@@ -623,15 +645,20 @@ class BudgetMachine(ModelMachine):
                 self._quota(self.policy.quota)
                 self.excused = True
         if answer.status == 429:
-            if reading is None:
-                self.access_pause = max(self.access_pause, self.now + 300)
+            retry = next(
+                (int(value) for name, value in answer.headers if name == "retry-after"),
+                None,
+            )
+            lines = {name.lower() for name, _ in answer.headers}
+            if reading is None and not lines & {"ratelimit", "ratelimit-policy"}:
+                # The edge: at least 300 s, never shorter than Retry-After
+                # (at most 1 h).
+                length = min(ACCESS_PAUSE_MAX, max(300, retry or 0))
+                self.access_pause = max(self.access_pause, self.now + length)
                 self.last_edge_429 = self.now
-            elif reading.broken_rules() != {"burst"}:
-                retry = next(
-                    int(value)
-                    for name, value in answer.headers
-                    if name == "retry-after"
-                )
+            elif reading is None or reading.broken_rules() != {"burst"}:
+                # A header from the API server, readable or not: the gateway.
+                assert retry is not None
                 self.gateway_pause = max(self.gateway_pause, self.now + retry)
 
     def _quota(self, quota: int) -> None:
@@ -681,11 +708,19 @@ class BudgetMachine(ModelMachine):
         purpose=st.sampled_from(list(Purpose)),
         count=st.integers(min_value=2, max_value=40),
         mode=st.sampled_from((*USABLE_MODES, "missing")),
+        marked=st.booleans(),
     )
-    def requests_in_a_row(self, purpose: Purpose, count: int, mode: str) -> None:
-        self.step(f"requests_in_a_row({purpose}, {count}, {mode}) at {self.now}")
+    def requests_in_a_row(
+        self, purpose: Purpose, count: int, mode: str, marked: bool = False
+    ) -> None:
+        """A cycle of requests; marked: all with one mark of the reading."""
+        self.step(
+            f"requests_in_a_row({purpose}, {count}, {mode}, {marked}) at {self.now}"
+        )
+        self.readings += 1
+        reading = self.readings if marked else None
         for _ in range(count):
-            self._request_cycle(BudgetRequest(purpose), "ok", mode)
+            self._request_cycle(BudgetRequest(purpose, reading=reading), "ok", mode)
 
     @precondition(lambda self: self.held is None)
     @rule(purpose=st.sampled_from(list(Purpose)))

@@ -12,26 +12,31 @@ with its reason) when the request is not let through: nothing is sent, the
 caller keeps its old values. The transport hears every answer through
 ``observe(scope, headers, status)`` (the header listener of the client) and
 refuses a request without an open ticket (``require_ticket`` as its request
-guard, R-3, INV-29).
+guard, R-3, INV-29). An answer belongs to the open ticket of the request
+(also ``GET /gateways``, which the client reports for the platform).
 
 Order of an admission:
 
 1. Path and method stand in the positive list, the PUT list or the list of
    the platform, else the refusal of the policy (``PathNotOffered``).
 2. The pause of the access (429 without a header: all accesses of this
-   gate, 300 s doubled up to 1 h), the pause of the gateway (429 of the
+   gate, 300 s doubled per step but never shorter than ``Retry-After``, at
+   most 1 h), the pause of the gateway (429 of the
    daily rule or with a header without a recognisable broken rule, for
    ``Retry-After``) or the cooldown of a written path (only on the
    server's evidence).
 3. Purpose and level after the table of the policy, then the own book
+   (own requests only; a reconciled shortfall never holds a read back)
    against the limits: all own requests at most 0.8 q in 24 h, the reading
    purposes end at 0.75 q (the write reserve is only for ``write`` and
    ``probe_user``), discovery at most 0.2 q; then the minimum spacing since
    the last admitted reading of the purpose, due from "spacing
    - half the wake interval" against jitter (an explicit refresh of the
-   settings is no reading). Requests within half the wake interval after a
-   reading began belong to that reading (a cycle sends several bulk
-   queries; ``set_cadence(reading_seconds=0)``: every request is a reading).
+   settings is no reading). A reading is one cycle of several bulk
+   queries: the producer marks its requests (``admit(reading=...)``);
+   unmarked requests within 30 s (at most half the wake interval) of the
+   first belong to it (``set_cadence(reading_seconds=0)``: every request
+   is a reading); a probe is always a reading of its own.
 4. Single flight: at most one request per scope at a time; waiting ones are
    served by the rank of their purpose (``write`` first), first come first
    served within a rank, at most 16 waiting, a read waits at most 30 s.
@@ -44,7 +49,8 @@ request takes one token (never below none); a usable header then aligns it
 After every start a scope is in the state "unknown" (the stored TAT is only
 an estimate of the level): the first usable header is taken as it is, and
 the deficit ``max(0, (q - a) - own book of 24 h)`` is spread evenly over the
-96 slots of the book. Three 2xx answers in a row without a usable header
+96 slots of the book (for the estimate in the own book and the diagnostics,
+not for the limits). Three 2xx answers in a row without a usable header
 (other answers neither count nor reset) switch to the own book with q of the
 pin (``a_est = q - book``); the next usable header brings the mirror back.
 Levels from the estimate: normal >= 0.30 q, low 0.15-0.30 q, critical
@@ -65,7 +71,14 @@ import itertools
 import math
 import time
 from collections import Counter, deque
-from collections.abc import AsyncIterator, Callable, Iterator, Mapping, Sequence
+from collections.abc import (
+    AsyncIterator,
+    Callable,
+    Hashable,
+    Iterator,
+    Mapping,
+    Sequence,
+)
 from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -125,6 +138,11 @@ GATEWAY_PAUSE_SECONDS: Final = 60.0
 MAX_PAUSE_SECONDS: Final = 86400.0
 # 2xx answers in a row without a usable header before the own book counts.
 HEADERLESS_ANSWERS: Final = 3
+# Without a mark of the producer, requests of a purpose within this many
+# seconds of the first (and within half the wake interval) are one reading.
+READING_WINDOW_SECONDS: Final = 30.0
+# A probe is exactly one request: never part of a reading of others.
+_PROBES: Final = frozenset({Purpose.PROBE_USER, Purpose.PROBE_RECOVERY})
 # The endpoints of the platform: at most one request per this many seconds.
 PLATFORM_SPACING_SECONDS: Final = 10.0
 # The main interval of a scope until the read plan names its own.
@@ -324,6 +342,22 @@ class TicketMissing(PointTError):
     (R-3); nothing was sent."""
 
 
+@dataclass(frozen=True, slots=True)
+class ScopeView:
+    """What the gate knows of one scope now (for the store adapter and the
+    diagnostics; the level without fixing its hysteresis)."""
+
+    level: Level
+    available: float
+    quota: int
+    unknown: bool
+    own_book: bool
+    in_flight: int
+    book: Mapping[str, float]
+    book_slots: int
+    paused_until: float | None
+
+
 @dataclass(slots=True, eq=False)
 class GateTicket:
     """The permission for one request: purpose, method, path, key epoch."""
@@ -337,6 +371,8 @@ class GateTicket:
     # The paths of a bulk query (its burst tokens) and what it reads.
     size: int = 1
     subset: Subset = Subset.ALL
+    # The mark of the reading (cycle) this request belongs to, from the producer.
+    reading: Hashable | None = None
     is_open: bool = True
     answered: bool = False
     paused: bool = False
@@ -363,6 +399,7 @@ class _Scope:
     pause_until: float | None = None
     cooldowns: dict[str, float] = field(default_factory=dict)
     last_reading: dict[Purpose, float] = field(default_factory=dict)
+    reading_marks: dict[Purpose, Hashable | None] = field(default_factory=dict)
     main_interval: float = DEFAULT_MAIN_INTERVAL
     wake_interval: float = DEFAULT_MAIN_INTERVAL
     reading_seconds: float | None = None
@@ -394,16 +431,31 @@ def _spaced(policy: QuotaPolicy, purpose: Purpose, subset: Subset) -> bool:
 
 
 def _reading_window(state: _Scope) -> float:
-    """How long after its first request a request still belongs to the same
-    reading (default: half the wake interval)."""
+    """How long after its first request an unmarked request still belongs to
+    the same reading (default: 30 s, at most half the wake interval)."""
     if state.reading_seconds is None:
-        return state.wake_interval / 2
+        return min(READING_WINDOW_SECONDS, state.wake_interval / 2)
     return state.reading_seconds
+
+
+def _same_reading(state: _Scope, ticket: GateTicket, now: float) -> bool:
+    """Whether a request belongs to the last admitted reading of its purpose:
+    the same mark of the producer, or without a mark within the window; a
+    probe never does."""
+    last = state.last_reading.get(ticket.purpose)
+    if last is None or ticket.purpose in _PROBES:
+        return False
+    if ticket.reading is not None:
+        return state.reading_marks.get(ticket.purpose) == ticket.reading
+    return now - last < _reading_window(state)
 
 
 def _sent(error: BaseException | None) -> bool:
     """Whether a request that ended with this error may have reached the
-    server (a timeout or a dropped connection after sending: yes)."""
+    server (a timeout or a dropped connection after sending: yes). Any other
+    error counts as sent unless it says ``request_sent = False`` (also a
+    cancellation: careful, one token too many at most; the transport marks
+    what it never sent)."""
     if error is None or isinstance(error, RequestDeferred | ValueError | TypeError):
         return False
     if getattr(error, "request_sent", None) is False:
@@ -454,10 +506,12 @@ class RequestGate:
         paths: Sequence[str] = (),
         subset: Subset = Subset.ALL,
         epoch: int | None = None,
+        reading: Hashable | None = None,
     ) -> AsyncIterator[GateTicket]:
         """A ticket for one request (see the module docstring); ``paths`` are
         the paths of a bulk query (each costs one burst token), ``subset``
-        what it reads, ``purpose`` defaults to the one the producer set."""
+        what it reads, ``purpose`` defaults to the one the producer set,
+        ``reading`` marks the reading (cycle) the request belongs to."""
         ticket = await self._enter(
             GateTicket(
                 scope,
@@ -467,6 +521,7 @@ class RequestGate:
                 epoch,
                 size=max(1, len(paths)),
                 subset=Subset(subset),
+                reading=reading,
             ),
             paths,
         )
@@ -505,10 +560,13 @@ class RequestGate:
             now = self._clock.monotonic()
             if ticket.platform:
                 state.last_platform = now
-            elif policy is not None and _spaced(policy, purpose, ticket.subset):
-                reading = state.last_reading.get(purpose)
-                if reading is None or now - reading >= _reading_window(state):
-                    state.last_reading[purpose] = now
+            elif (
+                policy is not None
+                and _spaced(policy, purpose, ticket.subset)
+                and not _same_reading(state, ticket, now)
+            ):
+                state.last_reading[purpose] = now
+                state.reading_marks[purpose] = ticket.reading
             state.ticket = ticket
         except BaseException:
             self._release(state)
@@ -583,12 +641,14 @@ class RequestGate:
             return limit, None
         spacing = rule.spacing(state.main_interval, ticket.subset)
         reading = state.last_reading.get(purpose)
-        if spacing and reading is not None:
-            since = now - reading
-            # Requests of the reading that just began belong to it; the next
-            # reading is due from "spacing - half the wake interval" (jitter).
-            if _reading_window(state) <= since < spacing - state.wake_interval / 2:
-                return "spacing", None
+        if (
+            spacing
+            and reading is not None
+            and not _same_reading(state, ticket, now)
+            # The next reading is due from "spacing - half the wake interval".
+            and now - reading < spacing - state.wake_interval / 2
+        ):
+            return "spacing", None
         return None
 
     def _book_limit(self, state: _Scope, purpose: Purpose, now: float) -> str | None:
@@ -596,7 +656,10 @@ class RequestGate:
         assert policy is not None
         limits = policy.thresholds
         quota = self._quota(state)
-        after = state.book.total(now) + self._running(state) + 1
+        # Only own requests count: a reconciled shortfall is an estimate and
+        # never holds back a read the level lets through.
+        own = state.book.total(now) - state.book.total(now, (RECONCILED,))
+        after = own + self._running(state) + 1
         if after > limits.total * quota + _EPSILON:
             return "total_cap"
         if (
@@ -621,6 +684,7 @@ class RequestGate:
         *,
         paths: Sequence[str] = (),
         subset: Subset = Subset.ALL,
+        reading: Hashable | None = None,
     ) -> str | None:
         """The decision ``admit`` would give now, without any effect: None
         (let through), "busy" (it would wait for the single flight) or the
@@ -635,6 +699,7 @@ class RequestGate:
             path,
             size=max(1, len(paths)),
             subset=Subset(subset),
+            reading=reading,
         )
         if policy is not None:
             ticket.platform = path in policy.platform_paths
@@ -719,8 +784,18 @@ class RequestGate:
         policy = self._policy
         if policy is None:
             return
-        state = self._scope(scope)
-        ticket = state.ticket
+        ticket = _TICKET.get()
+        if (
+            ticket is not None
+            and ticket.is_open
+            and (ticket.scope == scope or ticket.platform)
+        ):
+            # The scope of the ticket: the client names the platform otherwise.
+            state = self._scope(ticket.scope)
+        elif scope in self._scopes:
+            ticket, state = None, self._scopes[scope]
+        else:
+            return  # no ticket, no known scope: nothing to align
         method, path = (ticket.method, ticket.path) if ticket else ("GET", "/")
         now = self._clock.monotonic()
         facts = policy.read_answer(method, path, status, headers, self._clock.time())
@@ -733,7 +808,7 @@ class RequestGate:
             # GET /gateways: no gateway book, no mirror; only the access pause.
             ticket.answered = True
             if facts.pause == "access":
-                self._pause_access(now)
+                self._pause_access(facts.wait, now)
             return
         if ticket is not None and not ticket.answered:
             # The request reached the server: one own request, one token.
@@ -744,7 +819,7 @@ class RequestGate:
         if facts.pause == "gateway":
             self._pause_gateway(state, facts.wait, now)
         elif facts.pause == "access":
-            self._pause_access(now)
+            self._pause_access(facts.wait, now)
         elif facts.pause == "path" and facts.wait is not None:
             until = now + min(MAX_PAUSE_SECONDS, facts.wait)
             state.cooldowns[path] = max(state.cooldowns.get(path, until), until)
@@ -802,21 +877,25 @@ class RequestGate:
         self._last_rate_limit = now
         self._changed(True)
 
-    def _pause_access(self, now: float) -> None:
-        """300 s, doubled up to 1 h (Plan 3.7), whatever Retry-After says."""
-        if (
-            self._last_rate_limit is not None
-            and now - self._last_rate_limit >= DAY_SECONDS
-        ):
-            self._backoff_step = 0
-        step = min(
-            ACCESS_PAUSE_MAX_SECONDS, ACCESS_PAUSE_SECONDS * 2**self._backoff_step
-        )
-        until = now + step
+    def _pause_access(self, wait: float | None, now: float) -> None:
+        """300 s, doubled per step, never shorter than Retry-After (OA-F-08),
+        at most 1 h (Plan 3.7)."""
+        self._backoff_step = self._current_backoff(now)
+        step = ACCESS_PAUSE_SECONDS * 2**self._backoff_step
+        until = now + min(ACCESS_PAUSE_MAX_SECONDS, max(step, _bounded(wait, step)))
         self._access_until = max(self._access_until or until, until)
         self._backoff_step += 1
         self._last_rate_limit = now
         self._changed(True)
+
+    def _current_backoff(self, now: float) -> int:
+        """The step of the access pause; back to 0 after 24 h without 429."""
+        if (
+            self._last_rate_limit is not None
+            and now - self._last_rate_limit >= DAY_SECONDS
+        ):
+            return 0
+        return self._backoff_step
 
     # ------------------------------------------------------------ state
     def _scope(self, scope: str) -> _Scope:
@@ -962,6 +1041,24 @@ class RequestGate:
             return None
         return self._clock.time() + (max(ends) - now)
 
+    def view(self, scope: str) -> ScopeView | None:
+        """The state of a known scope, None for one the gate never saw."""
+        state = self._scopes.get(scope)
+        if state is None or self._policy is None:
+            return None
+        now = self._clock.monotonic()
+        return ScopeView(
+            level=self._level(state, now, commit=False),
+            available=self._estimate(state, now),
+            quota=self._quota(state),
+            unknown=state.unknown,
+            own_book=state.own_book_since is not None,
+            in_flight=0 if state.ticket is None else 1,
+            book=state.book.by_purpose(now),
+            book_slots=len(state.book),
+            paused_until=self.paused_until(scope),
+        )
+
     def write_target_exceeded(self, scope: str) -> bool:
         """Whether the writes of 24 h passed their target (0.15 q): then only
         one read back per change (the write path)."""
@@ -991,7 +1088,7 @@ class RequestGate:
                 {
                     "scope": number,
                     "mode": mode,
-                    "level": self._level(state, now).value,
+                    "level": self._level(state, now, commit=False).value,
                     "available": round(self._estimate(state, now), 1),
                     "quota": self._quota(state),
                     "own_24h": {
@@ -1015,7 +1112,7 @@ class RequestGate:
             "scopes": sorted(scopes, key=lambda item: int(str(item["scope"]))),
             "access_paused": self._access_until is not None
             and now < self._access_until,
-            "backoff_step": self._backoff_step,
+            "backoff_step": self._current_backoff(now),
             "deferred": deferred,
             "decisions": list(self._decisions),
             "unclassified": self._unclassified,

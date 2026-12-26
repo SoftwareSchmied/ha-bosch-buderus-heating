@@ -66,10 +66,10 @@
     },
     {
       "id": "M-56",
-      "description": "a missing store books the scope full (0.8 q), the reads stop",
+      "description": "a missing store books the scope full (0.8 q of own requests), the reads stop",
       "file": "custom_components/bosch_buderus_heating/request_gate.py",
       "search": "            self._scopes[scope] = state",
-      "replace": "            self._scopes[scope] = state\n            state.book.add(self._clock.monotonic(), RECONCILED, 0.8 * state.mirror.quota)",
+      "replace": "            self._scopes[scope] = state\n            state.book.add(self._clock.monotonic(), \"poll_core\", 0.8 * state.mirror.quota)",
       "killers": [
         "tests/test_request_gate.py::test_oa_f29_a_missing_store_never_stops_the_reads",
         "tests/test_request_gate.py::test_oa_u30_every_start_is_unknown_one_at_a_time_then_reconciled",
@@ -186,11 +186,10 @@
       "id": "M-OA-2a-6",
       "description": "an explicit refresh of the settings starts the spacing of the full query",
       "file": "custom_components/bosch_buderus_heating/request_gate.py",
-      "search": "elif policy is not None and _spaced(policy, purpose, ticket.subset):",
-      "replace": "elif policy is not None:",
+      "search": "                and _spaced(policy, purpose, ticket.subset)\n",
+      "replace": "",
       "killers": [
-        "tests/test_request_gate.py::test_oa_2a_s10_decide_has_no_effect_and_matches_admit",
-        "tests/test_request_gate_budget.py::test_gate_budget"
+        "tests/test_request_gate.py::test_oa_2a_s10_decide_has_no_effect_and_matches_admit"
       ]
     },
     {
@@ -201,6 +200,89 @@
       "replace": "return writes >= policy.thresholds.writes * self._quota(state)",
       "killers": [
         "tests/test_request_gate.py::test_oa_u36_writes_above_their_target_stretch_the_core_reads"
+      ]
+    },
+    {
+      "id": "M-OA-2a-8",
+      "description": "the access pause ignores Retry-After",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "        until = now + min(ACCESS_PAUSE_MAX_SECONDS, max(step, _bounded(wait, step)))",
+      "replace": "        until = now + min(ACCESS_PAUSE_MAX_SECONDS, step)",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_f11_a_server_pause_lasts_at_most_a_day",
+        "tests/test_request_gate_budget.py::test_gate_budget"
+      ]
+    },
+    {
+      "id": "M-OA-2a-9",
+      "description": "the answer of GET /gateways goes to the scope the client names (a phantom scope)",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "and (ticket.scope == scope or ticket.platform)",
+      "replace": "and ticket.scope == scope",
+      "killers": [
+        "tests/test_request_gate_simulated.py::test_oa_2a_s13_the_gateway_list_answers_to_the_ticket_of_the_access"
+      ]
+    },
+    {
+      "id": "M-OA-2a-10",
+      "description": "a probe counts as part of the reading before it",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "    if last is None or ticket.purpose in _PROBES:",
+      "replace": "    if last is None:",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_u36_minimum_spacing_per_purpose_and_level"
+      ]
+    },
+    {
+      "id": "M-OA-2a-11",
+      "description": "the mark of the reading is ignored (only the window counts)",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "    if ticket.reading is not None:\n        return state.reading_marks",
+      "replace": "    if False:\n        return state.reading_marks",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_2a_s11_a_reading_is_one_cycle_marked_by_its_producer",
+        "tests/test_request_gate_budget.py::test_gate_budget"
+      ]
+    },
+    {
+      "id": "M-OA-2a-12",
+      "description": "the reconciled shortfall counts in the limits (a read lock against the level)",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "        own = state.book.total(now) - state.book.total(now, (RECONCILED,))",
+      "replace": "        own = state.book.total(now)",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_2a_s12_a_reconciled_shortfall_never_stops_a_read",
+        "tests/test_request_gate_budget.py::test_gate_budget"
+      ]
+    },
+    {
+      "id": "M-OA-2a-13",
+      "description": "the diagnostics fix the level (hysteresis) while a request is out",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "\"level\": self._level(state, now, commit=False).value",
+      "replace": "\"level\": self._level(state, now, commit=True).value",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_2a_s12_a_reconciled_shortfall_never_stops_a_read"
+      ]
+    },
+    {
+      "id": "M-OA-2a-14",
+      "description": "the reading window is half the wake interval (not at most 30 s)",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "        return min(READING_WINDOW_SECONDS, state.wake_interval / 2)",
+      "replace": "        return state.wake_interval / 2",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_2a_s11_a_reading_is_one_cycle_marked_by_its_producer"
+      ]
+    },
+    {
+      "id": "M-OA-2a-15",
+      "description": "the diagnostics show the old backoff step after 24 h without 429",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "            \"backoff_step\": self._current_backoff(now),",
+      "replace": "            \"backoff_step\": self._backoff_step,",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_2a_s02_a_429_without_header_pauses_every_access"
       ]
     }
   ]

@@ -134,11 +134,14 @@ async def exchange(
     error: BaseException | None = None,
     paths: tuple[str, ...] | list[str] = (),
     subset: Subset = Subset.ALL,
+    reading: str | None = None,
 ) -> str:
     """One request through the gate with this answer: "admitted" or the
     reason it was held back (status None: no answer came)."""
     try:
-        async with gate.admit(scope, path, method, purpose, paths=paths, subset=subset):
+        async with gate.admit(
+            scope, path, method, purpose, paths=paths, subset=subset, reading=reading
+        ):
             if status is not None:
                 found = headers() if callable(headers) else headers
                 gate.observe(scope, found or {}, status)
@@ -189,7 +192,9 @@ def gates() -> Iterator[Callable[..., RequestGate]]:
 
 def known(gate: RequestGate, available: int, scope: str = GW) -> None:
     """Settle the state "unknown" with a full bucket (no deficit), then let
-    the header show ``available`` (the level of a test)."""
+    the header show ``available`` (the level of a test). An answer without
+    a ticket only aligns a scope the gate knows (level() makes it known)."""
+    gate.level(scope)
     gate.observe(scope, rate(1000), 200)
     gate.observe(scope, rate(available), 200)
 
@@ -308,6 +313,7 @@ async def test_oa_2a_s07_levels_with_hysteresis(gates, clock) -> None:
     0.15-0.30 q, critical 0.05-0.15 q, exhausted below); a worse level at
     once, a better one only 0.05 q above its threshold."""
     gate = gates(clock)
+    gate.level(GW)
 
     def header(available: int) -> str:
         gate.observe(GW, rate(available), 200)
@@ -496,8 +502,9 @@ async def test_oa_f29_a_missing_store_never_stops_the_reads(
 async def test_oa_f30_a_restored_backup_spreads_the_deficit(gates, clock) -> None:
     """OA-F-30 (M-61): a backup of the store from 5 h ago is restored: the
     first header reconciles the requests the backup does not know, spread
-    over the day; the book of the gate never holds more than 0.8 q, the
-    reads do not stop and the server never refuses."""
+    over the day (an estimate: it never holds back a read the level lets
+    through); the own requests never pass 0.8 q, the reads (one every 2 min,
+    below 0.75 q a day) do not stop and the server never refuses."""
     gate = gates(clock)
     server = Server(clock)
     backup: dict[str, object] = {}
@@ -510,16 +517,17 @@ async def test_oa_f30_a_restored_backup_spreads_the_deficit(gates, clock) -> Non
     restored.set_cadence(GW, MAIN, local_readings=False, wake_interval=WAKE)
     assert scope_view(restored)["own_24h"] == {"poll_core": 180.0}
     outcomes: list[str] = []
-    for _ in range(26 * 60):
+    for _ in range(26 * 30):
         outcomes.append(await exchange(restored, headers=server.answer))
-        assert sum(scope_view(restored)["own_24h"].values()) <= 800
+        own = scope_view(restored)["own_24h"]
+        assert sum(own.values()) - own.get(RECONCILED, 0) <= 800
         if len(outcomes) == 1:
             assert scope_view(restored)["own_24h"][RECONCILED] > 200
-        clock.advance(60)
+        clock.advance(120)
     assert outcomes[0] == "admitted"
     # No lock: reads in every six hours after the restore.
-    for start in range(0, 24 * 60, 6 * 60):
-        assert outcomes[start : start + 6 * 60].count("admitted") >= 5, start
+    for start in range(0, 24 * 30, 6 * 30):
+        assert outcomes[start : start + 6 * 30].count("admitted") >= 5, start
     assert server.refused == 0
 
 
@@ -609,8 +617,9 @@ async def test_oa_u36_minimum_spacing_per_purpose_and_level(
 ) -> None:
     """OA-U-36: the thinning is by time: a minimum spacing per purpose and
     level since the last admitted reading, due from "spacing - half the wake
-    interval" (jitter); requests of the reading that just began belong to
-    it; no "every n-th cycle"."""
+    interval" (jitter); unmarked requests within 30 s of the reading that
+    just began belong to it, a probe never (it is one request); no "every
+    n-th cycle"."""
     gate = gates(clock)
     gate.set_cadence(GW, MAIN, local_readings=local, wake_interval=WAKE)
     known(gate, available)
@@ -633,7 +642,9 @@ async def test_oa_u36_minimum_spacing_per_purpose_and_level(
         return
     assert await ask() == "admitted"
     clock.advance(5)
-    assert await ask() == "admitted"  # the same reading
+    probe = purpose in {Purpose.PROBE_USER, Purpose.PROBE_RECOVERY}
+    # The same reading; a probe is a reading of its own.
+    assert await ask() == ("spacing" if probe else "admitted")
     if not expected:
         clock.advance(WAKE)
         assert await ask() == "admitted"
@@ -697,8 +708,10 @@ async def test_oa_u36_writes_above_their_target_stretch_the_core_reads(
         ({**rate(0), "Retry-After": "999999"}, 86400.0),
         ({**rate(0, w=87), "Retry-After": "soon"}, 87.0),
         ({**rate(0, w=87), "Retry-After": "-5"}, 87.0),
-        # Without a header: the access pause of 300 s (Plan 3.7), never longer.
-        ({"Retry-After": "999999"}, 300.0),
+        # Without a header: the access pause, never shorter than Retry-After
+        # but at most 1 h (Plan 3.7, OA-F-08).
+        ({"Retry-After": "1800"}, 1800.0),
+        ({"Retry-After": "999999"}, 3600.0),
     ],
 )
 async def test_oa_f11_a_server_pause_lasts_at_most_a_day(
@@ -791,7 +804,7 @@ async def test_oa_2a_s02_a_429_without_header_pauses_every_access(gates, clock) 
     """OA-2a-S02 (Plan 3.7, B-092): a 429 without a rate limit header (the
     edge of the network) pauses every scope of the gate, the platform too:
     300 s, doubled up to 1 h; backoff_step falls to 0 after a good answer or
-    after 24 h without a 429."""
+    after 24 h without a 429 (the diagnostics show it at once)."""
     gate = gates(clock)
     lengths = []
     for _ in range(6):
@@ -814,6 +827,7 @@ async def test_oa_2a_s02_a_429_without_header_pauses_every_access(gates, clock) 
     await exchange(gate, status=429, headers={})
     assert gate.diagnostics()["backoff_step"] == 1
     clock.advance(86400 + 1)
+    assert gate.diagnostics()["backoff_step"] == 0
     await exchange(gate, status=429, headers={})
     paused = gate.paused_until(GW)
     assert paused is not None
@@ -989,6 +1003,7 @@ async def test_oa_2a_s10_decide_has_no_effect_and_matches_admit(gates, clock) ->
     held = gate.diagnostics()
     assert await exchange(gate, purpose=Purpose.EXPLICIT) == "spacing"
     assert gate.diagnostics() != held
+    assert gate.view(OTHER) is None
     async with gate.admit(GW, OUTDOOR, "GET", Purpose.WRITE):
         assert gate.decide(GW, OUTDOOR, "GET", Purpose.WRITE) == "busy"
         gate.observe(GW, rate(897), 200)
@@ -997,6 +1012,62 @@ async def test_oa_2a_s10_decide_has_no_effect_and_matches_admit(gates, clock) ->
     assert [start for start, _, _ in book.entries(SLOT_SECONDS * 4)] == [
         SLOT_SECONDS * 2
     ]
+
+
+async def test_oa_2a_s11_a_reading_is_one_cycle_marked_by_its_producer(
+    gates, clock
+) -> None:
+    """OA-2a-S11 (RV-OA-2a W2, Plan 3.7): a full explicit refresh pressed at
+    0, 100 and 140 s goes once per main interval (the window is 30 s, not
+    half the wake interval); the requests of one cycle marked by the
+    producer share its spacing however long the cycle takes, the next cycle
+    waits for it."""
+    gate = gates(clock)
+    gate.set_cadence(GW, 300.0, local_readings=False, wake_interval=300.0)
+    known(gate, 900)
+    explicit = {"purpose": Purpose.EXPLICIT, "headers": rate(900)}
+    assert await exchange(gate, **explicit) == "admitted"
+    clock.advance(100)
+    assert await exchange(gate, **explicit) == "spacing"
+    clock.advance(40)
+    assert await exchange(gate, **explicit) == "spacing"
+    gate.set_cadence(GW, MAIN, local_readings=False, wake_interval=WAKE)
+    known(gate, 220)
+    assert gate.level(GW) is Level.LOW
+    for _ in range(3):
+        assert await exchange(gate, headers=rate(220), reading="cycle-1") == (
+            "admitted"
+        )
+        clock.advance(45)
+    assert await exchange(gate, headers=rate(220), reading="cycle-2") == "spacing"
+    clock.advance(2 * MAIN - WAKE / 2 - 3 * 45)
+    assert await exchange(gate, headers=rate(220), reading="cycle-2") == "admitted"
+
+
+async def test_oa_2a_s12_a_reconciled_shortfall_never_stops_a_read(
+    gates, clock
+) -> None:
+    """OA-2a-S12 (RV-OA-2a K7): the first header after a start with a = 100
+    of q = 1000 books the shortfall (an estimate for the diagnostics), but
+    the limits count own requests only: poll_core goes in critical (O) every
+    3 main intervals; the diagnostics never fix a level (hysteresis) while a
+    request is out."""
+    gate = gates(clock)
+    gate.set_cadence(GW, MAIN, local_readings=False, wake_interval=WAKE)
+    assert await exchange(gate, headers=rate(100)) == "admitted"
+    view = scope_view(gate)
+    assert view["own_24h"][RECONCILED] == 899
+    assert view["level"] == "critical"
+    clock.advance(3 * MAIN - WAKE / 2)
+    assert await exchange(gate, headers=rate(130)) == "admitted"
+    other = gates(clock)
+    known(other, 300)
+    assert other.level(GW) is Level.NORMAL
+    with pytest.raises(HeldBack):
+        async with other.admit(GW, OUTDOOR, "GET", Purpose.POLL_CORE):
+            assert scope_view(other)["level"] == "low"
+            raise HeldBack("synthetic", None)
+    assert other.level(GW) is Level.NORMAL
 
 
 # ------------------------------------------------------------ AR-03

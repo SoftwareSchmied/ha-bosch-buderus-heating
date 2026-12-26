@@ -15,24 +15,29 @@ What it keeps (plan 3.7 "Budgetmodell"):
 - the own request book: quarter-hour slots per purpose over a sliding day;
   the running slot is kept as well (BOOK_SLOTS = 96 + 1), so the book never
   forgets a request younger than 24 h (an exact sliding window, INV-31);
-- the ceilings: all own requests <= 0.8 q, read purposes (all but write and
+- the ceilings (own requests only, a reconciled shortfall never holds a
+  read back): all own requests <= 0.8 q, read purposes (all but write and
   probe_user) end at 0.75 q (the write reserve 0.05 q, never for
   probe_recovery), discovery <= 0.2 q, a write target exceeded (over
   0.15 q) stretches poll_core as in stage low;
 - the stages from a_est with hysteresis (normal >= 0.30 q, low 0.15-0.30 q,
   critical 0.05-0.15 q, exhausted < 0.05 q; back 0.05 q above the bound);
 - admission per purpose and stage (the table of plan 3.7) with time-based
-  minimum spacing per purpose (any subset) since the last admitted request
-  since the start; due from "spacing - half the wake interval";
+  minimum spacing per purpose (any subset) since the last admitted reading
+  since the start; due from "spacing - half the wake interval"; a reading
+  is the requests with the same mark of the producer, or unmarked ones
+  within the reading window of the policy; a probe is always one request;
 - at most one request at a time (single flight, also in state "unknown");
 - state "unknown" after every start until the first usable header; that
   header reconciles: shortfall = max(0, (q - a) - own book), spread evenly
-  over the 96 slots of the last day so it ages like real entries;
+  over the 96 slots of the last day so it ages like real entries (it counts
+  in the own book of headers_unusable, not in the ceilings);
 - three 2xx answers in a row without a usable header: only the own book
   counts, with q from the pin (headers_unusable);
-- pauses: the gateway pause after a 429 of "default" or a 429 with a header
-  but no recognisable broken rule (for Retry-After); the access pause after a
-  429 without header (300 s, doubled up to 1 h; the step falls to 0 after a
+- pauses: the gateway pause after a 429 of "default" or a 429 with a
+  rate limit header but no recognisable broken rule, readable or not (for
+  Retry-After); the access pause after a 429 without header (300 s, doubled
+  up to 1 h, never shorter than Retry-After; the step falls to 0 after a
   good answer or 24 h without 429); a burst-429 pauses nothing;
 - the store: pauses at once, the book and the header state at most 60 s
   late; a restart reloads it ("stop": written first; "crash": the last 60 s
@@ -163,12 +168,18 @@ class BudgetPolicy:
     main_interval: int = 900
     wake_interval: int = 60
     local_values: bool = False
+    # Seconds an unmarked request still belongs to the reading begun before
+    # it (the gate: 30 s, at most half the wake interval); 0: each request is
+    # a reading of its own.
+    reading_window: int = 0
 
 
 @dataclass(frozen=True, slots=True)
 class BudgetRequest:
     purpose: Purpose
     subset: Subset = Subset.ALL
+    # The mark of the reading (one cycle of several requests) from the producer.
+    reading: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -447,6 +458,26 @@ def spacing_key(request: BudgetRequest) -> Purpose | None:
     return request.purpose
 
 
+PROBES: Final = frozenset({Purpose.PROBE_USER, Purpose.PROBE_RECOVERY})
+
+
+def same_reading(
+    request: BudgetRequest,
+    last: Fraction | None,
+    last_mark: int | None,
+    policy: BudgetPolicy,
+    now: Fraction,
+) -> bool:
+    """Whether a request belongs to the last admitted reading of its key (no
+    spacing of its own): the same mark of the producer, or unmarked within
+    the reading window; a probe is exactly one request (never)."""
+    if last is None or request.purpose in PROBES:
+        return False
+    if request.reading is not None:
+        return request.reading == last_mark
+    return now - last < policy.reading_window
+
+
 def serve_order(
     waiting: Sequence[BudgetRequest], limit: int = QUEUE_LIMIT
 ) -> tuple[list[BudgetRequest], list[BudgetRequest]]:
@@ -510,6 +541,7 @@ class BudgetModel:
             self.gateway_pause_until = stored.gateway_pause_until
         self.in_flight: dict[int, BudgetRequest] = {}
         self.last_admitted: dict[Purpose, Fraction] = {}
+        self.last_marks: dict[Purpose, int | None] = {}
         self.unknown = True
         self.headerless_2xx = 0
         self.headers_unusable = False
@@ -613,7 +645,10 @@ class BudgetModel:
         spacing = admission_rule(request, stage, self.policy, write_over)
         if spacing is None:
             return Admission("deferred", stage, NOT_IN_STAGE)
-        after = self.book_total() + len(self.in_flight) + 1
+        # Own requests only: a reconciled shortfall is an estimate and never
+        # holds back a read the stage lets through.
+        own = self.book_total() - self.book_of(RECONCILED)
+        after = own + len(self.in_flight) + 1
         if after > TOTAL_CAP * self.quota:
             return Admission("deferred", stage, TOTAL)
         if request.purpose in READ_PURPOSES and after > READ_CAP * self.quota:
@@ -625,7 +660,10 @@ class BudgetModel:
             return Admission("deferred", stage, DISCOVERY)
         key = spacing_key(request)
         last = None if key is None else self.last_admitted.get(key)
-        if not is_due(last, spacing, self.policy, moment):
+        mark = None if key is None else self.last_marks.get(key)
+        if not same_reading(request, last, mark, self.policy, moment) and not is_due(
+            last, spacing, self.policy, moment
+        ):
             return Admission("deferred", stage, SPACING)
         if self.in_flight:
             return Admission("wait", stage, BUSY)
@@ -645,8 +683,15 @@ class BudgetModel:
         self._next_ticket += 1
         self.in_flight[ticket] = request
         key = spacing_key(request)
-        if key is not None:
+        if key is not None and not same_reading(
+            request,
+            self.last_admitted.get(key),
+            self.last_marks.get(key),
+            self.policy,
+            Fraction(now),
+        ):
             self.last_admitted[key] = Fraction(now)
+            self.last_marks[key] = request.reading
         if request.purpose is Purpose.UNCLASSIFIED:
             self.counters["unclassified"] += 1
         return Admission("admitted", decision.stage, ticket=ticket)
@@ -717,11 +762,21 @@ class BudgetModel:
         cloud = self._cloud
         if status == 429:
             cloud.last_429 = now
-            if reading is None:
-                # No header (network edge): pause of the access.
-                length = min(ACCESS_PAUSE_FIRST * 2**cloud.step, ACCESS_PAUSE_MAX)
+            if reading is None and not _has_rate_lines(headers):
+                # No header (network edge): pause of the access, 300 s doubled
+                # per step, never shorter than Retry-After, at most 1 h.
+                asked = _retry_after_header(headers) or 0
+                first = ACCESS_PAUSE_FIRST * 2**cloud.step
+                length = min(max(first, asked), ACCESS_PAUSE_MAX)
                 cloud.step += 1
                 cloud.until = now + length
+                return
+            if reading is None:
+                # A rate limit header without a readable rule comes from the
+                # API server: this gateway pauses (plan 3.12).
+                wait = _retry_after_header(headers) or FALLBACK_RETRY_AFTER
+                self.gateway_pause_until = now + wait
+                self._save_pause()
                 return
             broken = reading.broken_rules()
             if broken == {"burst"}:
@@ -759,8 +814,22 @@ def _retry_after(
     headers: tuple[tuple[str, str], ...], reading: RateHeaders, broken: frozenset[str]
 ) -> int:
     """Retry-After gives the length; else the longest w of the broken rules."""
+    asked = _retry_after_header(headers)
+    if asked is not None:
+        return asked
+    waits = [reading.limits[name][1] or 0 for name in broken]
+    return max(waits, default=0) or FALLBACK_RETRY_AFTER
+
+
+def _retry_after_header(headers: tuple[tuple[str, str], ...]) -> int | None:
     for name, value in headers:
         if name.strip().lower() == "retry-after" and _INTEGER.fullmatch(value.strip()):
             return int(value.strip())
-    waits = [reading.limits[name][1] or 0 for name in broken]
-    return max(waits, default=0) or FALLBACK_RETRY_AFTER
+    return None
+
+
+def _has_rate_lines(headers: tuple[tuple[str, str], ...]) -> bool:
+    """A RateLimit or RateLimit-Policy line, readable or not."""
+    return any(
+        name.strip().lower() in ("ratelimit", "ratelimit-policy") for name, _ in headers
+    )
