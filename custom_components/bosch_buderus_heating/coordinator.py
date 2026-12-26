@@ -2369,7 +2369,9 @@ class BoschBuderusDataUpdateCoordinator(
                     if window.sent or sent:
                         # I194: the last reading stays shown, awaiting
                         # confirmation, and the setting is read again soon.
-                        self.confirmation_reads.start(path, policy, value)
+                        self.confirmation_reads.start(
+                            path, policy, value, notify=contract is None
+                        )
                     self._publish_write_data(updated, local)
                     if window.sent or sent:
                         # X66: a sent change may still take effect late (an
@@ -4270,6 +4272,8 @@ class BoschBuderusDataUpdateCoordinator(
                     ),
                 }
                 counts["read"] = counts.get("read", 0) + 1
+                # I194: a local reading also decides the wait of a change.
+                self.confirmation_reads.observe(resource)
                 if before is None or before.resource != resource:
                     self.async_update_listeners()
         finally:

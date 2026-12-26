@@ -1038,8 +1038,8 @@
     "Completed setup steps": "Dokončani koraki nastavitve",
     "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Tiho delovanje je vklopljeno. Njegovega trajanja pozneje ni bilo mogoče znova shraniti; preverite trajanje in ga po potrebi znova nastavite.",
     "Low-noise operation: duration not saved": "Tiho delovanje: trajanje ni shranjeno",
-    "{name}: change not taken over": "{name}: sprememba ni bila prevzeta",
-    "The heating system did not confirm the change, also not when it was read again. The value it reports applies.": "Ogrevalni sistem spremembe ni potrdil niti ob ponovnem branju. Velja vrednost, ki jo sporoča.",
-    "The gateway did not take over the value; on some controllers the frost protection temperature must not be above the reduced temperature. The value the heating system reports applies.": "Prehod vrednosti ni prevzel; pri nekaterih regulatorjih temperatura zaščite pred zmrzaljo ne sme biti višja od znižane temperature. Velja vrednost, ki jo sporoča ogrevalni sistem."
+    "{name}: change not taken over so far": "{name}: sprememba zaenkrat ni bila prevzeta",
+    "The heating system has not confirmed the change so far, also not when it was read again. The value it reports applies.": "Ogrevalni sistem spremembe zaenkrat ni potrdil, niti ob ponovnem branju. Velja vrednost, ki jo sporoča.",
+    "The gateway has not taken over the value so far; on some controllers the frost protection temperature must not be above the reduced temperature. The value the heating system reports applies.": "Prehod vrednosti zaenkrat ni prevzel; pri nekaterih regulatorjih temperatura zaščite pred zmrzaljo ne sme biti višja od znižane temperature. Velja vrednost, ki jo sporoča ogrevalni sistem."
   }
 }

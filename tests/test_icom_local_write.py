@@ -627,7 +627,7 @@ async def test_a_local_change_leaves_its_requests_in_the_trace(hass, gateway, re
     assert trace["result"] != "confirmed" and trace["read_backs"] == 4
     assert all(step["outcome"] == "success" for step in trace["steps"])
     assert coordinator.awaiting(LEVEL)
-    shown = held_snapshot(coordinator, LEVEL)
+    shown = held_snapshot(coordinator, LEVEL, awaiting=True)
     assert shown is not None and shown.available and shown.resource.value == 63
     assert not coordinator.data[LEVEL].available
 

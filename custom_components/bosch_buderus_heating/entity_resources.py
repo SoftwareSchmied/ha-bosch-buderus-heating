@@ -22,6 +22,7 @@ def fresh_resource(
     displayed: bool = False,
     flags: bool = True,
     held: bool = False,
+    awaiting: bool = False,
 ) -> Resource | None:
     """A current, usable reading; ``displayed`` prefers a paired local value.
 
@@ -35,13 +36,15 @@ def fresh_resource(
     ``held`` is for the display of an entity only (H-B3-2): over a short cloud
     blip the last good reading stays current (see ``cloud_hold``). Writes and
     their checks never pass it; they read again and stay strict.
+    ``awaiting`` (with ``held``, I194): also the last reading of a setting
+    whose sent change awaits confirmation, for an entity that marks it.
     """
     assumed = getattr(coordinator, "assumed_fresh", None)
     stored: Resource | None = assumed(path) if assumed is not None else None
     snapshot = (
         coordinator.display_snapshot(path)
         if displayed
-        else held_snapshot(coordinator, path)
+        else held_snapshot(coordinator, path, awaiting=awaiting)
         if held
         else (coordinator.data or {}).get(path)
     )

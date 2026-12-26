@@ -1038,8 +1038,8 @@
     "Completed setup steps": "Ukończone kroki konfiguracji",
     "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Praca niskohałasowa jest włączona. Jej czasu trwania nie udało się potem ponownie zapisać; sprawdź czas trwania i w razie potrzeby ustaw go ponownie.",
     "Low-noise operation: duration not saved": "Praca niskohałasowa: czas trwania nie został zapisany",
-    "{name}: change not taken over": "{name}: zmiana nie została przyjęta",
-    "The heating system did not confirm the change, also not when it was read again. The value it reports applies.": "Instalacja grzewcza nie potwierdziła zmiany także przy ponownym odczycie. Obowiązuje wartość, którą zgłasza.",
-    "The gateway did not take over the value; on some controllers the frost protection temperature must not be above the reduced temperature. The value the heating system reports applies.": "Brama nie przyjęła wartości; w niektórych regulatorach temperatura ochrony przed zamarzaniem nie może być wyższa niż temperatura obniżona. Obowiązuje wartość zgłaszana przez instalację grzewczą."
+    "{name}: change not taken over so far": "{name}: zmiana na razie nie została przyjęta",
+    "The heating system has not confirmed the change so far, also not when it was read again. The value it reports applies.": "Instalacja grzewcza na razie nie potwierdziła zmiany, także przy ponownym odczycie. Obowiązuje wartość, którą zgłasza.",
+    "The gateway has not taken over the value so far; on some controllers the frost protection temperature must not be above the reduced temperature. The value the heating system reports applies.": "Brama na razie nie przyjęła wartości; w niektórych regulatorach temperatura ochrony przed zamarzaniem nie może być wyższa niż temperatura obniżona. Obowiązuje wartość zgłaszana przez instalację grzewczą."
   }
 }

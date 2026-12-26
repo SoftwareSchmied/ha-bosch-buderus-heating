@@ -62,12 +62,16 @@ change. If a value is rejected, the dialog opens its tab and marks the field
 until it is edited. If writing stops, it opens the tab of the affected change.
 The arrow keys and spinner of a number field use the step of that setting.
 A failed preflight read sends nothing and changes no reading. A change that
-was sent but not confirmed keeps its last value shown, with the attribute
-`awaiting_confirmation`; that value is not treated as current. Only this
-setting is read again about 5, 15 and 30 seconds later, on every gateway and
-access. A reading with the new value confirms the change. If the value is
-still different after the last of these reads, the reported value applies
-and a notification says that the change was not taken over. Without any
+was sent but not confirmed keeps its last value shown on its control (number,
+selection, switch or water heater), with the attribute
+`awaiting_confirmation`; that value is not treated as current, and the
+reading of the setting and its other entities return with the next reading.
+Only this setting is read again about 5, 15 and 30 seconds later, on every
+gateway and access. A reading with the new value confirms the change. If the
+value is still different after the last of these reads, the reported value
+applies and a notification says that the change has not been taken over so
+far; a later reading with the new value removes it. A room controller, which
+may take a change over up to an hour later, has its own message instead. Without any
 reading within a minute the setting is unavailable until regular polling
 reads it again. A further change of the setting meanwhile reads it live on
 the gateway first. A change whose request certainly never left (no connection,
@@ -1766,13 +1770,18 @@ Bricht das Schreiben ab, öffnet er den Reiter der betroffenen Änderung.
 Pfeiltasten und Drehfeld eines Zahlenfelds verwenden die Schrittweite der
 jeweiligen Einstellung.
 Eine fehlgeschlagene Vorabprüfung sendet nichts und ändert keinen Messwert.
-Bei einer gesendeten, aber unbestätigten Änderung bleibt der letzte Wert
-sichtbar, mit dem Attribut `awaiting_confirmation` (wartet auf Bestätigung);
-dieser Wert gilt nicht als aktuell. Nur diese Einstellung wird etwa 5, 15 und
-30 Sekunden später erneut gelesen, an jedem Gateway und über jeden Zugang.
-Zeigt eine Lesung den neuen Wert, ist die Änderung bestätigt. Steht nach der
-letzten dieser Lesungen weiter ein anderer Wert da, gilt der gemeldete Wert,
-und eine Benachrichtigung meldet, dass die Änderung nicht übernommen wurde.
+Bei einer gesendeten, aber unbestätigten Änderung bleibt der letzte Wert an
+ihrer Steuerung sichtbar (Zahl, Auswahl, Schalter oder Warmwasserbereiter),
+mit dem Attribut `awaiting_confirmation` (wartet auf Bestätigung); dieser
+Wert gilt nicht als aktuell, und der Messwert der Einstellung und ihre übrigen
+Entitäten kommen mit der nächsten Lesung zurück. Nur diese Einstellung wird
+etwa 5, 15 und 30 Sekunden später erneut gelesen, an jedem Gateway und über
+jeden Zugang. Zeigt eine Lesung den neuen Wert, ist die Änderung bestätigt.
+Steht nach der letzten dieser Lesungen weiter ein anderer Wert da, gilt der
+gemeldete Wert, und eine Benachrichtigung meldet, dass die Änderung bisher
+nicht übernommen wurde; eine spätere Lesung mit dem neuen Wert entfernt sie.
+Ein Raumregler, der eine Änderung bis zu einer Stunde später übernehmen kann,
+hat dafür seine eigene Meldung.
 Kommt innerhalb einer Minute keine Lesung, ist die Einstellung bis zur
 nächsten regulären Abfrage nicht verfügbar. Eine weitere Änderung der
 Einstellung liest sie in dieser Zeit zuerst live am Gateway. Eine

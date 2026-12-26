@@ -1932,8 +1932,9 @@ latest last. Each entry has:
 
 `write_confirmations` counts these waits of the gateway: `awaiting` (waiting
 now), `read_delays` (the reads in seconds after the change) and
-`late_confirmed`, `unchanged` and `not_read` since the start of Home
-Assistant.
+`late_confirmed`, `unchanged` and `not_read` since the entry was loaded. A
+setting counted `unchanged` whose new value a later reading shows counts as
+`late_confirmed` instead, and its `late_check` says so.
 
 A trace never names a value, a date, a name, a gateway or another identifier;
 it is kept in memory only.

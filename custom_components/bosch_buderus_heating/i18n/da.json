@@ -1038,8 +1038,8 @@
     "Completed setup steps": "Gennemførte opsætningstrin",
     "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Støjreduceret drift er slået til. Varigheden kunne ikke gemmes igen bagefter; kontrollér varigheden, og indstil den igen om nødvendigt.",
     "Low-noise operation: duration not saved": "Støjreduceret drift: varighed ikke gemt",
-    "{name}: change not taken over": "{name}: ændringen blev ikke overtaget",
-    "The heating system did not confirm the change, also not when it was read again. The value it reports applies.": "Varmeanlægget bekræftede ikke ændringen, heller ikke ved den fornyede aflæsning. Den værdi, det melder, gælder.",
-    "The gateway did not take over the value; on some controllers the frost protection temperature must not be above the reduced temperature. The value the heating system reports applies.": "Gatewayen overtog ikke værdien; på nogle regulatorer må frostbeskyttelsestemperaturen ikke ligge over den sænkede temperatur. Den værdi, varmeanlægget melder, gælder."
+    "{name}: change not taken over so far": "{name}: ændringen er indtil videre ikke overtaget",
+    "The heating system has not confirmed the change so far, also not when it was read again. The value it reports applies.": "Varmeanlægget har indtil videre ikke bekræftet ændringen, heller ikke ved den fornyede aflæsning. Den værdi, det melder, gælder.",
+    "The gateway has not taken over the value so far; on some controllers the frost protection temperature must not be above the reduced temperature. The value the heating system reports applies.": "Gatewayen har indtil videre ikke overtaget værdien; på nogle regulatorer må frostbeskyttelsestemperaturen ikke ligge over den sænkede temperatur. Den værdi, varmeanlægget melder, gælder."
   }
 }

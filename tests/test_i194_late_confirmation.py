@@ -11,11 +11,12 @@ from __future__ import annotations
 import json
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
@@ -31,6 +32,7 @@ from custom_components.bosch_buderus_heating.circuit_controls import (
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.entity_id_names import _named_reading
+from custom_components.bosch_buderus_heating.held_readings import held_snapshot
 from custom_components.bosch_buderus_heating.legacy_bus_controls import (
     HC_LEVEL_NAMES,
 )
@@ -324,6 +326,11 @@ async def test_a_frost_value_not_taken_over_keeps_the_reading_and_says_why(
             state = hass.states.get(frost)
             assert state.state == FROST_BEFORE
             assert state.attributes["awaiting_confirmation"] is True
+            # Only the entities that mark it show the waiting reading; every
+            # other one (here the held reading as the other entities ask
+            # for it) keeps it unavailable as before.
+            assert held_snapshot(run.coordinator, FROST).available is False
+            assert held_snapshot(run.coordinator, FROST, awaiting=True).available
             reads = run.cloud.requested(FROST)
             run.cloud.requests.clear()
             run.cloud.single.clear()
@@ -342,7 +349,7 @@ async def test_a_frost_value_not_taken_over_keeps_the_reading_and_says_why(
             created.assert_called_once()
             message, title = created.call_args.args[1:3]
             assert "must not be above the reduced temperature" in message
-            assert title.endswith(": change not taken over")
+            assert title.endswith(": change not taken over so far")
             assert "Frost protection temperature" in title
         trace = run.coordinator.write_traces.as_dict()["recent"][-1]
         assert trace["late_check"] == UNCHANGED
@@ -454,3 +461,134 @@ async def test_a_further_change_while_waiting_is_read_live_and_ends_the_wait(
             assert run.cloud.requested(HIGH) <= 1
             created.assert_not_called()
         assert run.cloud.written("PUT") == [("PUT", HIGH, 21.0), ("PUT", HIGH, 21.5)]
+
+
+async def test_a_change_taken_over_after_the_last_read_removes_its_notice(
+    hass: HomeAssistant,
+) -> None:
+    """I194-14: the gateway takes the change over only after the read 30
+    seconds later. The notice says that it has not been taken over so far; the
+    next regular reading with the requested value counts it as confirmed late
+    and removes the notice."""
+    async with Run(hass, *ems1_plant({"hc1": FW100})) as run:
+        await run.cycle()
+        _quiet_read_backs(run)
+        frost = run.entity(level_id("hc1", "frost"), "number").entity_id
+        run.cloud.ignore_writes.add(FROST)
+        with (
+            patch.object(confirmation_reads.pn, "async_create") as created,
+            patch.object(confirmation_reads.pn, "async_dismiss") as dismissed,
+        ):
+            start = datetime.now(UTC)
+            with pytest.raises(HomeAssistantError):
+                await _set(hass, frost, 6.5)
+            for seconds in (5.5, 15.5, 30.5):
+                await _after(hass, start, seconds)
+            created.assert_called_once()
+            assert created.call_args.args[2].endswith(": change not taken over so far")
+            notice = created.call_args.args[3]
+            dismissed.assert_not_called()
+            report = run.coordinator.write_confirmations.diagnostics()
+            assert (report[UNCHANGED], report[LATE_CONFIRMED]) == (1, 0)
+            # Taken over late: the next regular cycle reads it.
+            run.cloud.tree[FROST] = replace(run.cloud.tree[FROST], value=6.5)
+            await run.cycle()
+            assert hass.states.get(frost).state == "6.5"
+            dismissed.assert_called_once_with(hass, notice)
+            # A later reading changes nothing more.
+            await run.cycle()
+            dismissed.assert_called_once()
+        trace = run.coordinator.write_traces.as_dict()["recent"][-1]
+        assert trace["late_check"] == LATE_CONFIRMED
+        report = run.coordinator.write_confirmations.diagnostics()
+        assert (report[UNCHANGED], report[LATE_CONFIRMED]) == (0, 1)
+        assert run.cloud.written("PUT") == [("PUT", FROST, 6.5)]
+
+
+async def test_a_room_controller_change_gets_no_notice_of_its_own(
+    hass: HomeAssistant,
+) -> None:
+    """I194-15: a room controller contract says itself that the controller may
+    take a change over late (up to an hour). Its setting is read again and
+    marked like every other, but no notice says "not taken over" after 30
+    seconds; a later regular reading still confirms it, counted once by
+    each counter."""
+    from tests.helpers.rrc_cloud import Clock
+    from tests.test_rrc_w0_setup import (
+        MANUAL,
+        PACKAGE,
+        RRC_GATEWAY,
+        _entity_id,
+        _set_number,
+        _setup,
+        _teardown,
+        ct200,
+    )
+
+    cloud, clock = ct200(), Clock()
+    with patch(f"{PACKAGE}.async_migrate_entry", AsyncMock(return_value=True)):
+        entry, coordinator, _sleeps, stack = await _setup(
+            hass, cloud, RRC_GATEWAY, clock
+        )
+    try:
+        number = _entity_id(
+            hass, "number", "gateway-one:zones:zn1:manualTemperatureHeating:control"
+        )
+        before = hass.states.get(number).state
+        cloud.ignore_writes.add(MANUAL)
+        with _notices() as created:
+            start = datetime.now(UTC)
+            with pytest.raises(HomeAssistantError) as raised:
+                await _set_number(hass, number, 22.5)
+            assert raised.value.translation_key == "rrc_write_pending_confirmation"
+            state = hass.states.get(number)
+            assert state.state == before
+            assert state.attributes["awaiting_confirmation"] is True
+            cloud.requests.clear()
+            cloud.single.clear()
+            for seconds in (5.5, 15.5, 30.5):
+                await _after(hass, start, seconds)
+            assert cloud.requested(MANUAL) == 3
+            assert "awaiting_confirmation" not in hass.states.get(number).attributes
+            created.assert_not_called()
+            report = coordinator.write_confirmations.diagnostics()
+            assert report[UNCHANGED] == 1
+            # Taken over within the hour of the controller.
+            cloud.tree[MANUAL] = replace(cloud.tree[MANUAL], value=22.5)
+            clock.now += 1200
+            await coordinator.async_refresh()
+            await hass.async_block_till_done()
+            assert hass.states.get(number).state == "22.5"
+            created.assert_not_called()
+        report = coordinator.write_confirmations.diagnostics()
+        assert (report[UNCHANGED], report[LATE_CONFIRMED]) == (0, 1)
+        assert coordinator.rrc_write_stats.snapshot("core")["late_confirmed"] == 1
+        assert cloud.written("PUT") == [("PUT", MANUAL, 22.5)]
+    finally:
+        await coordinator.async_shutdown()
+        await _teardown(hass, entry, stack)
+
+
+def test_only_the_marking_entities_show_a_waiting_reading() -> None:
+    """I194-16: the last reading of a change awaiting confirmation is shown
+    only by the entities that carry the attribute awaiting_confirmation
+    (number, select, switch, water heater); every other entity asks without
+    it and keeps the setting unavailable until a reading decides."""
+    package = Path(__file__).parents[1] / "custom_components" / DOMAIN
+    asking = {
+        path.name
+        for path in package.glob("*.py")
+        if "awaiting=True" in path.read_text(encoding="utf-8")
+    }
+    assert asking == {
+        "number.py",
+        "select.py",
+        "switch.py",
+        "pointt_water_heater.py",
+    }
+    marking = {
+        path.name
+        for path in package.glob("*.py")
+        if "awaiting_attributes(" in path.read_text(encoding="utf-8")
+    }
+    assert asking <= marking

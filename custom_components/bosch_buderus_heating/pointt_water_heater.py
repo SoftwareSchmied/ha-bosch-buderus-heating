@@ -272,7 +272,11 @@ class PointTWaterHeater(
 
     def _resource(self, suffix: str) -> Resource | None:
         # H-B3-2: over a short cloud blip the last good reading stays shown.
-        resource = fresh_resource(self.coordinator, self.root + "/" + suffix, held=True)
+        # I194: also while a change awaits confirmation (marked by the
+        # attribute awaiting_confirmation).
+        resource = fresh_resource(
+            self.coordinator, self.root + "/" + suffix, held=True, awaiting=True
+        )
         return resource if resource is not None and not resource.references else None
 
     @property
@@ -298,7 +302,9 @@ class PointTWaterHeater(
         resource = self._resource("operationMode")
         if resource is not None or not context_of(self.coordinator).rrc_plant:
             return resource
-        snapshot = held_snapshot(self.coordinator, self.root + "/operationMode")
+        snapshot = held_snapshot(
+            self.coordinator, self.root + "/operationMode", awaiting=True
+        )
         if (
             not cloud_usable(self.coordinator)
             or snapshot is None

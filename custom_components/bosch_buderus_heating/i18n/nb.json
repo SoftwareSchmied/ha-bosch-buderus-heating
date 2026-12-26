@@ -1038,8 +1038,8 @@
     "Completed setup steps": "Fullførte oppsettstrinn",
     "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Lavstøydrift er slått på. Varigheten kunne ikke lagres på nytt etterpå; kontroller varigheten og still den inn på nytt ved behov.",
     "Low-noise operation: duration not saved": "Lavstøydrift: varighet ikke lagret",
-    "{name}: change not taken over": "{name}: endringen ble ikke tatt imot",
-    "The heating system did not confirm the change, also not when it was read again. The value it reports applies.": "Varmeanlegget bekreftet ikke endringen, heller ikke ved ny avlesning. Verdien det melder, gjelder.",
-    "The gateway did not take over the value; on some controllers the frost protection temperature must not be above the reduced temperature. The value the heating system reports applies.": "Gatewayen tok ikke imot verdien; på noen regulatorer kan frostbeskyttelsestemperaturen ikke ligge over den senkede temperaturen. Verdien varmeanlegget melder, gjelder."
+    "{name}: change not taken over so far": "{name}: endringen er så langt ikke tatt imot",
+    "The heating system has not confirmed the change so far, also not when it was read again. The value it reports applies.": "Varmeanlegget har så langt ikke bekreftet endringen, heller ikke ved ny avlesning. Verdien det melder, gjelder.",
+    "The gateway has not taken over the value so far; on some controllers the frost protection temperature must not be above the reduced temperature. The value the heating system reports applies.": "Gatewayen har så langt ikke tatt imot verdien; på noen regulatorer kan frostbeskyttelsestemperaturen ikke ligge over den senkede temperaturen. Verdien varmeanlegget melder, gjelder."
   }
 }

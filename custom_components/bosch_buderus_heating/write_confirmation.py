@@ -22,7 +22,10 @@ value is kept with the path, and the next reading of the path decides.
   (``late_confirmed``).
 - A reading after the last planned read that still shows another value ends
   the wait (``unchanged``): that reading is the value that applies, and a
-  notice says that the change was not taken over.
+  notice says that the change has not been taken over so far (not for a
+  room controller contract, whose own message says that it may take it over
+  late). A later regular reading that shows the requested value still
+  counts it as confirmed late and removes the notice.
 - Without any reading by ``GIVE_UP_SECONDS`` the wait ends as well
   (``not_read``); the setting is then unavailable as before until a
   regular cycle reads it.
@@ -60,13 +63,14 @@ class Awaiting:
     ``check``: whether a reading shows the requested value; ``hint``: a
     fixed code for the notice when it is not taken over (for example
     ``frost_above_reduced``); ``final``: the last planned read is due, so
-    its reading decides.
+    its reading decides; ``notify``: a notice when it is not taken over.
     """
 
     check: Callable[[Resource], bool]
     since: float
     hint: str | None = None
     final: bool = False
+    notify: bool = True
 
 
 class AwaitingConfirmations:
@@ -86,10 +90,11 @@ class AwaitingConfirmations:
         now: float,
         *,
         hint: str | None = None,
+        notify: bool = True,
     ) -> None:
         """A sent change of ``path`` stayed unconfirmed; it replaces an
         earlier one of the same path."""
-        self._waiting[path] = Awaiting(check, now, hint)
+        self._waiting[path] = Awaiting(check, now, hint, notify=notify)
 
     def awaiting(self, path: str) -> bool:
         """Whether a change of ``path`` awaits confirmation."""
@@ -124,6 +129,13 @@ class AwaitingConfirmations:
         del self._waiting[resource.path]
         self._outcomes[outcome] += 1
         return outcome, entry
+
+    def revise_unchanged(self) -> None:
+        """A change counted ``unchanged`` was taken over after all (a
+        later regular reading shows it): count it as confirmed late."""
+        if self._outcomes[UNCHANGED] > 0:
+            self._outcomes[UNCHANGED] -= 1
+            self._outcomes[LATE_CONFIRMED] += 1
 
     def give_up(self, path: str) -> Awaiting | None:
         """No reading by ``GIVE_UP_SECONDS``: the wait ends unread."""

@@ -463,7 +463,9 @@ class BoschBuderusNumber(
     @property
     def _snapshot(self) -> ResourceSnapshot | None:
         # H-B3-2: over a short cloud blip the last good reading stays shown.
-        return held_snapshot(self.coordinator, self.entity_description.resource_path)
+        return held_snapshot(
+            self.coordinator, self.entity_description.resource_path, awaiting=True
+        )
 
 
 def _number_identity(path: str) -> tuple[str, str]:
