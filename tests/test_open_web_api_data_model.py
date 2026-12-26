@@ -61,6 +61,7 @@ from custom_components.bosch_buderus_heating.managed_open_web_api import (
     OpenWebApiConnection,
     OpenWebApiDriverFactory,
 )
+from custom_components.bosch_buderus_heating.new_entry_flow import CheckedNewEntryFlow
 from custom_components.bosch_buderus_heating.plant_access import (
     KNOWN_ROLES,
     TWO_CLOUDS,
@@ -931,7 +932,7 @@ _CREATE_ENTRY_CALLS = {
         "super()",
         None,
     ),
-    ("config_flow.py", "BoschBuderusConfigFlow.async_create_entry", "super()", None),
+    ("new_entry_flow.py", "CheckedNewEntryFlow.async_create_entry", "super()", None),
     (
         "config_flow.py",
         "BoschBuderusConfigFlow.async_step_p16_icom_local",
@@ -988,8 +989,9 @@ def _create_entry_calls() -> set[tuple[str, str, str, str | None]]:
 
 def test_oa_3_s08_every_new_entry_is_stored_through_the_save_rules():
     """OA-3-S08: RV-W1. Every call that creates a config entry is one of
-    the setup flow, and the setup flow's own async_create_entry, first in
-    its order of classes, sends data and options through
+    the setup flow, and the setup flow's own async_create_entry (the mixin
+    of new_entry_flow.py, RV-OA-3 K-6), first in its order of classes,
+    sends data and options through
     ``checked_new_entry`` (projection, check, save rules) as every save;
     the repair flows create no entry. The list only shrinks."""
     calls = _create_entry_calls()
@@ -1001,12 +1003,12 @@ def test_oa_3_s08_every_new_entry_is_stored_through_the_save_rules():
         for cls in BoschBuderusConfigFlow.__mro__
         if "async_create_entry" in vars(cls)
     )
-    assert owner is BoschBuderusConfigFlow
+    assert owner is CheckedNewEntryFlow
     source = ast.unparse(
         next(
             node
             for node in ast.walk(
-                ast.parse((PACKAGE / "config_flow.py").read_text("utf-8"))
+                ast.parse((PACKAGE / "new_entry_flow.py").read_text("utf-8"))
             )
             if isinstance(node, ast.FunctionDef) and node.name == "async_create_entry"
         )
