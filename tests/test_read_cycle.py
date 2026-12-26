@@ -6,6 +6,7 @@ in tests/test_open_web_api_read_cycle.py."""
 
 from __future__ import annotations
 
+import ast
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -38,6 +39,7 @@ from custom_components.bosch_buderus_heating.request_gate import (
     request_purpose,
 )
 from tests.helpers.open_web_api_server import SimulatedOpenWebApi
+from tests.test_open_web_api_architecture import PACKAGE, run_alone
 from tests.test_open_web_api_provider import build
 from tests.test_request_gate import OUTDOOR, SETPOINT, known
 
@@ -269,3 +271,21 @@ async def test_oa_5a_s12_discovery_in_level_low_reads_only_its_core_parts(
         except RequestDeferred:
             pytest.fail("a core part was deferred in level low")
         assert len(sim.requests(gateway)) == sent + 2
+
+
+def test_ar15_the_read_plan_and_the_read_cycle_need_no_home_assistant() -> None:
+    """AR-15 (RV-OA-5a K5): read_plan.py and read_cycle.py import no Home
+    Assistant, also not through the modules they import (loaded with Home
+    Assistant refused)."""
+    for name in ("read_plan", "read_cycle"):
+        tree = ast.parse((PACKAGE / f"{name}.py").read_text("utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import | ast.ImportFrom):
+                names = [getattr(node, "module", None) or ""]
+                names.extend(alias.name for alias in node.names)
+                assert not any(item.startswith("homeassistant") for item in names), name
+    result = run_alone(
+        "import custom_components.bosch_buderus_heating.read_plan\n"
+        "import custom_components.bosch_buderus_heating.read_cycle\n"
+    )
+    assert result.returncode == 0, result.stderr[-2000:]

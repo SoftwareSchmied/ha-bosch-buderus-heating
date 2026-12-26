@@ -14,6 +14,8 @@ or a heating.
 
 from __future__ import annotations
 
+import asyncio
+import gc
 from collections import Counter
 from collections.abc import AsyncIterator
 from datetime import timedelta
@@ -36,7 +38,12 @@ from custom_components.bosch_buderus_heating.discovery_inventory import (
 )
 from custom_components.bosch_buderus_heating.managed_open_web_api import (
     HOLD_SECONDS,
+    QUOTA_REBUILD_SECONDS,
+    REBUILD_DISCOVERY,
+    REBUILD_LOCAL_READINGS,
+    REBUILD_QUOTA,
     OpenWebApiCoordinator,
+    OpenWebApiSource,
 )
 from custom_components.bosch_buderus_heating.open_web_api.client import GatewayKind
 from custom_components.bosch_buderus_heating.open_web_api.discovery import (
@@ -49,6 +56,7 @@ from custom_components.bosch_buderus_heating.open_web_api.discovery import (
     core_subset,
     needs_rebuild,
 )
+from custom_components.bosch_buderus_heating.platform_gate import _wait_for
 from custom_components.bosch_buderus_heating.pointt import Gateway
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
     PointTError,
@@ -158,10 +166,11 @@ async def test_oa_5a_s13_discovery_in_level_low_finishes_the_core_parts(
 
 
 def test_oa_5a_s14_the_plan_is_rebuilt_once_with_the_real_paths() -> None:
-    """OA-5a-S14 (RV-OA-5b K4, plan 3.11): after the first complete
-    discovery the plan is computed once more when the paths per group or
-    the circuits differ from those it was built with; later discoveries do
-    not change it again; equal counts change nothing."""
+    """OA-5a-S14 (RV-OA-5b K4, RV-OA-5a W5): after the first complete
+    discovery the plan is computed again when the paths per group (counted
+    by the source, as for a start) or the circuits differ from those it was
+    built with: the source starts anew after the cycle, once. Later
+    discoveries change nothing; equal counts change nothing."""
     built = Counter({PollGroup.FAST: 20, PollGroup.CONTROL: 10})
     assert needs_rebuild(ASSUMED_SHAPE, None, built_counts=built, counts=built + built)
     assert not needs_rebuild(
@@ -171,43 +180,107 @@ def test_oa_5a_s14_the_plan_is_rebuilt_once_with_the_real_paths() -> None:
         counts=Counter({**built, PollGroup.SLOW: 0}),
     )
     assert needs_rebuild(ASSUMED_SHAPE, PlantShape(1, 1))
+    coordinator, source = _follower(quota=1000)
+    coordinator._built_counts = Counter()
+    source.plan_counts.return_value = Counter({PollGroup.FAST: 1})
+    resources = {SETPOINT: described(SETPOINT, "C"), APP_ONLY: described(APP_ONLY, "")}
+    coordinator._plan_after_discovery(resources, PlantShape(1, 0))
+    source.plan_counts.assert_called_once_with(coordinator.gateway, resources)
+    source.rebuild_read_plan.assert_not_called()  # not within the cycle
+    assert coordinator._follow_plan(now=0.0) == REBUILD_DISCOVERY
+    source.rebuild_read_plan.assert_called_once_with(REBUILD_DISCOVERY)
+    coordinator._plan_after_discovery({**resources, "/x/y": resources[SETPOINT]}, None)
+    assert source.plan_counts.call_count == 1  # a later discovery counts nothing
+    assert coordinator._follow_plan(now=1.0) is None
+    assert source.rebuild_read_plan.call_count == 1
+    same, source = _follower(quota=1000)
+    same._built_counts = Counter({PollGroup.FAST: 1})
+    source.plan_counts.return_value = Counter({PollGroup.FAST: 1})
+    same._plan_after_discovery(resources, PlantShape(1, 0))
+    assert same._follow_plan(now=0.0) is None
+
+
+def _follower(quota: int) -> tuple[OpenWebApiCoordinator, Any]:
+    """An Open Web API coordinator with its source for the plan checks only:
+    its plan was built with q = ``quota``."""
     coordinator = object.__new__(OpenWebApiCoordinator)
-    rebuilt = open_web_api_read_plan("cloud_friendly", local=False)
-    source = SimpleNamespace(read_plan=Mock(return_value=rebuilt))
+    source = SimpleNamespace(
+        plan_counts=Mock(),
+        rebuild_read_plan=Mock(return_value=True),
+        connection=SimpleNamespace(quota=Mock(return_value=quota)),
+    )
     coordinator.__dict__.update(
         _plan_rebuilt=False,
         _built_counts=Counter(),
         _owa_source=source,
         _plan=O_PLAN,
+        _plan_quota=quota,
+        _rebuild_reason=None,
+        _quota_since=None,
+        _rebuild_asked=False,
         gateway=Gateway(GATEWAY),
-        offered_path=lambda path: path != APP_ONLY,
-        rebuild_read_plan=Mock(),
     )
-    resources = {SETPOINT: described(SETPOINT, "C"), APP_ONLY: described(APP_ONLY, "")}
-    coordinator._plan_after_discovery(resources, PlantShape(1, 0))
-    coordinator.rebuild_read_plan.assert_called_once_with(rebuilt)
-    ((_gateway, counts), _kw) = source.read_plan.call_args
-    assert sum(counts.values()) == 1  # the path outside the positive list not
-    assert coordinator.plan_for(None) is rebuilt
-    coordinator._plan_after_discovery({**resources, "/x/y": resources[SETPOINT]}, None)
-    assert coordinator.rebuild_read_plan.call_count == 1
+    return coordinator, source
 
 
-async def test_oa_5a_s15_the_coordinator_applies_a_rebuilt_plan(
-    hass: HomeAssistant,
-) -> None:
-    """OA-5a-S15: a rebuilt plan sets the intervals, the hold and the plan
-    of the read cycle of the running coordinator."""
-    clock = Clock()
-    with owa_plant(hass, clock) as (coordinator, _cloud, _sent):
-        slower = open_web_api_read_plan("cloud_friendly", local=False)
-        coordinator.rebuild_read_plan(slower)
-        assert coordinator.read_plan is slower
-        assert coordinator.read_cycle.plan is slower
-        assert coordinator._poll_intervals == dict(slower.intervals)
-        assert coordinator.cloud_hold.cycles == slower.hold_cycles
-        assert coordinator.cloud_hold.max_seconds == slower.hold_max.total_seconds()
-        await coordinator.async_shutdown()
+def test_oa_u35_q_other_than_the_plans_for_a_day_starts_the_source_anew() -> None:
+    """OA-U-35 (RV-OA-5a W5): q of the gateway other than the plan's (here
+    halved) for 24 h starts the source anew once, so its new coordinator
+    computes the plan with the new q (tests/test_open_web_api_source.py
+    S10: intervals at least as long); a q back within the day resets the
+    wait; a start the runtime cannot take now is asked for again."""
+    coordinator, source = _follower(quota=1000)
+    connection = source.connection
+    connection.quota.return_value = 500
+    assert coordinator._follow_plan(now=0.0) is None
+    assert coordinator._follow_plan(now=QUOTA_REBUILD_SECONDS - 1) is None
+    connection.quota.return_value = 1000
+    assert coordinator._follow_plan(now=QUOTA_REBUILD_SECONDS) is None
+    connection.quota.return_value = 500
+    assert coordinator._follow_plan(now=QUOTA_REBUILD_SECONDS + 1) is None
+    source.rebuild_read_plan.return_value = False
+    assert coordinator._follow_plan(now=2 * QUOTA_REBUILD_SECONDS + 1) is None
+    source.rebuild_read_plan.return_value = True
+    assert coordinator._follow_plan(now=2 * QUOTA_REBUILD_SECONDS + 2) == REBUILD_QUOTA
+    assert coordinator._follow_plan(now=3 * QUOTA_REBUILD_SECONDS) is None
+    assert [call.args for call in source.rebuild_read_plan.call_args_list] == [
+        (REBUILD_QUOTA,),
+        (REBUILD_QUOTA,),
+    ]
+
+
+def test_oa_5a_s15_a_new_plan_is_a_new_start_of_the_source() -> None:
+    """OA-5a-S15 (RV-OA-5a W5): the one way to a new plan is a new start of
+    the source of the binding (``rebuild_read_plan`` of the connection, also
+    the hook for a change between O and OL): after the running cycle the
+    runtime restarts the published source; without one, after the access was
+    closed or when the source changed meanwhile, nothing starts."""
+    runtime = _runtime()
+    context = object()
+    runtime.source_context = Mock(return_value=context)
+    runtime.restart_source = Mock()
+    hass = Mock()
+    connection = _connection(runtime, hass)
+    assert connection.rebuild_read_plan("plant-1", REBUILD_LOCAL_READINGS)
+    runtime.restart_source.assert_not_called()  # after the running cycle
+    (restart,) = hass.loop.call_soon.call_args.args
+    restart()
+    runtime.restart_source.assert_called_once_with(context)
+    assert connection.rebuild_read_plan("plant-1", REBUILD_QUOTA)
+    runtime.source_context.return_value = object()  # another source meanwhile
+    hass.loop.call_soon.call_args.args[0]()
+    assert runtime.restart_source.call_count == 1
+    runtime.source_context.return_value = None
+    assert not connection.rebuild_read_plan("plant-1", REBUILD_QUOTA)
+    runtime.source_context.return_value = context
+    connection._closed = True
+    assert not connection.rebuild_read_plan("plant-1", REBUILD_QUOTA)
+    source = object.__new__(OpenWebApiSource)
+    source.connection, source.binding_id = Mock(), "plant-1"
+    source.rebuild_read_plan(REBUILD_DISCOVERY)
+    source.connection.rebuild_read_plan.assert_called_once_with(
+        "plant-1", REBUILD_DISCOVERY
+    )
 
 
 async def test_oa_5a_s16_firmware_and_request_start_the_discovery_anew(
@@ -375,3 +448,37 @@ def test_oa_5a_s18_the_connection_builds_the_discovery_of_a_gateway() -> None:
     discovery._note_search(True)
     provider.note_search.assert_called_once_with(GATEWAY, all_not_found=True)
     assert discovery._series_paths >= SERIES_PATHS
+
+
+async def test_oa_5a_s26_a_waiter_that_goes_leaves_no_error_of_the_loop() -> None:
+    """RV-OA-5a K2: the single flight of the list of gateways goes on for the
+    other waiters when one is cancelled (its source stopped), and a flight
+    that fails after its only waiter went is no error of the loop (with
+    ``asyncio.shield`` it would be: "exception in shielded future")."""
+    loop = asyncio.get_running_loop()
+    errors: list[dict[str, Any]] = []
+    handler = loop.get_exception_handler()
+    loop.set_exception_handler(lambda _loop, context: errors.append(context))
+    try:
+        flight: asyncio.Future[str] = loop.create_future()
+        first = asyncio.ensure_future(_wait_for(flight))
+        second = asyncio.ensure_future(_wait_for(flight))
+        await asyncio.sleep(0)
+        first.cancel()
+        await asyncio.sleep(0)
+        assert not flight.done()
+        flight.set_result("list")
+        assert await second == "list"
+        lonely: asyncio.Future[str] = loop.create_future()
+        lonely.add_done_callback(lambda done: done.exception())  # as _landed
+        waiter = asyncio.ensure_future(_wait_for(lonely))
+        await asyncio.sleep(0)
+        waiter.cancel()
+        await asyncio.sleep(0)
+        lonely.set_exception(PointTError("refused"))
+        for _ in range(3):
+            await asyncio.sleep(0)
+        gc.collect()
+        assert errors == []
+    finally:
+        loop.set_exception_handler(handler)

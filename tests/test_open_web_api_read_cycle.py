@@ -17,6 +17,8 @@ from __future__ import annotations
 import itertools
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
+from datetime import timedelta
 from typing import Any
 from unittest.mock import Mock, PropertyMock, patch
 
@@ -377,6 +379,19 @@ async def test_oa_i31_every_group_without_a_value_is_read_at_once_after_a_start(
         if groups.get(PollGroup.HOURLY):
             assert first(PollGroup.HOURLY) > first(PollGroup.FAST)
         await coordinator.async_shutdown()
+    clock = Clock()
+    with owa_plant(hass, clock, gated=True) as (coordinator, cloud, sent):
+        resources = dict(coordinator.resources)
+        known(cloud.gate, 0, "gateway-1")
+        assert cloud.gate.level("gateway-1") is Level.EXHAUSTED
+        coordinator.start_from_inventory(
+            resources, reason="start_from_inventory", age_seconds=0, seen={}
+        )
+        wanted = {path for items in _groups(coordinator).values() for path in items}
+        await _refresh(coordinator)
+        assert sent == []  # exhausted: no request
+        assert not any(_shown(coordinator, path) for path in wanted)
+        await coordinator.async_shutdown()
 
 
 async def test_oa_5a_s07_a_deferred_single_read_is_not_counted_as_a_failure(
@@ -429,6 +444,117 @@ async def test_oa_5a_s08_without_follow_up_reads_a_failed_batch_is_not_split(
             if not split:
                 assert cloud.gets == []
             await coordinator.async_shutdown()
+
+
+async def test_oa_5a_s23_a_deferred_reading_stays_shown_one_interval_longer(
+    hass: HomeAssistant,
+) -> None:
+    """RV-OA-5a W4 (a): readings the gate deferred (nothing sent) stay valid
+    and shown one interval of their group longer, then they become
+    unavailable; a deferred cycle is no failure."""
+    clock = Clock()
+    with owa_plant(hass, clock) as (coordinator, _cloud, _sent):
+        for group in coordinator._poll_intervals:
+            coordinator._next_update[group] = clock.now
+        await _refresh(coordinator)
+        fast = _groups(coordinator)[PollGroup.FAST][0]
+        snapshot = coordinator.data[fast]
+        interval = O_PLAN.intervals[PollGroup.FAST]
+        base = coordinator.validity_limit(snapshot)
+        assert base is not None
+        coordinator.client.get_resources_bulk.side_effect = RequestDeferred("held")
+        start = clock.now
+        while clock.now - start < base.total_seconds() - MINUTE:
+            await _minutes(coordinator, clock, 1)
+        assert coordinator.last_update_success
+        assert coordinator.validity_limit(coordinator.data[fast]) == base + interval
+        await _minutes(coordinator, clock, 3)
+        assert _shown(coordinator, fast)
+        while clock.now - start < (base + interval).total_seconds() + MINUTE:
+            await _minutes(coordinator, clock, 1)
+        assert not _shown(coordinator, fast)
+        await coordinator.async_shutdown()
+
+
+async def test_oa_5a_s24_a_flapping_local_value_costs_one_stand_in_per_main_interval(
+    hass: HomeAssistant,
+) -> None:
+    """RV-OA-5a W4 (b), OA-P-17: in OL a paired reading whose local value
+    ends every minute (flapping) is read from the cloud as a stand-in at
+    most once per main interval and path."""
+    ol_plan = open_web_api_read_plan("standard", local=True)
+    clock = Clock()
+    with owa_plant(hass, clock, plan=ol_plan) as (coordinator, _cloud, _sent):
+        path = _groups(coordinator)[PollGroup.FAST][0]
+        old = coordinator.data[path]
+        coordinator.data[path] = replace(
+            old, last_success=old.last_success - timedelta(hours=2)
+        )
+        stand_ins = []
+        main = ol_plan.intervals[PollGroup.FAST].total_seconds()
+        start = clock.now
+        while clock.now - start < 2 * main:
+            coordinator._local_served[path] = clock.now  # shown locally
+            coordinator._urgent_reads.clear()
+            coordinator._update_local_served()  # and ended again
+            if path in coordinator._urgent_reads:
+                stand_ins.append(clock.now - start)
+            clock.now += MINUTE
+        assert stand_ins == [0.0, main], stand_ins
+        await coordinator.async_shutdown()
+
+
+async def test_oa_5a_s25_a_change_of_the_faults_makes_the_settings_due_debounced(
+    hass: HomeAssistant,
+) -> None:
+    """RV-OA-5a W4 (c): in OL a change of the active fault codes makes the
+    settings due in the next wake-up, at most once per event spacing (10
+    minutes); a change within it waits for its end and is not lost."""
+    ol_plan = open_web_api_read_plan("standard", local=True)
+    codes: list[str] = []
+    clock = Clock()
+    with (
+        patch.object(
+            FaultTracker,
+            "active",
+            new_callable=PropertyMock,
+            side_effect=lambda: [Mock(fingerprint=code) for code in codes],
+        ),
+        owa_plant(hass, clock, plan=ol_plan) as (coordinator, _cloud, sent),
+    ):
+        groups = _groups(coordinator)
+        settings = set(groups[PollGroup.CONTROL]) - set(groups[PollGroup.FAST])
+        for group in coordinator._poll_intervals:
+            coordinator._next_update[group] = clock.now
+        await _refresh(coordinator)  # the codes seen first: no event
+        start = clock.now
+
+        def settings_read_at() -> list[int]:
+            return sorted(
+                {
+                    round((at - start) / MINUTE)
+                    for at, _purpose, paths in sent
+                    if at > start and settings & set(paths)
+                }
+            )
+
+        coordinator._next_update[PollGroup.FAST] = clock.now  # a main cycle
+        codes.append("A")
+        clock.now += MINUTE
+        await _refresh(coordinator)  # sees A: the settings are due
+        await _minutes(coordinator, clock, 1)
+        assert settings_read_at() == [2]
+        coordinator._next_update[PollGroup.FAST] = clock.now
+        codes.append("B")
+        await _minutes(coordinator, clock, 1)  # within the spacing: waits
+        await _minutes(coordinator, clock, 1)
+        assert settings_read_at() == [2]
+        while clock.now - start < 12 * MINUTE:
+            coordinator._next_update[PollGroup.FAST] = clock.now
+            await _minutes(coordinator, clock, 1)
+        assert len(settings_read_at()) == 2 and settings_read_at()[1] >= 11
+        assert coordinator.read_cycle.events == 2
+        await coordinator.async_shutdown()
 
 
 async def test_oa_5a_s11_paired_readings_are_skipped_while_the_local_value_is_valid(

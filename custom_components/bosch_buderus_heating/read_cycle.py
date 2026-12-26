@@ -36,14 +36,14 @@ from __future__ import annotations
 import itertools
 from collections.abc import Hashable, Iterable, Iterator, MutableMapping
 from contextlib import contextmanager
-from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Final
 
 from .poll_group import PollGroup
 from .read_plan import ExplicitMode, PairedReads, ReadPlan
-from .request_gate import Purpose, Subset, request_purpose
+from .request_gate import Purpose, Subset, reading, request_purpose
+from .request_gate import current_reading as current_reading
 
 # The groups whose requests are main readings (``poll_core``); the others
 # (settings, the fault list, slow readings) are ``poll_settings``.
@@ -52,24 +52,7 @@ CORE_GROUPS: Final = frozenset({PollGroup.FAST})
 # The reason of the request gate for a request its level does not admit.
 HELD_BY_LEVEL: Final = "stage"
 
-_READING: ContextVar[Hashable | None] = ContextVar("request_reading", default=None)
 _OWNERS = itertools.count(1)
-
-
-def current_reading() -> Hashable | None:
-    """The mark of the reading the running request belongs to, if any."""
-    return _READING.get()
-
-
-@contextmanager
-def reading(mark: Hashable | None) -> Iterator[None]:
-    """Mark the requests made inside as one reading (the provider passes the
-    mark to the gate with each ticket)."""
-    token = _READING.set(mark)
-    try:
-        yield
-    finally:
-        _READING.reset(token)
 
 
 @dataclass(frozen=True, slots=True)

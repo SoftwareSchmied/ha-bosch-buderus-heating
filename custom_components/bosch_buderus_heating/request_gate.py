@@ -174,6 +174,29 @@ def current_purpose() -> Purpose:
     return _PURPOSE.get() or Purpose.UNCLASSIFIED
 
 
+# The mark of the reading the running request belongs to (OA-5a: the read
+# cycle of a coordinator marks its requests; the provider hands the mark to
+# the gate with each ticket). Here beside the purpose, so a provider needs no
+# read cycle (RV-OA-5a K4).
+_READING: ContextVar[Hashable | None] = ContextVar("request_reading", default=None)
+
+
+def current_reading() -> Hashable | None:
+    """The mark of the reading the running request belongs to, if any."""
+    return _READING.get()
+
+
+@contextmanager
+def reading(mark: Hashable | None) -> Iterator[None]:
+    """Mark the requests made inside as one reading (the provider passes the
+    mark to the gate with each ticket)."""
+    token = _READING.set(mark)
+    try:
+        yield
+    finally:
+        _READING.reset(token)
+
+
 @dataclass(frozen=True, slots=True)
 class Rule:
     """One cell of the admission table (purpose x level).

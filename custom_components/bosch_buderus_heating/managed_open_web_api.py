@@ -61,7 +61,7 @@ from .configuration_management import section
 from .connection_runtime import ConnectionPhase, SourceDriver, SourceFailure
 from .const import DOMAIN, PollingProfile, polling_profile_from_options
 from .discovery_inventory import ORIGIN_OPEN_WEB_API, DiscoveryInventory
-from .local_selection import LocalSelection
+from .local_selection import LocalSelection, eligible_path
 from .managed_cloud_source import ManagedCloudSource
 from .managed_pointt import ManagedPointTCoordinator
 from .open_web_api._spec_catalog import (
@@ -90,7 +90,12 @@ from .pointt import Gateway
 from .pointt.exceptions import PointTError, RequestDeferred, SourceStopped
 from .pointt.models import Resource
 from .poll_group import PollGroup
-from .read_plan import ReadPlan, apply_read_plan, open_web_api_read_plan
+from .read_plan import (
+    PairedReads,
+    ReadPlan,
+    apply_read_plan,
+    open_web_api_read_plan,
+)
 from .recordings.series import ALL_SERIES
 from .request_gate import LEVELS, QuotaPolicy, RequestGate
 from .request_gate_store import GateBinding, gate_store
@@ -122,6 +127,12 @@ OPEN_WEB_API_KIND: Final = next(
 GATE_NAME: Final = OPEN_WEB_API_KIND
 # INV-34: the unoffered descriptions are held once a day.
 HOLD_SECONDS: Final = 86400.0
+# RV-OA-5a W5: the reasons for a new read plan (the source starts anew) and
+# how long q of the gateway differs from the plan's before it counts.
+REBUILD_DISCOVERY: Final = "discovery"
+REBUILD_QUOTA: Final = "quota"
+REBUILD_LOCAL_READINGS: Final = "local_readings"
+QUOTA_REBUILD_SECONDS: Final = 86400.0
 
 
 # A held 401 whose confirmation could not be sent is tried again after this.
@@ -417,6 +428,31 @@ class OpenWebApiConnection:
             note_search=searched,
         )
 
+    @callback
+    def rebuild_read_plan(self, binding_id: str, reason: str) -> bool:
+        """Plan 3.9 (RV-OA-5a W5): the one way to a new read plan: the source
+        of the binding starts anew and its new coordinator computes the plan
+        (``OpenWebApiSource.read_plan``). Reasons: the first complete
+        discovery (``REBUILD_DISCOVERY``), q of the gateway other than the
+        plan's for 24 h (``REBUILD_QUOTA``) and a change between O and OL
+        (``REBUILD_LOCAL_READINGS``, the hook of OA-RES). The start follows
+        after the running cycle; False when the binding has no published
+        source."""
+        if self._closed:
+            return False
+        context = self.runtime.source_context(binding_id)
+        if context is None:
+            return False
+
+        def restart() -> None:
+            if self._closed or self.runtime.source_context(binding_id) is not context:
+                return
+            _LOGGER.debug("The read plan of a binding is computed anew (%s)", reason)
+            self.runtime.restart_source(context)
+
+        self.hass.loop.call_soon(restart)
+        return True
+
     def quota(self, gateway_id: str) -> int:
         """q of a gateway: from its last header, else the pin (Plan 3.7)."""
         view = None if self.gate is None else self.gate.view(gateway_id)
@@ -599,43 +635,59 @@ class OpenWebApiSource(ManagedCloudSource):
         stored = inventory.startup_gateways((gateway_id,))
         if stored is None:
             return await self.connection.gateways()
-        task = self.connection.hass.async_create_background_task(
-            self.connection.gateways(),
-            "home_comfort_open_web_api_gateways",
-            eager_start=False,
-        )
-        task.add_done_callback(
-            lambda done: None if done.cancelled() else done.exception()
+        self._background(
+            self.connection.gateways(), "home_comfort_open_web_api_gateways"
         )
         return stored
 
-    def plan_counts(self, gateway: Gateway) -> Counter[PollGroup]:
-        """The paths per group of the stored inventory the access offers."""
-        counts: Counter[PollGroup] = Counter()
-        if self._inventory is not None:
-            resources = self._inventory.resources(gateway.gateway_id)
-            catalog = self.connection.catalog(gateway)
-            counts.update(
-                poll_group(resource)
-                for path, resource in resources.items()
-                if catalog is None or catalog.allows("GET", path)
+    def rebuild_read_plan(self, reason: str) -> bool:
+        """A new read plan: this source starts anew (RV-OA-5a W5)."""
+        return self.connection.rebuild_read_plan(self.binding_id, reason)
+
+    def _base_plan(self) -> tuple[ReadPlan, bool]:
+        """The plan of the table (profile, local readings or not) and whether
+        the plant has a local access (OL) or not (O)."""
+        connection = self.connection
+        profile = connection.configuration.polling_profile().value
+        local = LocalSelection(connection.runtime, self.binding.target_id)
+        has_local = local.has_local_access
+        return open_web_api_read_plan(profile, local=has_local), has_local
+
+    def plan_counts(
+        self, gateway: Gateway, resources: Mapping[str, Resource] | None = None
+    ) -> Counter[PollGroup]:
+        """The paths per group the plan counts: of the stored inventory (or
+        ``resources``) the ones the access offers; in OL without the paired
+        readings, which the cloud does not read while their local value is
+        valid (RV-OA-5a W2)."""
+        if resources is None:
+            resources = (
+                self._inventory.resources(gateway.gateway_id)
+                if self._inventory is not None
+                else {}
             )
-        return counts
+        catalog = self.connection.catalog(gateway)
+        plan, has_local = self._base_plan()
+        paired = has_local and plan.paired_reads is PairedReads.SKIP_WHILE_LOCAL
+        return Counter(
+            poll_group(resource)
+            for path, resource in resources.items()
+            if (catalog is None or catalog.allows("GET", path))
+            and not (paired and eligible_path(path))
+        )
 
     def read_plan(
         self, gateway: Gateway, counts: Counter[PollGroup] | None = None
     ) -> ReadPlan:
         """The read plan of the binding, computed when its coordinator is
-        built (Plan 3.9) and once more after the first complete discovery
-        (plan 3.11): profile, local readings (OL) or not (O), the paths per
-        group (of the stored inventory) and q of the gateway."""
-        connection = self.connection
-        profile = connection.configuration.polling_profile().value
-        local = LocalSelection(connection.runtime, self.binding.target_id)
-        plan = open_web_api_read_plan(profile, local=local.has_local_access)
+        built (Plan 3.9; a new one only with a new start of the source,
+        ``rebuild_read_plan``): the plan of the table, the paths per group
+        (``plan_counts``) and q of the gateway."""
         if counts is None:
             counts = self.plan_counts(gateway)
-        return apply_read_plan(plan, counts, connection.quota(gateway.gateway_id))
+        return apply_read_plan(
+            self._base_plan()[0], counts, self.connection.quota(gateway.gateway_id)
+        )
 
 
 class OpenWebApiCoordinator(ManagedPointTCoordinator):
@@ -648,6 +700,7 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
     def __init__(self, source: OpenWebApiSource, client: Any, gateway: Gateway) -> None:
         self._built_counts = source.plan_counts(gateway)
         self._plan = source.read_plan(gateway, self._built_counts)
+        self._plan_quota = source.connection.quota(gateway.gateway_id)
         self._owa_source = source
         super().__init__(cast(Any, source), client, gateway)
         # Plan 3.9: the option "local values" counts as on while paired
@@ -661,6 +714,11 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         self._discovery: OpenWebApiDiscovery | None = None
         self._plan_rebuilt = False
         self._held_at: float | None = None
+        # RV-OA-5a W5: why the plan is computed anew, since when q differs
+        # from the plan's, and whether the new start was asked for.
+        self._rebuild_reason: str | None = None
+        self._quota_since: float | None = None
+        self._rebuild_asked = False
 
     def plan_for(self, polling_profile: PollingProfile) -> ReadPlan:
         return self._plan
@@ -696,29 +754,40 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         self, resources: Mapping[str, Resource], shape: Any
     ) -> None:
         """RV-OA-5b K4: once, after the first complete discovery, the plan is
-        computed again with the real paths per group (and circuits)."""
+        computed again with the real paths per group (and circuits), counted
+        as the source counts them; it follows with a new start of the source
+        after this cycle (RV-OA-5a W5)."""
         if self._plan_rebuilt:
             return
-        offered = self.offered_path
-        counts: Counter[PollGroup] = Counter(
-            poll_group(resource)
-            for path, resource in resources.items()
-            if offered is None or offered(path)
-        )
+        counts = self._owa_source.plan_counts(self.gateway, resources)
         built = shape if self._built_counts and shape is not None else ASSUMED_SHAPE
         self._plan_rebuilt = True
-        if not needs_rebuild(
-            built, shape, built_counts=self._built_counts, counts=counts
-        ):
-            return
-        self._built_counts = counts
-        self._plan = self._owa_source.read_plan(self.gateway, counts)
-        self.rebuild_read_plan(self._plan)
+        if needs_rebuild(built, shape, built_counts=self._built_counts, counts=counts):
+            self._rebuild_reason = REBUILD_DISCOVERY
 
     async def _async_update_data(self) -> Any:
         data = await super()._async_update_data()
         self._hold_unoffered()
+        self._follow_plan()
         return data
+
+    def _follow_plan(self, now: float | None = None) -> str | None:
+        """RV-OA-5a W5: after a cycle, whether the plan is computed anew (the
+        first complete discovery found other paths, or q of the gateway has
+        differed from the plan's for 24 h); the source starts anew once."""
+        now = time.monotonic() if now is None else now
+        reason = self._rebuild_reason
+        quota = self._owa_source.connection.quota(self.gateway.gateway_id)
+        if quota == self._plan_quota:
+            self._quota_since = None
+        elif self._quota_since is None:
+            self._quota_since = now
+        elif now - self._quota_since >= QUOTA_REBUILD_SECONDS:
+            reason = reason or REBUILD_QUOTA
+        if reason is None or self._rebuild_asked:
+            return None
+        self._rebuild_asked = self._owa_source.rebuild_read_plan(reason)
+        return reason if self._rebuild_asked else None
 
     def _hold_unoffered(self, now: float | None = None) -> tuple[str, ...]:
         """INV-34, once a day: the stored descriptions of paths the Open Web

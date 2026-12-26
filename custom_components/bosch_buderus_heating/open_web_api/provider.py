@@ -56,7 +56,6 @@ from ..pointt.exceptions import (
     WriteRefused,
 )
 from ..pointt.models import BatchItemResult, JsonValue, Resource
-from ..read_cycle import current_reading
 from ..request_gate import (
     GateClock,
     HeldBack,
@@ -65,6 +64,7 @@ from ..request_gate import (
     Subset,
     SystemClock,
     current_purpose,
+    current_reading,
 )
 from .client import (
     BASIC_INFO_PATH,

@@ -1205,16 +1205,6 @@ class BoschBuderusDataUpdateCoordinator(
         profile; the source of another kind of access gives its own."""
         return apply_read_plan(app_read_plan(polling_profile), {}, None)
 
-    def rebuild_read_plan(self, plan: ReadPlan) -> None:
-        """Plan 3.11: the plan computed once more (with the paths of the first
-        complete discovery): its intervals and every value that follows them."""
-        self._read_plan = plan
-        self.read_cycle.plan = plan
-        self._poll_intervals = dict(plan.intervals)
-        self.cloud_hold.cycles = plan.hold_cycles
-        self.cloud_hold.max_seconds = plan.hold_max.total_seconds()
-        self._refresh_outage = RefreshOutageLog(_LOGGER, self.name, plan)
-
     def _poll_group(self, resource: Resource) -> PollGroup:
         """The group a resource is polled in (O51: a control path whose
         entities are all disabled uses the slow group)."""
@@ -5407,14 +5397,15 @@ class BoschBuderusDataUpdateCoordinator(
                 # no failure counts. An explicit refresh tries its other
                 # requests (RV-OA-5a W5: in level low its settings).
                 attempted_paths.difference_update(chunk)
-                deferred = True
                 if self.read_cycle.explicit:
                     self.read_cycle.deferred(chunk, attempted_at)
+                    deferred = True
                     continue
                 self.read_cycle.deferred(
                     (path for path in paths if path not in attempted_paths),
                     attempted_at,
                 )
+                deferred = True
                 break
             except AuthenticationError as err:
                 self._record_chunk_failure(
