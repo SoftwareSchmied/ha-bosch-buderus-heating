@@ -1,5 +1,5 @@
 """MOD-01 ConfigurationModel: the stored configuration under every change
-(plan 8.4; package OA-3, extended by OA-T1c).
+(plan 8.4; package OA-3, extended by OA-4b and OA-T1c).
 
 The model keeps one stored entry (data, options, minor version) and changes
 it the way the dialogs do: through the commands of access_commands and the
@@ -23,6 +23,10 @@ projection or rule). After every step it checks, with rules of its own:
 - K06: version 4; minor version 2 until content of the other cloud (an
   access of it or a binding role) is saved, then 3, never lowered;
 - SEN: of two active clouds of one plant the kind of smaller seniority serves;
+- KEY (OA-4b): a new key of the Open Web API (``replace_key``, also while
+  gateways are missing: they rest, the configuration keeps them) is one
+  save that raises the key epoch by one and changes no binding; any other
+  kind refuses the command;
 - INV-41 (``crash_before_flush``, frame of OA-M-22): the state an access
   keeps beside the entry (the accesses of the request gate's store, written
   before the entry in the worst order) may hold an access the flushed entry
@@ -59,6 +63,7 @@ from custom_components.bosch_buderus_heating import access_behaviors, access_typ
 from custom_components.bosch_buderus_heating.access_commands import (
     plan_binding_enabled,
     plan_remove,
+    plan_replace_key,
     plan_set_enabled,
 )
 from custom_components.bosch_buderus_heating.access_types import (
@@ -86,6 +91,7 @@ from tests.models.framework import ModelMachine
 from tests.test_configuration import OWNER, proposed
 
 KEY: Final = "synthetic-open-web-api-key"
+NEW_KEY: Final = "synthetic-open-web-api-key-2"
 # The access and binding of the other cloud, and of the local access.
 WEB: Final = "web"
 LOCAL: Final = "local"
@@ -397,6 +403,7 @@ class ConfigurationModel(ModelMachine):
         "SEN": "of two active clouds the senior kind serves",
         "INV-41": "a stop before the flush leaves no access state without access",
         "G3": "a second entry on the gateway loads and leaves the first as it is",
+        "KEY": "a new key raises the epoch by one and changes no binding",
     }
 
     def __init__(self) -> None:
@@ -621,6 +628,47 @@ class ConfigurationModel(ModelMachine):
         self._check_all()
         return stored
 
+    @precondition(lambda self: self.ids(WEB) is not None)
+    @rule(validity=st.sampled_from(("7", "90", "365", "never", "unknown")))
+    def replace_key(self, validity: str) -> None:
+        self.replace_key_with(validity)
+
+    def replace_key_with(self, validity: str) -> bool:
+        """OA-4b: the command of a new key (the dialog has checked it and
+        the missing gateways were confirmed); True when it was stored."""
+        self.step(f"replace_key({validity})")
+        before = self.snapshot()
+        expiry = None if validity == "never" else "2027-03-26"
+        try:
+            change = plan_replace_key(
+                before, WEB, NEW_KEY, key_expiry=expiry, key_validity=validity
+            )
+        except ConfigurationError as error:
+            self.check(
+                "KEY",
+                self.cloud is not OPEN_WEB_API
+                and str(error) == "unsupported_connection",
+                f"refused with {error}",
+            )
+            self._check_all()
+            return False
+        stored = self.save(change.data, change.options)
+        after = self.snapshot()
+        self.check("KEY", stored, "a new key was refused")
+        self.check(
+            "KEY",
+            after.connections[WEB].auth_epoch == before.connections[WEB].auth_epoch + 1,
+            "the key epoch did not rise by one",
+        )
+        self.check(
+            "KEY",
+            after.to_data()["bindings"] == before.to_data()["bindings"]
+            and after.to_options()["bindings"] == before.to_options()["bindings"],
+            "a new key changed a binding",
+        )
+        self._check_all()
+        return stored
+
     @rule()
     def unchanged_save(self) -> None:
         """A save that changes nothing of the accesses (any other setting)."""
@@ -655,7 +703,7 @@ class ConfigurationModel(ModelMachine):
         self.data, self.options = data, options
         self._check_all()
 
-    @rule(action=st.sampled_from(("add_cloud", "add_local", "remove")))
+    @rule(action=st.sampled_from(("add_cloud", "add_local", "remove", "replace_key")))
     def crash_before_flush(self, action: str) -> None:
         """A change of the accesses is decided and the state of its accesses
         written; Home Assistant stops before the entry is flushed. At the
@@ -669,6 +717,15 @@ class ConfigurationModel(ModelMachine):
             add_other(data, options, self.cloud)
         elif action == "add_local" and self.ids(LOCAL) is None:
             add_local_access(data, options)
+        elif (
+            action == "replace_key"
+            and self.ids(WEB) is not None
+            and self.cloud is OPEN_WEB_API
+        ):
+            change = plan_replace_key(
+                self.snapshot(), WEB, NEW_KEY, key_expiry=None, key_validity="never"
+            )
+            data, options = change.data, change.options
         elif present := self.present("app", WEB, LOCAL):
             found = self.ids(present[0])
             assert found is not None
@@ -684,6 +741,14 @@ class ConfigurationModel(ModelMachine):
         accesses = set(self.data["connections"])  # type: ignore[arg-type]
         self.check("INV-41", first <= accesses, sorted(first - accesses))
         self.check("INV-41", second == first, "a second cleanup changed the state")
+        flushed = load_configuration(
+            OWNER, self.flushed[0], self.flushed[1], minor_version=self.flushed[2]
+        )
+        self.check(
+            "INV-41",
+            self.snapshot().to_data() == flushed.to_data(),
+            "the start found another entry than the flushed one (key, epoch)",
+        )
         self.check(
             "INV-41",
             accesses & written <= first,

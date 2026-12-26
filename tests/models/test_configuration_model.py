@@ -29,6 +29,8 @@ def _plant_alone(model: ConfigurationModel) -> None:
     model.add_cloud(access_on=False, binding_on=True)
     assert model.remove_access("app")
     assert model.switch_access_to(WEB, True)
+    # OA-4b: a new key (refused for any kind without a key).
+    assert model.replace_key_with("90") is (model.cloud.kind == "open_web_api")
     assert model.switch_binding_to(WEB, False)
     model.edit_as_released_version(WEB, True)
     model.edit_as_released_version(WEB, False)
@@ -63,6 +65,7 @@ def _crash(model: ConfigurationModel) -> None:
     model.add_cloud(access_on=False, binding_on=True)
     model.crash("add_local")
     model.switch_access_to(WEB, True)
+    model.crash("replace_key")
     model.crash("remove")
     model.second_entry_claims_gateway()
     model.edit_as_released_version(WEB, True)
@@ -89,7 +92,7 @@ def test_mod_01_the_scripted_tours_reach_every_invariant(tour) -> None:
     tour(model)
     expected = {"INV-03", "INV-07", "INV-18", "INV-26", "K06"}
     expected |= {
-        _plant_alone: {"INV-20"},
+        _plant_alone: {"INV-20", "KEY"},
         _conflict: {"INV-32", "SEN"},
         _crash: {"INV-41", "G3"},
     }[tour]

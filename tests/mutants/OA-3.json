@@ -145,7 +145,7 @@
     {
       "id": "M-OA-3-7",
       "description": "the setup flow stores a new entry without projection and rules",
-      "file": "custom_components/bosch_buderus_heating/config_flow.py",
+      "file": "custom_components/bosch_buderus_heating/new_entry_flow.py",
       "search": "        if self.source == SOURCE_IGNORE:\n",
       "replace": "        if self.source:\n",
       "killers": [
