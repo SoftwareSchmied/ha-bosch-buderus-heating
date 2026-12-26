@@ -76,6 +76,7 @@ from .open_web_api.client import (
     GatewayKind,
     OpenWebApiClient,
     gateway_kind,
+    in_bulk_query,
     user_agent,
 )
 from .open_web_api.discovery import (
@@ -107,6 +108,7 @@ from .startup_data import StartupSession
 
 if TYPE_CHECKING:
     from .connection_runtime import ConnectionRuntime
+    from .coordinator import ResourceSnapshot
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -712,8 +714,13 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             self.local_selection.paired_reads = self._plan.paired_reads
         catalog = source.connection.catalog(gateway)
         if catalog is not None:
-            # A path outside the positive list is never asked (plan 3.11).
-            self.offered_path = lambda path: catalog.allows("GET", path)
+            # A path outside the positive list is never asked (plan 3.11);
+            # one the specification answers only alone (/system/basicInfo,
+            # the recordings) is read by the discovery and the recordings,
+            # never in a bulk query of a cycle (OA-5a-FIX).
+            self.offered_path = lambda path: (
+                catalog.allows("GET", path) and in_bulk_query(path)
+            )
         self._discovery: OpenWebApiDiscovery | None = None
         self._plan_rebuilt = False
         self._held_at: float | None = None
@@ -725,6 +732,17 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
 
     def plan_for(self, polling_profile: PollingProfile) -> ReadPlan:
         return self._plan
+
+    def _merge_startup_resources(self, snapshots: dict[str, ResourceSnapshot]) -> None:
+        """The groups of the start-up readings hold only what a cycle may ask
+        in a bulk query (``offered_path``, OA-5a-FIX)."""
+        super()._merge_startup_resources(snapshots)
+        offered = self.offered_path
+        if offered is not None:
+            self._paths_by_group = {
+                group: tuple(path for path in paths if offered(path))
+                for group, paths in self._paths_by_group.items()
+            }
 
     async def _discover_resources(self, **options: Any) -> dict[str, Resource]:
         """Plan 3.11: the discovery of the Open Web API instead of the app's.
