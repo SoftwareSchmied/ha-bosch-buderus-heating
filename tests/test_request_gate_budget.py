@@ -17,8 +17,10 @@ mark of the producer.
 
 from __future__ import annotations
 
+import contextvars
 import copy
 import dataclasses
+import gc
 import itertools
 from collections.abc import Coroutine
 from fractions import Fraction
@@ -100,7 +102,8 @@ class GateAdapter:
         self._persisted: dict[str, Any] | None = None
         self._backup: dict[str, Any] | None = None
         self._dirty_since: float | None = None
-        self._held: dict[int, Any] = {}
+        # Each held admission with the context its ticket lives in.
+        self._held: dict[int, tuple[Any, contextvars.Context]] = {}
         self._tickets = itertools.count(1)
         self._gate = self._start(None)
 
@@ -171,7 +174,7 @@ class GateAdapter:
             "scopes": {},
         }
         restored["access"] = self._gate.snapshot()["access"]
-        self._held.clear()
+        self.close()
         self._dirty_since = None
         self._gate = self._start(restored)
 
@@ -213,22 +216,32 @@ class GateAdapter:
             subset=Subset(request.subset.value),
             reading=request.reading,
         )
+        # The ticket lives in a context of its own, as in the task of a request
+        # of the production: an admission left open elsewhere in this thread
+        # (finalized whenever the collector runs) never resets it.
+        context = contextvars.copy_context()
         try:
-            _drive(admission.__aenter__())
+            context.run(_drive, admission.__aenter__())
         except HeldBack as held:
             assert decision.outcome == "deferred", f"decide let {request} through"
             reason = REASONS.get(held.reason, held.reason)
             return budget_model.Admission("deferred", decision.stage, reason)
         assert decision.admitted, f"decide held {request} back ({decision.reason})"
         number = next(self._tickets)
-        self._held[number] = admission
+        self._held[number] = (admission, context)
         return budget_model.Admission("admitted", decision.stage, ticket=number)
 
     def settle(self, now: float, ticket: int, answer: Any) -> None:
         self._at(now)
-        admission = self._held.pop(ticket, None)
-        if admission is None:
+        held = self._held.pop(ticket, None)
+        if held is None:
             return  # admitted before a restart
+        admission, context = held
+        context.run(self._answer, admission, answer)
+        self._gate.level(SCOPE)
+
+    def _answer(self, admission: Any, answer: Any) -> None:
+        """The answer and the end of a held admission (in its context)."""
         error: BaseException | None = None
         if not answer.sent:
             error = _NotSent()
@@ -239,7 +252,14 @@ class GateAdapter:
         _drive(
             admission.__aexit__(type(error) if error else None, error, None),
         )
-        self._gate.level(SCOPE)
+
+    def close(self) -> None:
+        """End every held admission in its context (a restart, the end of an
+        example), never later by the collector."""
+        while self._held:
+            _, (admission, context) = self._held.popitem()
+            error = _NotSent()
+            context.run(_drive, admission.__aexit__(_NotSent, error, None))
 
     def view(self, now: float) -> Any:
         self._at(now)
@@ -265,6 +285,10 @@ class GateBudget(BudgetMachine):
 
     system_factory = staticmethod(GateAdapter)
     compare_with_reference = True
+
+    def teardown(self) -> None:
+        if isinstance(self.system, GateAdapter):
+            self.system.close()
 
 
 class GateBudgetWindow(GateBudget):
@@ -297,3 +321,45 @@ def test_gate_budget_critical_tour(local: bool) -> None:
     machine.set_up(quota=100, local=local, main=900)
     machine.critical_tour()
     assert machine.checked == set(machine.claims)
+
+
+def _leave_a_ticket_to_the_collector() -> None:
+    """An admission of another gate, entered in the context of this thread and
+    dropped open in a reference cycle (as a test or model run before this one
+    may leave it): only the cyclic collector finalizes it, and its finally
+    resets the ticket variable of whatever context is current then."""
+    gate = RequestGate(
+        open_web_api_policy(lambda method, path: True, ()), clock=_ModelClock(0.0)
+    )
+    admission = gate.admit(SCOPE, PATH, "GET", Purpose.WRITE)
+    _drive(admission.__aenter__())
+    cycle: list[Any] = [admission]
+    cycle.append(cycle)
+
+
+def test_gate_budget_ticket_of_its_own() -> None:
+    """GateBudget (MOD-02, FIX-GB): the run of the flaky failure of
+    test_gate_budget[0] (write after the read cap, reserve 0.05 q, q = 40,
+    take_backup) with a foreign open ticket finalized by the collector while
+    a write of the adapter is open: the adapter keeps each ticket in a context
+    of its own, the write is booked and the third write is deferred as in the
+    reference (admitted/low != deferred/low before the fix)."""
+    machine = GateBudget()
+    machine.set_up(quota=40, local=True, main=1800)
+    machine.requests_in_a_row(budget_model.Purpose.POLL_SETTINGS, 38, "alias", False)
+    machine.take_backup()
+    answer = machine.server.answer
+
+    def collect_then_answer(now: float, outcome: str, mode: str) -> Any:
+        gc.collect()  # a ticket of the adapter is open now
+        return answer(now, outcome, mode)
+
+    machine.server.answer = collect_then_answer  # type: ignore[method-assign]
+    gc.disable()
+    try:
+        _leave_a_ticket_to_the_collector()
+        machine.requests_in_a_row(budget_model.Purpose.WRITE, 26, "alias", True)
+    finally:
+        gc.enable()
+        machine.teardown()
+    assert machine.ledger.known(machine.now, budget_model.Purpose.WRITE) == 2
