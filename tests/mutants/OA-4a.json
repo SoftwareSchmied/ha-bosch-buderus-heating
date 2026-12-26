@@ -382,6 +382,36 @@
       "killers": [
         "tests/test_open_web_api_provider.py::test_oa_s_a_burst_429_of_the_platform_allows_its_one_repeat"
       ]
+    },
+    {
+      "id": "M-OA-4a-32",
+      "description": "removing an access in the options flow leaves its section, gate place and pause row in the request gate store",
+      "file": "custom_components/bosch_buderus_heating/connection_flow.py",
+      "search": "        await async_access_removed(\n            self.hass, self._entry.entry_id, edit.connection_id, kind\n        )\n",
+      "replace": "",
+      "killers": [
+        "tests/test_managed_open_web_api.py::test_oa_s_a_removed_access_leaves_nothing_in_the_request_gate"
+      ]
+    },
+    {
+      "id": "M-OA-4a-33",
+      "description": "the removal clears the request gate store for every kind but the Open Web API",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "    if kind != OPEN_WEB_API_KIND:\n        return\n",
+      "replace": "    if kind == OPEN_WEB_API_KIND:\n        return\n",
+      "killers": [
+        "tests/test_managed_open_web_api.py::test_oa_s_a_removed_access_leaves_nothing_in_the_request_gate"
+      ]
+    },
+    {
+      "id": "M-OA-4a-34",
+      "description": "the diagnostics of an entry leave out the report of a key access",
+      "file": "custom_components/bosch_buderus_heating/diagnostics.py",
+      "search": "            report[\"access\"] = access()\n",
+      "replace": "            report[\"access\"] = {}\n",
+      "killers": [
+        "tests/test_managed_open_web_api.py::test_oa_s_no_key_in_the_logs_or_the_diagnostics_of_a_loaded_entry"
+      ]
     }
   ]
 }

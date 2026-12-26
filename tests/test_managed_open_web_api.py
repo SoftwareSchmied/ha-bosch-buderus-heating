@@ -7,19 +7,21 @@ provider without asking the network."""
 from __future__ import annotations
 
 import json
+import logging
 from datetime import date, timedelta
-from types import MappingProxyType, SimpleNamespace
+from types import SimpleNamespace
 from typing import Any
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
+import aiohttp
 import pytest
 
 from custom_components.bosch_buderus_heating import (
     access_types,
     config_flow,
+    connection_flow,
     managed_open_web_api,
 )
-from custom_components.bosch_buderus_heating.access_types import AccessType
 from custom_components.bosch_buderus_heating.config_flow import BoschBuderusConfigFlow
 from custom_components.bosch_buderus_heating.configuration import CLOUD_KIND
 from custom_components.bosch_buderus_heating.connection_runtime import (
@@ -27,10 +29,10 @@ from custom_components.bosch_buderus_heating.connection_runtime import (
     SourceFailure,
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
-from custom_components.bosch_buderus_heating.managed_entry import (
-    RESERVE_ROLE,
-    ManagedEntry,
+from custom_components.bosch_buderus_heating.diagnostics import (
+    async_get_config_entry_diagnostics,
 )
+from custom_components.bosch_buderus_heating.managed_entry import ManagedEntry
 from custom_components.bosch_buderus_heating.managed_open_web_api import (
     GATE,
     GATE_BINDING,
@@ -41,8 +43,12 @@ from custom_components.bosch_buderus_heating.managed_open_web_api import (
     async_open_web_api_gate,
 )
 from custom_components.bosch_buderus_heating.open_web_api.phases import Phase
+from custom_components.bosch_buderus_heating.plant_access import RESERVE_ROLE
 from custom_components.bosch_buderus_heating.request_gate_store import gate_store
+from custom_components.bosch_buderus_heating.storage_compat import KNOWN_MAX_MINOR
 from tests.ha_test_helpers import MockConfigEntry
+from tests.models.configuration_model import KEY as MODEL_KEY
+from tests.models.configuration_model import stored_entry
 
 KEY = "owa-test-key-7f3a9c"
 KIND = "open_web_api"
@@ -246,6 +252,105 @@ async def test_oa_s_the_gate_gets_back_the_gateways_of_the_stored_accesses(
     )
 
 
+async def test_oa_s_a_removed_access_leaves_nothing_in_the_request_gate(
+    hass, enable_custom_integrations, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OA-4a-S19 (OA-M-18, RV-OA-4a, M-OA-4a-32, M-OA-4a-33): removing an
+    Open Web API access in the options flow takes its section out of the
+    store of the request gate (permission), its place in the gate binding
+    and its row of the access pause; removing an access of another kind
+    leaves the store as it is."""
+    runtime = _runtime()
+    factory = OpenWebApiDriverFactory(
+        hass,
+        SimpleNamespace(entry_id="entry-1"),
+        lambda: runtime,  # type: ignore[arg-type]
+    )
+    connection = factory("owa", _record())  # type: ignore[arg-type]
+    await connection.connect()
+    await connection.close()
+    store, binding = gate_store(hass), hass.data[GATE_BINDING]
+    store.set_permission("entry-1", "owa", 3, "read_write")
+    store.set_permission("entry-1", "cloud", 3, "read_only")
+    assert ("entry-1", "owa") in binding.accesses
+
+    async def remove(connection_id: str, kind: str) -> str:
+        flow = connection_flow.ConnectionOptionsFlow.__new__(
+            connection_flow.ConnectionOptionsFlow
+        )
+        flow.hass = hass
+        flow._entry = SimpleNamespace(entry_id="entry-1")  # type: ignore[assignment]
+        edit = SimpleNamespace(connection_id=connection_id)
+        management = Mock()
+        management.edit.return_value = edit
+        management.current.return_value.connections = {
+            connection_id: SimpleNamespace(kind=kind)
+        }
+        monkeypatch.setattr(flow, "_management", lambda: management)
+
+        async def back(step: str, reason: str) -> str:
+            return reason
+
+        monkeypatch.setattr(flow, "async_return_to_menu", back)
+        result = await flow._remove_access(edit, "connection_removed")  # type: ignore[arg-type]
+        management.remove.assert_called_once_with(edit)
+        return result
+
+    assert await remove("cloud", CLOUD_KIND) == "connection_removed"
+    assert store.permission("entry-1", "cloud", 3) == "read_only"
+    assert store.permission("entry-1", "owa", 3) == "read_write"
+    assert ("entry-1", "owa") in binding.accesses
+    assert await remove("owa", OPEN_WEB_API_KIND) == "connection_removed"
+    assert store.permission("entry-1", "owa", 3) == "unknown"
+    assert ("entry-1", "owa") not in binding.accesses
+
+
+async def test_oa_s_no_key_in_the_logs_or_the_diagnostics_of_a_loaded_entry(
+    hass, enable_custom_integrations, caplog: pytest.LogCaptureFixture
+) -> None:
+    """OA-4a-S20 (RV-OA-4a W-2, OA-I-30): an entry with an Open Web API
+    access is set up and its diagnostics are made: the key appears neither
+    in them nor in any log line (every logger at DEBUG), no gateway ID is in
+    them, the access reports its kind and its own diagnostics, and nothing
+    is sent."""
+    caplog.set_level(logging.DEBUG)
+    calls: list[Any] = []
+
+    async def spy(self: Any, *args: Any, **kwargs: Any) -> Any:
+        calls.append(args)
+        raise AssertionError("a request was sent")
+
+    data, options = stored_entry("O")
+    bindings: dict[str, Any] = data["bindings"]  # type: ignore[assignment]
+    gateways = [binding["locator"]["value"] for binding in bindings.values()]
+    assert gateways and all(gateways)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Heating",
+        version=4,
+        minor_version=KNOWN_MAX_MINOR,
+        data=data,
+        options=options,
+    )
+    entry.add_to_hass(hass)
+    with patch.object(aiohttp.ClientSession, "_request", spy):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        report = await async_get_config_entry_diagnostics(hass, entry)
+        text = json.dumps(report, default=str)
+        await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+    found = report["connections"]
+    accesses = [item for item in found if item.get("kind") == OPEN_WEB_API_KIND]
+    assert len(accesses) == 1 and "access" in accesses[0], report["connections"]
+    # The provider's own report (built while connecting, nothing asked yet).
+    access = accesses[0]["access"]
+    assert (access.get("phase"), access.get("permission")) == ("connecting", "unknown")
+    assert MODEL_KEY not in text and MODEL_KEY not in caplog.text
+    assert not any(gateway in text for gateway in gateways)
+    assert calls == []
+
+
 def _owner(bindings: dict[str, Any], roles: dict[str, str]) -> ManagedEntry:
     owner = ManagedEntry.__new__(ManagedEntry)
     owner.hass = Mock()
@@ -292,20 +397,16 @@ def test_oa_s_an_access_with_only_reserve_bindings_starts_no_reauth(
 async def test_oa_s_the_reauthentication_of_a_kind_without_a_brand(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """OA-4a-S09: the reauthentication of an access whose kind has no brand
-    (a key) opens its step without reading a brand from the entry."""
-    rows = dict(access_types.ACCESS_TYPES)
-    rows[KIND] = AccessType(
-        kind=KIND,
-        role_in_plant="cloud",
-        adapters=MappingProxyType({}),
-        target_kinds=(),
-        credentials_schema="open_web_api_key",
-        driver_factory="open_web_api",
-        reauth_step="open_web_api_key",
-        offered=False,
+    """OA-4a-S09 (RV-OA-4a K-7): the reauthentication of an access of the
+    registry row of the Open Web API (a key, no brand) opens its step without
+    reading a brand from the entry; while the row is dark its step is not
+    built yet and the flow ends without reading a brand either."""
+    row = access_types.ACCESS_TYPES[OPEN_WEB_API_KIND]
+    assert (row.brands, row.driver_factory, row.reauth_step) == (
+        (),
+        "web_api",
+        "open_web_api_reauth",
     )
-    monkeypatch.setattr(access_types, "ACCESS_TYPES", MappingProxyType(rows))
     management = Mock()
     management.current.return_value.connections = {"owa": SimpleNamespace(kind=KIND)}
     monkeypatch.setattr(config_flow, "ConfigurationManagement", lambda *a: management)
@@ -320,6 +421,8 @@ async def test_oa_s_the_reauthentication_of_a_kind_without_a_brand(
     async def key_step() -> str:
         return "key step"
 
+    dark = await flow.async_step_reauth({})
+    assert dark["type"] == "abort", dark
     monkeypatch.setattr(flow, "access_step", lambda kind, purpose: key_step)
     assert await flow.async_step_reauth({}) == "key step"
     configuration.cloud_data.assert_not_called()

@@ -44,6 +44,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.loader import async_get_integration
 from homeassistant.util.hass_dict import HassKey
 
+from .access_types import ACCESS_TYPES
 from .cloud_http import SecretValue
 from .cloud_pauses import cloud_pause_store
 from .configuration import (
@@ -83,10 +84,17 @@ GATE_BINDING: Final[HassKey[GateBinding]] = HassKey(
     f"{DOMAIN}.open_web_api_gate_binding"
 )
 _GATE_LOCK: Final[HassKey[asyncio.Lock]] = HassKey(f"{DOMAIN}.open_web_api_gate_lock")
+# The name of this module's factory in access_behaviors.DRIVER_FACTORIES.
+WEB_API_FACTORY: Final = "web_api"
+# The kind of an Open Web API access: the row of the registry whose driver
+# factory is this module's (R-1: the registry alone writes the kind out).
+OPEN_WEB_API_KIND: Final = next(
+    kind
+    for kind, access in ACCESS_TYPES.items()
+    if access.driver_factory == WEB_API_FACTORY
+)
 # The name of the gate in the store of the request gate.
-GATE_NAME: Final = "open_web_api"
-# The kind of an Open Web API access (the registry row follows with OA-3).
-OPEN_WEB_API_KIND: Final = "open_web_api"
+GATE_NAME: Final = OPEN_WEB_API_KIND
 
 
 def access_scope(entry_id: str, connection_id: str) -> str:
@@ -94,6 +102,20 @@ def access_scope(entry_id: str, connection_id: str) -> str:
     of the access as the store of the request gate writes it
     (``<entry_id>:<connection_id>``); a gateway ID never holds a colon."""
     return f"{entry_id}:{connection_id}"
+
+
+async def async_access_removed(
+    hass: HomeAssistant, entry_id: str, connection_id: str, kind: str
+) -> None:
+    """An access was removed from its entry: for an Open Web API access its
+    section in the store of the request gate, its place in the gate binding
+    and its row of the access pause go (OA-M-18); other kinds keep nothing
+    there."""
+    if kind != OPEN_WEB_API_KIND:
+        return
+    # cloud_pauses before the store (its rows of the access pause).
+    await cloud_pause_store(hass).async_initialize()
+    await gate_store(hass).async_remove_access(entry_id, connection_id)
 
 
 async def async_open_web_api_gate(hass: HomeAssistant) -> RequestGate:

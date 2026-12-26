@@ -33,6 +33,7 @@ from .icom_flow import icom_gateways
 from .local_auth import token_management_available
 from .local_enrollment import LocalEnrollmentError, enrollment_journal
 from .local_support import setup_support
+from .managed_open_web_api import async_access_removed
 from .options_navigation import BACK, NavigatingOptionsFlow
 from .plant_labels import plant_choices
 
@@ -688,7 +689,8 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
             management = self._management()
             if management.edit(edit.connection_id) != edit:
                 raise ConfigurationError("configuration_changed")
-            if management.current().connections[edit.connection_id].kind == LOCAL_KIND:
+            kind = management.current().connections[edit.connection_id].kind
+            if kind == LOCAL_KIND:
                 await enrollment_journal(self.hass).remove_access(management, edit)
             else:
                 management.remove(edit)
@@ -698,6 +700,10 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
             return self.async_abort(reason="local_storage_failed")
         except ConfigurationError:
             return self.async_abort(reason="configuration_changed")
+        # What the request gate kept for the access goes with it (OA-M-18).
+        await async_access_removed(
+            self.hass, self._entry.entry_id, edit.connection_id, kind
+        )
         self._connection_edit = None
         if not self._management().current().connections:
             return await self.async_return_to_menu("init", reason)

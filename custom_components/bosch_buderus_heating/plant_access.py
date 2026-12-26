@@ -30,6 +30,9 @@ type AccessReason = Literal["two_cloud_accesses", "unknown_role"]
 
 # The role of a binding; a missing role is this one (Plan 3.1).
 PRIMARY_ROLE: Final = "primary"
+# The role of a backup access's binding (OA-RES); not yet in KNOWN_ROLES,
+# so until OA-RES such a binding rests.
+RESERVE_ROLE: Final = "reserve"
 
 
 @dataclass(frozen=True, slots=True)

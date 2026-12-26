@@ -11,6 +11,7 @@ synthetic (tests/models/configuration_model.py); nothing is sent.
 from __future__ import annotations
 
 import ast
+import asyncio
 import json
 from copy import deepcopy
 from pathlib import Path
@@ -54,10 +55,10 @@ from custom_components.bosch_buderus_heating.configuration_migration import (
 from custom_components.bosch_buderus_heating.connection_runtime import (
     ConnectionPhase,
     ConnectionRuntime,
-    SourceFailure,
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.managed_open_web_api import (
+    OpenWebApiConnection,
     OpenWebApiDriverFactory,
 )
 from custom_components.bosch_buderus_heating.plant_access import (
@@ -272,9 +273,13 @@ def test_oa_3_s03_a_heating_cloud_never_links_a_single_device():
     assert _error(lambda: _load(data, options)) == "adapter_conflict"
 
 
-async def test_oa_3_s04_the_placeholder_factory_never_starts_anything(hass):
-    """OA-3-S04: until OA-4a the driver factory of the row connects nothing
-    and sends nothing: the access is unsupported, without a retry."""
+async def test_oa_3_s04_the_open_web_api_connection_stays_dark(
+    hass, enable_custom_integrations
+):
+    """OA-3-S04 (M-OA-3-14): the real connection of the row (OA-4a) of an OL
+    entry connects without the network (client, provider, gate), its binding
+    does not start (the source follows with OA-5a), nothing is retried and
+    nothing is sent; the local access serves as before."""
     calls: list[Any] = []
 
     async def spy(self, *args: Any, **kwargs: Any) -> Any:
@@ -284,16 +289,9 @@ async def test_oa_3_s04_the_placeholder_factory_never_starts_anything(hass):
     with patch.object(aiohttp.ClientSession, "_request", spy):
         data, options = stored_entry("OL")
         entry = _entry(hass, data, options)
-        factories = access_behaviors.driver_factories(hass, entry, lambda: None)
+        runtimes: list[ConnectionRuntime] = []
+        factories = access_behaviors.driver_factories(hass, entry, lambda: runtimes[0])
         assert isinstance(factories["open_web_api"], OpenWebApiDriverFactory)
-        connection = factories["open_web_api"](WEB, object())
-        for call in (connection.connect, lambda: connection.source(WEB, object())):
-            with pytest.raises(SourceFailure) as raised:
-                result = call()
-                if hasattr(result, "__await__"):
-                    await result
-            assert raised.value.phase is ConnectionPhase.UNSUPPORTED
-        await connection.close()
         harness = Harness()
         runtime = ConnectionRuntime(
             hass,
@@ -304,10 +302,20 @@ async def test_oa_3_s04_the_placeholder_factory_never_starts_anything(hass):
             },
             sleep=harness.sleep,
         )
+        runtimes.append(runtime)
         runtime.start()
-        await settle(hass)
         try:
-            assert runtime.connection_phase(WEB) is ConnectionPhase.UNSUPPORTED
+            # The catalogs load in the import executor: wait for the connect.
+            for _attempt in range(200):
+                await settle(hass)
+                connection = runtime.connection_driver(WEB)
+                if getattr(connection, "provider", None) is not None:
+                    break
+                await asyncio.sleep(0.02)
+            await settle(hass)
+            assert isinstance(connection, OpenWebApiConnection)
+            assert connection.provider is not None and connection.gate is not None
+            assert runtime.source_driver(WEB) is None
             assert runtime.source_data(LOCAL)
             assert harness.sleeps.empty()
         finally:

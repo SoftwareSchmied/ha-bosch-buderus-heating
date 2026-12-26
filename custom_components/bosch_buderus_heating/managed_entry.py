@@ -39,14 +39,11 @@ from .const import DOMAIN, PLATFORMS
 from .log_helpers import log_failure
 from .managed_platforms import ManagedPlatforms
 from .managed_services import ManagedServices
-from .plant_access import PRIMARY_ROLE
+from .plant_access import PRIMARY_ROLE, RESERVE_ROLE
 from .storage_compat import BINDING_ROLE
 
 _LOGGER = logging.getLogger(__name__)
 
-
-# The role of a backup access's binding (OA-RES); until OA-RES it rests.
-RESERVE_ROLE = "reserve"
 
 # P49b step 7: the repair note of an entry without any access.
 SETUP_ISSUE_PREFIX = "setup_unfinished_"
