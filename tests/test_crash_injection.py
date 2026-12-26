@@ -3,13 +3,19 @@ package OA-T1c, frame of OA-M-22)."""
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 
-from tests.helpers.crash_injection import CrashInjection, crash_points, disk
+from tests.helpers.crash_injection import (
+    ATOMIC_WRITERS,
+    CrashInjection,
+    crash_points,
+    disk,
+)
 
 KEYS = ("bosch_buderus_heating.synthetic_a", "bosch_buderus_heating.synthetic_b")
 
@@ -74,3 +80,19 @@ async def test_the_frame_restores_the_store(
     store: Store[dict[str, Any]] = Store(hass, 1, KEYS[0])
     await store.async_save({"step": 4})
     assert hass_storage[KEYS[0]]["data"] == {"step": 4}
+
+
+def test_the_frame_also_stops_the_atomic_file_writers(tmp_path: Path) -> None:
+    """OA-T1c-S27 (RV-OA-T1c K2): the three modules that write their files
+    with write_utf8_file_atomic (local budget, enrollment journal, stored
+    schedules) are recorded in the same order as the stores; from the crash
+    on their files do not reach the folder; afterwards they write again."""
+    real = [module.write_utf8_file_atomic for module in ATOMIC_WRITERS]
+    names = [f"{index}.json" for index in range(len(ATOMIC_WRITERS))]
+    with CrashInjection(1).active() as run:
+        for module, name in zip(ATOMIC_WRITERS, names, strict=True):
+            module.write_utf8_file_atomic(str(tmp_path / name), b"{}", True, mode="wb")
+    assert run.keys() == [f"file:{name}" for name in names]
+    assert run.keys(reached=True) == [f"file:{names[0]}"]
+    assert sorted(path.name for path in tmp_path.iterdir()) == [names[0]]
+    assert [module.write_utf8_file_atomic for module in ATOMIC_WRITERS] == real

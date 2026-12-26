@@ -32,11 +32,20 @@ projection or rule). After every step it checks, with rules of its own:
   before the entry in the worst order) may hold an access the flushed entry
   does not have after a stop before the entry was flushed; the start
   cleanup (request_gate_store: the accesses of an entry of version 4) drops
-  exactly those, a second cleanup changes nothing, the flushed entry loads;
-- G3 (``second_entry_claims_gateway``): a second entry that binds the same
-  gateway loads in this version and the released loaders and leaves the
-  first entry as it is; both name the gateway the same way (plant_gateway),
-  the ground of the refusal of the second claim (package OA-7).
+  exactly those, a second cleanup changes nothing, the flushed entry loads.
+  Most of this rule is frame: the model writes the side state itself, and
+  "the start found the flushed entry" compares the flushed entry with its
+  own load. Product code under test is the cleanup's set of accesses
+  (gate_store_ids; a product mutant of it is killed) and the loader. The
+  stop during ``replace_key`` keeps no key epoch beside the entry: the
+  epoch in a side store is OA-M-22's;
+- G3 (``second_entry_claims_gateway``, frame): a second entry that binds the
+  same gateway loads in this version and the released loaders and leaves
+  the first entry as it is; both name the gateway the same way
+  (plant_gateway). The second entry is a deep copy, so "changed the first"
+  finds only a loader that writes into its input (OA-T1c-S15); the content
+  is the released loaders (as INV-07). The refusal of the second claim (G3
+  of the cloud change) is OA-7: a strict xfail, OA-T1c-S26.
 
 ``switch_access`` covers switch_off/switch_on, ``legacy_edit`` the edits of
 a released version (package OA-T1c).

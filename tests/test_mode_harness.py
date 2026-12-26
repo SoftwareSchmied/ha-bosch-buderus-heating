@@ -1,13 +1,15 @@
 """The mode harness, the transition table and the checks P1-P11 (package
 OA-T1c; plan 4.4, 8.1, 8.5, 8.6, 8.10).
 
-Self-tests OA-T1c-S01 to S12 check the frame; the matrix of the 20 changes
-(plan 8.6, catalog OA-T-01 to OA-T-20) and OA-T-29 run their rows through the
-frame: a row whose steps run today with the commands of this version is
-checked with P1-P11; a step of a later package (OA-7: cloud change) is a
-strict xfail naming the package, and so is a row whose check today finds
-what a named later package changes. The key entry that joins the plant
-(T02, T04) runs with the key check of OA-4b against the simulator.
+Self-tests OA-T1c-S01 to S12 and S20 to S28 check the frame; the matrix
+of the 20 changes (plan 8.6, catalog OA-T-01 to OA-T-20) and OA-T-29 run
+their rows through the frame: a row whose steps run today with the
+commands of this version is checked with P1-P11 (P10a: the rows a reload
+adds); a step of a later package (OA-7: cloud change) is a strict xfail
+naming the package, and so is each check a row fails today for what a
+named later package changes (FOUND_TODAY, OA-T1c-S21). The key entry that
+joins the plant (T02, T04) runs with the key check of OA-4b against the
+simulator.
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ from typing import Any
 import aiohttp
 import pytest
 
+from custom_components.bosch_buderus_heating import access_commands
 from custom_components.bosch_buderus_heating.configuration import ConfigurationError
 from tests.helpers import legacy_loader
 from tests.helpers.mode_harness import (
@@ -32,12 +35,14 @@ from tests.helpers.mode_harness import (
     Register,
     StepMissing,
     TransitionEvidence,
+    added_rows,
     base_case,
     derive_entry,
     mode_harness,
     surplus_requests,
     transition_failures,
     transition_table,
+    transition_variants,
 )
 from tests.helpers.open_web_api_server import (
     BASIC_INFO,
@@ -51,21 +56,39 @@ from tests.models.configuration_model import KEY
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
 TABLE = transition_table()
+VARIANTS = transition_variants()
 LETTERS = {"A": "singlekey_cloud", "O": "open_web_api", "L": "k40_local"}
-# Rows that run today but whose checks find what a later package changes
-# (the package, the checks that fail today).
-FOUND_TODAY = {
+# Rows that run today but whose checks find what a later package changes:
+# the package and exactly the checks that fail today. The other checks of
+# the row run normally (matrix); the found ones run in a strict xfail of
+# their own (RV-OA-T1c W4). "register": no entity before the change.
+FOUND_TODAY: dict[str, dict[str, str]] = {
     # The app's controls lose their objects and the local plant view adds
-    # its own entities: the existence rule of 3.16 (E16) comes with OA-7.
-    "T05": ("OA-7", "P1"),
-    # Without its source the Open Web API does not serve the plant: the
-    # local plant view adds its entities when the access goes.
-    "T09": ("OA-5a", "P1"),
-    # The plant without its local access: the Open Web API does not serve
-    # it yet, the entities of the local plant lose their objects.
-    "T04": ("OA-5a", "P1"),
-    # As T05 for the way through AL.
-    "T15": ("OA-7", "P1"),
+    # its own entities: the existence rule of 3.16 (E16) comes with OA-7;
+    # the token refresh of the replaced app account is not measured yet.
+    # The local single entities of the plant come only with a reload (P10):
+    # the family table of the local single entities (3.7a) is OA-11.
+    "T05": {"P1": "OA-7", "P3": "OA-7", "P6": "OA-7", "P10": "OA-11"},
+    "T15": {"P1": "OA-7", "P3": "OA-7", "P6": "OA-7", "P10": "OA-11"},
+    # The statistics sensors of the removed local access stay until a reload
+    # removes them (P10): removing the old binding is OA-7.
+    "T03": {"P10": "OA-7"},
+    "T07": {"P10": "OA-7"},
+    # Without its source the Open Web API does not serve the plant (OA-5a):
+    # L -> OL has no control to write through the Open Web API, and after a
+    # reload the entities of the plant are no objects any more (P10).
+    "T02": {"P9": "OA-5a", "P10": "OA-5a"},
+    # The plant without its local access loses the entities of the local
+    # plant; the local plant view adds its entities when the access goes.
+    "T04": {"P1": "OA-5a", "P9": "OA-5a", "P10": "OA-5a"},
+    # O and OL have no entity today: nothing to compare, and every entity of
+    # the end is new (P1).
+    "T09": {"register": "OA-5a", "P1": "OA-5a"},
+    "T09b": {"register": "OA-5a", "P1": "OA-5a"},
+    "T12": {"register": "OA-5a", "P9": "OA-5a"},
+    "T18": {"register": "OA-5a"},
+    "T18b": {"register": "OA-5a"},
+    "T20": {"register": "OA-5a", "P9": "OA-5a"},
 }
 
 
@@ -97,7 +120,9 @@ async def test_every_mode_runs_with_all_three_servers_and_one_cloud(
     assert found.open_web_api == 0, found
 
 
-@pytest.mark.xfail(strict=True, reason="OA-5a: the source of the Open Web API")
+@pytest.mark.xfail(
+    strict=True, raises=AssertionError, reason="OA-5a: the source of the Open Web API"
+)
 @pytest.mark.parametrize("mode", ["O", "OL"])
 async def test_the_open_web_api_serves_its_modes(
     hass, enable_custom_integrations, hass_storage, tmp_path, mode
@@ -184,6 +209,11 @@ def test_the_table_holds_the_twenty_changes_of_plan_4_4() -> None:
     }
     # The key entry of OA-4b is there: no row waits for it.
     assert not [row for row, packages in missing.items() if "OA-4b" in packages]
+    # Plan 4.4: T09 and T18 also by switching the Open Web API off.
+    assert {(v.row, v.catalog, v.start, v.end, v.steps) for v in VARIANTS} == {
+        ("T09b", "OA-T-09", "OL", "L", ("off_open_web_api",)),
+        ("T18b", "OA-T-17", "O", "L", ("add_local", "off_open_web_api")),
+    }
 
 
 # ------------------------------------------------------- P1-P11 (8.5)
@@ -282,6 +312,7 @@ def _broken(check: str) -> TransitionEvidence:
         e.after = replace(after, states=states)
     elif check == "P2":
         e.after = replace(after, entities=_entities(row={"area_id": "cellar"}))
+        e.reloaded = e.restarted = e.after
     elif check == "P3":
         states = {**after.states}
         states["sensor.heating_outdoor"] = {
@@ -312,11 +343,15 @@ def _broken(check: str) -> TransitionEvidence:
         e.restarted = replace(
             after, entities=_entities(control={"entity_id": "number.x"})
         )
+    elif check == "P10a":
+        rows = {**after.entities, ("sensor", "000123:new"): after.entities[ROW]}
+        e.reloaded = e.restarted = replace(after, entities=rows)
     elif check == "P11":
         devices = {
             key: {**value, "sw_version": None} for key, value in after.devices.items()
         }
         e.after = replace(after, devices=devices)
+        e.reloaded = e.restarted = e.after
     return e
 
 
@@ -340,9 +375,59 @@ def test_each_check_finds_its_own_fault(check: str) -> None:
     """OA-T1c-S06: one fault for each of P1-P11 (a restored entity, a moved
     area, a changed unit, a counter through 0, a control unavailable, a
     request to the replaced cloud, a warning, a key marker, a write to the
-    wrong server, a changed register after the restart, a lost firmware)
-    is found by exactly that check."""
+    wrong server, a changed register after the restart, a row a reload
+    adds, a lost firmware) is found by exactly that check."""
     assert set(transition_failures(_broken(check))) == {check}
+
+
+def test_the_rules_of_the_follow_up_find_their_faults() -> None:
+    """OA-T1c-S28 (RV-OA-T1c W1-W3, K9): a change from an empty register
+    fails "register"; P6 says "not measured" for the app token when the app
+    goes; P9 fails with a cloud and no checked call and with a refusal
+    without a translated message; P10 finds a placeholder after the reload;
+    P10a leaves the rows of the slow local reads to OA-T1c-S25."""
+    empty = _clean()
+    empty.before = replace(empty.before, entities={})
+    assert transition_failures(empty, checks=()) == {
+        "register": ["nothing to check: no entity before the change"]
+    }
+    gone = _clean("L")
+    gone.start, gone.window = "AL", Counts(local=4)
+    assert transition_failures(gone, checks=("P6",)) == {
+        "P6": ["app token refresh: not measured (open until OA-7)"]
+    }
+    silent = _clean()
+    silent.writes = {}
+    assert transition_failures(silent, checks=("P9",)) == {
+        "P9": ["no service call checked for app"]
+    }
+    silent.writes = {"number.heating_setpoint": "app"}
+    silent.write_errors = {"number.heating_setpoint": "HomeAssistantError:"}
+    assert set(transition_failures(silent, checks=("P9",))) == {"P9"}
+    silent.write_errors = {"number.heating_setpoint": "ServiceValidationError:x"}
+    assert transition_failures(silent, checks=("P9",)) == {}
+    restored = _clean()
+    states = {**restored.after.states}
+    states["number.heating_setpoint"] = {
+        **states["number.heating_setpoint"],
+        "restored": True,
+    }
+    restored.reloaded = replace(restored.after, states=states)
+    assert set(transition_failures(restored, checks=("P10",))) == {"P10"}
+    scan = _clean()
+    rows = {
+        **scan.after.entities,
+        ("sensor", "000123:local_only:x"): scan.after.entities[ROW],
+        ("sensor", "000123:y"): scan.after.entities[ROW],
+        ("sensor", "000123:y:source_local"): scan.after.entities[ROW],
+    }
+    scan.reloaded = replace(scan.after, entities=rows)
+    assert transition_failures(scan, checks=("P10a",)) == {}
+    assert added_rows(scan, scan=True) == [
+        "reload: 3 rows added ["
+        "\"('sensor', '000123:local_only:x')\", \"('sensor', '000123:y')\", "
+        "\"('sensor', '000123:y:source_local')\"]"
+    ]
 
 
 def test_named_exceptions_and_the_state_between_two_steps() -> None:
@@ -430,6 +515,10 @@ async def test_the_golden_adapter_counts_each_phase_and_finds_a_request_more() -
 
 
 # ------------------------------------------------- the matrix (plan 8.6)
+def _row_id(t) -> str:
+    return f"{t.row}-{t.catalog}-{t.start}-{t.end}"
+
+
 def _row_marks(t) -> list[Any]:
     if t.missing:
         return [
@@ -437,44 +526,86 @@ def _row_marks(t) -> list[Any]:
                 strict=True, raises=StepMissing, reason=f"{', '.join(t.missing)}: steps"
             )
         ]
-    if t.row in FOUND_TODAY:
-        package, checks = FOUND_TODAY[t.row]
-        return [
-            pytest.mark.xfail(
-                strict=True, raises=AssertionError, reason=f"{package}: {checks}"
-            )
-        ]
     return []
 
 
-@pytest.mark.parametrize(
-    "t",
-    [
-        pytest.param(
-            t, id=f"{t.row}-{t.catalog}-{t.start}-{t.end}", marks=_row_marks(t)
-        )
-        for t in TABLE
-    ],
-)
-async def test_every_change_of_the_table_keeps_p1_to_p11(
-    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, t
-) -> None:
-    """OA-T1c-S09 (matrix of plan 8.6, rows OA-T-01 to OA-T-20): the change
-    of the row runs in the harness from its start mode through its steps;
-    the end is the mode of the row; P1-P11 hold after it, P1-P8 between two
-    steps, with the named exceptions of the row; a service call on a control
-    of the start reaches the cloud of the end (P9)."""
+def _found(t) -> frozenset[str]:
+    return frozenset(FOUND_TODAY.get(t.row, {}))
+
+
+async def _run_row(hass, hass_storage, tmp_path, caplog, t) -> TransitionEvidence:
     async with mode_harness(
         hass, t.start, hass_storage=hass_storage, tmp_path=tmp_path
     ) as harness:
         await harness.advance(300, step=60)
-        evidence = await harness.change(
-            t.steps, caplog=caplog, write=harness.control_write()
-        )
+        evidence = await harness.change(t.steps, caplog=caplog, write=True)
     assert evidence.mode == t.end
-    from tests.helpers.mode_harness import assert_transition
+    return evidence
 
-    assert_transition(evidence, t.named)
+
+@pytest.mark.parametrize(
+    "t",
+    [pytest.param(t, id=_row_id(t), marks=_row_marks(t)) for t in TABLE + VARIANTS],
+)
+async def test_every_change_of_the_table_keeps_p1_to_p11(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, t
+) -> None:
+    """OA-T1c-S09 (matrix of plan 8.6, rows OA-T-01 to OA-T-20 and the
+    variants T09b, T18b): the change of the row runs in the harness from its
+    start mode through its steps; the end is the mode of the row; P1-P11
+    hold after it, P1-P8 between two steps, with the named exceptions of the
+    row; service calls on a control of the start and of the end reach the
+    cloud of the end (P9). The checks a row fails today (FOUND_TODAY) are
+    left to the strict xfail of OA-T1c-S21; all others run here."""
+    evidence = await _run_row(hass, hass_storage, tmp_path, caplog, t)
+    found = _found(t)
+    failed = {
+        name: text
+        for name, text in transition_failures(evidence, t.named).items()
+        if name.split(" ")[0] not in found
+    }
+    assert not failed, failed
+
+
+@pytest.mark.parametrize(
+    ("t", "check"),
+    [
+        pytest.param(
+            t,
+            check,
+            id=f"{_row_id(t)}-{check}",
+            marks=pytest.mark.xfail(
+                strict=True, raises=AssertionError, reason=f"{package}: {check}"
+            ),
+        )
+        for t in TABLE + VARIANTS
+        for check, package in sorted(FOUND_TODAY.get(t.row, {}).items())
+    ],
+)
+async def test_the_checks_found_today_still_fail(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, t, check
+) -> None:
+    """OA-T1c-S21 (RV-OA-T1c W4): each check a row fails today (FOUND_TODAY)
+    in a strict xfail of its own naming the package that settles it; it
+    turns red here as soon as that package makes the check hold."""
+    evidence = await _run_row(hass, hass_storage, tmp_path, caplog, t)
+    checks = [check] if check in CHECKS else []
+    failed = {
+        name: text
+        for name, text in transition_failures(evidence, t.named, checks).items()
+        if name.split(" ")[0] == check
+    }
+    assert not failed, failed
+
+
+def test_the_found_rows_name_real_checks_and_rows() -> None:
+    """OA-T1c-S22: every entry of FOUND_TODAY is a row of the table or a
+    variant that runs today, its checks exist and it names a package."""
+    rows = {t.row: t for t in TABLE + VARIANTS}
+    for row, found in FOUND_TODAY.items():
+        assert row in rows and not rows[row].missing, row
+        assert found and set(found) <= set(CHECKS) | {"register"}, row
+        assert all(package.startswith("OA-") for package in found.values()), row
 
 
 # ------------------------------------------------------ OA-T-29 (INV-28)
@@ -550,8 +681,10 @@ async def test_the_key_entry_joins_a_local_plant(
     hass, enable_custom_integrations, hass_storage, tmp_path
 ) -> None:
     """OA-T1c-S20 (OA-4b in the frame): the key entry of L checks the key
-    with one gateway list of the simulator and nothing else, joins the
-    plant's gateway and gives OL; the key is stored only in the access."""
+    with at least one gateway list of the simulator and reads nothing of the
+    gateway but /system/basicInfo, joins the plant's gateway and gives OL;
+    the key is stored only in the access. A frame proof of the key check
+    and the runtime reaction, not of OA-T-02 (module check: OA-T1c-S23)."""
     async with mode_harness(
         hass, "L", hass_storage=hass_storage, tmp_path=tmp_path
     ) as harness:
@@ -559,8 +692,16 @@ async def test_the_key_entry_joins_a_local_plant(
         await harness.run_step("add_open_web_api")
         asked = harness.simulator.journal[before:]
         assert harness.current_mode() == "OL"
-        assert asked and all(entry.gateway_id is None for entry in asked)
-        assert all(entry.path.rstrip("/").endswith("/gateways") for entry in asked)
+        lists = [entry for entry in asked if entry.gateway_id is None]
+        assert lists and all(
+            entry.path.rstrip("/").endswith("/gateways") for entry in lists
+        )
+        reads = {
+            entry.resource or entry.path
+            for entry in asked
+            if entry.gateway_id is not None
+        }
+        assert reads <= {BASIC_INFO}, reads
         snapshot = harness.management().current()
         (web,) = [
             item
@@ -568,3 +709,57 @@ async def test_the_key_entry_joins_a_local_plant(
             if item["kind"] == "open_web_api"
         ]
         assert web["credentials"]["api_key"] == KEY
+
+
+@pytest.mark.xfail(
+    strict=True, raises=AssertionError, reason="OA-7: module check G2 of the join"
+)
+async def test_the_join_compares_the_modules_of_the_gateway(
+    hass, enable_custom_integrations, hass_storage, tmp_path
+) -> None:
+    """OA-T1c-S23 (plan 4.5 step 3, G2): the join of an Open Web API access
+    reads /system/basicInfo of the gateway once (purpose probe_user) to
+    compare its modules; the frame's join checks only the key today."""
+    async with mode_harness(
+        hass, "L", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        before = len(harness.simulator.journal)
+        await harness.run_step("add_open_web_api")
+        asked = harness.simulator.journal[before:]
+    basic = [
+        entry
+        for entry in asked
+        if entry.gateway_id == "000123" and (entry.resource or entry.path) == BASIC_INFO
+    ]
+    assert len(basic) == 1, [entry.path for entry in asked]
+
+
+def test_the_cloud_change_xfails_follow_the_product() -> None:
+    """OA-T1c-S24 (RV-OA-T1c K7): the strict xfails of the cloud change come
+    from STEPS, not from the product; as soon as the product has the command
+    (access_commands.plan_cloud_change), STEPS must stop naming OA-7 and the
+    rows run (this test turns red until then)."""
+    if hasattr(access_commands, "plan_cloud_change"):
+        assert STEPS["cloud_change_to_open_web_api"] is None
+        assert STEPS["cloud_change_to_app"] is None
+    else:
+        assert STEPS["cloud_change_to_open_web_api"] == "OA-7"
+        assert STEPS["cloud_change_to_app"] == "OA-7"
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason="OA-11: the local single entities come one by one, a new start reads all",
+)
+async def test_a_reload_adds_no_entity_of_the_slow_local_reads(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog
+) -> None:
+    """OA-T1c-S25: after L -> AL (OA-T-01) a reload adds no local single
+    entity and no sensor of the local plant the live entry lacks after an
+    hour. Today the live entry adds them one by one with the slow local
+    reads (about one every seven minutes, still growing after four hours of
+    test time), a new start reads all at once (left out of P10a)."""
+    t = next(row for row in TABLE if row.row == "T01")
+    evidence = await _run_row(hass, hass_storage, tmp_path, caplog, t)
+    assert not added_rows(evidence, scan=True), added_rows(evidence, scan=True)

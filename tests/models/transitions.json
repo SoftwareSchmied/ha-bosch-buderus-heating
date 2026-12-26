@@ -1,5 +1,5 @@
 {
-  "about": "The 20 changes between the five modes of a K40 plant (plan 4.4; catalog rows OA-T-01 to OA-T-20, package OA-T1c). 'row' is the number of plan 4.4, 'catalog' the test ID of TESTKATALOG (from T13 on they differ in order). 'steps' are the steps of tests/helpers/mode_harness.STEPS in their order; a way of two steps is also checked in between (P1-P8, plan 8.6). 'k30': the change also exists for a K30 gateway (only A and O). 'no_source': unique-ID patterns of controls that lose their only source (3.16; P5 does not expect them available). 'named_entities' and 'named_warnings': the named exceptions of P1 and P7.",
+  "about": "The 20 changes between the five modes of a K40 plant (plan 4.4; catalog rows OA-T-01 to OA-T-20, package OA-T1c). 'row' is the number of plan 4.4, 'catalog' the test ID of TESTKATALOG (from T13 on they differ in order). 'steps' are the steps of tests/helpers/mode_harness.STEPS in their order; a way of two steps is also checked in between (P1-P8, plan 8.6). 'k30': the change also exists for a K30 gateway (only A and O). 'no_source': unique-ID patterns of controls that lose their only source (3.16; P5 does not expect them available). 'named_entities' and 'named_warnings': the named exceptions of P1 and P7. 'variants': further ways of a row that plan 4.4 asks for (T09 and T18 also by switching the Open Web API access off).",
   "transitions": [
     {
       "row": "T01",
@@ -294,6 +294,41 @@
       "k30": false,
       "priority": 1,
       "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    }
+  ],
+  "variants": [
+    {
+      "row": "T09b",
+      "catalog": "OA-T-09",
+      "from": "OL",
+      "to": "L",
+      "steps": [
+        "off_open_web_api"
+      ],
+      "k30": false,
+      "priority": 1,
+      "no_source": [
+        ".*"
+      ],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T18b",
+      "catalog": "OA-T-17",
+      "from": "O",
+      "to": "L",
+      "steps": [
+        "add_local",
+        "off_open_web_api"
+      ],
+      "k30": false,
+      "priority": 2,
+      "no_source": [
+        ".*"
+      ],
       "named_entities": [],
       "named_warnings": []
     }

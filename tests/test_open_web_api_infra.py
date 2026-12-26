@@ -18,7 +18,7 @@ from types import SimpleNamespace
 
 import aiohttp
 import pytest
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_interval
 
@@ -64,10 +64,14 @@ async def test_the_clock_sleeps_without_real_waiting() -> None:
 
 async def test_the_loop_bridge_moves_home_assistant_timers(hass: HomeAssistant) -> None:
     """OA-T0-S15: a Home Assistant interval timer of 60 s runs once per step
-    of the bridge, and the steps add up across calls."""
+    of the bridge, and the steps add up across calls. The recorder is a
+    callback: it runs inside the timer, not as a task the bridge may not
+    have awaited yet under load (RV-OA-T1c W6)."""
     clock = SteadyClock()
     calls: list[datetime] = []
-    unsub = async_track_time_interval(hass, calls.append, timedelta(seconds=60))
+    unsub = async_track_time_interval(
+        hass, callback(lambda now: calls.append(now)), timedelta(seconds=60)
+    )
     # The bridge counts from its creation: after the timer was set.
     bridge = LoopBridge(hass, clock)
     await bridge.advance(180, step=60)

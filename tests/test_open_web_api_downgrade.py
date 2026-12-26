@@ -11,8 +11,11 @@ it (tests/models/configuration_model.add_other).
 The current code runs each one cycle; the code of v0.9.6-beta.1 (OA-M-05)
 and v0.9.5 (OA-M-06) then loads the result in a process of its own
 (tests/helpers/old_code_process.py). Each derived case replays like the
-case of the tag it shares its servers with (the local probe for OL, the app
-cloud's loopback otherwise; the released code starts no Open Web API).
+case of the tag it shares its servers with (the app cloud's loopback for O
+and the reserve case; the released code starts no Open Web API); OL replays
+with a local access that starts and reads in both processes (replay
+"localread" of tests/helpers/upgrade_cases.py), so "OL reads locally under
+the same entity IDs" is compared.
 
 Expected (AK-37): the entry loads, the inventory loads without a warning,
 the released code keeps the entity IDs it knows and adds none, the entry
@@ -29,7 +32,7 @@ from typing import Any
 import pytest
 
 from custom_components.bosch_buderus_heating.configuration import load_configuration
-from tests.helpers.mode_harness import _save, derive_entry
+from tests.helpers.mode_harness import derive_entry, save_change
 from tests.helpers.old_code_process import TAGS, load_fixture, require_tree
 from tests.helpers.old_code_process import replay as old_replay
 from tests.helpers.upgrade_cases import (
@@ -41,15 +44,13 @@ from tests.models.configuration_model import add_other
 from tests.test_local_flow import supported  # noqa: F401  (local replays)
 
 FROZEN = "2026-12-25T01:00:00+00:00"
-# Found today, the package that settles it. OL: the current code does not
-# serve the plant yet (no entity, OA-5a), the released code builds its plant
-# entities from the gateway identity of the Open Web API binding (system
-# fault, cloud control, gateway reachable, notifications, faults: six entity
-# IDs the current code does not have). In neither process does the local
-# access read here (both replays find no local plant), so "OL reads locally
-# under the same entity IDs" is open beyond this frame.
+# Found today, the package that settles it. OL: the local access reads in
+# both processes (replay "localread", the same synthetic answers); the
+# released code shows the plant from its local readings, the current code
+# does not serve an OL plant yet (no entity until OA-5a), so the entity IDs
+# the released code keeps are not all there now.
 FOUND_TODAY: dict[str, str] = {
-    "OL": "OA-5a: OL plant not served; released code adds its plant entities",
+    "OL": "OA-5a: the current code does not serve the OL plant yet",
 }
 # Derived case: (case of the tag, replayed like). OL: the local plant of
 # the L case joins the Open Web API (T02); O: the app access of the A case
@@ -96,14 +97,19 @@ def derived_case(tag: str, name: str) -> dict[str, Any]:
         add_other(data, options)
     else:
         add_other(data, options, role="reserve")
-    snapshot, minor = _save(snapshot, data, options, minor)
+    snapshot, minor = save_change(snapshot, data, options, minor)
     entry = {
         **stored,
         "minor_version": minor,
         "data": snapshot.to_data(),
         "options": snapshot.to_options(),
     }
-    return {**case, "kind": kind, "entries": [entry]}
+    derived = {**case, "kind": kind, "entries": [entry]}
+    if name == "OL":
+        # The local access runs and reads in both processes (the same
+        # synthetic answers), so the entity IDs of its plant are compared.
+        derived["replay"] = "local+localread"
+    return derived
 
 
 def _store(case: dict[str, Any], part: str) -> Any:
@@ -135,7 +141,10 @@ def test_the_derived_cases_hold_the_new_content(tag: str, name: str) -> None:
 @pytest.mark.parametrize(
     "name",
     [
-        pytest.param(name, marks=pytest.mark.xfail(strict=True, reason=reason))
+        pytest.param(
+            name,
+            marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason=reason),
+        )
         if (reason := FOUND_TODAY.get(name))
         else name
         for name in DERIVED
@@ -157,9 +166,10 @@ async def test_the_old_code_loads_an_entry_with_the_open_web_api(
     prepare_storage(hass_storage, case)
     current = await replay(hass, hass_storage, case, request, caplog)
     assert current["state"] == "loaded", current["warnings"]
-    old = (await hass.async_add_executor_job(old_replay, tag, {name: current["dump"]}))[
-        name
-    ]
+    written = {**current["dump"]}
+    if "replay" in case:
+        written["replay"] = case["replay"]
+    old = (await hass.async_add_executor_job(old_replay, tag, {name: written}))[name]
     assert old["state"] == "loaded", old["warnings"]
     assert not [w for w in old["warnings"] if INVENTORY_WARNING in w]
     new = set(old["warnings"]) - set(current["warnings"])

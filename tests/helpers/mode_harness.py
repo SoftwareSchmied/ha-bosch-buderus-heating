@@ -26,13 +26,24 @@ it (tests/models/configuration_model.add_other).
 
 A change between modes runs as named steps (``STEPS``) of the
 transition table (tests/models/transitions.json, plan 4.4): today's
-commands (add or remove an access, switch it off or on) run for real; a
-step of a later package (the cloud change of OA-7) raises
-``StepMissing`` with the package name. ``assert_transition`` checks
+commands (add or remove an access, switch it off or on, the key entry of
+OA-4b) run for real; a step of a later package (the cloud change of OA-7)
+raises ``StepMissing`` with the package name. ``assert_transition`` checks
 the evidence of a change with P1-P11 of plan 8.5 (a two-step way: the
-state in between with P1-P8). ``GoldenRequests`` turns the journal of
-the simulator into the ``requests`` column of a golden file per phase
-(plan 8.10, OA-P-11): a request more than the fixed column is a failure.
+state in between with P1-P8, P10a the rows a reload adds); a change from
+an empty register fails ("nothing to check"). After a reload or restart
+the harness waits in steps of 5 s until the mode's servers were asked
+again (``settle``); the hour after a change runs in steps of 60 s (steps
+of 600 s let chained stages wait for the next step, RV-OA-T1c W2). With a
+local access at the end, the rows the slow local reads add one by one are
+left out of P10a and checked by OA-T1c-S25.
+``GoldenRequests`` turns the journal of the simulator into the
+``requests`` column of a golden file per phase (plan 8.10, OA-P-11): a
+request more than the fixed column is a failure.
+
+What the frame cannot measure today is reported, never passed silently:
+P6 reports "not measured" for a token refresh of the app cloud when the
+app access goes (the loopback has no sign-in; open until OA-7).
 
 Until package OA-5a the source of an Open Web API binding does not start
 (managed_open_web_api.OpenWebApiConnection.source): in O and OL the
@@ -49,11 +60,12 @@ import re
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import ExitStack, contextmanager
 from copy import deepcopy
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from functools import partial
 from itertools import pairwise
 from pathlib import Path
 from typing import Any, Final
+from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import EVENT_STATE_CHANGED, STATE_UNAVAILABLE
@@ -68,6 +80,7 @@ from custom_components.bosch_buderus_heating import (
     open_web_api_key_entry,
 )
 from custom_components.bosch_buderus_heating.access_commands import plan_remove
+from custom_components.bosch_buderus_heating.access_types import access_type
 from custom_components.bosch_buderus_heating.configuration import (
     ConfigurationSnapshot,
     load_configuration,
@@ -76,7 +89,6 @@ from custom_components.bosch_buderus_heating.configuration_management import (
     ConfigurationManagement,
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
-from custom_components.bosch_buderus_heating.local_probe import ProbePath
 from custom_components.bosch_buderus_heating.local_transport import (
     LocalProbeExchange,
 )
@@ -84,6 +96,7 @@ from custom_components.bosch_buderus_heating.pointt import Gateway
 from custom_components.bosch_buderus_heating.save_rules import checked_save
 from tests.ha_test_helpers import MockConfigEntry
 from tests.helpers.fake_clock import LoopBridge, SteadyClock
+from tests.helpers.local_answers import ReadClient, probe_exchange
 from tests.helpers.old_code_process import load_fixture
 from tests.helpers.open_web_api_server import (
     JournalEntry,
@@ -99,6 +112,7 @@ from tests.helpers.privacy_markers import (
 from tests.helpers.rrc_cloud import Clock, RrcCloud, cloud_patches
 from tests.helpers.upgrade_cases import load_registries, prepare_storage
 from tests.models.configuration_model import KEY, add_other
+from tests.test_x40_golden import PLANTS
 
 MODES: Final = ("L", "A", "AL", "O", "OL")
 GATEWAY_ID: Final = "000123"
@@ -122,10 +136,21 @@ LOCAL_KIND: Final = "k40_local"
 WEB_KIND: Final = "open_web_api"
 # Let the sources of the new mode start, then measure one hour of it.
 SETTLE_SECONDS: Final = 120.0
+# A reload or restart: wait in fine steps until the mode's servers answered.
+RESTART_STEP: Final = 5.0
+RESTART_LIMIT: Final = 300.0
 WINDOW_SECONDS: Final = 3600.0
-WINDOW_STEP: Final = 600.0
-# Secrets of the plant that may live in the config entry only (P8).
-MARKERS: Final = (KEY, "synthetic-new-local-token", "synthetic-refresh")
+WINDOW_STEP: Final = 60.0
+# Log lines of every logger that are no finding of a change (P3, P7): the
+# notes Home Assistant writes for any custom integration in a test run.
+NOISE: Final = (
+    r"We found a custom integration .* which has not been tested by Home Assistant",
+    r"zlib",
+    # Home Assistant measures the update of a state in real time; under a
+    # loaded test machine (parallel workers) it passes one second without
+    # any change of the mode being involved.
+    r"Updating state for \S+ \(.*\) took [0-9.]+ seconds",
+)
 TABLE: Final = Path(__file__).parents[1] / "models" / "transitions.json"
 CONTROL_PLATFORMS: Final = frozenset(
     {"number", "select", "switch", "climate", "water_heater", "time", "date", "text"}
@@ -185,11 +210,33 @@ def base_case() -> dict[str, Any]:
     return load_fixture(BASE_TAG, BASE_CASE)
 
 
+def _secrets(value: Any) -> Iterator[str]:
+    if isinstance(value, dict):
+        for item in value.values():
+            yield from _secrets(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _secrets(item)
+    elif isinstance(value, str) and len(value) >= 8:
+        yield value
+
+
+def credential_markers() -> tuple[str, ...]:
+    """Every secret of the plant that may live in the config entry only (P8):
+    the credentials of every access of the base case (app tokens, local
+    token) and the key of the Open Web API."""
+    (stored,) = base_case()["entries"]
+    found = {KEY}
+    for connection in stored["data"]["connections"].values():
+        found.update(_secrets(connection.get("credentials", {})))
+    return tuple(sorted(found))
+
+
 def _kind_ids(snapshot: ConfigurationSnapshot, kind: str) -> list[str]:
     return [key for key, item in snapshot.connections.items() if item.kind == kind]
 
 
-def _save(
+def save_change(
     before: ConfigurationSnapshot, data: Any, options: Any, minor: int
 ) -> tuple[ConfigurationSnapshot, int]:
     """What ConfigurationManagement._save stores for this change."""
@@ -216,11 +263,11 @@ def derive_entry(stored: dict[str, Any], mode: str) -> dict[str, Any]:
             continue
         for connection_id in _kind_ids(snapshot, kind):
             change = plan_remove(snapshot, connection_id)
-            snapshot, minor = _save(snapshot, change.data, change.options, minor)
+            snapshot, minor = save_change(snapshot, change.data, change.options, minor)
     if "O" in mode:
         data, options = snapshot.to_data(), snapshot.to_options()
         add_other(data, options)
-        snapshot, minor = _save(snapshot, data, options, minor)
+        snapshot, minor = save_change(snapshot, data, options, minor)
     return {
         **stored,
         "minor_version": minor,
@@ -251,51 +298,12 @@ class LocalServer:
     async def probe(
         self, context: Any, token: Any, binding: Any, *, is_current: Any, budget: Any
     ) -> LocalProbeExchange:
-        from tests.test_local_identity import cloud_system
-        from tests.test_local_probe import response
-
         self.probes.append(context)
-        system = {
-            **cloud_system(),
-            "id": ProbePath.SYSTEM.value,
-            "timeStamp": "",
-            "writeable": 0,
-        }
-        system["values"][0]["Ver"] = "1.0"
-        return LocalProbeExchange(
-            tuple(
-                replace(
-                    response(path, context=context, gatewayId=GATEWAY_ID),
-                    body=json.dumps(system).encode(),
-                )
-                if path is ProbePath.SYSTEM
-                else response(path, context=context)
-                for path in ProbePath
-            )
-        )
+        return probe_exchange(context, GATEWAY_ID)
 
     def client(self, clock: SteadyClock) -> type:
-        from custom_components.bosch_buderus_heating.local_read import ReadMetrics
-        from tests.test_local_polling import success
-
-        server = self
-
-        class Client:
-            metrics = ReadMetrics()
-
-            def __init__(self, context: Any, token: Any, pin: Any, **_kw: Any) -> None:
-                self.context = context
-
-            async def read(self, request: Any, **_options: Any) -> Any:
-                server.reads.append(request)
-                return success(
-                    request, clock.monotonic(), context=self.context.identity
-                )
-
-            async def close(self) -> None:
-                return None
-
-        return Client
+        """The read client class of the running access, counted here."""
+        return ReadClient.counting(self.reads, clock.monotonic)
 
 
 class ModeHarness:
@@ -345,8 +353,6 @@ class ModeHarness:
     # ------------------------------------------------------------ running
     @contextmanager
     def _patches(self) -> Iterator[None]:
-        from tests.test_x40_golden import PLANTS
-
         plant = PLANTS["k40_cloud"]
         self.app = plant.build()
         gateway = Gateway(GATEWAY_ID, device_type="k40")
@@ -427,8 +433,15 @@ class ModeHarness:
         return ConfigurationManagement(self.hass, self.entry)
 
     def current_mode(self) -> str:
-        """The mode the stored entry is in now (letters of its accesses)."""
-        kinds = {item.kind for item in self.management().current().connections.values()}
+        """The mode the stored entry is in now: the letters of its switched-on
+        accesses (an access switched off serves nothing, T09b, T18b)."""
+        snapshot = self.management().current()
+        switched = snapshot.to_options()["connections"]
+        kinds = {
+            item.kind
+            for key, item in snapshot.connections.items()
+            if switched.get(key, {}).get("enabled", True) is not False  # type: ignore[union-attr]
+        }
         return "".join(
             letter
             for letter, kind in (("A", APP_KIND), ("O", WEB_KIND), ("L", LOCAL_KIND))
@@ -476,7 +489,12 @@ class ModeHarness:
             raise AssertionError(f"key check: {check.error}, {check.offered}")
         data, options = before.to_data(), before.to_options()
         add_other(data, options)
-        proposed = load_configuration(before.owner_id, data, options, minor_version=3)
+        row = access_type(WEB_KIND)
+        assert row is not None
+        minor = max(before.minor_version, row.min_minor)
+        proposed = load_configuration(
+            before.owner_id, data, options, minor_version=minor
+        )
         management.connect_cloud(before, proposed)
 
     async def quiesce(self) -> None:
@@ -540,17 +558,20 @@ class ModeHarness:
         steps: Iterable[str],
         *,
         caplog: Any = None,
-        write: tuple[str, str, dict[str, Any]] | None = None,
+        write: bool = False,
         restart: bool = True,
     ) -> TransitionEvidence:
         """Run the steps of a change and gather its evidence for P1-P11:
         the register before, between two steps and after, the requests per
         server in an hour after it, the values of the counters, the log, the
-        channels of P8, a service call (P9) and the register after a reload
-        and a restart (P10)."""
+        channels of P8, service calls on a control of the start and on one
+        of the end (P9, ``write=True``) and the register after a reload and
+        a restart once the servers of the mode were asked again (P10)."""
         steps = tuple(steps)
+        start = self.current_mode()
         first = len(caplog.records) if caplog is not None else 0
         before = self.register()
+        controls = [self.control_write()] if write else []
         samples, stop = self._sampling(before)
         between: list[TransitionEvidence] = []
         try:
@@ -569,9 +590,19 @@ class ModeHarness:
             before, self.register(), window, samples, caplog, first
         )
         evidence.between = tuple(between)
+        evidence.start = start
         evidence.unavailable = frozenset(self._unavailable)
-        if write is not None:
-            evidence.writes = {write[0]: await self.write(*write)}
+        if write:
+            controls.append(self.control_write())
+            writes: dict[str, str | None] = {}
+            errors: dict[str, str] = {}
+            calls = {item[0]: item for item in controls if item is not None}
+            for call in calls.values():
+                server, error = await self.write(*call)
+                writes[call[0]] = server
+                if error is not None:
+                    errors[call[0]] = error
+            evidence.writes, evidence.write_errors = writes, errors
         if restart:
             evidence.reloaded, evidence.restarted = await self.reload_and_restart()
         return evidence
@@ -605,11 +636,13 @@ class ModeHarness:
             after=after,
             window=window,
             samples={key: tuple(values) for key, values in samples.items()},
+            # Every logger (Home Assistant's recorder, entity platform and
+            # blocking-call notes included), less the named noise.
             warnings=tuple(
                 record.getMessage()
                 for record in records
                 if record.levelno >= logging.WARNING
-                and record.name.startswith("custom_components." + DOMAIN)
+                and not any(re.search(text, record.getMessage()) for text in NOISE)
             ),
             tracebacks=tuple(
                 record.getMessage() for record in records if record.exc_info
@@ -619,9 +652,11 @@ class ModeHarness:
 
     async def write(
         self, entity_id: str, service: str, data: dict[str, Any]
-    ) -> str | None:
-        """Call a service of an entity as an automation does; the server
-        that got the write (None: none of them)."""
+    ) -> tuple[str | None, str | None]:
+        """Call a service of an entity as an automation does: the server
+        that got the write (None: none of them) and, for a refused call, the
+        type of the error and its translation key ("Type:key"; "Type:" for
+        an error without a translated message, plan 4.4)."""
         app_before = len(self.app.writes) if self.app is not None else 0
         web_before = len(_puts(self.simulator.journal))
         domain, _, name = service.partition(".")
@@ -629,14 +664,15 @@ class ModeHarness:
             await self.hass.services.async_call(
                 domain, name, {"entity_id": entity_id, **data}, blocking=True
             )
-        except Exception:
-            return None
+        except Exception as error:
+            key = getattr(error, "translation_key", None) or ""
+            return None, f"{type(error).__name__}:{key}"
         await self.advance(60)
         if self.app is not None and len(self.app.writes) > app_before:
-            return "app"
+            return "app", None
         if len(_puts(self.simulator.journal)) > web_before:
-            return "open_web_api"
-        return None
+            return "open_web_api", None
+        return None, None
 
     def control_write(self) -> tuple[str, str, dict[str, Any]] | None:
         """A service call an automation could make on a control of the
@@ -655,16 +691,40 @@ class ModeHarness:
         return None
 
     async def reload_and_restart(self) -> tuple[Register, Register]:
-        """The register after a reload of the entry and after a new start."""
+        """The register after a reload of the entry and after a new start,
+        each once the servers of the mode were asked again and no switched-on
+        entity is a restored placeholder (``settle``)."""
         assert self.entry is not None
+        mark = self.counts()
         await self.hass.config_entries.async_reload(self.entry.entry_id)
-        await self.advance(SETTLE_SECONDS, step=60)
+        await self.settle(mark)
         reloaded = self.register()
         await self.hass.config_entries.async_unload(self.entry.entry_id)
         await self.hass.async_block_till_done()
+        mark = self.counts()
         await self.hass.config_entries.async_setup(self.entry.entry_id)
-        await self.advance(SETTLE_SECONDS, step=60)
+        await self.settle(mark)
         return reloaded, self.register()
+
+    async def settle(self, since: Counts) -> float:
+        """Let a (re)started entry come up in fine steps: until every server
+        of the mode was asked since ``since`` and every switched-on entity is
+        a real object, at most RESTART_LIMIT seconds; returns the time it
+        took. (Steps of 60 s let each chained start stage wait for the next
+        step: in A the values were back only after 300 s, with steps of 5 s
+        after 30 s, RV-OA-T1c W2.)"""
+        await self.hass.async_block_till_done()
+        servers = _servers(self.current_mode())
+        waited = 0.0
+        while waited < RESTART_LIMIT:
+            asked = self.counts() - since
+            if all(asked.of(name) for name in servers) and not _placeholders(
+                self.register()
+            ):
+                break
+            await self.advance(RESTART_STEP, step=RESTART_STEP)
+            waited += RESTART_STEP
+        return waited
 
     def sources(self) -> dict[str, Any]:
         assert self.entry is not None
@@ -678,8 +738,6 @@ class ModeHarness:
 
 @contextmanager
 def _attribute(owner: Any, name: str, value: Any) -> Iterator[None]:
-    from unittest.mock import patch
-
     with patch.object(owner, name, value):
         yield
 
@@ -827,6 +885,28 @@ def _closing(task: asyncio.Task[Any]) -> bool:
     )
 
 
+def _servers(mode: str) -> tuple[str, ...]:
+    """The servers that serve the accesses of a mode."""
+    return tuple(
+        server
+        for letter, server in (("L", "local"), ("A", "app"), ("O", "open_web_api"))
+        if letter in mode
+    )
+
+
+def _placeholders(register: Register) -> list[str]:
+    """Switched-on entities without a real object (no state, or the state
+    Home Assistant restores for a registered entity not added yet)."""
+    found = []
+    for row in register.entities.values():
+        if row["disabled_by"] is not None:
+            continue
+        state = register.states.get(row["entity_id"])
+        if state is None or state["restored"]:
+            found.append(row["entity_id"])
+    return found
+
+
 def _number(value: Any) -> float | None:
     try:
         return float(value)
@@ -853,12 +933,17 @@ class TransitionEvidence:
     tracebacks: tuple[str, ...] = ()
     channels: Mapping[str, str] = field(default_factory=dict)
     writes: Mapping[str, str | None] = field(default_factory=dict)
+    # A refused service call: "Type:translation_key" (P9, plan 4.4).
+    write_errors: Mapping[str, str] = field(default_factory=dict)
     reloaded: Register | None = None
     restarted: Register | None = None
-    # Token refreshes of the app cloud in the window, and whether its
-    # account still serves other plants (P6).
-    app_refreshes: int = 0
+    # Token refreshes of the app cloud in the window (None: not measured,
+    # the loopback of the app cloud has no sign-in), and whether its account
+    # still serves other plants (P6).
+    app_refreshes: int | None = None
     app_has_other_bindings: bool = False
+    # The mode before the change.
+    start: str = ""
     between: tuple[TransitionEvidence, ...] = ()
     # Entities with a value that went unavailable while the change ran
     # (INV-28, OA-T-29).
@@ -882,12 +967,6 @@ class Named:
         return any(re.fullmatch(pattern, key[1]) for pattern in self.entities)
 
 
-def _enabled(register: Register) -> dict[tuple[str, str], Mapping[str, Any]]:
-    return {
-        key: row for key, row in register.entities.items() if row["disabled_by"] is None
-    }
-
-
 def p1(e: TransitionEvidence, named: Named) -> list[str]:
     """The same unique IDs; every enabled entity a real object."""
     before = {key for key in e.before.entities if not named.entity(key)}
@@ -895,10 +974,7 @@ def p1(e: TransitionEvidence, named: Named) -> list[str]:
     found = [f"gone: {key}" for key in sorted(before - after)]
     if not named.grows:
         found += [f"new: {key}" for key in sorted(after - before)]
-    for row in _enabled(e.after).values():
-        state = e.after.states.get(row["entity_id"])
-        if state is None or state["restored"]:
-            found.append(f"no object: {row['entity_id']}")
+    found += [f"no object: {entity_id}" for entity_id in _placeholders(e.after)]
     return found
 
 
@@ -932,7 +1008,7 @@ def p2(e: TransitionEvidence, named: Named) -> list[str]:
 
 def p3(e: TransitionEvidence, named: Named) -> list[str]:
     """Unit, state class and device class unchanged; no new statistic."""
-    found = []
+    found: list[str] = []
     for key in sorted(e.before.entities.keys() & e.after.entities.keys()):
         entity_id = e.after.entities[key]["entity_id"]
         old = e.before.states.get(e.before.entities[key]["entity_id"])
@@ -986,7 +1062,12 @@ def p6(e: TransitionEvidence, named: Named) -> list[str]:
         for name in e.window.clouds
         if name not in expected
     ]
-    if e.app_refreshes and not e.app_has_other_bindings:
+    if e.app_refreshes is None:
+        if "A" in e.start and "A" not in e.mode:
+            # Not silent: the rule cannot be measured today (the loopback of
+            # the app cloud has no sign-in); open until OA-7.
+            found.append("app token refresh: not measured (open until OA-7)")
+    elif e.app_refreshes and not e.app_has_other_bindings:
         found.append(f"app token refreshed {e.app_refreshes} times")
     return found
 
@@ -1003,7 +1084,8 @@ def p7(e: TransitionEvidence, named: Named) -> list[str]:
 
 
 def p8(e: TransitionEvidence, named: Named) -> list[str]:
-    """No key or token marker in any channel (names only)."""
+    """No key or token of the plant (credential_markers) in any channel
+    (names only)."""
     return sorted(
         f"marker in {name}"
         for name, text in e.channels.items()
@@ -1012,27 +1094,98 @@ def p8(e: TransitionEvidence, named: Named) -> list[str]:
 
 
 def p9(e: TransitionEvidence, named: Named) -> list[str]:
-    """A service call on a control reaches the server of the new mode."""
+    """A service call on a control reaches the server of the new mode; with
+    a cloud in the new mode at least one call is checked; a refused call
+    names a translated message (plan 4.4)."""
     expected = CLOUD_OF.get(e.mode)
-    return [
+    found = [
         f"{entity_id}: reached {server}, expected {expected}"
         for entity_id, server in sorted(e.writes.items())
         if server != expected
     ]
+    if expected is not None and not e.writes:
+        found.append(f"no service call checked for {expected}")
+    found += [
+        f"{entity_id}: refused without a translated message ({error})"
+        for entity_id, error in sorted(e.write_errors.items())
+        if error.endswith(":")
+    ]
+    return found
 
 
 def p10(e: TransitionEvidence, named: Named) -> list[str]:
-    """Reload and restart give the same register."""
+    """Reload and restart keep the register: every row of it with its fields
+    and the devices, every switched-on entity a real object (the rule of P1).
+    Rows a reload adds are P10a."""
     found = []
     for label, register in (("reload", e.reloaded), ("restart", e.restarted)):
         if register is None:
             found.append(f"{label}: not run")
-        elif register.entity_ids() != e.after.entity_ids():
-            changed = set(register.entity_ids().items()) ^ set(
-                e.after.entity_ids().items()
-            )
-            found.append(f"{label}: {sorted(changed)[:3]}")
+            continue
+        changed = sorted(
+            str(key)
+            for key, row in e.after.entities.items()
+            if register.entities.get(key) != row
+        )
+        if changed:
+            found.append(f"{label}: rows {changed[:3]} {_fields(register, e.after)}")
+        if register.devices != e.after.devices:
+            found.append(f"{label}: devices")
+        if placeholders := _placeholders(register):
+            found.append(f"{label}: no object {placeholders[:3]}")
     return found
+
+
+def local_scan(key: tuple[str, str], added: set[tuple[str, str]]) -> bool:
+    """A row the slow local reads add: a local single entity or a sensor of
+    the local plant with its per-source pair (``:source_local``/``_cloud``)."""
+    unique_id = key[1]
+    return (
+        ":local_only:" in unique_id
+        or unique_id.endswith((":source_local", ":source_cloud"))
+        or (key[0], f"{unique_id}:source_local") in added
+    )
+
+
+def added_rows(e: TransitionEvidence, *, scan: bool = False) -> list[str]:
+    """Rows a reload or restart adds to the register after the change; with
+    a local access at the end, without those of the slow local reads unless
+    ``scan``."""
+    found = []
+    for label, register in (("reload", e.reloaded), ("restart", e.restarted)):
+        if register is None:
+            continue
+        added = set(register.entities.keys() - e.after.entities.keys())
+        if "L" in e.mode and not scan:
+            added = {key for key in added if not local_scan(key, added)}
+        if added:
+            rows = sorted(map(str, added))
+            found.append(f"{label}: {len(added)} rows added {rows[:3]}")
+    return found
+
+
+def p10a(e: TransitionEvidence, named: Named) -> list[str]:
+    """Reload and restart add no row: the register after the change already
+    has every entity a new start creates (the other half of "the same
+    register" of P10). With a local access at the end the live entry adds
+    the rows of the slow local reads one by one (one about every seven
+    minutes, still growing after four hours) while a new start reads all at
+    once: those rows are left out here and checked by OA-T1c-S25."""
+    return added_rows(e)
+
+
+def _fields(register: Register, after: Register) -> list[str]:
+    """The fields that differ in the rows of both registers (for the text)."""
+    return sorted(
+        {
+            name
+            for key in register.entities.keys() & after.entities.keys()
+            for name, value in register.entities[key].items()
+            if after.entities[key].get(name) != value
+        }
+        | ({"gone"} if after.entities.keys() - register.entities.keys() else set())
+        | ({"added"} if register.entities.keys() - after.entities.keys() else set())
+    )
 
 
 def p11(e: TransitionEvidence, named: Named) -> list[str]:
@@ -1052,6 +1205,7 @@ def p11(e: TransitionEvidence, named: Named) -> list[str]:
     return found
 
 
+MARKERS: Final = credential_markers()
 CHECKS: Final[Mapping[str, Callable[[TransitionEvidence, Named], list[str]]]] = {
     "P1": p1,
     "P2": p2,
@@ -1063,6 +1217,7 @@ CHECKS: Final[Mapping[str, Callable[[TransitionEvidence, Named], list[str]]]] = 
     "P8": p8,
     "P9": p9,
     "P10": p10,
+    "P10a": p10a,
     "P11": p11,
 }
 
@@ -1072,10 +1227,18 @@ def transition_failures(
     named: Named = Named(),
     checks: Iterable[str] = CHECKS,
 ) -> dict[str, list[str]]:
-    """The failed checks with what each found (empty: all passed)."""
+    """The failed checks with what each found (empty: all passed); the
+    state between two steps with those of P1-P8 among ``checks``. A change
+    from an empty register checks nothing of P1-P3, P5 and P11: "register"
+    then fails ("nothing to check", RV-OA-T1c W1)."""
+    checks = tuple(checks)
     failed = {name: CHECKS[name](evidence, named) for name in checks}
+    if not evidence.before.entities:
+        failed["register"] = ["nothing to check: no entity before the change"]
     for index, step in enumerate(evidence.between):
         for name in CHECKS_BETWEEN:
+            if name not in checks:
+                continue
             if found := CHECKS[name](step, named):
                 failed.setdefault(f"{name} (between, step {index + 1})", found)
     return {name: found for name, found in failed.items() if found}
@@ -1116,27 +1279,35 @@ class Transition:
         )
 
 
+def _transition(item: Mapping[str, Any]) -> Transition:
+    return Transition(
+        row=item["row"],
+        catalog=item["catalog"],
+        start=item["from"],
+        end=item["to"],
+        steps=tuple(item["steps"]),
+        k30=item["k30"],
+        priority=item["priority"],
+        named=Named(
+            tuple(item.get("named_entities", ())),
+            tuple(item.get("named_warnings", ())),
+            tuple(item.get("no_source", ())),
+            any(step.startswith("add_") for step in item["steps"]),
+        ),
+    )
+
+
 def transition_table(path: Path = TABLE) -> tuple[Transition, ...]:
     """The 20 changes between the five modes (tests/models/transitions.json)."""
     raw = json.loads(path.read_text(encoding="utf-8"))
-    return tuple(
-        Transition(
-            row=item["row"],
-            catalog=item["catalog"],
-            start=item["from"],
-            end=item["to"],
-            steps=tuple(item["steps"]),
-            k30=item["k30"],
-            priority=item["priority"],
-            named=Named(
-                tuple(item.get("named_entities", ())),
-                tuple(item.get("named_warnings", ())),
-                tuple(item.get("no_source", ())),
-                any(step.startswith("add_") for step in item["steps"]),
-            ),
-        )
-        for item in raw["transitions"]
-    )
+    return tuple(_transition(item) for item in raw["transitions"])
+
+
+def transition_variants(path: Path = TABLE) -> tuple[Transition, ...]:
+    """Further ways of a row (plan 4.4: T09 and T18 also by switching the
+    access off, T09b and T18b)."""
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    return tuple(_transition(item) for item in raw.get("variants", ()))
 
 
 # ------------------------------------------------------ golden "requests"
