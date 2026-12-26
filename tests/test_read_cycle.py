@@ -18,6 +18,7 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
 )
 from custom_components.bosch_buderus_heating.poll_group import PollGroup
 from custom_components.bosch_buderus_heating.read_cycle import (
+    HELD_BY_LEVEL,
     ReadCycle,
     ReadingMark,
     current_reading,
@@ -29,6 +30,7 @@ from custom_components.bosch_buderus_heating.read_plan import (
     open_web_api_read_plan,
 )
 from custom_components.bosch_buderus_heating.request_gate import (
+    HeldBack,
     Level,
     Purpose,
     Subset,
@@ -196,6 +198,46 @@ async def test_oa_5a_s06_the_provider_hands_the_mark_of_the_cycle_to_the_gate(
         (Purpose.POLL_SETTINGS, mark),
         (Purpose.PROBE_RECOVERY, None),
     ]
+
+
+def test_oa_5a_s21_an_explicit_refresh_becomes_a_cycle_only_when_it_begins() -> None:
+    """RV-OA-5a K3: an explicit refresh asked for is pending until a cycle
+    begins under the lock; then every group is due at once and the refresh
+    asks with the purpose explicit. When the cycle ends, groups it did not
+    read get their deadlines back; read ones keep their new deadline."""
+    cycle = ReadCycle(O_PLAN)
+    deadlines = {PollGroup.FAST: 900.0, PollGroup.CONTROL: 1800.0}
+    cycle.explicit_pending = True
+    assert not cycle.explicit
+    cycle.begin()  # a cycle without its deadlines takes nothing up
+    assert cycle.explicit_pending and not cycle.explicit
+    cycle.begin(deadlines, deadlines, 100.0)
+    assert cycle.explicit and not cycle.explicit_pending
+    assert deadlines == {PollGroup.FAST: 100.0, PollGroup.CONTROL: 100.0}
+    with cycle.request([PollGroup.FAST], ["/a"]):
+        assert current_purpose() is Purpose.EXPLICIT
+    deadlines[PollGroup.CONTROL] = 1900.0  # read by the cycle
+    cycle.end(deadlines)
+    assert deadlines == {PollGroup.FAST: 900.0, PollGroup.CONTROL: 1900.0}
+    assert not cycle.explicit
+    cycle.end(deadlines)
+    assert deadlines == {PollGroup.FAST: 900.0, PollGroup.CONTROL: 1900.0}
+
+
+def test_oa_5a_s22_only_settings_ask_again_when_the_level_holds_them_back() -> None:
+    """RV-OA-5a W5: an explicit request of settings alone that the level of
+    the gate does not admit asks again with the subset settings; main
+    readings, other reasons and cycles that are no explicit refresh do not."""
+    cycle = ReadCycle(O_PLAN)
+    stage, spaced = HeldBack(HELD_BY_LEVEL), HeldBack("spacing")
+    assert cycle.settings_subset([PollGroup.CONTROL], stage) is None
+    cycle.explicit_pending = True
+    cycle.begin({}, (), 0.0)
+    assert cycle.settings_subset([PollGroup.CONTROL], stage) is Subset.SETTINGS
+    assert cycle.settings_subset([PollGroup.CONTROL, PollGroup.FAST], stage) is None
+    assert cycle.settings_subset([PollGroup.CONTROL, None], stage) is None
+    assert cycle.settings_subset([PollGroup.CONTROL], spaced) is None
+    assert cycle.settings_subset([], stage) is None
 
 
 async def test_oa_5a_s12_discovery_in_level_low_reads_only_its_core_parts(

@@ -14,6 +14,7 @@ admission matters.
 
 from __future__ import annotations
 
+import itertools
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
@@ -41,12 +42,15 @@ from custom_components.bosch_buderus_heating.read_plan import (
     open_web_api_read_plan,
 )
 from custom_components.bosch_buderus_heating.request_gate import (
+    Level,
     Purpose,
     RequestGate,
+    Subset,
     current_purpose,
 )
 from tests.test_cloud_outages_plant import Cloud, _plant, _refresh, _shown
 from tests.test_cloud_polling_plan import Clock
+from tests.test_request_gate import known
 
 COORDINATOR = "custom_components.bosch_buderus_heating.coordinator"
 LOCAL_SELECTION = "custom_components.bosch_buderus_heating.local_selection"
@@ -94,12 +98,22 @@ def owa_plant(
             open_web_api_policy(lambda method, path: True, ()), clock=GateClock(clock)
         )
         answer = cloud.bulk
+        # For the tests of the levels: the gate and every bulk query asked
+        # (purpose, subset, paths), also the ones the gate held back.
+        cloud.gate = gate
+        cloud.subsets = []
 
-        async def bulk(gateway: str, paths: Any) -> Any:
+        async def bulk(gateway: str, paths: Any, subset: Subset = Subset.ALL) -> Any:
             paths = tuple(paths)
+            cloud.subsets.append((current_purpose(), subset, paths))
             if gated:
                 async with gate.admit(
-                    gateway, QUERY_PATH, "GET", paths=paths, reading=current_reading()
+                    gateway,
+                    QUERY_PATH,
+                    "GET",
+                    paths=paths,
+                    reading=current_reading(),
+                    subset=subset,
                 ):
                     sent.append((clock.now, current_purpose(), paths))
                     return await answer(gateway, paths)
@@ -171,6 +185,47 @@ async def test_oa_f26_probes_read_the_failed_paths_and_the_hold_bridges_the_outa
         while not coordinator.last_update_success:
             await _minutes(coordinator, clock, 1)
         assert _shown(coordinator, fast)
+        await coordinator.async_shutdown()
+
+
+async def test_oa_5a_s19_an_unavailable_gateway_costs_one_probe_per_main_interval(
+    hass: HomeAssistant,
+) -> None:
+    """RV-OA-5a W1: past the hold limit (state unavailable) one read of
+    /system/basicInfo with the purpose probe_recovery replaces each main
+    cycle: over two hours of outage exactly one request per main interval,
+    nothing in the wake-ups between. Its first answer ends the state and the
+    cycle goes on with the due groups at once."""
+    clock = Clock()
+    with owa_plant(hass, clock) as (coordinator, cloud, sent):
+        main = O_PLAN.intervals[PollGroup.FAST].total_seconds()
+        start = clock.now
+        for group in coordinator._poll_intervals:
+            coordinator._next_update[group] = clock.now
+        cloud.all_status = 504
+        await _refresh(coordinator)
+        hold = O_PLAN.hold_max.total_seconds()
+        while clock.now - start < hold + main:
+            await _minutes(coordinator, clock, 1)
+        assert coordinator.read_cycle.unavailable(clock.now)
+        begin = len(sent)
+        while clock.now - start < hold + main + 2 * 3600:
+            await _minutes(coordinator, clock, 1)
+        window = sent[begin:]
+        assert len(window) == pytest.approx(2 * 3600 / main, abs=1)
+        assert {paths for _at, _purpose, paths in window} == {("/system/basicInfo",)}
+        assert {purpose for _at, purpose, _paths in window} == {Purpose.PROBE_RECOVERY}
+        gaps = [later[0] - earlier[0] for earlier, later in itertools.pairwise(window)]
+        assert all(gap == pytest.approx(main, abs=MINUTE + 1) for gap in gaps), gaps
+        assert not coordinator.last_update_success
+        cloud.all_status = None
+        before = len(sent)
+        while len(sent) == before:
+            await _minutes(coordinator, clock, 1)
+        assert sent[before][2] == ("/system/basicInfo",)
+        assert len(sent) > before + 1  # the due groups in the same wake-up
+        assert coordinator.last_update_success
+        assert not coordinator.read_cycle.unavailable(clock.now)
         await coordinator.async_shutdown()
 
 
@@ -249,6 +304,43 @@ async def test_oa_p13_explicit_refreshes_every_minute_read_once_per_main_interva
             Purpose.POLL_SETTINGS,
         }
         assert any(purpose is Purpose.EXPLICIT for _at, purpose, _paths in sent)
+        assert not coordinator.read_cycle.explicit
+        await coordinator.async_shutdown()
+
+
+async def test_oa_5a_s20_an_explicit_refresh_in_level_low_reads_only_settings(
+    hass: HomeAssistant,
+) -> None:
+    """RV-OA-5a W5/K3: in level low the gate admits an explicit refresh only
+    for settings: the settings of the cycle form requests of their own and
+    ask again with the subset settings, the main readings are not sent and
+    keep their deadline (no extra cycle). In level normal no request asks
+    with the subset settings (the spacing of the full readings holds). The
+    refresh becomes the cycle only under the lock (begin)."""
+    clock = Clock()
+    with owa_plant(hass, clock, gated=True) as (coordinator, cloud, sent):
+        groups = _groups(coordinator)
+        await coordinator.async_request_refresh()  # level normal
+        assert all(subset is Subset.ALL for _p, subset, _paths in cloud.subsets)
+        assert not coordinator.read_cycle.explicit
+        assert not coordinator.read_cycle.explicit_pending
+        clock.now += 5 * MINUTE
+        known(cloud.gate, 220, "gateway-1")
+        assert cloud.gate.level("gateway-1") is Level.LOW
+        fast_due = coordinator._next_update[PollGroup.FAST]
+        before = len(sent)
+        await coordinator.async_request_refresh()
+        read = [path for _at, _p, paths in sent[before:] for path in paths]
+        assert read, "no settings read"
+        assert set(read) == set(groups[PollGroup.CONTROL])  # every setting
+        assert {purpose for _at, purpose, _paths in sent[before:]} == {Purpose.EXPLICIT}
+        settings = [
+            paths
+            for purpose, subset, paths in cloud.subsets
+            if subset is Subset.SETTINGS
+        ]
+        assert settings and {path for paths in settings for path in paths} == set(read)
+        assert coordinator._next_update[PollGroup.FAST] == fast_due
         assert not coordinator.read_cycle.explicit
         await coordinator.async_shutdown()
 

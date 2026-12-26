@@ -108,9 +108,9 @@
     {
       "id": "M-OA-5a-3",
       "description": "an explicit refresh the gate refused leaves every group due (extra cycle follows)",
-      "file": "custom_components/bosch_buderus_heating/coordinator.py",
-      "search": "                if self._next_update.get(group) == now_monotonic:\n                    self._next_update[group] = due\n",
-      "replace": "                if self._next_update.get(group) == now_monotonic:\n                    pass\n",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "                if due is not None and deadlines.get(group) == moved_to:\n                    deadlines[group] = due\n",
+      "replace": "                continue\n",
       "killers": [
         "tests/test_open_web_api_read_cycle.py::test_oa_p13_explicit_refreshes_every_minute_read_once_per_main_interval"
       ]
@@ -438,6 +438,68 @@
       "replace": "            break\n",
       "killers": [
         "tests/test_open_web_api_read_plan.py::test_oa_u35_the_largest_plant_reads_its_main_readings_every_20_minutes"
+      ]
+    },
+    {
+      "id": "M-OA-5a-41",
+      "description": "past the hold limit the cycles go on as planned, no probe replaces them (RV-OA-5a W1)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        if self.read_cycle.unavailable(now_monotonic):\n            await self._async_probe_while_unavailable(due_groups, now_monotonic)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_s19_an_unavailable_gateway_costs_one_probe_per_main_interval"
+      ]
+    },
+    {
+      "id": "M-OA-5a-42",
+      "description": "an answer does not end the state unavailable (RV-OA-5a W1)",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        self._probe_paths = ()\n        self._down_since = None\n",
+      "replace": "        self._probe_paths = ()\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_s19_an_unavailable_gateway_costs_one_probe_per_main_interval"
+      ]
+    },
+    {
+      "id": "M-OA-5a-43",
+      "description": "an explicit refresh in level low never asks for the settings subset (RV-OA-5a W5)",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "            return Subset.SETTINGS\n",
+      "replace": "            return None\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_s20_an_explicit_refresh_in_level_low_reads_only_settings",
+        "tests/test_read_cycle.py::test_oa_5a_s22_only_settings_ask_again_when_the_level_holds_them_back"
+      ]
+    },
+    {
+      "id": "M-OA-5a-44",
+      "description": "the settings of an explicit refresh share requests with the main readings (RV-OA-5a W5)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "            settings = [path for path in others if path in control]\n            others = [path for path in others if path not in control]\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_s20_an_explicit_refresh_in_level_low_reads_only_settings"
+      ]
+    },
+    {
+      "id": "M-OA-5a-45",
+      "description": "a held-back request ends an explicit refresh (its settings are not tried, RV-OA-5a W5)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                if self.read_cycle.explicit:\n                    self.read_cycle.deferred(chunk, attempted_at)\n                    continue\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_s20_an_explicit_refresh_in_level_low_reads_only_settings"
+      ]
+    },
+    {
+      "id": "M-OA-5a-46",
+      "description": "an explicit refresh asked for never becomes a cycle (RV-OA-5a K3)",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        if self.explicit_pending and deadlines is not None:\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_5a_s21_an_explicit_refresh_becomes_a_cycle_only_when_it_begins",
+        "tests/test_open_web_api_read_cycle.py::test_oa_p13_explicit_refreshes_every_minute_read_once_per_main_interval"
       ]
     }
   ]

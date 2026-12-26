@@ -18,6 +18,9 @@ Every value comes from the read plan; nothing here asks the kind of access:
   (``ExplicitMode.REPLACE_NEXT_CYCLE``) asks with the purpose ``explicit``;
 - a reading the gate deferred (nothing sent) stays valid one interval of its
   group longer, until it is read again;
+- past the hold limit after a failed main cycle (state unavailable) one
+  read of ``RecoveryPolicy.unavailable_probe`` replaces each main cycle
+  until it answers; the due groups keep their pace (RV-OA-5a W1);
 - a stand-in read of a paired reading whose local value ended, at most once
   per main interval and path, for a plan that skips paired reads;
 - the settings after a change of the active fault codes, at most once per
@@ -31,7 +34,7 @@ Imports no Home Assistant.
 from __future__ import annotations
 
 import itertools
-from collections.abc import Hashable, Iterable, Iterator
+from collections.abc import Hashable, Iterable, Iterator, MutableMapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -40,11 +43,14 @@ from typing import Final
 
 from .poll_group import PollGroup
 from .read_plan import ExplicitMode, PairedReads, ReadPlan
-from .request_gate import Purpose, request_purpose
+from .request_gate import Purpose, Subset, request_purpose
 
 # The groups whose requests are main readings (``poll_core``); the others
 # (settings, the fault list, slow readings) are ``poll_settings``.
 CORE_GROUPS: Final = frozenset({PollGroup.FAST})
+
+# The reason of the request gate for a request its level does not admit.
+HELD_BY_LEVEL: Final = "stage"
 
 _READING: ContextVar[Hashable | None] = ContextVar("request_reading", default=None)
 _OWNERS = itertools.count(1)
@@ -91,13 +97,19 @@ class ReadCycle:
         self._owner = next(_OWNERS)
         self._number = 0
         self.mark: ReadingMark | None = None
-        # True while an explicit refresh replaces the next cycle.
+        # An explicit refresh asked for (``explicit_pending``) becomes the
+        # next cycle when it begins under the lock of the coordinator
+        # (``explicit`` True until it ends); the deadlines it moved forward.
+        self.explicit_pending = False
         self.explicit = False
+        self._explicit_moved: tuple[float, dict[PollGroup, float | None]] | None = None
         # Due times of the probes left after a failed main cycle, the paths
         # they read, and the paths the probe of the running cycle reads.
         self._probes: list[float] = []
         self._probe_paths: tuple[str, ...] = ()
         self._probing: frozenset[str] = frozenset()
+        # Since when the main cycles fail, for a plan with an unavailable probe.
+        self._down_since: float | None = None
         # Readings the gate deferred: since when (until read again).
         self._deferred: dict[str, datetime] = {}
         # Stand-in reads of paired readings: when last.
@@ -119,12 +131,42 @@ class ReadCycle:
         return bool(self.plan.recovery.probe_delays)
 
     # ------------------------------------------------------------ requests
-    def begin(self) -> ReadingMark:
-        """A new cycle: a new mark; no probe is running yet."""
+    def begin(
+        self,
+        deadlines: MutableMapping[PollGroup, float] | None = None,
+        groups: Iterable[PollGroup] = (),
+        now: float = 0.0,
+    ) -> ReadingMark:
+        """A new cycle: a new mark; no probe is running yet. An explicit
+        refresh asked for becomes this cycle: every group in ``groups`` is
+        due ``now`` in ``deadlines`` (RV-OA-5a K3: only here, under the lock
+        of the coordinator)."""
         self._number += 1
         self.mark = ReadingMark(self._owner, self._number)
         self._probing = frozenset()
+        if self.explicit_pending and deadlines is not None:
+            self.explicit_pending = False
+            self.explicit = True
+            groups = tuple(groups)
+            self._explicit_moved = (
+                now,
+                {group: deadlines.get(group) for group in groups},
+            )
+            for group in groups:
+                deadlines[group] = now
         return self.mark
+
+    def end(self, deadlines: MutableMapping[PollGroup, float]) -> None:
+        """The cycle ended. Groups an explicit refresh did not read (the gate
+        let nothing through) get their deadlines back, so no extra cycle
+        follows."""
+        if self._explicit_moved is not None:
+            moved_to, before = self._explicit_moved
+            for group, due in before.items():
+                if due is not None and deadlines.get(group) == moved_to:
+                    deadlines[group] = due
+            self._explicit_moved = None
+        self.explicit = False
 
     @contextmanager
     def request(
@@ -143,11 +185,31 @@ class ReadCycle:
         with request_purpose(purpose), reading(mark):
             yield
 
+    def settings_subset(
+        self, groups: Iterable[PollGroup | None], error: BaseException
+    ) -> Subset | None:
+        """The subset an explicit refresh asks again with when the level of the
+        gate does not admit its request as a whole (RV-OA-5a W5: in level low
+        only settings): ``Subset.SETTINGS`` for a request of settings alone,
+        else None. In level normal nothing is asked again, so the spacing of
+        the full readings stays as the admission table has it."""
+        groups = tuple(groups)
+        if (
+            self.explicit
+            and getattr(error, "reason", None) == HELD_BY_LEVEL
+            and groups
+            and all(group is PollGroup.CONTROL for group in groups)
+        ):
+            return Subset.SETTINGS
+        return None
+
     # ------------------------------------------------------------ probes
     def failed(self, paths: Iterable[str], now: float) -> bool:
         """A cycle read nothing. With probes in the plan they are planned
         after a failed main cycle (a failed probe keeps the ones left) and
         True is returned: the caller advances the due groups."""
+        if self.plan.recovery.unavailable_probe and self._down_since is None:
+            self._down_since = now
         delays = self.plan.recovery.probe_delays
         if not delays:
             return False
@@ -174,6 +236,24 @@ class ReadCycle:
         """A cycle answered: no probe is left."""
         self._probes.clear()
         self._probe_paths = ()
+        self._down_since = None
+
+    def unavailable(self, now: float) -> bool:
+        """Past the hold limit since the first failed main cycle (state
+        unavailable); only for a plan with an unavailable probe."""
+        return (
+            self._down_since is not None
+            and now - self._down_since >= self.plan.hold_max.total_seconds()
+        )
+
+    def take_unavailable_probe(self) -> str | None:
+        """The path of the probe that replaces a main cycle while unavailable;
+        its request is a probe (no mark)."""
+        path = self.plan.recovery.unavailable_probe
+        if path is not None:
+            self._probing = frozenset({path})
+            self.probes_sent += 1
+        return path
 
     # ------------------------------------------------------------ validity
     def deferred(self, paths: Iterable[str], at: datetime) -> None:
@@ -236,6 +316,7 @@ class ReadCycle:
         return {
             "probes_sent": self.probes_sent,
             "probes_planned": len(self._probes),
+            "outage": self._down_since is not None,
             "event_reads": self.events,
             "deferred_readings": len(self._deferred),
         }

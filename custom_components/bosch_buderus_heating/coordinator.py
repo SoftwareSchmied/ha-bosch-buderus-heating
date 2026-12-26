@@ -14,6 +14,7 @@ from collections.abc import (
     Iterable,
     Iterator,
     Mapping,
+    Sequence,
 )
 from contextlib import ExitStack, asynccontextmanager, contextmanager
 from dataclasses import dataclass, replace
@@ -251,7 +252,7 @@ from .refresh_outage import RefreshOutageLog
 from .refusal_wave import MIN_WAVE_ITEMS, NOT_FOUND, without_waves
 from .repair_scope import repair_data, repair_id
 from .resource_catalog import PollGroup, poll_group, slows_when_unused
-from .resource_client import BrakedResourceClient
+from .resource_client import BrakedResourceClient, SubsetResourceClient
 from .room_controller_support import (
     ISSUE_PREFIX as ROOM_CONTROLLER_ISSUE_PREFIX,
 )
@@ -1429,17 +1430,12 @@ class BoschBuderusDataUpdateCoordinator(
         """Plan 3.9: the explicit refresh takes the place of the next cycle and
         asks with the purpose ``explicit``; groups it did not read (the gate
         let nothing through) keep their deadlines, so no extra cycle follows."""
-        now_monotonic = monotonic()
-        before = dict(self._next_update)
-        self._next_update = dict.fromkeys(self._poll_intervals, now_monotonic)
-        self.read_cycle.explicit = True
+        self.read_cycle.explicit_pending = True
         try:
             await self.async_refresh()
         finally:
-            self.read_cycle.explicit = False
-            for group, due in before.items():
-                if self._next_update.get(group) == now_monotonic:
-                    self._next_update[group] = due
+            # Not taken up (a pause, a discovery cycle): it lapses.
+            self.read_cycle.explicit_pending = False
 
     def _explicit_refresh_gap(self) -> float:
         """SEC-2: the minimum time between two full explicit refreshes."""
@@ -3828,6 +3824,8 @@ class BoschBuderusDataUpdateCoordinator(
                     except BaseException:
                         self._take_back_radio_turn()
                         raise
+                    finally:
+                        self.read_cycle.end(self._next_update)
                 self._watch_circuits(snapshots, discovery_cycle=discovery_cycle)
                 self.firmware.observe(
                     firmware_values(
@@ -5160,13 +5158,15 @@ class BoschBuderusDataUpdateCoordinator(
                 "The cloud protection pause after gateway errors is active"
             )
         self._follow_collection_needs()
-        self.read_cycle.begin()
+        self.read_cycle.begin(self._next_update, self._poll_intervals, now_monotonic)
         due_groups = tuple(
             group
             for group in self._poll_intervals
             if now_monotonic + POLL_DUE_TOLERANCE_SECONDS
             >= self._next_update.get(group, 0.0)
         )
+        if self.read_cycle.unavailable(now_monotonic):
+            await self._async_probe_while_unavailable(due_groups, now_monotonic)
         paths_by_group = dict(self._paths_by_group)
         pending_manual = tuple(
             path
@@ -5340,7 +5340,15 @@ class BoschBuderusDataUpdateCoordinator(
         fault_chunks = tuple(
             chunk_resource_paths(faults, size=self.read_plan.max_batch)
         )
+        settings: list[str] = []
+        if self.read_cycle.explicit:
+            # RV-OA-5a W5: the settings of an explicit refresh form requests of
+            # their own, read first; in level low the gate admits only those.
+            control = set(paths_by_group.get(PollGroup.CONTROL, ()))
+            settings = [path for path in others if path in control]
+            others = [path for path in others if path not in control]
         reading_chunks = (
+            *chunk_resource_paths(settings, size=bulk_size),
             *chunk_resource_paths(others, size=bulk_size),
             *chunk_resource_paths(failing, size=bulk_size),
         )
@@ -5390,20 +5398,23 @@ class BoschBuderusDataUpdateCoordinator(
             # no rate limit of the cloud.
             held_back = self._shared_pause_remaining() > 0
             try:
-                with self.read_cycle.request(map(group_of.get, chunk), chunk):
-                    results = await self.client.get_resources_bulk(
-                        self.gateway.gateway_id, chunk
-                    )
+                results = await self._async_read_chunk(
+                    chunk, tuple(map(group_of.get, chunk))
+                )
             except RequestDeferred:
                 # Not sent: as with the cycle budget, the readings keep their
                 # values (one interval longer) and come first in the next cycle;
-                # no failure counts.
+                # no failure counts. An explicit refresh tries its other
+                # requests (RV-OA-5a W5: in level low its settings).
                 attempted_paths.difference_update(chunk)
+                deferred = True
+                if self.read_cycle.explicit:
+                    self.read_cycle.deferred(chunk, attempted_at)
+                    continue
                 self.read_cycle.deferred(
                     (path for path in paths if path not in attempted_paths),
                     attempted_at,
                 )
-                deferred = True
                 break
             except AuthenticationError as err:
                 self._record_chunk_failure(
@@ -8109,6 +8120,59 @@ class BoschBuderusDataUpdateCoordinator(
             del self._negative_until[path]
             return False
         return True
+
+    async def _async_read_chunk(
+        self, chunk: Sequence[str], groups: tuple[PollGroup | None, ...]
+    ) -> tuple[BatchItemResult, ...]:
+        """One bulk query of the cycle with its purpose and mark; an explicit
+        refresh of settings alone that the level of the gate does not admit
+        as a whole asks again for the settings (RV-OA-5a W5)."""
+        with self.read_cycle.request(groups, chunk):
+            try:
+                return await self.client.get_resources_bulk(
+                    self.gateway.gateway_id, chunk
+                )
+            except RequestDeferred as err:
+                subset = self.read_cycle.settings_subset(groups, err)
+                if subset is None:
+                    raise
+                client = cast(SubsetResourceClient, self.client)
+                return await client.get_resources_bulk(
+                    self.gateway.gateway_id, chunk, subset=subset
+                )
+
+    async def _async_probe_while_unavailable(
+        self, due_groups: tuple[PollGroup, ...], now_monotonic: float
+    ) -> None:
+        """Plan 3.9 (RV-OA-5a W1): past the hold limit one read of the probe
+        path of the plan replaces each main cycle and the due groups keep
+        their pace; nothing else is read in its wake-ups (no probes of failed
+        paths, no early or follow-up reads). Once it answers the cycle goes
+        on as planned."""
+        self._advance_groups(due_groups, now_monotonic)
+        if PollGroup.FAST not in due_groups:
+            self._cycle_idle = True
+            raise IdleAfterFailure("Unavailable: the probe waits for the main interval")
+        path = self.read_cycle.take_unavailable_probe()
+        assert path is not None  # unavailable only with a probe path
+        try:
+            with self.read_cycle.request((None,), (path,)):
+                results = await self.client.get_resources_bulk(
+                    self.gateway.gateway_id, (path,)
+                )
+        except RequestDeferred as err:
+            self._cycle_idle = True
+            raise IdleAfterFailure("The gate held the probe back") from err
+        except AuthenticationError as err:
+            raise ConfigEntryAuthFailed from err
+        except PointTError as err:
+            self._cloud_refusal(err)
+            raise UpdateFailed(
+                f"The probe of an unavailable gateway failed ({_pointt_result(err)})"
+            ) from err
+        if not any(result.ok or result.status in (403, 404, 406) for result in results):
+            raise UpdateFailed("The probe of an unavailable gateway got no answer")
+        self.read_cycle.recovered()
 
     def _advance_groups(
         self, groups: tuple[PollGroup, ...], now_monotonic: float
