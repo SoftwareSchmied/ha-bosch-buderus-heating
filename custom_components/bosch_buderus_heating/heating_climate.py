@@ -848,8 +848,10 @@ class HeatingCircuitClimate(
             )
         ):
             modes.insert(0, HVACMode.OFF)
-        if off_blocked(self.coordinator):
-            # B-044: the access lacks the guard of "off" (O and OL).
+        if off_blocked(self.coordinator) and self.hvac_mode != HVACMode.OFF:
+            # B-044: the access lacks the guard of "off" of the heating side
+            # (O and OL); an "off" the circuit is in stays listed as its
+            # state, choosing it is refused (``async_set_hvac_mode``).
             modes = [item for item in modes if item != HVACMode.OFF]
         return modes
 
@@ -1433,12 +1435,13 @@ class HeatingCircuitClimate(
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         if (down := cloud_down_error(self.coordinator)) is not None:
             raise down
-        if hvac_mode == HVACMode.OFF and off_blocked(self.coordinator):
-            raise blocked_error()
         view = self._command_view()
         if view.side == COOL_SIDE:
+            # The cooling side's "off" needs no season guard (RV-OA-6 W2).
             await self._async_set_cooling_mode(hvac_mode, view)
             return
+        if hvac_mode == HVACMode.OFF and off_blocked(self.coordinator):
+            raise blocked_error()
         mode = self._checked_mode(strict=True)
         guard = self._control_type_guard()
         if (

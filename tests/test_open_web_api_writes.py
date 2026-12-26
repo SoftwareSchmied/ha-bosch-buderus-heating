@@ -15,9 +15,12 @@ comes from the injected SteadyClock, nothing waits for real.
 from __future__ import annotations
 
 import asyncio
+import json
+import re
 from collections.abc import AsyncIterator
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
@@ -28,7 +31,10 @@ import pytest
 from homeassistant.components.climate import HVACMode
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 
+from custom_components.bosch_buderus_heating import coordinator as coordinator_module
 from custom_components.bosch_buderus_heating import write_service
 from custom_components.bosch_buderus_heating.capabilities import (
     APP_VIEW,
@@ -39,7 +45,11 @@ from custom_components.bosch_buderus_heating.circuit_switch_off import (
     CENTRAL_SEASON_PATH,
 )
 from custom_components.bosch_buderus_heating.cloud_only_actions import refuse_unless
-from custom_components.bosch_buderus_heating.control import async_set_control
+from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.control import (
+    async_set_control,
+    track_control_entities,
+)
 from custom_components.bosch_buderus_heating.coordinator import (
     BoschBuderusDataUpdateCoordinator,
     Freshness,
@@ -54,6 +64,10 @@ from custom_components.bosch_buderus_heating.managed_local_plant import (
 from custom_components.bosch_buderus_heating.managed_open_web_api import (
     OpenWebApiCoordinator,
     pinned_limits,
+)
+from custom_components.bosch_buderus_heating.number import (
+    BoschBuderusNumber,
+    build_number_descriptions,
 )
 from custom_components.bosch_buderus_heating.open_web_api._spec_catalog import (
     K40_WEB,
@@ -70,18 +84,33 @@ from custom_components.bosch_buderus_heating.open_web_api.provider import (
 )
 from custom_components.bosch_buderus_heating.pointt import Resource
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
+    GatewayRateLimited,
     PointTError,
     RateLimited,
     RequestDeferred,
+    SignInUnavailable,
     WriteLimited,
     WriteNotConfirmed,
     WriteRefused,
 )
+from custom_components.bosch_buderus_heating.pointt.models import (
+    BatchItemResult,
+    WriteRequest,
+)
+from custom_components.bosch_buderus_heating.poll_group import PollGroup
 from custom_components.bosch_buderus_heating.read_plan import open_web_api_read_plan
 from custom_components.bosch_buderus_heating.request_gate import (
     Purpose,
     RequestGate,
     request_purpose,
+)
+from custom_components.bosch_buderus_heating.select import (
+    BoschBuderusSelect,
+    build_select_descriptions,
+)
+from custom_components.bosch_buderus_heating.switch import (
+    BoschBuderusSwitch,
+    build_switch_descriptions,
 )
 from custom_components.bosch_buderus_heating.variable_tariff import (
     TARIFF_ENABLE_PATH,
@@ -89,6 +118,8 @@ from custom_components.bosch_buderus_heating.variable_tariff import (
 from custom_components.bosch_buderus_heating.write_policies import (
     OPEN_WEB_API_WRITE_PLAN,
     EnumWritePolicy,
+    lock_wait,
+    lock_wait_ends,
 )
 from custom_components.bosch_buderus_heating.write_service import (
     MISSING_GUARDS,
@@ -103,12 +134,14 @@ from custom_components.bosch_buderus_heating.write_service import (
     open_web_api_view,
     read_guards,
     service_error,
+    translated,
     write_in_flight,
     write_lock,
     write_locked,
     write_ways,
 )
 from custom_components.bosch_buderus_heating.writes import WriteBusy, assess_control
+from tests.ha_test_helpers import MockConfigEntry
 from tests.helpers import write_contract
 from tests.helpers.open_web_api_server import (
     WRITE_ALT,
@@ -116,12 +149,17 @@ from tests.helpers.open_web_api_server import (
     SimulatedOpenWebApi,
 )
 from tests.helpers.write_contract import ContractGateway, contract_coordinator
+from tests.test_heating_climate_cooling import readings as cooling_readings
 from tests.test_heating_controls import scalar
 from tests.test_open_web_api_provider import build
 from tests.test_request_gate import OUTDOOR, allowed, known, rate
+from tests.test_write_guards import _Lifecycle
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
+TRANSLATIONS = (
+    Path(__file__).parents[1] / "custom_components/bosch_buderus_heating/translations"
+)
 CATALOG = load_web_catalog(K40_WEB)
 LIMITS = pinned_limits({GatewayKind.K40: CATALOG})
 POLICY = open_web_api_policy(allowed, CATALOG.put_paths, LIMITS)
@@ -234,7 +272,12 @@ def other_value(resource: Resource, context: Any = None) -> tuple[Any, Any]:
 
 
 async def change(
-    svc: Any, client: Any, gateway_id: str, path: str, value: Any = None
+    svc: Any,
+    client: Any,
+    gateway_id: str,
+    path: str,
+    value: Any = None,
+    on_sent: Any = None,
 ) -> Any:
     """One change through the write service, as the coordinator runs it:
     the setting read live (purpose write), then the service."""
@@ -246,10 +289,15 @@ async def change(
             wanted = value
         if isinstance(policy, EnumWritePolicy):
             return await svc.async_write_enum(
-                gateway_id, resource, wanted, policy, current=resource
+                gateway_id, resource, wanted, policy, current=resource, on_sent=on_sent
             )
         return await svc.async_write_number(
-            gateway_id, resource, float(wanted), policy, current=resource
+            gateway_id,
+            resource,
+            float(wanted),
+            policy,
+            current=resource,
+            on_sent=on_sent,
         )
 
 
@@ -531,6 +579,16 @@ def _circuit() -> ContractGateway:
     )
 
 
+def _season_shown_locally(plant: Any) -> None:
+    """OL with a valid local reading of the central season switching."""
+    season = scalar(CENTRAL_SEASON_PATH, "off", options=("off", "automatic"))
+    shown = ResourceSnapshot(season, True, datetime.now(UTC))
+    original = plant.display_snapshot
+    plant.display_snapshot = lambda path: (
+        shown if path == CENTRAL_SEASON_PATH else original(path)
+    )
+
+
 @pytest.mark.parametrize("mode", ["A", "AL", "O", "OL", "OL_local", "L"])
 async def test_oa_i08_the_climate_has_no_off_in_o_and_ol_per_mode(
     hass: HomeAssistant, mode: str
@@ -551,12 +609,7 @@ async def test_oa_i08_the_climate_has_no_off_in_o_and_ol_per_mode(
     else:
         plant = owa_plant(hass, gateway)
     if mode == "OL_local":
-        season = scalar(CENTRAL_SEASON_PATH, "off", options=("off", "automatic"))
-        shown = ResourceSnapshot(season, True, datetime.now(UTC))
-        original = plant.display_snapshot
-        plant.display_snapshot = lambda path: (
-            shown if path == CENTRAL_SEASON_PATH else original(path)
-        )
+        _season_shown_locally(plant)
     entity = HeatingCircuitClimate(plant, CIRCUIT)
     entity.hass = hass
     blocked = mode in ("O", "OL")
@@ -569,6 +622,55 @@ async def test_oa_i08_the_climate_has_no_off_in_o_and_ol_per_mode(
         with pytest.raises(HomeAssistantError):
             await entity.async_turn_off()
         assert gateway.sent == [] and gateway.reads == []
+
+
+@pytest.mark.parametrize("mode", ["A", "AL", "O", "OL", "OL_local"])
+async def test_oa_i08_the_cooling_side_keeps_its_off_per_mode(
+    hass: HomeAssistant, mode: str
+) -> None:
+    """OA-I-08 (B-044, RV-OA-6 W2, decision of the coordinator): the missing
+    season guard locks only the "off" of the heating side. While a circuit
+    cools, its climate offers the "off" its cooling mode offers (a PUT path
+    of the Open Web API) in every mode and sends it with one request."""
+    gateway = ContractGateway(*cooling_readings(cooling="manual"))
+    if mode in ("A", "AL"):
+        plant = contract_coordinator(hass, gateway)
+    else:
+        plant = owa_plant(hass, gateway)
+    if mode == "OL_local":
+        _season_shown_locally(plant)
+    entity = HeatingCircuitClimate(plant, CIRCUIT)
+    entity.hass = hass
+    assert off_blocked(plant) is (mode in ("O", "OL"))
+    assert entity.hvac_mode == HVACMode.COOL
+    assert HVACMode.OFF in entity.hvac_modes
+    try:
+        await entity.async_set_hvac_mode(HVACMode.OFF)
+    except HomeAssistantError as err:
+        pytest.fail(f"the cooling side refused its off: {err}")
+    assert [(item.path, item.value) for item in gateway.sent] == [(COOLING, "off")]
+
+
+async def test_oa_i08_a_circuit_that_is_off_keeps_off_as_its_state(
+    hass: HomeAssistant,
+) -> None:
+    """OA-I-08 (B-044, RV-OA-6 K5): under O a heating circuit that is off
+    keeps "off" among its modes (its state); choosing it is still refused
+    without a request, the other modes stay."""
+    gateway = ContractGateway(
+        scalar(HC_MODE, "off", options=("off", "manual", "auto")),
+        *list(_circuit().state.values())[1:],
+    )
+    plant = owa_plant(hass, gateway)
+    entity = HeatingCircuitClimate(plant, CIRCUIT)
+    entity.hass = hass
+    assert off_blocked(plant)
+    assert entity.hvac_mode == HVACMode.OFF
+    assert HVACMode.OFF in entity.hvac_modes and HVACMode.HEAT in entity.hvac_modes
+    with pytest.raises(HomeAssistantError) as caught:
+        await entity.async_set_hvac_mode(HVACMode.OFF)
+    assert caught.value.translation_key == "blocked_by_access"
+    assert gateway.sent == [] and gateway.reads == []
 
 
 # ============================================================ OA-I-13
@@ -849,14 +951,19 @@ async def test_oa_6_s02_a_lost_put_answer_is_not_sent_again(
     open_web_api: SimulatedOpenWebApi, session
 ) -> None:
     """OA-6-S02 (R6): the answer of a PUT is lost: the PUT is not sent again
-    (transport rule), it is counted once, and the read-back decides."""
+    (transport rule), it is counted once, the change counts as sent exactly
+    once (``on_sent``, RV-OA-6 K1), and the read-back decides."""
     sim = open_web_api
     _provider, client, gate = access(sim, session)
     gateway_id = sim.gateway.gateway_id
     svc = service(client, gateway_id, Sleeps(sim))
     sim.lose_put_answer_next = 1
-    result = await change(svc, client, gateway_id, AWAY)
+    sent: list[bool] = []
+    result = await change(
+        svc, client, gateway_id, AWAY, on_sent=lambda: sent.append(True)
+    )
     assert result.resource.value == "on"
+    assert sent == [True]
     assert len(puts(sim)) == 1 and sum(e.counted for e in puts(sim)) == 1
     view = gate.view(gateway_id)
     assert view is not None and view.book.get(Purpose.WRITE.value, 0) == 3
@@ -944,7 +1051,7 @@ async def test_oa_6_s06_one_write_lock_per_plant(hass: HomeAssistant) -> None:
     assert write_in_flight(hass, TARGET)
     policy, value = other_value(plant.resources[AWAY], plant.control_context())
     with (
-        patch.object(write_service, "WRITE_LOCK_TIMEOUT", 0.01),
+        patch.object(write_service, "WRITE_LOCK_TIMEOUT", timedelta(seconds=0.01)),
         pytest.raises(WriteBusy),
     ):
         await plant.async_write_control(AWAY, value, policy)
@@ -961,12 +1068,14 @@ async def test_oa_6_s11_the_write_lock_hook_for_the_cloud_change(
     must not run beside a change holds it (``write_locked``) and asks whether
     one runs (``write_in_flight``); it waits at most WRITE_LOCK_TIMEOUT (75 s)
     and then is refused as busy; other plants are free."""
-    assert write_service.WRITE_LOCK_TIMEOUT == 75.0
+    assert timedelta(seconds=75) == write_service.WRITE_LOCK_TIMEOUT
+    # One value for every lock of a change (RV-OA-6 K4).
+    assert write_service.WRITE_LOCK_TIMEOUT is coordinator_module.WRITE_LOCK_TIMEOUT
     async with write_locked(hass, TARGET):
         assert write_in_flight(hass, TARGET)
         assert not write_in_flight(hass, "target-2")
         with (
-            patch.object(write_service, "WRITE_LOCK_TIMEOUT", 0.01),
+            patch.object(write_service, "WRITE_LOCK_TIMEOUT", timedelta(seconds=0.01)),
             pytest.raises(WriteBusy),
         ):
             async with write_locked(hass, TARGET):
@@ -1039,6 +1148,211 @@ def test_oa_6_s10_errors_of_other_accesses_keep_their_messages() -> None:
     blocked = service_error(WriteBlocked(AccessBlock.ACCESS_KIND))
     assert blocked is not None and blocked.translation_key == "blocked_by_access"
     paused = service_error(WriteDeferred("paused_gateway", None))
-    assert paused is not None and paused.translation_key == "cloud_rate_limited"
+    assert paused is not None and paused.translation_key == "cloud_rate_limited_later"
     other = service_error(WriteDeferred("queue_full"))
     assert other is not None and other.translation_key == "cloud_unavailable"
+
+
+async def test_oa_6_s12_a_message_never_has_an_empty_time(hass: HomeAssistant) -> None:
+    """OA-6-S12 (Plan 3.12, OA-F-10, OA-F-27, RV-OA-6 W3): "next change from
+    {time}" always names a time: a 429 of the gateway's rule from its
+    Retry-After, else from the pause of the gate; a held-back change from its
+    pause or cooldown; without any known time the message says "later"
+    (own keys, no placeholder)."""
+    wall = dt_util.now().replace(hour=23, minute=59, second=0).timestamp()
+
+    def shown(error: BaseException, **times: Any) -> tuple[str | None, Any]:
+        found = service_error(error, **times)
+        assert found is not None
+        return found.translation_key, found.translation_placeholders
+
+    key, placeholders = shown(GatewayRateLimited(600.0))
+    assert key == "cloud_rate_limited"
+    assert re.fullmatch(r"\d\d:\d\d|\d{4}-\d\d-\d\d \d\d:\d\d", placeholders["time"])
+    assert shown(GatewayRateLimited(None), paused=lambda: wall) == (
+        "cloud_rate_limited",
+        {"time": "23:59"},
+    )
+    assert shown(GatewayRateLimited(None)) == ("cloud_rate_limited_later", None)
+    assert shown(WriteDeferred("paused_gateway"), paused=lambda: wall) == (
+        "cloud_rate_limited",
+        {"time": "23:59"},
+    )
+    assert shown(WriteDeferred("paused_access")) == ("cloud_rate_limited_later", None)
+    assert shown(WriteDeferred("cooldown"), cooldown=lambda: wall) == (
+        "write_limited",
+        {"time": "23:59"},
+    )
+    assert shown(WriteDeferred("cooldown")) == ("write_limited_later", None)
+    assert shown(WriteLimited()) == ("write_limited_later", None)
+    # Through a coordinator that knows the pause of its gateway.
+    owner = SimpleNamespace(
+        write_cooldown_until=lambda _path: None, write_paused_until=lambda: wall
+    )
+
+    async def paused() -> None:
+        raise GatewayRateLimited(None)
+
+    with pytest.raises(HomeAssistantError) as caught:
+        await translated(owner, AWAY, paused())
+    assert caught.value.translation_placeholders == {"time": "23:59"}
+    # Every key of the messages has its texts in English and German.
+    for language in ("en", "de"):
+        messages = json.loads(
+            (TRANSLATIONS / f"{language}.json").read_text(encoding="utf-8")
+        )["exceptions"]
+        for key in ("cloud_rate_limited_later", "write_limited_later"):
+            assert "{time}" not in messages[key]["message"], (language, key)
+        for key in ("cloud_rate_limited", "write_limited"):
+            assert "{time}" in messages[key]["message"], (language, key)
+
+
+async def test_oa_6_s13_a_change_waits_for_its_locks_75_s_in_all(
+    hass: HomeAssistant,
+) -> None:
+    """OA-6-S13 (Plan 3.10, RV-OA-6 K2): a change waits for the write lock of
+    its plant and then for the lock of its coordinator at most
+    WRITE_LOCK_TIMEOUT in all: the second wait gets only the rest. It is
+    refused as busy and sends nothing."""
+    assert lock_wait(timedelta(seconds=75)) == 75.0
+    loop = asyncio.get_running_loop()
+    with lock_wait_ends(loop.time() + 5):
+        assert 0 < lock_wait(timedelta(seconds=75)) <= 5
+    with lock_wait_ends(loop.time() - 1):
+        assert lock_wait(timedelta(seconds=75)) == 0.0
+    gateway = owa_gateway()
+    plant = owa_plant(hass, gateway)
+    policy, value = other_value(plant.resources[AWAY], plant.control_context())
+    await plant._update_lock.acquire()  # a cycle holds the coordinator
+    started = loop.time()
+    try:
+        with patch.object(write_service, "WRITE_LOCK_TIMEOUT", timedelta(seconds=0.05)):
+            async with asyncio.timeout(0.5):
+                with pytest.raises(WriteBusy):
+                    await plant.async_write_control(AWAY, value, policy)
+    except TimeoutError:
+        pytest.fail("the lock of the coordinator was waited for a second time")
+    finally:
+        plant._update_lock.release()
+    assert loop.time() - started < 0.5
+    assert gateway.sent == []
+
+
+async def test_oa_6_s14_the_read_back_after_10_s_takes_a_due_cycle_along(
+    hass: HomeAssistant, open_web_api: SimulatedOpenWebApi, session
+) -> None:
+    """OA-6-S14 (Plan 3.10, NFR-ZU-05, RV-OA-6 W4): the read-back after 10 s
+    reads the readings of a cycle due by then in its one bulk query; the
+    cycle after it asks only for the rest. The change still has one PUT and
+    one read-back at the same time; the read-back after 3 s takes nothing
+    along, nor does any read-back while the gate stints the cycles."""
+    sim = open_web_api
+    plant, _provider, gate, sleeps = await sim_plant(hass, sim, session)
+    gateway_id = sim.gateway.gateway_id
+    # A change confirmed after 3 s takes nothing along.
+    plant._rebuild_poll_groups()
+    plant._next_update = dict.fromkeys(plant._poll_intervals, 0.0)
+    plant._budget_progress.clear()
+    plant._spread_progress.clear()
+    await set_control(plant, AWAY)
+    assert sleeps.delays == [3.0] and plant._along == {}
+    # Above the target of the writes: one read-back after 10 s, with the
+    # readings of the due cycle.
+    plant._write_service._above_target = lambda: True
+    due = plant._due_reads()
+    assert due and AWAY in due and len(due) <= 9
+    before = len(sim.journal)
+    await set_control(plant, AWAY)
+    sent = sim.journal[before:]
+    assert [entry.method for entry in sent] == ["PUT", "GET"]
+    assert sleeps.delays[-1] == 10.0
+    assert set(sent[1].paths) == set(due)
+    along = [path for path in due if path != AWAY]
+    assert set(plant._along) == set(along)
+    # The cycle after it: what was taken along answers without a request.
+    before = len(sim.journal)
+    results = await plant._async_read_chunk(along, (PollGroup.FAST,))
+    assert sim.journal[before:] == []
+    assert [item.path for item in results] == along and all(item.ok for item in results)
+    assert plant._along == {}
+    with request_purpose(Purpose.POLL_CORE):
+        again = await plant._async_read_chunk(along[:1], (PollGroup.FAST,))
+    assert len(sim.journal) == before + 1 and again[0].ok
+    # While the gate stints the cycles nothing is taken along.
+    known(gate, 1, gateway_id)
+    assert plant._due_reads() == ()
+
+
+async def test_oa_i04_oa_i08_new_controls_only_for_what_an_access_writes(
+    hass: HomeAssistant,
+) -> None:
+    """OA-I-04, OA-I-08 (Plan 3.10, RV-OA-6 W4): under the Open Web API a
+    new control comes only for a path a configured access of the plant can
+    write (the PUT paths); one already registered is created all the same,
+    locked with its reason. The app creates every control as before."""
+    lifecycle = _Lifecycle()
+
+    def track(plant: Any) -> dict[str, Any]:
+        added: list[Any] = []
+        for build_descriptions, create in (
+            (build_select_descriptions, BoschBuderusSelect),
+            (build_number_descriptions, BoschBuderusNumber),
+            (build_switch_descriptions, BoschBuderusSwitch),
+        ):
+            track_control_entities(
+                lifecycle, plant, added.extend, build_descriptions, create
+            )
+        return {entity.entity_description.resource_path: entity for entity in added}
+
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    app = contract_coordinator(hass, owa_gateway())
+    under_app = track(app)
+    assert {AWAY, MAX_FLOW} <= set(under_app)
+    plant = owa_plant(hass, owa_gateway())
+    plant.config_entry = entry
+    under_owa = track(plant)
+    assert AWAY in under_owa and MAX_FLOW not in under_owa
+    registry = er.async_get(hass)
+    registry.async_get_or_create(
+        "number", DOMAIN, under_app[MAX_FLOW].unique_id, config_entry=entry
+    )
+    again = owa_plant(hass, owa_gateway())
+    again.config_entry = entry
+    registered = track(again)
+    assert MAX_FLOW in registered and AWAY in registered
+    assessment = assess_control(again.resources[MAX_FLOW], again.control_context())
+    assert assessment.blocked_by_access is AccessBlock.ACCESS_KIND
+
+
+async def test_oa_6_s15_one_way_per_change_and_an_unsent_request_is_not_counted() -> (
+    None
+):
+    """OA-6-S15 (Plan 3.10, RV-OA-6 K1, K6): the way of a change is chosen
+    once; its reads go over it as well. A request that certainly never left
+    (no sign-in) does not count as sent."""
+    first, second = AsyncMock(), AsyncMock()
+    first.get_resources_bulk.return_value = ()
+    second.get_resources_bulk.return_value = (
+        BatchItemResult("gw", AWAY, 200, scalar(AWAY, "on", options=("on", "off"))),
+    )
+    ready = [True]
+    one = ClientWay(first, "gw", usable=lambda: ready[0])
+    two = ClientWay(second, "gw")
+    svc = WayWriteService([one, two])
+    svc._way = two
+    try:
+        reading = await svc._client.get_resource("gw", AWAY)
+    except PointTError:
+        pytest.fail("the read went over another way than the chosen one")
+    assert reading.value == "on" and first.get_resources_bulk.await_count == 0
+    calls: list[bool] = []
+    failing = AsyncMock()
+    failing.put_resource_value.side_effect = SignInUnavailable("no sign-in")
+    svc = WayWriteService([ClientWay(failing, "gw")])
+    resource = scalar(AWAY, "off", options=("on", "off"))
+    with pytest.raises(PointTError):
+        await svc._put(
+            WriteRequest("gw", AWAY, "on"), resource, lambda: calls.append(True)
+        )
+    assert calls == []

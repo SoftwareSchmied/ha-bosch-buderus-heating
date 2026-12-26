@@ -36,7 +36,7 @@ import asyncio
 import logging
 import time
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import date
 from typing import TYPE_CHECKING, Any, Final, TypeGuard, cast
 
@@ -62,6 +62,7 @@ from .configuration import (
 from .configuration_management import section
 from .connection_runtime import ConnectionPhase, SourceDriver, SourceFailure
 from .const import DOMAIN, PollingProfile, polling_profile_from_options
+from .coordinator import POLL_DUE_TOLERANCE_SECONDS
 from .discovery_inventory import ORIGIN_OPEN_WEB_API, DiscoveryInventory
 from .entity_keys import LEGACY_KEYS, semantic_key
 from .local_selection import LocalSelection, eligible_path
@@ -74,6 +75,7 @@ from .open_web_api._spec_catalog import (
     async_load_web_catalog,
 )
 from .open_web_api.client import (
+    MAX_QUERY_PATHS,
     GatewayKind,
     OpenWebApiClient,
     gateway_kind,
@@ -92,7 +94,7 @@ from .open_web_api.provider import SNAPSHOT_VERSION as PROVIDER_SNAPSHOT_VERSION
 from .open_web_api.provider import OpenWebApiProvider, OpenWebApiResourceClient
 from .pointt import Gateway
 from .pointt.exceptions import PointTError, RequestDeferred, SourceStopped
-from .pointt.models import Resource
+from .pointt.models import BatchItemResult, Resource
 from .poll_group import PollGroup
 from .read_plan import (
     PairedReads,
@@ -101,7 +103,14 @@ from .read_plan import (
     open_web_api_read_plan,
 )
 from .recordings.series import ALL_SERIES
-from .request_gate import LEVELS, Purpose, QuotaPolicy, RequestGate, request_purpose
+from .request_gate import (
+    LEVELS,
+    Level,
+    Purpose,
+    QuotaPolicy,
+    RequestGate,
+    request_purpose,
+)
 from .request_gate_store import GateBinding, gate_store
 from .resource_catalog import poll_group
 from .startup_data import StartupSession
@@ -112,6 +121,7 @@ from .write_service import (
     WriteBlocked,
     open_web_api_view,
     read_guards,
+    writable_by,
     write_locked,
     write_ways,
 )
@@ -151,6 +161,9 @@ QUOTA_REBUILD_SECONDS: Final = 86400.0
 
 # A held 401 whose confirmation could not be sent is tried again after this.
 CONFIRM_RETRY_SECONDS: Final = 60.0
+# Plan 3.10: how long readings the read-back of a change took along answer
+# the cycle after it (it starts once the change released the lock).
+ALONG_VALID_SECONDS: Final = 15.0
 
 
 def source_offered() -> bool:
@@ -755,9 +768,11 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
     def _wire_writes(self, catalog: Any, client: Any) -> None:
         """Plan 3.5, 3.10: the view reads the positive list and writes the
         PUT paths of the pin (a key without write permission writes
-        nothing); one way (this client), read back after 3 s and 10 s."""
+        nothing); one way (this client), read back after 3 s and 10 s, the
+        read-back after 10 s with the readings of a due cycle."""
         self._views: tuple[ViewCapabilities, ViewCapabilities] | None = None
         self._view_read_only = False
+        self._along: dict[str, tuple[Resource, float]] = {}
         if catalog is not None:
             # A path outside the positive list is never asked (plan 3.11).
             self.offered_path = lambda path: catalog.allows("GET", path)
@@ -774,6 +789,70 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             plan=self.write_plan,
             generation=self._write_generation,
             above_target=self._writes_above_target,
+            bundle=self._due_reads,
+            bundled=self._took_along,
+        )
+
+    def access_resources(
+        self, resources: Mapping[str, Resource]
+    ) -> Mapping[str, Resource]:
+        """Plan 3.10: new controls only for the PUT paths of the pin (the
+        local access of OL only reads); see control.track_control_entities."""
+        views = self._views
+        if views is None:
+            return resources
+        return writable_by(resources, views[0].gateway.writes)
+
+    def _due_reads(self) -> tuple[str, ...]:
+        """Plan 3.10: the readings of the cycle due now that the read-back
+        after 10 s takes along in its bulk query (one query of at most 10
+        paths), only while the gate admits cycles as planned (level normal)."""
+        gate = self._owa_source.connection.gate
+        view = None if gate is None else gate.view(self.gateway.gateway_id)
+        if view is None or view.level is not Level.NORMAL:
+            return ()
+        now = time.monotonic()
+        offered = self.offered_path
+        due: list[str] = []
+        for group in self._poll_intervals:
+            if now + POLL_DUE_TOLERANCE_SECONDS < self._next_update.get(group, 0.0):
+                continue
+            read = self._progress(group, now)
+            due += [
+                path
+                for path in self._paths_by_group.get(group, ())
+                if path not in read
+                and path in self.resources
+                and (offered is None or offered(path))
+                and not self._resource_is_paused(path, now)
+            ]
+        return tuple(dict.fromkeys(due))[: MAX_QUERY_PATHS - 1]
+
+    def _took_along(self, found: Mapping[str, Resource]) -> None:
+        now = time.monotonic()
+        self._along.update({path: (item, now) for path, item in found.items()})
+
+    async def _async_read_chunk(
+        self, chunk: Sequence[str], groups: tuple[PollGroup | None, ...]
+    ) -> tuple[BatchItemResult, ...]:
+        """Plan 3.10: what the read-back of a change took along answers its
+        part of a bulk query of the cycle after it; only the rest is asked."""
+        now = time.monotonic()
+        self._along = {
+            path: entry
+            for path, entry in self._along.items()
+            if now - entry[1] <= ALONG_VALID_SECONDS
+        }
+        along = {
+            path: self._along.pop(path)[0] for path in chunk if path in self._along
+        }
+        taken = list(along)
+        rest = [path for path in chunk if path not in along]
+        found = await super()._async_read_chunk(rest, groups) if rest else ()
+        gateway_id = self.gateway.gateway_id
+        return (
+            *(BatchItemResult(gateway_id, path, 200, along[path]) for path in taken),
+            *found,
         )
 
     def _follow_permission(self) -> None:
@@ -801,6 +880,11 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
     def _writes_above_target(self) -> bool:
         gate = self._owa_source.connection.gate
         return gate is not None and gate.write_target_exceeded(self.gateway.gateway_id)
+
+    def write_paused_until(self) -> float | None:
+        """The wall time the pause of the gateway ends (its message)."""
+        gate = self._owa_source.connection.gate
+        return None if gate is None else gate.paused_until(self.gateway.gateway_id)
 
     def write_cooldown_until(self, path: str) -> float | None:
         """The wall time the cooldown of a written path ends (its message)."""

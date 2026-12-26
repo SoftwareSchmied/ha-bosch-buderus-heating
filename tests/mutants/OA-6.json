@@ -1,6 +1,6 @@
 {
   "package": "OA-6",
-  "note": "Killer mutants of package OA-6 (write path of the Open Web API: ways, schedule, locks only after the server's evidence, missing guards, read-only key, messages, write lock). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "note": "Killer mutants of package OA-6 (write path of the Open Web API: ways, schedule, locks only after the server's evidence, missing guards, read-only key, messages, write lock, new controls, bundled read-back). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
   "mutants": [
     {
       "id": "M-09",
@@ -163,8 +163,8 @@
       "id": "M-OA-6-8",
       "description": "no write lock of the plant: two changes run at once",
       "file": "custom_components/bosch_buderus_heating/write_service.py",
-      "search": "    lock = write_lock(hass, target)\n    try:\n        async with asyncio.timeout(WRITE_LOCK_TIMEOUT):\n",
-      "replace": "    lock = asyncio.Lock()\n    try:\n        async with asyncio.timeout(WRITE_LOCK_TIMEOUT):\n",
+      "search": "    lock = write_lock(hass, target)\n    # One limit",
+      "replace": "    lock = asyncio.Lock()\n    # One limit",
       "killers": [
         "tests/test_open_web_api_writes.py::test_oa_6_s06_one_write_lock_per_plant",
         "tests/test_open_web_api_writes.py::test_oa_6_s11_the_write_lock_hook_for_the_cloud_change"
@@ -185,7 +185,7 @@
       "id": "M-OA-6-10",
       "description": "a guard read the gate held back counts as a failed read (readings marked failed)",
       "file": "custom_components/bosch_buderus_heating/coordinator.py",
-      "search": "                except WriteValidationError:\n                    raise  # held back by a gate: nothing was read or sent\n",
+      "search": "                except WriteDeferred:\n                    raise  # held back by a gate: nothing was read or sent\n",
       "replace": "",
       "killers": [
         "tests/test_open_web_api_writes.py::test_oa_6_s03_guards_are_read_once_and_a_held_read_sends_nothing"
@@ -195,8 +195,8 @@
       "id": "M-OA-6-11",
       "description": "the climate lists \"off\" in O and OL",
       "file": "custom_components/bosch_buderus_heating/heating_climate.py",
-      "search": "        if off_blocked(self.coordinator):\n            # B-044",
-      "replace": "        if False:\n            # B-044",
+      "search": "        if off_blocked(self.coordinator) and self.hvac_mode != HVACMode.OFF:\n",
+      "replace": "        if False:\n",
       "killers": [
         "tests/test_open_web_api_writes.py::test_oa_i08_the_climate_has_no_off_in_o_and_ol_per_mode"
       ]
@@ -210,6 +210,137 @@
       "killers": [
         "tests/test_open_web_api_writes.py::test_oa_6_s08_the_views_of_a_key_with_and_without_write_permission",
         "tests/test_open_web_api_writes.py::test_oa_i06_oa_f04_a_read_only_key_is_locked_after_its_first_403"
+      ]
+    },
+    {
+      "id": "M-OA-6-13",
+      "description": "the read-back after 10 s takes nothing of a due cycle along",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "                tuple(item for item in self._bundle() if item != path) if last else ()\n",
+      "replace": "                ()\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s14_the_read_back_after_10_s_takes_a_due_cycle_along"
+      ]
+    },
+    {
+      "id": "M-OA-6-14",
+      "description": "the cycle after a change asks again for what the read-back took along",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        along = {\n            path: self._along.pop(path)[0] for path in chunk if path in self._along\n        }\n",
+      "replace": "        along: dict[str, Resource] = {}\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s14_the_read_back_after_10_s_takes_a_due_cycle_along"
+      ]
+    },
+    {
+      "id": "M-OA-6-15",
+      "description": "readings of a cycle are taken along while the gate stints the cycles",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if view is None or view.level is not Level.NORMAL:\n            return ()\n",
+      "replace": "        if view is None:\n            return ()\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s14_the_read_back_after_10_s_takes_a_due_cycle_along"
+      ]
+    },
+    {
+      "id": "M-OA-6-16",
+      "description": "a new control comes for a path no configured access of the plant writes",
+      "file": "custom_components/bosch_buderus_heating/control.py",
+      "search": "            if writable is not None and description.key not in writable:\n",
+      "replace": "            if False:\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_i04_oa_i08_new_controls_only_for_what_an_access_writes"
+      ]
+    },
+    {
+      "id": "M-OA-6-17",
+      "description": "a registered control the access does not write is not created",
+      "file": "custom_components/bosch_buderus_heating/control.py",
+      "search": "                if entity.unique_id not in registered:\n                    continue\n",
+      "replace": "                continue\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_i04_oa_i08_new_controls_only_for_what_an_access_writes"
+      ]
+    },
+    {
+      "id": "M-OA-6-18",
+      "description": "the cooling side refuses its off in O and OL",
+      "file": "custom_components/bosch_buderus_heating/heating_climate.py",
+      "search": "        view = self._command_view()\n        if view.side == COOL_SIDE:\n            # The cooling side's \"off\" needs no season guard (RV-OA-6 W2).\n",
+      "replace": "        if hvac_mode == HVACMode.OFF and off_blocked(self.coordinator):\n            raise blocked_error()\n        view = self._command_view()\n        if view.side == COOL_SIDE:\n            # The cooling side's \"off\" needs no season guard (RV-OA-6 W2).\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_i08_the_cooling_side_keeps_its_off_per_mode"
+      ]
+    },
+    {
+      "id": "M-OA-6-19",
+      "description": "a circuit that is off loses off among its modes in O and OL",
+      "file": "custom_components/bosch_buderus_heating/heating_climate.py",
+      "search": "        if off_blocked(self.coordinator) and self.hvac_mode != HVACMode.OFF:\n",
+      "replace": "        if off_blocked(self.coordinator):\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_i08_a_circuit_that_is_off_keeps_off_as_its_state"
+      ]
+    },
+    {
+      "id": "M-OA-6-20",
+      "description": "a 429 of the gateway's rule names no time although Retry-After or the pause give one",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "            time.time() + wait if wait is not None and wait > 0 else paused()\n",
+      "replace": "            None\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s12_a_message_never_has_an_empty_time"
+      ]
+    },
+    {
+      "id": "M-OA-6-21",
+      "description": "without a known time the message shows an empty time",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "            translation_domain=DOMAIN, translation_key=CLOUD_RATE_LIMITED_LATER\n        )\n",
+      "replace": "            translation_domain=DOMAIN,\n            translation_key=CLOUD_RATE_LIMITED,\n            translation_placeholders={\"time\": \"\"},\n        )\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s12_a_message_never_has_an_empty_time",
+        "tests/test_open_web_api_writes.py::test_oa_6_s10_errors_of_other_accesses_keep_their_messages"
+      ]
+    },
+    {
+      "id": "M-OA-6-22",
+      "description": "the lock of the coordinator is waited for a second time in full",
+      "file": "custom_components/bosch_buderus_heating/write_policies.py",
+      "search": "    ends = _LOCK_WAIT_ENDS.get()\n",
+      "replace": "    ends = None\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s13_a_change_waits_for_its_locks_75_s_in_all"
+      ]
+    },
+    {
+      "id": "M-OA-6-23",
+      "description": "a PUT whose answer was lost does not count as sent",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "            if on_sent is not None and not _not_sent(err):\n                on_sent()\n            raise\n",
+      "replace": "            raise\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s02_a_lost_put_answer_is_not_sent_again"
+      ]
+    },
+    {
+      "id": "M-OA-6-24",
+      "description": "a request that never left (no sign-in) counts as sent",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "            if on_sent is not None and not _not_sent(err):\n",
+      "replace": "            if on_sent is not None and getattr(err, \"request_sent\", None) is not False:\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s15_one_way_per_change_and_an_unsent_request_is_not_counted"
+      ]
+    },
+    {
+      "id": "M-OA-6-25",
+      "description": "the reads of a change go over another way than its request",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "        return (await self._service._way.read_back((path,)))[path]\n",
+      "replace": "        return (await self._service.way().read_back((path,)))[path]\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s15_one_way_per_change_and_an_unsent_request_is_not_counted"
       ]
     }
   ]

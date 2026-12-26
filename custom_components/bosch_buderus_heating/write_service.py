@@ -5,17 +5,20 @@ request, read-back, publishing); what an access with a quota changes lives
 here, so the coordinator only wires it:
 
 - **Ways** (``WriteWay``): ``ready()``, ``write(path, value)``,
-  ``read_back(paths)``. The write service of a coordinator keeps a list of
+  ``read_back(paths, optional)``. The write service of a coordinator keeps a list of
   ways (``write_ways``); the cloud way is the client of the coordinator.
   The local access of a K40 only reads: a plant in OL writes through the Open
   Web API, never locally; a backup way (OA-RES) only while the backup runs.
   The ways of an iCom plant stay those of ``icom_write.WriteRoute`` (P16c).
 - **Schedule** (``OPEN_WEB_API_WRITE_PLAN``): one PUT, read back after 3 s
   and 10 s as a bulk query; above the target of the writes exactly once,
-  after 10 s. The guards are read in one bulk query, only those outside their
+  after 10 s. The read-back after 10 s takes the readings of a cycle due by
+  then along in its bulk query (``bundle``); the cycle then asks only for
+  the rest. The guards are read in one bulk query, only those outside their
   validity (``read_guards``). The deadline of the transaction is the
-  coordinator's (``WRITE_TRANSACTION_DEADLINE`` 60 s); the write lock of the
-  plant waits at most ``WRITE_LOCK_TIMEOUT`` (75 s).
+  coordinator's (``WRITE_TRANSACTION_DEADLINE`` 60 s); a change waits for
+  the write lock of its plant and the lock of its coordinator at most
+  ``WRITE_LOCK_TIMEOUT`` (75 s) in all.
 - **Never repeated**: a change is sent once; only the client repeats a burst
   429 once. A request the gate held back (``RequestDeferred``) was not
   sent: ``WriteDeferred``, never a failure that counts, never repeated.
@@ -27,7 +30,12 @@ here, so the coordinator only wires it:
   write limits are only shown, never booked (``write_limit``).
 - **Missing guards** (B-044, ``MISSING_GUARDS``): a guard whose path the
   access lacks is blocked with a reason unless released with a documented
-  reason; the climate offers no "off" under O and OL (``off_blocked``).
+  reason; the climate offers no "off" of its heating side under O and OL
+  (``off_blocked``).
+- **New controls** (``AccessWrites``): a coordinator of an access with
+  its own write paths names the readings its access can change; a control
+  only for others is created only when already registered
+  (``control.track_control_entities``).
 - **Messages** (``service_error``): the translated errors of Plan 3.12.
 - **Hooks OA-RES and OA-7**: ``write_lock(hass, target)`` is the one write
   lock of a plant; ``write_locked(hass, target)`` holds it (at most
@@ -38,6 +46,7 @@ here, so the coordinator only wires it:
 from __future__ import annotations
 
 import asyncio
+import time
 from collections.abc import (
     AsyncIterator,
     Awaitable,
@@ -47,7 +56,7 @@ from collections.abc import (
     Sequence,
 )
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Final, Protocol, cast, runtime_checkable
 
@@ -63,6 +72,7 @@ from .capabilities import (
 )
 from .circuit_switch_off import CENTRAL_SEASON_PATH
 from .const import DOMAIN
+from .coordinator import Freshness
 from .pointt import PointTError, Resource, WriteNotConfirmed, WriteValidationError
 from .pointt.exceptions import (
     GatewayRateLimited,
@@ -73,7 +83,8 @@ from .pointt.exceptions import (
 from .pointt.models import BatchItemResult, JsonValue, WriteRequest, WriteResult
 from .request_gate import HELD_BY_LEVEL
 from .variable_tariff import TARIFF_ENABLE_PATH
-from .write_policies import OPEN_WEB_API_WRITE_PLAN, WritePlan
+from .write_policies import OPEN_WEB_API_WRITE_PLAN, WritePlan, lock_wait_ends
+from .write_policies import WRITE_LOCK_TIMEOUT as WRITE_LOCK_TIMEOUT
 from .writes import (
     ControlContext,
     EnumWritePolicy,
@@ -81,7 +92,9 @@ from .writes import (
     Reader,
     WriteBusy,
     WriteService,
+    _not_sent,
 )
+from .writes import WriteDeferred as WriteDeferred
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -97,6 +110,9 @@ CLOUD_RATE_LIMITED: Final = "cloud_rate_limited"
 WRITE_LIMITED: Final = "write_limited"
 CLOUD_UNAVAILABLE: Final = "cloud_unavailable"
 WRITE_UNCONFIRMED: Final = "write_unconfirmed"
+# RV-OA-6 W3: the same refusals when no time is known (never an empty time).
+CLOUD_RATE_LIMITED_LATER: Final = "cloud_rate_limited_later"
+WRITE_LIMITED_LATER: Final = "write_limited_later"
 # The reasons of the gate that name a time (HeldBack.until).
 COOLDOWN: Final = "cooldown"
 PAUSED: Final = frozenset({"paused_gateway", "paused_access"})
@@ -104,9 +120,6 @@ PAUSED: Final = frozenset({"paused_gateway", "paused_access"})
 # (the PUT templates of the pin). Every other function of the app's account
 # (holidays, programs, clock, ...) is refused with a clear message.
 GATEWAY_SETTINGS: Final = "gateway_settings"
-# How long a change waits for the write lock of its plant (the coordinator's
-# WRITE_LOCK_TIMEOUT).
-WRITE_LOCK_TIMEOUT: Final = 75.0
 
 
 class WriteBlocked(WriteValidationError):
@@ -116,17 +129,6 @@ class WriteBlocked(WriteValidationError):
     def __init__(self, reason: str) -> None:
         super().__init__(f"The access does not take this change ({reason})")
         self.reason = reason
-
-
-class WriteDeferred(WriteValidationError):
-    """The request gate held a request of the change back: nothing was sent,
-    nothing is repeated. ``reason`` is the gate's, ``until`` the wall time
-    a cooldown or pause ends (None without one)."""
-
-    def __init__(self, reason: str, until: float | None = None) -> None:
-        super().__init__(f"The change was not sent ({reason})")
-        self.reason = reason
-        self.until = until
 
 
 class GenerationChanged(PointTError):
@@ -151,13 +153,17 @@ class WriteWay(Protocol):
     async def write(self, path: str, value: JsonValue) -> None:
         """Send the one request of a change."""
 
-    async def read_back(self, paths: Sequence[str]) -> Mapping[str, Resource]:
-        """Read these paths in one request (bulk query)."""
+    async def read_back(
+        self, paths: Sequence[str], optional: Sequence[str] = ()
+    ) -> Mapping[str, Resource]:
+        """Read these paths in one request (bulk query); an ``optional`` path
+        read in the same request is left out when it is not answered."""
 
 
 def _answered(
     results: Iterable[BatchItemResult], paths: Sequence[str]
 ) -> dict[str, Resource]:
+    """The readings of the answer; every path of ``paths`` is needed."""
     found: dict[str, Resource] = {}
     for item in results:
         resource = item.resource
@@ -192,10 +198,13 @@ class ClientWay:
     async def write(self, path: str, value: JsonValue) -> None:
         await self.client.put_resource_value(self.gateway_id, path, value)
 
-    async def read_back(self, paths: Sequence[str]) -> Mapping[str, Resource]:
-        wanted = list(dict.fromkeys(paths))
+    async def read_back(
+        self, paths: Sequence[str], optional: Sequence[str] = ()
+    ) -> Mapping[str, Resource]:
+        needed = list(dict.fromkeys(paths))
+        wanted = list(dict.fromkeys((*needed, *optional)))
         results = tuple(await self.client.get_resources_bulk(self.gateway_id, wanted))
-        return _answered(results, wanted)
+        return _answered(results, needed)
 
 
 def write_ways(
@@ -220,7 +229,13 @@ def write_ways(
 class WayWriteService(WriteService):
     """The write service of a coordinator with a list of ways (Plan 3.10):
     the first way that is ready takes the change; a second way is hooked in
-    without a change here (OA-U-26)."""
+    without a change here (OA-U-26). The way is chosen once per change; its
+    reads and its request go over it (RV-OA-6 K6).
+
+    ``bundle`` names the readings of a cycle due now; the last read-back of
+    the plan's schedule (after 10 s) reads them in its bulk query and hands
+    them to ``bundled`` (Plan 3.10: bundled with a due cycle). The read-back
+    keeps its time and is one request, as before."""
 
     def __init__(
         self,
@@ -230,6 +245,8 @@ class WayWriteService(WriteService):
         generation: Callable[[], object] = lambda: None,
         above_target: Callable[[], bool] = lambda: False,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+        bundle: Callable[[], Sequence[str]] = tuple,
+        bundled: Callable[[Mapping[str, Resource]], None] = lambda _found: None,
     ) -> None:
         if not ways:
             raise ValueError("A write service needs a way")
@@ -237,6 +254,8 @@ class WayWriteService(WriteService):
         self._plan = plan
         self._generation = generation
         self._above_target = above_target
+        self._bundle = bundle
+        self._bundled = bundled
         self._way: WriteWay = self.ways[0]
         # The base service reads and writes only single paths of its client.
         client = cast("ResourceClient", _WayClient(self))
@@ -264,6 +283,16 @@ class WayWriteService(WriteService):
             return above
         return super().read_back_delays(context, policy)
 
+    async def async_write_enum(self, *args: Any, **kwargs: Any) -> WriteResult:
+        """The way is chosen before the fresh reads of the change."""
+        self._way = self.way()
+        return await super().async_write_enum(*args, **kwargs)
+
+    async def async_write_number(self, *args: Any, **kwargs: Any) -> WriteResult:
+        """The way is chosen before the fresh reads of the change."""
+        self._way = self.way()
+        return await super().async_write_number(*args, **kwargs)
+
     async def _async_write(
         self,
         request: WriteRequest,
@@ -275,16 +304,28 @@ class WayWriteService(WriteService):
         related: Mapping[str, Resource] | None = None,
         reader: Reader | None = None,
     ) -> WriteResult:
-        way = self.way()
+        way = self._way
         generation = self._generation()
+        delays = self.read_back_delays(context, policy)
+        planned = delays in (
+            self._plan.read_back_delays,
+            self._plan.above_target_delays,
+        )
+        reads = iter(range(len(delays), 0, -1))
 
         async def read_back(gateway_id: str, path: str) -> Resource:
             if self._generation() != generation:
                 # Never confirmed over the old way (OA-F-31).
                 raise GenerationChanged("The access changed during the change")
-            return (await way.read_back((path,)))[path]
+            last = next(reads, 0) == 1 and planned
+            along = (
+                tuple(item for item in self._bundle() if item != path) if last else ()
+            )
+            found = await way.read_back((path,), along)
+            if along:
+                self._bundled({item: found[item] for item in along if item in found})
+            return found[path]
 
-        self._way = way
         return await super()._async_write(
             request,
             resource,
@@ -308,7 +349,7 @@ class WayWriteService(WriteService):
         except RequestDeferred as err:
             raise deferred(err) from err
         except BaseException as err:
-            if on_sent is not None and getattr(err, "request_sent", None) is not False:
+            if on_sent is not None and not _not_sent(err):
                 on_sent()
             raise
         if on_sent is not None:
@@ -317,18 +358,18 @@ class WayWriteService(WriteService):
 
 class _WayClient:
     """The reads of the base service (fresh reads of a contract) on the way
-    that takes the change."""
+    chosen for the change."""
 
     def __init__(self, service: WayWriteService) -> None:
         self._service = service
 
     async def get_resource(self, gateway_id: str, path: str, **_: object) -> Resource:
-        return (await self._service.way().read_back((path,)))[path]
+        return (await self._service._way.read_back((path,)))[path]
 
     async def put_resource_value(
         self, gateway_id: str, path: str, value: JsonValue
     ) -> None:
-        await self._service.way().write(path, value)
+        await self._service._way.write(path, value)
 
 
 # ----------------------------------------------------------------- guards
@@ -350,7 +391,7 @@ async def read_guards(
         if (
             snapshot is not None
             and snapshot.available
-            and str(snapshot.freshness) == "fresh"
+            and snapshot.freshness is Freshness.FRESH
             and snapshot.resource.path == item.path
         ):
             found[item.path] = snapshot.resource
@@ -454,7 +495,7 @@ def off_blocked(coordinator: Any) -> bool:
     return not (
         snapshot is not None
         and snapshot.available
-        and str(snapshot.freshness) == "fresh"
+        and snapshot.freshness is Freshness.FRESH
     )
 
 
@@ -463,6 +504,33 @@ def blocked_error(reason: str | None = None) -> ServiceValidationError:
     without write permission says so (Plan 3.12)."""
     key = KEY_READ_ONLY if reason == AccessBlock.KEY_READ_ONLY else BLOCKED_BY_ACCESS
     return ServiceValidationError(translation_domain=DOMAIN, translation_key=key)
+
+
+# ---------------------------------------------------------- new controls
+@runtime_checkable
+class AccessWrites(Protocol):
+    """A coordinator whose accesses write only some paths (Plan 3.10): new
+    controls only for what a configured access of the plant can change."""
+
+    def access_resources(
+        self, resources: Mapping[str, Resource]
+    ) -> Mapping[str, Resource]:
+        """The readings as the configured accesses of the plant can change
+        them: a writable reading none of them writes is read-only."""
+
+
+def writable_by(
+    resources: Mapping[str, Resource], writes: Callable[[str], bool]
+) -> dict[str, Resource]:
+    """``resources`` with every writable reading ``writes`` refuses read-only."""
+    return {
+        path: (
+            resource
+            if not resource.metadata.writable or writes(path)
+            else replace(resource, metadata=replace(resource.metadata, writable=False))
+        )
+        for path, resource in resources.items()
+    }
 
 
 # ------------------------------------------------------------------ views
@@ -503,37 +571,48 @@ def write_in_flight(hass: HomeAssistant, target: str) -> bool:
 async def write_locked(hass: HomeAssistant, target: str) -> AsyncIterator[None]:
     """Hold the write lock of a plant (hook OA-RES, the check of G8): a
     change, or a step that must not run beside one, waits at most
-    WRITE_LOCK_TIMEOUT for it; WriteBusy when it is not free by then."""
+    WRITE_LOCK_TIMEOUT for it, and for any lock it waits for within only
+    for the rest of it; WriteBusy when it is not free by then."""
     lock = write_lock(hass, target)
+    # One limit for every lock of the change (RV-OA-6 K2): the lock of the
+    # coordinator gets only what is left (write_policies.lock_wait).
+    ends = asyncio.get_running_loop().time() + WRITE_LOCK_TIMEOUT.total_seconds()
     try:
-        async with asyncio.timeout(WRITE_LOCK_TIMEOUT):
+        async with asyncio.timeout_at(ends):
             await lock.acquire()
     except TimeoutError as err:
         raise WriteBusy("Another change of the plant is running") from err
     try:
-        yield
+        with lock_wait_ends(ends):
+            yield
     finally:
         lock.release()
 
 
 # --------------------------------------------------------------- messages
-def _local_time(wall: float | None) -> str:
+def _local_time(wall: float) -> str:
     """The local time a cooldown or pause ends; with the date when it is not
     today."""
-    if wall is None:
-        return ""
     local = dt_util.as_local(datetime.fromtimestamp(wall, UTC))
     if local.date() == dt_util.now().date():
         return local.strftime("%H:%M")
     return local.strftime("%Y-%m-%d %H:%M")
 
 
+def _never(*_args: object) -> float | None:
+    return None
+
+
 def service_error(
-    error: BaseException, cooldown: Callable[[], float | None] = lambda: None
+    error: BaseException,
+    cooldown: Callable[[], float | None] = _never,
+    paused: Callable[[], float | None] = _never,
 ) -> HomeAssistantError | None:
     """The translated message of a change refused or held back by an access
-    with a quota (Plan 3.12), None for any other error. ``cooldown`` gives
-    the end of the path's cooldown when the evidence named no time."""
+    with a quota (Plan 3.12), None for any other error. When the evidence
+    names no time, ``cooldown`` gives the end of the path's cooldown and
+    ``paused`` the end of the pause of the gateway (the gate's); without
+    any, the message says "later" (RV-OA-6 W3: never an empty time)."""
     if isinstance(error, WriteBlocked):
         return blocked_error(error.reason)
     if isinstance(error, PathNotOffered) and getattr(error, "status", None) == 0:
@@ -544,18 +623,21 @@ def service_error(
         return _limited(error.until or cooldown())
     if isinstance(error, WriteDeferred):
         if error.reason == COOLDOWN:
-            return _limited(error.until)
+            return _limited(error.until or cooldown())
         if error.reason == HELD_BY_LEVEL:
             return ServiceValidationError(
                 translation_domain=DOMAIN, translation_key=WRITE_THROTTLED
             )
         if error.reason in PAUSED:
-            return _rate_limited(error.until)
+            return _rate_limited(error.until or paused())
         return HomeAssistantError(
             translation_domain=DOMAIN, translation_key=CLOUD_UNAVAILABLE
         )
     if isinstance(error, GatewayRateLimited):
-        return _rate_limited(None)
+        wait = error.retry_after
+        return _rate_limited(
+            time.time() + wait if wait is not None and wait > 0 else paused()
+        )
     if isinstance(error, WriteNotConfirmed) and isinstance(
         error.__cause__, GenerationChanged
     ):
@@ -567,10 +649,14 @@ def service_error(
 
 @runtime_checkable
 class CooldownOwner(Protocol):
-    """A coordinator that knows when the cooldown of a written path ends."""
+    """A coordinator that knows when the cooldown of a written path and the
+    pause of its gateway end."""
 
     def write_cooldown_until(self, path: str) -> float | None:
         """The wall time the cooldown ends, None without one."""
+
+    def write_paused_until(self) -> float | None:
+        """The wall time the pause of the gateway ends, None without one."""
 
 
 async def translated[T](coordinator: object, path: str, write: Awaitable[T]) -> T:
@@ -579,16 +665,25 @@ async def translated[T](coordinator: object, path: str, write: Awaitable[T]) -> 
     try:
         return await write
     except PointTError as err:
-        owner = coordinator if isinstance(coordinator, CooldownOwner) else None
-        found = service_error(
-            err, lambda: None if owner is None else owner.write_cooldown_until(path)
-        )
+        if isinstance(coordinator, CooldownOwner):
+            owner = coordinator
+            found = service_error(
+                err,
+                lambda: owner.write_cooldown_until(path),
+                owner.write_paused_until,
+            )
+        else:
+            found = service_error(err)
         if found is None:
             raise
         raise found from err
 
 
 def _limited(until: float | None) -> HomeAssistantError:
+    if until is None:
+        return HomeAssistantError(
+            translation_domain=DOMAIN, translation_key=WRITE_LIMITED_LATER
+        )
     return HomeAssistantError(
         translation_domain=DOMAIN,
         translation_key=WRITE_LIMITED,
@@ -597,6 +692,10 @@ def _limited(until: float | None) -> HomeAssistantError:
 
 
 def _rate_limited(until: float | None) -> HomeAssistantError:
+    if until is None:
+        return HomeAssistantError(
+            translation_domain=DOMAIN, translation_key=CLOUD_RATE_LIMITED_LATER
+        )
     return HomeAssistantError(
         translation_domain=DOMAIN,
         translation_key=CLOUD_RATE_LIMITED,

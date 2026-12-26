@@ -351,7 +351,9 @@ from .write_policies import (
     CONNECTKEY_READ_BACK_DELAYS,
     RRC_HEAT_PUMP_CONTEXT,
     UNCHECKED_CONTEXT,
+    WRITE_LOCK_TIMEOUT,
     WritePlan,
+    lock_wait,
     rrc_kwargs,
 )
 from .write_trace import (
@@ -376,6 +378,7 @@ from .writes import (
     RrcWriteNotConfirmed,
     WriteBusy,
     WriteDeadlineExceeded,
+    WriteDeferred,
     WriteService,
     confirms_value,
     profile_lock,
@@ -480,12 +483,6 @@ MAX_FALLBACK_PATHS = 5
 # Short, bounded recovery of controls temporarily absent in automatic mode.
 # Delays are incremental: at most three targeted reads per unavailability episode.
 MANUAL_SETPOINT_RETRY_DELAYS = (3.0, 10.0, 20.0)
-# C58: how long a write waits for a running poll or write of its gateway.
-# U-07: a polling cycle gives way to a waiting write between two requests,
-# so a write waits for at most the one read that is running (60 s) or a
-# write transaction (60 s), with some margin; still far shorter than a slow
-# discovery or rescan. A write that cannot start sends nothing.
-WRITE_LOCK_TIMEOUT = timedelta(seconds=75)
 # D25: how long a write transaction may hold the polling/write lock once it
 # has it: the fresh reads, the one request and its read-back. A healthy
 # write needs a fraction of it (RRC read-back: 15 s of waits); a slow cloud
@@ -1752,9 +1749,7 @@ class BoschBuderusDataUpdateCoordinator(
         try:
             limit = self._write_deadline(deadline, steps, read_back)
             try:
-                await self._poll_yield.acquire_for_write(
-                    WRITE_LOCK_TIMEOUT.total_seconds()
-                )
+                await self._poll_yield.acquire_for_write(lock_wait(WRITE_LOCK_TIMEOUT))
             except TimeoutError as err:
                 raise WriteBusy(
                     "Another request held the gateway; the change was not sent"
@@ -2233,7 +2228,7 @@ class BoschBuderusDataUpdateCoordinator(
             if reads:
                 try:
                     live = await self._async_read_write_guards(reads, optional, local)
-                except WriteValidationError:
+                except WriteDeferred:
                     raise  # held back by a gate: nothing was read or sent
                 except PointTError as err:
                     # C33: nothing was written. Like any failed read, this

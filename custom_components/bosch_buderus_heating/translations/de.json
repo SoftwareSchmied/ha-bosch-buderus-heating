@@ -2413,6 +2413,12 @@
     "write_limited": {
       "message": "Diese Einstellung lässt sich nur begrenzt oft ändern. Es wurde nichts gesendet; nächste Änderung ab {time}."
     },
+    "write_limited_later": {
+      "message": "Diese Einstellung lässt sich nur begrenzt oft ändern. Es wurde nichts gesendet; versuche es später noch einmal."
+    },
+    "cloud_rate_limited_later": {
+      "message": "Die Cloud begrenzt die Anfragen. Es wurde nichts gesendet; versuche die Änderung später noch einmal."
+    },
     "cloud_unavailable": {
       "message": "Der Cloud-Zugang kann gerade keine Änderungen senden. Es wurde nichts gesendet. Versuche es später erneut."
     },

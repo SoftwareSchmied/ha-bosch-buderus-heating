@@ -33,7 +33,7 @@ from .rrc_contract_base import RRC_ID
 from .rrc_write import RrcWritePending
 from .tbso_control import async_write_switching_off
 from .variable_tariff import TARIFF_ACTIVE_KEY, TariffOptimisationActive
-from .write_service import translated
+from .write_service import AccessWrites, translated
 from .writes import (
     ContractRejected,
     ControlContext,
@@ -106,11 +106,15 @@ def track_control_entities[DescriptionT: EntityDescription](
     """Add newly eligible resources once and retain registry/user decisions.
 
     ``build`` gets the current resources and the coordinator's write
-    context (S11).
+    context (S11). Plan 3.10: a new control comes only when a configured
+    access of the plant can change it (``AccessWrites``; the app's
+    coordinators write every path); a control already registered is always
+    created, locked with its reason.
     """
     seen: set[str] = set()
     checked: list[Mapping[str, Resource]] = []
     contexts: list[ControlContext] = []
+    accesses = coordinator if isinstance(coordinator, AccessWrites) else None
 
     @callback
     def discover() -> None:
@@ -128,15 +132,41 @@ def track_control_entities[DescriptionT: EntityDescription](
             return
         contexts[:] = [context]
         entities = []
-        for description in build(resources, context):
-            if description.key not in seen:
-                seen.add(description.key)
-                entities.append(create(coordinator, description))
+        new = [item for item in build(resources, context) if item.key not in seen]
+        writable: set[str] | None = None
+        if new and accesses is not None:
+            writable = {
+                item.key
+                for item in build(accesses.access_resources(resources), context)
+            }
+        registered: set[str] | None = None
+        for description in new:
+            entity = create(coordinator, description)
+            if writable is not None and description.key not in writable:
+                if registered is None:
+                    registered = _registered(coordinator)
+                if entity.unique_id not in registered:
+                    continue
+            seen.add(description.key)
+            entities.append(entity)
         if entities:
             async_add_entities(entities)
 
     entry.async_on_unload(coordinator.async_add_listener(discover))
     discover()
+
+
+def _registered(coordinator: BoschBuderusDataUpdateCoordinator) -> set[str]:
+    """The unique IDs registered for the config entry of a coordinator."""
+    entry = coordinator.config_entry
+    if entry is None:
+        return set()
+    return {
+        item.unique_id
+        for item in er.async_entries_for_config_entry(
+            er.async_get(coordinator.hass), entry.entry_id
+        )
+    }
 
 
 def unchanged_input(

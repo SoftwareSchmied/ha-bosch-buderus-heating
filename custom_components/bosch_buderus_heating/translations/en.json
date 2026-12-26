@@ -2413,6 +2413,12 @@
     "write_limited": {
       "message": "This setting can only be changed a limited number of times. Nothing was sent; next change from {time}."
     },
+    "write_limited_later": {
+      "message": "This setting can only be changed a limited number of times. Nothing was sent; try again later."
+    },
+    "cloud_rate_limited_later": {
+      "message": "The cloud is limiting requests. Nothing was sent; try the change again later."
+    },
     "cloud_unavailable": {
       "message": "The cloud access cannot send changes right now. Nothing was sent. Try again later."
     },
