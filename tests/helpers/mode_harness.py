@@ -155,6 +155,9 @@ IN_FLIGHT_GRACE: Final = 10.0
 # A reload or restart: wait in fine steps until the mode's servers answered.
 RESTART_STEP: Final = 5.0
 RESTART_LIMIT: Final = 300.0
+# The two halves of P10 (a reload of the entry, a new start); a test may run
+# one of them alone (the matrix keeps each row under TL-20, RV-OA-7).
+RESTARTS: Final = ("reload", "restart")
 WINDOW_SECONDS: Final = 3600.0
 WINDOW_STEP: Final = 60.0
 # Log lines of every logger that are no finding of a change (P3, P7): the
@@ -677,14 +680,15 @@ class ModeHarness:
         *,
         caplog: Any = None,
         write: bool = False,
-        restart: bool = True,
+        restart: bool | Iterable[str] = True,
     ) -> TransitionEvidence:
         """Run the steps of a change and gather its evidence for P1-P11:
         the register before, between two steps and after, the requests per
         server in an hour after it, the values of the counters, the log, the
         channels of P8, service calls on a control of the start and on one
         of the end (P9, ``write=True``) and the register after a reload and
-        a restart once the servers of the mode were asked again (P10)."""
+        a restart once the servers of the mode were asked again (P10;
+        ``restart``: True for both, or the halves of RESTARTS to run)."""
         steps = tuple(steps)
         start = self.current_mode()
         first = len(caplog.records) if caplog is not None else 0
@@ -721,7 +725,9 @@ class ModeHarness:
                     errors[call[0]] = error
             evidence.writes, evidence.write_errors = writes, errors
         if restart:
-            evidence.reloaded, evidence.restarted = await self.reload_and_restart()
+            evidence.reloaded, evidence.restarted = await self.reload_and_restart(
+                RESTARTS if restart is True else tuple(restart)
+            )
         return evidence
 
     def _app_serves_more(self) -> bool:
@@ -813,21 +819,29 @@ class ModeHarness:
             return row["entity_id"], "number.set_value", {"value": changed}
         return None
 
-    async def reload_and_restart(self) -> tuple[Register, Register]:
+    async def reload_and_restart(
+        self, halves: Iterable[str] = RESTARTS
+    ) -> tuple[Register | None, Register | None]:
         """The register after a reload of the entry and after a new start,
         each once the servers of the mode were asked again and no switched-on
-        entity is a restored placeholder (``settle``)."""
+        entity is a restored placeholder (``settle``); a half not among
+        ``halves`` is not run (None)."""
         assert self.entry is not None
-        mark = self.counts()
-        await self.hass.config_entries.async_reload(self.entry.entry_id)
-        await self.settle(mark)
-        reloaded = self.register()
-        await self.hass.config_entries.async_unload(self.entry.entry_id)
-        await self.hass.async_block_till_done()
-        mark = self.counts()
-        await self.hass.config_entries.async_setup(self.entry.entry_id)
-        await self.settle(mark)
-        return reloaded, self.register()
+        halves = tuple(halves)
+        reloaded = restarted = None
+        if "reload" in halves:
+            mark = self.counts()
+            await self.hass.config_entries.async_reload(self.entry.entry_id)
+            await self.settle(mark)
+            reloaded = self.register()
+        if "restart" in halves:
+            await self.hass.config_entries.async_unload(self.entry.entry_id)
+            await self.hass.async_block_till_done()
+            mark = self.counts()
+            await self.hass.config_entries.async_setup(self.entry.entry_id)
+            await self.settle(mark)
+            restarted = self.register()
+        return reloaded, restarted
 
     async def settle(self, since: Counts) -> float:
         """Let a (re)started entry come up in fine steps: until every server

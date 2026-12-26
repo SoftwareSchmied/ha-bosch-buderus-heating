@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import itertools
 from dataclasses import replace
-from typing import Any
+from typing import Any, Final
 
 import aiohttp
 import pytest
@@ -28,6 +28,7 @@ from tests.helpers.mode_harness import (
     CHECKS,
     CLOUD_OF,
     MODES,
+    RESTARTS,
     STEPS,
     Counts,
     GoldenRequests,
@@ -576,14 +577,42 @@ def _found(t) -> frozenset[str]:
     return frozenset(FOUND_TODAY.get(t.row, {}))
 
 
-async def _run_row(hass, hass_storage, tmp_path, caplog, t) -> TransitionEvidence:
+async def _run_row(
+    hass,
+    hass_storage,
+    tmp_path,
+    caplog,
+    t,
+    *,
+    write: bool = True,
+    restart: bool | tuple[str, ...] = True,
+) -> TransitionEvidence:
     async with mode_harness(
         hass, t.start, hass_storage=hass_storage, tmp_path=tmp_path
     ) as harness:
         await harness.advance(300, step=60)
-        evidence = await harness.change(t.steps, caplog=caplog, write=True)
+        evidence = await harness.change(
+            t.steps, caplog=caplog, write=write, restart=restart
+        )
     assert evidence.mode == t.end
     return evidence
+
+
+# The checks of the register after a reload and a new start. Each row runs
+# its change once for the other checks and once per half of P10 (RESTARTS):
+# every run lets the change settle for an hour per step, together they took
+# over 20 s on a loaded runner (TL-20, RV-OA-7); each run still does the
+# whole change of the row before its checks.
+RESTART_CHECKS: Final = ("P10", "P10a")
+CHANGE_CHECKS: Final = tuple(name for name in CHECKS if name not in RESTART_CHECKS)
+
+
+def _of_half(name: str, texts: list[str], half: str | None) -> list[str]:
+    """The findings of a check that belong to a half of P10 (each text of
+    P10/P10a starts with its half; "register" and the others stay)."""
+    if half is None or name.split(" ")[0] not in RESTART_CHECKS:
+        return texts
+    return [text for text in texts if text.startswith(f"{half}:")]
 
 
 @pytest.mark.parametrize(
@@ -595,48 +624,90 @@ async def test_every_change_of_the_table_keeps_p1_to_p11(
 ) -> None:
     """OA-T1c-S09 (matrix of plan 8.6, rows OA-T-01 to OA-T-20 and the
     variants T09b, T18b): the change of the row runs in the harness from its
-    start mode through its steps; the end is the mode of the row; P1-P11
-    hold after it, P1-P8 between two steps, with the named exceptions of the
-    row; service calls on a control of the start and of the end reach the
-    cloud of the end (P9). The checks a row fails today (FOUND_TODAY) are
-    left to the strict xfail of OA-T1c-S21; all others run here."""
-    evidence = await _run_row(hass, hass_storage, tmp_path, caplog, t)
+    start mode through its steps; the end is the mode of the row; P1-P9 and
+    P11 hold after it, P1-P8 between two steps, with the named exceptions of
+    the row; service calls on a control of the start and of the end reach
+    the cloud of the end (P9). P10 and P10a run in the test of each half
+    below. The checks a row fails today (FOUND_TODAY) are left to the strict
+    xfail of OA-T1c-S21; all others run here."""
+    evidence = await _run_row(hass, hass_storage, tmp_path, caplog, t, restart=False)
     found = _found(t)
     failed = {
         name: text
-        for name, text in transition_failures(evidence, t.named).items()
+        for name, text in transition_failures(evidence, t.named, CHANGE_CHECKS).items()
         if name.split(" ")[0] not in found
     }
     assert not failed, failed
 
 
 @pytest.mark.parametrize(
-    ("t", "check"),
+    ("t", "half"),
+    [
+        pytest.param(t, half, id=f"{_row_id(t)}-{half}", marks=_row_marks(t))
+        for t in TABLE + VARIANTS
+        for half in RESTARTS
+    ],
+)
+async def test_every_change_of_the_table_keeps_its_register_on_reload_and_restart(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, t, half
+) -> None:
+    """OA-T1c-S09 (P10, P10a of the matrix, one test per half): after the
+    whole change of the row (its steps, the hour after each, the service
+    calls of P9) a reload of the entry or a new start keeps the register and
+    adds no row, once the servers of the mode were asked again; the checks a
+    row fails today are left to OA-T1c-S21."""
+    evidence = await _run_row(hass, hass_storage, tmp_path, caplog, t, restart=(half,))
+    found = _found(t)
+    failed = {
+        name: texts
+        for name, found_texts in transition_failures(
+            evidence, t.named, RESTART_CHECKS
+        ).items()
+        if name.split(" ")[0] not in found
+        and (texts := _of_half(name, found_texts, half))
+    }
+    assert not failed, failed
+
+
+@pytest.mark.parametrize(
+    ("t", "check", "half"),
     [
         pytest.param(
             t,
             check,
-            id=f"{_row_id(t)}-{check}",
+            half,
+            id=f"{_row_id(t)}-{check}" + (f"-{half}" if half else ""),
             marks=pytest.mark.xfail(
                 strict=True, raises=AssertionError, reason=f"{package}: {check}"
             ),
         )
         for t in TABLE + VARIANTS
         for check, package in sorted(FOUND_TODAY.get(t.row, {}).items())
+        for half in (RESTARTS if check in RESTART_CHECKS else (None,))
     ],
 )
 async def test_the_checks_found_today_still_fail(
-    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, t, check
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, t, check, half
 ) -> None:
     """OA-T1c-S21 (RV-OA-T1c W4): each check a row fails today (FOUND_TODAY)
     in a strict xfail of its own naming the package that settles it; it
-    turns red here as soon as that package makes the check hold."""
-    evidence = await _run_row(hass, hass_storage, tmp_path, caplog, t)
+    turns red here as soon as that package makes the check hold. P10 in a
+    strict xfail per half (reload, new start); the change runs whole, with
+    the service calls only for P9 and a reload or new start only for P10."""
+    evidence = await _run_row(
+        hass,
+        hass_storage,
+        tmp_path,
+        caplog,
+        t,
+        write=check == "P9",
+        restart=(half,) if half else False,
+    )
     checks = [check] if check in CHECKS else []
     failed = {
-        name: text
-        for name, text in transition_failures(evidence, t.named, checks).items()
-        if name.split(" ")[0] == check
+        name: texts
+        for name, found_texts in transition_failures(evidence, t.named, checks).items()
+        if name.split(" ")[0] == check and (texts := _of_half(name, found_texts, half))
     }
     assert not failed, failed
 
