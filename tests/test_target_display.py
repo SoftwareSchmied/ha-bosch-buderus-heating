@@ -455,7 +455,7 @@ async def test_oa_i_26_the_view_follows_the_active_cloud_without_a_gap(hass) -> 
 
 
 async def test_oa_i_26_the_cloud_change_hands_the_removed_view_to_the_plant(
-    hass,
+    hass, enable_custom_integrations
 ) -> None:
     """OA-I-26 (cloud change, OA-7): the change removes the serving binding
     of the plant in one save; its view goes to the plant's new binding before
@@ -498,7 +498,9 @@ async def test_oa_i_26_the_cloud_change_hands_the_removed_view_to_the_plant(
         await runtime.close()
 
 
-async def test_oa_i_26_a_view_with_nobody_to_take_it_is_released(hass) -> None:
+async def test_oa_i_26_a_view_with_nobody_to_take_it_is_released(
+    hass, enable_custom_integrations
+) -> None:
     """OA-I-26 (cloud change, OA-7): when nobody takes the view of the
     removed binding (the plant's new binding already publishes or keeps a
     view of its own, _hand_over_views passes), it is released with the
@@ -532,7 +534,7 @@ async def test_oa_i_26_a_view_with_nobody_to_take_it_is_released(hass) -> None:
 
 
 async def test_oa_7_s06_the_read_plan_follows_the_local_access(
-    hass, monkeypatch
+    hass, enable_custom_integrations, monkeypatch
 ) -> None:
     """OA-7-S06 (Plan 3.9, O <-> OL): when the local access of a plant goes
     or comes back while its cloud stays, the access of that cloud computes

@@ -72,6 +72,11 @@ FIRST_VALUES_LIMIT: Final = timedelta(hours=1)
 _WATCHES: HassKey[dict[tuple[str, str], CALLBACK_TYPE]] = HassKey(
     f"{DOMAIN}.cloud_change_watches"
 )
+# The (entry, plant) pairs whose wait an unload of the entry ends: registered
+# once per pair, not once per change (RV-OA-7 K-R2-6).
+_UNLOAD_HOOKED: HassKey[set[tuple[str, str]]] = HassKey(
+    f"{DOMAIN}.cloud_change_unload_hooked"
+)
 
 
 class WriteYield(Protocol):
@@ -223,7 +228,18 @@ def watch_first_values(
         )
 
     watches[key] = async_call_later(hass, FIRST_VALUES_LIMIT.total_seconds(), check)
-    entry.async_on_unload(lambda: _cancel_watch(hass, entry, target_id))
+    hooked = hass.data.setdefault(_UNLOAD_HOOKED, set())
+    if key not in hooked:
+        hooked.add(key)
+        entry.async_on_unload(lambda: _unload_watch(hass, entry, target_id))
+
+
+@callback
+def _unload_watch(hass: HomeAssistant, entry: ConfigEntry[Any], target_id: str) -> None:
+    """The unload of the entry ends the wait of the plant; the next change
+    after a new start registers anew."""
+    hass.data.get(_UNLOAD_HOOKED, set()).discard((entry.entry_id, target_id))
+    _cancel_watch(hass, entry, target_id)
 
 
 @callback

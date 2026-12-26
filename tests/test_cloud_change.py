@@ -83,7 +83,9 @@ from custom_components.bosch_buderus_heating.plant_access import plant_access
 from custom_components.bosch_buderus_heating.poll_yield import PollYield
 from custom_components.bosch_buderus_heating.request_gate import Purpose
 from custom_components.bosch_buderus_heating.save_rules import (
+    COMMAND_CODES,
     NO_ACCESS_LEFT,
+    SAVE_RULE_CODES,
     refusal_reason,
 )
 from custom_components.bosch_buderus_heating.target_views import (
@@ -96,7 +98,7 @@ from custom_components.bosch_buderus_heating.unknown_access import (
     TWO_CLOUDS_ISSUE_PREFIX,
 )
 from tests.ha_test_helpers import MockConfigEntry, async_fire_time_changed
-from tests.helpers.mode_harness import base_case, derive_entry
+from tests.helpers.mode_harness import base_case, derive_entry, mode_harness
 from tests.helpers.open_web_api_server import BASIC_INFO, DEFAULT_KEY
 from tests.models.configuration_model import WEB, add_other
 from tests.test_connection_runtime import build, settle
@@ -324,8 +326,9 @@ def test_oa_7_s02_the_check_lives_as_long_as_the_discovery_proof() -> None:
 def test_oa_7_s02_no_plant_is_left_without_any_access() -> None:
     """OA-7-S02 (G1, RV-OA-7 W2): the way to no cloud is refused for a plant
     without a local access (it would keep no access at all) with the code a
-    dialog names (a save rule code, translated); with its local access the
-    plant goes to L."""
+    dialog names (a code of the command, not of a save rule; translated, RV-OA-7
+    K-R2-5); with its local access the plant goes to L."""
+    assert NO_ACCESS_LEFT in COMMAND_CODES and NO_ACCESS_LEFT not in SAVE_RULE_CODES
     for mode in ("A", "O"):
         before = _snapshot(mode)
         request = CloudChangeRequest(_target(before), None)
@@ -417,7 +420,7 @@ def no_watch():
 
 
 @pytest.mark.usefixtures("no_watch")
-async def test_oa_7_s03_one_save_and_g4_g5(hass) -> None:
+async def test_oa_7_s03_one_save_and_g4_g5(hass, enable_custom_integrations) -> None:
     """OA-7-S03 (INV-05, G4, G5): the command stores with exactly one
     async_update_entry; a change of the plant since the dialog began
     (CloudChangeEdit), a running token renewal and an open setup dialog of
@@ -468,7 +471,9 @@ def _profile(snapshot: ConfigurationSnapshot, connection_id: str):
     return next(p for p in PollingProfile if p.value != current)
 
 
-async def test_oa_u_12_d_the_cloud_change_ends_two_clouds_with_one_save(hass) -> None:
+async def test_oa_u_12_d_the_cloud_change_ends_two_clouds_with_one_save(
+    hass, enable_custom_integrations
+) -> None:
     """OA-U-12 (d): a plant with two active clouds (a released version, a
     backup; note two_cloud_accesses, not fixable) is resolved by the cloud
     change with one save: the binding of the chosen cloud is used again,
@@ -507,7 +512,9 @@ async def test_oa_u_12_d_the_cloud_change_ends_two_clouds_with_one_save(hass) ->
 
 
 @pytest.mark.usefixtures("no_watch")
-async def test_oa_7_s04_g3_another_entry_holds_the_gateway(hass) -> None:
+async def test_oa_7_s04_g3_another_entry_holds_the_gateway(
+    hass, enable_custom_integrations
+) -> None:
     """OA-7-S04 (G3, INV-15, OA-T1c-S26): a second entry with the same
     gateway makes the command refuse with cloud_target_owned."""
     entry = _entry(hass)
@@ -528,7 +535,9 @@ async def test_oa_7_s04_g3_another_entry_holds_the_gateway(hass) -> None:
 
 
 @pytest.mark.usefixtures("no_watch")
-async def test_oa_t_23_the_change_waits_for_a_write_and_shares_the_lock(hass) -> None:
+async def test_oa_t_23_the_change_waits_for_a_write_and_shares_the_lock(
+    hass, enable_custom_integrations
+) -> None:
     """OA-T-23 (G8, M-52): while a write holds the write lock of the plant's
     source, the change waits and stores nothing; after the write it stores
     once. While the local setup (or a key replacement) holds the lock of
@@ -590,7 +599,9 @@ async def test_oa_t_23_the_change_waits_for_a_write_and_shares_the_lock(hass) ->
     assert management.current() == current
 
 
-async def test_oa_7_s05_no_values_names_the_way_back(hass) -> None:
+async def test_oa_7_s05_no_values_names_the_way_back(
+    hass, enable_custom_integrations
+) -> None:
     """OA-7-S05 (plan 4.5 step 10): when the new cloud has published
     nothing by FIRST_VALUES_LIMIT, the note cloud_change_no_values (not
     fixable) is raised; with values it is not. Nothing is rolled back."""
@@ -618,7 +629,9 @@ async def test_oa_7_s05_no_values_names_the_way_back(hass) -> None:
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
 
 
-async def test_oa_7_s05_a_later_change_ends_the_earlier_wait(hass) -> None:
+async def test_oa_7_s05_a_later_change_ends_the_earlier_wait(
+    hass, enable_custom_integrations
+) -> None:
     """OA-7-S05 (RV-OA-7 K1, K2): a later change of the same plant (here to
     its local access alone) ends the note of the earlier change and its
     wait: the earlier wait raises nothing any more."""
@@ -656,8 +669,31 @@ async def test_oa_7_s05_a_later_change_ends_the_earlier_wait(hass) -> None:
     assert not cloud_bindings(alone, target)
 
 
+async def test_oa_7_s05_the_unload_ends_the_wait_hooked_once_per_plant(
+    hass, enable_custom_integrations
+) -> None:
+    """OA-7-S05 (RV-OA-7 K-R2-6): however often a plant changes, the entry
+    ends its wait on unload with one hook per plant; the unload ends the wait
+    and the first change after a new start hooks anew."""
+    entry = _entry(hass)
+    target = "plant"
+    hooks: list[Any] = []
+    with patch.object(entry, "async_on_unload", side_effect=hooks.append):
+        for _ in range(3):
+            command.watch_first_values(hass, entry, target)
+        assert len(hooks) == 1
+        hooks[0]()  # the unload of the entry
+        assert (entry.entry_id, target) not in hass.data[command._WATCHES]
+        command.watch_first_values(hass, entry, target)
+        assert len(hooks) == 2
+        hooks[1]()
+    assert not hass.data[command._WATCHES]
+
+
 @pytest.mark.usefixtures("no_watch")
-async def test_oa_t_24_a_change_in_a_429_pause_leaves_the_pause_behind(hass) -> None:
+async def test_oa_t_24_a_change_in_a_429_pause_leaves_the_pause_behind(
+    hass, enable_custom_integrations
+) -> None:
     """OA-T-24 (FR-04, NFR-ZU-02, M-22): the Open Web API access of a plant is
     in a 429 pause (access pause of its gate) when the plant changes back to
     the app: the pause stays with the Open Web API access (its key rests),
@@ -712,7 +748,9 @@ async def test_oa_t_24_a_change_in_a_429_pause_leaves_the_pause_behind(hass) -> 
 
 
 @pytest.mark.usefixtures("no_watch")
-async def test_oa_t_06_the_removed_sign_in_is_forgotten(hass) -> None:
+async def test_oa_t_06_the_removed_sign_in_is_forgotten(
+    hass, enable_custom_integrations
+) -> None:
     """OA-T-06, INV-06 (RV-OA-7 K2): "switch and remove the old sign-in"
     also forgets the sign-in of the removed access in the running entry;
     without it nothing is forgotten."""
@@ -738,7 +776,9 @@ async def test_oa_t_06_the_removed_sign_in_is_forgotten(hass) -> None:
 
 
 @pytest.mark.usefixtures("no_watch")
-async def test_oa_7_s03_g5_sees_the_open_dialog_of_another_cloud(hass) -> None:
+async def test_oa_7_s03_g5_sees_the_open_dialog_of_another_cloud(
+    hass, enable_custom_integrations
+) -> None:
     """OA-7-S03 (G5 without a stand-in, RV-OA-7 K2): a live claim of another
     cloud dialog refuses the change, the dialog's own claim and an orphaned
     one do not."""
@@ -767,7 +807,9 @@ async def test_oa_7_s03_g5_sees_the_open_dialog_of_another_cloud(hass) -> None:
 
 
 # ------------------------------------------------------------ OA-U-18 (G2)
-async def test_oa_t_23_g8_finds_the_write_lock_of_the_running_source(hass) -> None:
+async def test_oa_t_23_g8_finds_the_write_lock_of_the_running_source(
+    hass, enable_custom_integrations
+) -> None:
     """OA-T-23 (G8 in the product path, RV-OA-7 W1): without given write
     locks the command finds the write lock of the plant's running cloud
     source through the runtime (plant_write_yields, until OA-6 brings
@@ -817,13 +859,38 @@ async def test_oa_t_23_g8_finds_the_write_lock_of_the_running_source(hass) -> No
         await runtime.close()
 
 
+@pytest.mark.usefixtures("socket_enabled")
+async def test_oa_t_23_g8_finds_the_write_lock_of_the_real_coordinator(
+    hass, enable_custom_integrations, hass_storage, tmp_path
+) -> None:
+    """OA-T-23 (G8, RV-OA-7 K-R2-4): in A the running app source of the plant
+    is the real coordinator; plant_write_yields finds its write lock, the
+    attribute _poll_yield (a PollYield) it reads by name until OA-6 brings
+    write_lock(target): a renamed attribute would leave G8 without a lock."""
+    async with mode_harness(
+        hass, "A", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        await harness.advance(60, step=60)
+        assert harness.entry is not None
+        snapshot = harness.management().current()
+        (target,) = snapshot.targets
+        (key,) = cloud_bindings(snapshot, target)
+        source = harness.sources()[key]
+        assert isinstance(source._poll_yield, PollYield)
+        assert command.plant_write_yields(harness.entry, snapshot, target) == (
+            source._poll_yield,
+        )
+
+
 @pytest.fixture
 def basic_info(open_web_api):
     with patch.object(entry_key, "OPEN_WEB_API_BASE_URL", open_web_api.base_url):
         yield open_web_api
 
 
-async def test_oa_u_18_the_join_reads_basic_info_alone(hass, basic_info) -> None:
+async def test_oa_u_18_the_join_reads_basic_info_alone(
+    hass, enable_custom_integrations, basic_info
+) -> None:
     """OA-U-18 (plan 4.5 step 3, G2): the module check reads
     /system/basicInfo of the gateway once, alone (never in a bulk query)
     and with the purpose probe_user; the stored fingerprint of the same

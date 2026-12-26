@@ -119,8 +119,8 @@
       "id": "M-OA-4b-11",
       "description": "a dialog shows configuration_changed for a save the save rules refuse (RV-OA-3 K-7; the common refusal_reason since RV-OA-4b K-6)",
       "file": "custom_components/bosch_buderus_heating/save_rules.py",
-      "search": "        reason in SAVE_RULE_CODES or reason in known\n",
-      "replace": "        reason in known\n",
+      "search": "        reason in SAVE_RULE_CODES or reason in COMMAND_CODES or reason in known\n",
+      "replace": "        reason in COMMAND_CODES or reason in known\n",
       "killers": [
         "tests/test_owa_key_entry.py::test_oa_4b_s10_a_refused_save_names_its_rule_in_the_dialog",
         "tests/test_owa_key_entry.py::test_oa_4b_s10_switching_on_a_second_cloud_names_the_rule"

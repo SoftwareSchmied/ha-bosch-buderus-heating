@@ -32,6 +32,7 @@ from tests.helpers.mode_harness import (
     STEPS,
     Counts,
     GoldenRequests,
+    ModeHarness,
     Named,
     Register,
     StepMissing,
@@ -116,7 +117,7 @@ FOUND_TODAY: dict[str, dict[str, str]] = {
         "P1": "OA-ON+OA-11a",
         "P5": "OA-ON+OA-6",
         "P9": "OA-ON+OA-6",
-        "P10": "OA-ON",
+        "P10": "OA-ON+OA-11a",
     },
     "T17": {
         "P1": "OA-ON+OA-11a",
@@ -422,6 +423,62 @@ def test_each_check_finds_its_own_fault(check: str) -> None:
     wrong server, a changed register after the restart, a row a reload
     adds, a lost firmware) is found by exactly that check."""
     assert set(transition_failures(_broken(check))) == {check}
+
+
+def test_p9_finds_a_planned_call_that_was_not_made() -> None:
+    """OA-T1c-S28 (RV-OA-7 K-R2-7): P9 fails when a control a service call
+    was planned on (the one of the start or of the end) got none, even if
+    the other control's call reached the right server; a refused call with a
+    translated message counts as made."""
+    e = _clean()
+    e.write_targets = ("number.heating_start", "number.heating_setpoint")
+    assert transition_failures(e, checks=("P9",)) == {
+        "P9": ["number.heating_start: no service call made"]
+    }
+    e.write_errors = {"number.heating_start": "ServiceValidationError:blocked"}
+    assert transition_failures(e, checks=("P9",)) == {}
+
+
+async def test_p9_calls_the_control_of_the_start_and_of_the_end(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, monkeypatch
+) -> None:
+    """OA-T1c-S28 (RV-OA-7 K-R2-7): when the control of the start is another
+    one than the control of the end (here AL -> A, OA-T-07, with another
+    number of the plant as the control of the start), both get their service
+    call, both reach the cloud of the end and P9 holds; a call left out on
+    the control of the start fails P9."""
+    control_write = ModeHarness.control_write
+    planned: list[Any] = []
+
+    def other_at_start(self: ModeHarness) -> Any:
+        found = control_write(self)
+        if planned or found is None:
+            planned.append(found)
+            return found
+        numbers = [
+            row["entity_id"]
+            for (platform, _unique_id), row in sorted(self.register().entities.items())
+            if platform == "number"
+            and row["entity_id"] != found[0]
+            and (state := hass.states.get(row["entity_id"])) is not None
+            and state.state not in ("unknown", "unavailable")
+        ]
+        state = hass.states.get(numbers[0])
+        assert state is not None
+        value = float(state.state)
+        step = float(state.attributes.get("step") or 1)
+        high = float(state.attributes.get("max", value + step))
+        changed = value + step if value + step <= high else value - step
+        planned.append((numbers[0], "number.set_value", {"value": changed}))
+        return planned[-1]
+
+    monkeypatch.setattr(ModeHarness, "control_write", other_at_start)
+    t = next(row for row in TABLE if row.row == "T07")
+    evidence = await _run_row(hass, hass_storage, tmp_path, caplog, t, restart=False)
+    start, end = planned
+    assert start is not None and end is not None and start[0] != end[0]
+    assert evidence.write_targets == (start[0], end[0])
+    assert transition_failures(evidence, t.named, ("P9",)) == {}
 
 
 def test_the_rules_of_the_follow_up_find_their_faults() -> None:
@@ -938,9 +995,11 @@ async def test_oa_t_26_the_climate_writes_through_the_open_web_api_after_al_ol(
 async def test_oa_t_27_app_and_open_web_api_side_by_side(
     hass, enable_custom_integrations, hass_storage, tmp_path
 ) -> None:
-    """OA-T-27 (FR-07, FR-56): mixed operation after A -> O: the app access
-    keeps serving what only it reaches while the Open Web API reads the K40
-    plant; their pauses are apart and no cloud_targets_not_found is raised."""
+    """OA-T-27 (FR-07, FR-56): mixed operation after AL -> OL (the plant of
+    the harness keeps its local access): in the hour after the cloud change
+    the Open Web API reads the K40 plant and no cloud_targets_not_found is
+    raised. What only the app reaches and the separate pauses of both clouds
+    are not checked here yet (with OA-ON, from A, RV-OA-7 K-R2-2)."""
     from homeassistant.helpers import issue_registry as ir
 
     async with mode_harness(

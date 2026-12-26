@@ -693,7 +693,8 @@ class ModeHarness:
         start = self.current_mode()
         first = len(caplog.records) if caplog is not None else 0
         before = self.register()
-        controls = [self.control_write()] if write else []
+        start_control = self.control_write() if write else None
+        controls = [start_control]
         samples, stop = self._sampling(before)
         between: list[TransitionEvidence] = []
         try:
@@ -714,7 +715,13 @@ class ModeHarness:
         evidence.start = start
         evidence.unavailable = frozenset(self._unavailable)
         if write:
-            controls.append(self.control_write())
+            end_control = self.control_write()
+            controls.append(end_control)
+            evidence.write_targets = tuple(
+                dict.fromkeys(
+                    item[0] for item in (start_control, end_control) if item is not None
+                )
+            )
             writes: dict[str, str | None] = {}
             errors: dict[str, str] = {}
             calls = {item[0]: item for item in controls if item is not None}
@@ -1074,6 +1081,9 @@ class TransitionEvidence:
     writes: Mapping[str, str | None] = field(default_factory=dict)
     # A refused service call: "Type:translation_key" (P9, plan 4.4).
     write_errors: Mapping[str, str] = field(default_factory=dict)
+    # The controls a service call was planned on: the one of the start and
+    # the one of the end (P9: each got its call, RV-OA-7 K-R2-7).
+    write_targets: tuple[str, ...] = ()
     reloaded: Register | None = None
     restarted: Register | None = None
     # Token refreshes of the app cloud in the window (None: not measured,
@@ -1261,6 +1271,11 @@ def p9(e: TransitionEvidence, named: Named) -> list[str]:
     ]
     if expected is not None and not e.writes:
         found.append(f"no service call checked for {expected}")
+    found += [
+        f"{entity_id}: no service call made"
+        for entity_id in e.write_targets
+        if entity_id not in e.writes and entity_id not in e.write_errors
+    ]
     found += [
         f"{entity_id}: refused without a translated message ({error})"
         for entity_id, error in sorted(e.write_errors.items())

@@ -288,8 +288,8 @@
       "id": "M-OA-7-25",
       "description": "a dialog shows configuration_changed instead of the rule of no plant without any access",
       "file": "custom_components/bosch_buderus_heating/save_rules.py",
-      "search": "SAVE_RULE_CODES: Final = frozenset(rule.code for rule in SAVE_RULES) | {NO_ACCESS_LEFT}\n",
-      "replace": "SAVE_RULE_CODES: Final = frozenset(rule.code for rule in SAVE_RULES)\n",
+      "search": "        reason in SAVE_RULE_CODES or reason in COMMAND_CODES or reason in known\n",
+      "replace": "        reason in SAVE_RULE_CODES or reason in known\n",
       "killers": [
         "tests/test_cloud_change.py::test_oa_7_s02_no_plant_is_left_without_any_access"
       ]
@@ -352,6 +352,56 @@
       "replace": "    if after == MODE_OPEN_WEB_API and facts.app_only_devices:\n",
       "killers": [
         "tests/test_cloud_change.py::test_oa_ux_14_each_change_shows_only_its_sections"
+      ]
+    },
+    {
+      "id": "M-OA-7-32",
+      "description": "G8 reads the write lock of a source under another name than the coordinator gives it",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "        lock = getattr(source, \"_poll_yield\", None)\n",
+      "replace": "        lock = getattr(source, \"_write_yield\", None)\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_t_23_g8_finds_the_write_lock_of_the_real_coordinator"
+      ]
+    },
+    {
+      "id": "M-OA-7-33",
+      "description": "every change hooks one more end of its wait onto the unload of the entry",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "    if key not in hooked:\n",
+      "replace": "    if True:\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s05_the_unload_ends_the_wait_hooked_once_per_plant"
+      ]
+    },
+    {
+      "id": "M-OA-7-34",
+      "description": "after an unload the first change of the plant no longer ends its wait on the next unload",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "    hass.data.get(_UNLOAD_HOOKED, set()).discard((entry.entry_id, target_id))\n",
+      "replace": "",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s05_the_unload_ends_the_wait_hooked_once_per_plant"
+      ]
+    },
+    {
+      "id": "M-OA-7-35",
+      "description": "the harness leaves out the service call on the control of the start (RV-OA-7 H-RV7-4)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            calls = {item[0]: item for item in controls if item is not None}\n",
+      "replace": "            calls = {item[0]: item for item in controls[1:] if item is not None}\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_p9_calls_the_control_of_the_start_and_of_the_end"
+      ]
+    },
+    {
+      "id": "M-OA-7-36",
+      "description": "P9 does not look whether every planned control got its service call",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        if entity_id not in e.writes and entity_id not in e.write_errors\n",
+      "replace": "        if False\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_p9_finds_a_planned_call_that_was_not_made"
       ]
     }
   ]

@@ -68,19 +68,22 @@ SAVE_RULES: Final[tuple[SaveRule, ...]] = (SaveRule(TWO_CLOUDS, competing_clouds
 # The error codes of the rules: a dialog names the broken rule as the reason
 # it stops (RV-OA-3 K-7), every other refusal of a save as a changed
 # configuration.
-# G1 of the cloud change (Plan 4.5): no plant may keep no access at all; the
-# command checks it (access_commands.plan_cloud_change), a dialog names it.
+SAVE_RULE_CODES: Final = frozenset(rule.code for rule in SAVE_RULES)
+# G1 of the cloud change (Plan 4.5): no plant may keep no access at all. Not a
+# rule of the save: the command checks it before it saves
+# (access_commands.plan_cloud_change); a dialog names it like a broken rule.
 NO_ACCESS_LEFT: Final = "cloud_change_no_access_left"
-SAVE_RULE_CODES: Final = frozenset(rule.code for rule in SAVE_RULES) | {NO_ACCESS_LEFT}
+COMMAND_CODES: Final = frozenset({NO_ACCESS_LEFT})
 
 
 def refusal_reason(error: BaseException, known: Collection[str] = ()) -> str:
     """The reason a dialog stops with for a refused command: the code of a
-    save rule it broke or one of ``known`` (the dialog's own codes), any
-    other refusal as a changed configuration (RV-OA-3 K-7, RV-OA-4b K-6)."""
+    save rule it broke, of a check of the command (COMMAND_CODES) or one of
+    ``known`` (the dialog's own codes), any other refusal as a changed
+    configuration (RV-OA-3 K-7, RV-OA-4b K-6)."""
     reason = str(error)
     if isinstance(error, ConfigurationError) and (
-        reason in SAVE_RULE_CODES or reason in known
+        reason in SAVE_RULE_CODES or reason in COMMAND_CODES or reason in known
     ):
         return reason
     return "configuration_changed"
