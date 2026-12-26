@@ -78,21 +78,24 @@ FOUND_TODAY: dict[str, dict[str, str]] = {
     # registry row offers the kind (OA-ON): in O and OL it does not start,
     # the simulator counts 0. Checked with the source switched on (only in
     # a copy, RV-OA-5a-2): T02-P10 and "register" of T09, T09b and T12 hold
-    # then; the others still fail and name the second package: no control
-    # writes through the Open Web API (P9, write path OA-6); the local plant
+    # then; the others still fail: P9 finds no control of O or OL to call
+    # (the write path is there, OA-6, checked on the coordinator of a binding
+    # in tests/test_open_web_api_writes.py; with the source switched on the
+    # plant still has no control in the frame, see the time-out below), so
+    # only OA-ON is missing for it; the local plant
     # view adds its own IDs when the Open Web API goes (P1 of T09/T09b,
     # identity freeze OA-11a); in O without a stored inventory the list of
     # gateways meets the harness's clock jump in flight (LoopBridge fires
     # the request's time-out, RequestTimeout), so the plant has no entity
     # before the change (T18, T18b, T20) and none after L -> O (T04).
-    "T02": {"P9": "OA-ON+OA-6", "P10": "OA-ON"},
-    "T04": {"P1": "OA-ON", "P9": "OA-ON+OA-6", "P10": "OA-ON"},
+    "T02": {"P9": "OA-ON", "P10": "OA-ON"},
+    "T04": {"P1": "OA-ON", "P9": "OA-ON", "P10": "OA-ON"},
     "T09": {"register": "OA-ON", "P1": "OA-ON+OA-11a"},
     "T09b": {"register": "OA-ON", "P1": "OA-ON+OA-11a"},
-    "T12": {"register": "OA-ON", "P9": "OA-ON+OA-6"},
+    "T12": {"register": "OA-ON", "P9": "OA-ON"},
     "T18": {"register": "OA-ON"},
     "T18b": {"register": "OA-ON"},
-    "T20": {"register": "OA-ON", "P9": "OA-ON+OA-6"},
+    "T20": {"register": "OA-ON", "P9": "OA-ON"},
 }
 
 

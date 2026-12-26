@@ -40,19 +40,26 @@ class WritePlan:
 
     The schedule of the access comes first; None leaves it to the type of
     the gateway (``coordinator.write_read_back_schedule``).
+    ``above_target_delays``: the schedule while the writes of the gateway
+    are above their share of the quota (None: the same schedule).
     """
 
     read_back_delays: tuple[float, ...] | None = None
+    above_target_delays: tuple[float, ...] | None = None
 
     def __post_init__(self) -> None:
-        if self.read_back_delays is not None and (
-            not self.read_back_delays or min(self.read_back_delays) <= 0
-        ):
-            raise ValueError("a read-back schedule needs positive delays")
+        for delays in (self.read_back_delays, self.above_target_delays):
+            if delays is not None and (not delays or min(delays) <= 0):
+                raise ValueError("a read-back schedule needs positive delays")
 
 
 # The app cloud: the read-back schedule follows the type of the gateway.
 APP_WRITE_PLAN: Final = WritePlan()
+# Plan 3.10: the Open Web API reads a change back after 3 s and 10 s; above
+# the target of the writes exactly once, after 10 s.
+OPEN_WEB_API_WRITE_PLAN: Final = WritePlan(
+    read_back_delays=(3.0, 7.0), above_target_delays=(10.0,)
+)
 
 # A contract rule: the resource to write, the requested wire value and the
 # current readings the coordinator holds (fresh snapshots and the live reads

@@ -48,6 +48,7 @@ from homeassistant.loader import async_get_integration
 from homeassistant.util.hass_dict import HassKey
 
 from .access_types import ACCESS_TYPES
+from .capabilities import ViewCapabilities
 from .circuit_supply import canonical_supply_path
 from .cloud_http import SecretValue
 from .cloud_pauses import cloud_pause_store
@@ -100,10 +101,20 @@ from .read_plan import (
     open_web_api_read_plan,
 )
 from .recordings.series import ALL_SERIES
-from .request_gate import LEVELS, QuotaPolicy, RequestGate
+from .request_gate import LEVELS, Purpose, QuotaPolicy, RequestGate, request_purpose
 from .request_gate_store import GateBinding, gate_store
 from .resource_catalog import poll_group
 from .startup_data import StartupSession
+from .write_policies import OPEN_WEB_API_WRITE_PLAN
+from .write_service import (
+    ClientWay,
+    WayWriteService,
+    WriteBlocked,
+    open_web_api_view,
+    read_guards,
+    write_locked,
+    write_ways,
+)
 
 if TYPE_CHECKING:
     from .connection_runtime import ConnectionRuntime
@@ -212,7 +223,23 @@ def _policy(catalogs: dict[GatewayKind, WebCatalog]) -> QuotaPolicy:
     """The policy of an Open Web API gate: the positive list and the PUT list
     of both pinned variants."""
     puts = frozenset().union(*(catalog.put_paths for catalog in catalogs.values()))
-    return open_web_api_policy(gate_allowed(catalogs), puts)
+    return open_web_api_policy(gate_allowed(catalogs), puts, pinned_limits(catalogs))
+
+
+def pinned_limits(
+    catalogs: dict[GatewayKind, WebCatalog],
+) -> Callable[[str], tuple[int, int] | None]:
+    """The pinned write limit (quota, window) of a PUT path: the rule of the
+    first variant that names one (Plan 3.10, the fallback of a cooldown)."""
+
+    def limit(path: str) -> tuple[int, int] | None:
+        for catalog in catalogs.values():
+            found = catalog.write_limit(path)
+            if found is not None:
+                return found.quota, found.window
+        return None
+
+    return limit
 
 
 def _stored_accesses(
@@ -696,7 +723,8 @@ class OpenWebApiSource(ManagedCloudSource):
 class OpenWebApiCoordinator(ManagedPointTCoordinator):
     """The coordinator of an Open Web API binding: the plant coordinator
     with the read plan of the binding (no branch on the kind of access), the
-    discovery of the Open Web API (plan 3.11) and its positive list."""
+    discovery of the Open Web API (plan 3.11), its positive list and its
+    write path (plan 3.10, write_service.py)."""
 
     inventory_origin = ORIGIN_OPEN_WEB_API
 
@@ -710,10 +738,7 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         # readings are skipped (LocalSelection.enabled, one place).
         if self.local_selection is not None:
             self.local_selection.paired_reads = self._plan.paired_reads
-        catalog = source.connection.catalog(gateway)
-        if catalog is not None:
-            # A path outside the positive list is never asked (plan 3.11).
-            self.offered_path = lambda path: catalog.allows("GET", path)
+        self._wire_writes(source.connection.catalog(gateway), client)
         self._discovery: OpenWebApiDiscovery | None = None
         self._plan_rebuilt = False
         self._held_at: float | None = None
@@ -725,6 +750,97 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
 
     def plan_for(self, polling_profile: PollingProfile) -> ReadPlan:
         return self._plan
+
+    # ------------------------------------------------------------ writes
+    def _wire_writes(self, catalog: Any, client: Any) -> None:
+        """Plan 3.5, 3.10: the view reads the positive list and writes the
+        PUT paths of the pin (a key without write permission writes
+        nothing); one way (this client), read back after 3 s and 10 s."""
+        self._views: tuple[ViewCapabilities, ViewCapabilities] | None = None
+        self._view_read_only = False
+        if catalog is not None:
+            # A path outside the positive list is never asked (plan 3.11).
+            self.offered_path = lambda path: catalog.allows("GET", path)
+            self._views = (
+                open_web_api_view(catalog.read_paths, catalog.put_paths),
+                open_web_api_view(
+                    catalog.read_paths, catalog.put_paths, read_only=True
+                ),
+            )
+            self.view_capabilities = self._views[0]
+        self.write_plan = OPEN_WEB_API_WRITE_PLAN
+        self._write_service = WayWriteService(
+            write_ways(ClientWay(client, self.gateway.gateway_id)),
+            plan=self.write_plan,
+            generation=self._write_generation,
+            above_target=self._writes_above_target,
+        )
+
+    def _follow_permission(self) -> None:
+        """The view follows what the key may do (the first 403 on a PUT)."""
+        views = self._views
+        read_only = self._owa_source.connection.permission == "read_only"
+        if views is not None and read_only != self._view_read_only:
+            self._view_read_only = read_only
+            self.view_capabilities = views[1 if read_only else 0]
+
+    def control_context(self) -> Any:
+        self._follow_permission()
+        return super().control_context()
+
+    def _write_generation(self) -> object:
+        """The generation of the way: the source of the binding and the key
+        epoch; a change in between is never confirmed over the old way."""
+        connection = self._owa_source.connection
+        provider = connection.provider
+        return (
+            connection.runtime.source_context(self._owa_source.binding_id),
+            None if provider is None else provider.epoch,
+        )
+
+    def _writes_above_target(self) -> bool:
+        gate = self._owa_source.connection.gate
+        return gate is not None and gate.write_target_exceeded(self.gateway.gateway_id)
+
+    def write_cooldown_until(self, path: str) -> float | None:
+        """The wall time the cooldown of a written path ends (its message)."""
+        gate = self._owa_source.connection.gate
+        return (
+            None if gate is None else gate.cooldown_until(self.gateway.gateway_id, path)
+        )
+
+    async def async_write_control(
+        self,
+        path: str,
+        value: str | float,
+        policy: Any,
+        *,
+        expected: tuple[Resource, ...] = (),
+        fresh: tuple[Resource, ...] = (),
+    ) -> Resource:
+        """Plan 3.10: a change the access does not take is refused before any
+        request; the others hold the write lock of the plant (hook OA-RES)
+        and ask the gate with the purpose write."""
+        self._follow_permission()
+        if (blocked := self.view_capabilities.blocked_by_access(path)) is not None:
+            raise WriteBlocked(blocked)
+        target = self._owa_source.binding.target_id or self.name
+        async with write_locked(self.hass, target):
+            with request_purpose(Purpose.WRITE):
+                return await super().async_write_control(
+                    path, value, policy, expected=expected, fresh=fresh
+                )
+
+    async def _async_read_write_guards(
+        self,
+        expected: tuple[Resource, ...],
+        optional: frozenset[str] = frozenset(),
+        local: Any = None,
+    ) -> dict[str, Resource]:
+        """Plan 3.10: the guards outside their validity in one bulk query."""
+        if local is not None:
+            return await super()._async_read_write_guards(expected, optional, local)
+        return await read_guards(self, expected, optional, self.client)
 
     async def _discover_resources(self, **options: Any) -> dict[str, Resource]:
         """Plan 3.11: the discovery of the Open Web API instead of the app's.

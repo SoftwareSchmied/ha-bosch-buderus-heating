@@ -1096,6 +1096,16 @@ class RequestGate:
             return None
         return self._clock.time() + (max(ends) - now)
 
+    def cooldown_until(self, scope: str, path: str) -> float | None:
+        """The wall time the cooldown of a written path ends, None without
+        one; for "next change from HH:MM" (Plan 3.12)."""
+        state = self._scopes.get(scope)
+        until = None if state is None else state.cooldowns.get(path)
+        now = self._clock.monotonic()
+        if until is None or until <= now:
+            return None
+        return self._clock.time() + (until - now)
+
     def view(self, scope: str) -> ScopeView | None:
         """The state of a known scope, None for one the gate never saw."""
         state = self._scopes.get(scope)

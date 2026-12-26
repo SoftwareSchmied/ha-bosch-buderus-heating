@@ -1,0 +1,13 @@
+{
+  "package": "OA-6",
+  "keys": [
+    "exceptions.blocked_by_access.message",
+    "exceptions.key_read_only.message",
+    "exceptions.write_throttled.message",
+    "exceptions.path_not_offered.message",
+    "exceptions.cloud_rate_limited.message",
+    "exceptions.write_limited.message",
+    "exceptions.cloud_unavailable.message",
+    "exceptions.write_unconfirmed.message"
+  ]
+}

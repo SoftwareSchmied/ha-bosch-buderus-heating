@@ -109,6 +109,7 @@ from .variable_tariff import (
     tariff_locks_write,
 )
 from .write_policies import ValueCheck
+from .write_service import blocked_error, off_blocked
 from .writes import (
     HEATING_CIRCUIT_OPERATION_MODE_POLICY,
     HEATING_CIRCUIT_TEMPORARY_SETPOINT_POLICY,
@@ -847,6 +848,9 @@ class HeatingCircuitClimate(
             )
         ):
             modes.insert(0, HVACMode.OFF)
+        if off_blocked(self.coordinator):
+            # B-044: the access lacks the guard of "off" (O and OL).
+            modes = [item for item in modes if item != HVACMode.OFF]
         return modes
 
     @property
@@ -1429,6 +1433,8 @@ class HeatingCircuitClimate(
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         if (down := cloud_down_error(self.coordinator)) is not None:
             raise down
+        if hvac_mode == HVACMode.OFF and off_blocked(self.coordinator):
+            raise blocked_error()
         view = self._command_view()
         if view.side == COOL_SIDE:
             await self._async_set_cooling_mode(hvac_mode, view)

@@ -42,11 +42,13 @@ class ViewSource(Enum):
 class AccessBlock(StrEnum):
     """Why a readable value cannot be changed through the active access.
 
-    The reasons are an open list (OA-RES adds the one of the backup access);
-    today the only one is the kind of access itself.
+    The reasons are an open list (OA-RES adds the one of the backup access):
+    the kind of access itself, and a key of the Open Web API without write
+    permission (the first 403 on a PUT, Plan 3.12).
     """
 
     ACCESS_KIND = "blocked_by_access"
+    KEY_READ_ONLY = "key_read_only"
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,13 +91,15 @@ class ViewCapabilities:
     view (the registry's ``account_features``); None does not restrict them
     (the app cloud, as today); an empty set: no cloud account at all.
     ``source``: where the view reads. ``switched_off_cloud``: built for a
-    plant whose cloud access is switched off (X152).
+    plant whose cloud access is switched off (X152). ``write_block``: why the
+    access takes no change at all now (None: it takes the paths it writes).
     """
 
     gateway: GatewayCapabilities = APP_GATEWAY
     account_features: frozenset[str] | None = None
     source: ViewSource = ViewSource.CLOUD
     switched_off_cloud: bool = False
+    write_block: AccessBlock | None = None
 
     @property
     def read_only_view(self) -> bool:
@@ -139,6 +143,8 @@ class ViewCapabilities:
         None when it can (always for the app cloud)."""
         if self.gateway.offers(path) and not self.gateway.writes(path):
             return AccessBlock.ACCESS_KIND
+        if self.write_block is not None and self.gateway.offers(path):
+            return self.write_block
         return None
 
 

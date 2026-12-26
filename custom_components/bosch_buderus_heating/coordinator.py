@@ -2233,6 +2233,8 @@ class BoschBuderusDataUpdateCoordinator(
             if reads:
                 try:
                     live = await self._async_read_write_guards(reads, optional, local)
+                except WriteValidationError:
+                    raise  # held back by a gate: nothing was read or sent
                 except PointTError as err:
                     # C33: nothing was written. Like any failed read, this
                     # leaves the readings as they are until the next poll.
