@@ -133,6 +133,12 @@ class ManagedCloudSource:
         the failure of the start, or return to go on with the coordinator."""
         raise SourceFailure()
 
+    async def _gateways(
+        self, gateway_id: str, inventory: DiscoveryInventory
+    ) -> tuple[Gateway, ...]:
+        """The gateways the start looks for the binding's gateway in."""
+        return await self.connection.gateways()
+
     async def _publication_observer(self, coordinator: Any) -> Callable[[], None]:
         """Called once before the first publication; the result runs after
         each publication."""
@@ -195,7 +201,7 @@ class ManagedCloudSource:
         gateway_error: PointTError | None = None
         try:
             try:
-                gateways = await connection.gateways()
+                gateways = await self._gateways(gateway_id, inventory)
             except SourceStopped:
                 raise
             except AuthenticationError:
@@ -280,6 +286,20 @@ class ManagedCloudSource:
                     # Keep the runtime's handling of the original error, for
                     # example its Retry-After pause.
                     raise gateway_error
+            elif (
+                plant
+                and coordinator.read_plan.start_from_inventory
+                and _start_from_inventory(
+                    coordinator, inventory, "start_from_inventory", announce=False
+                )
+            ):
+                # Plan 3.9: the start never waits for the cloud; every group
+                # without a value is due, the first read runs in the background.
+                connection.hass.async_create_background_task(
+                    coordinator.async_refresh(),
+                    "home_comfort_first_read",
+                    eager_start=False,
+                )
             else:
                 # Sources can start after the owner is already LOADED. The HA
                 # first-setup helper is reserved for global entry setup.

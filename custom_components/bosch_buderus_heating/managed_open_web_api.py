@@ -34,9 +34,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections import Counter
 from collections.abc import Callable
 from datetime import date
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, Final, TypeGuard, cast
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -56,7 +57,11 @@ from .configuration import (
 )
 from .configuration_management import section
 from .connection_runtime import ConnectionPhase, SourceDriver, SourceFailure
-from .const import DOMAIN
+from .const import DOMAIN, PollingProfile, polling_profile_from_options
+from .discovery_inventory import DiscoveryInventory
+from .local_selection import LocalSelection
+from .managed_cloud_source import ManagedCloudSource
+from .managed_pointt import ManagedPointTCoordinator
 from .open_web_api._spec_catalog import (
     K30_WEB,
     K40_WEB,
@@ -65,12 +70,17 @@ from .open_web_api._spec_catalog import (
 )
 from .open_web_api.client import GatewayKind, OpenWebApiClient, user_agent
 from .open_web_api.phases import Phase
-from .open_web_api.policy import open_web_api_policy
+from .open_web_api.policy import FALLBACK_QUOTA, open_web_api_policy
 from .open_web_api.provider import SNAPSHOT_VERSION as PROVIDER_SNAPSHOT_VERSION
-from .open_web_api.provider import OpenWebApiProvider
+from .open_web_api.provider import OpenWebApiProvider, OpenWebApiResourceClient
+from .pointt import Gateway
 from .pointt.exceptions import SourceStopped
+from .poll_group import PollGroup
+from .read_plan import ReadPlan, apply_read_plan, open_web_api_read_plan
 from .request_gate import LEVELS, RequestGate
 from .request_gate_store import GateBinding, gate_store
+from .resource_catalog import poll_group
+from .startup_data import StartupSession
 
 if TYPE_CHECKING:
     from .connection_runtime import ConnectionRuntime
@@ -95,6 +105,16 @@ OPEN_WEB_API_KIND: Final = next(
 )
 # The name of the gate in the store of the request gate.
 GATE_NAME: Final = OPEN_WEB_API_KIND
+
+
+# A held 401 whose confirmation could not be sent is tried again after this.
+CONFIRM_RETRY_SECONDS: Final = 60.0
+
+
+def source_offered() -> bool:
+    """Whether a binding of the kind starts its source: dark until the
+    registry row offers the kind (OA-ON)."""
+    return ACCESS_TYPES[OPEN_WEB_API_KIND].offered
 
 
 def access_scope(entry_id: str, connection_id: str) -> str:
@@ -193,6 +213,26 @@ async def _catalogs(hass: HomeAssistant) -> dict[GatewayKind, WebCatalog]:
     return {GatewayKind.K40: k40, GatewayKind.K30: k30}
 
 
+class AccessSettings:
+    """The stored settings of an Open Web API access the coordinator reads."""
+
+    def __init__(self, runtime: Any, connection_id: str) -> None:
+        self.runtime, self.connection_id = runtime, connection_id
+
+    def polling_profile(self) -> PollingProfile:
+        """The polling profile of the access (standard without one), read
+        from the configuration of the runtime."""
+        try:
+            options = section(self.runtime.snapshot.to_options(), "connections")[
+                self.connection_id
+            ]
+        except KeyError:
+            options = {}
+        return polling_profile_from_options(
+            options if isinstance(options, dict) else {}
+        )
+
+
 class OpenWebApiDriverFactory:
     """The connections of the Open Web API accesses of one entry."""
 
@@ -235,6 +275,7 @@ class OpenWebApiConnection:
         self.gate: RequestGate | None = None
         self._confirm: asyncio.TimerHandle | None = None
         self._closed = False
+        self._startup: StartupSession | None = None
         # The permission the listeners of the runtime saw last.
         self._shown_permission: str | None = "unknown"
 
@@ -279,17 +320,49 @@ class OpenWebApiConnection:
         )
 
     def source(self, binding_id: str, binding: StoredBinding) -> SourceDriver:
-        """The runtime source of a binding (the neutral cloud source with the
-        coordinator of the Open Web API) follows with OA-5a; until then a
-        binding of this kind does not start."""
-        raise SourceFailure(ConnectionPhase.UNSUPPORTED)
+        """The runtime source of a binding: the neutral cloud source with the
+        coordinator of the Open Web API (OA-5a). Dark until the registry row
+        offers the kind (OA-ON): until then a binding does not start."""
+        if not source_offered():
+            raise SourceFailure(ConnectionPhase.UNSUPPORTED)
+        return OpenWebApiSource(self, binding_id, binding)
 
     def startup_finished(self, binding_id: str) -> None:
         """The start of a binding's source is over (``SourceConnection``)."""
+        self.startup.mark_setup_complete()
 
-    async def gateways(self) -> tuple[Any, ...]:
-        """The gateways of the key (kept for an hour, shared by the sources)."""
-        return await self._provider().list_gateways()
+    async def gateways(self) -> tuple[Gateway, ...]:
+        """The gateways of the key the Open Web API serves (kept for an hour,
+        shared by the sources)."""
+        entries = await self._provider().list_gateways()
+        return tuple(
+            Gateway(entry.gateway_id, device_type=entry.gateway_type)
+            for entry in entries
+            if entry.offered
+        )
+
+    def resource_client(self, gateway_id: str) -> OpenWebApiResourceClient:
+        """The resource client of one gateway (every request through the gate)."""
+        return self._provider().resource_client(gateway_id)
+
+    def quota(self, gateway_id: str) -> int:
+        """q of a gateway: from its last header, else the pin (Plan 3.7)."""
+        view = None if self.gate is None else self.gate.view(gateway_id)
+        return FALLBACK_QUOTA if view is None else view.quota
+
+    @property
+    def configuration(self) -> AccessSettings:
+        """The stored settings of this access (its polling profile)."""
+        return AccessSettings(self.runtime, self.connection_id)
+
+    @property
+    def startup(self) -> StartupSession:
+        """The start-up reads of the gateways of this access's bindings."""
+        if self._startup is None:
+            self._startup = StartupSession(
+                tuple(sorted(set(self._gateways_of_bindings().values())))
+            )
+        return self._startup
 
     async def close(self) -> None:
         self._closed = True
@@ -387,8 +460,10 @@ class OpenWebApiConnection:
             self.runtime.view_changed()
         self._schedule_confirmation()
 
-    def _schedule_confirmation(self) -> None:
-        """A held 401 is confirmed by a timer once it is due."""
+    def _schedule_confirmation(self, *, again: bool = False) -> None:
+        """A held 401 is confirmed by a timer once it is due; a confirmation
+        that could not be sent (held back) is planned again (RV-OA-4a K-4),
+        not before ``CONFIRM_RETRY_SECONDS``."""
         provider = self.provider
         due = None if provider is None else provider.confirmation_in()
         if self._confirm is not None:
@@ -396,17 +471,101 @@ class OpenWebApiConnection:
             self._confirm = None
         if due is None or self._closed:
             return
+        if again:
+            due = max(due, CONFIRM_RETRY_SECONDS)
+
+        async def confirm_key(provider: OpenWebApiProvider) -> None:
+            await provider.async_confirm_key()
+            if provider.holding and not self._closed:
+                self._schedule_confirmation(again=True)
 
         def confirm() -> None:
             self._confirm = None
             if provider is not None and not self._closed:
                 self.hass.async_create_background_task(
-                    provider.async_confirm_key(),
+                    confirm_key(provider),
                     "home_comfort_open_web_api_confirm",
                     eager_start=False,
                 )
 
         self._confirm = self.hass.loop.call_later(due + 0.1, confirm)
+
+
+class OpenWebApiSource(ManagedCloudSource):
+    """The runtime source of an Open Web API binding: the provider hooks of
+    the neutral cloud source (Plan 3.3) for one gateway (OA-5a). It starts
+    from the stored inventory without waiting for the network, also not for
+    the list of gateways (Plan 3.9, AK-58); the first read follows in the
+    background."""
+
+    connection: OpenWebApiConnection
+
+    def _client(self, gateway_id: str) -> Any:
+        return self.connection.resource_client(gateway_id)
+
+    def _coordinator(self, client: Any, gateway: Gateway) -> OpenWebApiCoordinator:
+        return OpenWebApiCoordinator(self, client, gateway)
+
+    def _plant_coordinator(
+        self, coordinator: object
+    ) -> TypeGuard[ManagedPointTCoordinator]:
+        return isinstance(coordinator, ManagedPointTCoordinator)
+
+    def _inventory_view(
+        self, gateway_id: str, gateway: Gateway
+    ) -> ManagedPointTCoordinator | None:
+        return OpenWebApiCoordinator(self, self._client(gateway_id), gateway)
+
+    def _startup_failed(self, coordinator: Any) -> None:
+        raise SourceFailure()
+
+    async def _gateways(
+        self, gateway_id: str, inventory: DiscoveryInventory
+    ) -> tuple[Gateway, ...]:
+        """The stored gateway at once while the list is asked in the
+        background; the list itself only without a stored inventory."""
+        stored = inventory.startup_gateways((gateway_id,))
+        if stored is None:
+            return await self.connection.gateways()
+        task = self.connection.hass.async_create_background_task(
+            self.connection.gateways(),
+            "home_comfort_open_web_api_gateways",
+            eager_start=False,
+        )
+        task.add_done_callback(
+            lambda done: None if done.cancelled() else done.exception()
+        )
+        return stored
+
+    def read_plan(self, gateway: Gateway) -> ReadPlan:
+        """The read plan of the binding, computed when its coordinator is
+        built (Plan 3.9): profile, local readings (OL) or not (O), the paths
+        per group of the stored inventory and q of the gateway."""
+        connection = self.connection
+        profile = connection.configuration.polling_profile().value
+        local = LocalSelection(connection.runtime, self.binding.target_id)
+        plan = open_web_api_read_plan(profile, local=local.has_local_access)
+        counts: Counter[PollGroup] = Counter()
+        if self._inventory is not None:
+            resources = self._inventory.resources(gateway.gateway_id)
+            counts.update(poll_group(resource) for resource in resources.values())
+        return apply_read_plan(plan, counts, connection.quota(gateway.gateway_id))
+
+
+class OpenWebApiCoordinator(ManagedPointTCoordinator):
+    """The coordinator of an Open Web API binding: the plant coordinator
+    with the read plan of the binding (no branch on the kind of access)."""
+
+    def __init__(self, source: OpenWebApiSource, client: Any, gateway: Gateway) -> None:
+        self._plan = source.read_plan(gateway)
+        super().__init__(cast(Any, source), client, gateway)
+        # Plan 3.9: the option "local values" counts as on while paired
+        # readings are skipped (LocalSelection.enabled, one place).
+        if self.local_selection is not None:
+            self.local_selection.paired_reads = self._plan.paired_reads
+
+    def plan_for(self, polling_profile: PollingProfile) -> ReadPlan:
+        return self._plan
 
 
 def gate_allowed(catalogs: dict[GatewayKind, WebCatalog]) -> Callable[[str, str], bool]:
