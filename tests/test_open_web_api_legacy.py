@@ -20,9 +20,13 @@ import sys
 import tarfile
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
+from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 
 from tests.helpers import legacy_loader, old_code_process
 from tests.helpers.legacy_loader import build
@@ -551,6 +555,82 @@ def test_a_stored_result_counts_only_for_its_helper_version(
     assert keys == old_code_process.RESULT_FIELDS
     assert "@CASES_MODULE@" in old_code_process.REPLAY_TEST
     assert "@HELPER@" in old_code_process.REPLAY_TEST
+
+
+async def test_flush_writes_what_is_saved_while_it_writes(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """OA-T0-S35 (FIX-TH): an entity registered while the stores write (here
+    from a listener of the same event) is written as well: flush fires the
+    event until no store waits for it."""
+    from tests.ha_test_helpers import MockConfigEntry
+
+    entry = MockConfigEntry(domain=DOMAIN, entry_id="flush-entry")
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    registry.async_get_or_create("sensor", DOMAIN, "first", config_entry=entry)
+
+    @callback
+    def late(_event: Event) -> None:
+        registry.async_get_or_create("sensor", DOMAIN, "late", config_entry=entry)
+
+    hass.bus.async_listen_once(EVENT_HOMEASSISTANT_FINAL_WRITE, late)
+    await flush(hass)
+    rows = hass_storage["core.entity_registry"]["data"]["entities"]
+    assert {row["unique_id"] for row in rows} >= {"first", "late"}
+    assert not hass.bus.async_listeners().get(EVENT_HOMEASSISTANT_FINAL_WRITE)
+
+
+class _Connections:
+    """Sources of an entry as the replay sees them: the Open Web API fails
+    once after some loop turns; the second binding never runs."""
+
+    def __init__(self, turns: int) -> None:
+        self.turns = turns
+        self.snapshot = SimpleNamespace(
+            bindings={
+                "owa": SimpleNamespace(connection_id="c-owa", adapter="open_web_api"),
+                "off": SimpleNamespace(connection_id="c-off", adapter="k40_local"),
+            }
+        )
+
+    def source_data(self, key: str) -> object | None:
+        return None
+
+    def source_failures(self, key: str) -> dict[str, object]:
+        self.turns -= key == "owa"
+        return {"failures": int(key == "owa" and self.turns < 0)}
+
+    def connection_failures(self, connection_id: str) -> dict[str, object]:
+        return {"failures": 0}
+
+    def source_phase(self, key: str) -> str:
+        return "unsupported" if key == "off" else "connecting"
+
+    def source_starts(self, key: str) -> dict[str, object]:
+        return {}
+
+
+async def test_the_replay_waits_until_every_source_started_or_failed(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OA-T0-S36 (FIX-TH): the replay of an OL case writes its state only
+    after the first attempt of every source: a failure that comes some loop
+    turns later is waited for, a binding that never runs ("unsupported")
+    is not; a source that neither starts nor fails ends the wait after
+    SOURCES_WAIT real seconds with its state named."""
+    from tests.helpers import upgrade_cases
+
+    connections = _Connections(turns=50)
+    entry = SimpleNamespace(runtime_data=SimpleNamespace(connections=connections))
+    await upgrade_cases._sources_started(hass, entry)
+    assert connections.turns < 0
+    monkeypatch.setattr(upgrade_cases, "SOURCES_WAIT", 0.05)
+    stuck = _Connections(turns=10**9)
+    entry = SimpleNamespace(runtime_data=SimpleNamespace(connections=stuck))
+    named = r"neither started nor failed.*open_web_api"
+    with pytest.raises(AssertionError, match=named):
+        await upgrade_cases._sources_started(hass, entry)
 
 
 # ------------------------------------- registries on every supported version
