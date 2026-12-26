@@ -338,7 +338,12 @@ async def test_the_entity_reports_an_unconfirmed_write_as_an_error(hass):
         await chosen[ELECTRICITY].async_set_native_value(0.31)
 
     assert len(gateway.puts) == 1
-    assert not chosen[ELECTRICITY].available
+    # I194: the last value stays shown, awaiting confirmation (before:
+    # unavailable); the stored reading is not current.
+    assert chosen[ELECTRICITY].available
+    assert chosen[ELECTRICITY].native_value != 0.31
+    assert chosen[ELECTRICITY].extra_state_attributes == {"awaiting_confirmation": True}
+    assert coordinator.data[ELECTRICITY].freshness is Freshness.STALE
 
 
 def _refusal(path, status):

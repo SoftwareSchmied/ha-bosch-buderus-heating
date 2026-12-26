@@ -18,6 +18,7 @@ from custom_components.bosch_buderus_heating import icom_client
 from custom_components.bosch_buderus_heating.configuration import (
     load_configuration,
 )
+from custom_components.bosch_buderus_heating.held_readings import held_snapshot
 from custom_components.bosch_buderus_heating.icom_client import (
     IcomClient,
     IcomError,
@@ -579,3 +580,66 @@ async def test_179_a_retry_within_the_pause_of_a_busy_gateway_asks_to_wait(
         await local_identity._compare_icom_systems(src, Cloud(), "000123")
     assert str(second.value) == "cloud_local_first_local_busy"
     assert second.value.reason == "local_access_paused"
+
+
+# ------------------------------------------------- I194: trace and late reads
+
+
+async def test_a_local_change_leaves_its_requests_in_the_trace(hass, gateway, ready):
+    """I194-13: the local way traces the reads before the change, its request
+    and the read-backs with the gateway's answer, like the cloud way; an
+    unconfirmed change keeps its last reading shown, awaiting confirmation."""
+    coordinator, cloud = plant(hass, ready, gateway)
+    await coordinator.async_write_control(
+        LEVEL, 63, policy(resource_of(gateway, LEVEL))
+    )
+    trace = coordinator.write_traces.as_dict()["recent"][-1]
+    assert (trace["route"], trace["result"], trace["sent"]) == (
+        "local",
+        "confirmed",
+        True,
+    )
+    assert trace["requests"] == len(trace["steps"]) >= 3
+    assert trace["writes"] == 1 and trace["read_backs"] >= 1
+    phases = [(step["method"], step["phase"]) for step in trace["steps"]]
+    assert phases[0] == ("GET", "check")
+    assert ("POST", "send") in phases and phases[-1] == ("GET", "read_back")
+    sent = next(step for step in trace["steps"] if step["phase"] == "send")
+    assert (sent["status"], sent["outcome"]) == (200, "success")
+    assert set(sent) == {
+        "type",
+        "method",
+        "path",
+        "status",
+        "outcome",
+        "ms",
+        "attempt",
+        "phase",
+    }
+
+    # Not taken over: four read-backs, then the reading stays shown.
+    gateway.ignore_writes = True
+    with pytest.raises(WriteNotConfirmed):
+        await coordinator.async_write_control(
+            LEVEL, 62, policy(resource_of(gateway, LEVEL))
+        )
+    trace = coordinator.write_traces.as_dict()["recent"][-1]
+    assert trace["result"] != "confirmed" and trace["read_backs"] == 4
+    assert all(step["outcome"] == "success" for step in trace["steps"])
+    assert coordinator.awaiting(LEVEL)
+    shown = held_snapshot(coordinator, LEVEL)
+    assert shown is not None and shown.available and shown.resource.value == 63
+    assert not coordinator.data[LEVEL].available
+
+    # A server error of the request: its status and outcome are traced.
+    gateway.ignore_writes = False
+    gateway.write_status = 500
+    with pytest.raises(WriteNotConfirmed):
+        await coordinator.async_write_control(
+            LEVEL, 61, policy(resource_of(gateway, LEVEL))
+        )
+    trace = coordinator.write_traces.as_dict()["recent"][-1]
+    sent = next(step for step in trace["steps"] if step["phase"] == "send")
+    assert (sent["status"], sent["outcome"]) == (500, "unexpected_http_status")
+    assert cloud.sent == []
+    await coordinator.async_shutdown()
