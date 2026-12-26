@@ -1,0 +1,301 @@
+{
+  "about": "The 20 changes between the five modes of a K40 plant (plan 4.4; catalog rows OA-T-01 to OA-T-20, package OA-T1c). 'row' is the number of plan 4.4, 'catalog' the test ID of TESTKATALOG (from T13 on they differ in order). 'steps' are the steps of tests/helpers/mode_harness.STEPS in their order; a way of two steps is also checked in between (P1-P8, plan 8.6). 'k30': the change also exists for a K30 gateway (only A and O). 'no_source': unique-ID patterns of controls that lose their only source (3.16; P5 does not expect them available). 'named_entities' and 'named_warnings': the named exceptions of P1 and P7.",
+  "transitions": [
+    {
+      "row": "T01",
+      "catalog": "OA-T-01",
+      "from": "L",
+      "to": "AL",
+      "steps": [
+        "add_app"
+      ],
+      "k30": false,
+      "priority": 2,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T02",
+      "catalog": "OA-T-02",
+      "from": "L",
+      "to": "OL",
+      "steps": [
+        "add_open_web_api"
+      ],
+      "k30": false,
+      "priority": 1,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T03",
+      "catalog": "OA-T-03",
+      "from": "L",
+      "to": "A",
+      "steps": [
+        "add_app",
+        "remove_local"
+      ],
+      "k30": false,
+      "priority": 2,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T04",
+      "catalog": "OA-T-04",
+      "from": "L",
+      "to": "O",
+      "steps": [
+        "add_open_web_api",
+        "remove_local"
+      ],
+      "k30": false,
+      "priority": 1,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T05",
+      "catalog": "OA-T-05",
+      "from": "AL",
+      "to": "L",
+      "steps": [
+        "remove_app"
+      ],
+      "k30": false,
+      "priority": 2,
+      "no_source": [
+        ".*"
+      ],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T06",
+      "catalog": "OA-T-06",
+      "from": "AL",
+      "to": "OL",
+      "steps": [
+        "cloud_change_to_open_web_api"
+      ],
+      "k30": false,
+      "priority": 1,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T07",
+      "catalog": "OA-T-07",
+      "from": "AL",
+      "to": "A",
+      "steps": [
+        "remove_local"
+      ],
+      "k30": false,
+      "priority": 3,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T08",
+      "catalog": "OA-T-08",
+      "from": "AL",
+      "to": "O",
+      "steps": [
+        "cloud_change_to_open_web_api",
+        "remove_local"
+      ],
+      "k30": false,
+      "priority": 1,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T09",
+      "catalog": "OA-T-09",
+      "from": "OL",
+      "to": "L",
+      "steps": [
+        "remove_open_web_api"
+      ],
+      "k30": false,
+      "priority": 1,
+      "no_source": [
+        ".*"
+      ],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T10",
+      "catalog": "OA-T-10",
+      "from": "OL",
+      "to": "AL",
+      "steps": [
+        "cloud_change_to_app"
+      ],
+      "k30": false,
+      "priority": 1,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T11",
+      "catalog": "OA-T-11",
+      "from": "OL",
+      "to": "A",
+      "steps": [
+        "cloud_change_to_app",
+        "remove_local"
+      ],
+      "k30": false,
+      "priority": 2,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T12",
+      "catalog": "OA-T-12",
+      "from": "OL",
+      "to": "O",
+      "steps": [
+        "remove_local"
+      ],
+      "k30": false,
+      "priority": 1,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T13",
+      "catalog": "OA-T-16",
+      "from": "A",
+      "to": "O",
+      "steps": [
+        "cloud_change_to_open_web_api"
+      ],
+      "k30": true,
+      "priority": 1,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T14",
+      "catalog": "OA-T-20",
+      "from": "O",
+      "to": "A",
+      "steps": [
+        "cloud_change_to_app"
+      ],
+      "k30": true,
+      "priority": 1,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T15",
+      "catalog": "OA-T-13",
+      "from": "A",
+      "to": "L",
+      "steps": [
+        "add_local",
+        "remove_app"
+      ],
+      "k30": false,
+      "priority": 3,
+      "no_source": [
+        ".*"
+      ],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T16",
+      "catalog": "OA-T-14",
+      "from": "A",
+      "to": "AL",
+      "steps": [
+        "add_local"
+      ],
+      "k30": false,
+      "priority": 3,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T17",
+      "catalog": "OA-T-15",
+      "from": "A",
+      "to": "OL",
+      "steps": [
+        "add_local",
+        "cloud_change_to_open_web_api"
+      ],
+      "k30": false,
+      "priority": 2,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T18",
+      "catalog": "OA-T-17",
+      "from": "O",
+      "to": "L",
+      "steps": [
+        "add_local",
+        "remove_open_web_api"
+      ],
+      "k30": false,
+      "priority": 2,
+      "no_source": [
+        ".*"
+      ],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T19",
+      "catalog": "OA-T-18",
+      "from": "O",
+      "to": "AL",
+      "steps": [
+        "add_local",
+        "cloud_change_to_app"
+      ],
+      "k30": false,
+      "priority": 2,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T20",
+      "catalog": "OA-T-19",
+      "from": "O",
+      "to": "OL",
+      "steps": [
+        "add_local"
+      ],
+      "k30": false,
+      "priority": 1,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    }
+  ]
+}

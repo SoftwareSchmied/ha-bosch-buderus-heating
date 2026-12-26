@@ -22,7 +22,20 @@ projection or rule). After every step it checks, with rules of its own:
 - INV-32: a binding of an unknown role never serves;
 - K06: version 4; minor version 2 until content of the other cloud (an
   access of it or a binding role) is saved, then 3, never lowered;
-- SEN: of two active clouds of one plant the kind of smaller seniority serves.
+- SEN: of two active clouds of one plant the kind of smaller seniority serves;
+- INV-41 (``crash_before_flush``, frame of OA-M-22): the state an access
+  keeps beside the entry (the accesses of the request gate's store, written
+  before the entry in the worst order) may hold an access the flushed entry
+  does not have after a stop before the entry was flushed; the start
+  cleanup (request_gate_store: the accesses of an entry of version 4) drops
+  exactly those, a second cleanup changes nothing, the flushed entry loads;
+- G3 (``second_entry_claims_gateway``): a second entry that binds the same
+  gateway loads in this version and the released loaders and leaves the
+  first entry as it is; both name the gateway the same way (plant_gateway),
+  the ground of the refusal of the second claim (package OA-7).
+
+``switch_access`` covers switch_off/switch_on, ``legacy_edit`` the edits of
+a released version (package OA-T1c).
 
 No Home Assistant instance (R-15). The other cloud is the Open Web API, or
 the test-only row ``dummy_cloud`` (``registered``, the extension probe of
@@ -61,6 +74,9 @@ from custom_components.bosch_buderus_heating.configuration import (
 from custom_components.bosch_buderus_heating.plant_access import (
     plant_access,
     plant_gateway,
+)
+from custom_components.bosch_buderus_heating.request_gate_store import (
+    _ids as gate_store_ids,
 )
 from custom_components.bosch_buderus_heating.save_rules import checked_save
 from custom_components.bosch_buderus_heating.storage_compat import project_entry
@@ -353,6 +369,17 @@ def legacy_readable(data: JsonObject, options: JsonObject, minor: int) -> bool:
     )
 
 
+SECOND_OWNER: Final = "synthetic-second-entry"
+
+
+@dataclass(frozen=True)
+class _StoredEntry:
+    """What the start cleanup reads of a config entry."""
+
+    version: int
+    data: Mapping[str, Any]
+
+
 # --------------------------------------------------------------- the model
 class ConfigurationModel(ModelMachine):
     """MOD-01 (see the module docstring)."""
@@ -368,6 +395,8 @@ class ConfigurationModel(ModelMachine):
         "INV-32": "a binding of an unknown role never serves",
         "K06": "version 4, minor 2 until other-cloud content, then 3",
         "SEN": "of two active clouds the senior kind serves",
+        "INV-41": "a stop before the flush leaves no access state without access",
+        "G3": "a second entry on the gateway loads and leaves the first as it is",
     }
 
     def __init__(self) -> None:
@@ -390,6 +419,10 @@ class ConfigurationModel(ModelMachine):
         self.data, self.options, self.minor = data, options, 2
         self.raised = False
         self.refused = 0
+        # What is on the disk (the entry after its last flush) and the
+        # accesses with state beside the entry (INV-41).
+        self.flushed = (deepcopy(data), deepcopy(options), 2)
+        self.side: set[str] = set(data["connections"])  # type: ignore[arg-type]
         self._check_all()
 
     # ---------------------------------------------------------- helpers
@@ -465,7 +498,15 @@ class ConfigurationModel(ModelMachine):
         self.raised = self.raised or self.content_of_other_cloud(
             self.data, self.options
         )
+        self.flush()
         return True
+
+    def flush(self) -> None:
+        """The entry reaches the disk; the state of a removed access goes with
+        it, a new access has its state (request_gate_store: "they go with the
+        access or the entry")."""
+        self.flushed = (deepcopy(self.data), deepcopy(self.options), self.minor)
+        self.side = set(self.data["connections"])  # type: ignore[arg-type]
 
     def ids(self, which: str) -> tuple[str, str] | None:
         """(access, binding) of "app", "web" or "local", if present."""
@@ -612,6 +653,97 @@ class ConfigurationModel(ModelMachine):
         data = deepcopy(self.data)
         data["revision"] = int(data["revision"]) + 1  # type: ignore[call-overload]
         self.data, self.options = data, options
+        self._check_all()
+
+    @rule(action=st.sampled_from(("add_cloud", "add_local", "remove")))
+    def crash_before_flush(self, action: str) -> None:
+        """A change of the accesses is decided and the state of its accesses
+        written; Home Assistant stops before the entry is flushed. At the
+        start the entry is the flushed one and the cleanup runs."""
+        self.crash(action)
+
+    def crash(self, action: str) -> None:
+        self.step(f"crash_before_flush({action})")
+        data, options = deepcopy(self.data), deepcopy(self.options)
+        if action == "add_cloud" and self.ids(WEB) is None:
+            add_other(data, options, self.cloud)
+        elif action == "add_local" and self.ids(LOCAL) is None:
+            add_local_access(data, options)
+        elif present := self.present("app", WEB, LOCAL):
+            found = self.ids(present[0])
+            assert found is not None
+            change = plan_remove(self.snapshot(), found[0])
+            data, options = change.data, change.options
+        # The worst order: the state of the new accesses first.
+        self.side |= set(data["connections"])  # type: ignore[arg-type]
+        self.data, self.options, self.minor = deepcopy(self.flushed)
+        self.raised = self.minor == 3
+        written = set(self.side)
+        first = self.cleanup()
+        second = self.cleanup()
+        accesses = set(self.data["connections"])  # type: ignore[arg-type]
+        self.check("INV-41", first <= accesses, sorted(first - accesses))
+        self.check("INV-41", second == first, "a second cleanup changed the state")
+        self.check(
+            "INV-41",
+            accesses & written <= first,
+            "the cleanup dropped the state of an access the entry has",
+        )
+        self.restart()
+
+    def cleanup(self) -> set[str]:
+        """The start cleanup of the request gate's store for this entry."""
+        entry = _StoredEntry(4, self.data)
+        known = gate_store_ids(entry, "connections")  # type: ignore[arg-type]
+        if known is not None:
+            self.side &= known
+        return set(self.side)
+
+    @precondition(lambda self: self.plant_gateway() is not None)
+    @rule()
+    def second_entry_claims_gateway(self) -> None:
+        """A second entry binds the gateway of the plant (a second setup of
+        the same key or app account)."""
+        self.claim_twice()
+
+    def plant_gateway(self) -> str | None:
+        targets: dict[str, Any] = self.data["targets"]  # type: ignore[assignment]
+        target = targets[plant_target(self.data)]
+        return plant_gateway(target["kind"], target)
+
+    def claim_twice(self) -> None:
+        self.step("second_entry_claims_gateway()")
+        first = (deepcopy(self.data), deepcopy(self.options), self.minor)
+        second = load_configuration(
+            SECOND_OWNER,
+            deepcopy(self.data),
+            deepcopy(self.options),
+            minor_version=self.minor,
+        )
+        targets: dict[str, Any] = second.to_data()["targets"]  # type: ignore[assignment]
+        named = {plant_gateway(item["kind"], item) for item in targets.values()}
+        self.check("G3", self.plant_gateway() in named, f"{named}")
+        self.check(
+            "G3",
+            all(
+                legacy_loader.load_entry(
+                    tag,
+                    SECOND_OWNER,
+                    second.to_data(),
+                    second.to_options(),
+                    version=4,
+                    minor_version=self.minor,
+                )[0]
+                == "ok"
+                for tag in legacy_loader.TAGS
+            ),
+            "a released loader refuses the second entry",
+        )
+        self.check(
+            "G3",
+            (self.data, self.options, self.minor) == first,
+            "the second entry changed the first",
+        )
         self._check_all()
 
     @rule()

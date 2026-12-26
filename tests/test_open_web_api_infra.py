@@ -123,6 +123,32 @@ def test_the_runtime_rule_finds_ids_and_fails_slow_tests() -> None:
     assert slow.outcome == "passed"
 
 
+def test_self_test_ids_of_every_package_count_like_catalog_ids() -> None:
+    """OA-T1c-S19 (RV-W3 K3): the self-test IDs of every package (OA-1b-S10,
+    OA-2b-S07, OA-T1c-S03) are found like catalog IDs, so their tests keep
+    the 20 s limit; a reference without a number is none."""
+
+    def self_tests() -> None:
+        """OA-1b-S10, OA-2b-S07 and OA-T1c-S03; OA-RES-11; not OA-T1c-S."""
+
+    item = SimpleNamespace(function=self_tests)
+    assert runtime_rule.catalog_ids(item) == (
+        "OA-1b-S10",
+        "OA-2b-S07",
+        "OA-T1c-S03",
+        "OA-RES-11",
+    )
+
+    def only_a_self_test() -> None:
+        """OA-T1c-S01."""
+
+    report = SimpleNamespace(
+        when="call", passed=True, duration=20.5, outcome="passed", longrepr=None
+    )
+    runtime_rule.makereport(SimpleNamespace(function=only_a_self_test), report)
+    assert report.outcome == "failed" and "TL-20" in report.longrepr
+
+
 def test_multiday_simulations_are_exempt_from_the_wall_limit() -> None:
     """AR-12: a multi-day simulation (marker multiday) with a catalog ID may
     take over 20 s; the same test without the marker fails."""
