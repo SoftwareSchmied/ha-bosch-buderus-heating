@@ -26,7 +26,7 @@ security = [
 test = [
   # Pinned: CI combines the coverage of the parallel test jobs with it.
   "coverage==7.18.0",
-  "homeassistant==2026.12.2",
+  "homeassistant==2026.12.3",
   "hypothesis==6.177.1",
   "mypy==2.5.0",
   "pytest==9.2.0",
@@ -34,7 +34,7 @@ test = [
   "pytest-cov==7.1.0",
   # With Home Assistant's pins of its Bluetooth stack: the Bluetooth fixture of
   # every test patches parts that a newer habluetooth no longer has.
-  "pytest-homeassistant[bluetooth]==2026.12.2",
+  "pytest-homeassistant[bluetooth]==2026.12.3",
   "pytest-timeout==2.4.0",
   "pytest-xdist==3.8.0",
   "ruff==0.17.7",
