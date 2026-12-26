@@ -24,6 +24,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_interval
 
 from tests.helpers import (
+    background,
     cloud_access_texts,
     fake_clock,
     mutation,
@@ -162,6 +163,29 @@ async def test_the_bridge_fails_on_a_request_that_never_ends(
     plain = LoopBridge(hass, SteadyClock())
     await plain.advance(60)
     assert plain.elapsed == 60.0
+
+
+async def test_until_waits_for_background_work_block_till_done_misses(
+    hass: HomeAssistant, freezer: Any
+) -> None:
+    """OA-T0-S37 (FIX-TH R2-W4): async_block_till_done does not wait for a
+    background task (as the connection loops and sources of an entry run);
+    until lets the loop run until the work is done, also with a frozen
+    clock, and fails by name after its real-time limit."""
+    done: list[int] = []
+
+    async def work() -> None:
+        for _ in range(50):
+            await asyncio.sleep(0)
+        done.append(1)
+
+    hass.async_create_background_task(work(), "fix_th_background_work")
+    await hass.async_block_till_done()
+    assert done == []  # what the tests of a source cannot rely on
+    await background.until(hass, lambda: done, "the background work")
+    assert done == [1]
+    with pytest.raises(AssertionError, match=r"never: not within 0\.02 s"):
+        await background.until(hass, lambda: False, "never", seconds=0.02)
 
 
 # --------------------------------------------------------------- TL-20 rule
