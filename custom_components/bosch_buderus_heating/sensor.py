@@ -109,6 +109,7 @@ from .energy_contracts import (
     is_energy_collection,
     reports_electricity_parts,
 )
+from .entity_keys import LEGACY_KEYS as _LEGACY_KEYS
 from .enum_translation import enum_value_to_ha
 from .environmental_energy import (
     ENABLED_BY_DEFAULT as ENVIRONMENTAL_ENABLED_BY_DEFAULT,
@@ -654,27 +655,6 @@ class BoschBuderusSensorEntityDescription(SensorEntityDescription):
     # FX2 (m3): a free text named with the parts of its path below its group,
     # as another reading of its group has its own name.
     qualified_name: bool = False
-
-
-_LEGACY_KEYS: dict[tuple[str, str | None], str] = {
-    ("/system/sensors/temperatures/outdoor_t1", None): "outdoor_temperature",
-    ("/heatSources/actualSupplyTemperature", None): "supply_temperature",
-    ("/heatSources/returnTemperature", None): "return_temperature",
-    ("/dhwCircuits/dhw1/actualTemp", None): "hot_water_temperature",
-    ("/heatSources/actualModulation", None): "modulation",
-    ("/heatSources/systemPressure", None): "system_pressure",
-    ("/heatingCircuits/hc1/overallStatus", None): "heating_status",
-    ("/dhwCircuits/dhw1/overallStatus", None): "hot_water_status",
-    ("/heatSources/emon/totalConsumption", "total_electricity"): "total_electricity",
-    ("/heatSources/emon/totalConsumption", "outputProduced"): "total_heat_produced",
-    ("/heatSources/emon/chConsumption", "total_electricity"): "heating_electricity",
-    ("/heatSources/emon/chConsumption", "outputProduced"): "heating_heat_produced",
-    ("/heatSources/emon/dhwConsumption", "total_electricity"): "hot_water_electricity",
-    ("/heatSources/emon/dhwConsumption", "outputProduced"): "hot_water_heat_produced",
-    ("/heatSources/emon/totalConsumption", "environmental_energy"): (
-        "environmental_energy"
-    ),
-}
 
 
 def legacy_unique_keys() -> tuple[tuple[str, str], ...]:

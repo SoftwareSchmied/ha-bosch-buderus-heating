@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from typing import TYPE_CHECKING, Any, Protocol, TypeGuard, cast
 
 from homeassistant.config_entries import ConfigEntry
@@ -93,6 +93,26 @@ class ManagedCloudSource:
         # The fault tracker of this attempt's own coordinator (review P49b).
         self._attempt_faults: FaultTracker | None = None
         self._published = False
+        # RV-OA-5a K2: the background tasks of this source (the first read,
+        # the list of gateways); cancelled when it stops.
+        self._tasks: set[asyncio.Task[Any]] = set()
+
+    def _background(
+        self, coroutine: Coroutine[Any, Any, Any], name: str
+    ) -> asyncio.Task[Any]:
+        """A background task of this source, cancelled when the source stops;
+        its error is taken (each owner reports its own)."""
+        task = self.connection.hass.async_create_background_task(
+            coroutine, name, eager_start=False
+        )
+        self._tasks.add(task)
+        task.add_done_callback(self._task_done)
+        return task
+
+    def _task_done(self, task: asyncio.Task[Any]) -> None:
+        self._tasks.discard(task)
+        if not task.cancelled():
+            task.exception()
 
     # ------------------------------------------------------ provider hooks
 
@@ -132,6 +152,12 @@ class ManagedCloudSource:
         """The first read failed and no start from the inventory helps: raise
         the failure of the start, or return to go on with the coordinator."""
         raise SourceFailure()
+
+    async def _gateways(
+        self, gateway_id: str, inventory: DiscoveryInventory
+    ) -> tuple[Gateway, ...]:
+        """The gateways the start looks for the binding's gateway in."""
+        return await self.connection.gateways()
 
     async def _publication_observer(self, coordinator: Any) -> Callable[[], None]:
         """Called once before the first publication; the result runs after
@@ -195,7 +221,7 @@ class ManagedCloudSource:
         gateway_error: PointTError | None = None
         try:
             try:
-                gateways = await connection.gateways()
+                gateways = await self._gateways(gateway_id, inventory)
             except SourceStopped:
                 raise
             except AuthenticationError:
@@ -280,6 +306,16 @@ class ManagedCloudSource:
                     # Keep the runtime's handling of the original error, for
                     # example its Retry-After pause.
                     raise gateway_error
+            elif (
+                plant
+                and coordinator.read_plan.start_from_inventory
+                and _start_from_inventory(
+                    coordinator, inventory, "start_from_inventory", announce=False
+                )
+            ):
+                # Plan 3.9: the start never waits for the cloud; every group
+                # without a value is due, the first read runs in the background.
+                self._background(coordinator.async_refresh(), "home_comfort_first_read")
             else:
                 # Sources can start after the owner is already LOADED. The HA
                 # first-setup helper is reserved for global entry setup.
@@ -503,6 +539,10 @@ class ManagedCloudSource:
 
     async def _stop(self) -> None:
         self._closed = True
+        current = asyncio.current_task()
+        for task in tuple(self._tasks):
+            if task is not current:
+                task.cancel()
         if self._remove_listener is not None:
             self._remove_listener()
             self._remove_listener = None

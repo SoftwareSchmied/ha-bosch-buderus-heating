@@ -119,16 +119,21 @@ class Interrupted:
         self.left -= 1
 
     async def get_resource(
-        self, gateway_id: str, path: str, *, purpose: Purpose | None = None
+        self, gateway_id: str, path: str, *, purpose: Purpose | None = None, **kw: Any
     ) -> Resource:
         self._take(purpose)
-        return await self.reader.get_resource(gateway_id, path, purpose=purpose)
+        return await self.reader.get_resource(gateway_id, path, purpose=purpose, **kw)
 
     async def query(
-        self, gateway_id: str, paths: Sequence[str], *, purpose: Purpose | None = None
+        self,
+        gateway_id: str,
+        paths: Sequence[str],
+        *,
+        purpose: Purpose | None = None,
+        **kw: Any,
     ) -> tuple[BatchItemResult, ...]:
         self._take(purpose)
-        return await self.reader.query(gateway_id, paths, purpose=purpose)
+        return await self.reader.query(gateway_id, paths, purpose=purpose, **kw)
 
 
 def discovery(

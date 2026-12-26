@@ -13,6 +13,7 @@ from typing import Protocol
 from .pointt import BatchItemResult, Resource
 from .pointt.models import JsonValue
 from .pointt.transport import RateLimitBackoff
+from .request_gate import Subset
 
 
 class ResourceClient(Protocol):
@@ -43,6 +44,15 @@ class ResourceClient(Protocol):
     async def get_recording(
         self, gateway_id: str, path: str, interval: str
     ) -> JsonValue: ...
+
+
+class SubsetResourceClient(Protocol):
+    """A client whose bulk query names its subset for the admission of a
+    request gate (the Open Web API; RV-OA-5a W5)."""
+
+    async def get_resources_bulk(
+        self, gateway_id: str, paths: Sequence[str], *, subset: Subset
+    ) -> tuple[BatchItemResult, ...]: ...
 
 
 class BrakedResourceClient(ResourceClient, Protocol):

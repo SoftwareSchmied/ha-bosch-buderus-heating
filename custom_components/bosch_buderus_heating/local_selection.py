@@ -50,6 +50,7 @@ from .observations import (
     missing_sensor_marker,
     pair_for_path,
 )
+from .read_plan import PairedReads
 
 if TYPE_CHECKING:
     from .configuration import ConfigurationSnapshot
@@ -95,6 +96,10 @@ def _in_scope(path: str, scope: str) -> bool:
 
 class LocalSelection:
     """Per-target view: local preferred for eligible readings, cloud otherwise."""
+
+    # How the cloud of the target reads its copy of a paired reading (set by
+    # the coordinator from its read plan, Plan 3.9).
+    paired_reads: PairedReads = PairedReads.SLOWER
 
     def __init__(self, runtime: ConnectionRuntime, target_id: str) -> None:
         self._runtime = runtime
@@ -631,6 +636,10 @@ class LocalSelection:
         return self._cached("enabled", self._compute_enabled)
 
     def _compute_enabled(self) -> bool:
+        # Plan 3.9: a cloud that skips its copy of a paired reading while the
+        # local one is valid shows the local one, whatever the option says.
+        if self.paired_reads is PairedReads.SKIP_WHILE_LOCAL:
+            return True
         return local_values_enabled(self._runtime.snapshot, self._target_id)
 
     def uses_local(

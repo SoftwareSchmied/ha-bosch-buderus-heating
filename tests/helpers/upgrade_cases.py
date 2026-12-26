@@ -116,6 +116,16 @@ def entity_ids(hass: HomeAssistant, entry_id: str) -> list[str]:
     )
 
 
+def states(hass: HomeAssistant, entry_id: str) -> dict[str, str | None]:
+    """The state of each registered entity of the entry (None: no object)."""
+    registry = er.async_get(hass)
+    found: dict[str, str | None] = {}
+    for item in er.async_entries_for_config_entry(registry, entry_id):
+        state = hass.states.get(item.entity_id)
+        found[item.entity_id] = state.state if state is not None else None
+    return found
+
+
 # ---------------------------------------------------------------- capture mode
 @pytest.fixture(autouse=True)
 async def owa_capture(
@@ -482,6 +492,10 @@ async def replay(
             ),
             "entity_ids_before": before,
             "entity_ids": entity_ids(hass, entry.entry_id),
+            # The state of each entity of the entry after the cycle (None
+            # without a state object), so "reads locally" and "shown without
+            # values" can be checked, not only the IDs (RV-W4 W1).
+            "states": states(hass, entry.entry_id),
             "dump": dump(hass, hass_storage, case["kind"]),
         }
         await hass.config_entries.async_unload(entry.entry_id)

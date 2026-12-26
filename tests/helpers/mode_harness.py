@@ -45,10 +45,10 @@ What the frame cannot measure today is reported, never passed silently:
 P6 reports "not measured" for a token refresh of the app cloud when the
 app access goes (the loopback has no sign-in; open until OA-7).
 
-Until package OA-5a the source of an Open Web API binding does not start
-(managed_open_web_api.OpenWebApiConnection.source): in O and OL the
-simulator counts 0 and the readings of the plant come from the local access
-(OL) or from nowhere (O).
+The source of an Open Web API binding (OA-5a) stays dark until the registry
+row offers the kind (OA-ON, managed_open_web_api.source_offered): in O and
+OL the simulator counts 0 and the readings of the plant come from the local
+access (OL) or from nowhere (O).
 """
 
 from __future__ import annotations

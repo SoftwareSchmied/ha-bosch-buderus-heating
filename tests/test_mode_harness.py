@@ -74,21 +74,25 @@ FOUND_TODAY: dict[str, dict[str, str]] = {
     # removes them (P10): removing the old binding is OA-7.
     "T03": {"P10": "OA-7"},
     "T07": {"P10": "OA-7"},
-    # Without its source the Open Web API does not serve the plant (OA-5a):
-    # L -> OL has no control to write through the Open Web API, and after a
-    # reload the entities of the plant are no objects any more (P10).
-    "T02": {"P9": "OA-5a", "P10": "OA-5a"},
-    # The plant without its local access loses the entities of the local
-    # plant; the local plant view adds its entities when the access goes.
-    "T04": {"P1": "OA-5a", "P9": "OA-5a", "P10": "OA-5a"},
-    # O and OL have no entity today: nothing to compare, and every entity of
-    # the end is new (P1).
-    "T09": {"register": "OA-5a", "P1": "OA-5a"},
-    "T09b": {"register": "OA-5a", "P1": "OA-5a"},
-    "T12": {"register": "OA-5a", "P9": "OA-5a"},
-    "T18": {"register": "OA-5a"},
-    "T18b": {"register": "OA-5a"},
-    "T20": {"register": "OA-5a", "P9": "OA-5a"},
+    # The source of the Open Web API is built (OA-5a) but dark until the
+    # registry row offers the kind (OA-ON): in O and OL it does not start,
+    # the simulator counts 0. Checked with the source switched on (only in
+    # a copy, RV-OA-5a-2): T02-P10 and "register" of T09, T09b and T12 hold
+    # then; the others still fail and name the second package: no control
+    # writes through the Open Web API (P9, write path OA-6); the local plant
+    # view adds its own IDs when the Open Web API goes (P1 of T09/T09b,
+    # identity freeze OA-11a); in O without a stored inventory the list of
+    # gateways meets the harness's clock jump in flight (LoopBridge fires
+    # the request's time-out, RequestTimeout), so the plant has no entity
+    # before the change (T18, T18b, T20) and none after L -> O (T04).
+    "T02": {"P9": "OA-ON+OA-6", "P10": "OA-ON"},
+    "T04": {"P1": "OA-ON", "P9": "OA-ON+OA-6", "P10": "OA-ON"},
+    "T09": {"register": "OA-ON", "P1": "OA-ON+OA-11a"},
+    "T09b": {"register": "OA-ON", "P1": "OA-ON+OA-11a"},
+    "T12": {"register": "OA-ON", "P9": "OA-ON+OA-6"},
+    "T18": {"register": "OA-ON"},
+    "T18b": {"register": "OA-ON"},
+    "T20": {"register": "OA-ON", "P9": "OA-ON+OA-6"},
 }
 
 
@@ -116,19 +120,25 @@ async def test_every_mode_runs_with_all_three_servers_and_one_cloud(
         found = harness.assert_one_cloud()
     assert (found.local > 0) == ("L" in mode), found
     assert (found.app > 0) == ("A" in mode), found
-    # The source of the Open Web API follows with OA-5a.
+    # The source of the Open Web API is dark until the registry row offers
+    # the kind (OA-ON): no request reaches the simulator.
     assert found.open_web_api == 0, found
 
 
 @pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="OA-5a: the source of the Open Web API"
+    strict=True,
+    raises=AssertionError,
+    reason="OA-ON: the source of the Open Web API is dark until the registry "
+    "row offers the kind",
 )
 @pytest.mark.parametrize("mode", ["O", "OL"])
 async def test_the_open_web_api_serves_its_modes(
     hass, enable_custom_integrations, hass_storage, tmp_path, mode
 ) -> None:
     """OA-T1c-S02: in O and OL the simulator is asked for the plant and the
-    app cloud is not (strict xfail until OA-5a starts the source)."""
+    app cloud is not (strict xfail until OA-ON offers the kind; with the
+    source switched on in a copy O holds, OL also needs the harness to let
+    the request in flight answer before a clock jump)."""
     async with mode_harness(
         hass, mode, hass_storage=hass_storage, tmp_path=tmp_path
     ) as harness:
