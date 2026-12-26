@@ -1706,7 +1706,9 @@ class RecordingsManager:
             return False
         if self._span_day != today:
             self._span_day, self._span_reads = today, 0
-        per_day = access.reads_per_day or access.reads_per_run
+        # At most one read set per series a day, plus a few: bound to the
+        # number of series the plant has (OA-P-15).
+        per_day = min(access.reads_per_day or access.reads_per_run, len(offered) + 10)
         budget = min(access.reads_per_run, per_day - self._span_reads)
         gateway_id = coordinator.gateway.gateway_id
         succeeded = False
@@ -1790,8 +1792,18 @@ class RecordingsManager:
                         self._cloud_limited = today
                     stop = True
                 break
-        if failed and succeeded:
-            until = now.timestamp() + access.fail_pause.total_seconds()
+        if failed:
+            # Unlike the app's form, a failed series waits for the next day's
+            # run (at most the fail pause) also when nothing answered: the
+            # hourly runs never repeat it within the day. A rate limit needs
+            # no mark of its own (``_cloud_limited`` is the app's back-fill
+            # rule): the request gate holds the access, and the reads of a day
+            # (``_span_reads``, not stored) stay bounded by ``per_day``.
+            next_run = daily_run_at(today + timedelta(days=1), zone, access)
+            until = min(
+                next_run.timestamp(),
+                now.timestamp() + access.fail_pause.total_seconds(),
+            )
             for path in failed:
                 self._cloud_deferred[path] = until
             report["cloud_paths_left_out"] = len(failed)

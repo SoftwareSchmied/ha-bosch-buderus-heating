@@ -498,3 +498,111 @@ def test_oa_5b_s16_the_days_of_the_hours() -> None:
         date(2026, 11, 13),
         date(2026, 11, 19),
     )
+
+
+async def test_oa_p15_failing_recordings_stay_in_the_budget(
+    hass: HomeAssistant, open_web_api, session
+) -> None:
+    """OA-P-15 (failure case, RV-OA-5b W1): every recording answers 500 for
+    24 hourly runs: a failed series waits for the next day's run also when
+    nothing answered, so a day asks each needed series at most once (at most
+    the needed series plus 10)."""
+    sim = open_web_api
+    rec = await plant(hass, sim, session)
+    release = recordings_view(hass, sim.gateway.gateway_id).acquire()
+    needed = {
+        series.path
+        for series in rec._cloud_candidates(sim.clock.now())
+        if series.path in sim.gateway.recordings
+    }
+    assert needed
+    for path in sim.gateway.recordings:
+        sim.gateway.fail(path, 500, times=None)
+    await rec.async_run("start")
+    at_local(sim, local_today(sim) + timedelta(days=1), 0, RUN_MINUTE)
+    sim.journal.clear()
+    for _hour in range(24):
+        await rec.async_run("hourly")
+        sim.clock.advance(3600)
+    asked = recordings_asked(sim)
+    assert asked and {entry.status for entry in asked} == {500}
+    assert len(asked) <= len(needed) + 10
+    # Each failing series once a day, not again in the next hourly runs.
+    assert len(asked) <= len(needed)
+    assert len({entry.resource for entry in asked}) == len(asked)
+    release()
+
+
+async def test_oa_t31_no_history_after_a_full_one(
+    hass: HomeAssistant, open_web_api, session
+) -> None:
+    """OA-T-31 (RV-OA-5b K2): A→O after a full history (of the app or the
+    local access, ``floor`` set): the Open Web API reads no history as days
+    for that series, only the hours of the last days."""
+    from tests.test_recordings_core import days
+
+    sim = open_web_api
+    rec = await plant(hass, sim, session)
+    release = recordings_view(hass, sim.gateway.gateway_id).acquire()
+    series = BY_KEY[COMPRESSOR]
+    ledger = rec._ledger(series)
+    first = local_today(sim) - timedelta(days=60)
+    parsed = parse_local(recording(days(first, [(9.0, 24)] * 50)), series, Z)
+    assert parsed is not None
+    ledger.merge(parsed, CLOUD, read_at=sim.clock.now(), zone=Z, full_history=True)
+    assert ledger.floor == first.isoformat()
+    sim.journal.clear()
+    await rec.async_run("start")
+    mine = [e for e in recordings_asked(sim) if e.resource == series.path]
+    assert [dict(e.query)["sampleRate"] for e in mine] == ["PT1H"]
+    others = [e for e in recordings_asked(sim) if e.resource != series.path]
+    assert "P1D" in {dict(e.query)["sampleRate"] for e in others}
+    release()
+
+
+@pytest.mark.parametrize(
+    ("day", "slots", "end"),
+    [
+        (date(2026, 3, 29), 23, "2026-03-29T23:00:00+02:00"),
+        (date(2026, 10, 25), 25, "2026-10-25T23:00:00+01:00"),
+    ],
+)
+def test_oa_5b_s17_span_answers_on_days_of_23_and_25_hours(
+    day: date, slots: int, end: str
+) -> None:
+    """OA-5b-S17 (RV-OA-5b K6, plan 3.11 day boundaries in local time): an
+    hourly answer over the change of summer time holds 23 or 25 slots; it is
+    read as the local answer of the same form and makes one complete day."""
+    raw = {
+        "id": "/recordings/heatSources/emon/total/compressor?sampleRate=PT1H",
+        "type": "yRecordingExtended",
+        "writeable": 0,
+        "recordingType": "actual",
+        "unitOfMeasure": "kWh",
+        "recordedResource": {
+            "id": "/heatSources/emon/total/compressor",
+            "uri": "{baseUrl}/heatSources/emon/total/compressor",
+        },
+        "values": [
+            {
+                "sampleRate": "PT1H",
+                "startTime": datetime(
+                    day.year, day.month, day.day, tzinfo=Z
+                ).isoformat(),
+                "endTime": end,
+                "recording": [{"y": 0.5, "c": 1}] * slots,
+            }
+        ],
+    }
+    series = BY_KEY[COMPRESSOR]
+    ours = span_recording(raw)
+    assert ours is not None and ours.groups == local_recording(raw).groups
+    parsed = parse_local(ours, series, Z)
+    local = parse_local(local_recording(raw), series, Z)
+    assert parsed is not None and local is not None
+    assert parsed.samples == local.samples
+    assert len(parsed.samples) == slots
+    assert {sample.day for sample in parsed.samples} == {day}
+    assert len({sample.hour for sample in parsed.samples}) == slots
+    assert parsed.complete_days == {day}
+    assert not parsed.unplaced_days

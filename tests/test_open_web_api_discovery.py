@@ -607,3 +607,79 @@ def test_oa_5b_s10_a_result_without_found_parts(hass: HomeAssistant) -> None:
     """OA-5b-S10: a result starts empty; the state names what happened."""
     result = DiscoveryResult("deferred")
     assert result.found == {} and result.sent == 0 and result.shape is None
+
+
+async def test_oa_5b_s18_an_entry_without_a_final_answer_is_asked_again(
+    open_web_api, session
+) -> None:
+    """OA-5b-S18 (RV-OA-5b W3): a folder or a leaf whose entry of the bulk
+    answer is a server error is not marked as done: the run ends as failed
+    ("incomplete") and the next run asks it again; the parts that answered
+    stay done."""
+    sim = open_web_api
+    progress = MemoryProgress()
+    item = discovery(build(sim, session), sim, progress)
+    sim.gateway.entry_status["/heatingCircuits"] = 500
+    result = await item.async_run()
+    assert (result.state, result.reason) == ("failed", "incomplete")
+    assert "heatingCircuitId" not in item.ids()
+    assert item.ids()["dhwCircuitId"] == ("dhw1",)
+    assert "ids:heatingCircuitId" not in progress.done
+    del sim.gateway.entry_status["/heatingCircuits"]
+    leaf = "/heatingCircuits/hc1/operationMode"
+    sim.gateway.entry_status[leaf] = 500
+    sim.clock.advance(60)
+    result = await item.async_run()
+    assert (result.state, result.reason) == ("failed", "incomplete")
+    assert item.ids()["heatingCircuitId"] == ("hc1",)
+    assert f"{PART_PREFIX}/heatingCircuits/hc1" not in progress.done
+    assert f"{PART_PREFIX}/dhwCircuits/dhw1" in progress.done
+    assert SERIES not in progress.done and item.completed_at() is None
+    del sim.gateway.entry_status[leaf]
+    sim.clock.advance(60)
+    sim.journal.clear()
+    await finish(item, sim)
+    queried = {path for entry in asked(sim) for path in entry.paths}
+    assert leaf in queried
+    assert not any(path.startswith("/dhwCircuits/dhw1/") for path in queried)
+    assert f"{PART_PREFIX}/heatingCircuits/hc1" in progress.done
+
+
+async def test_oa_5b_s19_a_held_back_single_read_ends_the_existing_discovery() -> None:
+    """OA-5b-S19 (RV-OA-5b K1, plan 3.12): in the existing discovery, a
+    single read the gate holds back in the fallback for a failed bulk entry
+    ends the discovery as "deferred" (not a failure, nothing else asked)."""
+    from custom_components.bosch_buderus_heating.discovery import (
+        DiscoveryDiagnostics,
+        DiscoveryPathSource,
+    )
+    from custom_components.bosch_buderus_heating.pointt.exceptions import (
+        ResourceError,
+    )
+
+    class Held:
+        def __init__(self) -> None:
+            self.single: list[str] = []
+
+        async def get_resource(self, _gateway_id: str, path: str, **_: Any) -> Any:
+            self.single.append(path)
+            raise RequestDeferred("held back")
+
+    paths = ("/system/a", "/system/b")
+    report = DiscoveryDiagnostics()
+    for path in paths:
+        report.scheduled(path, DiscoveryPathSource.OPTIONAL)
+    results = tuple(
+        BatchItemResult("gw", path, 500, error=ResourceError(path, 500))
+        for path in paths
+    )
+    client = Held()
+    with pytest.raises(RequestDeferred):
+        await discovery_module._recover_invalid_bulk_results(
+            client,  # type: ignore[arg-type]
+            "gw",
+            results,
+            diagnostics=report,
+        )
+    assert client.single == ["/system/a"]
+    assert report.stop_reason == "deferred"

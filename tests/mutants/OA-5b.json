@@ -1,6 +1,6 @@
 {
   "package": "OA-5b",
-  "note": "Mutants of package OA-5b (discovery of the Open Web API, origin of the descriptions and aging rule, recordings in the span form). Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
+  "note": "Mutants of package OA-5b (discovery of the Open Web API, origin of the descriptions and aging rule, recordings in the span form; follow-up of review RV-OA-5b). Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
   "mutants": [
     {
       "id": "M-44",
@@ -157,12 +157,12 @@
     },
     {
       "id": "M-OA-5b-13",
-      "description": "a request held back counts as a failure of the existing discovery",
+      "description": "a single read held back in the fallback of the existing discovery is skipped instead of ending the discovery",
       "file": "custom_components/bosch_buderus_heating/discovery.py",
-      "search": "    if isinstance(error, RequestDeferred):\n",
-      "replace": "    if False:\n",
+      "search": "            diagnostics.stop_reason = \"deferred\"\n            raise\n",
+      "replace": "            diagnostics.stop_reason = \"deferred\"\n            continue\n",
       "killers": [
-        "tests/test_open_web_api_discovery.py::test_oa_5b_s09_deferred_in_the_existing_discovery"
+        "tests/test_open_web_api_discovery.py::test_oa_5b_s19_a_held_back_single_read_ends_the_existing_discovery"
       ]
     },
     {
@@ -184,6 +184,66 @@
       "killers": [
         "tests/test_open_web_api_discovery.py::test_oa_5b_s06_shape_and_inventory_rules",
         "tests/test_open_web_api_discovery.py::test_oa_5b_s07_the_shape_follows_the_discovery"
+      ]
+    },
+    {
+      "id": "M-OA-5b-16",
+      "description": "a request held back is categorised as a failure of the existing discovery",
+      "file": "custom_components/bosch_buderus_heating/discovery.py",
+      "search": "    if isinstance(error, RequestDeferred):\n",
+      "replace": "    if False:\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_5b_s09_deferred_in_the_existing_discovery"
+      ]
+    },
+    {
+      "id": "M-OA-5b-17",
+      "description": "a failed series waits only when another series answered (pause only on success)",
+      "file": "custom_components/bosch_buderus_heating/recordings/manager.py",
+      "search": "        if failed:\n            # Unlike the app's form",
+      "replace": "        if failed and succeeded:\n            # Unlike the app's form",
+      "killers": [
+        "tests/test_open_web_api_recordings.py::test_oa_p15_failing_recordings_stay_in_the_budget"
+      ]
+    },
+    {
+      "id": "M-OA-5b-18",
+      "description": "an entry with a server error counts as a final answer: its folder or part is marked done",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "    if status is None or status in (408, 429):\n        return False\n    return 400 <= status < 500\n",
+      "replace": "    return True\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_5b_s18_an_entry_without_a_final_answer_is_asked_again"
+      ]
+    },
+    {
+      "id": "M-OA-5b-19",
+      "description": "a part with an unanswered leaf is marked done",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "                if left[part] == 0 and part not in unfinished:\n",
+      "replace": "                if left[part] == 0:\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_5b_s18_an_entry_without_a_final_answer_is_asked_again"
+      ]
+    },
+    {
+      "id": "M-OA-5b-20",
+      "description": "IDs are taken from a folder without a final answer",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "                if pending.intersection(paths):\n",
+      "replace": "                if False:\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_5b_s18_an_entry_without_a_final_answer_is_asked_again"
+      ]
+    },
+    {
+      "id": "M-OA-5b-21",
+      "description": "the history is read as days although a full history is known (floor set)",
+      "file": "custom_components/bosch_buderus_heating/recordings/manager.py",
+      "search": "            and (ledger is None or ledger.floor is None)\n",
+      "replace": "            and True\n",
+      "killers": [
+        "tests/test_open_web_api_recordings.py::test_oa_t31_no_history_after_a_full_one"
       ]
     }
   ]

@@ -42,7 +42,14 @@ from typing import Final, Protocol
 
 from ..local_api.catalog import ResourceDefinition
 from ..local_api.errors import LocalResourceError
-from ..pointt.exceptions import PointTError, RequestDeferred, ResourceError
+from ..pointt.exceptions import (
+    PathNotOffered,
+    PointTError,
+    RequestDeferred,
+    ResourceError,
+    ResourceForbidden,
+    ResourceNotFound,
+)
 from ..pointt.models import BatchItemResult, Resource
 from ..request_gate import Purpose
 from ._spec_catalog import WebCatalog
@@ -352,6 +359,10 @@ class OpenWebApiDiscovery:
         except RequestDeferred:
             # Not sent (plan 3.12): no failure; the next run goes on.
             result.state, result.reason = "deferred", "deferred"
+        except _Incomplete:
+            # An entry without a final answer: its folder or part stays
+            # unmarked, the next run asks it again.
+            result.state, result.reason = "failed", "incomplete"
         except PointTError as err:
             result.state, result.reason = "failed", type(err).__name__
             _LOGGER.debug("The discovery ended early: %s", type(err).__name__)
@@ -432,15 +443,23 @@ class OpenWebApiDiscovery:
                 break
             wanted = list(dict.fromkeys(itertools.chain(*ready.values())))
             listed: dict[str, list[str]] = {}
+            pending: set[str] = set()
             for start in range(0, len(wanted), MAX_QUERY_PATHS):
                 for item in await self._query(
                     wanted[start : start + MAX_QUERY_PATHS], result
                 ):
+                    if not _final(item):
+                        pending.add(item.path)
                     if item.resource is not None:
                         listed[item.path] = [
                             reference.path for reference in item.resource.references
                         ]
+            incomplete = False
             for name, paths in ready.items():
+                if pending.intersection(paths):
+                    # A folder without a final answer: no IDs taken from it.
+                    incomplete = True
+                    continue
                 allowed = folders[name][1]
                 values = tuple(
                     dict.fromkeys(
@@ -455,6 +474,8 @@ class OpenWebApiDiscovery:
                 # One item per ID (an item of the store holds 256 characters).
                 done.extend(f"{ID_PREFIX}{name}={value}" for value in values)
                 self._mark(done, f"{IDS_PREFIX}{name}")
+            if incomplete:
+                raise _Incomplete
         return ids
 
     def plan(self, ids: Mapping[str, Sequence[str]]) -> list[tuple[str, str]]:
@@ -492,8 +513,8 @@ class OpenWebApiDiscovery:
         result: DiscoveryResult,
     ) -> int | None:
         """The leaves in bulk queries of up to ten; a part is done once each
-        of its leaves answered. Returns how many leaves this run found (None
-        when every part was done before)."""
+        of its leaves answered for good (``_final``). Returns how many
+        leaves this run found (None when every part was done before)."""
         pending = [
             (part, path)
             for part, path in self.plan(ids)
@@ -505,15 +526,24 @@ class OpenWebApiDiscovery:
         for part, _path in pending:
             left[part] = left.get(part, 0) + 1
         found = 0
+        unfinished: set[str] = set()
+        # Bundles of ten here only for the marks of the progress: the provider
+        # keeps the limit of a bulk query itself.
         for start in range(0, len(pending), MAX_QUERY_PATHS):
             chunk = pending[start : start + MAX_QUERY_PATHS]
             answered = await self._query([path for _part, path in chunk], result)
             found += sum(item.resource is not None for item in answered)
-            for part, _path in chunk:
+            final = {item.path for item in answered if _final(item)}
+            for part, path in chunk:
                 left[part] -= 1
-                if left[part] == 0:
+                if path not in final:
+                    unfinished.add(part)
+                if left[part] == 0 and part not in unfinished:
                     done.append(f"{PART_PREFIX}{part}")
             self._progress.save(done)
+        if unfinished:
+            # The other parts are done; these are asked again next run.
+            raise _Incomplete
         return found
 
     async def _series(self, result: DiscoveryResult) -> None:
@@ -550,6 +580,25 @@ class OpenWebApiDiscovery:
         except LocalResourceError:
             return False
         return _FOLDER in request.definition.response_schemas
+
+
+class _Incomplete(Exception):
+    """An entry of a bulk answer without a final answer (left out, doubled,
+    a server error): its folder or part is asked again in the next run."""
+
+
+def _final(item: BatchItemResult) -> bool:
+    """Whether an entry answered for good: a resource, or a refusal that the
+    next run would get as well (403, 404, a path not offered, another 4xx
+    but a timeout or a rate limit)."""
+    if item.resource is not None:
+        return True
+    if isinstance(item.error, (ResourceNotFound, ResourceForbidden, PathNotOffered)):
+        return True
+    status = item.status
+    if status is None or status in (408, 429):
+        return False
+    return 400 <= status < 500
 
 
 def _expand(template: str, values: Mapping[str, Iterable[str]]) -> list[str]:
