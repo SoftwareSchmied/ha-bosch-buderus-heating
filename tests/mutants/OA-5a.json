@@ -1,6 +1,6 @@
 {
   "package": "OA-5a",
-  "note": "Killer mutants of package OA-5a (read plan of the Open Web API: quota share and stretching, probes instead of follow-up reads, gate-owned pauses, explicit refresh in place of the next cycle, start from the inventory without waiting, deferred reads, paired readings, event debounce, dark source and its plan, re-planned 401 confirmation). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run. RV-OA-5a X1-X6 = M-OA-5a-34 to M-OA-5a-39; M-OA-5a-27 (in-place rebuild) removed with W5 (one way: a new start of the source, M-OA-5a-50).",
+  "note": "Killer mutants of package OA-5a (read plan of the Open Web API: quota share and stretching, probes instead of follow-up reads, gate-owned pauses, explicit refresh in place of the next cycle, start from the inventory without waiting, deferred reads, paired readings, event debounce, dark source and its plan, re-planned 401 confirmation). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run. RV-OA-5a X1-X6 = M-OA-5a-34 to M-OA-5a-39; M-OA-5a-27 (in-place rebuild) removed with W5 (one way: a new start of the source, M-OA-5a-50); OA-5a-FIX (no single-read path in a bulk query) = M-OA-5a-62 to M-OA-5a-65.",
   "mutants": [
     {
       "id": "M-34",
@@ -701,6 +701,50 @@
       "replace": "        return await asyncio.shield(flight)\n",
       "killers": [
         "tests/test_open_web_api_wiring.py::test_oa_5a_s26_a_waiter_that_goes_leaves_no_error_of_the_loop"
+      ]
+    },
+    {
+      "id": "M-OA-5a-62",
+      "description": "OA-5a-FIX: a cycle may ask every path of the positive list, also /system/basicInfo and the recordings, in a bulk query",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                catalog.allows(\"GET\", path) and in_bulk_query(path)\n",
+      "replace": "                catalog.allows(\"GET\", path)\n",
+      "killers": [
+        "tests/test_open_web_api_source.py::test_oa_5a_fix_no_bulk_query_holds_a_single_path",
+        "tests/test_open_web_api_source.py::test_oa_5a_fix_a_single_read_path_is_in_no_poll_group"
+      ]
+    },
+    {
+      "id": "M-OA-5a-63",
+      "description": "OA-5a-FIX: the groups of the start-up readings keep the paths a cycle may not ask in a bulk query",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        offered = self.offered_path\n        if offered is not None:\n            self._paths_by_group = {\n",
+      "replace": "        offered = self.offered_path\n        if False:\n            self._paths_by_group = {\n",
+      "killers": [
+        "tests/test_open_web_api_source.py::test_oa_5a_fix_a_single_read_path_is_in_no_poll_group"
+      ]
+    },
+    {
+      "id": "M-OA-5a-64",
+      "description": "OA-5a-FIX: /system/basicInfo counts as a path of a bulk query",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "    return not (path in (BASIC_INFO_PATH, QUERY_PATH) or _is_recording(path))\n",
+      "replace": "    return not (path == QUERY_PATH or _is_recording(path))\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_oa_5a_fix_paths_the_specification_answers_only_alone",
+        "tests/test_open_web_api_source.py::test_oa_5a_fix_no_bulk_query_holds_a_single_path",
+        "tests/test_open_web_api_source.py::test_oa_5a_fix_a_single_read_path_is_in_no_poll_group"
+      ]
+    },
+    {
+      "id": "M-OA-5a-65",
+      "description": "OA-5a-FIX: the recordings count as paths of a bulk query",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "    return not (path in (BASIC_INFO_PATH, QUERY_PATH) or _is_recording(path))\n",
+      "replace": "    return not (path in (BASIC_INFO_PATH, QUERY_PATH))\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_oa_5a_fix_paths_the_specification_answers_only_alone",
+        "tests/test_open_web_api_source.py::test_oa_5a_fix_a_single_read_path_is_in_no_poll_group"
       ]
     }
   ]

@@ -31,6 +31,7 @@ from custom_components.bosch_buderus_heating.open_web_api.client import (
     TimeLimits,
     _entries,
     gateway_kind,
+    in_bulk_query,
     user_agent,
 )
 from custom_components.bosch_buderus_heating.open_web_api.errors import CATEGORIES
@@ -693,3 +694,24 @@ async def test_the_answer_headers_reach_the_listener_with_their_scope(
         (gateway, 404),
         (gateway, 200),
     ]
+
+
+@pytest.mark.parametrize(
+    ("path", "bundled"),
+    [
+        ("/system/basicInfo", False),
+        ("/recordings", False),
+        ("/recordings/heatSources/emon/total/burner", False),
+        ("/gateway/query", False),
+        ("/system/basicInfoX", True),
+        ("/recordingsX", True),
+        ("/heatingCircuits/hc1/actualSupplyTemperature", True),
+    ],
+)
+def test_oa_5a_fix_paths_the_specification_answers_only_alone(
+    path: str, bundled: bool
+) -> None:
+    """OA-5a-FIX: ``/system/basicInfo`` (403 in a bulk query), the
+    recordings (only per request with their interval) and ``/query`` itself
+    never go into a bulk query; every other path may."""
+    assert in_bulk_query(path) is bundled
