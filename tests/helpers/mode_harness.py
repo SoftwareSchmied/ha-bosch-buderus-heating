@@ -65,6 +65,7 @@ from custom_components.bosch_buderus_heating import (
     local_setup,
     managed_local,
     managed_open_web_api,
+    open_web_api_key_entry,
 )
 from custom_components.bosch_buderus_heating.access_commands import plan_remove
 from custom_components.bosch_buderus_heating.configuration import (
@@ -452,9 +453,31 @@ class ModeHarness:
                 management.set_enabled(management.edit(connection_id), verb == "on")
         elif kind == APP_KIND:
             management.connect_cloud(before, _with_base_access(before, APP_KIND))
+        elif kind == WEB_KIND:
+            await self._join_open_web_api(management, before)
         else:
             management.commit_local_access(before, _with_base_access(before, kind))
         await self.quiesce()
+
+    async def _join_open_web_api(
+        self, management: ConfigurationManagement, before: ConfigurationSnapshot
+    ) -> None:
+        """The key entry with the join of the plant (6.3, G2): the key is
+        checked with the gateway list of the simulator (OA-4b), the plant's
+        gateway must be offered; the access is stored as the planned setup
+        stores it (configuration model) with the save of a new access."""
+        with _attribute(
+            open_web_api_key_entry, "OPEN_WEB_API_BASE_URL", self.simulator.base_url
+        ):
+            check = await open_web_api_key_entry.check_key(self.hass, KEY)
+        if check.error is not None or GATEWAY_ID not in {
+            entry.gateway_id for entry in check.offered
+        }:
+            raise AssertionError(f"key check: {check.error}, {check.offered}")
+        data, options = before.to_data(), before.to_options()
+        add_other(data, options)
+        proposed = load_configuration(before.owner_id, data, options, minor_version=3)
+        management.connect_cloud(before, proposed)
 
     async def quiesce(self) -> None:
         """Let the closing of replaced drivers end before the clock moves:
@@ -685,8 +708,9 @@ STEPS: Final[Mapping[str, str | None]] = {
     "remove_open_web_api": None,
     "off_open_web_api": None,
     "on_open_web_api": None,
-    # The key entry with the join of the plant (6.3, G2).
-    "add_open_web_api": "OA-4b",
+    # The key entry with the join of the plant (6.3, G2): the key check of
+    # OA-4b, the save of a new access.
+    "add_open_web_api": None,
     # cloud_change: one save from one cloud to the other (4.5).
     "cloud_change_to_open_web_api": "OA-7",
     "cloud_change_to_app": "OA-7",

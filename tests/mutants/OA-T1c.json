@@ -1,6 +1,6 @@
 {
   "package": "OA-T1c",
-  "note": "Mutants of OA-T1c (plan 7.3 W4, 8.4 MOD-01, 8.5 P1-P11, 8.6, 8.10). The transition frame, the model and the crash injection are test code: M-OA-T1c-1..16 break the checks and the harness (tests/helpers/mode_harness.py), 17 the self-test IDs of TL-20 (tests/helpers/runtime_rule.py), 18 and 19 the rules INV-41 and G3 of MOD-01 (tests/models/configuration_model.py), 20 and 21 the crash injection (tests/helpers/crash_injection.py). The catalogue gives this package no feature mutant. Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
+  "note": "Mutants of OA-T1c (plan 7.3 W4, 8.4 MOD-01, 8.5 P1-P11, 8.6, 8.10). The transition frame, the model and the crash injection are test code: M-OA-T1c-1..18, 24 and 25 break the checks and the harness (tests/helpers/mode_harness.py; 24 and 25 the key entry of OA-4b in the frame), 19 the self-test IDs of TL-20 (tests/helpers/runtime_rule.py), 20 and 21 the rules INV-41 and G3 of MOD-01 (tests/models/configuration_model.py), 22 and 23 the crash injection (tests/helpers/crash_injection.py). The catalogue gives this package no feature mutant. Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
   "mutants": [
     {
       "id": "M-OA-T1c-1",
@@ -9,6 +9,7 @@
       "search": "    found = [f\"gone: {key}\" for key in sorted(before - after)]\n",
       "replace": "    found: list[str] = []\n",
       "killers": [
+        "tests/test_mode_harness.py::test_named_exceptions_and_the_state_between_two_steps",
         "tests/test_mode_harness.py::test_each_check_finds_its_own_fault[P1]"
       ]
     },
@@ -231,6 +232,27 @@
       "replace": "            allowed = True\n            frame.writes.append(Write(store.key, removal=True, reached_disk=allowed))\n",
       "killers": [
         "tests/test_crash_injection.py::test_a_stop_leaves_exactly_the_writes_before_it[3]"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-24",
+      "description": "the key entry counts as a step of a later package",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    \"add_open_web_api\": None,\n",
+      "replace": "    \"add_open_web_api\": \"OA-4b\",\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_table_holds_the_twenty_changes_of_plan_4_4",
+        "tests/test_mode_harness.py::test_the_key_entry_joins_a_local_plant"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-25",
+      "description": "the join of the plant stores nothing",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        management.connect_cloud(before, proposed)\n",
+      "replace": "        management.connect_cloud(before, before)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_key_entry_joins_a_local_plant"
       ]
     }
   ]

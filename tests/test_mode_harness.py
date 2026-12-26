@@ -4,9 +4,10 @@ OA-T1c; plan 4.4, 8.1, 8.5, 8.6, 8.10).
 Self-tests OA-T1c-S01 to S12 check the frame; the matrix of the 20 changes
 (plan 8.6, catalog OA-T-01 to OA-T-20) and OA-T-29 run their rows through the
 frame: a row whose steps run today with the commands of this version is
-checked with P1-P11; a step of a later package (OA-4b: key entry, OA-7:
-cloud change) is a strict xfail naming the package, and so is a row whose
-check today finds what a named later package changes.
+checked with P1-P11; a step of a later package (OA-7: cloud change) is a
+strict xfail naming the package, and so is a row whose check today finds
+what a named later package changes. The key entry that joins the plant
+(T02, T04) runs with the key check of OA-4b against the simulator.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from typing import Any
 import aiohttp
 import pytest
 
+from custom_components.bosch_buderus_heating.configuration import ConfigurationError
 from tests.helpers import legacy_loader
 from tests.helpers.mode_harness import (
     CHECKS,
@@ -44,6 +46,7 @@ from tests.helpers.open_web_api_server import (
     SimulatedOpenWebApi,
     default_gateway,
 )
+from tests.models.configuration_model import KEY
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -58,6 +61,9 @@ FOUND_TODAY = {
     # Without its source the Open Web API does not serve the plant: the
     # local plant view adds its entities when the access goes.
     "T09": ("OA-5a", "P1"),
+    # The plant without its local access: the Open Web API does not serve
+    # it yet, the entities of the local plant lose their objects.
+    "T04": ("OA-5a", "P1"),
     # As T05 for the way through AL.
     "T15": ("OA-7", "P1"),
 }
@@ -176,10 +182,8 @@ def test_the_table_holds_the_twenty_changes_of_plan_4_4() -> None:
         "T17",
         "T19",
     }
-    assert {row for row, packages in missing.items() if "OA-4b" in packages} == {
-        "T02",
-        "T04",
-    }
+    # The key entry of OA-4b is there: no row waits for it.
+    assert not [row for row, packages in missing.items() if "OA-4b" in packages]
 
 
 # ------------------------------------------------------- P1-P11 (8.5)
@@ -369,7 +373,8 @@ def test_named_exceptions_and_the_state_between_two_steps() -> None:
     lost = _clean()
     lost.after = replace(lost.after, entities={CONTROL: lost.after.entities[CONTROL]})
     lost.reloaded = lost.restarted = lost.after
-    assert "P1" in transition_failures(lost, Named(grows=True))
+    gone = transition_failures(lost, Named(grows=True))
+    assert gone.get("P1") == [f"gone: {ROW}"]
     step = _broken("P9")
     step.writes = {}
     step.reloaded = None
@@ -530,7 +535,8 @@ async def test_a_step_of_a_later_package_names_it(
         with pytest.raises(StepMissing, match="OA-7") as caught:
             await harness.run_step("cloud_change_to_open_web_api")
         assert caught.value.package == "OA-7"
-        with pytest.raises(StepMissing, match="OA-4b"):
+        # A key entry beside the active app access is refused (INV-03).
+        with pytest.raises(ConfigurationError, match="two_cloud_accesses"):
             await harness.run_step("add_open_web_api")
         assert harness.management().current() == before
         await harness.run_step("add_local")
@@ -538,3 +544,27 @@ async def test_a_step_of_a_later_package_names_it(
         await harness.run_step("off_open_web_api")  # no such access: nothing
         assert harness.current_mode() == "AL"
     assert CLOUD_OF["AL"] == "app"
+
+
+async def test_the_key_entry_joins_a_local_plant(
+    hass, enable_custom_integrations, hass_storage, tmp_path
+) -> None:
+    """OA-T1c-S20 (OA-4b in the frame): the key entry of L checks the key
+    with one gateway list of the simulator and nothing else, joins the
+    plant's gateway and gives OL; the key is stored only in the access."""
+    async with mode_harness(
+        hass, "L", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        before = len(harness.simulator.journal)
+        await harness.run_step("add_open_web_api")
+        asked = harness.simulator.journal[before:]
+        assert harness.current_mode() == "OL"
+        assert asked and all(entry.gateway_id is None for entry in asked)
+        assert all(entry.path.rstrip("/").endswith("/gateways") for entry in asked)
+        snapshot = harness.management().current()
+        (web,) = [
+            item
+            for item in snapshot.to_data()["connections"].values()
+            if item["kind"] == "open_web_api"
+        ]
+        assert web["credentials"]["api_key"] == KEY
