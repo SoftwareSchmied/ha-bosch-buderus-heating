@@ -1,14 +1,16 @@
 {
   "R-1": {
     "access_commands.py": {
-      "attribute:adapter": 5,
+      "attribute:adapter": 4,
       "name:CLOUD_KIND": 2,
-      "name:LOCAL_KIND": 6,
-      "value:bacon": 1,
+      "name:LOCAL_KIND": 5,
       "value:icom_access": 2,
       "value:k40_local": 1,
       "value:local_plant": 2,
-      "value:pointt": 3
+      "value:pointt": 1
+    },
+    "access_guide_flow.py": {
+      "value:open_web_api": 1
     },
     "access_precondition.py": {
       "value:bosch": 1,
@@ -35,13 +37,12 @@
     },
     "configuration.py": {
       "attribute:adapter": 3,
-      "name:CLOUD_KIND": 2,
+      "name:CLOUD_KIND": 1,
       "name:LOCAL_KIND": 5,
       "value:bacon": 1,
       "value:k40_local": 4,
       "value:local_access": 1,
       "value:local_plant": 1,
-      "value:pointt": 1,
       "value:singlekey_cloud": 1
     },
     "configuration_access.py": {
@@ -155,6 +156,9 @@
       "name:LOCAL_KIND": 2,
       "value:pointt": 1
     },
+    "local_key_flow.py": {
+      "name:LOCAL_KIND": 1
+    },
     "local_probe.py": {
       "value:bosch": 1,
       "value:buderus": 1
@@ -168,9 +172,6 @@
       "attribute:adapter": 2,
       "name:LOCAL_KIND": 5,
       "value:local_plant": 1
-    },
-    "local_key_flow.py": {
-      "name:LOCAL_KIND": 1
     },
     "managed_cloud.py": {
       "attribute:adapter": 6,

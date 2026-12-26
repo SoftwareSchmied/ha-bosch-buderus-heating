@@ -1,0 +1,260 @@
+{
+  "package": "OA-3",
+  "note": "Killer mutants of package OA-3 (data model of the Open Web API: registry row, credential check, K06, INV-20 marks, relative save rule, notes of two clouds and of what a later version stored, setup flow through the save rules, dark row). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "mutants": [
+    {
+      "id": "M-01",
+      "description": "the save rules let a second active cloud of a plant be stored",
+      "file": "custom_components/bosch_buderus_heating/save_rules.py",
+      "search": "        if rule.violations(after, new) - known:\n            return rule.code\n",
+      "replace": "        pass\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_u_12_a_new_second_active_cloud_is_refused",
+        "tests/models/test_configuration_model.py::test_mod_01_the_scripted_tours_reach_every_invariant"
+      ]
+    },
+    {
+      "id": "M-01-1",
+      "description": "both active clouds of a plant start (the loser of the conflict does not rest)",
+      "file": "custom_components/bosch_buderus_heating/plant_access.py",
+      "search": "    dormant.extend(RestingBinding(item[2], \"conflict\") for item in candidates[1:])\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_u_12_the_note_of_two_clouds_and_the_save_that_ends_it",
+        "tests/test_open_web_api_data_model.py::test_oa_m_09_two_active_clouds_the_senior_one_serves"
+      ]
+    },
+    {
+      "id": "M-27",
+      "description": "the app account needs a field the stored entries never had",
+      "file": "custom_components/bosch_buderus_heating/access_behaviors.py",
+      "search": "    validate_cloud_credentials(stored_object(raw.get(\"credentials\")))\n    if raw.get(\"account_evidence\") is not None:\n",
+      "replace": "    validate_cloud_credentials(stored_object(raw.get(\"credentials\")))\n    if \"account_scope\" not in raw:\n        raise ConfigurationError(\"invalid_credentials\")\n    if raw.get(\"account_evidence\") is not None:\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_m_04_entries_of_the_released_versions_start_unchanged",
+        "tests/test_open_web_api_data_model.py::test_oa_m_04_the_start_leaves_an_entry_of_minor_version_3"
+      ]
+    },
+    {
+      "id": "M-28",
+      "description": "the migration at the start rewrites an entry of a later minor version to the advertised one",
+      "file": "custom_components/bosch_buderus_heating/storage_migration.py",
+      "search": "            and entry.minor_version < minor_version\n",
+      "replace": "            and entry.minor_version != minor_version\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_m_04_the_start_leaves_an_entry_of_minor_version_3"
+      ]
+    },
+    {
+      "id": "M-37",
+      "description": "a binding of the role reserve counts as active",
+      "file": "custom_components/bosch_buderus_heating/plant_access.py",
+      "search": "    {PRIMARY_ROLE: BindingRole(serves=True)}\n",
+      "replace": "    {PRIMARY_ROLE: BindingRole(serves=True), \"reserve\": BindingRole(serves=True)}\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_m_13_a_binding_role_loads_and_stays_through_a_save",
+        "tests/models/test_configuration_model.py::test_mod_01_the_scripted_tours_reach_every_invariant"
+      ]
+    },
+    {
+      "id": "M-47",
+      "description": "every entry is raised to 4.3 (the app account needs minor version 3)",
+      "file": "custom_components/bosch_buderus_heating/access_types.py",
+      "search": "            seniority=10,\n            min_minor=1,\n",
+      "replace": "            seniority=10,\n            min_minor=3,\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_m_03_the_major_version_stays_4_and_only_content_raises_the_minor",
+        "tests/test_storage_compat.py::test_the_minor_version_rises_only_with_content_that_needs_it"
+      ]
+    },
+    {
+      "id": "M-50",
+      "description": "_save refuses every entry with two active clouds, also a save that adds nothing",
+      "file": "custom_components/bosch_buderus_heating/save_rules.py",
+      "search": "        if rule.violations(after, new) - known:\n",
+      "replace": "        if rule.violations(after, new):\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_u_12_a_save_of_an_entry_with_two_clouds_is_stored",
+        "tests/test_open_web_api_data_model.py::test_oa_m_09_two_active_clouds_the_senior_one_serves",
+        "tests/models/test_configuration_model.py::test_mod_01_the_scripted_tours_reach_every_invariant"
+      ]
+    },
+    {
+      "id": "M-OA-3-1",
+      "description": "the projection does not mark OL and O (INV-20)",
+      "file": "custom_components/bosch_buderus_heating/storage_compat.py",
+      "search": "            target[LOCAL_PLANT] = True\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_3_s05_the_projection_marks_ol_and_o_only",
+        "tests/models/test_configuration_model.py::test_mod_01_the_scripted_tours_reach_every_invariant"
+      ]
+    },
+    {
+      "id": "M-OA-3-2",
+      "description": "removing an access drops the mark of a plant behind any cloud",
+      "file": "custom_components/bosch_buderus_heating/access_commands.py",
+      "search": "        if is_heating_cloud(binding.adapter) and not keeps_local_plant(before, key):\n",
+      "replace": "        if is_heating_cloud(binding.adapter):\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_3_s06_switching_off_or_removing_the_open_web_api_keeps_the_view"
+      ]
+    },
+    {
+      "id": "M-OA-3-3",
+      "description": "a switched-off binding of the Open Web API loses its mark when it goes",
+      "file": "custom_components/bosch_buderus_heating/storage_compat.py",
+      "search": "    return local and (enabled or not _released_adapter(binding.adapter))\n",
+      "replace": "    return local and enabled\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_3_s06_switching_off_or_removing_the_open_web_api_keeps_the_view"
+      ]
+    },
+    {
+      "id": "M-OA-3-4",
+      "description": "the key of an Open Web API access is not checked",
+      "file": "custom_components/bosch_buderus_heating/access_behaviors.py",
+      "search": "        check_key_format(credentials.get(\"api_key\"))\n",
+      "replace": "        credentials.get(\"api_key\")\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_3_s01_the_key_of_an_access_is_checked_by_its_row"
+      ]
+    },
+    {
+      "id": "M-OA-3-5",
+      "description": "an access of an unknown kind gets no note",
+      "file": "custom_components/bosch_buderus_heating/unknown_access.py",
+      "search": "        elif access_type(connection.kind) is None:\n",
+      "replace": "        elif access_type(connection.kind) is None and not connection:\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_m_12_what_a_later_version_stored_rests_with_a_note",
+        "tests/test_open_web_api_data_model.py::test_oa_m_12_one_mechanism_names_each_later_thing_once"
+      ]
+    },
+    {
+      "id": "M-OA-3-6",
+      "description": "two active clouds give no note",
+      "file": "custom_components/bosch_buderus_heating/unknown_access.py",
+      "search": "        for item in access.dormant if access.conflict else ():\n",
+      "replace": "        for item in ():\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_u_12_the_note_of_two_clouds_and_the_save_that_ends_it",
+        "tests/test_open_web_api_data_model.py::test_oa_m_09_two_active_clouds_the_senior_one_serves"
+      ]
+    },
+    {
+      "id": "M-OA-3-7",
+      "description": "the setup flow stores a new entry without projection and rules",
+      "file": "custom_components/bosch_buderus_heating/config_flow.py",
+      "search": "        if self.source == SOURCE_IGNORE:\n",
+      "replace": "        if self.source:\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_3_s09_the_setup_flow_stores_a_new_entry_as_a_save_does"
+      ]
+    },
+    {
+      "id": "M-OA-3-8",
+      "description": "a binding of the Open Web API may link a single device",
+      "file": "custom_components/bosch_buderus_heating/configuration.py",
+      "search": "    if is_heating_cloud(adapter) and targets[target_id].kind == \"standalone_device\":\n",
+      "replace": "    if False:\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_3_s03_a_heating_cloud_never_links_a_single_device"
+      ]
+    },
+    {
+      "id": "M-OA-3-9",
+      "description": "only the app account needs a polling profile",
+      "file": "custom_components/bosch_buderus_heating/configuration.py",
+      "search": "            if key == \"connections\" and is_cloud_kind(connections[identifier].kind):\n",
+      "replace": "            if key == \"connections\" and connections[identifier].kind == CLOUD_KIND:\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_3_s02_every_cloud_kind_has_a_polling_profile"
+      ]
+    },
+    {
+      "id": "M-OA-3-10",
+      "description": "a binding of an unknown role serves as primary",
+      "file": "custom_components/bosch_buderus_heating/plant_access.py",
+      "search": "    return KNOWN_ROLES.get(role) if isinstance(role, str) else None\n",
+      "replace": "    return KNOWN_ROLES.get(role, KNOWN_ROLES[PRIMARY_ROLE]) if isinstance(role, str) else None\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_m_13_a_binding_role_loads_and_stays_through_a_save",
+        "tests/test_open_web_api_data_model.py::test_oa_m_12_what_a_later_version_stored_rests_with_a_note"
+      ]
+    },
+    {
+      "id": "M-OA-3-11",
+      "description": "a switched-off binding of the Open Web API keeps the plant from being shown locally",
+      "file": "custom_components/bosch_buderus_heating/plant_access.py",
+      "search": "        heating_binding = heating_binding or (heating and released_kind(found[0]))\n",
+      "replace": "        heating_binding = heating_binding or heating\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_3_s06_switching_off_or_removing_the_open_web_api_keeps_the_view",
+        "tests/test_open_web_api_data_model.py::test_oa_m_21_a_released_version_switches_the_open_web_api_binding"
+      ]
+    },
+    {
+      "id": "M-OA-3-12",
+      "description": "the seniority of the registry is ignored (the stored order decides)",
+      "file": "custom_components/bosch_buderus_heating/plant_access.py",
+      "search": "            rank = _UNRANKED if access.seniority is None else access.seniority\n",
+      "replace": "            rank = 0\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_m_09_two_active_clouds_the_senior_one_serves",
+        "tests/test_open_web_api_data_model.py::test_oa_m_09_the_seniority_comes_from_the_registry"
+      ]
+    },
+    {
+      "id": "M-OA-3-13",
+      "description": "the row of the Open Web API is offered (not dark)",
+      "file": "custom_components/bosch_buderus_heating/access_types.py",
+      "search": "            offered=False,\n            reserve_role=True,\n",
+      "replace": "            offered=True,\n            reserve_role=True,\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_ux_18_while_switched_off_nothing_shows_the_open_web_api"
+      ]
+    },
+    {
+      "id": "M-OA-3-14",
+      "description": "the placeholder factory connects",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "    async def connect(self) -> None:\n        raise SourceFailure(ConnectionPhase.UNSUPPORTED)\n",
+      "replace": "    async def connect(self) -> None:\n        return None\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_3_s04_the_placeholder_factory_never_starts_anything"
+      ]
+    },
+    {
+      "id": "M-OA-3-15",
+      "description": "an Open Web API access does not raise the minor version",
+      "file": "custom_components/bosch_buderus_heating/storage_compat.py",
+      "search": "                needed.append(access.min_minor)\n",
+      "replace": "                pass\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_m_03_the_major_version_stays_4_and_only_content_raises_the_minor",
+        "tests/test_open_web_api_data_model.py::test_oa_m_16_open_web_api_content_raises_once_and_never_lowers"
+      ]
+    },
+    {
+      "id": "M-OA-3-16",
+      "description": "the renewed sign-in data write the options as well (a writer outside its class)",
+      "file": "custom_components/bosch_buderus_heating/auth_lifecycle.py",
+      "search": "        hass.config_entries.async_update_entry(entry, data=data)\n",
+      "replace": "        hass.config_entries.async_update_entry(\n            entry, data=data, options=dict(entry.options)\n        )\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_3_s12_every_write_of_an_entry_has_its_class"
+      ]
+    },
+    {
+      "id": "M-OA-3-17",
+      "description": "a local binding of an unknown role is shown (INV-32)",
+      "file": "custom_components/bosch_buderus_heating/plant_access.py",
+      "search": "                dormant.append(RestingBinding(key, \"unknown_role\"))\n                continue\n",
+      "replace": "                local_role = KNOWN_ROLES[PRIMARY_ROLE]\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_m_12_a_local_binding_of_an_unknown_role_rests_too"
+      ]
+    }
+  ]
+}

@@ -110,8 +110,13 @@ class AccessType:
     forget_adapters: tuple[str, ...] = ()
     # Functions of the account itself.
     account_features: tuple[str, ...] = ()
-    # Offered in the dialogs.
+    # Offered in the dialogs (the feature switch: a row is switched dark,
+    # never removed, once it was offered).
     offered: bool = True
+    # A binding of this kind may hold the role "reserve" (the backup access,
+    # RESERVE.md 2, RS-1), and the dialogs offer it (switch as ``offered``).
+    reserve_role: bool = False
+    reserve_offered: bool = False
 
     @property
     def namespaces(self) -> tuple[str, ...]:
@@ -229,6 +234,37 @@ ACCESS_TYPES: Mapping[str, AccessType] = MappingProxyType(
                     "local_start_response",
                 ),
             ),
+        ),
+        # Dark until OA-ON (offered): stored entries with it always load, no
+        # dialog offers it. Its bindings use the resource family of the app
+        # cloud and both identity namespaces (Plan 3.4, 3.17).
+        "open_web_api": AccessType(
+            kind="open_web_api",
+            role_in_plant="cloud",
+            adapters=MappingProxyType(
+                {
+                    "open_web_api": AdapterType(
+                        family="pointt",
+                        namespaces=("pointt_gateway", "open_web_api_gateway"),
+                        heating=True,
+                    ),
+                }
+            ),
+            target_kinds=("pointt_object", "local_installation"),
+            credentials_schema="open_web_api_key",
+            driver_factory="web_api",
+            credential_step="open_web_api_intro",
+            reauth_step="open_web_api_reauth",
+            local_handover=False,
+            max_per_entry=1,
+            seniority=20,
+            # K06: the first save of such an access raises the entry to 3.
+            min_minor=3,
+            live_options=("key_expiry",),
+            forget_adapters=("open_web_api",),
+            offered=False,
+            reserve_role=True,
+            reserve_offered=False,
         ),
     }
 )

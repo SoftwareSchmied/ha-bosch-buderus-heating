@@ -19,7 +19,12 @@ from homeassistant.helpers import issue_registry as ir
 
 # The driver factories of access_behaviors.DRIVER_FACTORIES: loaded here, with
 # the integration in Home Assistant's import executor, never in the event loop.
-from . import managed_cloud, managed_local, rrc_platforms  # noqa: F401
+from . import (  # noqa: F401
+    managed_cloud,
+    managed_local,
+    managed_open_web_api,
+    rrc_platforms,
+)
 from .access_types import reauthenticates
 from .configuration import ConfigurationError
 from .configuration_management import sync_not_found_issues

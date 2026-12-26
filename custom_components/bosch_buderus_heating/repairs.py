@@ -937,6 +937,15 @@ REPAIR_SPECS: Final[Mapping[str, RepairSpec]] = MappingProxyType(
             ),
             _spec(SIGN_IN_ANSWER_LOST_ISSUE_PREFIX, "access", "sign_in_answer_lost"),
             _spec("unknown_local_access_", "access", "unknown_local_access"),
+            # Plan 6.6: a kind of access or a role of a later version; two
+            # active clouds of one plant (the resting binding).
+            _spec("unknown_access_", "access", "unknown_access", binding="any"),
+            _spec(
+                "two_cloud_accesses_",
+                "binding",
+                "two_cloud_accesses",
+                binding="required",
+            ),
             _spec("local_certificate_changed_", "binding", "local_certificate_changed"),
             _spec("icom_address_refused_", "access", "icom_address_refused"),
             RepairSpec(

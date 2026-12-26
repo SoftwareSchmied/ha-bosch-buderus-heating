@@ -56,7 +56,7 @@ from .const import DOMAIN, PollingProfile
 from .data import tokens_to_data
 from .pointt import AuthTokens, PointTClient
 from .repair_scope import repair_data, repair_id
-from .storage_compat import project_entry
+from .save_rules import checked_save
 
 # Switched-on systems a new sign-in did not find; they stay configured.
 TARGETS_NOT_FOUND_PREFIX = "cloud_targets_not_found_"
@@ -301,11 +301,9 @@ class ConfigurationManagement:
         target_minor = before.minor_version if minor_version is None else minor_version
         if target_minor < before.minor_version:
             raise ConfigurationError("unsupported_minor_version")
-        # Plan 3.18: what is stored is what the released versions can read.
-        data, options, target_minor = project_entry(before, data, options, target_minor)
-        snapshot = load_configuration(
-            before.owner_id, data, options, minor_version=target_minor
-        )
+        # Plan 3.18: what is stored is what the released versions can read,
+        # and a save breaks no rule anew (the relative rule, INV-03).
+        snapshot, target_minor = checked_save(before, data, options, target_minor)
         if target_minor != before.minor_version:
             self.hass.config_entries.async_update_entry(
                 self.entry,

@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, Any, cast
 from .access_types import ACCESS_TYPES, ICOM_ACCESS_MARKER, LOCAL_ACCESS_MARKER
 from .icom_access import load_icom_access
 from .local_credentials import LOCAL_STORAGE_MINOR_VERSION, load_local_access
+from .open_web_api.key_format import KeyFormatError, check_key_format
 from .storage_shape import (
     ConfigurationError,
     JsonObject,
@@ -98,10 +99,22 @@ def check_local_access(raw: JsonObject, minor_version: int) -> None:
             raise ConfigurationError("invalid_endpoint")
 
 
+def check_open_web_api_key(raw: JsonObject, minor_version: int) -> None:
+    """An access of the Open Web API: a key in ``credentials.api_key``, not
+    empty and of limited length (Plan 3.17, 6.3). Further fields of a later
+    version stay as stored; the error never names the key."""
+    credentials = stored_object(raw.get("credentials"))
+    try:
+        check_key_format(credentials.get("api_key"))
+    except KeyFormatError:
+        raise ConfigurationError("invalid_credentials") from None
+
+
 CREDENTIAL_CHECKS: Mapping[str, CredentialCheck] = MappingProxyType(
     {
         "app_tokens": check_app_account,
         "local_credentials": check_local_access,
+        "open_web_api_key": check_open_web_api_key,
     }
 )
 
@@ -121,6 +134,7 @@ DRIVER_FACTORIES: Mapping[str, str] = MappingProxyType(
     {
         "cloud": "managed_cloud:CloudDriverFactory",
         "local": "managed_local:LocalDriverFactory",
+        "web_api": "managed_open_web_api:OpenWebApiDriverFactory",
     }
 )
 
