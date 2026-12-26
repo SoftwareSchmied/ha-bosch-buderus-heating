@@ -23,6 +23,18 @@ from .access_matrix import CLOUD_MODES, MODE_OPEN_WEB_API, cloud_mode
 from .configuration import ConfigurationSnapshot
 from .plant_access import plant_access
 
+# The note of a plant whose new cloud published nothing within the limit of
+# the command (Plan 4.5 step 10; raised by cloud_change, listed in the
+# repair specs); its ID names the entry and the plant.
+NO_VALUES: Final = "cloud_change_no_values"
+NO_VALUES_PREFIX: Final = f"{NO_VALUES}_"
+
+
+def no_values_issue_id(entry_id: str, target_id: str) -> str:
+    """The ID of the note cloud_change_no_values of one plant."""
+    return f"{NO_VALUES_PREFIX}{entry_id}_{target_id}"
+
+
 # The sections in the order of the page (Plan 6.4).
 CONTROLS_GAINED: Final = "controls_gained"
 CONTROLS_BLOCKED: Final = "controls_blocked"

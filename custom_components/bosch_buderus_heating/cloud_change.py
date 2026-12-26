@@ -39,20 +39,30 @@ from homeassistant.helpers.event import async_call_later
 
 from .access_commands import CloudChangeRequest, cloud_bindings, plant_gateway_id
 from .auth_lifecycle import entry_refresh_in_progress, forget_connection_auth
+from .cloud_change_notes import NO_VALUES, NO_VALUES_PREFIX, no_values_issue_id
 from .cloud_configuration import gateway_held_elsewhere, other_cloud_setup_open
 from .configuration import ConfigurationError, ConfigurationSnapshot
 from .configuration_management import CloudChangeEdit, ConfigurationManagement
 from .const import DOMAIN
 from .coordinator import WRITE_LOCK_TIMEOUT
 from .entry_locks import entry_lock
+from .entry_runtime import runtime_of
 from .plant_access import plant_access
 from .repair_scope import repair_data
+
+# The note of a plant whose new cloud published nothing in time
+# (cloud_change_notes, also read by the repair specs).
+__all__ = [
+    "NO_VALUES",
+    "NO_VALUES_PREFIX",
+    "async_cloud_change",
+    "plant_write_yields",
+    "watch_first_values",
+]
 
 WRITE_IN_FLIGHT: Final = "write_in_flight"  # G8
 REFRESH_RUNNING: Final = "authentication_in_progress"  # G5
 SETUP_OPEN: Final = "cloud_setup_in_progress"  # G5
-NO_VALUES: Final = "cloud_change_no_values"
-NO_VALUES_PREFIX: Final = f"{NO_VALUES}_"
 # Plan 4.5 step 10: the new cloud publishes within this time (the validity
 # of the first reading; OA-5a works it out of the read plan).
 FIRST_VALUES_LIMIT: Final = timedelta(hours=1)
@@ -67,7 +77,7 @@ class WriteYield(Protocol):
 
 
 def _runtime(entry: ConfigEntry[Any]) -> Any:
-    return getattr(getattr(entry, "runtime_data", None), "connections", None)
+    return getattr(runtime_of(entry), "connections", None)
 
 
 def plant_write_yields(
@@ -160,7 +170,7 @@ async def async_cloud_change(
 
 
 def _issue_id(entry: ConfigEntry[Any], target_id: str) -> str:
-    return f"{NO_VALUES_PREFIX}{entry.entry_id}_{target_id}"
+    return no_values_issue_id(entry.entry_id, target_id)
 
 
 @callback

@@ -137,10 +137,11 @@
       "id": "M-OA-7-10",
       "description": "OA-RES: a resting binding of the target kind is not used again (a second binding of that kind)",
       "file": "custom_components/bosch_buderus_heating/access_commands.py",
-      "search": "                if before.bindings[key].connection_id == connection_id\n",
-      "replace": "                if False\n",
+      "search": "            (key for key in old if before.bindings[key].connection_id == connection_id),\n",
+      "replace": "            (key for key in old if False),\n",
       "killers": [
-        "tests/test_cloud_change.py::test_oa_7_s01_a_resting_binding_of_the_target_kind_is_used_again"
+        "tests/test_cloud_change.py::test_oa_7_s01_a_resting_binding_of_the_target_kind_is_used_again",
+        "tests/test_cloud_change.py::test_oa_u_12_d_the_cloud_change_ends_two_clouds_with_one_save"
       ]
     },
     {
