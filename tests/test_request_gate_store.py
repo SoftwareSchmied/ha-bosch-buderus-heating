@@ -12,12 +12,16 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
+import subprocess
+import sys
 from collections.abc import Iterable
 from datetime import timedelta
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
 from homeassistant.util import dt as dt_util
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
@@ -53,11 +57,13 @@ from custom_components.bosch_buderus_heating.request_gate_store import (
 from tests.ha_test_helpers import async_fire_time_changed, flush_store
 from tests.helpers import privacy_markers
 from tests.helpers.fake_clock import SteadyClock
+from tests.helpers.old_code_process import TAGS, require_tree
 from tests.test_connection_runtime import entry_for
 from tests.test_request_gate import GATEWAYS, POLICY, exchange, rate
 
 GW = "100000001"
 OTHER = "100000002"
+THIRD = "100000003"
 ENTRY = "entry-synthetic-1"
 CID = "access-synthetic-1"
 CID2 = "access-synthetic-2"
@@ -291,9 +297,13 @@ async def test_oa_u15_the_book_is_saved_within_a_minute(
     book follows it; nothing before the first content (D14)."""
     store = await restart(hass, clock)
     binding, gate = build(store, clock)
-    binding.changed(True)
-    binding.changed(False)
-    await later(hass, 61)
+    with patch.object(
+        store.store, "async_delay_save", wraps=store.store.async_delay_save
+    ) as delay:
+        binding.changed(True)
+        binding.changed(False)
+        await later(hass, 61)
+    assert not delay.called  # not even a write that is removed again
     assert STORAGE_KEY not in hass_storage
     assert await exchange(gate, headers=rate(999)) == "admitted"
     await later(hass, 30)
@@ -547,8 +557,13 @@ async def test_oa_2b_s02_permission_and_progress_per_epoch(
     assert store.permission(ENTRY, CID, 1) == "unknown"
     assert store.permission(ENTRY, CID, 0) == "unknown"
     assert store.discovery_progress(ENTRY, CID, 0, GW) == ()
+    await later(hass, 61)
+    # A getter never saves (RV-OA-2b K2); the next write takes it along.
+    assert STORAGE_KEY in hass_storage
+    assert f"{ENTRY}:{CID}" in stored(hass_storage)["accesses"]
+    store.set_permission(ENTRY, CID2, 1, "read_only")
     await later(hass, 1)
-    assert stored(hass_storage)["accesses"] == {}
+    assert list(stored(hass_storage)["accesses"]) == [f"{ENTRY}:{CID2}"]
     with pytest.raises(ValueError):
         store.set_permission(ENTRY, CID, 1, "admin")
     with pytest.raises(ValueError):
@@ -702,6 +717,170 @@ def test_oa_2b_s07_released_versions_leave_a_gate_row_unused() -> None:
         ((ENTRY, f"{CID}:{GATE_SERVICE}"), 200.0)
     ]
     assert cloud_pauses._rows(rows, 1300.0) == []
+
+
+@pytest.mark.parametrize("tag", TAGS)
+def test_oa_2b_s07_the_code_of_the_tags_reads_a_gate_row(tag: str) -> None:
+    """OA-2b-S07 against the code of the released versions (RV-OA-2b K3):
+    their own reader of cloud_pauses keeps a row of the gate next to the
+    rows of other services and lets it run out like any other."""
+    tree = require_tree(tag)
+    rows = {
+        "pauses": [
+            {
+                "owner": ENTRY,
+                "connection": connection,
+                "remaining": 300,
+                "saved_at": 1000.0,
+            }
+            for connection in (CID, f"{CID}:bacon", f"{CID}:{GATE_SERVICE}")
+        ]
+    }
+    script = (
+        "import json, sys\n"
+        "from custom_components.bosch_buderus_heating.cloud_pauses import _rows\n"
+        "rows = json.loads(sys.argv[1])\n"
+        "print(json.dumps([sorted([list(key), left] for key, left in"
+        " _rows(rows, now)) for now in (1100.0, 1300.0)]))\n"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", script, json.dumps(rows)],
+        cwd=tree,
+        env={**os.environ, "PYTHONPATH": str(tree)},
+        capture_output=True,
+        check=False,
+        timeout=120,
+    )
+    assert done.returncode == 0, done.stderr.decode(errors="replace")[-2000:]
+    running, ended = json.loads(done.stdout.decode().strip().splitlines()[-1])
+    expected = sorted(
+        [list(key), left] for key, left in cloud_pauses._rows(rows, 1100.0)
+    )
+    assert running == expected
+    assert [ENTRY, f"{CID}:{GATE_SERVICE}"] in [key for key, _ in running]
+    assert len(running) == 3
+    assert ended == []
+
+
+async def test_oa_2b_s08_a_stop_saves_what_is_delayed(
+    hass, hass_storage, clock
+) -> None:
+    """OA-2b-S08 (Plan 3.7 persistence, RV-OA-2b K5): the book and the
+    discovery progress, which wait up to 60 s, are written when Home
+    Assistant stops (its final write)."""
+    store = await restart(hass, clock)
+    _, gate = build(store, clock)
+    assert await exchange(gate, headers=rate(999)) == "admitted"
+    store.set_permission(ENTRY, CID, 0, "read_write")
+    await later(hass, 1)
+    first = stored(hass_storage)["gateways"]["1"]["book"]
+    store.set_discovery_progress(ENTRY, CID, 0, GW, ["/system"])
+    clock.advance(900)
+    assert await exchange(gate, headers=rate(999)) == "admitted"
+    await later(hass, 1)
+    assert stored(hass_storage)["accesses"][f"{ENTRY}:{CID}"]["progress"] == {}
+    assert stored(hass_storage)["gateways"]["1"]["book"] == first
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
+    await hass.async_block_till_done()
+    data = stored(hass_storage)
+    assert data["accesses"][f"{ENTRY}:{CID}"]["progress"] == {
+        gateway_digest(GW): ["/system"]
+    }
+    assert data["gateways"]["1"]["book"] != first
+
+
+async def test_oa_2b_s09_a_broken_record_never_stops_the_store(
+    hass, hass_storage, clock, caplog
+) -> None:
+    """OA-2b-S09 (B-025, RV-OA-2b W1): a gateway under a number of other
+    digits than ASCII ("²", "٣") is left out; a record whose reading fails
+    is left out, the rest loads and stays writable; when the reading fails
+    as a whole, the store starts empty and never writes."""
+    store = await restart(hass, clock)
+    _, gate = build(store, clock)
+    assert await exchange(gate, headers=rate(990)) == "admitted"
+    store.set_permission(ENTRY, CID, 0, "read_write")
+    await flush_store(store.store)
+    record = stored(hass_storage)["gateways"]["1"]
+    marker = CleanupMarker("0.9.6", clock.time(), "ab" * 8).to_data()
+    hass_storage[STORAGE_KEY] = envelope(
+        {
+            "gateways": {
+                "1": record,
+                "²": {**record, "gateway": gateway_digest(OTHER)},
+                "٣": {**record, "gateway": gateway_digest(THIRD)},
+            },
+            "gates": {},
+            "accesses": stored(hass_storage)["accesses"],
+            "plants": {f"{ENTRY}:{TARGET}": marker},
+        }
+    )
+    store = await restart(hass, clock)
+    assert store.diagnostics()["gateways"] == 1
+    assert store.diagnostics()["writable"] is True
+    binding = store.bind_gate(NAME, gateways=[GW, OTHER, THIRD], clock=clock)
+    assert set(binding.restored["scopes"]) == {GW}
+    assert store.cleanup_marker(ENTRY, TARGET) is not None
+
+    with patch.object(RequestGateStore, "_read_plant", side_effect=ValueError("x")):
+        store = await restart(hass, clock)
+    assert "1 saved records of the request gate were left out" in caplog.text
+    diagnostics = store.diagnostics()
+    assert (diagnostics["writable"], diagnostics["unreadable"]) == (True, False)
+    assert (diagnostics["gateways"], diagnostics["plants"]) == (1, 0)
+    assert store.permission(ENTRY, CID, 0) == "read_write"
+
+    kept = json.dumps(hass_storage[STORAGE_KEY])
+    with patch.object(RequestGateStore, "_read", side_effect=ValueError("x")):
+        try:
+            store = await restart(hass, clock)
+        except ValueError:
+            pytest.fail("a store whose file cannot be read must still start")
+    diagnostics = store.diagnostics()
+    assert diagnostics["loaded"] is True
+    assert (diagnostics["writable"], diagnostics["unreadable"]) == (False, True)
+    assert (diagnostics["gateways"], diagnostics["accesses"]) == (0, 0)
+    _, gate = build(store, clock)
+    assert gate.view(GW) is None
+    store.set_permission(ENTRY, CID2, 0, "read_only")
+    await later(hass, 61)
+    assert json.dumps(hass_storage[STORAGE_KEY]) == kept
+
+
+async def test_oa_2b_s10_a_file_without_content_goes(hass, hass_storage, clock) -> None:
+    """OA-2b-S10 (D14, RV-OA-2b K1/K2): when the last marker goes or a new
+    epoch drops the last permission, the file goes; a getter never saves;
+    a file left empty goes at the start."""
+    store = await restart(hass, clock)
+    store.set_cleanup_marker(
+        ENTRY, TARGET, CleanupMarker("0.9.6", clock.time(), "ab" * 8)
+    )
+    await later(hass, 1)
+    assert STORAGE_KEY in hass_storage
+    store.set_cleanup_marker(ENTRY, TARGET, None)
+    await later(hass, 1)
+    assert STORAGE_KEY not in hass_storage
+    assert store.diagnostics()["saved"] is False
+
+    store.set_permission(ENTRY, CID, 0, "read_write")
+    await later(hass, 1)
+    assert store.permission(ENTRY, CID, 1) == "unknown"
+    assert store.discovery_progress(ENTRY, CID, 1, GW) == ()
+    await later(hass, 61)
+    assert STORAGE_KEY in hass_storage
+    assert f"{ENTRY}:{CID}" in stored(hass_storage)["accesses"]
+    store = await restart(hass, clock)
+    store.set_discovery_progress(ENTRY, CID, 1, GW, [])
+    await later(hass, 61)
+    assert STORAGE_KEY not in hass_storage
+
+    hass_storage[STORAGE_KEY] = envelope(
+        {"gateways": {}, "gates": {}, "accesses": {}, "plants": {}}
+    )
+    store = await restart(hass, clock)
+    await store.async_sweep([])
+    await hass.async_block_till_done()
+    assert STORAGE_KEY not in hass_storage
 
 
 # ------------------------------------------------------------ OA-U-28

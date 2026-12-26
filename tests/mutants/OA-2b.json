@@ -10,7 +10,8 @@
       "replace": "pass",
       "killers": [
         "tests/test_request_gate_store.py::test_oa_u15_the_book_is_saved_within_a_minute",
-        "tests/test_request_gate_store.py::test_oa_2b_s02_permission_and_progress_per_epoch"
+        "tests/test_request_gate_store.py::test_oa_2b_s02_permission_and_progress_per_epoch",
+        "tests/test_request_gate_store.py::test_oa_2b_s08_a_stop_saves_what_is_delayed"
       ]
     },
     {
@@ -153,6 +154,67 @@
       "replace": "if True:",
       "killers": [
         "tests/test_request_gate_store.py::test_oa_f09_a_429_without_header_pauses_every_access_in_cloud_pauses"
+      ]
+    },
+    {
+      "id": "M-OA-2b-15",
+      "description": "a gateway number may hold other digits than ASCII (str.isdigit: \"٣\" is read as 3, \"²\" fails in int())",
+      "file": "custom_components/bosch_buderus_heating/request_gate_store.py",
+      "search": "or not _NUMBER.fullmatch(number)",
+      "replace": "or not number.isdigit()",
+      "killers": [
+        "tests/test_request_gate_store.py::test_oa_2b_s09_a_broken_record_never_stops_the_store"
+      ]
+    },
+    {
+      "id": "M-OA-2b-16",
+      "description": "a record whose reading fails stops the reading of the whole file",
+      "file": "custom_components/bosch_buderus_heating/request_gate_store.py",
+      "search": "except Exception as err:  # B-025: the record is left out",
+      "replace": "except KeyError as err:  # B-025: the record is left out",
+      "killers": [
+        "tests/test_request_gate_store.py::test_oa_2b_s09_a_broken_record_never_stops_the_store"
+      ]
+    },
+    {
+      "id": "M-OA-2b-17",
+      "description": "a reading that fails as a whole leaves the store unloaded (every bind_gate fails)",
+      "file": "custom_components/bosch_buderus_heating/request_gate_store.py",
+      "search": "except Exception as err:  # B-025: never a store that cannot start",
+      "replace": "except KeyError as err:  # B-025: never a store that cannot start",
+      "killers": [
+        "tests/test_request_gate_store.py::test_oa_2b_s09_a_broken_record_never_stops_the_store"
+      ]
+    },
+    {
+      "id": "M-OA-2b-18",
+      "description": "a getter saves when it drops an older epoch",
+      "file": "custom_components/bosch_buderus_heating/request_gate_store.py",
+      "search": "            if create:\n                self.save_now()",
+      "replace": "            if True:\n                self.save_now()",
+      "killers": [
+        "tests/test_request_gate_store.py::test_oa_2b_s10_a_file_without_content_goes",
+        "tests/test_request_gate_store.py::test_oa_2b_s02_permission_and_progress_per_epoch"
+      ]
+    },
+    {
+      "id": "M-OA-2b-19",
+      "description": "a file whose last content went stays as an empty file",
+      "file": "custom_components/bosch_buderus_heating/request_gate_store.py",
+      "search": "            self._remove_file_soon()\n        return data",
+      "replace": "            pass\n        return data",
+      "killers": [
+        "tests/test_request_gate_store.py::test_oa_2b_s10_a_file_without_content_goes"
+      ]
+    },
+    {
+      "id": "M-OA-2b-20",
+      "description": "a file left empty stays at the start",
+      "file": "custom_components/bosch_buderus_heating/request_gate_store.py",
+      "search": "if removed or (self._exists and _empty(self._collect())):",
+      "replace": "if removed:",
+      "killers": [
+        "tests/test_request_gate_store.py::test_oa_2b_s10_a_file_without_content_goes"
       ]
     }
   ]

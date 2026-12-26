@@ -25,7 +25,8 @@ everything else goes through its methods. Version 1 holds:
 Saving: a pause, a cooldown, the permission and a new marker at once; the
 book, the discovery progress and the updates of a marker at most 60 s later
 and when Home Assistant stops. The file is created with its first content
-(D14): an installation without such content never gets one. A file of a
+(D14): an installation without such content never gets one; when the last
+content goes, the file goes too. A file of a
 higher store version is never overwritten: it is read as far as possible
 and the state stays in memory. A missing or damaged file starts empty (the
 gate is then in its state "unknown", never locked); an unreadable record is
@@ -89,6 +90,8 @@ _MAX_TIME: Final = 1e12
 _MAX_QUOTA: Final = 2**31
 _SECTIONS: Final = ("gateways", "gates", "accesses", "plants")
 _DIGEST = re.compile(r"[0-9a-f]{16}")
+# Only ASCII digits: str.isdigit also takes "²" or "٣" (int() fails or reads it).
+_NUMBER = re.compile(r"[0-9]{1,6}")
 _NAME = re.compile(r"[a-z][a-z0-9_]{0,63}")
 
 _STORES: HassKey[RequestGateStore] = HassKey(f"{DOMAIN}.request_gate_store")
@@ -410,6 +413,7 @@ class RequestGateStore:
         self._unreadable = False
         self._due_at: float | None = None
         self._urgent = False
+        self._removal: asyncio.Task[None] | None = None
         self._gateways: dict[tuple[str, str], dict[str, Any]] = {}
         self._numbers: dict[tuple[str, str], int] = {}
         self._gates: dict[str, dict[str, Any]] = {}
@@ -447,7 +451,17 @@ class RequestGateStore:
                 )
                 self._unreadable, self._writable = True, False
             self._exists = raw is not None or self._newer
-            self._read(raw)
+            try:
+                self._read(raw)
+            except Exception as err:  # B-025: never a store that cannot start
+                log_failure(
+                    _LOGGER,
+                    logging.WARNING,
+                    "The saved state of the request gate could not be read",
+                    error=err,
+                )
+                self._forget_all()
+                self._unreadable, self._writable = True, False
             self._loaded = True
 
     def _read(self, raw: object) -> None:
@@ -459,42 +473,77 @@ class RequestGateStore:
             for key, value in raw.items()
             if isinstance(key, str) and key not in _SECTIONS
         }
-        gateways = raw.get("gateways")
-        for number, record in gateways.items() if isinstance(gateways, Mapping) else ():
-            self._read_gateway(number, record, now)
-        gates = raw.get("gates")
-        for name, record in gates.items() if isinstance(gates, Mapping) else ():
-            if (
-                len(self._gates) < MAX_GATES
-                and isinstance(name, str)
-                and _NAME.fullmatch(name)
-                and isinstance(record, Mapping)
-                and (state := _backoff(record)) is not None
-            ):
-                self._gates[name] = state
-        accesses = raw.get("accesses")
-        for key, record in accesses.items() if isinstance(accesses, Mapping) else ():
-            if (
-                len(self._accesses) < MAX_ACCESSES
-                and _split(key) is not None
-                and (access := _access_record(record)) is not None
-            ):
-                self._accesses[key] = access
-        plants = raw.get("plants")
-        for key, record in plants.items() if isinstance(plants, Mapping) else ():
-            if (
-                len(self._plants) < MAX_PLANTS
-                and _split(key) is not None
-                and (marker := CleanupMarker.from_data(record)) is not None
-            ):
-                self._plants[key] = marker.to_data()
+        readers: tuple[tuple[str, Callable[[object, object], None]], ...] = (
+            (
+                "gateways",
+                lambda number, record: self._read_gateway(number, record, now),
+            ),
+            ("gates", self._read_gate),
+            ("accesses", self._read_access),
+            ("plants", self._read_plant),
+        )
+        left_out = 0
+        failure: Exception | None = None
+        for section, read in readers:
+            records = raw.get(section)
+            for key, record in records.items() if isinstance(records, Mapping) else ():
+                try:
+                    read(key, record)
+                except Exception as err:  # B-025: the record is left out
+                    left_out, failure = left_out + 1, err
+        if failure is not None:
+            log_failure(
+                _LOGGER,
+                logging.WARNING,
+                "%s saved records of the request gate were left out",
+                left_out,
+                error=failure,
+            )
+
+    def _forget_all(self) -> None:
+        for section in (
+            self._gateways,
+            self._numbers,
+            self._gates,
+            self._accesses,
+            self._plants,
+            self._later,
+        ):
+            section.clear()
+
+    def _read_gate(self, name: object, record: object) -> None:
+        if (
+            len(self._gates) < MAX_GATES
+            and isinstance(name, str)
+            and _NAME.fullmatch(name)
+            and isinstance(record, Mapping)
+            and (state := _backoff(record)) is not None
+        ):
+            self._gates[name] = state
+
+    def _read_access(self, key: object, record: object) -> None:
+        if (
+            len(self._accesses) < MAX_ACCESSES
+            and isinstance(key, str)
+            and _split(key) is not None
+            and (access := _access_record(record)) is not None
+        ):
+            self._accesses[key] = access
+
+    def _read_plant(self, key: object, record: object) -> None:
+        if (
+            len(self._plants) < MAX_PLANTS
+            and isinstance(key, str)
+            and _split(key) is not None
+            and (marker := CleanupMarker.from_data(record)) is not None
+        ):
+            self._plants[key] = marker.to_data()
 
     def _read_gateway(self, number: object, record: object, now: float) -> None:
         if (
             len(self._gateways) >= MAX_GATEWAYS
             or not isinstance(number, str)
-            or not number.isdigit()
-            or not 0 < len(number) <= 6
+            or not _NUMBER.fullmatch(number)
             or not isinstance(record, Mapping)
         ):
             return
@@ -598,7 +647,9 @@ class RequestGateStore:
 
     # ------------------------------------------------------------ accesses
     def permission(self, entry_id: str, connection_id: str, epoch: int) -> str:
-        """The permission of an access in this epoch ("unknown" without)."""
+        """The permission of an access in this epoch ("unknown" without);
+        reads only (an older epoch is dropped in memory and goes with the
+        next write)."""
         access = self._access(entry_id, connection_id, epoch)
         return "unknown" if access is None else str(access["permission"])
 
@@ -619,7 +670,8 @@ class RequestGateStore:
     def discovery_progress(
         self, entry_id: str, connection_id: str, epoch: int, gateway_id: str
     ) -> tuple[str, ...]:
-        """The finished parts of the discovery of one gateway in this epoch."""
+        """The finished parts of the discovery of one gateway in this epoch;
+        reads only, like ``permission``."""
         access = self._access(entry_id, connection_id, epoch)
         if access is None:
             return ()
@@ -657,10 +709,12 @@ class RequestGateStore:
         key = _key(entry_id, connection_id)
         access = self._accesses.get(key)
         if access is not None and access["epoch"] != epoch:
-            # A new epoch: what belonged to the old key is gone.
+            # A new epoch: what belonged to the old key is gone. A getter
+            # never saves (the next write takes it along).
             del self._accesses[key]
             access = None
-            self.save_now()
+            if create:
+                self.save_now()
         if access is None and create:
             if len(self._accesses) >= MAX_ACCESSES:
                 return None
@@ -774,7 +828,9 @@ class RequestGateStore:
                     del section[key]
                     removed = True
         removed = self._expire() or removed
-        if removed:
+        if removed or (self._exists and _empty(self._collect())):
+            # Also a file left empty (a stop right after its last content
+            # went): it goes as well.
             await self._async_settle()
 
     # ------------------------------------------------------------ saving
@@ -815,7 +871,8 @@ class RequestGateStore:
                 self._urgent = False
                 await self._store.async_remove()
                 self._exists = False
-            return
+            if _empty(self._collect()):
+                return
         self.save_now()
 
     def _expire(self) -> bool:
@@ -841,7 +898,22 @@ class RequestGateStore:
         a write of its own."""
         self._due_at = None
         self._urgent = False
-        return self._collect()
+        data = self._collect()
+        if _empty(data):
+            # The last content went (a marker, a permission of an old epoch):
+            # the file goes right after this write.
+            self._remove_file_soon()
+        return data
+
+    @callback
+    def _remove_file_soon(self) -> None:
+        if self._removal is None or self._removal.done():
+            # Not eager: it waits for the write lock of the store.
+            self._removal = self.hass.async_create_task(
+                self._async_settle(),
+                "remove the empty file of the request gate",
+                eager_start=False,
+            )
 
     def _collect(self) -> dict[str, Any]:
         """The content of the file: the live gates first, then every section
