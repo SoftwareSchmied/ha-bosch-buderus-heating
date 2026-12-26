@@ -10,11 +10,18 @@ into a cache directory; a separate pytest process then runs there:
   files after one cycle.
 
 Results are cached per hash of the tag commit, the Python and Home Assistant
-versions, the case and both runner sources, so only a changed case starts
-the process again. Without the tag (a shallow checkout) and without a cache
-the tests skip; BBH_REQUIRE_OLD_CODE=1 turns that into a failure (required
-before every beta; the CI job "quality-old-code" sets it). BBH_OLD_CODE_DIR moves
-the cache (default ~/.cache/bosch-old-code). Parallel test workers share the
+versions, the case and the helper version (the hash of the case module and
+the replay test), so only a changed case starts the process again. The tag
+trees and the results are shared by every worktree on the machine: each
+helper version goes into a tag tree under names with its hash and the
+process imports exactly those, so a run of another worktree with another
+helper version never swaps the module under a running one; every result
+names the helper version that made it and is checked against it and the
+expected fields before it is kept and when it is read back. Without the tag
+(a shallow checkout) and without a cache the tests skip;
+BBH_REQUIRE_OLD_CODE=1 turns that into a failure (required before every
+beta; the CI job "quality-old-code" sets it). BBH_OLD_CODE_DIR moves the
+cache (default ~/.cache/bosch-old-code). Parallel test workers share the
 cache: trees are unpacked into a directory of each worker and renamed into
 place, results are written atomically.
 """
@@ -30,6 +37,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
 
@@ -40,6 +48,8 @@ TAGS: Final = ("v0.9.5", "v0.9.6-beta.1")
 CASES_SOURCE: Final = Path(__file__).with_name("upgrade_cases.py")
 MARKER: Final = ".owa-tree.json"
 PROCESS_TIMEOUT: Final = 900
+# The replay test of a tag tree; @CASES_MODULE@ and @HELPER@ are filled in by
+# _install (the module of the same helper version and its hash).
 REPLAY_TEST: Final = '''"""Written by tests/helpers/old_code_process.py."""
 import json
 import os
@@ -47,9 +57,10 @@ from pathlib import Path
 
 import pytest
 
-from tests.owa_upgrade_cases import prepare_storage, replay
+from tests.@CASES_MODULE@ import prepare_storage, replay
 from tests.test_local_flow import supported  # noqa: F401  (local replays)
 
+HELPER = "@HELPER@"
 CASES_DIR = Path(os.environ["BBH_CASES_DIR"])
 NAMES = sorted(path.stem for path in CASES_DIR.glob("*.json"))
 
@@ -74,9 +85,21 @@ async def test_replay(
     result = await replay(hass, hass_storage, case, request, caplog)
     name = request.node.callspec.params["case"]
     Path(os.environ["BBH_RESULTS_DIR"], name + ".json").write_text(
-        json.dumps(result, sort_keys=True), encoding="utf-8"
+        json.dumps({"helper": HELPER, "result": result}, sort_keys=True),
+        encoding="utf-8",
     )
 '''
+# The layout of the result cache. In the first layout every tag tree held one
+# shared case module and the key held the sources of this worktree: a run of
+# another worktree could replace the module between the install and the
+# process, and the result of the other helper version was kept under the key
+# of this one (FIX-TH: KeyError 'states'). Those results stay in the cache for
+# older worktrees; keys of this layout never meet them.
+CACHE_LAYOUT: Final = "owa-old-code/2"
+# The fields of a replay result (tests/helpers/upgrade_cases.py replay).
+RESULT_FIELDS: Final = frozenset(
+    {"state", "warnings", "entity_ids_before", "entity_ids", "states", "dump"}
+)
 
 
 def base_dir() -> Path:
@@ -165,25 +188,60 @@ def commit_of(tree: Path) -> str:
     return json.loads((tree / MARKER).read_text(encoding="utf-8"))["commit"]
 
 
-def _install(tree: Path) -> None:
-    """The shared case module and the replay test; refreshed when changed
-    (atomically: parallel test workers share the tree)."""
-    for name, content in (
-        ("owa_upgrade_cases.py", CASES_SOURCE.read_bytes()),
-        ("test_zz_owa_replay.py", REPLAY_TEST.encode()),
-    ):
+@dataclass(frozen=True)
+class Installed:
+    """One helper version in a tag tree: its hash, the module to import and
+    the replay test to run."""
+
+    helper: str
+    module: str
+    replay_test: str
+
+
+def helper_version(cases_source: bytes) -> str:
+    """The hash of the case module and the replay test."""
+    digest = hashlib.sha256()
+    for part in (cases_source, REPLAY_TEST.encode()):
+        digest.update(hashlib.sha256(part).digest())
+    return digest.hexdigest()[:16]
+
+
+def _install(tree: Path) -> Installed:
+    """The case module and the replay test of this helper version, under names
+    with its hash (written atomically, never replaced by another version:
+    worktrees and parallel test workers share the tree). The source is read
+    once, so the hash is that of the installed module."""
+    source = CASES_SOURCE.read_bytes()
+    helper = helper_version(source)
+    module = f"owa_upgrade_cases_{helper}"
+    test = f"test_zz_owa_replay_{helper}.py"
+    replay_test = REPLAY_TEST.replace("@CASES_MODULE@", module).replace(
+        "@HELPER@", helper
+    )
+    for name, content in ((module + ".py", source), (test, replay_test.encode())):
         target = tree / "tests" / name
         if target.is_file() and target.read_bytes() == content:
             continue
         partial = target.with_name(f".{name}.{os.getpid()}")
         partial.write_bytes(content)
         os.replace(partial, target)
+    return Installed(helper, f"tests.{module}", f"tests/{test}")
+
+
+def checked_result(data: Any, helper: str) -> dict[str, Any] | None:
+    """The replay result in a stored file when it comes from this helper
+    version and has every field; None otherwise."""
+    if not isinstance(data, dict) or data.get("helper") != helper:
+        return None
+    result = data.get("result")
+    if not isinstance(result, dict) or not set(result) >= RESULT_FIELDS:
+        return None
+    return result
 
 
 def _pytest(
     tree: Path, args: list[str], env: dict[str, str]
 ) -> subprocess.CompletedProcess:
-    _install(tree)
     command = [
         sys.executable,
         "-m",
@@ -222,10 +280,11 @@ def capture(tag: str, names: list[str]) -> dict[str, dict[str, Any]]:
     from tests.helpers.upgrade_cases import CASES
 
     tree = require_tree(tag)
+    installed = _install(tree)
     with tempfile.TemporaryDirectory() as out:
         done = _pytest(
             tree,
-            ["-p", "tests.owa_upgrade_cases", *(CASES[name]["test"] for name in names)],
+            ["-p", installed.module, *(CASES[name]["test"] for name in names)],
             {"BBH_CAPTURE_OUT": out},
         )
         if done.returncode != 0:
@@ -346,13 +405,13 @@ def _runtime() -> bytes:
     return f"{sys.version}|{ha_version}".encode()
 
 
-def _key(tree: Path, case: dict[str, Any]) -> str:
+def _key(tree: Path, helper: str, case: dict[str, Any]) -> str:
     digest = hashlib.sha256()
     for part in (
+        CACHE_LAYOUT.encode(),
         commit_of(tree).encode(),
         _runtime(),
-        CASES_SOURCE.read_bytes(),
-        REPLAY_TEST.encode(),
+        helper.encode(),
         json.dumps(_stable(case), sort_keys=True).encode(),
     ):
         digest.update(hashlib.sha256(part).digest())
@@ -360,16 +419,20 @@ def _key(tree: Path, case: dict[str, Any]) -> str:
 
 
 def replay(tag: str, cases: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """The old code loads each case once; cached per hash."""
+    """The old code loads each case once; cached per hash. A stored result of
+    another helper version or without every field counts as missing."""
     tree = require_tree(tag)
+    installed = _install(tree)
     cache = base_dir() / "results"
     cache.mkdir(parents=True, exist_ok=True)
-    keys = {name: _key(tree, case) for name, case in cases.items()}
+    keys = {name: _key(tree, installed.helper, case) for name, case in cases.items()}
     results: dict[str, dict[str, Any]] = {}
     for name, key in keys.items():
         hit = cache / (key + ".json")
         if hit.is_file():
-            results[name] = json.loads(hit.read_text("utf-8"))
+            found = checked_result(json.loads(hit.read_text("utf-8")), installed.helper)
+            if found is not None:
+                results[name] = found
     todo = {name: case for name, case in cases.items() if name not in results}
     if todo:
         with tempfile.TemporaryDirectory() as work:
@@ -380,15 +443,22 @@ def replay(tag: str, cases: dict[str, dict[str, Any]]) -> dict[str, dict[str, An
                 (cases_dir / (name + ".json")).write_text(json.dumps(case), "utf-8")
             done = _pytest(
                 tree,
-                ["tests/test_zz_owa_replay.py"],
+                [installed.replay_test],
                 {"BBH_CASES_DIR": str(cases_dir), "BBH_RESULTS_DIR": str(results_dir)},
             )
             if done.returncode != 0:
                 raise _failure(f"replay with {tag}", done)
             for name in todo:
                 text = (results_dir / (name + ".json")).read_text("utf-8")
+                found = checked_result(json.loads(text), installed.helper)
+                if found is None:
+                    raise AssertionError(
+                        f"replay with {tag}: the result of {name} is not one of"
+                        f" helper version {installed.helper} with the fields"
+                        f" {sorted(RESULT_FIELDS)}: {text[:300]}"
+                    )
                 _write_atomic(cache / (keys[name] + ".json"), text)
-                results[name] = json.loads(text)
+                results[name] = found
     return results
 
 

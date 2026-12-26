@@ -4,10 +4,10 @@ The same module runs in two places:
 
 - in this repository, against the current code (tests import it as
   tests.helpers.upgrade_cases), and
-- copied as tests/owa_upgrade_cases.py into a tree of an older tag that
-  tests/helpers/old_code_process.py extracted with git archive, against the
-  code of that tag. There it is also the pytest plugin that records a case
-  after one of the tag's own tests (capture mode).
+- copied as tests/owa_upgrade_cases_<helper version>.py into a tree of an
+  older tag that tests/helpers/old_code_process.py extracted with git
+  archive, against the code of that tag. There it is also the pytest plugin
+  that records a case after one of the tag's own tests (capture mode).
 
 So it imports only what both trees have: Home Assistant, the integration and
 the test helpers that already existed in v0.9.5.
