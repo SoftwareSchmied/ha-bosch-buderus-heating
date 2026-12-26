@@ -268,6 +268,16 @@
       "killers": [
         "tests/test_open_web_api_read_cycle.py::test_oa_p13_explicit_refreshes_every_minute_read_once_per_main_interval"
       ]
+    },
+    {
+      "id": "M-OA-5a-19",
+      "description": "the provider hands no subset to the gate: in level low every discovery request is deferred",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "                    subset=subset,\n                    epoch=sent_epoch,\n",
+      "replace": "                    epoch=sent_epoch,\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_5a_s12_discovery_in_level_low_reads_only_its_core_parts"
+      ]
     }
   ]
 }

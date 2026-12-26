@@ -62,6 +62,7 @@ from ..request_gate import (
     HeldBack,
     Purpose,
     RequestGate,
+    Subset,
     SystemClock,
     current_purpose,
 )
@@ -288,8 +289,10 @@ class OpenWebApiProvider:
         *,
         purpose: Purpose | None = None,
         reading: Hashable | None = None,
+        subset: Subset = Subset.ALL,
     ) -> Resource:
-        """One resource of a gateway."""
+        """One resource of a gateway; ``subset`` for the admission of the
+        gate (in level low discovery only reads its core parts)."""
         if path in self.withdrawn(gateway_id):
             raise path_not_offered(path)
         if path in self.forbidden(gateway_id):
@@ -300,7 +303,13 @@ class OpenWebApiProvider:
             return await self._client.get_resource(gateway_id, path)
 
         result: Resource = await self._send(
-            gateway_id, "GET", path, send, purpose=purpose, reading=reading
+            gateway_id,
+            "GET",
+            path,
+            send,
+            purpose=purpose,
+            reading=reading,
+            subset=subset,
         )
         self._found(gateway_id, path)
         return result
@@ -312,6 +321,7 @@ class OpenWebApiProvider:
         *,
         purpose: Purpose | None = None,
         reading: Hashable | None = None,
+        subset: Subset = Subset.ALL,
     ) -> tuple[BatchItemResult, ...]:
         """Any number of resources, at most 10 per bulk query, each query with
         its own ticket; a withdrawn path and a path refused with 403 (until
@@ -347,6 +357,7 @@ class OpenWebApiProvider:
                 purpose=purpose,
                 paths=chunk,
                 reading=reading,
+                subset=subset,
             )
             for item in answered:
                 self._entry(gateway_id, item)
@@ -475,6 +486,7 @@ class OpenWebApiProvider:
         purpose: Purpose | None,
         paths: Sequence[str] = (),
         reading: Hashable | None = None,
+        subset: Subset = Subset.ALL,
         checked: bool = False,
     ) -> T:
         """Send one request of a gateway through the gate and apply the
@@ -496,6 +508,7 @@ class OpenWebApiProvider:
                     method,
                     purpose,
                     paths=paths,
+                    subset=subset,
                     epoch=sent_epoch,
                     reading=reading,
                 ):
@@ -882,13 +895,29 @@ class OpenWebApiResourceClient:
     def __repr__(self) -> str:
         return "<OpenWebApiResourceClient>"
 
-    async def get_resource(self, gateway_id: str, path: str, **_: object) -> Resource:
-        return await self._provider.get_resource(self._own(gateway_id), path)
+    async def get_resource(
+        self,
+        gateway_id: str,
+        path: str,
+        *,
+        subset: Subset = Subset.ALL,
+        **_: object,
+    ) -> Resource:
+        return await self._provider.get_resource(
+            self._own(gateway_id), path, subset=subset
+        )
 
     async def get_resources_bulk(
-        self, gateway_id: str, paths: Iterable[str], **_: object
+        self,
+        gateway_id: str,
+        paths: Iterable[str],
+        *,
+        subset: Subset = Subset.ALL,
+        **_: object,
     ) -> tuple[BatchItemResult, ...]:
-        return await self._provider.query(self._own(gateway_id), list(paths))
+        return await self._provider.query(
+            self._own(gateway_id), list(paths), subset=subset
+        )
 
     async def put_resource_value(
         self, gateway_id: str, path: str, value: JsonValue

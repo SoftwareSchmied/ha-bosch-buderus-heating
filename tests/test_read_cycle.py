@@ -13,6 +13,9 @@ from typing import Any
 import aiohttp
 import pytest
 
+from custom_components.bosch_buderus_heating.pointt.exceptions import (
+    RequestDeferred,
+)
 from custom_components.bosch_buderus_heating.poll_group import PollGroup
 from custom_components.bosch_buderus_heating.read_cycle import (
     ReadCycle,
@@ -26,12 +29,15 @@ from custom_components.bosch_buderus_heating.read_plan import (
     open_web_api_read_plan,
 )
 from custom_components.bosch_buderus_heating.request_gate import (
+    Level,
     Purpose,
+    Subset,
     current_purpose,
+    request_purpose,
 )
 from tests.helpers.open_web_api_server import SimulatedOpenWebApi
 from tests.test_open_web_api_provider import build
-from tests.test_request_gate import OUTDOOR, SETPOINT
+from tests.test_request_gate import OUTDOOR, SETPOINT, known
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -190,3 +196,34 @@ async def test_oa_5a_s06_the_provider_hands_the_mark_of_the_cycle_to_the_gate(
         (Purpose.POLL_SETTINGS, mark),
         (Purpose.PROBE_RECOVERY, None),
     ]
+
+
+async def test_oa_5a_s12_discovery_in_level_low_reads_only_its_core_parts(
+    open_web_api: SimulatedOpenWebApi, session
+) -> None:
+    """OA-5a-S12 (RV-OA-5b W2): the provider and its resource client hand
+    the subset of a request to the gate; in level low discovery reads the
+    core parts (subset core) and defers the rest without sending it."""
+    sim = open_web_api
+    provider = build(sim, session)
+    gateway = sim.gateway.gateway_id
+    gate = provider._gate
+    client = provider.resource_client(gateway)
+    with request_purpose(Purpose.DISCOVERY):
+        await provider.query(gateway, [OUTDOOR])  # the gate learns the gateway
+        known(gate, 220, gateway)
+        assert gate.level(gateway) is Level.LOW
+        sent = len(sim.requests(gateway))
+        with pytest.raises(RequestDeferred):
+            await client.get_resource(gateway, SETPOINT)
+        with pytest.raises(RequestDeferred):
+            await client.get_resources_bulk(gateway, [SETPOINT])
+        assert len(sim.requests(gateway)) == sent  # nothing left
+        try:
+            known(gate, 220, gateway)
+            await client.get_resources_bulk(gateway, [OUTDOOR], subset=Subset.CORE)
+            known(gate, 220, gateway)
+            await client.get_resource(gateway, OUTDOOR, subset=Subset.CORE)
+        except RequestDeferred:
+            pytest.fail("a core part was deferred in level low")
+        assert len(sim.requests(gateway)) == sent + 2
