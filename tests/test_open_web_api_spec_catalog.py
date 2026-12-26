@@ -11,6 +11,7 @@ from __future__ import annotations
 import copy
 import functools
 import hashlib
+import importlib.util
 import itertools
 import json
 import subprocess
@@ -327,6 +328,10 @@ def test_oa_1b_s02_the_pin_and_the_generated_catalogs_are_current(capsys) -> Non
         assert pinned["profiles"][profile]["sha256"] == tables.SOURCE_SHA256
         assert pinned["commit"] == tables.SOURCE_COMMIT
         assert pinned["profiles"][profile]["info_version"] == tables.INFO_VERSION
+    if importlib.util.find_spec("ruff") is None:
+        # The generator formats with the pinned ruff of the test extra; the jobs
+        # of older Home Assistant versions install no ruff, the quality job does.
+        pytest.skip("ruff is not installed here; the quality job runs the check")
     assert generator.main(["--check"]) == 0
     assert "Verified k40-local, k40-web, k30-web" in capsys.readouterr().out
     notice = ROOT / "custom_components/bosch_buderus_heating/open_web_api/NOTICE"
