@@ -36,11 +36,13 @@ Imports neither Home Assistant nor aiohttp itself (R-3, R-15).
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import re
 import time
 from collections import Counter
 from collections.abc import Awaitable, Callable, Mapping, Sequence
+from contextlib import AbstractAsyncContextManager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import date
@@ -110,9 +112,16 @@ _VERSION: Final = re.compile(r"[0-9A-Za-z.+-]{1,32}")
 type PathCheck = Callable[[str, str], bool]
 # Hears the answer headers of every request: (scope, headers, status).
 type HeaderListener = Callable[[str, Mapping[str, str], int], None]
+# The request guard of the gate (``RequestGate.require_ticket``): it gets
+# the mark of the request on its way, so one ticket covers one request.
+type RequestGuard = Callable[[object | None], None]
+# The ticket of the request of one page of GET /gateways (page 0 first).
+type PageTicket = Callable[[int], AbstractAsyncContextManager[object]]
 
 # The scope of the running request (a gateway ID or PLATFORM_SCOPE).
 _SCOPE: ContextVar[str | None] = ContextVar("open_web_api_scope", default=None)
+# The mark of the request on its way (one per attempt, for the request guard).
+_ATTEMPT: ContextVar[object | None] = ContextVar("open_web_api_attempt", default=None)
 
 
 def user_agent(version: str) -> str:
@@ -221,7 +230,7 @@ class OpenWebApiClient:
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         wall_clock: Callable[[], float] = time.time,
         metrics: RequestMetrics | None = None,
-        request_guard: Callable[[], None] | None = None,
+        request_guard: RequestGuard | None = None,
         page_parameter: str | None = GATEWAY_LIST_PAGE_PARAMETER,
     ) -> None:
         if not isinstance(key, SecretValue):
@@ -245,8 +254,9 @@ class OpenWebApiClient:
             user_agent=user_agent,
             sleep=sleep,
             metrics=metrics,
-            request_guard=request_guard,
+            request_guard=None if request_guard is None else self._guard,
         )
+        self._request_guard = request_guard
         self._gateway_numbers: dict[str, int] = {}
         # The last list of gateways had pages that were not read.
         self._more_pages = False
@@ -282,18 +292,23 @@ class OpenWebApiClient:
         return error.epoch == self._epoch
 
     # ------------------------------------------------------------ requests
-    async def list_gateways(self) -> tuple[GatewayEntry, ...]:
+    async def list_gateways(
+        self, *, ticket: PageTicket | None = None
+    ) -> tuple[GatewayEntry, ...]:
         """The gateways the key sees (``GET /gateways``): the first page, and
-        the following ones only as the answers show them (module docstring)."""
+        the following ones only as the answers show them (module docstring).
+        ``ticket(page)`` gives the ticket of each page's request (one ticket,
+        one request); without it the caller holds the ticket of the first."""
         entries: list[GatewayEntry] = []
         seen: set[str] = set()
         page, more = 0, False
         while True:
             parameter = self._page_parameter
             query = build_query({parameter: page}) if page and parameter else ""
-            answer = await self._send(
-                "GET", None, GATEWAYS_PATH, query=query, request_type="gateways"
-            )
+            async with ticket(page) if ticket else contextlib.nullcontext():
+                answer = await self._send(
+                    "GET", None, GATEWAYS_PATH, query=query, request_type="gateways"
+                )
             found, pages, number = _gateway_page(answer)
             if page and number != page:
                 more = True  # the page parameter was not understood
@@ -446,6 +461,13 @@ class OpenWebApiClient:
             gateway_id, len(self._gateway_numbers) + 1
         )
 
+    def _guard(self) -> None:
+        """The request guard of the transport: the gate's, with the mark of
+        the request on its way (the transport checks several times)."""
+        guard = self._request_guard
+        if guard is not None:
+            guard(_ATTEMPT.get())
+
     def _classify(self, answer: ErrorAnswer) -> PointTError:
         category = problem_category(answer.status)
         self._errors[category] += 1
@@ -492,6 +514,7 @@ class OpenWebApiClient:
         token = _SCOPE.set(scope)
         try:
             for attempt in (1, 2):
+                mark = _ATTEMPT.set(object())
                 try:
                     answer, _sequence = await self._transport.request(
                         method,
@@ -518,6 +541,8 @@ class OpenWebApiClient:
                         type(err).__name__,
                     )
                     raise
+                finally:
+                    _ATTEMPT.reset(mark)
                 return answer
             raise AssertionError("unreachable")  # pragma: no cover
         finally:

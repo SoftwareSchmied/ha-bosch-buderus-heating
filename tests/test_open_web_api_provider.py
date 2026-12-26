@@ -18,8 +18,17 @@ from typing import Any
 import aiohttp
 import pytest
 
-from custom_components.bosch_buderus_heating import request_gate
+from custom_components.bosch_buderus_heating import platform_gate, request_gate
 from custom_components.bosch_buderus_heating.cloud_http import SecretValue
+from custom_components.bosch_buderus_heating.open_web_api import client as client_module
+from custom_components.bosch_buderus_heating.open_web_api import policy
+from custom_components.bosch_buderus_heating.open_web_api._spec_catalog import (
+    GATEWAY_LIST_PAGE_PARAMETER,
+    K30_WEB,
+    K40_WEB,
+    PLATFORM_ENDPOINTS,
+    load_web_catalog,
+)
 from custom_components.bosch_buderus_heating.open_web_api.client import (
     GatewayEntry,
     GatewayKind,
@@ -60,7 +69,14 @@ from tests.helpers.open_web_api_server import (
     SimulatedOpenWebApi,
     default_gateway,
 )
-from tests.test_request_gate import ACCESS, OUTDOOR, POLICY, SETPOINT, allowed
+from tests.test_request_gate import (
+    ACCESS,
+    OUTDOOR,
+    POLICY,
+    READABLE,
+    SETPOINT,
+    allowed,
+)
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -693,7 +709,14 @@ async def test_oa_s_the_list_is_kept_for_an_hour_and_read_page_by_page(
     await provider.list_gateways(fresh=True)
     assert lists(sim) == 2  # fresh means at most every 10 s
     paged = build(sim, session, access="paged")
-    assert len(await paged.list_gateways()) == 12
+    found: tuple[GatewayEntry, ...] = ()
+    raised: PointTError | None = None
+    try:  # each page with a ticket of its own, without waiting 10 s
+        found = await paged.list_gateways()
+    except PointTError as err:
+        raised = err
+    assert raised is None, raised
+    assert len(found) == 12
     assert paged.diagnostics()["gateway_list"]["more_pages"] is False
     ignored = build(
         sim, session, access="ignored", client_options={"page_parameter": "pg"}
@@ -770,3 +793,107 @@ async def test_oa_i30_the_diagnostics_hold_no_key_gateway_or_request_id(
     assert report["gateways"][1]["binding_state"] == "gateway_offline"
     assert report["gateway_list"]["count"] == 2
     assert report["permission"] == "unknown" and report["phase"] == "ready"
+
+
+# ------------------------------------------------------------ RV-W3
+async def test_oa_s_one_ticket_covers_exactly_one_request(
+    open_web_api, session
+) -> None:
+    """OA-4a-S12 (RV-W3 W1, Plan 3.7): a second request under one ticket of
+    the gate raises TicketMissing and leaves nothing at the server; the one
+    repeat after a burst 429 of the same ticket goes under it."""
+    sim = open_web_api
+    gateway = sim.gateway.gateway_id
+    gate = RequestGate(POLICY, clock=sim.clock)
+    client = wired_client(sim, session, gate)
+    async with gate.admit(gateway, OUTDOOR, "GET", Purpose.POLL_SETTINGS):
+        await client.get_resource(gateway, OUTDOOR)
+        raised: BaseException | None = None
+        try:
+            await client.get_resource(gateway, OUTDOOR)
+        except PointTError as err:
+            raised = err
+    assert isinstance(raised, TicketMissing), raised
+    assert len(sim.journal) == 1
+    # Another program with the key used up the rule per second: one burst
+    # 429, one repeat after its wait.
+    await sim.clock.sleep(1.0)
+    other = OpenWebApiClient(
+        session,
+        SecretValue(DEFAULT_KEY),
+        allowed=allowed,
+        user_agent=user_agent(VERSION),
+        base_url=sim.base_url,
+        sleep=sim.clock.sleep,
+        wall_clock=sim.clock.time,
+    )
+    for _request in range(10):
+        await other.get_resource(gateway, OUTDOOR)
+    start = len(sim.journal)
+    raised = None
+    try:
+        async with gate.admit(gateway, SETPOINT, "PUT", Purpose.WRITE):
+            await client.put_resource_value(gateway, SETPOINT, 21.5)
+    except PointTError as err:
+        raised = err
+    assert raised is None, raised
+    assert [entry.status for entry in sim.journal[start:]] == [429, 204]
+
+
+async def test_oa_s_each_bulk_query_has_its_own_ticket(open_web_api, session) -> None:
+    """OA-4a-S16 (RV-W3 W1): more than ten paths are asked in queries of at
+    most ten, each with its own ticket and its own entry in the book."""
+    sim = open_web_api
+    gateway = sim.gateway.gateway_id
+    gate = RequestGate(POLICY, clock=sim.clock)
+    provider = build(sim, session, gate=gate)
+    paths = READABLE[:15]
+    results = await provider.query(gateway, paths, purpose=Purpose.POLL_SETTINGS)
+    assert [item.path for item in results] == paths
+    assert [len(entry.paths) for entry in sim.journal] == [10, 5]
+    view = gate.view(gateway)
+    assert view is not None and sum(view.book.values()) == 2
+
+
+async def test_oa_s_without_a_confirmed_page_parameter_one_page_is_read(
+    open_web_api, session
+) -> None:
+    """OA-4a-S13 (RV-W3 W2): the client takes the page parameter of the pin
+    (none confirmed): with two pages it sends exactly one request and its
+    diagnostics say more pages exist."""
+    sim = open_web_api
+    for index in range(2, 13):
+        sim.add_gateway(SimGateway(f"1000000{index:02d}", "k40"))
+    assert GATEWAY_LIST_PAGE_PARAMETER is None
+    client = OpenWebApiClient(
+        session,
+        SecretValue(DEFAULT_KEY),
+        allowed=allowed,
+        user_agent=user_agent(VERSION),
+        base_url=sim.base_url,
+        sleep=sim.clock.sleep,
+        wall_clock=sim.clock.time,
+    )
+    assert len(await client.list_gateways()) == 10
+    assert lists(sim) == 1
+    assert client.diagnostics()["gateway_list_more_pages"] is True
+
+
+def test_oa_s_the_platform_endpoint_has_one_meaning() -> None:
+    """OA-4a-S14 (RV-W3 K1): the endpoint of the platform is the same in the
+    pin (_spec_catalog), the client, the policy and the platform gate."""
+    pinned = {path for method, path in PLATFORM_ENDPOINTS if method == "GET"}
+    assert pinned == {client_module.GATEWAYS_PATH} == set(client_module.PLATFORM_PATHS)
+    assert platform_gate.GATEWAYS_PATH == client_module.GATEWAYS_PATH
+    assert POLICY.platform_paths == client_module.PLATFORM_PATHS
+
+
+@pytest.mark.parametrize("profile", [K40_WEB, K30_WEB])
+def test_oa_s_the_fallback_quota_of_the_policy_is_the_pinned_one(profile: str) -> None:
+    """OA-4a-S15 (RV-W3 K2): the quota and burst of the policy without a
+    header are the rate limits of the pinned specification."""
+    limits = load_web_catalog(profile).rate_limits
+    assert limits == {
+        "default": (policy.FALLBACK_QUOTA, policy.FALLBACK_WINDOW),
+        "burst": (policy.BURST_QUOTA, policy.BURST_WINDOW),
+    }

@@ -272,6 +272,86 @@
       "killers": [
         "tests/test_managed_open_web_api.py::test_oa_s_the_gate_gets_back_the_gateways_of_the_stored_accesses"
       ]
+    },
+    {
+      "id": "M-OA-4a-21",
+      "description": "one ticket covers any number of requests (RV-W3 W1)",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "        if ticket.attempt is not None and not ticket.repeat:\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_s_one_ticket_covers_exactly_one_request"
+      ]
+    },
+    {
+      "id": "M-OA-4a-22",
+      "description": "the repeat after a burst 429 needs a ticket of its own",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "                ticket.repeat = True  # the client sends it once more\n",
+      "replace": "                pass\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_s_one_ticket_covers_exactly_one_request"
+      ]
+    },
+    {
+      "id": "M-OA-4a-23",
+      "description": "a further page of the list waits for the platform spacing",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "                not ticket.follow_up\n                and state.last_platform is not None\n",
+      "replace": "                state.last_platform is not None\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_s_the_list_is_kept_for_an_hour_and_read_page_by_page"
+      ]
+    },
+    {
+      "id": "M-OA-4a-24",
+      "description": "the pages of the list go under the ticket of the first page",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "            async with ticket(page) if ticket else contextlib.nullcontext():\n",
+      "replace": "            async with ticket(page) if ticket and not page else contextlib.nullcontext():\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_s_the_list_is_kept_for_an_hour_and_read_page_by_page"
+      ]
+    },
+    {
+      "id": "M-OA-4a-25",
+      "description": "the platform gate names another endpoint than the pin (RV-W3 K1)",
+      "file": "custom_components/bosch_buderus_heating/platform_gate.py",
+      "search": "GATEWAYS_PATH: Final = \"/gateways\"\n",
+      "replace": "GATEWAYS_PATH: Final = \"/gateways/\"\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_s_the_platform_endpoint_has_one_meaning"
+      ]
+    },
+    {
+      "id": "M-OA-4a-26",
+      "description": "the fallback quota of the policy leaves the pin (RV-W3 K2)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/policy.py",
+      "search": "FALLBACK_QUOTA: Final = 1000\n",
+      "replace": "FALLBACK_QUOTA: Final = 2000\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_s_the_fallback_quota_of_the_policy_is_the_pinned_one"
+      ]
+    },
+    {
+      "id": "M-OA-4a-27",
+      "description": "the platform gate imports Home Assistant (RV-W3 K4)",
+      "file": "custom_components/bosch_buderus_heating/platform_gate.py",
+      "search": "from .request_gate import GateClock, Purpose, RequestGate, SystemClock\n",
+      "replace": "from .request_gate import GateClock, Purpose, RequestGate, SystemClock\nfrom homeassistant.const import Platform\n",
+      "killers": [
+        "tests/test_access_registry_rules.py::test_ar15_the_platform_gate_imports_no_home_assistant"
+      ]
+    },
+    {
+      "id": "M-OA-4a-28",
+      "description": "the client reads further pages of the list without a confirmed parameter (RV-W3 W2)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "        page_parameter: str | None = GATEWAY_LIST_PAGE_PARAMETER,\n",
+      "replace": "        page_parameter: str | None = \"page\",\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_s_without_a_confirmed_page_parameter_one_page_is_read"
+      ]
     }
   ]
 }

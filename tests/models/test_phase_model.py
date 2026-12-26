@@ -127,8 +127,9 @@ class FakeClient:
         if outcome in ("503", "504"):
             raise ServiceUnavailable(int(outcome))
 
-    async def list_gateways(self) -> tuple[GatewayEntry, ...]:
-        self._answer(None, "GET", GATEWAYS_PATH)
+    async def list_gateways(self, *, ticket: Any = None) -> tuple[GatewayEntry, ...]:
+        async with ticket(0):
+            self._answer(None, "GET", GATEWAYS_PATH)
         return tuple(GatewayEntry(gw, "k40", GatewayKind.K40) for gw in GATEWAY_IDS)
 
     async def get_resource(self, gateway_id: str, path: str) -> object:

@@ -376,6 +376,14 @@ class GateTicket:
     is_open: bool = True
     answered: bool = False
     paused: bool = False
+    # A ticket covers exactly one request (RV-W3 W1): the requests sent under
+    # it, the request now on its way (the client's mark of the attempt) and
+    # whether the one repeat after a burst 429 of this ticket is due.
+    sends: int = 0
+    attempt: object | None = field(default=None, repr=False)
+    repeat: bool = False
+    # A further page of one list of the platform: no spacing of its own.
+    follow_up: bool = False
 
 
 @dataclass(slots=True)
@@ -507,11 +515,14 @@ class RequestGate:
         subset: Subset = Subset.ALL,
         epoch: int | None = None,
         reading: Hashable | None = None,
+        follow_up: bool = False,
     ) -> AsyncIterator[GateTicket]:
         """A ticket for one request (see the module docstring); ``paths`` are
         the paths of a bulk query (each costs one burst token), ``subset``
         what it reads, ``purpose`` defaults to the one the producer set,
-        ``reading`` marks the reading (cycle) the request belongs to."""
+        ``reading`` marks the reading (cycle) the request belongs to,
+        ``follow_up`` a further page of one list of the platform (it keeps
+        the spacing of the first page)."""
         ticket = await self._enter(
             GateTicket(
                 scope,
@@ -522,6 +533,7 @@ class RequestGate:
                 size=max(1, len(paths)),
                 subset=Subset(subset),
                 reading=reading,
+                follow_up=follow_up,
             ),
             paths,
         )
@@ -536,11 +548,23 @@ class RequestGate:
             _TICKET.reset(token)
             self._finish(ticket, error)
 
-    def require_ticket(self) -> None:
-        """The request guard of the transport: raise without an open ticket."""
+    def require_ticket(self, attempt: object | None = None) -> None:
+        """The request guard of the transport: raise without an open ticket.
+
+        ``attempt`` is the client's mark of the request on its way (the
+        transport checks several times per request): a ticket covers exactly
+        one request (Plan 3.7, RV-W3 W1); a second one under it raises, but
+        for the one repeat after a burst 429 of this ticket. A guard without
+        a mark checks only that the ticket is open."""
         ticket = _TICKET.get()
         if ticket is None or not ticket.is_open:
             raise TicketMissing("A request without a ticket of the request gate")
+        if attempt is None or ticket.attempt is attempt:
+            return
+        if ticket.attempt is not None and not ticket.repeat:
+            raise TicketMissing("A second request under one ticket of the gate")
+        ticket.attempt, ticket.repeat = attempt, False
+        ticket.sends += 1
 
     async def _enter(self, ticket: GateTicket, paths: Sequence[str]) -> GateTicket:
         policy = self._policy
@@ -615,7 +639,8 @@ class RequestGate:
             return "paused_access", self._access_until
         if ticket.platform:
             if (
-                state.last_platform is not None
+                not ticket.follow_up
+                and state.last_platform is not None
                 and now - state.last_platform < PLATFORM_SPACING_SECONDS
             ):
                 return "spacing", None
@@ -825,6 +850,8 @@ class RequestGate:
             state.cooldowns[path] = max(state.cooldowns.get(path, until), until)
             self._changed(True)
         elif facts.pause == "burst":
+            if ticket is not None and ticket.sends == 1:
+                ticket.repeat = True  # the client sends it once more
             state.burst.observe(now, 0)
             if facts.wait:
                 state.burst.tat = max(

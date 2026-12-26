@@ -70,6 +70,7 @@ from .client import (
     GatewayEntry,
     GatewayKind,
     OpenWebApiClient,
+    PageTicket,
     PathCheck,
     path_not_offered,
 )
@@ -170,7 +171,7 @@ class OpenWebApiProvider:
         self._listed_at: float | None = None
         # GET /gateways of this access (scope: the access, Plan 3.7).
         self._platform: PlatformGate[tuple[GatewayEntry, ...]] = PlatformGate(
-            gate, access, self._fetch_list, clock=self._clock
+            gate, access, self._fetch_list, clock=self._clock, paged=True
         )
         self._confirm_lock = asyncio.Lock()
         self._probe_locks: dict[str, asyncio.Lock] = {}
@@ -435,10 +436,10 @@ class OpenWebApiProvider:
             self._transport_failure(None, err)
             raise
 
-    async def _fetch_list(self) -> tuple[GatewayEntry, ...]:
-        """One GET /gateways (inside the ticket of the platform gate)."""
+    async def _fetch_list(self, ticket: PageTicket) -> tuple[GatewayEntry, ...]:
+        """GET /gateways, each page with its own ticket of the platform gate."""
         sent_epoch = self._client.epoch
-        entries = await self._client.list_gateways()
+        entries = await self._client.list_gateways(ticket=ticket)
         self._step(AccessEvent.ANSWERED, epoch=sent_epoch)
         self._gateways, self._listed_at = entries, self._clock.monotonic()
         for entry in entries:

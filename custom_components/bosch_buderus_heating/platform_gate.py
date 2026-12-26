@@ -22,7 +22,8 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable
-from typing import Final
+from contextlib import AbstractAsyncContextManager
+from typing import Any, Final
 
 from .request_gate import GateClock, Purpose, RequestGate, SystemClock
 
@@ -40,13 +41,18 @@ class PlatformGate[T]:
         self,
         gate: RequestGate,
         scope: str,
-        fetch: Callable[[], Awaitable[T]],
+        fetch: Callable[..., Awaitable[T]],
         *,
         clock: GateClock | None = None,
         path: str = GATEWAYS_PATH,
+        paged: bool = False,
     ) -> None:
         self._gate = gate
         self._scope = scope
+        # ``paged``: ``fetch(ticket)`` reads the pages itself and takes the
+        # ticket of each page's request from ``ticket(page)`` (one ticket,
+        # one request); else ``fetch()`` sends one request under one ticket.
+        self._paged = paged
         self._fetch = fetch
         self._clock: GateClock = clock or SystemClock()
         self._path = path
@@ -76,8 +82,17 @@ class PlatformGate[T]:
         self._fetched_at = None
 
     async def _request(self, purpose: Purpose) -> T:
-        async with self._gate.admit(self._scope, self._path, "GET", purpose):
-            value = await self._fetch()
+        if self._paged:
+
+            def ticket(page: int) -> AbstractAsyncContextManager[Any]:
+                return self._gate.admit(
+                    self._scope, self._path, "GET", purpose, follow_up=page > 0
+                )
+
+            value = await self._fetch(ticket)
+        else:
+            async with self._gate.admit(self._scope, self._path, "GET", purpose):
+                value = await self._fetch()
         self._kept = (value,)
         self._fetched_at = self._clock.monotonic()
         return value

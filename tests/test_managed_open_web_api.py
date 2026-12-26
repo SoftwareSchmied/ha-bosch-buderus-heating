@@ -197,7 +197,8 @@ async def test_oa_s_the_connection_wires_client_and_gate_without_sending(
     provider = connection.provider
     assert provider is not None
     client = provider._client
-    assert client._transport._request_guard == gate.require_ticket
+    assert client._request_guard == gate.require_ticket
+    assert client._transport._request_guard == client._guard
     assert client._header_listener == gate.observe
     assert client.epoch == 3
     assert provider._access == access_scope("entry-1", "owa") == "entry-1:owa"
