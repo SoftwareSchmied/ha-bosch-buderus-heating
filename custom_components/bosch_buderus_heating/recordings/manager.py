@@ -80,7 +80,9 @@ from homeassistant.util.hass_dict import HassKey
 
 from ..burner_share import hybrid_plant
 from ..const import DOMAIN
+from ..discovery_inventory import discovery_inventory
 from ..log_helpers import log_failure
+from ..read_plan import RecordingForm, RecordingResolution
 from ..rrc_energy_statistics import async_gateway_digest
 from .anchor import has_recording_anchor
 from .gating import (
@@ -152,6 +154,16 @@ from .series import (
     series_unit_factor,
 )
 from .sources import Outcome, local_query, read_cloud, read_local
+from .span import (
+    HISTORY_DONE,
+    HISTORY_RATE,
+    HOUR_RATE,
+    coarse_fill,
+    daily_run_at,
+    offered_series,
+    span_days,
+    span_recording,
+)
 
 if TYPE_CHECKING:
     from ..coordinator import BoschBuderusDataUpdateCoordinator
@@ -371,6 +383,11 @@ class RecordingsManager:
         # Statistics whose import position was compared with the recorder's
         # rows since the start (``_unknown_rows``).
         self._positions_checked: set[str] = set()
+        # The span form (Open Web API): the local day and its reads so far
+        # (not stored: a restart on the same day may read again, within the
+        # budget of the request gate).
+        self._span_day: date | None = None
+        self._span_reads = 0
 
     # ------------------------------------------------------------ lifecycle
     @callback
@@ -452,12 +469,18 @@ class RecordingsManager:
         if self._coordinators:
             self._schedule()
 
+    def _run_minute(self) -> int:
+        """The minute of the hourly run: the access's (RV-R5), ``RUN_MINUTE``
+        without one."""
+        access = self.recording_access()
+        return RUN_MINUTE if access is None else access.run_minute
+
     @callback
     def _schedule(self) -> None:
         self._unsubs.append(async_call_later(self.hass, START_DELAY, self._due_start))
         self._unsubs.append(
             async_track_time_change(
-                self.hass, self._due_hourly, minute=RUN_MINUTE, second=0
+                self.hass, self._due_hourly, minute=self._run_minute(), second=0
             )
         )
         self.next_run = self._now() + timedelta(seconds=START_DELAY)
@@ -473,9 +496,9 @@ class RecordingsManager:
         self.next_run = None
 
     def _next_hourly(self) -> datetime:
-        """The next hourly run (minute ``RUN_MINUTE``, local time)."""
+        """The next hourly run (the access's minute, local time)."""
         now = dt_util.as_local(self._now())
-        due = now.replace(minute=RUN_MINUTE, second=0, microsecond=0)
+        due = now.replace(minute=self._run_minute(), second=0, microsecond=0)
         if due <= now:
             due += timedelta(hours=1)
         return due
@@ -1492,6 +1515,10 @@ class RecordingsManager:
             return False
         client = coordinator.client
         access = coordinator.read_plan.recordings
+        if access.form is RecordingForm.SPAN:
+            return await self._run_span(
+                coordinator, access, now, zone, report, exclusive
+            )
         icom = icom_gateway(coordinator)
         today = now.astimezone(zone).date()
         tasks = [(*task, False) for task in self._current_tasks(today, now, exclusive)]
@@ -1616,6 +1643,172 @@ class RecordingsManager:
         self.cloud_done = {
             item for item in self.cloud_done if item.rpartition("|")[2] >= limit
         }
+        return succeeded
+
+    def _span_tasks(
+        self, series: Series, today: date, zone: tzinfo, access: RecordingAccess
+    ) -> list[tuple[str, tuple[date, date] | None]]:
+        """The reads of one series in the span form: its whole history as
+        days once (not when a local access read it whole: ``floor``), then
+        the hours of the days not final within the last ``hour_days`` up to
+        yesterday. The days of the history only fill gaps (``coarse_fill``)."""
+        ledger = self.ledgers.get(series.key)
+        tasks: list[tuple[str, tuple[date, date] | None]] = []
+        if (
+            RecordingResolution.DAY in access.resolutions
+            and f"{series.path}|{HISTORY_DONE}" not in self.cloud_done
+            and (ledger is None or ledger.floor is None)
+        ):
+            tasks.append((HISTORY_RATE, None))
+        if RecordingResolution.HOUR in access.resolutions:
+            span = span_days(
+                ledger,
+                today,
+                access.hour_days,
+                zone,
+                hours=series.key in self.hourly_series(),
+            )
+            if span is not None:
+                tasks.append((HOUR_RATE, span))
+        return tasks
+
+    async def _run_span(
+        self,
+        coordinator: BoschBuderusDataUpdateCoordinator,
+        access: RecordingAccess,
+        now: datetime,
+        zone: tzinfo,
+        report: dict[str, Any],
+        exclusive: bool,
+    ) -> bool:
+        """The recordings of the Open Web API (``span`` module): once a day
+        after the access's run time, each its own request, at most
+        ``reads_per_day`` a day; only series the plant's folders list. With
+        a local access the local recordings stay the only source."""
+        if self._local_drivers():
+            report["cloud"] = "local_source"
+            return False
+        local_now = now.astimezone(zone)
+        today = local_now.date()
+        run_at = daily_run_at(today, zone, access)
+        if local_now < run_at:
+            report["cloud"] = "not_due"
+            return False
+        offered = offered_series(
+            discovery_inventory(self.hass, self.entry.entry_id).resources(
+                self.gateway_id
+            ),
+            (series.path for series in ALL_SERIES),
+        )
+        if not offered:
+            # Not discovered yet: nothing is guessed.
+            report["cloud"] = "series_unknown"
+            return False
+        if self._span_day != today:
+            self._span_day, self._span_reads = today, 0
+        # At most one read set per series a day, plus a few: bound to the
+        # number of series the plant has (OA-P-15).
+        per_day = min(access.reads_per_day or access.reads_per_run, len(offered) + 10)
+        budget = min(access.reads_per_run, per_day - self._span_reads)
+        gateway_id = coordinator.gateway.gateway_id
+        succeeded = False
+        stop = False
+        failed: list[str] = []
+        for series in self._cloud_candidates(now, exclusive):
+            if stop:
+                break
+            if series.path not in offered or series.diagnostic:
+                continue
+            known = self.cloud_paths.get(series.path)
+            if known and known[0] == "ok" and float(known[1]) >= run_at.timestamp():
+                continue  # read today
+            if (
+                known
+                and known[0] == "missing"
+                and now.timestamp() - float(known[1]) < RECHECK_MISSING.total_seconds()
+            ):
+                continue
+            for interval, span in self._span_tasks(series, today, zone, access):
+                if budget <= 0:
+                    report["cloud_budget_used"] = True
+                    stop = True
+                    break
+                answer = await read_cloud(
+                    coordinator.client, gateway_id, series, interval, span=span
+                )
+                outcome = answer.outcome
+                if outcome is Outcome.DEFERRED:
+                    # Not sent (plan 3.12): not counted, the next run goes on.
+                    report["cloud"] = "deferred"
+                    stop = True
+                    break
+                budget -= 1
+                self._span_reads += 1
+                report["cloud_reads"] += 1
+                recording = (
+                    span_recording(answer.data) if outcome is Outcome.OK else None
+                )
+                if outcome is Outcome.OK and recording is None:
+                    outcome = Outcome.FAILED  # no recording at all
+                self._count_outcome(report, CLOUD, outcome)
+                if recording is not None:
+                    read_at = self._now()
+                    parsed = parse_local(
+                        recording,
+                        series,
+                        zone,
+                        read_at,
+                        gap_values=gap_value_gateway(coordinator),
+                    )
+                    if parsed is None:
+                        self.cloud_paths[series.path] = ["unit", read_at.timestamp()]
+                        self._note_unit(series.path, recording.unit)
+                        break
+                    self._note_assumed(series.path, parsed)
+                    ledger = self._ledger(series)
+                    ledger.merge(
+                        coarse_fill(ledger, parsed),
+                        CLOUD,
+                        read_at=read_at,
+                        zone=zone,
+                        full_history=span is None,
+                        energy_limit=self._energy_limit(series),
+                    )
+                    self.cloud_paths[series.path] = ["ok", read_at.timestamp()]
+                    if span is None:
+                        self.cloud_done.add(f"{series.path}|{HISTORY_DONE}")
+                    succeeded = True
+                    continue
+                if outcome is Outcome.NOT_FOUND:
+                    self.cloud_paths[series.path] = ["missing", now.timestamp()]
+                elif outcome is Outcome.FORBIDDEN:
+                    self._forbidden.add((CLOUD, series.path))
+                elif outcome is Outcome.FAILED:
+                    failed.append(series.path)
+                    stop = len(failed) >= access.failures_per_run
+                else:
+                    # A rate limit or no connection: the next run goes on.
+                    if outcome is Outcome.RATE_LIMITED:
+                        self._cloud_limited = today
+                    stop = True
+                break
+        if failed:
+            # Unlike the app's form, a failed series waits for the next day's
+            # run (at most the fail pause) also when nothing answered: the
+            # hourly runs never repeat it within the day. A rate limit needs
+            # no mark of its own (``_cloud_limited`` is the app's back-fill
+            # rule): the request gate holds the access, and the reads of a day
+            # (``_span_reads``, not stored) stay bounded by ``per_day``.
+            next_run = daily_run_at(today + timedelta(days=1), zone, access)
+            until = min(
+                next_run.timestamp(),
+                now.timestamp() + access.fail_pause.total_seconds(),
+            )
+            for path in failed:
+                self._cloud_deferred[path] = until
+            report["cloud_paths_left_out"] = len(failed)
+        if succeeded:
+            self._cloud_runs_ok += 1
         return succeeded
 
     def _note_assumed(self, path: str, parsed: Any) -> None:

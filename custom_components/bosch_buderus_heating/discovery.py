@@ -60,6 +60,7 @@ from .pointt import (
     UnexpectedHttpStatus,
 )
 from .pointt.const import MAX_BULK_PATHS
+from .pointt.exceptions import RequestDeferred
 from .pointt.redaction import diagnostic_resource_path, resource_path_template
 from .resource_catalog import (
     MODULE_VERSION_PATHS,
@@ -1850,6 +1851,13 @@ async def _recover_invalid_bulk_results(
             recovered.append(
                 BatchItemResult(gateway_id, result.path, err.status, error=err)
             )
+        except RequestDeferred:
+            # Plan 3.12: a request gate held the read back, nothing was sent;
+            # no answer about the path. The discovery ends here and goes on
+            # with its next run.
+            diagnostics.fallback_finished(result.path, "deferred", discovered=False)
+            diagnostics.stop_reason = "deferred"
+            raise
         except PointTError as err:
             diagnostics.fallback_finished(
                 result.path, _error_category(err), discovered=False
@@ -2004,6 +2012,9 @@ def _result_category(result: BatchItemResult) -> str:
 
 def _error_category(error: PointTError) -> str:
     """Describe an error without its message, URL, or response body."""
+    if isinstance(error, RequestDeferred):
+        # Not sent (plan 3.12): neither a failure nor an answer.
+        return "deferred"
     if isinstance(error, AuthenticationError):
         return "authentication_error"
     if isinstance(error, RateLimited):
