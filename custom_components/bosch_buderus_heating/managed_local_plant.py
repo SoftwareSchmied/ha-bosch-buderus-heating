@@ -247,14 +247,21 @@ async def async_build_local_plant(
         and item.adapter == "pointt"
         and item.resource_path is not None
     } | templates.keys()
-    client = PointTClient(
-        async_get_clientsession(connection.hass),
-        connection.tokens,
-        metrics=connection.resources.metrics,
-        backoff=connection.backoff,
-        request_semaphore=connection.resources.semaphore,
-        request_guard=host.ensure_current,
-        gateway_id=gateway_id,
+    # The view never requests: a detached host gets a dormant client, a
+    # cloud source hands over its own resource client (the app's PointT
+    # client or that of the Open Web API, which has no sign-in tokens).
+    client = (
+        PointTClient(
+            async_get_clientsession(connection.hass),
+            connection.tokens,
+            metrics=connection.resources.metrics,
+            backoff=connection.backoff,
+            request_semaphore=connection.resources.semaphore,
+            request_guard=host.ensure_current,
+            gateway_id=gateway_id,
+        )
+        if isinstance(host, TargetHost)
+        else host._client(gateway_id)
     )
     coordinator = LocalPlantCoordinator(
         host,

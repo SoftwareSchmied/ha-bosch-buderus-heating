@@ -15,12 +15,13 @@ or a heating.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import gc
 from collections import Counter
 from collections.abc import AsyncIterator
 from datetime import timedelta
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, Mock, patch
 
 import aiohttp
@@ -44,7 +45,9 @@ from custom_components.bosch_buderus_heating.managed_open_web_api import (
     REBUILD_QUOTA,
     OpenWebApiCoordinator,
     OpenWebApiSource,
+    registered_paths,
 )
+from custom_components.bosch_buderus_heating.number import build_number_descriptions
 from custom_components.bosch_buderus_heating.open_web_api.client import GatewayKind
 from custom_components.bosch_buderus_heating.open_web_api.discovery import (
     ASSUMED_SHAPE,
@@ -56,7 +59,7 @@ from custom_components.bosch_buderus_heating.open_web_api.discovery import (
     core_subset,
     needs_rebuild,
 )
-from custom_components.bosch_buderus_heating.platform_gate import _wait_for
+from custom_components.bosch_buderus_heating.platform_gate import PlatformGate
 from custom_components.bosch_buderus_heating.pointt import Gateway
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
     PointTError,
@@ -64,7 +67,16 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
 )
 from custom_components.bosch_buderus_heating.poll_group import PollGroup
 from custom_components.bosch_buderus_heating.read_plan import open_web_api_read_plan
-from custom_components.bosch_buderus_heating.request_gate import Level, Subset
+from custom_components.bosch_buderus_heating.request_gate import (
+    Level,
+    RequestGate,
+    Subset,
+)
+from custom_components.bosch_buderus_heating.select import build_select_descriptions
+from custom_components.bosch_buderus_heating.sensor import (
+    build_sensor_descriptions,
+    sensor_unique_suffix,
+)
 from tests.helpers.open_web_api_server import SimulatedOpenWebApi
 from tests.test_cloud_polling_plan import Clock
 from tests.test_managed_open_web_api import _connection, _runtime
@@ -418,6 +430,55 @@ async def test_oa_i23_no_entity_is_restored_after_31_days_under_the_open_web_api
     assert orphan not in kept and timedelta(days=31) > MAX_AGE
 
 
+async def test_oa_i23_every_form_of_unique_id_holds_its_path(
+    hass: HomeAssistant,
+) -> None:
+    """OA-I-23 (INV-34, RV-OA-5a-2 W2): the paths held for the plant's
+    registered entities come from the unique IDs the platforms make from
+    their real descriptions (resources of a captured plant): a sensor of a
+    reading, a sensor of a part of a value (``…:<subkey>``), a sensor under
+    its legacy key (``gateway:<key>``) and the controls of the number and
+    select platforms (``<key>:control``). A stored path without an entity
+    is not held."""
+    from tests.test_cloud_polling_plan import _capture
+
+    resources = _capture()
+    sensors = build_sensor_descriptions(resources)
+    plain = next(
+        d
+        for d in sensors
+        if d.value_key is None and "gateway:" not in (sensor_unique_suffix(d))
+    )
+    part = next(d for d in sensors if d.value_key is not None)
+    legacy = next(d for d in sensors if sensor_unique_suffix(d).startswith("gateway:"))
+    number = build_number_descriptions(resources)[0]
+    select = build_select_descriptions(resources)[0]
+    entry = Mock(entry_id="entry-1")
+    registry = er.async_get(hass)
+    unique_ids = {
+        plain.resource_path: sensor_unique_suffix(plain),
+        part.resource_path: sensor_unique_suffix(part),
+        legacy.resource_path: sensor_unique_suffix(legacy),
+        number.resource_path: f"{number.key}:control",
+        select.resource_path: f"{select.key}:control",
+    }
+    assert ":" in unique_ids[part.resource_path].removeprefix(
+        part.resource_path.strip("/").replace("/", ":")
+    )
+    for suffix in unique_ids.values():
+        registry.async_get_or_create("sensor", DOMAIN, f"{GATEWAY}:{suffix}")
+    orphan = "/heatingCircuits/hc1/noEntity"
+    stored = [*unique_ids, orphan]
+    entries = list(registry.entities.values())
+    with patch(
+        "custom_components.bosch_buderus_heating.managed_open_web_api."
+        "er.async_entries_for_config_entry",
+        return_value=entries,
+    ):
+        held = registered_paths(hass, entry.entry_id, GATEWAY, stored)
+    assert set(held) == set(unique_ids), sorted(set(unique_ids) - set(held))
+
+
 def test_oa_5a_s18_the_connection_builds_the_discovery_of_a_gateway() -> None:
     """OA-5a-S18: the connection builds the discovery of a gateway with the
     positive list of its type, its progress in the store of the request gate
@@ -451,34 +512,55 @@ def test_oa_5a_s18_the_connection_builds_the_discovery_of_a_gateway() -> None:
 
 
 async def test_oa_5a_s26_a_waiter_that_goes_leaves_no_error_of_the_loop() -> None:
-    """RV-OA-5a K2: the single flight of the list of gateways goes on for the
-    other waiters when one is cancelled (its source stopped), and a flight
-    that fails after its only waiter went is no error of the loop (with
-    ``asyncio.shield`` it would be: "exception in shielded future")."""
+    """RV-OA-5a K2, RV-OA-5a-2 K1: the single flight of the list of gateways
+    (PlatformGate.get) goes on for the other waiters when one is cancelled
+    (its source stopped), and a flight that fails after its only waiter went
+    is no error of the loop (with ``asyncio.shield`` it would be: "exception
+    in shielded future")."""
     loop = asyncio.get_running_loop()
     errors: list[dict[str, Any]] = []
     handler = loop.get_exception_handler()
     loop.set_exception_handler(lambda _loop, context: errors.append(context))
-    try:
-        flight: asyncio.Future[str] = loop.create_future()
-        first = asyncio.ensure_future(_wait_for(flight))
-        second = asyncio.ensure_future(_wait_for(flight))
-        await asyncio.sleep(0)
-        first.cancel()
-        await asyncio.sleep(0)
-        assert not flight.done()
-        flight.set_result("list")
-        assert await second == "list"
-        lonely: asyncio.Future[str] = loop.create_future()
-        lonely.add_done_callback(lambda done: done.exception())  # as _landed
-        waiter = asyncio.ensure_future(_wait_for(lonely))
-        await asyncio.sleep(0)
-        waiter.cancel()
-        await asyncio.sleep(0)
-        lonely.set_exception(PointTError("refused"))
-        for _ in range(3):
+    release = asyncio.Event()
+    failure: list[Exception] = []
+    fetched: list[int] = []
+
+    async def fetch() -> list[str]:
+        fetched.append(1)
+        await release.wait()
+        if failure:
+            raise failure[0]
+        return ["list"]
+
+    async def turns() -> None:
+        for _ in range(5):
             await asyncio.sleep(0)
+
+    try:
+        # Every request is let through: only the flight and its waiters count.
+        gate = SimpleNamespace(admit=lambda *args, **kwargs: contextlib.nullcontext())
+        platform = PlatformGate(cast(RequestGate, gate), "access", fetch)
+        first = asyncio.ensure_future(platform.get())
+        second = asyncio.ensure_future(platform.get())
+        await turns()
+        first.cancel()
+        await turns()
+        assert fetched == [1] and not second.done()
+        release.set()
+        assert await second == ["list"]
+        assert first.cancelled()
+        platform.forget()
+        release.clear()
+        failure.append(PointTError("refused"))
+        waiter = asyncio.ensure_future(platform.get())
+        await turns()
+        assert fetched == [1, 1]
+        waiter.cancel()
+        await turns()
+        release.set()
+        await turns()
         gc.collect()
+        await turns()
         assert errors == []
     finally:
         loop.set_exception_handler(handler)

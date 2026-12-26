@@ -622,6 +622,86 @@
       "killers": [
         "tests/test_open_web_api_read_plan.py::test_oa_u16_the_plans_of_the_open_web_api_follow_the_table"
       ]
+    },
+    {
+      "id": "M-OA-5a-54",
+      "description": "RV-OA-5a-2: the local plant view of a cloud source builds the app client with sign-in tokens again",
+      "file": "custom_components/bosch_buderus_heating/managed_local_plant.py",
+      "search": "        if isinstance(host, TargetHost)\n        else host._client(gateway_id)\n",
+      "replace": "        if True\n        else host._client(gateway_id)\n",
+      "killers": [
+        "tests/test_open_web_api_source.py::test_oa_5a_ol_without_inventory_shows_the_local_plant_while_the_api_fails"
+      ]
+    },
+    {
+      "id": "M-OA-5a-55",
+      "description": "RV-OA-5a-2 W3: the sensor platform reads the request counts of every client again",
+      "file": "custom_components/bosch_buderus_heating/managed_platforms.py",
+      "search": "                metrics = getattr(value.app_client, \"metrics\", None)\n",
+      "replace": "                metrics = value.app_client.metrics\n",
+      "killers": [
+        "tests/test_open_web_api_source.py::test_oa_5a_ol_without_inventory_shows_the_local_plant_while_the_api_fails"
+      ]
+    },
+    {
+      "id": "M-OA-5a-56",
+      "description": "RV-OA-5a-2 W1 (X1): the cycle no longer holds the unoffered descriptions",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        data = await super()._async_update_data()\n        self._hold_unoffered()\n",
+      "replace": "        data = await super()._async_update_data()\n",
+      "killers": [
+        "tests/test_open_web_api_source.py::test_oa_5a_the_cycle_rebuilds_after_the_discovery_and_holds_once_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-5a-57",
+      "description": "RV-OA-5a-2 W1 (X2): the cycle no longer follows the plan",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._hold_unoffered()\n        self._follow_plan()\n        return data\n",
+      "replace": "        self._hold_unoffered()\n        return data\n",
+      "killers": [
+        "tests/test_open_web_api_source.py::test_oa_5a_the_cycle_rebuilds_after_the_discovery_and_holds_once_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-5a-58",
+      "description": "RV-OA-5a-2 W1 (X3): a complete discovery no longer computes the plan again",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if result.state == \"complete\":\n            self._plan_after_discovery(discovered, result.shape)\n",
+      "replace": "        if False:\n            self._plan_after_discovery(discovered, result.shape)\n",
+      "killers": [
+        "tests/test_open_web_api_source.py::test_oa_5a_the_cycle_rebuilds_after_the_discovery_and_holds_once_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-5a-59",
+      "description": "RV-OA-5a-2 W2: only the whole unique ID counts as a key (controls and parts of values unprotected)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            keys.update(\":\".join(parts[:end]) for end in range(1, len(parts) + 1))\n",
+      "replace": "            keys.add(\":\".join(parts))\n",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_i23_every_form_of_unique_id_holds_its_path"
+      ]
+    },
+    {
+      "id": "M-OA-5a-60",
+      "description": "RV-OA-5a-2 W2: a sensor under its legacy key no longer holds its path",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            f\"gateway:{key}\"\n",
+      "replace": "            f\"legacy:{key}\"\n",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_i23_every_form_of_unique_id_holds_its_path"
+      ]
+    },
+    {
+      "id": "M-OA-5a-61",
+      "description": "RV-OA-5a-2 K1: the list of gateways is awaited through asyncio.shield again",
+      "file": "custom_components/bosch_buderus_heating/platform_gate.py",
+      "search": "        return await _wait_for(flight)\n",
+      "replace": "        return await asyncio.shield(flight)\n",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_5a_s26_a_waiter_that_goes_leaves_no_error_of_the_loop"
+      ]
     }
   ]
 }

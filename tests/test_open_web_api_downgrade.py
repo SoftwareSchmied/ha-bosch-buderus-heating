@@ -22,16 +22,29 @@ the released code keeps the entity IDs it knows and adds none, the entry
 (version, minor version, data, options) and the inventory stay as they
 are. The released code may warn that the entry was saved by a newer
 version (minor version 3); no other new warning.
+
+The current code runs with the source of the Open Web API switched on (the
+registry row offered, as after OA-ON) and without a network: every request
+to the Open Web API fails at once and is counted, nothing leaves the test.
+Without it the current code would serve no OL plant at all while the kind
+is dark, and the comparison would be empty.
 """
 
 from __future__ import annotations
 
 import copy
+from collections.abc import Iterator
 from typing import Any
+from unittest.mock import patch
 
+import aiohttp
 import pytest
 
+from custom_components.bosch_buderus_heating import managed_open_web_api
 from custom_components.bosch_buderus_heating.configuration import load_configuration
+from custom_components.bosch_buderus_heating.open_web_api.client import (
+    OPEN_WEB_API_BASE_URL,
+)
 from tests.helpers.mode_harness import derive_entry, save_change
 from tests.helpers.old_code_process import TAGS, load_fixture, require_tree
 from tests.helpers.old_code_process import replay as old_replay
@@ -44,14 +57,22 @@ from tests.models.configuration_model import add_other
 from tests.test_local_flow import supported  # noqa: F401  (local replays)
 
 FROZEN = "2026-12-25T01:00:00+00:00"
-# Found today, the package that settles it. OL: the local access reads in
-# both processes (replay "localread", the same synthetic answers); the
-# released code shows the plant from its local readings, the current code
-# does not serve an OL plant yet (no entity until OA-5a), so the entity IDs
-# the released code keeps are not all there now.
-FOUND_TODAY: dict[str, str] = {
-    "OL": "OA-5a: the current code does not serve the OL plant yet",
+# Found today, the package that settles it: (tag, derived case). OL: the
+# local access reads in both processes (replay "localread", the same
+# synthetic answers) and both show the plant from its local readings (the
+# current code while the Open Web API does not answer, 2A) under the same
+# entity IDs; v0.9.5 adds the three switched-off gateway brand sensors of
+# its local plant view (local reading /gateway/brand: brand, _cloud,
+# _local) that the current code does not create for a local plant view,
+# also not in the plain L case (local single entities from every active
+# source: OA-11a).
+FOUND_TODAY: dict[tuple[str, str], str] = {
+    ("v0.9.5", "OL"): "OA-11a: v0.9.5 adds the gateway brand sensors of the "
+    "local plant view",
 }
+# At most this many requests to the Open Web API when the entry starts
+# (OA-M-15, AK-38); here each one fails at once.
+START_REQUESTS = 10
 # Derived case: (case of the tag, replayed like). OL: the local plant of
 # the L case joins the Open Web API (T02); O: the app access of the A case
 # is replaced by the Open Web API (T13); AL+reserve: an Open Web API binding
@@ -136,47 +157,88 @@ def test_the_derived_cases_hold_the_new_content(tag: str, name: str) -> None:
     assert ("reserve" in roles) == (name == "AL+reserve")
 
 
-@pytest.mark.old_code_process
-@pytest.mark.timeout(900)
-@pytest.mark.parametrize(
-    "name",
-    [
-        pytest.param(
-            name,
-            marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason=reason),
-        )
-        if (reason := FOUND_TODAY.get(name))
-        else name
-        for name in DERIVED
-    ],
-)
-@pytest.mark.parametrize("tag", TAGS)
-async def test_the_old_code_loads_an_entry_with_the_open_web_api(
-    hass, enable_custom_integrations, hass_storage, request, caplog, freezer, tag, name
-) -> None:
-    """OA-M-05 (v0.9.6-beta.1) and OA-M-06 (v0.9.5) with OL, O and a
-    reserve binding: the current code runs the derived case one cycle; the
-    released code then loads the result in its own process: the entry
-    loads, the inventory without a warning, the entity IDs it knows stay and
-    none is added, entry and inventory stay unchanged; the only new warning
-    allowed is the one about a newer version."""
+@pytest.fixture
+def open_web_api_offline(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
+    """The source of the Open Web API switched on (offered, as after OA-ON);
+    each request to the Open Web API fails at once and is counted; every
+    other request (the loopback of the app cloud) goes on unchanged."""
+    monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
+    sent: list[str] = []
+    original = aiohttp.ClientSession._request
+
+    async def offline(self: Any, method: str, url: Any, *args: Any, **kw: Any) -> Any:
+        if str(url).startswith(OPEN_WEB_API_BASE_URL):
+            sent.append(str(url))
+            raise aiohttp.ClientConnectionError("no network in tests")
+        return await original(self, method, url, *args, **kw)
+
+    with patch.object(aiohttp.ClientSession, "_request", offline):
+        yield sent
+
+
+async def _downgrade(
+    hass: Any,
+    hass_storage: dict[str, Any],
+    request: Any,
+    caplog: pytest.LogCaptureFixture,
+    freezer: Any,
+    sent: list[str],
+    tag: str,
+    name: str,
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    """The current code runs the derived case one cycle, the released code
+    of the tag loads what it wrote: (case, current, old)."""
     require_tree(tag)
     case = derived_case(tag, name)
     freezer.move_to(FROZEN)
     prepare_storage(hass_storage, case)
     current = await replay(hass, hass_storage, case, request, caplog)
     assert current["state"] == "loaded", current["warnings"]
+    assert len(sent) <= START_REQUESTS, sent
     written = {**current["dump"]}
     if "replay" in case:
         written["replay"] = case["replay"]
     old = (await hass.async_add_executor_job(old_replay, tag, {name: written}))[name]
+    return case, current, old
+
+
+@pytest.mark.old_code_process
+@pytest.mark.timeout(900)
+@pytest.mark.parametrize("name", list(DERIVED))
+@pytest.mark.parametrize("tag", TAGS)
+async def test_the_old_code_loads_an_entry_with_the_open_web_api(
+    hass,
+    enable_custom_integrations,
+    hass_storage,
+    request,
+    caplog,
+    freezer,
+    open_web_api_offline,
+    tag,
+    name,
+) -> None:
+    """OA-M-05 (v0.9.6-beta.1) and OA-M-06 (v0.9.5) with OL, O and a
+    reserve binding, the part of the released code (RV-W4 W1): the current
+    code runs the derived case one cycle (at most 10 requests to the Open
+    Web API at the start, OA-M-15); the released code then loads the result
+    in its own process: the entry loads, the inventory without a warning,
+    the only new warning is the one about a newer version, entry and
+    inventory stay unchanged. Neither side is empty: the plant has entity
+    IDs in the current and in the released code. OL: the released code
+    reads the plant locally (the gateway is reachable) and keeps the IDs of
+    the case it knows; O: the plant is there without values (unavailable or
+    switched off), as the released code has no access for it."""
+    case, current, old = await _downgrade(
+        hass, hass_storage, request, caplog, freezer, open_web_api_offline, tag, name
+    )
     assert old["state"] == "loaded", old["warnings"]
     assert not [w for w in old["warnings"] if INVENTORY_WARNING in w]
     new = set(old["warnings"]) - set(current["warnings"])
     assert all(NEWER in warning for warning in new), sorted(new)
     assert old["entity_ids_before"] == current["entity_ids"]
     kept, now = set(old["entity_ids"]), set(current["entity_ids"])
-    assert kept <= now, sorted(kept - now)
+    assert now, "the current code shows nothing to compare"
+    assert kept, "the released code shows no entity of the plant"
     registry = case["storage"].get("core.entity_registry", {"data": {"entities": []}})
     before_ids = {
         row["entity_id"]
@@ -184,6 +246,19 @@ async def test_the_old_code_loads_an_entry_with_the_open_web_api(
         if row.get("config_entry_id") == case["entries"][0]["entry_id"]
     }
     assert before_ids & now <= kept, sorted(before_ids & now - kept)
+    states: dict[str, str | None] = old["states"]
+    if name == "OL":
+        reachable = [
+            state
+            for entity_id, state in states.items()
+            if entity_id.startswith("binary_sensor.")
+            and entity_id.endswith("_gateway_reachable")
+        ]
+        assert reachable == ["on"], states
+    elif name == "O":
+        shown = {state for state in states.values()}
+        assert shown <= {None, "unavailable"}, sorted(map(str, shown))
+        assert "unavailable" in shown, "no entity of the plant is shown"
     (written,) = current["dump"]["entries"]
     (reread,) = old["dump"]["entries"]
     for field in ("version", "minor_version", "data", "options"):
@@ -191,3 +266,41 @@ async def test_the_old_code_loads_an_entry_with_the_open_web_api(
     inventory = _store(current["dump"], "inventory.")
     if inventory is not None:
         assert _store(old["dump"], "inventory.") == inventory
+
+
+@pytest.mark.old_code_process
+@pytest.mark.timeout(900)
+@pytest.mark.parametrize(
+    ("tag", "name"),
+    [
+        pytest.param(
+            tag,
+            name,
+            marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason=reason),
+        )
+        if (reason := FOUND_TODAY.get((tag, name)))
+        else (tag, name)
+        for tag in TAGS
+        for name in DERIVED
+    ],
+)
+async def test_the_old_code_adds_no_entity_to_an_entry_with_the_open_web_api(
+    hass,
+    enable_custom_integrations,
+    hass_storage,
+    request,
+    caplog,
+    freezer,
+    open_web_api_offline,
+    tag,
+    name,
+) -> None:
+    """OA-M-05, OA-M-06, the comparison with the current code (RV-W4 W1):
+    the released code keeps the entity IDs the current code showed and adds
+    none (``kept <= now`` with both sides not empty)."""
+    _case, current, old = await _downgrade(
+        hass, hass_storage, request, caplog, freezer, open_web_api_offline, tag, name
+    )
+    kept, now = set(old["entity_ids"]), set(current["entity_ids"])
+    assert now and kept
+    assert kept <= now, sorted(kept - now)

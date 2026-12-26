@@ -36,7 +36,7 @@ import asyncio
 import logging
 import time
 from collections import Counter
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from datetime import date
 from typing import TYPE_CHECKING, Any, Final, TypeGuard, cast
 
@@ -48,6 +48,7 @@ from homeassistant.loader import async_get_integration
 from homeassistant.util.hass_dict import HassKey
 
 from .access_types import ACCESS_TYPES
+from .circuit_supply import canonical_supply_path
 from .cloud_http import SecretValue
 from .cloud_pauses import cloud_pause_store
 from .configuration import (
@@ -61,6 +62,7 @@ from .configuration_management import section
 from .connection_runtime import ConnectionPhase, SourceDriver, SourceFailure
 from .const import DOMAIN, PollingProfile, polling_profile_from_options
 from .discovery_inventory import ORIGIN_OPEN_WEB_API, DiscoveryInventory
+from .entity_keys import LEGACY_KEYS, semantic_key
 from .local_selection import LocalSelection, eligible_path
 from .managed_cloud_source import ManagedCloudSource
 from .managed_pointt import ManagedPointTCoordinator
@@ -80,6 +82,7 @@ from .open_web_api.discovery import (
     ASSUMED_SHAPE,
     GateStoreProgress,
     OpenWebApiDiscovery,
+    PlantShape,
     needs_rebuild,
 )
 from .open_web_api.phases import Phase
@@ -751,7 +754,7 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         return discovered
 
     def _plan_after_discovery(
-        self, resources: Mapping[str, Resource], shape: Any
+        self, resources: Mapping[str, Resource], shape: PlantShape | None
     ) -> None:
         """RV-OA-5b K4: once, after the first complete discovery, the plan is
         computed again with the real paths per group (and circuits), counted
@@ -804,22 +807,45 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         gateway_id = self.gateway.gateway_id
         return self.inventory.hold_unoffered(
             gateway_id,
-            registered_paths(self.hass, self._config_entry.entry_id, gateway_id),
+            registered_paths(
+                self.hass,
+                self._config_entry.entry_id,
+                gateway_id,
+                self.inventory.resources(gateway_id),
+            ),
             offered,
         )
 
 
 def registered_paths(
-    hass: HomeAssistant, entry_id: str, gateway_id: str
+    hass: HomeAssistant, entry_id: str, gateway_id: str, stored: Iterable[str]
 ) -> tuple[str, ...]:
-    """The paths of the plant's registered entities (unique ID
-    ``<gateway>:<path with colons>``)."""
+    """The stored paths the plant has a registered entity for (RV-OA-5a-2
+    W2). A unique ID is ``<gateway>:<key>`` and its key starts with the
+    key of the path (entity_keys.semantic_key): a reading ``a:b:c``, a part
+    of a value ``a:b:c:<subkey>``, a control ``a:b:c:control``; a reading
+    under its usual name (canonical_supply_path) or its legacy key counts
+    for the path it reads."""
     prefix = f"{gateway_id}:"
-    return tuple(
-        "/" + entity.unique_id.removeprefix(prefix).replace(":", "/")
-        for entity in er.async_entries_for_config_entry(er.async_get(hass), entry_id)
-        if entity.unique_id.startswith(prefix)
-    )
+    keys: set[str] = set()
+    for entity in er.async_entries_for_config_entry(er.async_get(hass), entry_id):
+        if entity.unique_id.startswith(prefix):
+            parts = entity.unique_id.removeprefix(prefix).split(":")
+            keys.update(":".join(parts[:end]) for end in range(1, len(parts) + 1))
+    return tuple(path for path in stored if not keys.isdisjoint(_path_keys(path)))
+
+
+def _path_keys(path: str) -> set[str]:
+    """The keys an entity of the path can start its unique ID with."""
+    return {
+        semantic_key(path, None),
+        semantic_key(canonical_supply_path(path), None),
+        *(
+            f"gateway:{key}"
+            for (legacy, _part), key in LEGACY_KEYS.items()
+            if legacy == path
+        ),
+    }
 
 
 def gate_allowed(catalogs: dict[GatewayKind, WebCatalog]) -> Callable[[str, str], bool]:

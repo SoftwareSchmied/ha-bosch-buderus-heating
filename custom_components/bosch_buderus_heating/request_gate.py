@@ -126,6 +126,9 @@ LEVELS: Final = (Level.NORMAL, Level.LOW, Level.CRITICAL, Level.EXHAUSTED)
 RECONCILED: Final = "reconciled"
 # Single flight: waiting requests per scope, and how long a read waits.
 QUEUE_LIMIT: Final = 16
+# The reason for a request the level of the gate does not admit (its rule
+# for the purpose leaves the subset out); read_cycle asks again with less.
+HELD_BY_LEVEL: Final = "stage"
 READ_WAIT_SECONDS: Final = 30.0
 # The pause of all accesses after a 429 without a header: 300 s, doubled per
 # step up to one hour; the step falls back to 0 after a good answer or after
@@ -683,7 +686,7 @@ class RequestGate:
             level = Level.LOW
         rule = policy.purposes[purpose][LEVELS.index(level)]
         if not rule.admits(ticket.subset, state.local_readings):
-            return "stage", None
+            return HELD_BY_LEVEL, None
         limit = self._book_limit(state, purpose, now)
         if limit is not None:
             return limit, None

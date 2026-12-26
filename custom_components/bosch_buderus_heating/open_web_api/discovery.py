@@ -38,7 +38,7 @@ import time
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cache
-from typing import Any, Final, Protocol
+from typing import Final, Protocol
 
 from ..local_api.catalog import ResourceDefinition
 from ..local_api.errors import LocalResourceError
@@ -51,6 +51,7 @@ from ..pointt.exceptions import (
     ResourceNotFound,
 )
 from ..pointt.models import BatchItemResult, Resource
+from ..poll_group import PollGroup
 from ..request_gate import Purpose, Subset
 from ._spec_catalog import WebCatalog
 from .client import BASIC_INFO_PATH, MAX_QUERY_PATHS, QUERY_PATH, RECORDINGS_PATH
@@ -111,8 +112,8 @@ def needs_rebuild(
     built_with: PlantShape,
     discovered: PlantShape | None,
     *,
-    built_counts: Mapping[Any, int] | None = None,
-    counts: Mapping[Any, int] | None = None,
+    built_counts: Mapping[PollGroup, int] | None = None,
+    counts: Mapping[PollGroup, int] | None = None,
 ) -> bool:
     """Whether the read plan is built once more: the discovery found another
     shape than the one the plan was built with, or (plan 3.11) other numbers

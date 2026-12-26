@@ -23,10 +23,13 @@ The plans of the Open Web API carry these values:
   0.6 without local readings (O) and 0.25 with a local access of the plant
   (OL).
 - `quota_reserve`: the share of `q` kept free beyond the timed readings and
-  the recordings, for writes, explicit refreshes, probes and discovery steps:
-  0.005 (O) and 0.045 (OL). With `q = 1000` and at most 30 recording
-  requests a day the timed readings may use 565 requests a day (O) and 175
-  (OL).
+  the recordings, for the start readings, the probes and the fault candidates
+  (plan 3.9): 0.005 (O) and 0.045 (OL). An explicit refresh replaces a cycle
+  and costs nothing extra; writes have a budget of their own. With `q = 1000`
+  and at most 30 recording requests a day the timed readings may use 565
+  requests a day (O) and 175 (OL). OL counts the 30 recording requests as
+  well, although with a local access the recordings do not go through the
+  Open Web API: the conservative side.
 - `event_spacing`: only in OL. After a change of the active fault codes the
   settings are read in the next wake-up, at most once per 10 minutes; a
   change within that time waits for its end.

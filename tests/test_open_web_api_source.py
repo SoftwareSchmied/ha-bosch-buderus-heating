@@ -34,17 +34,25 @@ from custom_components.bosch_buderus_heating.discovery_inventory import (
 from custom_components.bosch_buderus_heating.local_selection import eligible_path
 from custom_components.bosch_buderus_heating.managed_open_web_api import (
     CONFIRM_RETRY_SECONDS,
+    REBUILD_DISCOVERY,
+    OpenWebApiConnection,
     OpenWebApiCoordinator,
     OpenWebApiSource,
 )
 from custom_components.bosch_buderus_heating.open_web_api.client import (
     OPEN_WEB_API_BASE_URL,
 )
+from custom_components.bosch_buderus_heating.open_web_api.discovery import (
+    DiscoveryResult,
+    OpenWebApiDiscovery,
+    PlantShape,
+)
 from custom_components.bosch_buderus_heating.open_web_api.provider import (
     OpenWebApiResourceClient,
 )
 from custom_components.bosch_buderus_heating.pointt import Gateway
 from custom_components.bosch_buderus_heating.pointt.exceptions import ApiKeyRejected
+from custom_components.bosch_buderus_heating.pointt.models import BatchItemResult
 from custom_components.bosch_buderus_heating.poll_group import PollGroup
 from custom_components.bosch_buderus_heating.read_plan import (
     ExplicitMode,
@@ -364,5 +372,162 @@ async def test_oa_i14_oa_f23_without_an_open_web_api_access_nothing_asks_it(
         assert managed_open_web_api.GATE not in hass.data
         assert urls  # the app cloud was asked (and refused)
         assert not any(url.startswith(OPEN_WEB_API_BASE_URL) for url in urls)
+        await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+
+
+async def test_oa_5a_ol_without_inventory_shows_the_local_plant_while_the_api_fails(
+    hass: HomeAssistant,
+    enable_custom_integrations,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """OA-5a (RV-OA-5a-2, found by the mode harness in OL): with a local
+    access, no stored inventory and the list of gateways failing for a
+    temporary reason, the source of the Open Web API builds the local plant
+    view (2A) with its own resource client; before, the view asked the
+    connection for sign-in tokens the Open Web API does not have and the
+    source failed with an AttributeError. The sensor platform carries the
+    view although the resource client of the Open Web API has no request
+    counts (RV-OA-5a-2 W3): no setup error, the plant's sensors exist and
+    no request sensor of the app's kind is made for the access (its own
+    request and quota sensors are OA-UX1)."""
+    from custom_components.bosch_buderus_heating import managed_local_plant
+
+    monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
+    entry, _binding_id, _gateway_id = _entry(hass, "OL")
+    built: list[Any] = []
+    failed: list[BaseException] = []
+    build = managed_local_plant.async_build_local_plant
+
+    async def spy(host: Any, *args: Any, **kwargs: Any) -> Any:
+        try:
+            coordinator = await build(host, *args, **kwargs)
+        except Exception as err:
+            failed.append(err)
+            raise
+        built.append((host, coordinator))
+        return coordinator
+
+    async def refuse(self: Any, *args: Any, **kwargs: Any) -> Any:
+        raise aiohttp.ClientConnectionError("no network in tests")
+
+    monkeypatch.setattr(managed_local_plant, "async_build_local_plant", spy)
+    with patch.object(aiohttp.ClientSession, "_request", refuse):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert failed == []
+        assert built, "the source did not ask for the local plant view"
+        host, coordinator = built[0]
+        assert isinstance(host, OpenWebApiSource)
+        assert coordinator is not None
+        assert isinstance(coordinator.client, OpenWebApiResourceClient)
+        assert not hasattr(coordinator.client, "metrics")
+        errors = [
+            record.getMessage()
+            for record in caplog.records
+            if record.levelname in ("ERROR", "CRITICAL")
+        ]
+        assert not [text for text in errors if "platform" in text], errors
+        registered = [
+            item
+            for item in er.async_get(hass).entities.values()
+            if item.config_entry_id == entry.entry_id
+        ]
+        assert [item for item in registered if item.domain == "sensor"]
+        assert not [item for item in registered if "request_metrics" in item.unique_id]
+        await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+
+
+async def test_oa_5a_the_cycle_rebuilds_after_the_discovery_and_holds_once_a_day(
+    hass: HomeAssistant,
+    enable_custom_integrations,
+    monkeypatch: pytest.MonkeyPatch,
+    freezer: Any,
+) -> None:
+    """RV-OA-5a-2 W1 (S14, OA-I-23 in the real cycle): the coordinator of a
+    started source reads through its cycle (async_refresh); the first
+    complete discovery with other paths per group leads, after the cycle, to
+    exactly one new start of the source for a new plan (REBUILD_DISCOVERY);
+    each cycle asks the inventory to hold the unoffered descriptions of the
+    registered entities once a day: again only after a day."""
+    monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
+    entry, binding_id, gateway_id = _entry(hass)
+    await _inventory(hass, entry, gateway_id)
+    resources = _capture()
+    gateway = Gateway(gateway_id, device_type="k40")
+    second = {
+        path.replace("/hc1/", "/hc2/"): resource
+        for path, resource in resources.items()
+        if path.startswith("/heatingCircuits/hc1/")
+    }
+    assert second
+
+    async def refuse(self: Any, *args: Any, **kwargs: Any) -> Any:
+        raise aiohttp.ClientConnectionError("no network in tests")
+
+    async def answer(
+        self: Any, gateway: str, paths: Any, **_options: Any
+    ) -> tuple[BatchItemResult, ...]:
+        return tuple(
+            BatchItemResult(gateway, path, 200, resource=resources[path])
+            if path in resources
+            else BatchItemResult(gateway, path, 404)
+            for path in paths
+        )
+
+    async def gateways(self: Any) -> tuple[Gateway, ...]:
+        return (gateway,)
+
+    runs: list[bool] = []
+
+    async def discover(self: Any, *, fresh: bool = False) -> DiscoveryResult:
+        runs.append(fresh)
+        return DiscoveryResult("complete", found=second, shape=PlantShape(2, 1))
+
+    rebuild = Mock(return_value=True)
+    held: list[tuple[str, ...]] = []
+    hold = DiscoveryInventory.hold_unoffered
+
+    def spy(self: Any, gateway: str, paths: Any, offered: Any) -> Any:
+        paths = tuple(paths)
+        held.append(paths)
+        return hold(self, gateway, paths, offered)
+
+    monkeypatch.setattr(OpenWebApiConnection, "rebuild_read_plan", rebuild)
+    monkeypatch.setattr(OpenWebApiConnection, "gateways", gateways)
+    monkeypatch.setattr(OpenWebApiDiscovery, "async_run", discover)
+    monkeypatch.setattr(DiscoveryInventory, "hold_unoffered", spy)
+    # The captured plant would start a setpoint recovery (it waits seconds).
+    monkeypatch.setattr(
+        OpenWebApiCoordinator,
+        "_queue_manual_setpoint_recovery",
+        lambda self, *args, **kwargs: None,
+    )
+    with (
+        patch.object(aiohttp.ClientSession, "_request", refuse),
+        patch.object(OpenWebApiResourceClient, "get_resources_bulk", answer),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        driver = entry.runtime_data.connections.source_driver(binding_id)
+        coordinator = driver.coordinator
+        assert isinstance(coordinator, OpenWebApiCoordinator)
+        rebuild.reset_mock()
+        held.clear()
+        coordinator._held_at = None
+        await coordinator._discover_resources()
+        rebuild.assert_not_called()  # not within the discovery
+        await coordinator.async_refresh()
+        assert coordinator.last_update_success
+        rebuild.assert_called_once_with(binding_id, REBUILD_DISCOVERY)
+        assert len(held) == 1 and held[0], held
+        await coordinator.async_refresh()
+        assert len(held) == 1  # once a day
+        rebuild.assert_called_once()
+        freezer.tick(timedelta(days=1, seconds=1))
+        await coordinator.async_refresh()
+        assert len(held) == 2
         await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()

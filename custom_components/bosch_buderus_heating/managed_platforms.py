@@ -235,12 +235,15 @@ class _Platform:
                     continue
                 scope.coordinators = (value,)
                 prefix = value.gateway.gateway_id + ":"
-                if self.name is Platform.SENSOR:
+                # The request counts of the app's PointT client; a client
+                # without them (the Open Web API: its own request and quota
+                # sensors are OA-UX1) adds no metric source.
+                metrics = getattr(value.app_client, "metrics", None)
+                if self.name is Platform.SENSOR and metrics is not None:
                     connection = binding.connection_id
                     namespace = self.owner.entry.entry_id
                     if connection != legacy_cloud_connection_id(namespace):
                         namespace += ":connection:" + connection
-                    metrics = value.app_client.metrics
                     metric_scope = PlatformScope(
                         namespace,
                         lambda _: None,
@@ -344,7 +347,7 @@ class _Platform:
             and isinstance(
                 value := runtime.source_data(key), BoschBuderusDataUpdateCoordinator
             )
-            and value.app_client.metrics is metrics
+            and getattr(value.app_client, "metrics", None) is metrics
             for key, binding in tuple(runtime.snapshot.bindings.items())
         )
 

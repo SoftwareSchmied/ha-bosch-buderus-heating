@@ -42,15 +42,13 @@ from typing import Final
 
 from .poll_group import PollGroup
 from .read_plan import ExplicitMode, PairedReads, ReadPlan
+from .request_gate import HELD_BY_LEVEL as HELD_BY_LEVEL
 from .request_gate import Purpose, Subset, reading, request_purpose
 from .request_gate import current_reading as current_reading
 
 # The groups whose requests are main readings (``poll_core``); the others
 # (settings, the fault list, slow readings) are ``poll_settings``.
 CORE_GROUPS: Final = frozenset({PollGroup.FAST})
-
-# The reason of the request gate for a request its level does not admit.
-HELD_BY_LEVEL: Final = "stage"
 
 _OWNERS = itertools.count(1)
 
