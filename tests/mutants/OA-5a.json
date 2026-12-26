@@ -28,7 +28,7 @@
       "id": "M-39",
       "description": "today's recordings are read at the app pace under the Open Web API",
       "file": "custom_components/bosch_buderus_heating/read_plan.py",
-      "search": "        recordings=replace(APP_READ_PLAN.recordings, read_today=False),\n",
+      "search": "        recordings=replace(OPEN_WEB_API_RECORDINGS, read_today=False),\n",
       "replace": "        recordings=replace(APP_READ_PLAN.recordings, read_today=True),\n",
       "killers": [
         "tests/test_open_web_api_read_plan.py::test_oa_u16_the_plans_of_the_open_web_api_follow_the_table"
@@ -277,6 +277,156 @@
       "replace": "                    epoch=sent_epoch,\n",
       "killers": [
         "tests/test_read_cycle.py::test_oa_5a_s12_discovery_in_level_low_reads_only_its_core_parts"
+      ]
+    },
+    {
+      "id": "M-OA-5a-20",
+      "description": "the core parts of the discovery ask with subset all (level low defers them)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "            for items, subset in ((core, Subset.CORE), (rest, Subset.ALL))\n",
+      "replace": "            for items, subset in ((core, Subset.ALL), (rest, Subset.ALL))\n",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_5a_s13_discovery_in_level_low_finishes_the_core_parts"
+      ]
+    },
+    {
+      "id": "M-OA-5a-21",
+      "description": "the ID folders ask with subset all",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "                    wanted[start : start + MAX_QUERY_PATHS], result, subset=Subset.CORE\n",
+      "replace": "                    wanted[start : start + MAX_QUERY_PATHS], result, subset=Subset.ALL\n",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_5a_s13_discovery_in_level_low_finishes_the_core_parts"
+      ]
+    },
+    {
+      "id": "M-OA-5a-22",
+      "description": "basicInfo asks with subset all",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "                purpose=Purpose.DISCOVERY,\n                subset=Subset.CORE,\n",
+      "replace": "                purpose=Purpose.DISCOVERY,\n                subset=Subset.ALL,\n",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_5a_s13_discovery_in_level_low_finishes_the_core_parts"
+      ]
+    },
+    {
+      "id": "M-OA-5a-23",
+      "description": "the discovery after a firmware change does not run fresh (RV-OA-5b K3)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "            discovered = await self._async_discover_data(announce=False, fresh=True)\n        except UpdateFailed:\n            self._discovery_cycle_failed = True\n            now = monotonic()\n",
+      "replace": "            discovered = await self._async_discover_data(announce=False)\n        except UpdateFailed:\n            self._discovery_cycle_failed = True\n            now = monotonic()\n",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_5a_s16_firmware_and_request_start_the_discovery_anew"
+      ]
+    },
+    {
+      "id": "M-OA-5a-24",
+      "description": "the coordinator of the Open Web API never runs its discovery fresh",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        result = await self._discovery.async_run(fresh=bool(options.get(\"fresh\")))\n",
+      "replace": "        result = await self._discovery.async_run(fresh=False)\n",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_5a_s16_firmware_and_request_start_the_discovery_anew"
+      ]
+    },
+    {
+      "id": "M-OA-5a-25",
+      "description": "other paths per group do not rebuild the plan (RV-OA-5b K4)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "        if wanted != built:\n            return True\n",
+      "replace": "        if False:\n            return True\n",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_5a_s14_the_plan_is_rebuilt_once_with_the_real_paths"
+      ]
+    },
+    {
+      "id": "M-OA-5a-26",
+      "description": "the plan is rebuilt after every complete discovery",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if self._plan_rebuilt:\n            return\n",
+      "replace": "        if False:\n            return\n",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_5a_s14_the_plan_is_rebuilt_once_with_the_real_paths"
+      ]
+    },
+    {
+      "id": "M-OA-5a-27",
+      "description": "a rebuilt plan keeps the old intervals",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        self.read_cycle.plan = plan\n        self._poll_intervals = dict(plan.intervals)\n",
+      "replace": "        self.read_cycle.plan = plan\n",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_5a_s15_the_coordinator_applies_a_rebuilt_plan"
+      ]
+    },
+    {
+      "id": "M-OA-5a-28",
+      "description": "a path outside the positive list is polled",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                and (self.offered_path is None or self.offered_path(path))\n",
+      "replace": "                and True\n",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_5a_s17_a_path_outside_the_positive_list_is_never_polled"
+      ]
+    },
+    {
+      "id": "M-OA-5a-29",
+      "description": "the descriptions of the Open Web API coordinator are stored as the app's",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "    inventory_origin = ORIGIN_OPEN_WEB_API\n",
+      "replace": "    inventory_origin = None\n",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_5a_s17_a_path_outside_the_positive_list_is_never_polled"
+      ]
+    },
+    {
+      "id": "M-OA-5a-30",
+      "description": "the unoffered descriptions are held on every update, not once a day",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            or (self._held_at is not None and now - self._held_at < HOLD_SECONDS)\n",
+      "replace": "            or False\n",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_i23_no_entity_is_restored_after_31_days_under_the_open_web_api"
+      ]
+    },
+    {
+      "id": "M-54-1",
+      "description": "the coordinator never holds the unoffered descriptions (INV-34, entities restored after 31 days)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._held_at = now\n",
+      "replace": "        return ()\n",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_i23_no_entity_is_restored_after_31_days_under_the_open_web_api"
+      ]
+    },
+    {
+      "id": "M-OA-5a-31",
+      "description": "what the discovery finds is stored without the origin of the Open Web API",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            inventory.record(gateway, resources, origin=ORIGIN_OPEN_WEB_API)\n",
+      "replace": "            inventory.record(gateway, resources)\n",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_5a_s18_the_connection_builds_the_discovery_of_a_gateway"
+      ]
+    },
+    {
+      "id": "M-OA-5a-32",
+      "description": "a deferred discovery counts as a result",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            raise RequestDeferred(\"The gate held the discovery back\")\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_5a_s16_firmware_and_request_start_the_discovery_anew"
+      ]
+    },
+    {
+      "id": "M-OA-5a-33",
+      "description": "a search for missing parts takes the stored descriptions as found",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if options.get(\"rediscovery\"):\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_5a_s16_firmware_and_request_start_the_discovery_anew"
       ]
     }
   ]

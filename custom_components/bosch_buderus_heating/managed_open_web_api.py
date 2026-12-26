@@ -34,13 +34,15 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import date
 from typing import TYPE_CHECKING, Any, Final, TypeGuard, cast
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.loader import async_get_integration
 from homeassistant.util.hass_dict import HassKey
@@ -58,7 +60,7 @@ from .configuration import (
 from .configuration_management import section
 from .connection_runtime import ConnectionPhase, SourceDriver, SourceFailure
 from .const import DOMAIN, PollingProfile, polling_profile_from_options
-from .discovery_inventory import DiscoveryInventory
+from .discovery_inventory import ORIGIN_OPEN_WEB_API, DiscoveryInventory
 from .local_selection import LocalSelection
 from .managed_cloud_source import ManagedCloudSource
 from .managed_pointt import ManagedPointTCoordinator
@@ -68,15 +70,28 @@ from .open_web_api._spec_catalog import (
     WebCatalog,
     async_load_web_catalog,
 )
-from .open_web_api.client import GatewayKind, OpenWebApiClient, user_agent
+from .open_web_api.client import (
+    GatewayKind,
+    OpenWebApiClient,
+    gateway_kind,
+    user_agent,
+)
+from .open_web_api.discovery import (
+    ASSUMED_SHAPE,
+    GateStoreProgress,
+    OpenWebApiDiscovery,
+    needs_rebuild,
+)
 from .open_web_api.phases import Phase
 from .open_web_api.policy import FALLBACK_QUOTA, open_web_api_policy
 from .open_web_api.provider import SNAPSHOT_VERSION as PROVIDER_SNAPSHOT_VERSION
 from .open_web_api.provider import OpenWebApiProvider, OpenWebApiResourceClient
 from .pointt import Gateway
-from .pointt.exceptions import SourceStopped
+from .pointt.exceptions import PointTError, RequestDeferred, SourceStopped
+from .pointt.models import Resource
 from .poll_group import PollGroup
 from .read_plan import ReadPlan, apply_read_plan, open_web_api_read_plan
+from .recordings.series import ALL_SERIES
 from .request_gate import LEVELS, QuotaPolicy, RequestGate
 from .request_gate_store import GateBinding, gate_store
 from .resource_catalog import poll_group
@@ -105,6 +120,8 @@ OPEN_WEB_API_KIND: Final = next(
 )
 # The name of the gate in the store of the request gate.
 GATE_NAME: Final = OPEN_WEB_API_KIND
+# INV-34: the unoffered descriptions are held once a day.
+HOLD_SECONDS: Final = 86400.0
 
 
 # A held 401 whose confirmation could not be sent is tried again after this.
@@ -289,6 +306,8 @@ class OpenWebApiConnection:
         self._confirm: asyncio.TimerHandle | None = None
         self._closed = False
         self._startup: StartupSession | None = None
+        # The pinned catalogs (positive lists) per gateway type, once connected.
+        self.catalogs: dict[GatewayKind, WebCatalog] = {}
         # The permission the listeners of the runtime saw last.
         self._shown_permission: str | None = "unknown"
 
@@ -311,7 +330,7 @@ class OpenWebApiConnection:
             request_guard=gate.require_ticket,
             key_expired=self.key_expired,
         )
-        self.gate = gate
+        self.gate, self.catalogs = gate, catalogs
         entry_id, store = self.entry.entry_id, gate_store(self.hass)
         if (binding := self.hass.data.get(GATE_BINDING)) is not None:
             # The row of this access for the access pause (cloud_pauses).
@@ -357,6 +376,46 @@ class OpenWebApiConnection:
     def resource_client(self, gateway_id: str) -> OpenWebApiResourceClient:
         """The resource client of one gateway (every request through the gate)."""
         return self._provider().resource_client(gateway_id)
+
+    def catalog(self, gateway: Gateway) -> WebCatalog | None:
+        """The positive list of a gateway's type (K40 for a type not known)."""
+        return self.catalogs.get(
+            gateway_kind(gateway.device_type), self.catalogs.get(GatewayKind.K40)
+        )
+
+    def discovery(
+        self, gateway: Gateway, inventory: DiscoveryInventory
+    ) -> OpenWebApiDiscovery | None:
+        """The discovery of one gateway through this access (plan 3.11): its
+        progress in the store of the request gate per key epoch, what it finds
+        into the inventory with the origin of the Open Web API."""
+        catalog = self.catalog(gateway)
+        if catalog is None:
+            return None
+        provider, gateway_id = self._provider(), gateway.gateway_id
+        progress = GateStoreProgress(
+            gate_store(self.hass),
+            self.entry.entry_id,
+            self.connection_id,
+            self._epoch,
+            gateway_id,
+        )
+
+        def found(resources: Mapping[str, Resource]) -> None:
+            inventory.record(gateway, resources, origin=ORIGIN_OPEN_WEB_API)
+
+        def searched(nothing: bool) -> None:
+            provider.note_search(gateway_id, all_not_found=nothing)
+
+        return OpenWebApiDiscovery(
+            provider,
+            catalog,
+            gateway_id,
+            progress,
+            series_paths=[series.path for series in ALL_SERIES],
+            on_found=found,
+            note_search=searched,
+        )
 
     def quota(self, gateway_id: str) -> int:
         """q of a gateway: from its last header, else the pin (Plan 3.7)."""
@@ -550,35 +609,148 @@ class OpenWebApiSource(ManagedCloudSource):
         )
         return stored
 
-    def read_plan(self, gateway: Gateway) -> ReadPlan:
+    def plan_counts(self, gateway: Gateway) -> Counter[PollGroup]:
+        """The paths per group of the stored inventory the access offers."""
+        counts: Counter[PollGroup] = Counter()
+        if self._inventory is not None:
+            resources = self._inventory.resources(gateway.gateway_id)
+            catalog = self.connection.catalog(gateway)
+            counts.update(
+                poll_group(resource)
+                for path, resource in resources.items()
+                if catalog is None or catalog.allows("GET", path)
+            )
+        return counts
+
+    def read_plan(
+        self, gateway: Gateway, counts: Counter[PollGroup] | None = None
+    ) -> ReadPlan:
         """The read plan of the binding, computed when its coordinator is
-        built (Plan 3.9): profile, local readings (OL) or not (O), the paths
-        per group of the stored inventory and q of the gateway."""
+        built (Plan 3.9) and once more after the first complete discovery
+        (plan 3.11): profile, local readings (OL) or not (O), the paths per
+        group (of the stored inventory) and q of the gateway."""
         connection = self.connection
         profile = connection.configuration.polling_profile().value
         local = LocalSelection(connection.runtime, self.binding.target_id)
         plan = open_web_api_read_plan(profile, local=local.has_local_access)
-        counts: Counter[PollGroup] = Counter()
-        if self._inventory is not None:
-            resources = self._inventory.resources(gateway.gateway_id)
-            counts.update(poll_group(resource) for resource in resources.values())
+        if counts is None:
+            counts = self.plan_counts(gateway)
         return apply_read_plan(plan, counts, connection.quota(gateway.gateway_id))
 
 
 class OpenWebApiCoordinator(ManagedPointTCoordinator):
     """The coordinator of an Open Web API binding: the plant coordinator
-    with the read plan of the binding (no branch on the kind of access)."""
+    with the read plan of the binding (no branch on the kind of access), the
+    discovery of the Open Web API (plan 3.11) and its positive list."""
+
+    inventory_origin = ORIGIN_OPEN_WEB_API
 
     def __init__(self, source: OpenWebApiSource, client: Any, gateway: Gateway) -> None:
-        self._plan = source.read_plan(gateway)
+        self._built_counts = source.plan_counts(gateway)
+        self._plan = source.read_plan(gateway, self._built_counts)
+        self._owa_source = source
         super().__init__(cast(Any, source), client, gateway)
         # Plan 3.9: the option "local values" counts as on while paired
         # readings are skipped (LocalSelection.enabled, one place).
         if self.local_selection is not None:
             self.local_selection.paired_reads = self._plan.paired_reads
+        catalog = source.connection.catalog(gateway)
+        if catalog is not None:
+            # A path outside the positive list is never asked (plan 3.11).
+            self.offered_path = lambda path: catalog.allows("GET", path)
+        self._discovery: OpenWebApiDiscovery | None = None
+        self._plan_rebuilt = False
+        self._held_at: float | None = None
 
     def plan_for(self, polling_profile: PollingProfile) -> ReadPlan:
         return self._plan
+
+    async def _discover_resources(self, **options: Any) -> dict[str, Resource]:
+        """Plan 3.11: the discovery of the Open Web API instead of the app's.
+        It goes on from its progress and runs again weekly, after a firmware
+        change and on request (``fresh``, RV-OA-5b K3); before that it sends
+        nothing and the stored descriptions stand. A search for missing parts
+        (``rediscovery``) gets only what a run found."""
+        if self._discovery is None and self.inventory is not None:
+            self._discovery = self._owa_source.connection.discovery(
+                self.gateway, self.inventory
+            )
+        if self._discovery is None:
+            raise PointTError("The discovery of the Open Web API is not ready")
+        result = await self._discovery.async_run(fresh=bool(options.get("fresh")))
+        if result.state == "deferred":
+            raise RequestDeferred("The gate held the discovery back")
+        if result.state == "failed":
+            raise PointTError(f"The discovery ended early: {result.reason}")
+        if options.get("rediscovery"):
+            return dict(result.found)
+        stored = (
+            self.inventory.resources(self.gateway.gateway_id) if self.inventory else {}
+        )
+        discovered = {**stored, **result.found}
+        if result.state == "complete":
+            self._plan_after_discovery(discovered, result.shape)
+        return discovered
+
+    def _plan_after_discovery(
+        self, resources: Mapping[str, Resource], shape: Any
+    ) -> None:
+        """RV-OA-5b K4: once, after the first complete discovery, the plan is
+        computed again with the real paths per group (and circuits)."""
+        if self._plan_rebuilt:
+            return
+        offered = self.offered_path
+        counts: Counter[PollGroup] = Counter(
+            poll_group(resource)
+            for path, resource in resources.items()
+            if offered is None or offered(path)
+        )
+        built = shape if self._built_counts and shape is not None else ASSUMED_SHAPE
+        self._plan_rebuilt = True
+        if not needs_rebuild(
+            built, shape, built_counts=self._built_counts, counts=counts
+        ):
+            return
+        self._built_counts = counts
+        self._plan = self._owa_source.read_plan(self.gateway, counts)
+        self.rebuild_read_plan(self._plan)
+
+    async def _async_update_data(self) -> Any:
+        data = await super()._async_update_data()
+        self._hold_unoffered()
+        return data
+
+    def _hold_unoffered(self, now: float | None = None) -> tuple[str, ...]:
+        """INV-34, once a day: the stored descriptions of paths the Open Web
+        API does not offer do not age while the plant has their entities."""
+        now = time.time() if now is None else now
+        offered = self.offered_path
+        if (
+            self.inventory is None
+            or offered is None
+            or (self._held_at is not None and now - self._held_at < HOLD_SECONDS)
+        ):
+            return ()
+        self._held_at = now
+        gateway_id = self.gateway.gateway_id
+        return self.inventory.hold_unoffered(
+            gateway_id,
+            registered_paths(self.hass, self._config_entry.entry_id, gateway_id),
+            offered,
+        )
+
+
+def registered_paths(
+    hass: HomeAssistant, entry_id: str, gateway_id: str
+) -> tuple[str, ...]:
+    """The paths of the plant's registered entities (unique ID
+    ``<gateway>:<path with colons>``)."""
+    prefix = f"{gateway_id}:"
+    return tuple(
+        "/" + entity.unique_id.removeprefix(prefix).replace(":", "/")
+        for entity in er.async_entries_for_config_entry(er.async_get(hass), entry_id)
+        if entity.unique_id.startswith(prefix)
+    )
 
 
 def gate_allowed(catalogs: dict[GatewayKind, WebCatalog]) -> Callable[[str, str], bool]:

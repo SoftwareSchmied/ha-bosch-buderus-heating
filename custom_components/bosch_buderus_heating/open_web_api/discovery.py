@@ -38,7 +38,7 @@ import time
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cache
-from typing import Final, Protocol
+from typing import Any, Final, Protocol
 
 from ..local_api.catalog import ResourceDefinition
 from ..local_api.errors import LocalResourceError
@@ -51,7 +51,7 @@ from ..pointt.exceptions import (
     ResourceNotFound,
 )
 from ..pointt.models import BatchItemResult, Resource
-from ..request_gate import Purpose
+from ..request_gate import Purpose, Subset
 from ._spec_catalog import WebCatalog
 from .client import BASIC_INFO_PATH, MAX_QUERY_PATHS, QUERY_PATH, RECORDINGS_PATH
 
@@ -107,21 +107,56 @@ def inventory_usable(age_seconds: int | None) -> bool:
     return age_seconds is not None and 0 <= age_seconds <= INVENTORY_START_SECONDS
 
 
-def needs_rebuild(built_with: PlantShape, discovered: PlantShape | None) -> bool:
+def needs_rebuild(
+    built_with: PlantShape,
+    discovered: PlantShape | None,
+    *,
+    built_counts: Mapping[Any, int] | None = None,
+    counts: Mapping[Any, int] | None = None,
+) -> bool:
     """Whether the read plan is built once more: the discovery found another
-    shape than the one the plan was built with."""
+    shape than the one the plan was built with, or (plan 3.11) other numbers
+    of paths per group (``counts`` of a complete discovery against the
+    ``built_counts`` the plan was computed with)."""
+    if counts is not None and built_counts is not None:
+        wanted = {group: count for group, count in counts.items() if count}
+        built = {group: count for group, count in built_counts.items() if count}
+        if wanted != built:
+            return True
     return discovered is not None and discovered != built_with
+
+
+def core_subset(paths: Iterable[str]) -> Subset:
+    """The subset of a discovery request for the gate (plan 3.12): core when
+    every path lies under a root of the core parts (basicInfo, the ID
+    folders and the parts of circuits, heat sources, zones and faults),
+    else all; in level low only the core parts are asked."""
+    return (
+        Subset.CORE
+        if all("/" + path.split("/")[1] in CORE_ROOTS for path in paths)
+        else Subset.ALL
+    )
 
 
 class DiscoveryReader(Protocol):
     """The requests of the discovery (the provider of the Open Web API)."""
 
     async def get_resource(
-        self, gateway_id: str, path: str, *, purpose: Purpose | None = None
+        self,
+        gateway_id: str,
+        path: str,
+        *,
+        purpose: Purpose | None = None,
+        subset: Subset = Subset.ALL,
     ) -> Resource: ...
 
     async def query(
-        self, gateway_id: str, paths: Sequence[str], *, purpose: Purpose | None = None
+        self,
+        gateway_id: str,
+        paths: Sequence[str],
+        *,
+        purpose: Purpose | None = None,
+        subset: Subset = Subset.ALL,
     ) -> tuple[BatchItemResult, ...]: ...
 
 
@@ -398,7 +433,10 @@ class OpenWebApiDiscovery:
         """``/system/basicInfo`` is always read alone (G2)."""
         try:
             resource = await self._reader.get_resource(
-                self._gateway_id, BASIC_INFO_PATH, purpose=Purpose.DISCOVERY
+                self._gateway_id,
+                BASIC_INFO_PATH,
+                purpose=Purpose.DISCOVERY,
+                subset=Subset.CORE,
             )
         except ResourceError:
             result.sent += 1
@@ -407,10 +445,10 @@ class OpenWebApiDiscovery:
         self._found(result, {BASIC_INFO_PATH: resource})
 
     async def _query(
-        self, paths: Sequence[str], result: DiscoveryResult
+        self, paths: Sequence[str], result: DiscoveryResult, *, subset: Subset
     ) -> tuple[BatchItemResult, ...]:
         answered = await self._reader.query(
-            self._gateway_id, list(paths), purpose=Purpose.DISCOVERY
+            self._gateway_id, list(paths), purpose=Purpose.DISCOVERY, subset=subset
         )
         result.sent += 1
         self._found(
@@ -445,8 +483,9 @@ class OpenWebApiDiscovery:
             listed: dict[str, list[str]] = {}
             pending: set[str] = set()
             for start in range(0, len(wanted), MAX_QUERY_PATHS):
+                # The ID folders belong to the core parts.
                 for item in await self._query(
-                    wanted[start : start + MAX_QUERY_PATHS], result
+                    wanted[start : start + MAX_QUERY_PATHS], result, subset=Subset.CORE
                 ):
                     if not _final(item):
                         pending.add(item.path)
@@ -528,10 +567,19 @@ class OpenWebApiDiscovery:
         found = 0
         unfinished: set[str] = set()
         # Bundles of ten here only for the marks of the progress: the provider
-        # keeps the limit of a bulk query itself.
-        for start in range(0, len(pending), MAX_QUERY_PATHS):
-            chunk = pending[start : start + MAX_QUERY_PATHS]
-            answered = await self._query([path for _part, path in chunk], result)
+        # keeps the limit of a bulk query itself. The core parts come first and
+        # are never bundled with the rest (level low asks only them).
+        core = [item for item in pending if core_subset((item[1],)) is Subset.CORE]
+        rest = [item for item in pending if item not in core]
+        chunks = [
+            (items[start : start + MAX_QUERY_PATHS], subset)
+            for items, subset in ((core, Subset.CORE), (rest, Subset.ALL))
+            for start in range(0, len(items), MAX_QUERY_PATHS)
+        ]
+        for chunk, subset in chunks:
+            answered = await self._query(
+                [path for _part, path in chunk], result, subset=subset
+            )
             found += sum(item.resource is not None for item in answered)
             final = {item.path for item in answered if _final(item)}
             for part, path in chunk:

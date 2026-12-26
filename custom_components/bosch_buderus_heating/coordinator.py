@@ -821,6 +821,10 @@ class BoschBuderusDataUpdateCoordinator(
     _local_controls_timer: Callable[[], None] | None = None
     # A first discovery may show its partial result (set by managed sources).
     progressive_discovery: bool = False
+    # Plan 3.14: the origin of the descriptions this coordinator stores (None:
+    # the app cloud) and the positive list of its access (None: every path).
+    inventory_origin: str | None = None
+    offered_path: Callable[[str], bool] | None = None
     # P49b step 7: the brand a local setup read, for a plant without a cloud.
     brand_hint: str | None = None
 
@@ -1199,6 +1203,16 @@ class BoschBuderusDataUpdateCoordinator(
         """The read plan this coordinator is built with: the app cloud's by
         profile; the source of another kind of access gives its own."""
         return apply_read_plan(app_read_plan(polling_profile), {}, None)
+
+    def rebuild_read_plan(self, plan: ReadPlan) -> None:
+        """Plan 3.11: the plan computed once more (with the paths of the first
+        complete discovery): its intervals and every value that follows them."""
+        self._read_plan = plan
+        self.read_cycle.plan = plan
+        self._poll_intervals = dict(plan.intervals)
+        self.cloud_hold.cycles = plan.hold_cycles
+        self.cloud_hold.max_seconds = plan.hold_max.total_seconds()
+        self._refresh_outage = RefreshOutageLog(_LOGGER, self.name, plan)
 
     def _poll_group(self, resource: Resource) -> PollGroup:
         """The group a resource is polled in (O51: a control path whose
@@ -5854,7 +5868,7 @@ class BoschBuderusDataUpdateCoordinator(
         }
 
     async def _async_discover_data(
-        self, *, announce: bool = True, progressive: bool = False
+        self, *, announce: bool = True, progressive: bool = False, fresh: bool = False
     ) -> dict[str, ResourceSnapshot]:
         """Discover the bounded tree and use its values as the first snapshot.
 
@@ -5869,7 +5883,9 @@ class BoschBuderusDataUpdateCoordinator(
         self._partial_started = monotonic() if progressive else None
         self._partial_shown = False
         try:
-            discovered = await self._async_discover_data_once(announce=announce)
+            discovered = await self._async_discover_data_once(
+                announce=announce, fresh=fresh
+            )
         except BaseException:
             if program_search:
                 # The programs were not read: the search a program command
@@ -5930,14 +5946,21 @@ class BoschBuderusDataUpdateCoordinator(
         self._publish_partial()
         DataUpdateCoordinator.async_update_listeners(self)
 
+    async def _discover_resources(self, **options: Any) -> dict[str, Resource]:
+        """The discovery of this coordinator's access (``fresh``: after a
+        firmware change or on request); a subclass may discover its own way."""
+        options.pop("fresh", None)
+        return await async_discover_resources(
+            self.client, self.gateway.gateway_id, **options
+        )
+
     async def _async_discover_data_once(
-        self, *, announce: bool
+        self, *, announce: bool, fresh: bool = False
     ) -> dict[str, ResourceSnapshot]:
         held_back = self._shared_pause_remaining() > 0
         try:
-            resources = await async_discover_resources(
-                self.client,
-                self.gateway.gateway_id,
+            resources = await self._discover_resources(
+                fresh=fresh,
                 roots=(
                     *sorted(self.registered_start_counter_paths),
                     *ROOT_RESOURCE_PATHS,
@@ -6219,7 +6242,7 @@ class BoschBuderusDataUpdateCoordinator(
         self._server_error_streak.clear()
         self._malformed_streak.clear()
         try:
-            discovered = await self._async_discover_data(announce=False)
+            discovered = await self._async_discover_data(announce=False, fresh=True)
         except UpdateFailed:
             self._discovery_cycle_failed = True
             now = monotonic()
@@ -6362,7 +6385,7 @@ class BoschBuderusDataUpdateCoordinator(
         self._server_error_streak.clear()
         self._malformed_streak.clear()
         try:
-            discovered = await self._async_discover_data(announce=False)
+            discovered = await self._async_discover_data(announce=False, fresh=True)
         except UpdateFailed:
             self._discovery_cycle_failed = True
             if monotonic() < self._cloud_backoff_until:
@@ -6445,6 +6468,7 @@ class BoschBuderusDataUpdateCoordinator(
                 path
                 for path, resource in self.resources.items()
                 if path not in self._unread_collections
+                and (self.offered_path is None or self.offered_path(path))
                 and self._poll_group(resource) is group
             )
             for group in self._poll_intervals
@@ -6587,7 +6611,9 @@ class BoschBuderusDataUpdateCoordinator(
                 ):
                     missing[path] = reason
         if self.inventory is not None:
-            self.inventory.record(self.gateway, discovered)
+            self.inventory.record(
+                self.gateway, discovered, origin=self.inventory_origin
+            )
         self._unoffered = unoffered_settings(
             self.hass,
             self._config_entry.entry_id,
@@ -6605,6 +6631,7 @@ class BoschBuderusDataUpdateCoordinator(
             announce=announce,
             late=self._late_search,
             known=known,
+            offered=self.offered_path,
         )
 
     async def _async_recover_missing(
@@ -6639,9 +6666,7 @@ class BoschBuderusDataUpdateCoordinator(
         report = DiscoveryDiagnostics()
         held_back = self._shared_pause_remaining() > 0
         try:
-            found = await async_discover_resources(
-                self.client,
-                self.gateway.gateway_id,
+            found = await self._discover_resources(
                 # P79: between two steps of the schedule only the parts known
                 # before, all in one search.
                 roots=recovery.roots(now_monotonic),
@@ -6717,7 +6742,7 @@ class BoschBuderusDataUpdateCoordinator(
                 ):
                     self._queue_manual_setpoint_recovery(path, snapshots)
         if self.inventory is not None and found:
-            self.inventory.record(self.gateway, found)
+            self.inventory.record(self.gateway, found, origin=self.inventory_origin)
         if not self.room_controller_checked:
             # An evidence path the start-up discovery could not read may be
             # answered by this search; the check need not wait for a restart.
@@ -6884,7 +6909,7 @@ class BoschBuderusDataUpdateCoordinator(
         if faults:
             self.faults.process_resources(faults, successful_paths=set(faults))
         if self.inventory is not None and added:
-            self.inventory.record(self.gateway, added)
+            self.inventory.record(self.gateway, added, origin=self.inventory_origin)
 
     @property
     def missing_controls_named(self) -> int:
@@ -6910,7 +6935,9 @@ class BoschBuderusDataUpdateCoordinator(
         )
         if found and self.inventory is not None:
             self.inventory.record(
-                self.gateway, {path: self.resources[path] for path in found}
+                self.gateway,
+                {path: self.resources[path] for path in found},
+                origin=self.inventory_origin,
             )
 
     def _update_setpoint_gap_explanations(
