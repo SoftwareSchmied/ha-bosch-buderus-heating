@@ -2314,6 +2314,9 @@
     "write_not_confirmed": {
       "message": "La modification a été envoyée, mais l'installation de chauffage ne l'a pas confirmée. Elle a peut-être déjà pris effet. La valeur est mise à jour à la prochaine lecture."
     },
+    "write_not_confirmed_frost_above_reduced": {
+      "message": "La modification a été envoyée, mais l'installation de chauffage ne l'a pas confirmée. Sur certains régulateurs, la température hors gel ne doit pas dépasser la température réduite ; la passerelle ne reprend alors pas la valeur. La valeur est relue sous peu."
+    },
     "rrc_write_pending_confirmation": {
       "message": "La modification a été envoyée au régulateur d'ambiance, mais il ne l'a pas encore confirmée. Il se peut qu'il l'applique avec un retard ; la valeur sera mise à jour à la prochaine lecture."
     },
@@ -5230,6 +5233,27 @@
       },
       "name_part_setback_temperature": {
         "name": "Température réduite"
+      },
+      "name_part_level_high": {
+        "name": "Température de confort"
+      },
+      "name_part_level_low": {
+        "name": "Température réduite"
+      },
+      "name_part_level_frost": {
+        "name": "Température hors gel"
+      },
+      "name_part_level_day": {
+        "name": "Température de jour"
+      },
+      "name_part_level_night": {
+        "name": "Température de nuit"
+      },
+      "name_part_level_normal": {
+        "name": "Température normale"
+      },
+      "name_part_level_exception": {
+        "name": "Température d'exception"
       },
       "name_part_start_threshold_eco_plus": {
         "name": "Seuil de démarrage Eco+"

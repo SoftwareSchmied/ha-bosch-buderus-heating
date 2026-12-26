@@ -1913,14 +1913,27 @@ latest last. Each entry has:
   `path` (none for a bulk read, which gives its `bulk_size`), the HTTP
   `status` (`null` without an answer), the `outcome` as in the request
   metrics (`success`, `timeout`, `resource_error`, `rate_limited`, …),
-  `ms` and `attempt`. Requests of the local access are not listed;
+  `ms` and `attempt`. The local access of an iCom gateway lists its
+  requests the same way (`method` `GET` or `POST`, the gateway's status);
+  the local access of a K30/K40 only reads and lists nothing here;
 - `requests`, `writes`, `read_backs` and `sent` (a request that may change
   the gateway went out);
 - `result`: `confirmed`, `nothing_sent` (the gateway already showed the
   change), `read` (a live read), `not_confirmed`, `deadline` (stopped at the
   deadline of the change), `refused`, `not_sent` (refused before sending),
   `busy`, `cancelled` or `failed`, and `error`, the name of the error
-  class (for example `WriteValidationError` or `RateLimited`), never its text.
+  class (for example `WriteValidationError` or `RateLimited`), never its text;
+- `late_check` (only on a `setting` that was sent but not confirmed): how the
+  wait for a late confirmation ended. Such a setting is read again about 5,
+  15 and 30 seconds after the change: `late_confirmed` (a reading showed the
+  new value), `unchanged` (the last of these readings still showed another
+  value) or `not_read` (no reading within a minute). Missing while it waits
+  or when a later change of the setting ended the wait.
+
+`write_confirmations` counts these waits of the gateway: `awaiting` (waiting
+now), `read_delays` (the reads in seconds after the change) and
+`late_confirmed`, `unchanged` and `not_read` since the start of Home
+Assistant.
 
 A trace never names a value, a date, a name, a gateway or another identifier;
 it is kept in memory only.

@@ -85,6 +85,7 @@ from .ventilation_controls import selection_key as ventilation_selection_key
 from .wallbox_entities import track_wallbox_entities
 from .wddw2_controls import WDDW2_OPERATION_MODE_POLICY, WDDW2_OPERATION_MODES
 from .wddw2_presets import MANUAL, async_set_mode
+from .write_confirmation import awaiting_attributes
 from .writes import (
     AUXILIARY_HEATER_OPERATION_MODE_POLICY,
     DHW_OPERATION_MODE_POLICY,
@@ -532,6 +533,13 @@ class BoschBuderusSelect(
             snapshot.resource, context_of(self.coordinator)
         ).options
         return raw not in offered
+
+    @property
+    def extra_state_attributes(self) -> Mapping[str, object] | None:
+        # I194: a sent change that awaits confirmation.
+        return awaiting_attributes(
+            self.coordinator, self.entity_description.resource_path
+        )
 
     @property
     def device_info(self) -> DeviceInfo:

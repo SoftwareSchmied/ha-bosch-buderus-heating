@@ -2314,6 +2314,9 @@
     "write_not_confirmed": {
       "message": "De wijziging is verzonden, maar de verwarmingsinstallatie heeft deze niet bevestigd. Ze is mogelijk al van kracht. De waarde wordt bijgewerkt bij de volgende meting."
     },
+    "write_not_confirmed_frost_above_reduced": {
+      "message": "De wijziging is verzonden, maar de verwarmingsinstallatie heeft deze niet bevestigd. Bij sommige regelaars mag de vorstbeveiligingstemperatuur niet boven de verlaagde temperatuur liggen; de gateway neemt de waarde dan niet over. De waarde wordt zo opnieuw gelezen."
+    },
     "rrc_write_pending_confirmation": {
       "message": "De wijziging is naar de kamerregelaar gestuurd, maar die heeft haar nog niet bevestigd. De regelaar past haar mogelijk met vertraging toe; de waarde wordt bijgewerkt bij de volgende uitlezing."
     },
@@ -5230,6 +5233,27 @@
       },
       "name_part_setback_temperature": {
         "name": "Verlaagde temperatuur"
+      },
+      "name_part_level_high": {
+        "name": "Comforttemperatuur"
+      },
+      "name_part_level_low": {
+        "name": "Verlaagde temperatuur"
+      },
+      "name_part_level_frost": {
+        "name": "Vorstbeveiligingstemperatuur"
+      },
+      "name_part_level_day": {
+        "name": "Dagtemperatuur"
+      },
+      "name_part_level_night": {
+        "name": "Nachttemperatuur"
+      },
+      "name_part_level_normal": {
+        "name": "Normale temperatuur"
+      },
+      "name_part_level_exception": {
+        "name": "Uitzonderingstemperatuur"
       },
       "name_part_start_threshold_eco_plus": {
         "name": "Startdrempel Eco+"

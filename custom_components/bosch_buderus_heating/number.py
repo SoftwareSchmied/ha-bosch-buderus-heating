@@ -82,6 +82,7 @@ from .ventilation_controls import (
 )
 from .ventilation_controls import number_identity as ventilation_number_identity
 from .wallbox_entities import track_wallbox_entities
+from .write_confirmation import awaiting_attributes
 from .writes import (
     ControlContext,
     NumberWritePolicy,
@@ -398,9 +399,12 @@ class BoschBuderusNumber(
     @property
     def extra_state_attributes(self) -> Mapping[str, object] | None:
         snapshot = self._snapshot
+        awaiting = awaiting_attributes(
+            self.coordinator, self.entity_description.resource_path
+        )
         if snapshot is not None and self._reported_off(snapshot):
-            return setpoint_off.off_attributes()
-        return None
+            return {**setpoint_off.off_attributes(), **(awaiting or {})}
+        return awaiting
 
     def _reported_off(self, snapshot: ResourceSnapshot) -> bool:
         """P10.2: the value equals the reported "off" of its state list, or

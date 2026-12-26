@@ -2368,6 +2368,9 @@
     "write_not_confirmed": {
       "message": "The change was sent, but the heating system did not confirm it. It may already have taken effect. The value is updated with the next reading."
     },
+    "write_not_confirmed_frost_above_reduced": {
+      "message": "The change was sent, but the heating system did not confirm it. On some controllers the frost protection temperature must not be above the reduced temperature; the gateway then does not take over the value. The value is read again shortly."
+    },
     "rrc_write_pending_confirmation": {
       "message": "The change was sent to the room controller, but it has not confirmed it yet. The controller may apply it with a delay; the value is updated with the next reading."
     },
@@ -5300,6 +5303,27 @@
       },
       "name_part_setback_temperature": {
         "name": "Setback temperature"
+      },
+      "name_part_level_high": {
+        "name": "Comfort temperature"
+      },
+      "name_part_level_low": {
+        "name": "Reduced temperature"
+      },
+      "name_part_level_frost": {
+        "name": "Frost protection temperature"
+      },
+      "name_part_level_day": {
+        "name": "Day temperature"
+      },
+      "name_part_level_night": {
+        "name": "Night temperature"
+      },
+      "name_part_level_normal": {
+        "name": "Normal temperature"
+      },
+      "name_part_level_exception": {
+        "name": "Exception temperature"
       },
       "name_part_start_threshold_eco_plus": {
         "name": "Start threshold Eco+"

@@ -55,6 +55,7 @@ from .rrc_service_values import appliance_hot_water_state
 from .unit_contracts import TEMPERATURE_UNITS
 from .wddw2_controls import WDDW2_MANUAL_SETPOINT_POLICY, WDDW2_OPERATION_MODE_POLICY
 from .wddw2_presets import async_set_mode, last_manual, remember, restore
+from .write_confirmation import awaiting_attributes
 from .writes import (
     DHW_CURRENT_SETPOINT_POLICY,
     DHW_LEVEL_POLICY,
@@ -373,6 +374,10 @@ class PointTWaterHeater(
             state = appliance_hot_water_state(self._shown_mode)
             if state is not None:
                 attributes["appliance_hot_water_state"] = state
+        # I194: a sent change of one of its settings awaits confirmation.
+        attributes.update(
+            awaiting_attributes(self.coordinator, self.root, below=True) or {}
+        )
         return attributes
 
     @property

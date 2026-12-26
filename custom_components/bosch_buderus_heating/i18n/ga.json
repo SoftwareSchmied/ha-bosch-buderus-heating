@@ -1037,6 +1037,9 @@
     "System time": "Am an chórais",
     "Completed setup steps": "Céimeanna socraithe críochnaithe",
     "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Tá an t-oibriú ísealtorainn ar siúl. Níorbh fhéidir a fhad a shábháil arís ina dhiaidh sin; seiceáil an fad agus socraigh arís é más gá.",
-    "Low-noise operation: duration not saved": "Oibriú ísealtorainn: níor sábháladh an fad"
+    "Low-noise operation: duration not saved": "Oibriú ísealtorainn: níor sábháladh an fad",
+    "{name}: change not taken over": "{name}: níor glacadh leis an athrú",
+    "The heating system did not confirm the change, also not when it was read again. The value it reports applies.": "Níor dheimhnigh an córas téimh an t-athrú, fiú nuair a léadh arís é. Is é an luach a thuairiscíonn sé atá i bhfeidhm.",
+    "The gateway did not take over the value; on some controllers the frost protection temperature must not be above the reduced temperature. The value the heating system reports applies.": "Níor ghlac an geata leis an luach; ar roinnt rialaitheoirí ní cheadaítear don teocht chosanta ar shioc a bheith os cionn na teochta laghdaithe. Is é an luach a thuairiscíonn an córas téimh atá i bhfeidhm."
   }
 }

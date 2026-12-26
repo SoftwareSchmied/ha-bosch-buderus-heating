@@ -238,8 +238,11 @@ Every operation sends each request at most once and checks the resulting
 resource.
 A lost response is resolved by bounded read-back, without repeating the
 PUT. Authentication failures and rate limits stop the operation. An
-unconfirmed schedule or selection becomes unavailable until a regular
-poll recovers it. There is no documented atomic compare-and-swap mechanism;
+unconfirmed schedule becomes unavailable until a regular poll recovers it;
+an unconfirmed selection keeps its last value shown while it awaits
+confirmation, as every control does (see
+[heating controls](heating-controls.md)). There is no documented atomic
+compare-and-swap mechanism;
 a simultaneous external write after preflight remains possible.
 
 The diagnostics report RRC availability and format eligibility without

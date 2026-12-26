@@ -1037,6 +1037,9 @@
     "System time": "Systeemtijd",
     "Completed setup steps": "Voltooide installatiestappen",
     "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "De geluidsarme werking is ingeschakeld. De duur kon daarna niet opnieuw worden opgeslagen; controleer de duur en stel deze zo nodig opnieuw in.",
-    "Low-noise operation: duration not saved": "Geluidsarme werking: duur niet opgeslagen"
+    "Low-noise operation: duration not saved": "Geluidsarme werking: duur niet opgeslagen",
+    "{name}: change not taken over": "{name}: wijziging niet overgenomen",
+    "The heating system did not confirm the change, also not when it was read again. The value it reports applies.": "De verwarmingsinstallatie heeft de wijziging ook bij het opnieuw lezen niet bevestigd. De waarde die ze meldt, geldt.",
+    "The gateway did not take over the value; on some controllers the frost protection temperature must not be above the reduced temperature. The value the heating system reports applies.": "De gateway heeft de waarde niet overgenomen; bij sommige regelaars mag de vorstbeveiligingstemperatuur niet boven de verlaagde temperatuur liggen. De waarde die de verwarmingsinstallatie meldt, geldt."
   }
 }

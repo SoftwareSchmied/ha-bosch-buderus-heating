@@ -9,7 +9,7 @@ own without an answer in an otherwise successful cycle is written as shown
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
@@ -62,7 +62,9 @@ def held_snapshot(
     answer for the reading (an error status, invalid data) and a longer failure
     leave the stored snapshot, which is not current. P16c.3: while the
     controls of an iCom plant are kept on its local access, their local
-    reading comes before both.
+    reading comes before both. I194: the last reading of a setting whose
+    sent change awaits confirmation comes next
+    (``coordinator.awaiting_snapshot``).
     """
     snapshot = (coordinator.data or {}).get(path)
     if snapshot is None or (
@@ -72,6 +74,11 @@ def held_snapshot(
     if (local := local_control_snapshot(coordinator, path)) is not None:
         # P16c.3: read through the local access while the cloud is down.
         return local
+    awaiting = getattr(coordinator, "awaiting_snapshot", None)
+    if callable(awaiting) and (pending := awaiting(path)) is not None:
+        # I194: a sent change awaits confirmation; its last reading stays
+        # shown (marked by the control) until a reading decides.
+        return cast(ResourceSnapshot, pending)
     if snapshot.consecutive_failures > coordinator.read_plan.hold_cycles:
         return snapshot
     displayed = getattr(coordinator, "displayed_cloud_snapshot", None)

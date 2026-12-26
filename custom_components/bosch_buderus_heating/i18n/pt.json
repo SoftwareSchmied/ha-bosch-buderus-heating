@@ -1037,6 +1037,9 @@
     "System time": "Hora do sistema",
     "Completed setup steps": "Passos de configuração concluídos",
     "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "O funcionamento silencioso está ligado. Depois disso, não foi possível guardar novamente a sua duração; verifique a duração e defina-a novamente, se necessário.",
-    "Low-noise operation: duration not saved": "Funcionamento silencioso: duração não guardada"
+    "Low-noise operation: duration not saved": "Funcionamento silencioso: duração não guardada",
+    "{name}: change not taken over": "{name}: alteração não aceite",
+    "The heating system did not confirm the change, also not when it was read again. The value it reports applies.": "O sistema de aquecimento não confirmou a alteração, nem mesmo ao ler novamente. Aplica-se o valor que indica.",
+    "The gateway did not take over the value; on some controllers the frost protection temperature must not be above the reduced temperature. The value the heating system reports applies.": "O gateway não aceitou o valor; em alguns controladores, a temperatura de proteção contra congelamento não pode ser superior à temperatura reduzida. Aplica-se o valor indicado pelo sistema de aquecimento."
   }
 }

@@ -118,6 +118,17 @@ class WriteTraces:
             }
         )
 
+    def note_late(self, path: str, outcome: str) -> None:
+        """I194: how the wait after the last unconfirmed change of ``path``
+        ended (``write_confirmation``: a fixed code such as
+        ``late_confirmed`` or ``unchanged``), on its trace as ``late_check``."""
+        masked = diagnostic_resource_path(path)
+        for item in reversed(self.recent):
+            if item.get("kind") == KIND_SETTING and item.get("path") == masked:
+                if item.get("result") != "confirmed":
+                    item["late_check"] = outcome
+                return
+
     def as_dict(self) -> dict[str, object]:
         return {
             "total": self.total,

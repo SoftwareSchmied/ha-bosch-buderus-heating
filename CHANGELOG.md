@@ -5,6 +5,16 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Changed
+
+- **A change confirmed late stays visible (#194):** when the heating system did not confirm a change within its read-back, the control and its reading became unavailable until the next regular reading, often for close to a minute. Now the last value stays shown with the attribute `awaiting_confirmation`, and only this setting is read again about 5, 15 and 30 seconds later. A reading with the new value confirms the change; if the value stays different, the value the heating system reports applies and a notification says that the change was not taken over. Without any reading within a minute the control is unavailable until the next reading, as before. Nothing is sent twice, and a further change reads the setting live first. This applies to the cloud, the K30/K40 and the local iCom access. I tested this with simulated answers.
+- **Frost protection above the reduced temperature (#194):** some controllers, for example an FW100, keep their old frost protection temperature without an error when the new one is above the reduced temperature. Such a change that is not confirmed now gets a message with this hint. Nothing is refused in advance, because the gateway reports no such limit. I tested this with simulated answers.
+
+### Fixed
+
+- **iCom on an EMS1 or CAN bus: names of the temperature levels (#194):** the numbers and readings of the heating circuit levels were named after their path (*High*, *Low*, *Frost*, *Day* …). They are now called *Comfort temperature*, *Reduced temperature*, *Frost protection temperature*, *Day temperature* and so on, in every language. Entity IDs stay, and the existing readings stay as they are.
+- **Diagnostics (#194):** the local iCom access lists the single requests of a change in `write_traces` (reads, request, answer, read-backs) like the cloud, each unconfirmed change says how its wait ended (`late_check`), and `write_confirmations` counts these waits. The levels of an EMS1 circuit are no longer counted as unknown temperature levels.
+
 ## [0.9.6-beta.1] - 2026-12-24
 
 > [!IMPORTANT]

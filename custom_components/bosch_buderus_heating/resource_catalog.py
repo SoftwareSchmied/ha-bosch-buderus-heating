@@ -26,6 +26,7 @@ from .legacy_bus_controls import (
     APPLIANCE_TYPE_PATH,
     CAN_OUTDOOR_PATH,
     COMPRESSOR_PATH,
+    HC_LEVEL_NAMES,
     SUMMARY_ALARM_PATH,
 )
 from .legacy_holidays import icom_delete_slot, icom_slot_field, is_legacy_holiday_path
@@ -3191,6 +3192,12 @@ def resource_name(
         temperature_names = {
             "comfort2": name_part(language, "name_part_heating_temperature"),
             "eco": name_part(language, "name_part_setback_temperature"),
+            # I194: the levels of an EMS1 or CAN bus ("High", "Frost" ...
+            # before), named like their number controls.
+            **{
+                level: name_part(language, f"name_part_level_{level}")
+                for level in HC_LEVEL_NAMES
+            },
         }
         base = temperature_names.get(tail, _humanize(tail))
     elif "/dhwCircuits/" in path and "/temperatureLevels/" in path:

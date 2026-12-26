@@ -88,6 +88,7 @@ from .cloud_results import (
 # X51: moved to cloud_results; still importable from here.
 from .cloud_results import SIGN_IN_UNAVAILABLE as SIGN_IN_UNAVAILABLE
 from .cloud_signals import CloudSignals
+from .confirmation_reads import ConfirmationReads
 from .const import (
     DOMAIN,
     PRECONDITION_ISSUE_PREFIX,
@@ -1147,6 +1148,9 @@ class BoschBuderusDataUpdateCoordinator(
         # X143: the controller signals the cloud lists (diagnostics only).
         self.cloud_signals = CloudSignals()
         self.rrc_write_stats = RrcWriteStats()
+        # I194: the sent changes awaiting confirmation and their reads.
+        self.confirmation_reads = ConfirmationReads(self)
+        self.write_confirmations = self.confirmation_reads.tracker
         self.rrc_struct_writes = RrcStructWrite()
         self._rrc_program_service = RrcProgramService(self.app_client)
         self._holiday_write_service = HolidayWriteService(self.app_client)
@@ -2362,12 +2366,16 @@ class BoschBuderusDataUpdateCoordinator(
                         last_error_category=category,
                         ended=True,
                     )
+                    if window.sent or sent:
+                        # I194: the last reading stays shown, awaiting
+                        # confirmation, and the setting is read again soon.
+                        self.confirmation_reads.start(path, policy, value)
                     self._publish_write_data(updated, local)
                     if window.sent or sent:
                         # X66: a sent change may still take effect late (an
                         # RRC controller often does, any gateway may answer
                         # with a server error): its reading comes with the
-                        # next cycle, not with its group's.
+                        # next cycle at the latest, not with its group's.
                         self._read_soon_after_write(path)
                 raise
 
@@ -2390,6 +2398,7 @@ class BoschBuderusDataUpdateCoordinator(
             self.resources[path] = confirmed
             self._negative_until.pop(path, None)
             self._record_capability(path, "success", SnapshotSource.WRITE)
+            self.confirmation_reads.end(path)
             if contract is not None and sent:
                 self.rrc_write_stats.confirmed(contract, path)
                 self._follow_up_zone_write(path)
@@ -2466,6 +2475,7 @@ class BoschBuderusDataUpdateCoordinator(
         self.resources[resource.path] = resource
         self._negative_until.pop(resource.path, None)
         self._record_capability(resource.path, "success", SnapshotSource.WRITE)
+        self.confirmation_reads.end(resource.path)
         self.async_set_updated_data(snapshots)
 
     def _read_soon_after_write(self, path: str) -> None:
@@ -2476,6 +2486,36 @@ class BoschBuderusDataUpdateCoordinator(
         if path in self.resources:
             self._urgent_reads.add(path)
             self._follow_up_pending.add(path)
+
+    def awaiting(self, path: str) -> bool:
+        """I194: whether a sent change of ``path`` awaits confirmation."""
+        return self.write_confirmations.awaiting(path)
+
+    def awaiting_snapshot(self, path: str) -> ResourceSnapshot | None:
+        """I194: the last reading of a setting whose sent change awaits
+        confirmation, as its control and its reading show it (within its
+        validity limit); None otherwise. The stored reading stays not
+        current (C33): a climate entity, the guards of other controls and a
+        reload never take it as current, and a change reads it live."""
+        snapshot = (self.data or {}).get(path)
+        if (
+            snapshot is None
+            or snapshot.available
+            or not snapshot.ended
+            or not self.awaiting(path)
+        ):
+            return None
+        shown = replace(snapshot, available=True, freshness=Freshness.FRESH)
+        return None if self._expired(shown, dt_util.utcnow()) else shown
+
+    def read_confirmation_soon(self, path: str) -> None:
+        """I194: read the setting of an unconfirmed change now, alone,
+        through the urgent reads of a regular cycle (its failure fails no
+        cycle, like every follow-up read)."""
+        if path in self.resources and not self.hass.is_stopping:
+            self._urgent_reads.add(path)
+            self._follow_up_pending.add(path)
+            self._request_switch_read()
 
     def _read_radio_device_soon(self, path: str) -> None:
         """#131: a confirmed change of a radio device reads the readings of
@@ -4386,9 +4426,11 @@ class BoschBuderusDataUpdateCoordinator(
         succeeded otherwise, at most ``ReadPlan.hold_cycles`` times in a row and
         within its validity limit, counts with its last good value, as its
         control shows it (``held_readings.held_snapshot``): the change reads
-        it live in its own request before anything is sent. A failed cycle
+        it live in its own request before anything is sent. So does the last
+        reading of a change that awaits confirmation (I194). A failed cycle
         (the display hold), an explicit answer for the reading and an
-        unconfirmed change leave the stored reading, which refuses the change.
+        unconfirmed change whose wait ended leave the stored reading, which
+        refuses the change.
         """
         snapshot = (self.data or {}).get(path)
         if (
@@ -4398,6 +4440,8 @@ class BoschBuderusDataUpdateCoordinator(
             or snapshot.consecutive_failures > self.read_plan.hold_cycles
         ):
             return snapshot
+        if (awaiting := self.awaiting_snapshot(path)) is not None:
+            return awaiting
         shown = self.displayed_cloud_snapshot(path)
         return shown if _snapshot_is_fresh(shown) else snapshot
 
@@ -4847,6 +4891,7 @@ class BoschBuderusDataUpdateCoordinator(
         self._cancel_validity_timer()
         self._cancel_zone_follow_up()
         self._zone_follow_up.clear()
+        self.confirmation_reads.close()
         if self._validity_stop_unsub is not None:
             self._validity_stop_unsub()
             self._validity_stop_unsub = None
@@ -7620,6 +7665,7 @@ class BoschBuderusDataUpdateCoordinator(
                 self.resources[result.path] = result.resource
                 # CT-C07: a regular reading may confirm an unconfirmed write.
                 self.rrc_write_stats.observe(result.resource, now_monotonic)
+                self.confirmation_reads.observe(result.resource)
                 self.switch_program_write_stats.observe(result.resource, now_monotonic)
                 if (
                     result.path in self._manual_setpoint_candidates

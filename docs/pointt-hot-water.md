@@ -182,8 +182,10 @@ not resend the PUT.
 
 Confirming a mode write does not confirm its resulting setpoint. The combined
 entity therefore hides an older setpoint until a regular reading arrives.
-Failed or unconfirmed mode writes leave the mode unavailable until recovery
-through regular polling.
+An unconfirmed mode write keeps the last mode shown while it awaits
+confirmation and reads the mode again about 5, 15 and 30 seconds later (see
+[heating controls](heating-controls.md)); without any reading within a minute
+the mode is unavailable until regular polling recovers it.
 
 New entities can appear during polling when their required data becomes usable.
 Their identity includes the exact gateway and circuit. Existing sensors, number

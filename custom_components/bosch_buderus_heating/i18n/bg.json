@@ -1037,6 +1037,9 @@
     "System time": "Системно време",
     "Completed setup steps": "Завършени стъпки на настройката",
     "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Тихата работа е включена. След това продължителността ѝ не можа да бъде запазена отново; проверете продължителността и я задайте отново при нужда.",
-    "Low-noise operation: duration not saved": "Тиха работа: продължителността не е запазена"
+    "Low-noise operation: duration not saved": "Тиха работа: продължителността не е запазена",
+    "{name}: change not taken over": "{name}: промяната не е приета",
+    "The heating system did not confirm the change, also not when it was read again. The value it reports applies.": "Отоплителната система не потвърди промяната и при повторното четене. Валидна е стойността, която тя отчита.",
+    "The gateway did not take over the value; on some controllers the frost protection temperature must not be above the reduced temperature. The value the heating system reports applies.": "Шлюзът не прие стойността; при някои регулатори температурата на защита от замръзване не може да бъде над понижената температура. Валидна е стойността, която отоплителната система отчита."
   }
 }

@@ -1037,6 +1037,9 @@
     "System time": "Ώρα συστήματος",
     "Completed setup steps": "Ολοκληρωμένα βήματα ρύθμισης",
     "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Η λειτουργία χαμηλού θορύβου είναι ενεργή. Η διάρκειά της δεν μπόρεσε να αποθηκευτεί ξανά στη συνέχεια· ελέγξτε τη διάρκεια και ορίστε την ξανά αν χρειάζεται.",
-    "Low-noise operation: duration not saved": "Λειτουργία χαμηλού θορύβου: η διάρκεια δεν αποθηκεύτηκε"
+    "Low-noise operation: duration not saved": "Λειτουργία χαμηλού θορύβου: η διάρκεια δεν αποθηκεύτηκε",
+    "{name}: change not taken over": "{name}: η αλλαγή δεν έγινε αποδεκτή",
+    "The heating system did not confirm the change, also not when it was read again. The value it reports applies.": "Το σύστημα θέρμανσης δεν επιβεβαίωσε την αλλαγή, ούτε στη νέα ανάγνωση. Ισχύει η τιμή που αναφέρει.",
+    "The gateway did not take over the value; on some controllers the frost protection temperature must not be above the reduced temperature. The value the heating system reports applies.": "Η πύλη δεν αποδέχτηκε την τιμή· σε ορισμένους ελεγκτές η θερμοκρασία αντιπαγετικής προστασίας δεν επιτρέπεται να είναι πάνω από τη μειωμένη θερμοκρασία. Ισχύει η τιμή που αναφέρει το σύστημα θέρμανσης."
   }
 }

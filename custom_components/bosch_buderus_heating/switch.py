@@ -54,6 +54,7 @@ from .pointt import Resource
 from .resource_catalog import resource_name
 from .tbso_switch import track_tariff_optimisation_switch
 from .wallbox_entities import track_wallbox_entities
+from .write_confirmation import awaiting_attributes
 from .writes import (
     CHARGE_DURATION_POLICY,
     POOL_ENABLED_POLICY,
@@ -396,6 +397,13 @@ class BoschBuderusSwitch(
         # and the controls dialog do; every other switch writes as before.
         await async_set_guarded(
             self.coordinator, path, value, self.entity_description.write_policy
+        )
+
+    @property
+    def extra_state_attributes(self) -> Mapping[str, object] | None:
+        # I194: a sent change that awaits confirmation.
+        return awaiting_attributes(
+            self.coordinator, self.entity_description.resource_path
         )
 
     @property
