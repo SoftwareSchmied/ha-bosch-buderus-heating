@@ -79,7 +79,7 @@ class PlatformGate[T]:
                 purpose = Purpose.PROBE_USER if fresh else Purpose.DISCOVERY
             flight = self._flight = asyncio.ensure_future(self._request(purpose))
             flight.add_done_callback(self._landed)
-        return await asyncio.shield(flight)
+        return await _wait_for(flight)
 
     def forget(self) -> None:
         """Drop the kept list (a new key, a removed access)."""
@@ -108,3 +108,27 @@ class PlatformGate[T]:
             self._flight = None
         if not flight.cancelled():
             flight.exception()  # every waiter may have gone: never unread
+
+
+async def _wait_for[T](flight: asyncio.Future[T]) -> T:
+    """Wait for the single flight; a waiter that is cancelled (its source
+    stopped, RV-OA-5a K2) leaves the flight running for the others, as
+    ``asyncio.shield`` would, but a flight that fails after every waiter
+    has gone is no error of the loop (``_landed`` reads it)."""
+    waiter: asyncio.Future[T] = asyncio.get_running_loop().create_future()
+
+    def landed(done: asyncio.Future[T]) -> None:
+        if waiter.done():
+            return
+        if done.cancelled():
+            waiter.cancel()
+        elif (error := done.exception()) is not None:
+            waiter.set_exception(error)
+        else:
+            waiter.set_result(done.result())
+
+    flight.add_done_callback(landed)
+    try:
+        return await waiter
+    finally:
+        flight.remove_done_callback(landed)

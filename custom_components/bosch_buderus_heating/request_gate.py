@@ -126,6 +126,9 @@ LEVELS: Final = (Level.NORMAL, Level.LOW, Level.CRITICAL, Level.EXHAUSTED)
 RECONCILED: Final = "reconciled"
 # Single flight: waiting requests per scope, and how long a read waits.
 QUEUE_LIMIT: Final = 16
+# The reason for a request the level of the gate does not admit (its rule
+# for the purpose leaves the subset out); read_cycle asks again with less.
+HELD_BY_LEVEL: Final = "stage"
 READ_WAIT_SECONDS: Final = 30.0
 # The pause of all accesses after a 429 without a header: 300 s, doubled per
 # step up to one hour; the step falls back to 0 after a good answer or after
@@ -172,6 +175,29 @@ def request_purpose(purpose: Purpose) -> Iterator[None]:
 def current_purpose() -> Purpose:
     """The purpose a producer set, ``unclassified`` when none did."""
     return _PURPOSE.get() or Purpose.UNCLASSIFIED
+
+
+# The mark of the reading the running request belongs to (OA-5a: the read
+# cycle of a coordinator marks its requests; the provider hands the mark to
+# the gate with each ticket). Here beside the purpose, so a provider needs no
+# read cycle (RV-OA-5a K4).
+_READING: ContextVar[Hashable | None] = ContextVar("request_reading", default=None)
+
+
+def current_reading() -> Hashable | None:
+    """The mark of the reading the running request belongs to, if any."""
+    return _READING.get()
+
+
+@contextmanager
+def reading(mark: Hashable | None) -> Iterator[None]:
+    """Mark the requests made inside as one reading (the provider passes the
+    mark to the gate with each ticket)."""
+    token = _READING.set(mark)
+    try:
+        yield
+    finally:
+        _READING.reset(token)
 
 
 @dataclass(frozen=True, slots=True)
@@ -660,7 +686,7 @@ class RequestGate:
             level = Level.LOW
         rule = policy.purposes[purpose][LEVELS.index(level)]
         if not rule.admits(ticket.subset, state.local_readings):
-            return "stage", None
+            return HELD_BY_LEVEL, None
         limit = self._book_limit(state, purpose, now)
         if limit is not None:
             return limit, None
