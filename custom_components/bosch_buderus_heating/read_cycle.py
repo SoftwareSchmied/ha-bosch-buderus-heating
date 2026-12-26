@@ -1,0 +1,241 @@
+"""The read cycle of a binding beside its due groups (plan 3.9, 3.12;
+package OA-5a).
+
+What a coordinator does between its wake-ups apart from reading the due
+groups of its read plan, kept out of the coordinator (plan 7.2, criterion 8).
+Every value comes from the read plan; nothing here asks the kind of access:
+
+- each request of a cycle carries its purpose and the mark of its cycle
+  (``ReadingMark``). The request gate counts the bulk queries of one cycle as
+  one reading; a probe is a reading of its own (decision of 26.12.2026: the
+  producer marks its readings, probes have the window 0). Purpose and mark
+  travel as context variables to the provider of the access;
+- the probes after a failed main cycle (``RecoveryPolicy.probe_delays``): one
+  request with exactly the failed paths after each delay, then the normal
+  cadence again; a failed cycle advances its groups, so an outage costs no
+  request per wake-up;
+- an explicit refresh that takes the place of the next cycle
+  (``ExplicitMode.REPLACE_NEXT_CYCLE``) asks with the purpose ``explicit``;
+- a reading the gate deferred (nothing sent) stays valid one interval of its
+  group longer, until it is read again;
+- a stand-in read of a paired reading whose local value ended, at most once
+  per main interval and path, for a plan that skips paired reads;
+- the settings after a change of the active fault codes, at most once per
+  ``ReadPlan.event_spacing`` (bundled per wake-up).
+
+The app cloud's plans have no probes, no events and the explicit refresh as
+before; marks and purposes are set there as well, but no gate reads them.
+Imports no Home Assistant.
+"""
+
+from __future__ import annotations
+
+import itertools
+from collections.abc import Hashable, Iterable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Final
+
+from .poll_group import PollGroup
+from .read_plan import ExplicitMode, PairedReads, ReadPlan
+from .request_gate import Purpose, request_purpose
+
+# The groups whose requests are main readings (``poll_core``); the others
+# (settings, the fault list, slow readings) are ``poll_settings``.
+CORE_GROUPS: Final = frozenset({PollGroup.FAST})
+
+_READING: ContextVar[Hashable | None] = ContextVar("request_reading", default=None)
+_OWNERS = itertools.count(1)
+
+
+def current_reading() -> Hashable | None:
+    """The mark of the reading the running request belongs to, if any."""
+    return _READING.get()
+
+
+@contextmanager
+def reading(mark: Hashable | None) -> Iterator[None]:
+    """Mark the requests made inside as one reading (the provider passes the
+    mark to the gate with each ticket)."""
+    token = _READING.set(mark)
+    try:
+        yield
+    finally:
+        _READING.reset(token)
+
+
+@dataclass(frozen=True, slots=True)
+class ReadingMark:
+    """The mark of one read cycle of one coordinator."""
+
+    owner: int
+    number: int
+
+
+def cycle_purpose(groups: Iterable[PollGroup | None]) -> Purpose:
+    """The purpose of a request with readings of these groups."""
+    return (
+        Purpose.POLL_CORE
+        if any(group in CORE_GROUPS for group in groups)
+        else Purpose.POLL_SETTINGS
+    )
+
+
+class ReadCycle:
+    """The state of the read cycle of one coordinator (module docstring)."""
+
+    def __init__(self, plan: ReadPlan) -> None:
+        self.plan = plan
+        self._owner = next(_OWNERS)
+        self._number = 0
+        self.mark: ReadingMark | None = None
+        # True while an explicit refresh replaces the next cycle.
+        self.explicit = False
+        # Due times of the probes left after a failed main cycle, the paths
+        # they read, and the paths the probe of the running cycle reads.
+        self._probes: list[float] = []
+        self._probe_paths: tuple[str, ...] = ()
+        self._probing: frozenset[str] = frozenset()
+        # Readings the gate deferred: since when (until read again).
+        self._deferred: dict[str, datetime] = {}
+        # Stand-in reads of paired readings: when last.
+        self._stand_in: dict[str, float] = {}
+        # The active fault codes last seen and the last event read.
+        self._codes: frozenset[str] | None = None
+        self._event_at: float | None = None
+        self.probes_sent = 0
+        self.events = 0
+
+    @property
+    def replaces_next_cycle(self) -> bool:
+        """An explicit refresh takes the place of the next cycle."""
+        return self.plan.explicit_mode is ExplicitMode.REPLACE_NEXT_CYCLE
+
+    @property
+    def probes(self) -> bool:
+        """The plan probes after a failed main cycle."""
+        return bool(self.plan.recovery.probe_delays)
+
+    # ------------------------------------------------------------ requests
+    def begin(self) -> ReadingMark:
+        """A new cycle: a new mark; no probe is running yet."""
+        self._number += 1
+        self.mark = ReadingMark(self._owner, self._number)
+        self._probing = frozenset()
+        return self.mark
+
+    @contextmanager
+    def request(
+        self, groups: Iterable[PollGroup | None], paths: Iterable[str]
+    ) -> Iterator[None]:
+        """Purpose and mark of one request of the running cycle: a probe
+        (only probe paths), an explicit refresh or a reading of its groups."""
+        chunk = frozenset(paths)
+        mark: Hashable | None = self.mark
+        if self._probing and chunk <= self._probing:
+            purpose, mark = Purpose.PROBE_RECOVERY, None
+        elif self.explicit:
+            purpose = Purpose.EXPLICIT
+        else:
+            purpose = cycle_purpose(groups)
+        with request_purpose(purpose), reading(mark):
+            yield
+
+    # ------------------------------------------------------------ probes
+    def failed(self, paths: Iterable[str], now: float) -> bool:
+        """A cycle read nothing. With probes in the plan they are planned
+        after a failed main cycle (a failed probe keeps the ones left) and
+        True is returned: the caller advances the due groups."""
+        delays = self.plan.recovery.probe_delays
+        if not delays:
+            return False
+        if self._probing:
+            return True
+        failed = tuple(dict.fromkeys(paths))[: self.plan.max_batch]
+        if failed:
+            self._probe_paths = failed
+            self._probes = [now + delay.total_seconds() for delay in delays]
+        return True
+
+    def take_probe(self, now: float, tolerance: float = 0.0) -> tuple[str, ...]:
+        """The paths of a probe due now (one request; overdue ones are not
+        caught up), or nothing."""
+        if not self._probes or now + tolerance < self._probes[0]:
+            return ()
+        while self._probes and now + tolerance >= self._probes[0]:
+            self._probes.pop(0)
+        self._probing = frozenset(self._probe_paths)
+        self.probes_sent += 1
+        return self._probe_paths
+
+    def recovered(self) -> None:
+        """A cycle answered: no probe is left."""
+        self._probes.clear()
+        self._probe_paths = ()
+
+    # ------------------------------------------------------------ validity
+    def deferred(self, paths: Iterable[str], at: datetime) -> None:
+        """The gate deferred these readings (nothing was sent)."""
+        for path in paths:
+            self._deferred.setdefault(path, at)
+
+    def extension(
+        self, path: str, last_success: datetime, interval: timedelta
+    ) -> timedelta:
+        """How much longer a reading stays valid: one interval of its group
+        when the gate deferred it since its last answer."""
+        since = self._deferred.get(path)
+        if since is None:
+            return timedelta(0)
+        if since < last_success:
+            del self._deferred[path]
+            return timedelta(0)
+        return interval
+
+    # ------------------------------------------------------------ OL
+    def stand_in(self, path: str, now: float) -> bool:
+        """Whether a paired reading whose local value ended is read from the
+        cloud now: for a plan that skips paired reads at most once per main
+        interval and path (OA-P-17), else always."""
+        if self.plan.paired_reads is not PairedReads.SKIP_WHILE_LOCAL:
+            return True
+        last = self._stand_in.get(path)
+        if last is not None and now - last < self._main_seconds():
+            return False
+        self._stand_in[path] = now
+        return True
+
+    def codes_changed(self, codes: Iterable[str], now: float) -> bool:
+        """Whether the settings are read now after a change of the active
+        fault codes (at most once per ``event_spacing``; a change within it
+        waits for its end)."""
+        spacing = self.plan.event_spacing
+        if spacing is None:
+            return False
+        current = frozenset(codes)
+        before = self._codes
+        if before is None or before == current:
+            self._codes = current
+            return False
+        if (
+            self._event_at is not None
+            and now - self._event_at < spacing.total_seconds()
+        ):
+            return False
+        self._codes, self._event_at = current, now
+        self.events += 1
+        return True
+
+    def _main_seconds(self) -> float:
+        return self.plan.intervals[PollGroup.FAST].total_seconds()
+
+    def diagnostics(self) -> dict[str, object]:
+        """Counts only: probes sent and planned, event reads, deferred readings."""
+        return {
+            "probes_sent": self.probes_sent,
+            "probes_planned": len(self._probes),
+            "event_reads": self.events,
+            "deferred_readings": len(self._deferred),
+        }

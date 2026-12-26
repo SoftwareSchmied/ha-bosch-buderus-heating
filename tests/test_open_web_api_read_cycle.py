@@ -1,0 +1,361 @@
+"""OA-5a: the coordinator with the read plan of the Open Web API, through
+real cycles on the anonymized plant of tests/test_cloud_outages_plant.py
+with a simulated clock (no Open Web API, no cloud, no Home Assistant entry).
+
+The plan is the one of the Open Web API (O): probes after a failed main
+cycle and the hold up to its limit (OA-F-26), the gate as the only owner of
+the pauses (INV-33), the fault list with the main readings also during a
+fault (OA-P-18), the explicit refresh in place of the next cycle (OA-P-13),
+every group without a value read at once after a start (OA-I-31), the
+paired readings in OL and the single reads a gate defers. Requests go
+through a real request gate with the policy of the Open Web API where the
+admission matters.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from typing import Any
+from unittest.mock import Mock, PropertyMock, patch
+
+import pytest
+from homeassistant.core import HomeAssistant
+
+from custom_components.bosch_buderus_heating.faults import FaultTracker
+from custom_components.bosch_buderus_heating.local_selection import LocalSelection
+from custom_components.bosch_buderus_heating.open_web_api.client import QUERY_PATH
+from custom_components.bosch_buderus_heating.open_web_api.policy import (
+    open_web_api_policy,
+)
+from custom_components.bosch_buderus_heating.pointt.exceptions import (
+    RateLimited,
+    RequestDeferred,
+    ServiceUnavailable,
+)
+from custom_components.bosch_buderus_heating.poll_group import PollGroup
+from custom_components.bosch_buderus_heating.read_cycle import current_reading
+from custom_components.bosch_buderus_heating.read_plan import (
+    APP_READ_PLAN,
+    PairedReads,
+    open_web_api_read_plan,
+)
+from custom_components.bosch_buderus_heating.request_gate import (
+    Purpose,
+    RequestGate,
+    current_purpose,
+)
+from tests.test_cloud_outages_plant import Cloud, _plant, _refresh, _shown
+from tests.test_cloud_polling_plan import Clock
+
+COORDINATOR = "custom_components.bosch_buderus_heating.coordinator"
+LOCAL_SELECTION = "custom_components.bosch_buderus_heating.local_selection"
+O_PLAN = open_web_api_read_plan("standard", local=False)
+MINUTE = 60.0
+
+
+class GateClock:
+    """The simulated clock of the plant for the request gate."""
+
+    def __init__(self, clock: Clock) -> None:
+        self.clock = clock
+
+    def monotonic(self) -> float:
+        return self.clock.now
+
+    def time(self) -> float:
+        return self.clock.utc().timestamp()
+
+    async def sleep(self, seconds: float) -> None:
+        self.clock.now += max(0.0, seconds)
+
+    def call_later(self, delay: float, callback: Any) -> Any:
+        return _Timer()
+
+
+class _Timer:
+    def cancel(self) -> None:
+        return None
+
+
+@contextmanager
+def owa_plant(
+    hass: HomeAssistant, clock: Clock, *, plan=O_PLAN, gated: bool = False
+) -> Iterator[tuple[Any, Cloud, list[tuple[float, Purpose, tuple[str, ...]]]]]:
+    """The plant with the read plan of the Open Web API; with ``gated`` each
+    bulk query asks a real request gate (policy of the Open Web API) with
+    the purpose and mark the cycle set. Records (time, purpose, paths)."""
+    sent: list[tuple[float, Purpose, tuple[str, ...]]] = []
+    with (
+        patch(f"{COORDINATOR}.app_read_plan", return_value=plan),
+        _plant(hass, clock) as (coordinator, cloud),
+    ):
+        gate = RequestGate(
+            open_web_api_policy(lambda method, path: True, ()), clock=GateClock(clock)
+        )
+        answer = cloud.bulk
+
+        async def bulk(gateway: str, paths: Any) -> Any:
+            paths = tuple(paths)
+            if gated:
+                async with gate.admit(
+                    gateway, QUERY_PATH, "GET", paths=paths, reading=current_reading()
+                ):
+                    sent.append((clock.now, current_purpose(), paths))
+                    return await answer(gateway, paths)
+            sent.append((clock.now, current_purpose(), paths))
+            return await answer(gateway, paths)
+
+        coordinator.client.get_resources_bulk.side_effect = bulk
+        gate.set_cadence(
+            "gateway-1",
+            plan.intervals[PollGroup.FAST].total_seconds(),
+            local_readings=False,
+            wake_interval=plan.wake_interval.total_seconds(),
+        )
+        yield coordinator, cloud, sent
+
+
+def _groups(coordinator: Any) -> dict[PollGroup, tuple[str, ...]]:
+    return dict(coordinator._paths_by_group)
+
+
+async def _minutes(coordinator: Any, clock: Clock, count: int) -> None:
+    for _ in range(count):
+        clock.now += MINUTE
+        await _refresh(coordinator)
+
+
+async def test_oa_f26_probes_read_the_failed_paths_and_the_hold_bridges_the_outage(
+    hass: HomeAssistant,
+) -> None:
+    """OA-F-26 (M-34, AK-24): a failed main cycle is probed after 2 and 5
+    minutes with exactly its failed paths in one request each (no request
+    in the wake-ups between, no follow-up single reads); the readings stay
+    shown without a gap up to the hold limit (validity of the main readings
+    minus one wake-up) and only then become unavailable."""
+    clock = Clock()
+    with owa_plant(hass, clock) as (coordinator, cloud, sent):
+        assert coordinator.read_plan is O_PLAN
+        fast = _groups(coordinator)[PollGroup.FAST][0]
+        start = clock.now
+        for group in coordinator._poll_intervals:
+            coordinator._next_update[group] = clock.now
+        cloud.all_status = 504
+        await _refresh(coordinator)
+        assert not coordinator.last_update_success
+        failed = [path for _at, _purpose, paths in sent for path in paths]
+        main = len(sent)
+        assert main >= 1 and cloud.gets == []
+        await _minutes(coordinator, clock, 1)
+        assert len(sent) == main  # nothing between the probes
+        await _minutes(coordinator, clock, 1)
+        assert len(sent) == main + 1
+        probe_at, purpose, probe = sent[-1]
+        assert probe_at - start == pytest.approx(2 * MINUTE, abs=1.0)
+        assert purpose is Purpose.PROBE_RECOVERY
+        assert probe == tuple(failed[: O_PLAN.max_batch])
+        await _minutes(coordinator, clock, 3)
+        assert len(sent) == main + 2 and sent[-1][1] is Purpose.PROBE_RECOVERY
+        assert sent[-1][2] == probe
+        shown = []
+        hold = O_PLAN.hold_max.total_seconds()
+        while clock.now - start < hold - MINUTE:
+            await _minutes(coordinator, clock, 1)
+            shown.append(_shown(coordinator, fast))
+        assert all(shown), shown.index(False)
+        assert cloud.gets == []
+        await _minutes(coordinator, clock, 3)
+        assert not _shown(coordinator, fast)
+        cloud.all_status = None
+        while not coordinator.last_update_success:
+            await _minutes(coordinator, clock, 1)
+        assert _shown(coordinator, fast)
+        await coordinator.async_shutdown()
+
+
+async def test_inv33_the_gate_alone_holds_the_pause_of_a_rate_limit(
+    hass: HomeAssistant,
+) -> None:
+    """INV-33 (M-60, plan 3.12): with the gate as the owner of the pauses a
+    429 sets no pause of the coordinator (``_cloud_backoff_until``); the
+    event still counts for the repeated-rate-limit repair. The app plan
+    keeps its own pause."""
+    for plan, owns in ((O_PLAN, False), (APP_READ_PLAN, True)):
+        clock = Clock()
+        with owa_plant(hass, clock, plan=plan) as (coordinator, _cloud, _sent):
+            coordinator.client.get_resources_bulk.side_effect = RateLimited(
+                retry_after=900
+            )
+            for group in coordinator._poll_intervals:
+                coordinator._next_update[group] = clock.now
+            await _refresh(coordinator)
+            assert (coordinator._cloud_backoff_until > clock.now) is owns
+            assert coordinator._rate_limit_events == 1
+            await coordinator.async_shutdown()
+
+
+async def test_oa_p18_an_active_fault_is_read_with_the_main_readings(
+    hass: HomeAssistant,
+) -> None:
+    """OA-P-18 (M-49): while a real fault is active the fault list is read
+    every main interval under the Open Web API, not every minute as with
+    the app cloud."""
+    results = {}
+    for name, plan in (("owa", O_PLAN), ("app", APP_READ_PLAN)):
+        clock = Clock()
+        with (
+            patch.object(
+                FaultTracker,
+                "active_faults",
+                new_callable=PropertyMock,
+                return_value=(object(),),
+            ),
+            owa_plant(hass, clock, plan=plan) as (coordinator, _cloud, sent),
+        ):
+            faults = set(_groups(coordinator)[PollGroup.NOTIFICATIONS])
+            assert faults
+            await _minutes(coordinator, clock, 60)
+            results[name] = sum(1 for _at, _p, paths in sent if faults & set(paths))
+            assert (
+                coordinator._group_interval(PollGroup.NOTIFICATIONS)
+                == plan.active_fault_interval
+            )
+            await coordinator.async_shutdown()
+    assert results["owa"] <= 4
+    assert results["app"] >= 50
+
+
+async def test_oa_p13_explicit_refreshes_every_minute_read_once_per_main_interval(
+    hass: HomeAssistant,
+) -> None:
+    """OA-P-13 (M-36, AK-22): an explicit refresh every minute for two hours
+    asks with the purpose explicit and takes the place of the next cycle;
+    the gate lets one full reading through per main interval, a refresh it
+    refuses sends nothing and leaves the deadlines as they were."""
+    clock = Clock()
+    with owa_plant(hass, clock, gated=True) as (coordinator, _cloud, sent):
+        start = clock.now
+        for _ in range(120):
+            clock.now += MINUTE
+            await coordinator.async_request_refresh()
+            await _refresh(coordinator)
+        readings = sorted({round(at - start) // 60 for at, _p, _paths in sent})
+        main = O_PLAN.intervals[PollGroup.FAST].total_seconds() / 60
+        assert len(readings) <= 120 / main + 1, readings
+        assert {purpose for _at, purpose, _paths in sent} <= {
+            Purpose.EXPLICIT,
+            Purpose.POLL_CORE,
+            Purpose.POLL_SETTINGS,
+        }
+        assert any(purpose is Purpose.EXPLICIT for _at, purpose, _paths in sent)
+        assert not coordinator.read_cycle.explicit
+        await coordinator.async_shutdown()
+
+
+async def test_oa_i31_every_group_without_a_value_is_read_at_once_after_a_start(
+    hass: HomeAssistant,
+) -> None:
+    """OA-I-31 (M-74): a start from the inventory (a reload) makes every
+    group without a value due: the first cycle reads all of them, the main
+    readings first, then settings, slow readings and containers; with the
+    gate exhausted it reads nothing and the values stay empty."""
+    clock = Clock()
+    with owa_plant(hass, clock, gated=True) as (coordinator, _cloud, sent):
+        resources = dict(coordinator.resources)
+        coordinator.start_from_inventory(
+            resources, reason="start_from_inventory", age_seconds=0, seen={}
+        )
+        groups = _groups(coordinator)
+        await _refresh(coordinator)
+        assert coordinator.last_update_success
+        read = [path for _at, _p, paths in sent for path in paths]
+        wanted = {path for items in groups.values() for path in items}
+        assert wanted <= set(read)
+
+        def first(group: PollGroup) -> int:
+            return min(read.index(path) for path in groups[group])
+
+        order = [
+            first(group)
+            for group in (PollGroup.FAST, PollGroup.CONTROL, PollGroup.SLOW)
+            if groups.get(group)
+        ]
+        assert order == sorted(order)
+        if groups.get(PollGroup.HOURLY):
+            assert first(PollGroup.HOURLY) > first(PollGroup.FAST)
+        await coordinator.async_shutdown()
+
+
+async def test_oa_5a_s07_a_deferred_single_read_is_not_counted_as_a_failure(
+    hass: HomeAssistant,
+) -> None:
+    """OA-5a-S07 (RV-R5 W1): a single read the gate defers ends the single
+    reads without a failure; the readings keep their values. Fault sources
+    the gate defers stay pending for a later cycle."""
+    clock = Clock()
+    with owa_plant(hass, clock, plan=APP_READ_PLAN) as (coordinator, _cloud, _sent):
+        coordinator.client.get_resource.side_effect = RequestDeferred("held")
+        fast = _groups(coordinator)[PollGroup.FAST][:2]
+        before = coordinator.capability_metrics(fast[0])
+        assert await coordinator._async_single_get_fallback(tuple(fast)) == ()
+        assert coordinator.client.get_resource.call_count == 1
+        assert coordinator.capability_metrics(fast[0]) == before
+        coordinator._fault_candidates_pending = {"/notifications-x"}
+        coordinator.client.get_resources_bulk.side_effect = RequestDeferred("held")
+        await coordinator._async_read_fault_candidates(dict(coordinator.data))
+        assert coordinator._fault_candidates_pending == {"/notifications-x"}
+        await coordinator.async_shutdown()
+
+
+async def test_oa_5a_s08_without_follow_up_reads_a_failed_batch_is_not_split(
+    hass: HomeAssistant,
+) -> None:
+    """OA-5a-S08 (RV-R5 W2): with follow-up reads off (the Open Web API) the
+    readings of a batch that failed beside answered ones are not read apart
+    in later cycles (COORD-3, with its outage probe) and no single read
+    follows; the app cloud keeps COORD-3."""
+    for plan, split in ((O_PLAN, False), (APP_READ_PLAN, True)):
+        clock = Clock()
+        with owa_plant(hass, clock, plan=plan) as (coordinator, cloud, _sent):
+            slow = _groups(coordinator)[PollGroup.SLOW]
+            answer = cloud.bulk
+
+            async def bulk(
+                gateway: str, paths: Any, slow: Any = slow, answer: Any = answer
+            ) -> Any:
+                if slow[0] in paths:
+                    raise ServiceUnavailable(503)
+                return await answer(gateway, paths)
+
+            coordinator.client.get_resources_bulk.side_effect = bulk
+            for group in coordinator._poll_intervals:
+                coordinator._next_update[group] = clock.now
+            await _refresh(coordinator)
+            assert coordinator.last_update_success
+            assert bool(coordinator._failing_batch_paths) is split
+            if not split:
+                assert cloud.gets == []
+            await coordinator.async_shutdown()
+
+
+async def test_oa_5a_s11_paired_readings_are_skipped_while_the_local_value_is_valid(
+    hass: HomeAssistant,
+) -> None:
+    """OA-5a-S11 (plan 3.9, OL): under a plan that skips paired readings a
+    locally shown reading is not read from the cloud at any time (the app
+    cloud reads it at its slower rate), and the local values count as on
+    whatever the option says (LocalSelection.enabled, one place)."""
+    ol_plan = open_web_api_read_plan("standard", local=True)
+    for plan, skipped in ((ol_plan, True), (APP_READ_PLAN, False)):
+        clock = Clock()
+        with owa_plant(hass, clock, plan=plan) as (coordinator, _cloud, _sent):
+            path = _groups(coordinator)[PollGroup.FAST][0]
+            coordinator._local_served[path] = clock.now
+            assert coordinator._served_skip(path, clock.now) is skipped
+            await coordinator.async_shutdown()
+    with patch(f"{LOCAL_SELECTION}.local_values_enabled", return_value=False):
+        assert not LocalSelection(Mock(), "target").enabled
+        selection = LocalSelection(Mock(), "target")
+        selection.paired_reads = PairedReads.SKIP_WHILE_LOCAL
+        assert selection.enabled

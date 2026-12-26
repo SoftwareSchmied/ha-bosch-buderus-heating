@@ -1,0 +1,192 @@
+"""OA-5a: the read cycle beside the due groups (read_cycle.py): marks and
+purposes of the requests, probes after a failed main cycle, the longer
+validity of a deferred reading, the stand-in reads in OL and the settings
+after a change of the active faults. Pure parts; the coordinator runs them
+in tests/test_open_web_api_read_cycle.py."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import aiohttp
+import pytest
+
+from custom_components.bosch_buderus_heating.poll_group import PollGroup
+from custom_components.bosch_buderus_heating.read_cycle import (
+    ReadCycle,
+    ReadingMark,
+    current_reading,
+    cycle_purpose,
+    reading,
+)
+from custom_components.bosch_buderus_heating.read_plan import (
+    APP_READ_PLAN,
+    open_web_api_read_plan,
+)
+from custom_components.bosch_buderus_heating.request_gate import (
+    Purpose,
+    current_purpose,
+)
+from tests.helpers.open_web_api_server import SimulatedOpenWebApi
+from tests.test_open_web_api_provider import build
+from tests.test_request_gate import OUTDOOR, SETPOINT
+
+pytestmark = pytest.mark.usefixtures("socket_enabled")
+
+
+@pytest.fixture
+async def session() -> AsyncIterator[aiohttp.ClientSession]:
+    async with aiohttp.ClientSession() as client:
+        yield client
+
+
+O_PLAN = open_web_api_read_plan("standard", local=False)
+OL_PLAN = open_web_api_read_plan("standard", local=True)
+START = datetime(2026, 12, 25, 1, 0, tzinfo=UTC)
+
+
+def test_oa_5a_s02_each_request_carries_its_purpose_and_the_mark_of_its_cycle() -> None:
+    """OA-5a-S02: a new cycle has a new mark; a request of main readings is
+    poll_core, any other poll_settings, during an explicit refresh explicit;
+    a request of probe paths alone is a probe without a mark (window 0);
+    purpose and mark end with the request."""
+    cycle = ReadCycle(O_PLAN)
+    first = cycle.begin()
+    assert isinstance(first, ReadingMark) and cycle.begin() != first
+    mark = cycle.mark
+    assert cycle_purpose([PollGroup.CONTROL, PollGroup.FAST]) is Purpose.POLL_CORE
+    assert cycle_purpose([PollGroup.SLOW, None]) is Purpose.POLL_SETTINGS
+    seen: list[tuple[Purpose, object]] = []
+    with cycle.request([PollGroup.FAST], ["/a"]):
+        seen.append((current_purpose(), current_reading()))
+    with cycle.request([PollGroup.NOTIFICATIONS], ["/n"]):
+        seen.append((current_purpose(), current_reading()))
+    cycle.explicit = True
+    with cycle.request([PollGroup.FAST], ["/a"]):
+        seen.append((current_purpose(), current_reading()))
+    cycle.explicit = False
+    assert cycle.failed(["/a", "/b"], 0.0)
+    probing = cycle.begin()
+    assert cycle.take_probe(120.0) == ("/a", "/b")
+    with cycle.request([PollGroup.FAST], ["/a"]):
+        seen.append((current_purpose(), current_reading()))
+    with cycle.request([PollGroup.FAST], ["/a", "/c"]):
+        seen.append((current_purpose(), current_reading()))
+    assert seen == [
+        (Purpose.POLL_CORE, mark),
+        (Purpose.POLL_SETTINGS, mark),
+        (Purpose.EXPLICIT, mark),
+        (Purpose.PROBE_RECOVERY, None),
+        (Purpose.POLL_CORE, probing),
+    ]
+    assert current_purpose() is Purpose.UNCLASSIFIED and current_reading() is None
+
+
+def test_oa_5a_s03_probes_read_the_failed_paths_after_two_and_five_minutes() -> None:
+    """OA-5a-S03 (OA-F-26): a failed main cycle plans two probes with the
+    failed paths (one request, at most max_batch); a failed probe keeps the
+    one left; overdue probes are not caught up; an answer ends them; the app
+    plan has none (its follow-up reads stay)."""
+    cycle = ReadCycle(O_PLAN)
+    cycle.begin()
+    paths = [f"/p{index}" for index in range(14)]
+    assert cycle.failed(paths, 1000.0)
+    assert cycle.take_probe(1119.0) == ()
+    assert cycle.take_probe(1120.0) == tuple(paths[:10])
+    assert cycle.failed(["/other"], 1121.0)  # the probe failed
+    cycle.begin()
+    assert cycle.take_probe(1299.0, tolerance=1.0) == tuple(paths[:10])
+    cycle.begin()
+    assert cycle.take_probe(5000.0) == ()
+    assert cycle.failed(["/x"], 6000.0)
+    cycle.begin()
+    assert cycle.take_probe(7000.0) == ("/x",)  # both overdue: one probe
+    assert cycle.take_probe(7001.0) == ()
+    assert cycle.failed(["/y"], 8000.0)
+    cycle.recovered()
+    assert cycle.take_probe(9000.0) == ()
+    assert cycle.diagnostics()["probes_sent"] == 3
+    app = ReadCycle(APP_READ_PLAN)
+    assert not app.failed(["/a"], 0.0) and app.take_probe(1e6) == ()
+    assert not app.probes and not app.replaces_next_cycle
+    assert cycle.probes and cycle.replaces_next_cycle
+
+
+def test_oa_5a_s04_a_deferred_reading_stays_valid_one_interval_longer() -> None:
+    """OA-5a-S04 (plan 3.12 RequestDeferred): a reading the gate deferred
+    since its last answer is valid one interval of its group longer; once
+    read again, no longer."""
+    cycle = ReadCycle(O_PLAN)
+    interval = timedelta(minutes=15)
+    assert cycle.extension("/a", START, interval) == timedelta(0)
+    cycle.deferred(["/a"], START + timedelta(minutes=16))
+    cycle.deferred(["/a"], START + timedelta(minutes=17))  # the first counts
+    assert cycle.extension("/a", START, interval) == interval
+    later = START + timedelta(minutes=20)
+    assert cycle.extension("/a", later, interval) == timedelta(0)
+    assert cycle.extension("/a", START, interval) == timedelta(0)
+
+
+def test_oa_p17_a_paired_reading_is_stood_in_for_once_per_main_interval() -> None:
+    """OA-P-17 (pure part): in OL a paired reading whose local value ended
+    is read from the cloud at most once per main interval and path; ten
+    switches in 15 minutes give one stand-in read; the app plan keeps
+    today's reads."""
+    cycle = ReadCycle(OL_PLAN)
+    reads = [cycle.stand_in("/a", 1000.0 + 90 * step) for step in range(10)]
+    assert reads.count(True) == 1
+    assert cycle.stand_in("/b", 1000.0)
+    assert cycle.stand_in("/a", 1000.0 + 900.0)
+    app = ReadCycle(APP_READ_PLAN)
+    assert all(app.stand_in("/a", 1000.0 + step) for step in range(3))
+
+
+def test_oa_5a_s05_the_settings_follow_a_change_of_the_active_faults() -> None:
+    """OA-5a-S05 (plan 3.9, settings in OL): a change of the set of active
+    codes reads the settings, at most once per 10 minutes; a change within
+    that time waits for its end; the app plan never does."""
+    cycle = ReadCycle(OL_PLAN)
+    assert not cycle.codes_changed([], 0.0)  # the start reads anyway
+    assert cycle.codes_changed(["A"], 60.0)
+    assert not cycle.codes_changed(["A"], 120.0)
+    assert not cycle.codes_changed(["A", "B"], 300.0)
+    assert cycle.codes_changed(["A", "B"], 660.0)
+    assert not cycle.codes_changed(["B", "A"], 1300.0)
+    assert cycle.diagnostics()["event_reads"] == 2
+    app = ReadCycle(APP_READ_PLAN)
+    assert not app.codes_changed([], 0.0) and not app.codes_changed(["A"], 1e6)
+
+
+async def test_oa_5a_s06_the_provider_hands_the_mark_of_the_cycle_to_the_gate(
+    open_web_api: SimulatedOpenWebApi, session
+) -> None:
+    """OA-5a-S06 (decision 26.12.2026, reading window): the provider takes
+    the mark of the cycle for each ticket; the two queries of one cycle are
+    one reading of the gate; a probe has no mark."""
+    sim = open_web_api
+    provider = build(sim, session)
+    gateway = sim.gateway.gateway_id
+    gate = provider._gate
+    marks: list[Any] = []
+    admit = gate.admit
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        marks.append((args[3] if len(args) > 3 else None, kwargs.get("reading")))
+        return admit(*args, **kwargs)
+
+    gate.admit = spy  # type: ignore[method-assign]
+    cycle = ReadCycle(O_PLAN)
+    mark = cycle.begin()
+    with cycle.request([PollGroup.FAST], [OUTDOOR]):
+        await provider.query(gateway, [OUTDOOR])
+    with cycle.request([PollGroup.CONTROL], [SETPOINT]):
+        await provider.query(gateway, [SETPOINT])
+    with reading(mark):
+        await provider.probe(gateway)
+    assert marks == [
+        (Purpose.POLL_CORE, mark),
+        (Purpose.POLL_SETTINGS, mark),
+        (Purpose.PROBE_RECOVERY, None),
+    ]

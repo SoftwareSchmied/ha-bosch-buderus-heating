@@ -239,7 +239,14 @@ from .program_names import (
     name_shows,
 )
 from .radio_rotation import CloudRotation, device_of
-from .read_plan import PauseOwner, ReadPlan, app_read_plan, apply_read_plan
+from .read_cycle import ReadCycle
+from .read_plan import (
+    PairedReads,
+    PauseOwner,
+    ReadPlan,
+    app_read_plan,
+    apply_read_plan,
+)
 from .refresh_outage import RefreshOutageLog
 from .refusal_wave import MIN_WAVE_ITEMS, NOT_FOUND, without_waves
 from .repair_scope import repair_data, repair_id
@@ -830,7 +837,7 @@ class BoschBuderusDataUpdateCoordinator(
         target_id: str | None = None,
     ) -> None:
         # Every cadence value of this binding (the app cloud's, by profile).
-        read_plan = apply_read_plan(app_read_plan(polling_profile), {}, None)
+        read_plan = self.plan_for(polling_profile)
         super().__init__(
             hass,
             _LOGGER,
@@ -840,6 +847,8 @@ class BoschBuderusDataUpdateCoordinator(
             config_entry=config_entry,
         )
         self._read_plan = read_plan
+        # Probes, marks, purposes and events beside the due groups (OA-5a).
+        self.read_cycle = ReadCycle(read_plan)
         self.write_plan: WritePlan = APP_WRITE_PLAN
         self.client = client
         self.connection_id = connection_id
@@ -1186,6 +1195,11 @@ class BoschBuderusDataUpdateCoordinator(
         """The binding's cadence, fixed for the coordinator's life (Plan 3.9)."""
         return self._read_plan
 
+    def plan_for(self, polling_profile: PollingProfile) -> ReadPlan:
+        """The read plan this coordinator is built with: the app cloud's by
+        profile; the source of another kind of access gives its own."""
+        return apply_read_plan(app_read_plan(polling_profile), {}, None)
+
     def _poll_group(self, resource: Resource) -> PollGroup:
         """The group a resource is polled in (O51: a control path whose
         entities are all disabled uses the slow group)."""
@@ -1367,6 +1381,9 @@ class BoschBuderusDataUpdateCoordinator(
         of the profile reads only the controls, so an automation that asks
         every few seconds does not read the whole plant each time.
         """
+        if self.read_cycle.replaces_next_cycle:
+            await self._async_explicit_cycle()
+            return
         now_monotonic = monotonic()
         full = (
             self._last_full_refresh is None
@@ -1393,6 +1410,22 @@ class BoschBuderusDataUpdateCoordinator(
             self._spread_progress.pop(PollGroup.CONTROL, None)
             self._interrupted_progress.pop(PollGroup.CONTROL, None)
         await super().async_request_refresh()
+
+    async def _async_explicit_cycle(self) -> None:
+        """Plan 3.9: the explicit refresh takes the place of the next cycle and
+        asks with the purpose ``explicit``; groups it did not read (the gate
+        let nothing through) keep their deadlines, so no extra cycle follows."""
+        now_monotonic = monotonic()
+        before = dict(self._next_update)
+        self._next_update = dict.fromkeys(self._poll_intervals, now_monotonic)
+        self.read_cycle.explicit = True
+        try:
+            await self.async_refresh()
+        finally:
+            self.read_cycle.explicit = False
+            for group, due in before.items():
+                if self._next_update.get(group) == now_monotonic:
+                    self._next_update[group] = due
 
     def _explicit_refresh_gap(self) -> float:
         """SEC-2: the minimum time between two full explicit refreshes."""
@@ -3968,6 +4001,7 @@ class BoschBuderusDataUpdateCoordinator(
             snapshot.resource.metadata.writable
         )
         path = snapshot.resource.path
+        limit += self.read_cycle.extension(path, snapshot.last_success, interval)
         held = self._radio_held.get(path)
         if held is not None and held[0] == snapshot.last_success:
             # #131 V3: paused after one server error; valid through the pause
@@ -4785,7 +4819,11 @@ class BoschBuderusDataUpdateCoordinator(
                 # group's rate and validity simply apply.
                 continue
             self._served_left[path] = now
-            if interval is not None and now - snapshot.last_success >= interval:
+            if (
+                interval is not None
+                and now - snapshot.last_success >= interval
+                and self.read_cycle.stand_in(path, now_monotonic)
+            ):
                 # Older than its normal rate allows: read it at once.
                 self._urgent_reads.add(path)
                 urgent = True
@@ -5108,6 +5146,7 @@ class BoschBuderusDataUpdateCoordinator(
                 "The cloud protection pause after gateway errors is active"
             )
         self._follow_collection_needs()
+        self.read_cycle.begin()
         due_groups = tuple(
             group
             for group in self._poll_intervals
@@ -5206,6 +5245,15 @@ class BoschBuderusDataUpdateCoordinator(
                 )
             )
         )
+        if probed_paths := self.read_cycle.take_probe(
+            now_monotonic, POLL_DUE_TOLERANCE_SECONDS
+        ):
+            # Plan 3.9: a probe after a failed main cycle reads the failed paths.
+            paths += [
+                path
+                for path in probed_paths
+                if path in self.resources and path not in paths
+            ]
         if not paths:
             self._main_cycle_failed = not self.last_update_success
             self._cycle_idle = True
@@ -5297,6 +5345,9 @@ class BoschBuderusDataUpdateCoordinator(
         # U-07: before each request a waiting write goes first; the time it
         # takes is not counted against the cycle budget.
         self._open_cycle_reading(snapshots)
+        group_of = {
+            path: group for group, items in paths_by_group.items() for path in items
+        }
         for chunk in chunks:
             await self._give_way_to_writes()
             if (
@@ -5325,13 +5376,19 @@ class BoschBuderusDataUpdateCoordinator(
             # no rate limit of the cloud.
             held_back = self._shared_pause_remaining() > 0
             try:
-                results = await self.client.get_resources_bulk(
-                    self.gateway.gateway_id, chunk
-                )
+                with self.read_cycle.request(map(group_of.get, chunk), chunk):
+                    results = await self.client.get_resources_bulk(
+                        self.gateway.gateway_id, chunk
+                    )
             except RequestDeferred:
                 # Not sent: as with the cycle budget, the readings keep their
-                # values and come first in the next cycle; no failure counts.
+                # values (one interval longer) and come first in the next cycle;
+                # no failure counts.
                 attempted_paths.difference_update(chunk)
+                self.read_cycle.deferred(
+                    (path for path in paths if path not in attempted_paths),
+                    attempted_at,
+                )
                 deferred = True
                 break
             except AuthenticationError as err:
@@ -5619,6 +5676,10 @@ class BoschBuderusDataUpdateCoordinator(
                 result.path for result in cycle_results if result.resource is not None
             },
         )
+        active = (item.fingerprint for item in self.faults.active)
+        if self.read_cycle.codes_changed(active, now_monotonic):
+            # Plan 3.9: the settings follow a change of the active faults.
+            self._next_update[PollGroup.CONTROL] = now_monotonic
 
         cycle_failed = successful == 0 and bool(failed_chunks)
         # F: kept for the diagnostics, so a short outage can be traced.
@@ -5650,6 +5711,12 @@ class BoschBuderusDataUpdateCoordinator(
             self.data = snapshots
             if gateway_failure:
                 self._record_gateway_failure(now_monotonic)
+            failed_paths = interrupted_paths or attempted_paths
+            if self.read_cycle.failed(
+                [path for path in paths if path in failed_paths], now_monotonic
+            ):
+                # Plan 3.9: probes read the failed paths; the groups keep their pace.
+                self._advance_groups(due_groups, now_monotonic)
             if not self.last_update_success:
                 # HA skips listeners after consecutive failures; publish the
                 # readings that failed explicitly in this cycle.
@@ -5698,10 +5765,14 @@ class BoschBuderusDataUpdateCoordinator(
             self._advance_groups(due_groups, now_monotonic)
             return snapshots
         self._record_gateway_recovery(monotonic())
-        # Paths of a failed batch beside answered ones (COORD-3); the fault
-        # sources keep their own batch and order.
+        self.read_cycle.recovered()
+        # Paths of a failed batch beside answered ones (COORD-3), read apart
+        # with an outage probe only with follow-up reads; the fault sources
+        # keep their own batch and order.
         self._failing_batch_paths = frozenset(
             interrupted_paths - completed_paths - fault_sources
+            if self.read_plan.follow_up_reads
+            else ()
         )
         # Advance complete groups even if a different group was interrupted.
         completed_groups = tuple(
@@ -6740,6 +6811,8 @@ class BoschBuderusDataUpdateCoordinator(
             # The poll already succeeded; the brake applies from the next cycle.
             self._activate_rate_limit_backoff(err, monotonic(), counted=not held_back)
             return
+        except RequestDeferred:
+            return  # not sent: they wait for a later cycle
         except PointTError as err:
             waiting = self._keep_fault_candidates(
                 candidates if _unanswered_request(err) else (), rate_limited=False
@@ -7104,6 +7177,8 @@ class BoschBuderusDataUpdateCoordinator(
                     path, "authentication_error", SnapshotSource.FALLBACK
                 )
                 raise ConfigEntryAuthFailed from err
+            except RequestDeferred:
+                break  # not sent: the readings keep their values
             except RateLimited as err:
                 self._record_capability(path, "rate_limited", SnapshotSource.FALLBACK)
                 self._activate_rate_limit_backoff(
@@ -8263,6 +8338,8 @@ class BoschBuderusDataUpdateCoordinator(
         due = self._local_served.get(path)
         if due is None:
             return False
+        if self.read_plan.paired_reads is PairedReads.SKIP_WHILE_LOCAL:
+            return True  # Plan 3.9: not read while the local reading is valid
         resource = self.resources.get(path)
         interval = self._scheduled_period(resource) if resource is not None else None
         if interval is None:

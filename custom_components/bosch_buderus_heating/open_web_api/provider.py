@@ -56,6 +56,7 @@ from ..pointt.exceptions import (
     WriteRefused,
 )
 from ..pointt.models import BatchItemResult, JsonValue, Resource
+from ..read_cycle import current_reading
 from ..request_gate import (
     GateClock,
     HeldBack,
@@ -483,6 +484,9 @@ class OpenWebApiProvider:
             await self._binding_ready(gateway_id)
         self._number(gateway_id)
         purpose = Purpose(purpose or current_purpose())
+        if reading is None and purpose is not Purpose.PROBE_RECOVERY:
+            # The producer marks the requests of one read cycle (OA-5a).
+            reading = current_reading()
         for attempt in (1, 2):
             sent_epoch = self._client.epoch
             try:

@@ -20,6 +20,7 @@ A new switch in this table needs an architecture decision record.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import timedelta
@@ -125,6 +126,9 @@ class RecordingAccess:
     reread: timedelta
     # Days of hourly series read back.
     hour_days: int
+    # Whether the running day is read in the hourly runs (off for a kind of
+    # access with a request quota: its day is read once complete).
+    read_today: bool = True
 
     def __post_init__(self) -> None:
         _at_least_one("reads_per_run", self.reads_per_run)
@@ -179,6 +183,12 @@ class ReadPlan:
     # The start reads from the inventory and does not wait for the cloud.
     start_from_inventory: bool
     explicit_mode: ExplicitMode
+    # The share of the request quota the own reads aim at (``apply_read_plan``
+    # stretches the intervals to it); None for a kind of access without one.
+    quota_share: float | None = None
+    # The settings are also read after a change of the active fault codes,
+    # at most once per this time (bundled per wake-up); None: never.
+    event_spacing: timedelta | None = None
 
     def __post_init__(self) -> None:
         # Both tables are kept read-only.
@@ -217,6 +227,10 @@ class ReadPlan:
         if self.recovery.probe_delays and self.follow_up_reads:
             # The probes replace the follow-up reads, they never add to them.
             raise ValueError("probes after a failed cycle replace follow-up reads")
+        if self.quota_share is not None and not 0 < self.quota_share <= 1:
+            raise ValueError("quota_share must lie within the quota")
+        if self.event_spacing is not None:
+            _positive("event_spacing", self.event_spacing)
 
     def validity(self, writable: bool) -> int:
         """The validity of a reading in intervals of its group."""
@@ -298,18 +312,180 @@ def app_read_plan(profile: object) -> ReadPlan:
     return APP_READ_PLAN
 
 
+# The groups of a read plan by how they are stretched (plan 3.9): the main
+# readings (with the fault list and the settings), the slow ones and the
+# containers read for entities that may come (hourly).
+MAIN_GROUPS: Final = (PollGroup.FAST, PollGroup.NOTIFICATIONS, PollGroup.CONTROL)
+SLOW_GROUPS: Final = (PollGroup.ENERGY, PollGroup.SLOW)
+EXTRA_GROUPS: Final = (PollGroup.HOURLY,)
+# Stretched in this order, each class in steps of five minutes up to this
+# many times its interval of the table.
+STRETCH_ORDER: Final = ((EXTRA_GROUPS, 4), (SLOW_GROUPS, 4), (MAIN_GROUPS, 4))
+STRETCH_STEP: Final = timedelta(minutes=5)
+_DAY: Final = timedelta(days=1)
+
+
+def _hold(main: timedelta, wake: timedelta, validity: int) -> timedelta:
+    """The display hold of a plan with a quota: the validity of the main
+    readings minus one wake-up (plan 3.9)."""
+    return main * validity - wake
+
+
+def _with_main(plan: ReadPlan, intervals: Mapping[PollGroup, timedelta]) -> ReadPlan:
+    """The plan with these intervals and every value that follows the main
+    interval (fault list, protection pause, timeout pause, hold, outage log)."""
+    main = intervals[PollGroup.FAST]
+    hold = _hold(
+        main, plan.wake_interval, plan.validity_intervals[ValueClass.MEASUREMENT]
+    )
+    return replace(
+        plan,
+        intervals=intervals,
+        active_fault_interval=intervals[PollGroup.NOTIFICATIONS],
+        circuit_open=main,
+        gateway_timeout_pause=main,
+        hold_max=hold,
+        outage_error_after=hold,
+    )
+
+
+def _open_web_api_plan(
+    main: timedelta, slow: timedelta, settings: timedelta, share: float
+) -> ReadPlan:
+    wake = timedelta(seconds=60)
+    plan = ReadPlan(
+        intervals={
+            PollGroup.FAST: main,
+            PollGroup.NOTIFICATIONS: main,
+            PollGroup.CONTROL: settings,
+            PollGroup.ENERGY: slow,
+            PollGroup.SLOW: slow,
+            PollGroup.HOURLY: slow,
+        },
+        # An active fault is read with the main readings, never every minute.
+        active_fault_interval=main,
+        wake_interval=wake,
+        validity_intervals={ValueClass.MEASUREMENT: 3, ValueClass.SETTING: 3},
+        # A reading the local access gives is not read while it is valid there.
+        paired_reads=PairedReads.SKIP_WHILE_LOCAL,
+        paired_interval=_DAY,
+        max_batch=10,
+        recordings=replace(APP_READ_PLAN.recordings, read_today=False),
+        # The gate holds every pause; probes after 2 and 5 minutes read the
+        # failed paths instead of follow-up reads.
+        recovery=RecoveryPolicy(
+            pause_owner=PauseOwner.GATE,
+            probe_delays=(timedelta(minutes=2), timedelta(minutes=5)),
+        ),
+        outage_error_after=_hold(main, wake, 3),
+        outage_min_failures=2,
+        circuit_failures=3,
+        circuit_open=main,
+        rate_limit_repair=3,
+        rate_limit_window=timedelta(hours=24),
+        gateway_timeout_pause=main,
+        # The hold ends by its time: each failed main read and its two probes
+        # count, three times.
+        hold_cycles=9,
+        hold_max=_hold(main, wake, 3),
+        follow_up_reads=False,
+        start_from_inventory=True,
+        explicit_mode=ExplicitMode.REPLACE_NEXT_CYCLE,
+        quota_share=share,
+        event_spacing=timedelta(minutes=10),
+    )
+    return _with_main(plan, plan.intervals)
+
+
+# The Open Web API (plan 3.9): without local readings (O) the main readings
+# every 15 minutes, the slow ones every hour, at most 0.6 q; with them (OL)
+# the settings every 30 minutes and at most 0.25 q. The cloud-friendly
+# profile reads half as often.
+OPEN_WEB_API_READ_PLANS: Final[Mapping[tuple[str, bool], ReadPlan]] = MappingProxyType(
+    {
+        ("standard", False): _open_web_api_plan(
+            timedelta(minutes=15), timedelta(hours=1), timedelta(minutes=15), 0.6
+        ),
+        ("cloud_friendly", False): _open_web_api_plan(
+            timedelta(minutes=30), timedelta(hours=2), timedelta(minutes=30), 0.6
+        ),
+        ("standard", True): _open_web_api_plan(
+            timedelta(minutes=15), timedelta(hours=1), timedelta(minutes=30), 0.25
+        ),
+        ("cloud_friendly", True): _open_web_api_plan(
+            timedelta(minutes=30), timedelta(hours=2), timedelta(hours=1), 0.25
+        ),
+    }
+)
+
+
+def open_web_api_read_plan(profile: object, *, local: bool) -> ReadPlan:
+    """The read plan of the Open Web API for a stored polling profile, with
+    (OL) or without (O) local readings of the plant."""
+    name = profile if profile == "cloud_friendly" else "standard"
+    return OPEN_WEB_API_READ_PLANS[(name, local)]
+
+
+def daily_requests(
+    intervals: Mapping[PollGroup, timedelta],
+    path_counts: Mapping[PollGroup, int],
+    max_batch: int,
+) -> int:
+    """The requests of one day for these intervals and paths per group.
+
+    Groups read at the same interval share their requests; the fault list
+    is a request of its own (FAULT-1); static readings once a day.
+    """
+    per_interval: dict[timedelta, int] = {}
+    total = 0
+    for group, count in path_counts.items():
+        if count <= 0:
+            continue
+        if group is PollGroup.STATIC:
+            total += -(-count // max_batch)
+        elif group is PollGroup.NOTIFICATIONS:
+            total += -(-count // max_batch) * math.ceil(_DAY / intervals[group])
+        else:
+            interval = intervals[group]
+            per_interval[interval] = per_interval.get(interval, 0) + count
+    for interval, count in per_interval.items():
+        total += -(-count // max_batch) * math.ceil(_DAY / interval)
+    return total
+
+
 def apply_read_plan(
     plan: ReadPlan, path_counts: Mapping[PollGroup, int], quota: int | None
 ) -> ReadPlan:
     """The plan a coordinator runs with, computed when it is built.
 
     Pure, without runtime values. A kind of access without a request quota
-    (the app cloud: ``quota`` None) runs its plan as written. The intervals
-    of a plan with a quota are computed from the quota and the number of
-    paths per group (plan 3.9); that comes with the access that has one.
+    (the app cloud: ``quota`` None) runs its plan as written. With a quota
+    the intervals follow from q and the number of paths per group (never
+    from a size of the plant, plan 3.9): above the share of the plan, the
+    classes are stretched in steps of five minutes, the hourly containers
+    first, then the slow readings, then the main ones; the values that
+    follow the main interval follow with it. A plan that stays above its
+    share at the longest intervals runs with them; the gate holds the budget.
     """
     if quota is None:
         return plan
-    raise NotImplementedError(
-        "a read plan with a request quota is computed by its kind of access"
-    )
+    if plan.quota_share is None:
+        raise NotImplementedError(
+            "a read plan with a request quota is computed by its kind of access"
+        )
+    if quota <= 0:
+        raise ValueError("a request quota is positive")
+    target = plan.quota_share * quota
+    intervals = dict(plan.intervals)
+    for groups, factor in STRETCH_ORDER:
+        if not any(path_counts.get(group) for group in groups):
+            continue
+        while daily_requests(intervals, path_counts, plan.max_batch) > target and all(
+            intervals[group] + STRETCH_STEP <= plan.intervals[group] * factor
+            for group in groups
+        ):
+            for group in groups:
+                intervals[group] += STRETCH_STEP
+    if intervals == dict(plan.intervals):
+        return plan
+    return _with_main(plan, intervals)
