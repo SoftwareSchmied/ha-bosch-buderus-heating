@@ -11,7 +11,13 @@ from types import MappingProxyType
 from typing import cast
 
 from .access_behaviors import credential_check
-from .access_types import ICOM_ACCESS_MARKER, access_type, adapter_type
+from .access_types import (
+    ICOM_ACCESS_MARKER,
+    access_type,
+    adapter_type,
+    is_cloud_kind,
+    is_heating_cloud,
+)
 from .icom_access import ICOM_ACCESS_KEY, load_icom_access
 from .local_credentials import LOCAL_STORAGE_MINOR_VERSION, load_local_access
 from .storage_shape import MAX_IDENTIFIER_LENGTH as MAX_IDENTIFIER_LENGTH
@@ -333,6 +339,9 @@ def _binding(
         and targets[target_id].kind == "standalone_device"
     ):
         raise ConfigurationError("adapter_conflict")
+    # The cloud of a heating plant links a plant, never a single device.
+    if is_heating_cloud(adapter) and targets[target_id].kind == "standalone_device":
+        raise ConfigurationError("adapter_conflict")
     if adapter == "bacon" and targets[target_id].kind in (
         "pointt_object",
         "local_installation",
@@ -363,7 +372,8 @@ def _options(
             option = stored_object(value)
             if key != "targets" and type(option.get("enabled")) is not bool:
                 raise ConfigurationError("invalid_enabled")
-            if key == "connections" and connections[identifier].kind == CLOUD_KIND:
+            # Every cloud kind of the registry has a polling profile.
+            if key == "connections" and is_cloud_kind(connections[identifier].kind):
                 profile = option.get("polling_profile")
                 if not isinstance(profile, str) or profile not in POLLING_PROFILES:
                     raise ConfigurationError("invalid_polling_profile")

@@ -2217,6 +2217,14 @@
       "title": "Lokaler Zugang einer neueren Version",
       "description": "Der Eintrag „{title}“ hat einen lokalen Zugang, den eine neuere Version dieser Integration eingerichtet hat. Diese Version kennt diese Art von Zugang nicht: Er bleibt gespeichert, wird aber nicht genutzt, und die anderen Zugänge arbeiten weiter. Aktualisiere die Integration, um ihn wieder zu nutzen, oder entferne den Zugang unter **Konfigurieren → Verbindungen**."
     },
+    "unknown_access": {
+      "title": "Zugang oder Einstellung einer neueren Version",
+      "description": "Der Eintrag „{title}“ hat einen Zugang oder eine Einstellung eines Zugangs, die eine neuere Version dieser Integration gespeichert hat. Diese Version kennt sie nicht: Sie bleibt gespeichert, wird aber nicht genutzt, und die anderen Zugänge arbeiten weiter. Aktualisiere die Integration, um sie wieder zu nutzen, oder entferne den Zugang unter **Konfigurieren → Verbindungen**."
+    },
+    "two_cloud_accesses": {
+      "title": "Zwei Cloud-Zugänge für eine Anlage",
+      "description": "Der Eintrag „{title}“ hat zwei eingeschaltete Cloud-Zugänge für dieselbe Anlage, zum Beispiel nach der Rückkehr zu einer älteren Version oder nach dem Wiederherstellen einer Sicherung. Genutzt wird nur einer davon, zuerst das App-Konto; der andere bleibt gespeichert, wird aber nicht genutzt. Um nur einen zu behalten, ändere den Cloud-Zugang der Anlage unter **Konfigurieren → Verbindungen**."
+    },
     "local_only_entities_continued": {
       "title": "Entitäten lesen jetzt über den lokalen Zugang",
       "description": "{count} genutzte Entitäten zeigen ihren Wert jetzt über den lokalen Zugang, mit dem Cloud-Wert als zweiter Quelle: {entities}. Entity-IDs, Einstellungen und Verlauf bleiben, Automationen, Skripte und Dashboards funktionieren also weiter. Name, Kategorie und Zustände folgen jetzt dem lokalen Wert. Du kannst diesen Hinweis ignorieren; er verschwindet nach dem nächsten Neustart."

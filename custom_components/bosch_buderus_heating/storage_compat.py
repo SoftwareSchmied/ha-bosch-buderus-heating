@@ -7,13 +7,19 @@ that a later version can store more without an older version refusing the
 entry or discarding a whole file:
 
 - ``project_entry``: the entry, in every save of ``ConfigurationManagement``
-  (the read order of existing bindings, the mark ``local_plant`` and the
-  minor version after K06);
+  and for every new entry of the setup flow (the read order of existing
+  bindings, the mark ``local_plant`` and the minor version after K06);
 - ``project_inventory`` and ``project_inventory_record``: the entity
   inventory and each of its records;
 - ``project_counter_row``: one row of the shown counters;
 - ``project_description``: one stored description of the discovery
   inventory.
+
+One write of the entry goes around ``project_entry`` on purpose: the
+renewal of the tokens of an app account (auth_lifecycle.py, INV-37 names
+it). It changes only the credentials of one existing access, which no rule
+here looks at, so the projection would give the same entry
+(tests/test_open_web_api_data_model.py checks every writer of the entry).
 
 ``RULES`` names every rule with the released versions that need it. When
 none of them is a version one can go back to (plan 9.4), the rule and its
@@ -59,6 +65,14 @@ ADVERTISED_MINOR: Final = 2
 KNOWN_MAX_MINOR: Final = 3
 # The optional role of a binding (options.bindings), content of minor 3.
 BINDING_ROLE: Final = "role"
+# The kinds of access the released versions start (they have a driver
+# factory there); an access of another kind stays "unsupported" there.
+RELEASED_KINDS: Final = frozenset({"singlekey_cloud", "k40_local"})
+# The released versions show a plant marked local_plant from its local
+# readings only while none of its bindings has this adapter, switched on or
+# off (connection_runtime.py:627-630 of v0.9.5).
+LEGACY_CLOUD_ADAPTER: Final = "pointt"
+LOCAL_PLANT: Final = "local_plant"
 # The released versions one can go back to.
 RELEASED: Final = ("0.9.5", "0.9.6-beta.1")
 # The entity inventory as 0.9.5 and 0.9.6-beta.1 read it: exactly these
@@ -138,6 +152,15 @@ RULES: Final = (
         "without values otherwise",
     ),
     CompatRule(
+        "entry_local_plant_without_app",
+        "entry",
+        RELEASED,
+        "a plant with a binding of a heating cloud the older versions cannot "
+        "start (switched on or off) and none of the app cloud is marked "
+        "local_plant (INV-20); older versions show it from its local "
+        "readings, or without values when it has no local access",
+    ),
+    CompatRule(
         "inventory_record_shape",
         "inventory",
         RELEASED,
@@ -214,12 +237,45 @@ def _keep_read_order(data: JsonObject, options: JsonObject) -> None:
             target["read_order"] = [key for key in order if key in bindings]
 
 
+def released_kind(kind: str) -> bool:
+    """Whether the released versions start an access of this kind."""
+    return kind in RELEASED_KINDS
+
+
+def _released_adapter(adapter: object) -> bool:
+    found = adapter_type(adapter) if isinstance(adapter, str) else None
+    return found is not None and released_kind(found[0])
+
+
+def _has_gateway(target: object) -> bool:
+    """Whether the released versions find the gateway of a plant (its cloud
+    identity, or the local one of a plant set up locally: plant_gateway)."""
+    if not isinstance(target, dict) or not isinstance(target.get("identities"), list):
+        return False
+    namespaces = {
+        item.get("namespace")
+        for item in cast(list[JsonValue], target["identities"])
+        if isinstance(item, dict)
+    }
+    return "pointt_gateway" in namespaces or (
+        target.get("kind") == "local_installation"
+        and "local_system_gateway" in namespaces
+    )
+
+
 def _mark_local_plants(
-    before: ConfigurationSnapshot, data: JsonObject, options: JsonObject
+    before: ConfigurationSnapshot | None, data: JsonObject, options: JsonObject
 ) -> None:
-    """R1 (P49b): a plant keeps showing its local readings (``local_plant``)
-    when the cloud access of a switched-on cloud binding was removed and the
-    plant has a local access. The mark is only ever set here, never removed."""
+    """Set the mark ``local_plant`` where the released versions need it.
+
+    R1 (P49b): a plant keeps showing its local readings when the cloud access
+    of a switched-on cloud binding was removed and the plant has a local
+    access. INV-20: a plant with a binding of a heating cloud the released
+    versions cannot start (switched on or off) and no binding of the app
+    cloud's adapter is marked as well: they show it from its local readings
+    (OL, and L that comes from OL), or without values (O). The mark is only
+    ever set here, never removed; a command removes it only for a plant
+    that would keep a stale one (``keeps_local_plant``)."""
     connections, bindings = data.get("connections"), data.get("bindings")
     targets = options.get("targets")
     if not (
@@ -227,6 +283,32 @@ def _mark_local_plants(
         and isinstance(bindings, dict)
         and isinstance(targets, dict)
     ):
+        return
+    adapters: dict[object, set[object]] = {}
+    for stored in bindings.values():
+        if isinstance(stored, dict):
+            adapters.setdefault(stored.get("target_id"), set()).add(
+                stored.get("adapter")
+            )
+    stored_targets = data.get("targets")
+    for target_id, found in adapters.items():
+        if not isinstance(target_id, str):
+            continue
+        target = targets.get(target_id)
+        if (
+            isinstance(target, dict)
+            and LEGACY_CLOUD_ADAPTER not in found
+            and any(
+                isinstance(adapter, str)
+                and is_heating_cloud(adapter)
+                and not _released_adapter(adapter)
+                for adapter in found
+            )
+            and isinstance(stored_targets, dict)
+            and _has_gateway(stored_targets.get(target_id))
+        ):
+            target[LOCAL_PLANT] = True
+    if before is None:
         return
     removed = set(before.connections) - set(connections)
     if not removed:
@@ -251,13 +333,32 @@ def _mark_local_plants(
             target["local_plant"] = True
 
 
+def keeps_local_plant(before: ConfigurationSnapshot, binding_id: str) -> bool:
+    """Whether a plant keeps its mark ``local_plant`` when this binding of
+    it goes (its access removed, its gateway forgotten).
+
+    Only a plant with a local access keeps it. Behind a binding of the app
+    cloud only when the binding was switched on (R1, P49b: a deselected
+    system stays hidden); behind any other cloud always, because that mark
+    stands for OL and the L that comes from it (INV-20, T09, T18)."""
+    binding = before.bindings[binding_id]
+    option = cast(JsonObject, before.to_options()["bindings"]).get(binding_id)
+    enabled = isinstance(option, dict) and option.get("enabled") is True
+    local = any(
+        other.target_id == binding.target_id and _local_adapter(other.adapter)
+        for other in before.bindings.values()
+    )
+    return local and (enabled or not _released_adapter(binding.adapter))
+
+
 def project_entry(
-    before: ConfigurationSnapshot,
+    before: ConfigurationSnapshot | None,
     data: JsonObject,
     options: JsonObject,
     minor_version: int,
 ) -> tuple[JsonObject, JsonObject, int]:
-    """The entry as it is stored, from the change a save was asked for.
+    """The entry as it is stored, from the change a save was asked for
+    (``before``: the stored entry; None for a new entry of the setup flow).
 
     Changes ``data`` and ``options`` in place and returns them with the
     minor version to store: the requested one, raised by content that

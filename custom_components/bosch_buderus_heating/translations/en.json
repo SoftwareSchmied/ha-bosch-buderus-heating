@@ -2217,6 +2217,14 @@
       "title": "Local access of a newer version",
       "description": "The entry \"{title}\" has a local access that a newer version of this integration set up. This version does not know this kind of access: it stays saved but unused, and the other accesses keep working. Update the integration to use it again, or remove the access under **Configure → Connections**."
     },
+    "unknown_access": {
+      "title": "Access or setting of a newer version",
+      "description": "The entry \"{title}\" has an access or a setting of an access that a newer version of this integration saved. This version does not know it: it stays saved but unused, and the other accesses keep working. Update the integration to use it again, or remove the access under **Configure → Connections**."
+    },
+    "two_cloud_accesses": {
+      "title": "Two cloud accesses for one system",
+      "description": "The entry \"{title}\" has two switched-on cloud accesses for the same system, for example after going back to an older version or restoring a backup. Only one of them is used, the app account first; the other stays saved but unused. To keep only one, change the cloud access of the system under **Configure → Connections**."
+    },
     "local_only_entities_continued": {
       "title": "Entities now read from the local access",
       "description": "{count} entities in use now show their reading from the local access, with the cloud reading as the second source: {entities}. Their entity IDs, settings and history stay, so automations, scripts and dashboards keep working. Their names, categories and states now follow the local reading. You can ignore this notice; it disappears after the next restart."
