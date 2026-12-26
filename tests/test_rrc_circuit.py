@@ -1377,7 +1377,10 @@ async def test_write_failure_paths_in_real_cycles(hass: HomeAssistant) -> None:
         assert pending.value.translation_key == "rrc_write_pending_confirmation"
         assert sleeps == [1.0, 2.0, 4.0, 8.0]
         assert coordinator.data[CURVE_MAX].freshness is Freshness.STALE
-        assert hass.states.get(curve_max).state == "unavailable"
+        # I194: the last value stays shown, awaiting confirmation (before:
+        # unavailable).
+        assert hass.states.get(curve_max).state == "70.0"
+        assert hass.states.get(curve_max).attributes["awaiting_confirmation"]
         await poll()
         assert hass.states.get(curve_max).state == "72.0"
         assert coordinator.rrc_write_stats.snapshot("circuit")["late_confirmed"] == 1

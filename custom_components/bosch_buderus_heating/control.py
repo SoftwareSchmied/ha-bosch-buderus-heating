@@ -14,6 +14,7 @@ from homeassistant.helpers.entity import Entity, EntityDescription
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
+from .confirmation_reads import frost_above_reduced
 from .const import DOMAIN
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .hybrid_controls import UPDATE_REQUIRED_KEY, HybridGatewayUpdateRequired
@@ -407,7 +408,11 @@ async def async_set_control(
         ) from err
     except WriteNotConfirmed as err:
         raise HomeAssistantError(
-            translation_domain=DOMAIN, translation_key="write_not_confirmed"
+            translation_domain=DOMAIN,
+            # I194: a frost protection temperature above the reduced one.
+            translation_key="write_not_confirmed_frost_above_reduced"
+            if frost_above_reduced(coordinator, path, value)
+            else "write_not_confirmed",
         ) from err
     except WriteRefused as err:
         raise refused_error(err) from err

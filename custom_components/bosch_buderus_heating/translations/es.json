@@ -2314,6 +2314,9 @@
     "write_not_confirmed": {
       "message": "El cambio se envió, pero la instalación de calefacción no lo confirmó. Puede que ya haya surtido efecto. El valor se actualiza con la siguiente lectura."
     },
+    "write_not_confirmed_frost_above_reduced": {
+      "message": "El cambio se envió, pero la instalación de calefacción no lo confirmó. En algunos reguladores la temperatura de protección antiheladas no puede ser superior a la temperatura reducida; en ese caso la pasarela no acepta el valor. El valor se vuelve a leer en breve."
+    },
     "rrc_write_pending_confirmation": {
       "message": "El cambio se envió al regulador de ambiente, pero este aún no lo ha confirmado. Es posible que lo aplique con retraso; el valor se actualizará en la próxima lectura."
     },
@@ -5230,6 +5233,27 @@
       },
       "name_part_setback_temperature": {
         "name": "Temperatura de reducción"
+      },
+      "name_part_level_high": {
+        "name": "Temperatura de confort"
+      },
+      "name_part_level_low": {
+        "name": "Temperatura reducida"
+      },
+      "name_part_level_frost": {
+        "name": "Temperatura de protección antiheladas"
+      },
+      "name_part_level_day": {
+        "name": "Temperatura de día"
+      },
+      "name_part_level_night": {
+        "name": "Temperatura de noche"
+      },
+      "name_part_level_normal": {
+        "name": "Temperatura normal"
+      },
+      "name_part_level_exception": {
+        "name": "Temperatura de excepción"
       },
       "name_part_start_threshold_eco_plus": {
         "name": "Umbral de arranque Eco+"

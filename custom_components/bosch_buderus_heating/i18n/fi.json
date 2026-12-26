@@ -1037,6 +1037,9 @@
     "System time": "Järjestelmän aika",
     "Completed setup steps": "Suoritetut asetusvaiheet",
     "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Hiljainen käyttö on päällä. Sen kestoa ei voitu tallentaa uudelleen sen jälkeen; tarkista kesto ja aseta se tarvittaessa uudelleen.",
-    "Low-noise operation: duration not saved": "Hiljainen käyttö: kestoa ei tallennettu"
+    "Low-noise operation: duration not saved": "Hiljainen käyttö: kestoa ei tallennettu",
+    "{name}: change not taken over so far": "{name}: muutosta ei ole toistaiseksi otettu käyttöön",
+    "The heating system has not confirmed the change so far, also not when it was read again. The value it reports applies.": "Lämmitysjärjestelmä ei ole toistaiseksi vahvistanut muutosta uudelleen luettaessakaan. Voimassa on sen ilmoittama arvo.",
+    "The gateway has not taken over the value so far; on some controllers the frost protection temperature must not be above the reduced temperature. The value the heating system reports applies.": "Yhdyskäytävä ei ole toistaiseksi ottanut arvoa käyttöön; joissakin säätimissä jäätymisenestolämpötila ei saa olla laskettua lämpötilaa korkeampi. Voimassa on lämmitysjärjestelmän ilmoittama arvo."
   }
 }

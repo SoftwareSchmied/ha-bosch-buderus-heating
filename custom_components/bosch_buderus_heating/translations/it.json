@@ -2314,6 +2314,9 @@
     "write_not_confirmed": {
       "message": "La modifica è stata inviata, ma l'impianto di riscaldamento non l'ha confermata. Potrebbe essere già diventata effettiva. Il valore viene aggiornato con la prossima lettura."
     },
+    "write_not_confirmed_frost_above_reduced": {
+      "message": "La modifica è stata inviata, ma l'impianto di riscaldamento non l'ha confermata. Su alcuni regolatori la temperatura antigelo non può superare la temperatura ridotta; in tal caso il gateway non accetta il valore. Il valore viene riletto a breve."
+    },
     "rrc_write_pending_confirmation": {
       "message": "La modifica è stata inviata al regolatore ambiente, ma questo non l'ha ancora confermata. Il regolatore potrebbe applicarla con ritardo; il valore verrà aggiornato alla prossima lettura."
     },
@@ -5230,6 +5233,27 @@
       },
       "name_part_setback_temperature": {
         "name": "Temperatura di abbassamento"
+      },
+      "name_part_level_high": {
+        "name": "Temperatura comfort"
+      },
+      "name_part_level_low": {
+        "name": "Temperatura ridotta"
+      },
+      "name_part_level_frost": {
+        "name": "Temperatura antigelo"
+      },
+      "name_part_level_day": {
+        "name": "Temperatura giorno"
+      },
+      "name_part_level_night": {
+        "name": "Temperatura notte"
+      },
+      "name_part_level_normal": {
+        "name": "Temperatura normale"
+      },
+      "name_part_level_exception": {
+        "name": "Temperatura eccezione"
       },
       "name_part_start_threshold_eco_plus": {
         "name": "Soglia di avvio Eco+"

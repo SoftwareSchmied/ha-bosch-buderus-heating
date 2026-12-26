@@ -2314,6 +2314,9 @@
     "write_not_confirmed": {
       "message": "A alteração foi enviada, mas o sistema de aquecimento não a confirmou. Pode já ter produzido efeito. O valor é atualizado com a leitura seguinte."
     },
+    "write_not_confirmed_frost_above_reduced": {
+      "message": "A alteração foi enviada, mas o sistema de aquecimento não a confirmou. Em alguns controladores, a temperatura de proteção contra congelamento não pode ser superior à temperatura reduzida; nesse caso, o gateway não aceita o valor. O valor é lido novamente em breve."
+    },
     "rrc_write_pending_confirmation": {
       "message": "A alteração foi enviada ao regulador de ambiente, mas este ainda não a confirmou. O regulador pode aplicá-la com atraso; o valor é atualizado na próxima leitura."
     },
@@ -5230,6 +5233,27 @@
       },
       "name_part_setback_temperature": {
         "name": "Temperatura reduzida"
+      },
+      "name_part_level_high": {
+        "name": "Temperatura de conforto"
+      },
+      "name_part_level_low": {
+        "name": "Temperatura reduzida"
+      },
+      "name_part_level_frost": {
+        "name": "Temperatura de proteção contra congelamento"
+      },
+      "name_part_level_day": {
+        "name": "Temperatura de dia"
+      },
+      "name_part_level_night": {
+        "name": "Temperatura de noite"
+      },
+      "name_part_level_normal": {
+        "name": "Temperatura normal"
+      },
+      "name_part_level_exception": {
+        "name": "Temperatura de exceção"
       },
       "name_part_start_threshold_eco_plus": {
         "name": "Limiar de arranque Eco+"

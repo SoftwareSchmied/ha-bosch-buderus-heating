@@ -2314,6 +2314,9 @@
     "write_not_confirmed": {
       "message": "Změna byla odeslána, ale topná soustava ji nepotvrdila. Již se mohla projevit. Hodnota se aktualizuje při příštím čtení."
     },
+    "write_not_confirmed_frost_above_reduced": {
+      "message": "Změna byla odeslána, ale topná soustava ji nepotvrdila. U některých regulátorů nesmí být teplota protimrazové ochrany vyšší než útlumová teplota; brána pak hodnotu nepřevezme. Hodnota se brzy načte znovu."
+    },
     "rrc_write_pending_confirmation": {
       "message": "Změna byla odeslána do prostorového regulátoru, ten ji však zatím nepotvrdil. Regulátor ji může převzít se zpožděním; hodnota se aktualizuje při příštím čtení."
     },
@@ -5230,6 +5233,27 @@
       },
       "name_part_setback_temperature": {
         "name": "Teplota útlumu"
+      },
+      "name_part_level_high": {
+        "name": "Komfortní teplota"
+      },
+      "name_part_level_low": {
+        "name": "Útlumová teplota"
+      },
+      "name_part_level_frost": {
+        "name": "Teplota protimrazové ochrany"
+      },
+      "name_part_level_day": {
+        "name": "Denní teplota"
+      },
+      "name_part_level_night": {
+        "name": "Noční teplota"
+      },
+      "name_part_level_normal": {
+        "name": "Normální teplota"
+      },
+      "name_part_level_exception": {
+        "name": "Teplota výjimky"
       },
       "name_part_start_threshold_eco_plus": {
         "name": "Práh spuštění Eco+"

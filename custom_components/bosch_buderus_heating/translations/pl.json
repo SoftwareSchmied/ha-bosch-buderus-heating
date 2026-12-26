@@ -2314,6 +2314,9 @@
     "write_not_confirmed": {
       "message": "Zmiana została wysłana, ale instalacja grzewcza jej nie potwierdziła. Mogła już zacząć obowiązywać. Wartość zostanie zaktualizowana przy następnym odczycie."
     },
+    "write_not_confirmed_frost_above_reduced": {
+      "message": "Zmiana została wysłana, ale instalacja grzewcza jej nie potwierdziła. W niektórych regulatorach temperatura ochrony przed zamarzaniem nie może być wyższa niż temperatura obniżona; brama nie przyjmuje wtedy wartości. Wartość zostanie wkrótce odczytana ponownie."
+    },
     "rrc_write_pending_confirmation": {
       "message": "Zmiana została wysłana do regulatora pokojowego, ale jeszcze jej nie potwierdził. Regulator może zastosować ją z opóźnieniem; wartość zostanie zaktualizowana przy następnym odczycie."
     },
@@ -5230,6 +5233,27 @@
       },
       "name_part_setback_temperature": {
         "name": "Temperatura obniżona"
+      },
+      "name_part_level_high": {
+        "name": "Temperatura komfortowa"
+      },
+      "name_part_level_low": {
+        "name": "Temperatura obniżona"
+      },
+      "name_part_level_frost": {
+        "name": "Temperatura ochrony przed zamarzaniem"
+      },
+      "name_part_level_day": {
+        "name": "Temperatura dzienna"
+      },
+      "name_part_level_night": {
+        "name": "Temperatura nocna"
+      },
+      "name_part_level_normal": {
+        "name": "Temperatura normalna"
+      },
+      "name_part_level_exception": {
+        "name": "Temperatura wyjątku"
       },
       "name_part_start_threshold_eco_plus": {
         "name": "Próg startu Eco+"

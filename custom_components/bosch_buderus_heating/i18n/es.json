@@ -1037,6 +1037,9 @@
     "System time": "Hora del sistema",
     "Completed setup steps": "Pasos de configuración completados",
     "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "El funcionamiento de bajo ruido está activado. Después no se pudo guardar de nuevo su duración; comprueba la duración y vuelve a ajustarla si es necesario.",
-    "Low-noise operation: duration not saved": "Funcionamiento de bajo ruido: duración no guardada"
+    "Low-noise operation: duration not saved": "Funcionamiento de bajo ruido: duración no guardada",
+    "{name}: change not taken over so far": "{name}: cambio aún no aceptado",
+    "The heating system has not confirmed the change so far, also not when it was read again. The value it reports applies.": "La instalación de calefacción aún no ha confirmado el cambio, tampoco al volver a leerlo. Se aplica el valor que indica.",
+    "The gateway has not taken over the value so far; on some controllers the frost protection temperature must not be above the reduced temperature. The value the heating system reports applies.": "La pasarela aún no ha aceptado el valor; en algunos reguladores la temperatura de protección antiheladas no puede ser superior a la temperatura reducida. Se aplica el valor que indica la instalación de calefacción."
   }
 }

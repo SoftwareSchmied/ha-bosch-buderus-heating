@@ -2314,6 +2314,9 @@
     "write_not_confirmed": {
       "message": "Ændringen blev sendt, men varmeanlægget bekræftede den ikke. Den kan allerede have trådt i kraft. Værdien opdateres ved næste aflæsning."
     },
+    "write_not_confirmed_frost_above_reduced": {
+      "message": "Ændringen blev sendt, men varmeanlægget bekræftede den ikke. På nogle regulatorer må frostbeskyttelsestemperaturen ikke ligge over den sænkede temperatur; så overtager gatewayen ikke værdien. Værdien aflæses igen om lidt."
+    },
     "rrc_write_pending_confirmation": {
       "message": "Ændringen blev sendt til rumregulatoren, men den har endnu ikke bekræftet den. Regulatoren anvender den muligvis med forsinkelse; værdien opdateres ved næste aflæsning."
     },
@@ -5230,6 +5233,27 @@
       },
       "name_part_setback_temperature": {
         "name": "Nedsænkningstemperatur"
+      },
+      "name_part_level_high": {
+        "name": "Komforttemperatur"
+      },
+      "name_part_level_low": {
+        "name": "Sænket temperatur"
+      },
+      "name_part_level_frost": {
+        "name": "Frostbeskyttelsestemperatur"
+      },
+      "name_part_level_day": {
+        "name": "Dagtemperatur"
+      },
+      "name_part_level_night": {
+        "name": "Nattemperatur"
+      },
+      "name_part_level_normal": {
+        "name": "Normaltemperatur"
+      },
+      "name_part_level_exception": {
+        "name": "Undtagelsestemperatur"
       },
       "name_part_start_threshold_eco_plus": {
         "name": "Startgrænse Eco+"

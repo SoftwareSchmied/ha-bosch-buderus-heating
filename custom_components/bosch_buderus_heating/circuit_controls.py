@@ -44,7 +44,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from typing import Final
 
 from . import hc_controls_extra
@@ -542,14 +542,22 @@ def room_controller_check_complete(
     return True
 
 
-def unknown_level_count(paths: Iterable[str]) -> int:
+def unknown_level_count(
+    paths: Iterable[str], operated: Callable[[str], bool] | None = None
+) -> int:
     """How many temperature levels of the heating circuits have an unknown
-    name (they stay readings; the names are not reported)."""
+    name (they stay readings; the names are not reported).
+
+    ``operated``: whether a level of another name gets a control of its
+    own on this plant (I194: the levels of an EMS1 or CAN bus behind an iCom
+    gateway are numbers), so it is not counted as unknown."""
     count = 0
     for path in paths:
         match = _LEVEL_PATH.fullmatch(path)
         if match is None:
             continue
         known = COOLING_LEVELS if match.group(1) else HEATING_LEVELS
-        count += match.group(2) not in known
+        count += match.group(2) not in known and not (
+            operated is not None and operated(path)
+        )
     return count

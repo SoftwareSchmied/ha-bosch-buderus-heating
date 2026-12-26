@@ -2314,6 +2314,9 @@
     "write_not_confirmed": {
       "message": "Seoladh an t-athrú, ach níor dheimhnigh an córas téimh é. B'fhéidir go bhfuil sé i bhfeidhm cheana. Nuashonraítear an luach leis an gcéad léamh eile."
     },
+    "write_not_confirmed_frost_above_reduced": {
+      "message": "Seoladh an t-athrú, ach níor dheimhnigh an córas téimh é. Ar roinnt rialaitheoirí ní cheadaítear don teocht chosanta ar shioc a bheith os cionn na teochta laghdaithe; ansin ní ghlacann an geata leis an luach. Léitear an luach arís gan mhoill."
+    },
     "rrc_write_pending_confirmation": {
       "message": "Seoladh an t-athrú chuig an rialaitheoir seomra, ach níor dheimhnigh sé go fóill é. Is féidir leis an rialaitheoir é a chur i bhfeidhm le moill; nuashonrófar an luach leis an gcéad léamh eile."
     },
@@ -5230,6 +5233,27 @@
       },
       "name_part_setback_temperature": {
         "name": "Teocht laghdaithe"
+      },
+      "name_part_level_high": {
+        "name": "Teocht chompoird"
+      },
+      "name_part_level_low": {
+        "name": "Teocht laghdaithe"
+      },
+      "name_part_level_frost": {
+        "name": "Teocht chosanta ar shioc"
+      },
+      "name_part_level_day": {
+        "name": "Teocht lae"
+      },
+      "name_part_level_night": {
+        "name": "Teocht oíche"
+      },
+      "name_part_level_normal": {
+        "name": "Gnáth-theocht"
+      },
+      "name_part_level_exception": {
+        "name": "Teocht eisceachta"
       },
       "name_part_start_threshold_eco_plus": {
         "name": "Tairseach tosaithe Eco+"

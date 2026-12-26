@@ -230,14 +230,16 @@ def _level(pattern: str, *, enabled: bool = True) -> NumberWritePolicy:
 # reports day or night as well; enabled where it reports neither (I194,
 # ``permanent_levels_enabled``).
 PERMANENT_HC_LEVELS: Final = ("frost", "low", "high")
-# The temperature levels of a heating circuit, one policy per level (each
-# has a name of its own).
+# The temperature levels of a heating circuit on an EMS1 or CAN bus; each
+# has a name of its own (``name_part_level_<level>``).
+HC_LEVEL_NAMES: Final = ("day", "night", "normal", "exception", "frost", "low", "high")
+# One policy per level.
 HC_LEVEL_POLICIES: Final = {
     level: _level(
         rf"^/heatingCircuits/hc[0-9]+/temperatureLevels/{level}$",
         enabled=level not in PERMANENT_HC_LEVELS,
     )
-    for level in ("day", "night", "normal", "exception", "frost", "low", "high")
+    for level in HC_LEVEL_NAMES
 }
 EMS1_HC_LEVELS: Final = ("day", "night", "frost", "low", "high")
 CAN_HC_LEVELS: Final = ("normal", "exception")

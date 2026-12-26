@@ -186,7 +186,7 @@ def _traced(unit) -> None:
             try:
                 return await inner(gateway_id, path_or_paths, *args, **kwargs)
             finally:
-                transport._trace_request(
+                transport.trace_request(
                     method=method,
                     category=category,
                     resource_path=None if bulk else path_or_paths,

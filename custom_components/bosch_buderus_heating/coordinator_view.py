@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from .local_selection import LocalSelection
     from .pointt import Gateway, Resource
     from .update_gate import PassMemo
+    from .write_confirmation import AwaitingConfirmations
 
 
 class CoordinatorView(Protocol):
@@ -81,6 +82,12 @@ class CoordinatorView(Protocol):
     def control_status(self) -> tuple[str | None, datetime | None]: ...
     @property
     def rrc_program_admin_issue(self) -> str | None: ...
+
+    # I194: the sent changes awaiting confirmation and the last reading of
+    # such a setting (the cloud coordinators); read by
+    # ``write_confirmation.awaiting_attributes`` and ``held_readings``.
+    write_confirmations: AwaitingConfirmations
+    awaiting_snapshot: Callable[[str], ResourceSnapshot | None]
 
     # Only the local view of a K40 (ManagedPointTCoordinator); the last three
     # are ended for every coordinator by the view's cancel helpers.

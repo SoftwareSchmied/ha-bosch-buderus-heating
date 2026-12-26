@@ -26,6 +26,7 @@ from .circuit_controls import (
 from .const import DOMAIN
 from .control import async_set_control, cloud_down_error
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
+from .family_controls import policy_for
 from .icom_profile import is_icom_gateway
 from .pointt import Resource
 from .rrc_energy import HEAT_SOURCE_TYPE_PATH
@@ -226,8 +227,17 @@ def circuit_control_diagnostics(
     settings exist (``hc_controls_extra``), and whether the iCom tariff paths
     exist (no values)."""
     resources = coordinator.resources
+    context = context_of(coordinator)
     return {
-        "unknown_temperature_levels": circuit_controls.unknown_level_count(resources),
+        # I194: a level the plant operates with a control of its own (the
+        # levels of an EMS1 or CAN bus) is no unknown level.
+        "unknown_temperature_levels": circuit_controls.unknown_level_count(
+            resources,
+            lambda path: (
+                (resource := resources.get(path)) is not None
+                and policy_for(resource, context) is not None
+            ),
+        ),
         "extra_settings": hc_controls_extra.diagnostics(resources),
         "variable_tariff": variable_tariff.diagnostics(
             resources,

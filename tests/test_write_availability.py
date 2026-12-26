@@ -145,8 +145,9 @@ async def test_an_unconfirmed_write_is_read_again_with_the_next_cycle(
     hass: HomeAssistant,
 ) -> None:
     """A K40 answers the PUT with HTTP 500 and applies it only after the
-    read-back: the select is unavailable until the next cycle, which reads
-    its path although its group is not due."""
+    read-back: the next cycle reads its path although its group is not due.
+    I194: until then the select stays available with its last option,
+    marked as awaiting confirmation (before: unavailable)."""
     clock = Clock()
     with _plant(hass, clock) as (coordinator, cloud):
         gateway = Gateway(coordinator, cloud)
@@ -166,14 +167,22 @@ async def test_an_unconfirmed_write_is_read_again_with_the_next_cycle(
 
         assert raised.value.translation_key == "write_not_confirmed"
         assert gateway.puts == [(DHW_MODE, raw)]
-        assert not entity.available
+        # I194: the last option stays shown, awaiting confirmation; the stored
+        # reading is not current (C33).
+        assert entity.available and entity.current_option != option
+        assert entity.extra_state_attributes == {"awaiting_confirmation": True}
+        assert coordinator.data[DHW_MODE].freshness is Freshness.STALE
         gateway.apply_late(DHW_MODE, raw)
         start = await _cycle(coordinator, clock)
         assert cloud.read_in(start, DHW_MODE)
         assert entity.available
         assert entity.current_option == option
+        assert entity.extra_state_attributes is None
+        trace = coordinator.write_traces.as_dict()["recent"][-1]
+        assert trace["late_check"] == "late_confirmed"
         # Nothing was sent again.
         assert gateway.puts == [(DHW_MODE, raw)]
+        await coordinator.async_shutdown()
 
 
 async def test_a_refused_write_reads_nothing_soon(hass: HomeAssistant) -> None:
