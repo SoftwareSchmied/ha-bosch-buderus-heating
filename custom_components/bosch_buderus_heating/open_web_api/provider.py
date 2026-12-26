@@ -19,7 +19,8 @@ the Open Web API, and it applies the rules of Plan 3.12 to every answer
   to a GET; kept by the store of the gate through ``snapshot()``,
   ``restored`` and ``on_change`` and dropped with a new key epoch;
 - a path that answers 404 in two cycles an hour apart is no longer asked;
-  a path a bulk answer refuses with 403 is not asked until the next search;
+  a path an answer refuses with 403 (a single read or an entry of a bulk
+  answer) is not asked until the next search;
 - a request that never left (no connection, DNS, TLS: ``request_sent`` is
   False) is sent once more with a new ticket after a short wait, as the app
   cloud repeats it; a request that may have arrived is never repeated.
@@ -114,6 +115,14 @@ STALE_KEY: Final = "stale_key"
 type StateListener = Callable[[], None]
 
 
+def still_forbidden(path: str) -> ResourceForbidden:
+    """A path an answer refused with 403, not asked until the next search;
+    nothing was sent."""
+    error = ResourceForbidden(path, 0)
+    error.args = ("The path was refused with 403 until the next search",)
+    return error
+
+
 @dataclass(frozen=True, slots=True)
 class EntryIdentity:
     """The unique ID and the title of a new entry with the Open Web API only."""
@@ -171,7 +180,7 @@ class OpenWebApiProvider:
         self._listed_at: float | None = None
         # GET /gateways of this access (scope: the access, Plan 3.7).
         self._platform: PlatformGate[tuple[GatewayEntry, ...]] = PlatformGate(
-            gate, access, self._fetch_list, clock=self._clock, paged=True
+            gate, access, fetch_pages=self._fetch_list, clock=self._clock
         )
         self._confirm_lock = asyncio.Lock()
         self._probe_locks: dict[str, asyncio.Lock] = {}
@@ -232,7 +241,7 @@ class OpenWebApiProvider:
         )
 
     def forbidden(self, gateway_id: str) -> frozenset[str]:
-        """The paths a bulk answer refused with 403, until the next search."""
+        """The paths an answer refused with 403, not asked until the next search."""
         return frozenset(self._forbidden.get(gateway_id, ()))
 
     def confirmation_in(self) -> float | None:
@@ -282,6 +291,8 @@ class OpenWebApiProvider:
         """One resource of a gateway."""
         if path in self.withdrawn(gateway_id):
             raise path_not_offered(path)
+        if path in self.forbidden(gateway_id):
+            raise still_forbidden(path)
         self._check_kind(gateway_id, "GET", path)
 
         async def send() -> Resource:
@@ -302,15 +313,21 @@ class OpenWebApiProvider:
         reading: Hashable | None = None,
     ) -> tuple[BatchItemResult, ...]:
         """Any number of resources, at most 10 per bulk query, each query with
-        its own ticket; a withdrawn path is answered without asking."""
+        its own ticket; a withdrawn path and a path refused with 403 (until
+        the next search) are answered without asking."""
         wanted = list(dict.fromkeys(paths))
         withdrawn = self.withdrawn(gateway_id)
-        results: dict[str, BatchItemResult] = {
-            path: BatchItemResult(gateway_id, path, None, error=path_not_offered(path))
-            for path in wanted
-            if path in withdrawn
-        }
-        asked = [path for path in wanted if path not in withdrawn]
+        refused = self.forbidden(gateway_id)
+        results: dict[str, BatchItemResult] = {}
+        for path in wanted:
+            if path in withdrawn:
+                error: PointTError = path_not_offered(path)
+            elif path in refused:
+                error = still_forbidden(path)
+            else:
+                continue
+            results[path] = BatchItemResult(gateway_id, path, None, error=error)
+        asked = [path for path in wanted if path not in results]
         for path in asked:
             self._check_kind(gateway_id, "GET", path)
         for start in range(0, len(asked), MAX_QUERY_PATHS):

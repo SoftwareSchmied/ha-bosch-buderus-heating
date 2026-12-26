@@ -310,7 +310,7 @@ class OpenWebApiConnection:
         except KeyError, ValueError:
             return False
 
-    def access_diagnostics(self) -> dict[str, object]:
+    def key_diagnostics(self) -> dict[str, object]:
         """The diagnostics of the access (no key, no gateway ID); sends nothing."""
         if self.provider is None:
             return {"phase": "connecting"}

@@ -51,6 +51,7 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     ApiKeyRejected,
     PathNotOffered,
     PointTError,
+    ResourceForbidden,
     ServiceUnavailable,
     WriteRefused,
 )
@@ -60,6 +61,7 @@ from custom_components.bosch_buderus_heating.request_gate import (
     RequestGate,
     TicketMissing,
 )
+from tests.helpers.fake_clock import SteadyClock
 from tests.helpers.open_web_api_server import (
     BASIC_INFO,
     DEFAULT_KEY,
@@ -585,9 +587,10 @@ async def test_oa_f05_a_gateway_missing_in_the_list_is_looked_for_hourly(
 async def test_oa_f36_a_listed_gateway_that_refuses_is_access_denied(
     open_web_api, session
 ) -> None:
-    """OA-F-36: a 403 to a whole query of a listed gateway makes it
-    access_denied (probed daily); a 403 to single entries only takes those
-    paths out until the next search."""
+    """OA-F-36 (M-OA-4a-29, M-OA-4a-30): a 403 to a whole query of a listed
+    gateway makes it access_denied (probed daily); a 403 to single entries
+    only takes those paths out until the next search: they are not asked
+    until then."""
     sim = open_web_api
     gateway = sim.gateway.gateway_id
     provider = build(sim, session)
@@ -595,8 +598,21 @@ async def test_oa_f36_a_listed_gateway_that_refuses_is_access_denied(
     assert await query(provider, gateway, OUTDOOR, SUPPLY) == "ok"
     assert provider.forbidden(gateway) == {SUPPLY}
     assert provider.binding_state(gateway) == "ok"
+    # The refused path is answered without asking until the next search
+    # (RV-OA-4a W-1), in a bulk query and as a single read.
+    sent = len(sim.journal)
+    results = await provider.query(
+        gateway, [OUTDOOR, SUPPLY], purpose=Purpose.POLL_SETTINGS
+    )
+    assert [item.path for item in results] == [OUTDOOR, SUPPLY]
+    assert isinstance(results[1].error, ResourceForbidden)
+    assert await read(provider, gateway, SUPPLY) == "ResourceForbidden"
+    assert [entry.paths for entry in sim.journal[sent:]] == [(OUTDOOR,)]
     provider.note_search(gateway, all_not_found=False)
     assert provider.forbidden(gateway) == frozenset()
+    sent = len(sim.journal)
+    assert await query(provider, gateway, OUTDOOR, SUPPLY) == "ok"
+    assert [entry.paths for entry in sim.journal[sent:]] == [(OUTDOOR, SUPPLY)]
     sim.gateway.fail(QUERY, 403, times=None)
     assert await query(provider, gateway, OUTDOOR) == "ResourceForbidden"
     assert provider.binding_state(gateway) == "access_denied"
@@ -853,6 +869,50 @@ async def test_oa_s_each_bulk_query_has_its_own_ticket(open_web_api, session) ->
     assert [len(entry.paths) for entry in sim.journal] == [10, 5]
     view = gate.view(gateway)
     assert view is not None and sum(view.book.values()) == 2
+
+
+async def test_oa_s_a_burst_429_of_the_platform_allows_its_one_repeat() -> None:
+    """OA-4a-S17 (RV-OA-4a K-1, M-OA-4a-31): a burst 429 to a request of the
+    platform (GET /gateways) lets the client send that request once more
+    under its ticket, as for a gateway; a third one raises TicketMissing."""
+    gate = RequestGate(POLICY, clock=SteadyClock())
+    burst = {
+        "ratelimit": '"default";a=500;w=87, "burst";a=0;w=1',
+        "ratelimit-policy": '"default";q=1000;w=86400, "burst";q=10;w=1',
+    }
+    raised: BaseException | None = None
+    async with gate.admit(ACCESS, GATEWAYS, "GET", Purpose.DISCOVERY):
+        gate.require_ticket(object())
+        gate.observe(ACCESS, burst, 429)
+        try:
+            gate.require_ticket(object())
+        except TicketMissing as err:
+            raised = err
+        assert raised is None, raised
+        try:
+            gate.require_ticket(object())
+        except TicketMissing as err:
+            raised = err
+    assert isinstance(raised, TicketMissing), raised
+
+
+def test_oa_s_a_platform_gate_takes_either_fetch_or_fetch_pages() -> None:
+    """OA-4a-S18 (RV-OA-4a K-6): a platform gate reads the list with one
+    request (``fetch``) or page by page (``fetch_pages``), never both and
+    never neither."""
+    gate = RequestGate(POLICY, clock=SteadyClock())
+
+    async def fetch() -> int:
+        return 1
+
+    async def fetch_pages(ticket: platform_gate.PageTicket) -> int:
+        return 2
+
+    for options in ({}, {"fetch": fetch, "fetch_pages": fetch_pages}):
+        with pytest.raises(TypeError):
+            platform_gate.PlatformGate(gate, ACCESS, **options)
+    platform_gate.PlatformGate(gate, ACCESS, fetch)
+    platform_gate.PlatformGate(gate, ACCESS, fetch_pages=fetch_pages)
 
 
 async def test_oa_s_without_a_confirmed_page_parameter_one_page_is_read(

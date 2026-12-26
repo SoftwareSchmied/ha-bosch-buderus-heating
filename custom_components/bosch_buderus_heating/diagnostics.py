@@ -396,7 +396,7 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
             report["local"] = [
                 source.diagnostics() for source in driver.sources.values()
             ]
-        elif callable(access := getattr(driver, "access_diagnostics", None)):
+        elif callable(access := getattr(driver, "key_diagnostics", None)):
             # OA-4a: a key access reports its phase, holds, the state and
             # budget of each gateway as a running number; no key, no gateway
             # ID, no request ID, and it sends nothing. (No access of such a

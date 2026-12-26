@@ -23,7 +23,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
-from typing import Any, Final
+from typing import Final
 
 from .request_gate import GateClock, Purpose, RequestGate, SystemClock
 
@@ -33,6 +33,9 @@ CACHE_SECONDS: Final = 3600.0
 # A dialog asks for a fresh list, at most once per this many seconds.
 DIALOG_SECONDS: Final = 10.0
 
+# The ticket of the request of one page of a list (page 0 first).
+type PageTicket = Callable[[int], AbstractAsyncContextManager[object]]
+
 
 class PlatformGate[T]:
     """The requests of one access to one endpoint of the platform."""
@@ -41,19 +44,21 @@ class PlatformGate[T]:
         self,
         gate: RequestGate,
         scope: str,
-        fetch: Callable[..., Awaitable[T]],
+        fetch: Callable[[], Awaitable[T]] | None = None,
         *,
+        fetch_pages: Callable[[PageTicket], Awaitable[T]] | None = None,
         clock: GateClock | None = None,
         path: str = GATEWAYS_PATH,
-        paged: bool = False,
     ) -> None:
+        """Exactly one of ``fetch`` (one request under one ticket) and
+        ``fetch_pages`` (reads the pages itself and takes the ticket of each
+        page's request from ``ticket(page)``: one ticket, one request)."""
+        if (fetch is None) == (fetch_pages is None):
+            raise TypeError("A platform gate needs either fetch or fetch_pages")
         self._gate = gate
         self._scope = scope
-        # ``paged``: ``fetch(ticket)`` reads the pages itself and takes the
-        # ticket of each page's request from ``ticket(page)`` (one ticket,
-        # one request); else ``fetch()`` sends one request under one ticket.
-        self._paged = paged
         self._fetch = fetch
+        self._fetch_pages = fetch_pages
         self._clock: GateClock = clock or SystemClock()
         self._path = path
         self._kept: tuple[T] | None = None
@@ -82,15 +87,16 @@ class PlatformGate[T]:
         self._fetched_at = None
 
     async def _request(self, purpose: Purpose) -> T:
-        if self._paged:
+        if self._fetch_pages is not None:
 
-            def ticket(page: int) -> AbstractAsyncContextManager[Any]:
+            def ticket(page: int) -> AbstractAsyncContextManager[object]:
                 return self._gate.admit(
                     self._scope, self._path, "GET", purpose, follow_up=page > 0
                 )
 
-            value = await self._fetch(ticket)
+            value = await self._fetch_pages(ticket)
         else:
+            assert self._fetch is not None
             async with self._gate.admit(self._scope, self._path, "GET", purpose):
                 value = await self._fetch()
         self._kept = (value,)

@@ -352,6 +352,36 @@
       "killers": [
         "tests/test_open_web_api_provider.py::test_oa_s_without_a_confirmed_page_parameter_one_page_is_read"
       ]
+    },
+    {
+      "id": "M-OA-4a-29",
+      "description": "a path a bulk answer refused with 403 is asked again in every bulk query before the next search",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "            elif path in refused:\n",
+      "replace": "            elif False:\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_f36_a_listed_gateway_that_refuses_is_access_denied"
+      ]
+    },
+    {
+      "id": "M-OA-4a-30",
+      "description": "a path refused with 403 is asked again by a single read before the next search",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "        if path in self.forbidden(gateway_id):\n            raise still_forbidden(path)\n",
+      "replace": "        if False:\n            raise still_forbidden(path)\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_f36_a_listed_gateway_that_refuses_is_access_denied"
+      ]
+    },
+    {
+      "id": "M-OA-4a-31",
+      "description": "a burst 429 of the platform does not allow the one repeat of its ticket",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "                ticket.repeat = True  # the client asks the platform once more\n",
+      "replace": "                pass\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_s_a_burst_429_of_the_platform_allows_its_one_repeat"
+      ]
     }
   ]
 }

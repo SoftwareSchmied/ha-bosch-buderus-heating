@@ -834,6 +834,8 @@ class RequestGate:
             ticket.answered = True
             if facts.pause == "access":
                 self._pause_access(facts.wait, now)
+            elif facts.pause == "burst" and ticket.sends == 1:
+                ticket.repeat = True  # the client asks the platform once more
             return
         if ticket is not None and not ticket.answered:
             # The request reached the server: one own request, one token.

@@ -189,7 +189,7 @@ async def test_oa_s_the_connection_wires_client_and_gate_without_sending(
     await store.async_initialize()
     store.set_permission("entry-1", "owa", 3, "read_only")
     connection = factory("owa", _record())  # type: ignore[arg-type]
-    assert connection.access_diagnostics() == {"phase": "connecting"}
+    assert connection.key_diagnostics() == {"phase": "connecting"}
     assert connection.permission is None and connection.quota_level is None
     await connection.connect()
     gate = hass.data[GATE]
@@ -202,7 +202,7 @@ async def test_oa_s_the_connection_wires_client_and_gate_without_sending(
     assert client._header_listener == gate.observe
     assert client.epoch == 3
     assert provider._access == access_scope("entry-1", "owa") == "entry-1:owa"
-    report = connection.access_diagnostics()
+    report = connection.key_diagnostics()
     assert report["phase"] == "connecting" and KEY not in json.dumps(report)
     # The store of the request gate: the gate is bound, the access has its
     # row of the access pause, the permission comes back for this epoch and
