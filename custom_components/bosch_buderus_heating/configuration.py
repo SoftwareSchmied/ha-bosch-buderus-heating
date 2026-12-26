@@ -334,10 +334,7 @@ def _binding(
         and load_icom_access(connection_data).gateway_id != locator[2]
     ):
         raise ConfigurationError("local_identity_conflict")
-    if (
-        adapter in ("pointt", "k40_local")
-        and targets[target_id].kind == "standalone_device"
-    ):
+    if adapter == "k40_local" and targets[target_id].kind == "standalone_device":
         raise ConfigurationError("adapter_conflict")
     # The cloud of a heating plant links a plant, never a single device.
     if is_heating_cloud(adapter) and targets[target_id].kind == "standalone_device":

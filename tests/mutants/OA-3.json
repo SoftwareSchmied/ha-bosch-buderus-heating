@@ -235,6 +235,26 @@
         "tests/test_open_web_api_data_model.py::test_oa_m_03_the_major_version_stays_4_and_only_content_raises_the_minor",
         "tests/test_open_web_api_data_model.py::test_oa_m_16_open_web_api_content_raises_once_and_never_lowers"
       ]
+    },
+    {
+      "id": "M-OA-3-16",
+      "description": "the renewed sign-in data write the options as well (a writer outside its class)",
+      "file": "custom_components/bosch_buderus_heating/auth_lifecycle.py",
+      "search": "        hass.config_entries.async_update_entry(entry, data=data)\n",
+      "replace": "        hass.config_entries.async_update_entry(\n            entry, data=data, options=dict(entry.options)\n        )\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_3_s12_every_write_of_an_entry_has_its_class"
+      ]
+    },
+    {
+      "id": "M-OA-3-17",
+      "description": "a local binding of an unknown role is shown (INV-32)",
+      "file": "custom_components/bosch_buderus_heating/plant_access.py",
+      "search": "                dormant.append(RestingBinding(key, \"unknown_role\"))\n                continue\n",
+      "replace": "                local_role = KNOWN_ROLES[PRIMARY_ROLE]\n",
+      "killers": [
+        "tests/test_open_web_api_data_model.py::test_oa_m_12_a_local_binding_of_an_unknown_role_rests_too"
+      ]
     }
   ]
 }

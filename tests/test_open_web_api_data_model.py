@@ -697,6 +697,51 @@ async def test_oa_m_13_a_binding_role_loads_and_stays_through_a_save(hass, role)
     assert entry.minor_version == KNOWN_MAX_MINOR
 
 
+async def test_oa_m_13_app_active_beside_a_reserve_binding(hass):
+    """OA-M-13 (as in the catalogue): the app account serves, a second
+    binding of the plant has the role "reserve" (unknown to this version):
+    no conflict, no note of two clouds, one note for the resting binding, a
+    save is stored and the options of the reserve stay byte for byte."""
+    data, options = stored_entry("AOL", role="reserve")
+    options["bindings"][WEB]["future_field"] = {"kept": [1, "x"]}
+    snapshot = _load(data, options)
+    access = plant_access(snapshot)[_target(data)]
+    assert access.active_cloud == _app_binding(data)
+    assert not access.conflict and access.reason == UNKNOWN_ROLE
+    assert [(item.binding_id, item.reason) for item in access.dormant] == [
+        (WEB, "unknown_role")
+    ]
+    entry = _entry(hass, data, options)
+    notes = _notes(entry, snapshot)
+    assert {value[0] for value in notes.values()} == {UNKNOWN_KIND_ISSUE_PREFIX}
+    assert [value[2] for value in notes.values()] == [WEB]
+    management = ConfigurationManagement(hass, entry)
+    kept = json.dumps(options["bindings"][WEB], sort_keys=True)
+    assert _error(management.set_enabled, management.edit(LOCAL), False) is None
+    assert _error(management.set_enabled, management.edit(WEB), True) is None
+    assert json.dumps(entry.options["bindings"][WEB], sort_keys=True) == kept
+
+
+@pytest.mark.parametrize("role", [*KNOWN_ROLES, LATER_ROLE])
+def test_oa_m_12_a_local_binding_of_an_unknown_role_rests_too(role):
+    """OA-M-12, INV-32 (a role this version does not know never serves): a
+    local binding of an unknown role rests like a cloud binding, so the
+    note names exactly what rests; a known role shows as before."""
+    data, options = stored_entry("AL")
+    options["bindings"][LOCAL]["role"] = role
+    snapshot = _load(data, options, ADVERTISED_MINOR)
+    access = plant_access(snapshot)[_target_of(data)]
+    entry = MockConfigEntry(domain=DOMAIN, entry_id=OWNER, version=4, data=data)
+    noted = {value[2] for value in _notes(entry, snapshot).values()}
+    resting = {item.binding_id for item in access.dormant}
+    assert noted == resting
+    if role in KNOWN_ROLES:
+        assert access.local == LOCAL and not resting
+    else:
+        assert access.local is None and resting == {LOCAL}
+        assert access.reason == UNKNOWN_ROLE
+
+
 def test_oa_m_12_one_mechanism_names_each_later_thing_once():
     """OA-M-12: unknown kind, unknown marker and unknown role in one entry:
     three notes of one mechanism, each scoped to what it names."""
@@ -959,6 +1004,126 @@ def test_oa_3_s08_every_new_entry_is_stored_through_the_save_rules():
         )
     )
     assert "checked_new_entry(" in source
+
+
+# Every write of a stored entry (file, function) -> keywords and class (W-1):
+# "save" through checked_save, "sign_in" the renewed sign-in data (only the
+# credentials of one access, OA-3-S10), "options" the options of a feature
+# outside the sections of the configuration or only the polling profile
+# (test_storage_writers.py checks that they keep the rest), "migration" the
+# storage format. The list only shrinks.
+_UPDATE_ENTRY_CALLS: dict[tuple[str, str], tuple[tuple[frozenset[str], ...], str]] = {
+    ("configuration_management.py", "ConfigurationManagement._save"): (
+        (
+            frozenset({"data", "options", "minor_version"}),
+            frozenset({"data", "options"}),
+        ),
+        "save",
+    ),
+    ("auth_lifecycle.py", "entry_auth.persist_tokens"): (
+        (frozenset({"data"}),),
+        "sign_in",
+    ),
+    (
+        "component_devices_flow.py",
+        "ComponentDevicesOptionsFlow.async_step_components",
+    ): (
+        (frozenset({"options"}),),
+        "options",
+    ),
+    ("config_flow.py", "BoschBuderusOptionsFlow.async_step_notifications"): (
+        (frozenset({"options"}),),
+        "options",
+    ),
+    ("recordings_flow.py", "RecordingsOptionsFlow.async_step_recordings"): (
+        (frozenset({"options"}),),
+        "options",
+    ),
+    ("recordings_flow.py", "RecordingsOptionsFlow.async_step_recordings_delete"): (
+        (frozenset({"options"}),),
+        "options",
+    ),
+    ("repairs.py", "RateLimitRepairFlow.async_step_confirm"): (
+        (frozenset({"options"}),),
+        "options",
+    ),
+    ("wallbox_flow.py", "WallboxOptionsFlow._save_wallbox_settings"): (
+        (frozenset({"options"}),),
+        "options",
+    ),
+    ("wallbox_options.py", "async_migrate_wallbox_settings"): (
+        (frozenset({"options"}),),
+        "options",
+    ),
+    ("__init__.py", "_migrate_preview_devices"): (
+        (frozenset({"version"}),),
+        "migration",
+    ),
+    ("storage_migration.py", "migrate_entry_storage"): (
+        (
+            frozenset({"minor_version"}),
+            frozenset({"data", "options", "version", "minor_version"}),
+        ),
+        "migration",
+    ),
+}
+
+
+def _update_entry_calls() -> dict[tuple[str, str], tuple[frozenset[str], ...]]:
+    found: dict[tuple[str, str], list[frozenset[str]]] = {}
+
+    def visit(node: ast.AST, rel: str, scope: tuple[str, ...]) -> None:
+        for child in ast.iter_child_nodes(node):
+            inner = scope
+            if isinstance(child, ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef):
+                inner = (*scope, child.name)
+            if (
+                isinstance(child, ast.Call)
+                and isinstance(child.func, ast.Attribute)
+                and child.func.attr == "async_update_entry"
+            ):
+                found.setdefault((rel, ".".join(scope)), []).append(
+                    frozenset(str(item.arg) for item in child.keywords)
+                )
+            visit(child, rel, inner)
+
+    for path in sorted(PACKAGE.rglob("*.py")):
+        rel = path.relative_to(PACKAGE).as_posix()
+        visit(ast.parse(path.read_text("utf-8")), rel, ())
+    return {key: tuple(value) for key, value in found.items()}
+
+
+def test_oa_3_s12_every_write_of_an_entry_has_its_class():
+    """OA-3-S12: RV-W1 (MERKER). Every async_update_entry of the integration
+    is frozen with its keywords and its class: the save (checked_save), the
+    renewed sign-in data, options outside the configuration sections, or the
+    migration of the storage format; only the save and the sign-in data
+    pass ``data``, only the save and the migration a minor version."""
+    calls = _update_entry_calls()
+    assert calls == {key: value[0] for key, value in _UPDATE_ENTRY_CALLS.items()}
+    for key, (keywords, kind) in _UPDATE_ENTRY_CALLS.items():
+        passed = frozenset().union(*keywords)
+        if "data" in passed:
+            assert kind in ("save", "sign_in", "migration"), key
+        if "minor_version" in passed:
+            assert kind in ("save", "migration"), key
+        if kind == "options":
+            assert passed == {"options"}, key
+        if kind == "sign_in":
+            assert passed == {"data"}, key
+    assert [
+        key for key, value in _UPDATE_ENTRY_CALLS.items() if value[1] == "save"
+    ] == [("configuration_management.py", "ConfigurationManagement._save")]
+    source = ast.unparse(
+        next(
+            node
+            for node in ast.walk(
+                ast.parse((PACKAGE / "configuration_management.py").read_text("utf-8"))
+            )
+            if isinstance(node, ast.FunctionDef) and node.name == "_save"
+        )
+    )
+    assert "checked_save(" in source
 
 
 def _flow(hass) -> BoschBuderusConfigFlow:

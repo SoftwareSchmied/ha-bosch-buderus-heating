@@ -15,11 +15,15 @@ entry or discarding a whole file:
 - ``project_description``: one stored description of the discovery
   inventory.
 
-One write of the entry goes around ``project_entry`` on purpose: the
-renewal of the tokens of an app account (auth_lifecycle.py, INV-37 names
-it). It changes only the credentials of one existing access, which no rule
-here looks at, so the projection would give the same entry
-(tests/test_open_web_api_data_model.py checks every writer of the entry).
+Every other write of the entry is one of three classes, each going around
+``project_entry`` on purpose: the renewal of the tokens of an app account
+(auth_lifecycle.py, INV-37 names it), which changes only the credentials of
+one existing access, so the projection would give the same entry; options
+of a feature outside ``connections``, ``targets`` and ``bindings`` (or
+only the polling profile of an access), which no rule here looks at; and the
+migration of the storage format (storage_migration.py, older entries
+without content of a later version). tests/test_open_web_api_data_model.py
+freezes every writer of the entry with its class.
 
 ``RULES`` names every rule with the released versions that need it. When
 none of them is a version one can go back to (plan 9.4), the rule and its

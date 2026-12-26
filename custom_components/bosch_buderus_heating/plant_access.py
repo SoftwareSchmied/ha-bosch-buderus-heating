@@ -79,8 +79,9 @@ class PlantAccess:
     whose stored descriptions stay; ``reason``: why the plant is not served
     as stored, or None.
 
-    A cloud binding of an unknown role rests also when its access is switched
-    off; it then gives no cloud state ("off" only for a primary binding).
+    A binding of an unknown role rests, a local one too (INV-32), a cloud
+    binding also when its access is switched off; it then gives no cloud
+    state ("off" only for a primary binding).
     ``dormant`` here means "stored, never started" (Plan 3.4); the "dormant
     view" of ``ConnectionRuntime`` (P49, a switched-off access shown without
     requests) is another thing.
@@ -250,8 +251,15 @@ def _plant(
         if access.role_in_plant == "local":
             # P16b.1: an iCom access of the plant, switched on or off.
             icom = icom or connection.icom
+            local_role = binding_role(setting)
+            if local_role is None:
+                # INV-32: a role of a later version never serves, also not
+                # a local binding; it rests with a note (unknown_access.py).
+                dormant.append(RestingBinding(key, "unknown_role"))
+                continue
             if (
-                local is None
+                local_role.serves
+                and local is None
                 and enabled
                 # A switched-off access stops its requests; one of a later
                 # version is kept unused (X119).
@@ -264,7 +272,9 @@ def _plant(
         heating = is_heating_cloud(binding.adapter)
         # A binding of the app cloud, switched on or off, keeps a plant from
         # being shown alone, as in the released versions (INV-20); one of
-        # another cloud only while it would serve the plant.
+        # another cloud only while it would serve the plant. RELEASED_KINDS
+        # (storage_compat) stays when the rules of the way back are removed
+        # (plan 9.4): it is this view's criterion, not only a projection rule.
         heating_binding = heating_binding or (heating and released_kind(found[0]))
         if not enabled:
             continue

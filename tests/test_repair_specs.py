@@ -12,6 +12,7 @@ from __future__ import annotations
 import ast
 import importlib
 import json
+from collections.abc import Mapping
 from dataclasses import replace
 from pathlib import Path
 
@@ -62,6 +63,13 @@ def _resolved(node: ast.AST, module: object) -> list[str] | None:
     if isinstance(node, ast.IfExp):
         body, other = _resolved(node.body, module), _resolved(node.orelse, module)
         return None if body is None or other is None else body + other
+    # A key looked up in a table of the module: every key of the table.
+    if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name):
+        table = getattr(module, node.value.id, None)
+        if isinstance(table, Mapping) and all(
+            isinstance(item, str) for item in table.values()
+        ):
+            return list(table.values())
     return None
 
 

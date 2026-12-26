@@ -43,7 +43,6 @@
       "value:k40_local": 4,
       "value:local_access": 1,
       "value:local_plant": 1,
-      "value:pointt": 1,
       "value:singlekey_cloud": 1
     },
     "configuration_access.py": {

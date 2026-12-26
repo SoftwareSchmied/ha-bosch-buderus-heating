@@ -19,6 +19,7 @@ stored.
 
 from __future__ import annotations
 
+from types import MappingProxyType
 from typing import Any, Final
 
 from homeassistant.config_entries import ConfigEntry
@@ -34,6 +35,14 @@ from .repair_scope import repair_data, repair_id
 UNKNOWN_ACCESS_ISSUE_PREFIX: Final = "unknown_local_access_"
 UNKNOWN_KIND_ISSUE_PREFIX: Final = "unknown_access_"
 TWO_CLOUDS_ISSUE_PREFIX: Final = "two_cloud_accesses_"
+# The translation key of the notes of each prefix.
+_TRANSLATION_KEYS: Final = MappingProxyType(
+    {
+        UNKNOWN_ACCESS_ISSUE_PREFIX: "unknown_local_access",
+        UNKNOWN_KIND_ISSUE_PREFIX: "unknown_access",
+        TWO_CLOUDS_ISSUE_PREFIX: TWO_CLOUDS,
+    }
+)
 
 
 def _notes(
@@ -93,11 +102,7 @@ def sync_unknown_access_issues(
             issue_id,
             is_fixable=False,
             severity=ir.IssueSeverity.WARNING,
-            translation_key="unknown_local_access"
-            if prefix == UNKNOWN_ACCESS_ISSUE_PREFIX
-            else "unknown_access"
-            if prefix == UNKNOWN_KIND_ISSUE_PREFIX
-            else TWO_CLOUDS,
+            translation_key=_TRANSLATION_KEYS[prefix],
             translation_placeholders={"title": entry.title},
             data=repair_data(entry, connection_id, binding_id),
         )
