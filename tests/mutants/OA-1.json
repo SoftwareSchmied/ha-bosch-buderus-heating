@@ -247,7 +247,7 @@
       "id": "M-OA-1-14",
       "description": "the gateway list of the Open Web API is read on its first page only",
       "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
-      "search": "            query = build_query({\"page\": page}) if page else \"\"\n",
+      "search": "            query = build_query({parameter: page}) if page and parameter else \"\"\n",
       "replace": "            query = \"\"\n",
       "killers": [
         "tests/test_open_web_api_client.py::test_gateway_types_and_pages_of_the_list"
