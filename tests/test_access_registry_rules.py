@@ -450,7 +450,11 @@ def test_ar01_only_kinds_with_a_reauth_step_start_a_reauthentication() -> None:
         owner.entry.async_get_active_flows.return_value = iter(())
         owner.connections = SimpleNamespace(
             pending_reauthentication=pending,
-            snapshot=SimpleNamespace(connections=records),
+            snapshot=SimpleNamespace(
+                connections=records,
+                bindings={},
+                to_options=lambda: {"bindings": {}},
+            ),
         )
         owner.schedule_reauthentication()
         calls = owner.entry.async_start_reauth.call_args_list

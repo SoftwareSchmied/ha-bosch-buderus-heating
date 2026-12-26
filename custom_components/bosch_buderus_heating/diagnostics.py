@@ -30,6 +30,7 @@ from . import (
     system_controls_extra,
 )
 from .access_precondition import access_diagnostics
+from .access_types import access_type, adapter_type
 from .aircon import AirconCoordinator
 from .auth_diagnostics import loaded_auth_history
 from .auth_lifecycle import connection_token_manager
@@ -40,7 +41,7 @@ from .cloud_pauses import (
     cloud_pause_store,
     service_key,
 )
-from .configuration import CLOUD_KIND, LOCAL_KIND
+from .configuration import CLOUD_KIND
 from .configuration_access import EntryConfiguration
 from .configuration_management import section
 from .configuration_migration import legacy_cloud_connection_id
@@ -350,7 +351,7 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
         report: dict[str, Any] = {
             "connection": number,
             "kind": record.kind
-            if record.kind in (CLOUD_KIND, LOCAL_KIND)
+            if access_type(record.kind) is not None
             else "unsupported",
             "enabled": section(options, "connections")[key]["enabled"],
             "phase": state.connection_phase(key).value,
@@ -395,6 +396,12 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
             report["local"] = [
                 source.diagnostics() for source in driver.sources.values()
             ]
+        elif callable(access := getattr(driver, "access_diagnostics", None)):
+            # OA-4a: a key access reports its phase, holds, the state and
+            # budget of each gateway as a running number; no key, no gateway
+            # ID, no request ID, and it sends nothing. (No access of such a
+            # kind can be set up yet; the schema number follows with it.)
+            report["access"] = access()
         connection_reports.append(report)
     sources = []
     gateways: list[dict[str, Any]] = []
@@ -411,7 +418,7 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
             {
                 **relationship,
                 "adapter": binding.adapter
-                if binding.adapter in ("pointt", "bacon", "k40_local")
+                if adapter_type(binding.adapter) is not None
                 else "unsupported",
                 "enabled": section(options, "bindings")[key]["enabled"],
                 "phase": state.source_phase(key).value,

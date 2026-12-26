@@ -19,10 +19,15 @@ from homeassistant.helpers import issue_registry as ir
 
 # The driver factories of access_behaviors.DRIVER_FACTORIES: loaded here, with
 # the integration in Home Assistant's import executor, never in the event loop.
-from . import managed_cloud, managed_local, rrc_platforms  # noqa: F401
+from . import (  # noqa: F401
+    managed_cloud,
+    managed_local,
+    managed_open_web_api,
+    rrc_platforms,
+)
 from .access_types import reauthenticates
 from .configuration import ConfigurationError
-from .configuration_management import sync_not_found_issues
+from .configuration_management import section, sync_not_found_issues
 from .connection_inventory import ConnectionInventory
 from .connection_runtime import (
     ConnectionPhase,
@@ -34,9 +39,14 @@ from .const import DOMAIN, PLATFORMS
 from .log_helpers import log_failure
 from .managed_platforms import ManagedPlatforms
 from .managed_services import ManagedServices
+from .plant_access import PRIMARY_ROLE
+from .storage_compat import BINDING_ROLE
 
 _LOGGER = logging.getLogger(__name__)
 
+
+# The role of a backup access's binding (OA-RES); until OA-RES it rests.
+RESERVE_ROLE = "reserve"
 
 # P49b step 7: the repair note of an entry without any access.
 SETUP_ISSUE_PREFIX = "setup_unfinished_"
@@ -214,6 +224,7 @@ class ManagedEntry:
             key
             for key in self.connections.pending_reauthentication
             if reauthenticates(self.connections.snapshot.connections[key].kind)
+            and not self._reserve_only(key)
         )
         in_progress = any(
             self.entry.async_get_active_flows(
@@ -230,11 +241,24 @@ class ManagedEntry:
                 )
                 if key is not None
             )
+        pending = tuple(key for key in pending if not self._reserve_only(key))
         if not pending or in_progress:
             return
         self.entry.async_start_reauth(
             self.hass, context=cast(ConfigFlowContext, {"connection_id": pending[0]})
         )
+
+    def _reserve_only(self, connection_id: str) -> bool:
+        """OA-RES hook (Plan RESERVE.md): an access whose bindings all have the
+        reserve role starts no reauthentication of Home Assistant."""
+        snapshot = self.connections.snapshot
+        options = section(snapshot.to_options(), "bindings")
+        roles = [
+            options[key].get(BINDING_ROLE, PRIMARY_ROLE)
+            for key, binding in snapshot.bindings.items()
+            if binding.connection_id == connection_id
+        ]
+        return bool(roles) and all(role == RESERVE_ROLE for role in roles)
 
     async def unload(self) -> bool:
         """Report platform unload failure without discarding the live owner."""
