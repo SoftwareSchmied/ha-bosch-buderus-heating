@@ -18,7 +18,7 @@ from types import SimpleNamespace
 
 import aiohttp
 import pytest
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_interval
 
@@ -64,10 +64,14 @@ async def test_the_clock_sleeps_without_real_waiting() -> None:
 
 async def test_the_loop_bridge_moves_home_assistant_timers(hass: HomeAssistant) -> None:
     """OA-T0-S15: a Home Assistant interval timer of 60 s runs once per step
-    of the bridge, and the steps add up across calls."""
+    of the bridge, and the steps add up across calls. The recorder is a
+    callback: it runs inside the timer, not as a task the bridge may not
+    have awaited yet under load (RV-OA-T1c W6)."""
     clock = SteadyClock()
     calls: list[datetime] = []
-    unsub = async_track_time_interval(hass, calls.append, timedelta(seconds=60))
+    unsub = async_track_time_interval(
+        hass, callback(lambda now: calls.append(now)), timedelta(seconds=60)
+    )
     # The bridge counts from its creation: after the timer was set.
     bridge = LoopBridge(hass, clock)
     await bridge.advance(180, step=60)
@@ -121,6 +125,32 @@ def test_the_runtime_rule_finds_ids_and_fails_slow_tests() -> None:
     )
     runtime_rule.makereport(SimpleNamespace(function=without_id), slow)
     assert slow.outcome == "passed"
+
+
+def test_self_test_ids_of_every_package_count_like_catalog_ids() -> None:
+    """OA-T1c-S19 (RV-W3 K3): the self-test IDs of every package (OA-1b-S10,
+    OA-2b-S07, OA-T1c-S03) are found like catalog IDs, so their tests keep
+    the 20 s limit; a reference without a number is none."""
+
+    def self_tests() -> None:
+        """OA-1b-S10, OA-2b-S07 and OA-T1c-S03; OA-RES-11; not OA-T1c-S."""
+
+    item = SimpleNamespace(function=self_tests)
+    assert runtime_rule.catalog_ids(item) == (
+        "OA-1b-S10",
+        "OA-2b-S07",
+        "OA-T1c-S03",
+        "OA-RES-11",
+    )
+
+    def only_a_self_test() -> None:
+        """OA-T1c-S01."""
+
+    report = SimpleNamespace(
+        when="call", passed=True, duration=20.5, outcome="passed", longrepr=None
+    )
+    runtime_rule.makereport(SimpleNamespace(function=only_a_self_test), report)
+    assert report.outcome == "failed" and "TL-20" in report.longrepr
 
 
 def test_multiday_simulations_are_exempt_from_the_wall_limit() -> None:

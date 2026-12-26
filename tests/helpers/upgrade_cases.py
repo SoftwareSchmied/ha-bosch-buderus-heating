@@ -337,11 +337,16 @@ async def load_registries(hass: HomeAssistant, case: dict[str, Any]) -> None:
 
 
 def _replay_patches(stack: ExitStack, case: dict[str, Any], request: Any) -> Any:
-    """ "local": the synthetic local probe answers; "plant:<name>": the cloud of
-    that golden plant, under the gateway ID the case stored."""
-    parts = CASES[case["kind"]]["replay"].split("+")
+    """ "local": the synthetic local probe answers; "localread": the local
+    access of the plant also starts and reads (probe of the running access
+    and its read client, synthetic answers, gateway 000123); "plant:<name>":
+    the cloud of that golden plant, under the gateway ID the case stored. A
+    case may name its own replay ("replay"), else the one of its kind."""
+    parts = (case.get("replay") or CASES[case["kind"]]["replay"]).split("+")
     if "local" in parts:
         request.getfixturevalue("supported")
+    if "localread" in parts:
+        _local_reads(stack)
     plants = [part.split(":", 1)[1] for part in parts if part.startswith("plant:")]
     if not plants:
         return None
@@ -358,6 +363,60 @@ def _replay_patches(stack: ExitStack, case: dict[str, Any], request: Any) -> Any
     clock = Clock()
     stack.enter_context(cloud_patches(plant.build(), clock, gateway))
     return clock
+
+
+def _local_reads(stack: ExitStack) -> None:
+    """The local interface of the plant for a running local access, with
+    what v0.9.5, v0.9.6-beta.1 and this version all have: the probe of
+    managed_local and its read client answer synthetic values."""
+    import time
+    from dataclasses import replace as _replace
+    from unittest.mock import patch
+
+    from custom_components.bosch_buderus_heating import managed_local
+    from custom_components.bosch_buderus_heating.local_probe import ProbePath
+    from custom_components.bosch_buderus_heating.local_read import ReadMetrics
+    from custom_components.bosch_buderus_heating.local_transport import (
+        LocalProbeExchange,
+    )
+    from tests.test_local_identity import cloud_system
+    from tests.test_local_polling import success
+    from tests.test_local_probe import response
+
+    async def probe(context: Any, *_args: Any, **_kwargs: Any) -> Any:
+        system = {
+            **cloud_system(),
+            "id": ProbePath.SYSTEM.value,
+            "timeStamp": "",
+            "writeable": 0,
+        }
+        system["values"][0]["Ver"] = "1.0"
+        return LocalProbeExchange(
+            tuple(
+                _replace(
+                    response(path, context=context, gatewayId="000123"),
+                    body=json.dumps(system).encode(),
+                )
+                if path is ProbePath.SYSTEM
+                else response(path, context=context)
+                for path in ProbePath
+            )
+        )
+
+    class Client:
+        metrics = ReadMetrics()
+
+        def __init__(self, context: Any, *_args: Any, **_kwargs: Any) -> None:
+            self.context = context
+
+        async def read(self, request: Any, **_options: Any) -> Any:
+            return success(request, time.monotonic(), context=self.context.identity)
+
+        async def close(self) -> None:
+            return None
+
+    stack.enter_context(patch.object(managed_local, "read_local_probe", probe))
+    stack.enter_context(patch.object(managed_local, "LocalReadClient", Client))
 
 
 def _gateway_ids(case: dict[str, Any]) -> list[str]:
