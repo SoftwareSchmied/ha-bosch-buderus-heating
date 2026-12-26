@@ -8,18 +8,16 @@ write transaction against a gateway that refuses, fails, times out or keeps
 its value.
 """
 
-from datetime import timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating import confirmation_reads, icom_source
 from custom_components.bosch_buderus_heating import coordinator as coordinator_module
-from tests.ha_test_helpers import async_fire_time_changed
+from tests.test_i194_late_confirmation import _planned_reads
 from tests.test_icom_local_plant import (
     CLOUD_ONLY,
     GATEWAY_ID,
@@ -340,22 +338,22 @@ async def test_a_change_taken_over_late_is_read_again_without_a_cloud(
     with (
         patch.object(confirmation_reads.pn, "async_create") as created,
         patch.object(confirmation_reads.pn, "async_dismiss"),
+        _planned_reads(hass, view) as planned,
     ):
-        start = dt_util.utcnow()
         with pytest.raises(HomeAssistantError):
             await set_eco(hass, entry, 18.5)
         state = hass.states.get(entity_id)
         assert state.state == before
         assert state.attributes["awaiting_confirmation"] is True
         reads = gateway.count(ECO)
-        async_fire_time_changed(hass, start + timedelta(seconds=5.5))
+        await planned.until(5.5)
         await until(hass, lambda: gateway.count(ECO) > reads)
         await hass.async_block_till_done()
         assert view.awaiting(ECO)
         assert hass.states.get(entity_id).attributes["awaiting_confirmation"]
         # Taken over late by the gateway.
         gateway.value(ECO, 18.5)
-        async_fire_time_changed(hass, start + timedelta(seconds=15.5))
+        await planned.until(15.5)
         await until(hass, lambda: not view.awaiting(ECO))
         await hass.async_block_till_done()
         state = hass.states.get(entity_id)

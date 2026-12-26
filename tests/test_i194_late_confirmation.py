@@ -12,7 +12,7 @@ import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -22,6 +22,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating import confirmation_reads
 from custom_components.bosch_buderus_heating.circuit_control_writes import (
@@ -49,7 +50,6 @@ from custom_components.bosch_buderus_heating.write_trace import (
     KIND_SETTING,
     WriteTraces,
 )
-from tests.ha_test_helpers import async_fire_time_changed
 from tests.test_icom_ems1_permanent_levels import FW100, ems1_plant, level_id
 from tests.test_icom_legacy_bus_readings import GATEWAY, Run
 
@@ -280,10 +280,58 @@ def _notices() -> Iterator[MagicMock]:
         yield created
 
 
-async def _after(hass: HomeAssistant, start: datetime, seconds: float) -> None:
-    """Let the planned reads up to ``seconds`` after ``start`` run."""
-    async_fire_time_changed(hass, start + timedelta(seconds=seconds))
-    await hass.async_block_till_done()
+class PlannedReads:
+    """The planned reads and the end of the waits on a clock of the test.
+
+    The reads 5, 15 and 30 seconds after a change and the end after a minute
+    are planned with ``async_call_later``; here they run in order of their
+    time when the test lets the time pass (``until``), never by the wall
+    clock, so a slow machine changes nothing. A request for a cycle is not
+    held back by the cool-down of the coordinator: the planned reads lie at
+    least ten seconds apart, longer than that cool-down."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+        self.now = 0.0
+        self._jobs: list[list[Any]] = []
+
+    def call_later(self, _hass: HomeAssistant, delay: float, job: Any) -> Any:
+        item = [self.now + float(delay), len(self._jobs), job, False]
+        self._jobs.append(item)
+
+        def cancel() -> None:
+            item[3] = True
+
+        return cancel
+
+    @property
+    def pending(self) -> int:
+        return sum(not item[3] for item in self._jobs)
+
+    async def until(self, seconds: float) -> None:
+        """Let the time pass up to ``seconds`` after the start of the test."""
+        while due := [
+            item for item in self._jobs if not item[3] and item[0] <= seconds
+        ]:
+            item = min(due, key=lambda entry: (entry[0], entry[1]))
+            item[3] = True
+            self.now = item[0]
+            self.hass.async_run_hass_job(item[2], dt_util.utcnow())
+            await self.hass.async_block_till_done()
+        self.now = max(self.now, seconds)
+
+
+@contextmanager
+def _planned_reads(hass: HomeAssistant, coordinator: Any) -> Iterator[PlannedReads]:
+    planned = PlannedReads(hass)
+    debouncer = coordinator._debounced_refresh
+    cooldown = debouncer.cooldown
+    debouncer.cooldown = 0
+    try:
+        with patch.object(confirmation_reads, "async_call_later", planned.call_later):
+            yield planned
+    finally:
+        debouncer.cooldown = cooldown
 
 
 async def _set(hass: HomeAssistant, entity_id: str, value: float) -> None:
@@ -315,8 +363,7 @@ async def test_a_frost_value_not_taken_over_keeps_the_reading_and_says_why(
         sleeps = _quiet_read_backs(run)
         frost = run.entity(level_id("hc1", "frost"), "number").entity_id
         run.cloud.ignore_writes.add(FROST)
-        with _notices() as created:
-            start = datetime.now(UTC)
+        with _notices() as created, _planned_reads(hass, run.coordinator) as planned:
             with pytest.raises(HomeAssistantError) as raised:
                 await _set(hass, frost, 8.0)
             assert raised.value.translation_key == (
@@ -335,13 +382,13 @@ async def test_a_frost_value_not_taken_over_keeps_the_reading_and_says_why(
             run.cloud.requests.clear()
             run.cloud.single.clear()
             for seconds in (5.5, 15.5):
-                await _after(hass, start, seconds)
+                await planned.until(seconds)
                 assert hass.states.get(frost).attributes["awaiting_confirmation"]
             # Only the setting itself was read again, once per planned read.
             assert run.cloud.all_requested() == {FROST}
             assert run.cloud.requested(FROST) == 2
             created.assert_not_called()
-            await _after(hass, start, 30.5)
+            await planned.until(30.5)
             assert run.cloud.requested(FROST) == 3
             state = hass.states.get(frost)
             assert state.state == FROST_BEFORE
@@ -373,22 +420,21 @@ async def test_a_change_taken_over_late_is_confirmed_by_a_planned_read(
         # Taken over with the sixth read after the request: 4 read-backs,
         # the read after 5 seconds, then the one after 15 seconds.
         run.cloud.adopt_after[FROST] = 6
-        with _notices() as created:
-            start = datetime.now(UTC)
+        with _notices() as created, _planned_reads(hass, run.coordinator) as planned:
             with pytest.raises(HomeAssistantError) as raised:
                 await _set(hass, frost, 5.5)
             assert raised.value.translation_key == "write_not_confirmed"
-            await _after(hass, start, 5.5)
+            await planned.until(5.5)
             state = hass.states.get(frost)
             assert state.state == FROST_BEFORE
             assert state.attributes["awaiting_confirmation"] is True
-            await _after(hass, start, 15.5)
+            await planned.until(15.5)
             state = hass.states.get(frost)
             assert state.state == "5.5"
             assert "awaiting_confirmation" not in state.attributes
             run.cloud.requests.clear()
             run.cloud.single.clear()
-            await _after(hass, start, 61.0)
+            await planned.until(61.0)
             assert run.cloud.requested(FROST) == 0
             created.assert_not_called()
         trace = run.coordinator.write_traces.as_dict()["recent"][-1]
@@ -409,18 +455,17 @@ async def test_no_reading_after_the_change_ends_the_wait_unavailable(
         _quiet_read_backs(run)
         low = run.entity(level_id("hc1", "low"), "number").entity_id
         run.cloud.ignore_writes.add(LOW)
-        with _notices() as created:
-            start = datetime.now(UTC)
+        with _notices() as created, _planned_reads(hass, run.coordinator) as planned:
             with pytest.raises(HomeAssistantError):
                 await _set(hass, low, 7.5)
             run.cloud.down[LOW] = 503
             run.cloud.get_errors[LOW] = ServiceUnavailable(503)
             for seconds in (5.5, 15.5, 30.5):
-                await _after(hass, start, seconds)
+                await planned.until(seconds)
                 state = hass.states.get(low)
                 assert state.state == "6.0", seconds
                 assert state.attributes["awaiting_confirmation"] is True
-            await _after(hass, start, 61.0)
+            await planned.until(61.0)
             assert hass.states.get(low).state == "unavailable"
             created.assert_not_called()
         trace = run.coordinator.write_traces.as_dict()["recent"][-1]
@@ -439,8 +484,7 @@ async def test_a_further_change_while_waiting_is_read_live_and_ends_the_wait(
         _quiet_read_backs(run)
         high = run.entity(level_id("hc1", "high"), "number").entity_id
         run.cloud.ignore_writes.add(HIGH)
-        with _notices() as created:
-            start = datetime.now(UTC)
+        with _notices() as created, _planned_reads(hass, run.coordinator) as planned:
             with pytest.raises(HomeAssistantError):
                 await _set(hass, high, 21.0)
             assert run.coordinator.awaiting(HIGH)
@@ -455,7 +499,7 @@ async def test_a_further_change_while_waiting_is_read_live_and_ends_the_wait(
             assert "awaiting_confirmation" not in state.attributes
             run.cloud.requests.clear()
             run.cloud.single.clear()
-            await _after(hass, start, 61.0)
+            await planned.until(61.0)
             # At most the read of the next cycle after the first change
             # (X66); none of the three planned reads.
             assert run.cloud.requested(HIGH) <= 1
@@ -478,12 +522,12 @@ async def test_a_change_taken_over_after_the_last_read_removes_its_notice(
         with (
             patch.object(confirmation_reads.pn, "async_create") as created,
             patch.object(confirmation_reads.pn, "async_dismiss") as dismissed,
+            _planned_reads(hass, run.coordinator) as planned,
         ):
-            start = datetime.now(UTC)
             with pytest.raises(HomeAssistantError):
                 await _set(hass, frost, 6.5)
             for seconds in (5.5, 15.5, 30.5):
-                await _after(hass, start, seconds)
+                await planned.until(seconds)
             created.assert_called_once()
             assert created.call_args.args[2].endswith(": change not taken over so far")
             notice = created.call_args.args[3]
@@ -536,8 +580,7 @@ async def test_a_room_controller_change_gets_no_notice_of_its_own(
         )
         before = hass.states.get(number).state
         cloud.ignore_writes.add(MANUAL)
-        with _notices() as created:
-            start = datetime.now(UTC)
+        with _notices() as created, _planned_reads(hass, coordinator) as planned:
             with pytest.raises(HomeAssistantError) as raised:
                 await _set_number(hass, number, 22.5)
             assert raised.value.translation_key == "rrc_write_pending_confirmation"
@@ -547,7 +590,7 @@ async def test_a_room_controller_change_gets_no_notice_of_its_own(
             cloud.requests.clear()
             cloud.single.clear()
             for seconds in (5.5, 15.5, 30.5):
-                await _after(hass, start, seconds)
+                await planned.until(seconds)
             assert cloud.requested(MANUAL) == 3
             assert "awaiting_confirmation" not in hass.states.get(number).attributes
             created.assert_not_called()
