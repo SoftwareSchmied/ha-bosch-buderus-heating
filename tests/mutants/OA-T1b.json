@@ -90,8 +90,8 @@
       "id": "M-OA-T1b-9",
       "description": "the access pause is not doubled",
       "file": "tests/models/budget_model.py",
-      "search": "                length = min(ACCESS_PAUSE_FIRST * 2**cloud.step, ACCESS_PAUSE_MAX)\n",
-      "replace": "                length = ACCESS_PAUSE_FIRST\n",
+      "search": "                first = ACCESS_PAUSE_FIRST * 2**cloud.step\n",
+      "replace": "                first = ACCESS_PAUSE_FIRST\n",
       "killers": [
         "tests/models/test_budget_model.py::test_pauses_after_429_follow_the_header"
       ]
@@ -100,8 +100,8 @@
       "id": "M-OA-T1b-10",
       "description": "the gateway pause is written late (a crash loses it)",
       "file": "tests/models/budget_model.py",
-      "search": "            self._save_pause()\n",
-      "replace": "            pass\n",
+      "search": "            self.gateway_pause_until = now + _retry_after(headers, reading, broken)\n            self._save_pause()\n",
+      "replace": "            self.gateway_pause_until = now + _retry_after(headers, reading, broken)\n            pass\n",
       "killers": [
         "tests/models/test_budget_model.py::test_the_store_keeps_pauses_at_once_and_the_book_a_minute_late"
       ]

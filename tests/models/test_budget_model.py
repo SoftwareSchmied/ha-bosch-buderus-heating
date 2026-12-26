@@ -692,3 +692,64 @@ def test_the_fixed_tour_through_stage_critical(local: bool) -> None:
     broken = _scripted(_NoCriticalSpacing, quota=100, local=local)
     with pytest.raises(InvariantBroken, match=r"tour|spacing"):
         broken.critical_tour()
+
+
+def _send(
+    model: BudgetModel, now: float, request: BudgetRequest, available: int = 900
+) -> Admission:
+    decision = model.admit(now, request)
+    if decision.admitted:
+        answer = Answer(200, rate_headers("full", available, 87, 1000))
+        model.settle(now, decision.ticket or 0, answer)
+    return decision
+
+
+def test_pauses_follow_the_evidence_of_the_429() -> None:
+    """MOD-02, OA-T1b-S36 (RV-OA-2a W3, W4): a 429 with a rate limit header
+    that cannot be read pauses the gateway for Retry-After (plan 3.12); a 429
+    without header pauses the access 300 s, never shorter than Retry-After,
+    at most 1 h (OA-F-08)."""
+    model, _ = _model(1000)
+    held = model.admit(T0, BudgetRequest(Purpose.WRITE))
+    broken = (("ratelimit", '"default";a=x;w=-1'), ("retry-after", "4319"))
+    model.settle(T0, held.ticket or 0, Answer(429, broken))
+    assert model.view(T0).paused_until == T0 + 4319
+    model.restart(T0 + 1, "missing")
+    assert model.view(T0 + 1).paused_until is None
+    for asked, length in (("10", 300), ("1800", 1800), ("99999", 3600)):
+        model, _ = _model(1000)
+        held = model.admit(T0, BudgetRequest(Purpose.WRITE))
+        model.settle(T0, held.ticket or 0, Answer(429, (("retry-after", asked),)))
+        assert model.view(T0).paused_until == T0 + length
+
+
+def test_a_reconciled_shortfall_never_holds_back_a_read_of_the_stage() -> None:
+    """MOD-02, OA-T1b-S37 (RV-OA-2a K7): after a start with a = 100 of
+    q = 1000 the shortfall is booked (estimate), but poll_core goes in stage
+    critical (O) every 3 main intervals; a probe is one request (no window)."""
+    model, _ = _model(1000, reading_window=30)
+    assert _send(model, T0, BudgetRequest(Purpose.POLL_CORE), 100).admitted
+    view = model.view(T0)
+    assert view.book[RECONCILED] == 899
+    assert view.stage is Stage.CRITICAL
+    later = T0 + 3 * 900 - 30
+    assert _send(model, later, BudgetRequest(Purpose.POLL_CORE), 120).admitted
+    assert _send(model, later + 1, BudgetRequest(Purpose.PROBE_USER), 119).admitted
+    probe = model.decide(later + 2, BudgetRequest(Purpose.PROBE_USER))
+    assert probe.reason == "spacing"
+
+
+def test_a_reading_is_one_cycle_of_requests() -> None:
+    """MOD-02, OA-T1b-S38 (RV-OA-2a W2): requests with the mark of one
+    reading share its spacing; unmarked ones only within the reading
+    window; a second press of explicit later is spaced."""
+    model, _ = _model(1000, reading_window=30)
+    explicit = Purpose.EXPLICIT
+    assert _send(model, T0, BudgetRequest(explicit, reading=1)).admitted
+    assert _send(model, T0 + 100, BudgetRequest(explicit, reading=1)).admitted
+    assert model.decide(T0 + 200, BudgetRequest(explicit, reading=2)).reason == (
+        "spacing"
+    )
+    assert _send(model, T0 + 900, BudgetRequest(explicit)).admitted
+    assert _send(model, T0 + 920, BudgetRequest(explicit)).admitted
+    assert model.decide(T0 + 1000, BudgetRequest(explicit)).reason == "spacing"
