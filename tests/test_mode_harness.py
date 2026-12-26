@@ -63,17 +63,19 @@ LETTERS = {"A": "singlekey_cloud", "O": "open_web_api", "L": "k40_local"}
 # the row run normally (matrix); the found ones run in a strict xfail of
 # their own (RV-OA-T1c W4). "register": no entity before the change.
 FOUND_TODAY: dict[str, dict[str, str]] = {
-    # The app's controls lose their objects and the local plant view adds
-    # its own entities: the existence rule of 3.16 (E16) comes with OA-7;
-    # the token refresh of the replaced app account is not measured yet.
-    # The local single entities of the plant come only with a reload (P10):
-    # the family table of the local single entities (3.7a) is OA-11.
-    "T05": {"P1": "OA-7", "P3": "OA-7", "P6": "OA-7", "P10": "OA-11"},
-    "T15": {"P1": "OA-7", "P3": "OA-7", "P6": "OA-7", "P10": "OA-11"},
+    # The local single entities of the plant come with the slow local reads
+    # (P1 new rows, P10 only with a reload) and the readings the local plant
+    # view shows lose unit, state class and device class (P3): the family
+    # table of the local single entities and the frozen schema of a path
+    # (3.7a, 3.16, INV-01) are OA-11a ("OA-11" = OA-11a). The app's token is
+    # counted since OA-7 (P6 holds).
+    "T05": {"P1": "OA-11a", "P3": "OA-11a", "P10": "OA-11"},
+    "T15": {"P1": "OA-11a", "P3": "OA-11a", "P10": "OA-11"},
     # The statistics sensors of the removed local access stay until a reload
-    # removes them (P10): removing the old binding is OA-7.
-    "T03": {"P10": "OA-7"},
-    "T07": {"P10": "OA-7"},
+    # removes them (P10; local_load_sensors: "a reload cleans up"): a change
+    # of today's behaviour, only in OA-11b (INV-23).
+    "T03": {"P10": "OA-11b"},
+    "T07": {"P10": "OA-11b"},
     # Without its source the Open Web API does not serve the plant (OA-5a):
     # L -> OL has no control to write through the Open Web API, and after a
     # reload the entities of the plant are no objects any more (P10).
@@ -81,13 +83,26 @@ FOUND_TODAY: dict[str, dict[str, str]] = {
     # The plant without its local access loses the entities of the local
     # plant; the local plant view adds its entities when the access goes.
     "T04": {"P1": "OA-5a", "P9": "OA-5a", "P10": "OA-5a"},
+    # The cloud change to the Open Web API (OA-7) saves and hands the view of
+    # the app binding to the plant; the entities of the plant go with the app
+    # source because no source of the Open Web API publishes them (P1, P3,
+    # P10: OA-5a); controls stay unavailable instead of blocked and no write
+    # reaches the Open Web API (P5, P9: the write path, OA-6).
+    "T06": {"P1": "OA-5a", "P3": "OA-5a", "P5": "OA-6", "P9": "OA-6", "P10": "OA-5a"},
+    "T08": {"P1": "OA-5a", "P3": "OA-5a", "P5": "OA-6", "P9": "OA-6", "P10": "OA-5a"},
+    "T13": {"P1": "OA-5a", "P5": "OA-6", "P9": "OA-6", "P10": "OA-5a"},
+    "T17": {"P1": "OA-5a", "P3": "OA-5a", "P5": "OA-6", "P9": "OA-6", "P10": "OA-5a"},
     # O and OL have no entity today: nothing to compare, and every entity of
-    # the end is new (P1).
+    # the end is new (P1); also on the cloud change back to the app (OA-7).
     "T09": {"register": "OA-5a", "P1": "OA-5a"},
     "T09b": {"register": "OA-5a", "P1": "OA-5a"},
+    "T10": {"register": "OA-5a", "P1": "OA-5a"},
+    "T11": {"register": "OA-5a", "P1": "OA-5a", "P10": "OA-11b"},
     "T12": {"register": "OA-5a", "P9": "OA-5a"},
+    "T14": {"register": "OA-5a", "P1": "OA-5a"},
     "T18": {"register": "OA-5a"},
     "T18b": {"register": "OA-5a"},
+    "T19": {"register": "OA-5a"},
     "T20": {"register": "OA-5a", "P9": "OA-5a"},
 }
 
@@ -196,19 +211,9 @@ def test_the_table_holds_the_twenty_changes_of_plan_4_4() -> None:
         assert "".join(m for m in "AOL" if m in letters) == t.end, t.row
         assert t.k30 == ({t.start, t.end} == {"A", "O"}), t.row
         assert 1 <= t.priority <= 3 and len(t.steps) in (1, 2)
-    missing = {t.row: t.missing for t in TABLE}
-    assert {row for row, packages in missing.items() if "OA-7" in packages} == {
-        "T06",
-        "T08",
-        "T10",
-        "T11",
-        "T13",
-        "T14",
-        "T17",
-        "T19",
-    }
-    # The key entry of OA-4b is there: no row waits for it.
-    assert not [row for row, packages in missing.items() if "OA-4b" in packages]
+    # The key entry of OA-4b and the cloud change of OA-7 are there: no row
+    # waits for a step of a later package.
+    assert not [t.row for t in TABLE + VARIANTS if t.missing]
     # Plan 4.4: T09 and T18 also by switching the Open Web API off.
     assert {(v.row, v.catalog, v.start, v.end, v.steps) for v in VARIANTS} == {
         ("T09b", "OA-T-09", "OL", "L", ("off_open_web_api",)),
@@ -394,7 +399,7 @@ def test_the_rules_of_the_follow_up_find_their_faults() -> None:
     gone = _clean("L")
     gone.start, gone.window = "AL", Counts(local=4)
     assert transition_failures(gone, checks=("P6",)) == {
-        "P6": ["app token refresh: not measured (open until OA-7)"]
+        "P6": ["app token refresh: not measured"]
     }
     silent = _clean()
     silent.writes = {}
@@ -622,8 +627,28 @@ CLOUD_WAYS = {
 }
 
 
-@pytest.mark.xfail(strict=True, raises=StepMissing, reason="OA-7: cloud_change")
-@pytest.mark.parametrize("way", list(CLOUD_WAYS))
+# OA-T-29 ways that cannot hold yet: the entities of the plant go with the
+# app source while no source of the Open Web API publishes them, and O/OL
+# start without any entity (OA-5a).
+CLOUD_WAYS_FOUND: dict[str, str] = dict.fromkeys(CLOUD_WAYS, "OA-5a")
+
+
+@pytest.mark.parametrize(
+    "way",
+    [
+        pytest.param(
+            way,
+            marks=pytest.mark.xfail(
+                strict=True,
+                raises=AssertionError,
+                reason=f"{CLOUD_WAYS_FOUND[way]}: the Open Web API serves no entity",
+            ),
+        )
+        if way in CLOUD_WAYS_FOUND
+        else way
+        for way in CLOUD_WAYS
+    ],
+)
 async def test_oa_t_29_no_value_goes_unavailable_while_the_cloud_changes(
     hass, enable_custom_integrations, hass_storage, tmp_path, way
 ) -> None:
@@ -637,6 +662,8 @@ async def test_oa_t_29_no_value_goes_unavailable_while_the_cloud_changes(
     ) as harness:
         await harness.advance(300, step=60)
         evidence = await harness.change(steps, restart=False)
+    # Never passed from an empty register (RV-OA-T1c W1).
+    assert evidence.before.entities, "nothing to check"
     assert not evidence.unavailable, sorted(evidence.unavailable)[:5]
 
 
@@ -655,17 +682,18 @@ async def test_the_state_listener_sees_a_value_going_unavailable(
 
 
 async def test_a_step_of_a_later_package_names_it(
-    hass, enable_custom_integrations, hass_storage, tmp_path
+    hass, enable_custom_integrations, hass_storage, tmp_path, monkeypatch
 ) -> None:
     """OA-T1c-S12: a step that a later package builds fails with that
     package and changes nothing; the steps of today change the mode."""
+    monkeypatch.setitem(STEPS, "later_step", "OA-99")  # type: ignore[arg-type]
     async with mode_harness(
         hass, "A", hass_storage=hass_storage, tmp_path=tmp_path
     ) as harness:
         before = harness.management().current()
-        with pytest.raises(StepMissing, match="OA-7") as caught:
-            await harness.run_step("cloud_change_to_open_web_api")
-        assert caught.value.package == "OA-7"
+        with pytest.raises(StepMissing, match="OA-99") as caught:
+            await harness.run_step("later_step")
+        assert caught.value.package == "OA-99"
         # A key entry beside the active app access is refused (INV-03).
         with pytest.raises(ConfigurationError, match="two_cloud_accesses"):
             await harness.run_step("add_open_web_api")
@@ -711,9 +739,6 @@ async def test_the_key_entry_joins_a_local_plant(
         assert web["credentials"]["api_key"] == KEY
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="OA-7: module check G2 of the join"
-)
 async def test_the_join_compares_the_modules_of_the_gateway(
     hass, enable_custom_integrations, hass_storage, tmp_path
 ) -> None:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Any, cast
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
@@ -36,7 +37,7 @@ from .local_support import setup_support
 from .managed_open_web_api import async_access_removed
 from .options_navigation import BACK, NavigatingOptionsFlow
 from .plant_labels import plant_choices
-from .save_rules import SAVE_RULE_CODES
+from .save_rules import refusal_reason
 
 # The menu entry of the n-th connection (the menu lists them with their
 # labels; the entries name no identifier).
@@ -61,14 +62,13 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
     def _management(self) -> ConfigurationManagement:
         return ConfigurationManagement(self.hass, self._entry)
 
-    def _save_refused(self, error: Exception) -> ConfigFlowResult:
+    def _save_refused(
+        self, error: Exception, known: Collection[str] = ()
+    ) -> ConfigFlowResult:
         """A save the save rules refuse names its rule (for example two active
-        cloud accesses of one system); any other refusal: the configuration
-        changed."""
-        reason = str(error)
-        if not isinstance(error, ConfigurationError) or reason not in SAVE_RULE_CODES:
-            reason = "configuration_changed"
-        return self.async_abort(reason=reason)
+        cloud accesses of one system), so does a refusal of ``known``; any
+        other refusal: the configuration changed."""
+        return self.async_abort(reason=refusal_reason(error, known))
 
     async def _open_connection(self, connection_id: str) -> ConfigFlowResult:
         try:

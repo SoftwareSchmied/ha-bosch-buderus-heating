@@ -64,6 +64,7 @@ from .pointt.retry_after import (
 )
 from .repair_scope import repair_data, repair_id
 from .source_restarts import StartHistory, StartReason
+from .target_views import cloud_moves, removed_handovers
 from .unknown_access import sync_unknown_access_issues
 
 if TYPE_CHECKING:
@@ -491,6 +492,9 @@ class ConnectionRuntime:
         # P40: data of a stopped cloud source that local readings keep showing
         # (sign-in required, cloud switched off, restarting), with its context.
         self._retained: dict[str, tuple[object, SourceContext]] = {}
+        # Views of removed cloud bindings on their way to the plant's new
+        # binding while one synchronize runs (Plan 3.14, OA-7).
+        self._handing: frozenset[str] = frozenset()
         # P49: bindings whose dormant view is being built.
         self._dormant: set[str] = set()
         # P49b: releases of retained views still finishing (fault baseline),
@@ -827,15 +831,28 @@ class ConnectionRuntime:
         # Worked out early, so that the epoch stands before anything starts or
         # stops; later reads of the same snapshot use the cache.
         self.plant_accesses()
+        # Plan 3.14, 4.5 step 8: the view of a cloud binding the change
+        # removes goes to the plant before the binding is released.
+        handed = (
+            frozenset()
+            if before is None
+            else removed_handovers(
+                cloud_moves(before, self.plant_accesses()), snapshot.bindings
+            )
+        )
+        for key in handed:
+            self._retain(key, self._contexts.get(key))
+        self._handing = handed
         for key in changes.connections:
             self._stop_connection(key, retain=True)
         for key in changes.bindings:
-            self._release(key)
+            if key not in handed:
+                self._release(key)
             self._data.pop(key, None)
             self._local_states.pop(key, None)
             self._source_phases.pop(key, None)
         for key in tuple(self._retained):
-            if key not in snapshot.bindings:
+            if key not in snapshot.bindings and key not in handed:
                 self._release(key)
         for key in tuple(self._connection_phases):
             if key not in snapshot.connections:
@@ -889,6 +906,10 @@ class ConnectionRuntime:
         )
         if before is not None:
             self._hand_over_views(before)
+        self._handing = frozenset()
+        for key in handed:
+            if key in self._retained:
+                self._release(key)  # nothing to hand: the new one publishes
         self._synchronize_target_views()
         self._notify()
 
@@ -1253,7 +1274,8 @@ class ConnectionRuntime:
                 if source.task is not None and not source.task.cancelling():
                     source.task.cancel()
                 run.sources.pop(key)
-                self._release(key)
+                if key not in self._handing:
+                    self._release(key)
                 self._data.pop(key, None)
                 self._local_states.pop(key, None)
                 self._source_phases.pop(key, None)

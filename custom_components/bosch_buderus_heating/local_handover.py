@@ -3,32 +3,20 @@
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 from homeassistant.config_entries import ConfigEntryState
 
 from .auth_lifecycle import async_wait_for_entry_refresh
 from .configuration import ConfigurationError, ConfigurationSnapshot
-from .const import DOMAIN
+from .entry_locks import entry_lock
 from .local_credentials import LOCAL_STORAGE_MINOR_VERSION
 
 if TYPE_CHECKING:
-    from homeassistant.core import HomeAssistant
-
     from .configuration_management import ConfigurationManagement
     from .local_completion import ScopedIdentityContract
     from .local_enrollment import LocalEnrollmentJournal
     from .local_setup import VerifiedLocalSetup
-
-_LOCKS = f"{DOMAIN}.local_handover_locks"
-
-
-def entry_lock(hass: HomeAssistant, entry_id: str) -> asyncio.Lock:
-    """The one lock per entry of the commands that must never save at the
-    same time: the local setup and the replacement of an Open Web API key
-    (Plan 4.5, 6.3; ``cloud_change`` follows)."""
-    locks = cast(dict[str, asyncio.Lock], hass.data.setdefault(_LOCKS, {}))
-    return locks.setdefault(entry_id, asyncio.Lock())
 
 
 async def _settled[T](task: asyncio.Task[T]) -> T:

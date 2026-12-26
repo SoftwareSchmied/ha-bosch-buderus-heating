@@ -27,6 +27,7 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import patch
 
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -781,14 +782,24 @@ for name, path in (("custom_components", sys.argv[1]), (sys.argv[2], sys.argv[3]
     module = types.ModuleType(name)
     module.__path__ = [path]
     sys.modules[name] = module
-importlib.import_module(sys.argv[2] + ".plant_access")
+importlib.import_module(sys.argv[2] + "." + sys.argv[4])
 """
+# R-15: the modules without Home Assistant (save_rules: RV-W4 K1; the
+# view handover and the notes of the cloud change: OA-7).
+WITHOUT_HOME_ASSISTANT = (
+    "plant_access",
+    "save_rules",
+    "target_views",
+    "cloud_change_notes",
+)
 
 
-def test_ar15_plant_access_imports_no_home_assistant() -> None:
-    """AR-15 (R-15): plant_access.py imports no Home Assistant module, also
-    not through the modules it imports (loaded with Home Assistant refused)."""
-    tree = ast.parse((PACKAGE / "plant_access.py").read_text("utf-8"))
+@pytest.mark.parametrize("module", WITHOUT_HOME_ASSISTANT)
+def test_ar15_plant_access_imports_no_home_assistant(module: str) -> None:
+    """AR-15 (R-15): plant_access.py, save_rules.py, target_views.py and
+    cloud_change_notes.py import no Home Assistant module, also not through
+    the modules they import (loaded with Home Assistant refused)."""
+    tree = ast.parse((PACKAGE / f"{module}.py").read_text("utf-8"))
     for node in ast.walk(tree):
         if isinstance(node, ast.Import | ast.ImportFrom):
             names = [getattr(node, "module", None) or ""]
@@ -802,6 +813,7 @@ def test_ar15_plant_access_imports_no_home_assistant() -> None:
             str(PACKAGE.parent),
             "custom_components.bosch_buderus_heating",
             str(PACKAGE),
+            module,
         ],
         capture_output=True,
         text=True,

@@ -1,0 +1,205 @@
+"""The command ``cloud_change`` of one plant (Plan 4.2, 4.5, 6.4; package OA-7).
+
+A thin command layer for the dialog (OA-UX2): ``async_cloud_change`` moves
+exactly one plant from its cloud to another (or to none) with one save
+(``access_commands.plan_cloud_change`` through
+``ConfigurationManagement.cloud_change``). Up to the save nothing is stored.
+
+Right before the save, without an await in between (Plan 4.5 step 5):
+
+- the lock of the entry the local setup and the key replacement take
+  (``entry_locks``, mutant M-52);
+- G8: no write in flight for the plant: the command waits for the write lock
+  of the plant's cloud sources at most ``WRITE_LOCK_TIMEOUT`` (75 s) and
+  holds it over the save (hook: OA-6 brings ``write_lock(target)``);
+- G5: no running token renewal and no open setup dialog of another cloud;
+- G3: no other entry holds the gateway; G4 (``CloudChangeEdit``), G1, G2
+  in the command, G6 in the save.
+
+After the save the runtime takes the change in its generation fence; the
+view of the old binding goes to the plant (target_views, Plan 3.14). When the
+new cloud has published nothing by ``FIRST_VALUES_LIMIT``, the note
+``cloud_change_no_values`` (not fixable) names the way back through the
+access menu; nothing is rolled back.
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator, Callable, Iterable
+from contextlib import asynccontextmanager
+from dataclasses import replace
+from datetime import timedelta
+from time import monotonic
+from typing import Any, Final, Protocol
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.event import async_call_later
+
+from .access_commands import CloudChangeRequest, cloud_bindings, plant_gateway_id
+from .auth_lifecycle import entry_refresh_in_progress, forget_connection_auth
+from .cloud_configuration import gateway_held_elsewhere, other_cloud_setup_open
+from .configuration import ConfigurationError, ConfigurationSnapshot
+from .configuration_management import CloudChangeEdit, ConfigurationManagement
+from .const import DOMAIN
+from .coordinator import WRITE_LOCK_TIMEOUT
+from .entry_locks import entry_lock
+from .plant_access import plant_access
+from .repair_scope import repair_data
+
+WRITE_IN_FLIGHT: Final = "write_in_flight"  # G8
+REFRESH_RUNNING: Final = "authentication_in_progress"  # G5
+SETUP_OPEN: Final = "cloud_setup_in_progress"  # G5
+NO_VALUES: Final = "cloud_change_no_values"
+NO_VALUES_PREFIX: Final = f"{NO_VALUES}_"
+# Plan 4.5 step 10: the new cloud publishes within this time (the validity
+# of the first reading; OA-5a works it out of the read plan).
+FIRST_VALUES_LIMIT: Final = timedelta(hours=1)
+
+
+class WriteYield(Protocol):
+    """The write lock of one source (PollYield of a coordinator)."""
+
+    async def acquire_for_write(self, seconds: float) -> None: ...
+
+    def release_write(self) -> None: ...
+
+
+def _runtime(entry: ConfigEntry[Any]) -> Any:
+    return getattr(getattr(entry, "runtime_data", None), "connections", None)
+
+
+def plant_write_yields(
+    entry: ConfigEntry[Any], snapshot: ConfigurationSnapshot, target_id: str
+) -> tuple[WriteYield, ...]:
+    """The write locks of the running cloud sources of a plant (G8)."""
+    runtime = _runtime(entry)
+    if runtime is None:
+        return ()
+    found: list[WriteYield] = []
+    for key in cloud_bindings(snapshot, target_id):
+        source = runtime.source_data(key)
+        lock = getattr(source, "_poll_yield", None)
+        if lock is not None and hasattr(lock, "release_write"):
+            found.append(lock)
+    return tuple(found)
+
+
+@asynccontextmanager
+async def _writes_held(
+    yields: Iterable[WriteYield], seconds: float
+) -> AsyncIterator[None]:
+    """G8: hold the write lock of every source of the plant over the save;
+    a write in flight holds it at most WRITE_TRANSACTION_DEADLINE, the
+    command waits at most ``seconds`` in all."""
+    held: list[WriteYield] = []
+    deadline = monotonic() + seconds
+    try:
+        for lock in yields:
+            try:
+                await lock.acquire_for_write(max(0.0, deadline - monotonic()))
+            except TimeoutError:
+                raise ConfigurationError(WRITE_IN_FLIGHT) from None
+            held.append(lock)
+        yield
+    finally:
+        for lock in reversed(held):
+            lock.release_write()
+
+
+async def async_cloud_change(
+    hass: HomeAssistant,
+    management: ConfigurationManagement,
+    edit: CloudChangeEdit,
+    request: CloudChangeRequest,
+    *,
+    flow_id: str | None = None,
+    write_yields: Callable[[ConfigurationSnapshot], Iterable[WriteYield]] | None = None,
+    clock: Callable[[], float] = monotonic,
+) -> ConfigurationSnapshot:
+    """Move one plant to the cloud of ``request`` with one save (module
+    docstring); ``ConfigurationError`` before anything is stored."""
+    entry = management.entry
+    async with entry_lock(hass, entry.entry_id):
+        before = management.current()
+        if write_yields is None:
+            yields = plant_write_yields(entry, before, request.target_id)
+        else:
+            yields = tuple(write_yields(before))
+        async with _writes_held(yields, WRITE_LOCK_TIMEOUT.total_seconds()):
+            if entry_refresh_in_progress(hass, entry.entry_id):
+                raise ConfigurationError(REFRESH_RUNNING)
+            if other_cloud_setup_open(hass, flow_id):
+                raise ConfigurationError(SETUP_OPEN)
+            snapshot = management.current()
+            gateway = (
+                plant_gateway_id(snapshot, request.target_id)
+                if request.target_id in snapshot.targets
+                else None
+            )
+            held = (
+                request.to_kind is not None
+                and gateway is not None
+                and gateway_held_elsewhere(hass, entry.entry_id, gateway)
+            )
+            removed = {
+                snapshot.bindings[key].connection_id
+                for key in cloud_bindings(snapshot, request.target_id)
+            }
+            result = management.cloud_change(
+                edit, replace(request, held_elsewhere=held, now=clock())
+            )
+    if request.remove_old_access:
+        for connection_id in removed - set(result.connections):
+            forget_connection_auth(hass, entry.entry_id, connection_id)
+    _clear_no_values(hass, entry, request.target_id)
+    if request.to_kind is not None:
+        watch_first_values(hass, entry, request.target_id)
+    return result
+
+
+def _issue_id(entry: ConfigEntry[Any], target_id: str) -> str:
+    return f"{NO_VALUES_PREFIX}{entry.entry_id}_{target_id}"
+
+
+@callback
+def _clear_no_values(
+    hass: HomeAssistant, entry: ConfigEntry[Any], target_id: str
+) -> None:
+    ir.async_delete_issue(hass, DOMAIN, _issue_id(entry, target_id))
+
+
+@callback
+def watch_first_values(
+    hass: HomeAssistant, entry: ConfigEntry[Any], target_id: str
+) -> None:
+    """Plan 4.5 step 10: name a plant whose new cloud published nothing by
+    FIRST_VALUES_LIMIT (``cloud_change_no_values``, not fixable)."""
+
+    @callback
+    def check(_now: Any) -> None:
+        runtime = _runtime(entry)
+        if runtime is None or runtime.snapshot is None:
+            return
+        binding_id = plant_access(runtime.snapshot).get(target_id)
+        active = None if binding_id is None else binding_id.active_cloud
+        if active is None or runtime.source_data(active) is not None:
+            _clear_no_values(hass, entry, target_id)
+            return
+        connection_id = runtime.snapshot.bindings[active].connection_id
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            _issue_id(entry, target_id),
+            is_fixable=False,
+            is_persistent=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=NO_VALUES,
+            translation_placeholders={"title": entry.title},
+            data={**repair_data(entry, connection_id), "target_id": target_id},
+        )
+
+    entry.async_on_unload(
+        async_call_later(hass, FIRST_VALUES_LIMIT.total_seconds(), check)
+    )

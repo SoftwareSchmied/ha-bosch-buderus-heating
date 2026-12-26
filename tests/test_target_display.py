@@ -26,6 +26,11 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from custom_components.bosch_buderus_heating.access_commands import (
+    CloudChangeRequest,
+    CloudCheck,
+)
+from custom_components.bosch_buderus_heating.access_matrix import GATEWAY_K40
 from custom_components.bosch_buderus_heating.configuration import (
     ConfigurationError,
     load_configuration,
@@ -442,6 +447,83 @@ async def test_oa_i_26_the_view_follows_the_active_cloud_without_a_gap(hass) -> 
         assert runtime.retained_data("second") is None and old.released == 1
         # Only the switch itself was saved: no binding was rewritten.
         assert entry.data["bindings"] == saved[0]["bindings"]
+    finally:
+        await runtime.close()
+
+
+async def test_oa_i_26_the_cloud_change_hands_the_removed_view_to_the_plant(
+    hass,
+) -> None:
+    """OA-I-26 (cloud change, OA-7): the change removes the serving binding
+    of the plant in one save; its view goes to the plant's new binding before
+    the binding is released and shows until that publishes (Plan 3.14, 4.5
+    step 8); then the new data shows and the handed view is released."""
+    entry, _cloud, first, target, harness, runtime = _two_clouds(hass)
+    harness.gates["second"] = asyncio.Event()
+    runtime.start()
+    await settle(hass)
+    try:
+        assert runtime.plant_access(target).active_cloud == first
+        shown = runtime.display_for(target)
+        assert shown is not None and shown.binding_id == first
+        old = shown.data
+        management = runtime.management
+        management.cloud_change(
+            management.cloud_change_edit(target, "second"),
+            CloudChangeRequest(
+                target,
+                "singlekey_cloud",
+                connection_id="second",
+                check=CloudCheck(999.0, True, GATEWAY_K40),
+                now=1000.0,
+            ),
+        )
+        await settle(hass)
+        assert first not in entry.data["bindings"]
+        assert runtime.plant_access(target).active_cloud == "second"
+        assert runtime.display_for(target) == TargetDisplay(
+            DisplayRank.RETAINED, old, "second"
+        )
+        assert old.released == 0
+        harness.gates["second"].set()
+        await settle(hass)
+        new = runtime.display_for(target)
+        assert new is not None and new.rank is DisplayRank.CLOUD
+        assert new.binding_id == "second" and new.data is not old
+        assert old.released == 1
+    finally:
+        await runtime.close()
+
+
+async def test_oa_i_26_a_view_with_nobody_to_take_it_is_released(hass) -> None:
+    """OA-I-26 (cloud change, OA-7): when nobody takes the view of the
+    removed binding (the plant's new binding already publishes or keeps a
+    view of its own, _hand_over_views passes), it is released with the
+    change: no view is kept without its binding."""
+    entry, _cloud, first, target, harness, runtime = _two_clouds(hass)
+    harness.gates["second"] = asyncio.Event()
+    runtime.start()
+    await settle(hass)
+    try:
+        old = runtime.display_for(target)
+        assert old is not None and old.binding_id == first
+        management = runtime.management
+        runtime._hand_over_views = lambda before: None  # type: ignore[method-assign]
+        management.cloud_change(
+            management.cloud_change_edit(target, "second"),
+            CloudChangeRequest(
+                target,
+                "singlekey_cloud",
+                connection_id="second",
+                check=CloudCheck(999.0, True, GATEWAY_K40),
+                now=1000.0,
+            ),
+        )
+        assert first not in entry.data["bindings"]
+        assert first not in runtime._retained
+        assert runtime.retained_data("second") is None
+        await settle(hass)
+        assert old.data.released == 1
     finally:
         await runtime.close()
 

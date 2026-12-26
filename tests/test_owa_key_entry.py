@@ -45,7 +45,7 @@ from custom_components.bosch_buderus_heating.connection_flow import (
 from custom_components.bosch_buderus_heating.connection_runtime import ConnectionPhase
 from custom_components.bosch_buderus_heating.connection_status import access_status
 from custom_components.bosch_buderus_heating.const import DOMAIN
-from custom_components.bosch_buderus_heating.local_handover import entry_lock
+from custom_components.bosch_buderus_heating.entry_locks import entry_lock
 from custom_components.bosch_buderus_heating.managed_open_web_api import (
     GATE,
     access_scope,
@@ -768,6 +768,9 @@ def test_oa_4b_s10_the_cloud_dialogs_name_the_rule_too() -> None:
     (``_claim_abort``) pass the save rule through like their own claim
     codes; anything else stays configuration_changed."""
     flow = SimpleNamespace(async_abort=lambda *, reason: reason)
+    flow._save_refused = lambda error, known=(): (  # type: ignore[attr-defined]
+        ConnectionOptionsFlow._save_refused(flow, error, known)  # type: ignore[arg-type]
+    )
     claim = CloudOptionsFlow._claim_abort
     assert claim(flow, ConfigurationError("two_cloud_accesses")) == "two_cloud_accesses"
     assert claim(flow, ConfigurationError("cloud_setup_in_progress")) == (

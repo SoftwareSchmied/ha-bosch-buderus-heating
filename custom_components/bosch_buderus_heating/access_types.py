@@ -311,6 +311,13 @@ def is_heating_cloud(adapter: str) -> bool:
     )
 
 
+def heating_cloud_binding(binding: object) -> bool:
+    """Whether a stored binding is one of the cloud of a heating plant (the
+    command layer asks this instead of reading the adapter)."""
+    adapter = getattr(binding, "adapter", None)
+    return isinstance(adapter, str) and is_heating_cloud(adapter)
+
+
 def inventory_family(adapter: str) -> str | None:
     """The resource family of an adapter; None for an unknown adapter."""
     found = _ADAPTERS.get(adapter)

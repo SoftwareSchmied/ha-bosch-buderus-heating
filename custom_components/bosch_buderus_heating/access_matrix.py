@@ -401,6 +401,22 @@ ACCESS_MATRIX: Final[Mapping[str, Mapping[str, Constellation]]] = MappingProxyTy
 )
 
 
+# The mode letter of the cloud of a plant, by kind of access (Plan 4.1).
+CLOUD_MODES: Final[Mapping[str, str]] = MappingProxyType(
+    {"singlekey_cloud": MODE_APP, "open_web_api": MODE_OPEN_WEB_API}
+)
+
+
+def cloud_mode(kind: str | None, local: bool) -> str | None:
+    """The mode of a plant with the cloud of this kind (None: no cloud) and
+    with or without its local access; None for a kind without a mode or a
+    plant without any access."""
+    letter = "" if kind is None else CLOUD_MODES.get(kind)
+    if letter is None or not (letter or local):
+        return None
+    return f"{letter}L" if local else letter
+
+
 def offered_modes(gateway_class: str) -> tuple[str, ...]:
     """The modes a class of gateway supports, in the order of ``MODES``; none
     for a class the matrix does not know."""

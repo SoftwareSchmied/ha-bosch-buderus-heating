@@ -117,10 +117,10 @@
     },
     {
       "id": "M-OA-4b-11",
-      "description": "a dialog shows configuration_changed for a save the save rules refuse (RV-OA-3 K-7)",
-      "file": "custom_components/bosch_buderus_heating/connection_flow.py",
-      "search": "        if not isinstance(error, ConfigurationError) or reason not in SAVE_RULE_CODES:\n",
-      "replace": "        if True:\n",
+      "description": "a dialog shows configuration_changed for a save the save rules refuse (RV-OA-3 K-7; the common refusal_reason since RV-OA-4b K-6)",
+      "file": "custom_components/bosch_buderus_heating/save_rules.py",
+      "search": "        reason in SAVE_RULE_CODES or reason in known\n",
+      "replace": "        reason in known\n",
       "killers": [
         "tests/test_owa_key_entry.py::test_oa_4b_s10_a_refused_save_names_its_rule_in_the_dialog",
         "tests/test_owa_key_entry.py::test_oa_4b_s10_switching_on_a_second_cloud_names_the_rule"
@@ -191,8 +191,8 @@
       "id": "M-OA-4b-18",
       "description": "the cloud dialog shows configuration_changed for a save the save rules refuse (_claim_abort)",
       "file": "custom_components/bosch_buderus_heating/cloud_options_flow.py",
-      "search": "            if str(error) in CLAIM_ABORTS | SAVE_RULE_CODES\n",
-      "replace": "            if str(error) in CLAIM_ABORTS\n",
+      "search": "        return self._save_refused(error, CLAIM_ABORTS)\n",
+      "replace": "        return self.async_abort(\n            reason=str(error) if str(error) in CLAIM_ABORTS else \"configuration_changed\"\n        )\n",
       "killers": [
         "tests/test_owa_key_entry.py::test_oa_4b_s10_the_cloud_dialogs_name_the_rule_too",
         "tests/test_cov_flows_cloud_options.py::test_oa_4b_s10_a_new_cloud_two_clouds_would_serve_names_the_rule"

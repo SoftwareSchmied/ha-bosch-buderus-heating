@@ -20,7 +20,10 @@ from custom_components.bosch_buderus_heating import (
     access_commands,
     configuration_management,
 )
-from custom_components.bosch_buderus_heating.access_commands import COMMANDS
+from custom_components.bosch_buderus_heating.access_commands import (
+    COMMANDS,
+    CloudChangeRequest,
+)
 from custom_components.bosch_buderus_heating.configuration_management import (
     ConfigurationManagement,
 )
@@ -257,7 +260,18 @@ COMMAND_CALLS: tuple[tuple[str, Callable[[ConfigurationManagement, str], Any]], 
         lambda m, c: m._save_reauthentication(m.edit(c), _tokens(), None, set()),
     ),
     ("replace_key", lambda m, c: _replace_key(m, c)),
+    ("cloud_change", lambda m, c: _cloud_change(m, c)),
 )
+
+
+def _cloud_change(manager: ConfigurationManagement, cloud: str) -> Any:
+    """The plant of gateway 000123 leaves its cloud (the way to L, OA-7)."""
+    data = manager.current().to_data()
+    target = data["bindings"][_binding(data, "000123")]["target_id"]
+    return manager.cloud_change(
+        manager.cloud_change_edit(target, cloud),
+        CloudChangeRequest(target, None, connection_id=cloud),
+    )
 
 
 def count_saves(hass, call: Callable[[], Any]) -> tuple[Any, int]:

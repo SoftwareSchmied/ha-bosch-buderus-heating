@@ -85,10 +85,10 @@
     },
     {
       "id": "M-R2-7",
-      "description": "synchronize no longer works plant_access out before anything starts or stops",
+      "description": "synchronize no longer works plant_access out before anything starts or stops (the handover of OA-7 reads the accesses without the cache)",
       "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
-      "search": "        # stops; later reads of the same snapshot use the cache.\n        self.plant_accesses()\n",
-      "replace": "        # stops; later reads of the same snapshot use the cache.\n",
+      "search": "        # stops; later reads of the same snapshot use the cache.\n        self.plant_accesses()\n        # Plan 3.14, 4.5 step 8: the view of a cloud binding the change\n        # removes goes to the plant before the binding is released.\n        handed = (\n            frozenset()\n            if before is None\n            else removed_handovers(\n                cloud_moves(before, self.plant_accesses()), snapshot.bindings\n            )\n        )\n",
+      "replace": "        # stops; later reads of the same snapshot use the cache.\n        # Plan 3.14, 4.5 step 8: the view of a cloud binding the change\n        # removes goes to the plant before the binding is released.\n        handed = (\n            frozenset()\n            if before is None\n            else removed_handovers(\n                cloud_moves(before, plant_access(snapshot)), snapshot.bindings\n            )\n        )\n",
       "killers": [
         "tests/test_plant_access.py::test_ch01_plant_access_stands_before_anything_stops"
       ]

@@ -1,0 +1,248 @@
+{
+  "package": "OA-7",
+  "note": "Killer mutants of package OA-7 (the cloud change of one plant: one save that removes every pointt binding of the plant, guards G1-G8, the shared lock of the entry, the handover of the view, the join over /system/basicInfo, the page of the change, the note cloud_change_no_values, OA-RES reuse). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "mutants": [
+    {
+      "id": "M-02",
+      "description": "after A->O the old pointt binding stays (switched off) instead of going, so the app source and its token refresh stay",
+      "file": "custom_components/bosch_buderus_heating/access_commands.py",
+      "search": "        del bindings[key]\n        del binding_options[key]\n    if request.remove_old_access:\n",
+      "replace": "        binding_options[key] = {\"enabled\": False}\n    if request.remove_old_access:\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_t_06_the_plant_moves_to_the_open_web_api_in_one_save"
+      ]
+    },
+    {
+      "id": "M-22",
+      "description": "the new binding of the change may take the ID of a removed binding (its pause and kept state pass over)",
+      "file": "custom_components/bosch_buderus_heating/access_commands.py",
+      "search": "            if not kept or kept in before.bindings:\n",
+      "replace": "            if not kept:\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_t_10_back_to_the_app_with_the_stored_access"
+      ]
+    },
+    {
+      "id": "M-32",
+      "description": "the save no longer projects local_plant on a local plant of the Open Web API",
+      "file": "custom_components/bosch_buderus_heating/storage_compat.py",
+      "search": "            target[LOCAL_PLANT] = True\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_t_06_the_plant_moves_to_the_open_web_api_in_one_save"
+      ]
+    },
+    {
+      "id": "M-52",
+      "description": "the cloud change takes a lock of its own (keyed by the plant) instead of the lock of the entry the local setup takes",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "    async with entry_lock(hass, entry.entry_id):\n        before = management.current()\n",
+      "replace": "    async with entry_lock(hass, edit.target_id):\n        before = management.current()\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_t_23_the_change_waits_for_a_write_and_shares_the_lock"
+      ]
+    },
+    {
+      "id": "M-OA-7-1",
+      "description": "G1: a gateway class without the target mode in the access matrix is accepted",
+      "file": "custom_components/bosch_buderus_heating/access_commands.py",
+      "search": "    if mode is None or row is None or not row[mode].offered:\n",
+      "replace": "    if mode is None or row is None:\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s02_the_guards_refuse_before_anything_is_stored",
+        "tests/test_cloud_change.py::test_oa_t_21_a_k30_plant_changes_only_between_a_and_o"
+      ]
+    },
+    {
+      "id": "M-OA-7-2",
+      "description": "G2: a check older than five minutes is accepted",
+      "file": "custom_components/bosch_buderus_heating/access_commands.py",
+      "search": "    if check is None or not 0 <= request.now - check.checked_at <= CHECK_VALID_SECONDS:\n",
+      "replace": "    if check is None:\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s02_the_guards_refuse_before_anything_is_stored"
+      ]
+    },
+    {
+      "id": "M-OA-7-3",
+      "description": "G2: modules of another system (NO_MATCH) do not stop the change",
+      "file": "custom_components/bosch_buderus_heating/access_commands.py",
+      "search": "    if check.modules == MODULES_NO_MATCH:\n",
+      "replace": "    if False:\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_u_18_match_and_unknown_join_no_match_refuses"
+      ]
+    },
+    {
+      "id": "M-OA-7-4",
+      "description": "G3: a gateway another entry holds is not looked up",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "                and gateway_held_elsewhere(hass, entry.entry_id, gateway)\n",
+      "replace": "                and False\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s04_g3_another_entry_holds_the_gateway"
+      ]
+    },
+    {
+      "id": "M-OA-7-5",
+      "description": "G4: a change of the plant since the dialog started is not noticed",
+      "file": "custom_components/bosch_buderus_heating/configuration_management.py",
+      "search": "            edit != self.cloud_change_edit(edit.target_id, edit.connection_id)\n            or request.target_id != edit.target_id\n",
+      "replace": "            request.target_id != edit.target_id\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s03_one_save_and_g4_g5"
+      ]
+    },
+    {
+      "id": "M-OA-7-6",
+      "description": "G5: a running token renewal does not stop the change",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "            if entry_refresh_in_progress(hass, entry.entry_id):\n",
+      "replace": "            if False:\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s03_one_save_and_g4_g5"
+      ]
+    },
+    {
+      "id": "M-OA-7-7",
+      "description": "G5: an open setup dialog of another cloud does not stop the change",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "            if other_cloud_setup_open(hass, flow_id):\n",
+      "replace": "            if False:\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s03_one_save_and_g4_g5"
+      ]
+    },
+    {
+      "id": "M-OA-7-8",
+      "description": "G8: the change does not wait for a write in flight",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "        async with _writes_held(yields, WRITE_LOCK_TIMEOUT.total_seconds()):\n",
+      "replace": "        async with _writes_held((), 0):\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_t_23_the_change_waits_for_a_write_and_shares_the_lock"
+      ]
+    },
+    {
+      "id": "M-OA-7-9",
+      "description": "the view of a binding the change removes is released at once instead of going to the plant until the new cloud publishes (Plan 3.14)",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "        for key in handed:\n            self._retain(key, self._contexts.get(key))\n",
+      "replace": "",
+      "killers": [
+        "tests/test_target_display.py::test_oa_i_26_the_cloud_change_hands_the_removed_view_to_the_plant"
+      ]
+    },
+    {
+      "id": "M-OA-7-10",
+      "description": "OA-RES: a resting binding of the target kind is not used again (a second binding of that kind)",
+      "file": "custom_components/bosch_buderus_heating/access_commands.py",
+      "search": "                if before.bindings[key].connection_id == connection_id\n",
+      "replace": "                if False\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s01_a_resting_binding_of_the_target_kind_is_used_again"
+      ]
+    },
+    {
+      "id": "M-OA-7-11",
+      "description": "\"switch and remove the old sign-in\" keeps the old access",
+      "file": "custom_components/bosch_buderus_heating/access_commands.py",
+      "search": "            del _section(data, \"connections\")[connection_id]\n            del _section(options, \"connections\")[connection_id]\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_t_06_the_old_sign_in_goes_only_when_asked"
+      ]
+    },
+    {
+      "id": "M-OA-7-12",
+      "description": "an old access that still serves another plant is removed with the change",
+      "file": "custom_components/bosch_buderus_heating/access_commands.py",
+      "search": "                raise ConfigurationError(OLD_ACCESS_IN_USE)\n",
+      "replace": "                continue\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_t_06_the_old_sign_in_goes_only_when_asked"
+      ]
+    },
+    {
+      "id": "M-OA-7-13",
+      "description": "the module check of the join goes out with a polling purpose instead of probe_user",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "        async with gate.admit(gateway_id, BASIC_INFO_PATH, \"GET\", Purpose.PROBE_USER):\n",
+      "replace": "        async with gate.admit(gateway_id, BASIC_INFO_PATH, \"GET\", Purpose.POLL_CORE):\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_u_18_the_join_reads_basic_info_alone"
+      ]
+    },
+    {
+      "id": "M-OA-7-14",
+      "description": "the module check of the join treats another system like an unknown one",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "    if evidence is ModuleEvidence.NO_MATCH:\n        return MODULES_NO_MATCH\n",
+      "replace": "",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_u_18_the_join_reads_basic_info_alone",
+        "tests/test_mode_harness.py::test_the_join_compares_the_modules_of_the_gateway"
+      ]
+    },
+    {
+      "id": "M-OA-7-15",
+      "description": "the page of the change shows no control that becomes blocked",
+      "file": "custom_components/bosch_buderus_heating/cloud_change_notes.py",
+      "search": "        (CONTROLS_BLOCKED, (writes_before - writes_after) & readable_after),\n",
+      "replace": "        (CONTROLS_BLOCKED, set()),\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_ux_14_each_change_shows_only_its_sections"
+      ]
+    },
+    {
+      "id": "M-OA-7-16",
+      "description": "the page of the change names no limit of a control of the new cloud",
+      "file": "custom_components/bosch_buderus_heating/cloud_change_notes.py",
+      "search": "        (CONTROLS_LIMITED, \"limits\"),\n",
+      "replace": "",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_ux_14_each_change_shows_only_its_sections"
+      ]
+    },
+    {
+      "id": "M-OA-7-17",
+      "description": "the note cloud_change_no_values never comes",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "        if active is None or runtime.source_data(active) is not None:\n",
+      "replace": "        if True:\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s05_no_values_names_the_way_back"
+      ]
+    },
+    {
+      "id": "M-OA-7-18",
+      "description": "local_plant stays on the way back to the app cloud",
+      "file": "custom_components/bosch_buderus_heating/access_commands.py",
+      "search": "        if released_kind(request.to_kind):\n            target_options.pop(LOCAL_PLANT, None)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_t_10_back_to_the_app_with_the_stored_access"
+      ]
+    },
+    {
+      "id": "M-OA-7-19",
+      "description": "the minor version is not raised for the Open Web API kind",
+      "file": "custom_components/bosch_buderus_heating/access_commands.py",
+      "search": "            minor = row.min_minor\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_t_06_the_plant_moves_to_the_open_web_api_in_one_save"
+      ]
+    },
+    {
+      "id": "M-OA-7-20",
+      "description": "the view on its way to the plant is released with the stopped source of the removed binding",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "                if key not in self._handing:\n                    self._release(key)\n",
+      "replace": "                self._release(key)\n",
+      "killers": [
+        "tests/test_target_display.py::test_oa_i_26_the_cloud_change_hands_the_removed_view_to_the_plant"
+      ]
+    }
+  ]
+}
