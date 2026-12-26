@@ -77,25 +77,27 @@ FOUND_TODAY: dict[str, dict[str, str]] = {
     # The source of the Open Web API is built (OA-5a) but dark until the
     # registry row offers the kind (OA-ON): in O and OL it does not start,
     # the simulator counts 0. Checked with the source switched on (only in
-    # a copy, RV-OA-5a-2): T02-P10 and "register" of T09, T09b and T12 hold
-    # then; the others still fail: P9 finds no control of O or OL to call
-    # (the write path is there, OA-6, checked on the coordinator of a binding
-    # in tests/test_open_web_api_writes.py; with the source switched on the
-    # plant still has no control in the frame, see the time-out below), so
-    # only OA-ON is missing for it; the local plant
-    # view adds its own IDs when the Open Web API goes (P1 of T09/T09b,
-    # identity freeze OA-11a); in O without a stored inventory the list of
-    # gateways meets the harness's clock jump in flight (LoopBridge fires
-    # the request's time-out, RequestTimeout), so the plant has no entity
-    # before the change (T18, T18b, T20) and none after L -> O (T04).
-    "T02": {"P9": "OA-ON", "P10": "OA-ON"},
-    "T04": {"P1": "OA-ON", "P9": "OA-ON", "P10": "OA-ON"},
+    # a copy, RV-OA-5a-2, RV-OA-6 W1): "register" of T09, T09b, T12, T18,
+    # T18b and T20 and T02-P10 hold then. P9 still finds no control of O or
+    # OL to call: the plant has only sensors, binary sensors and its event,
+    # no control at all. The request gate of the Open Web API runs on the
+    # system clock in the harness, not on the test clock: its burst spacing
+    # waits in real time (RealWaitError), the discovery of the Open Web API
+    # ends early and finds no setting, so no control is created. With the
+    # gate on the test clock as well (checked in a copy) P9 of T02, T04, T12
+    # and T20 holds: the write path (OA-6) and the controls of the PUT paths
+    # (control.track_control_entities) are there, the clock of the gate in
+    # the harness is test infrastructure (FIX-TH). The local plant view adds
+    # its own IDs when the Open Web API goes (P1 of T09/T09b, identity
+    # freeze OA-11a); P1 of T04 holds with the source switched on.
+    "T02": {"P9": "OA-ON+FIX-TH", "P10": "OA-ON"},
+    "T04": {"P1": "OA-ON", "P9": "OA-ON+FIX-TH", "P10": "OA-ON"},
     "T09": {"register": "OA-ON", "P1": "OA-ON+OA-11a"},
     "T09b": {"register": "OA-ON", "P1": "OA-ON+OA-11a"},
-    "T12": {"register": "OA-ON", "P9": "OA-ON"},
+    "T12": {"register": "OA-ON", "P9": "OA-ON+FIX-TH"},
     "T18": {"register": "OA-ON"},
     "T18b": {"register": "OA-ON"},
-    "T20": {"register": "OA-ON", "P9": "OA-ON"},
+    "T20": {"register": "OA-ON", "P9": "OA-ON+FIX-TH"},
 }
 
 
