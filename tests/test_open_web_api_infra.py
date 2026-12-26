@@ -15,6 +15,7 @@ import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import aiohttp
 import pytest
@@ -22,7 +23,13 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_interval
 
-from tests.helpers import cloud_access_texts, mutation, privacy_markers, runtime_rule
+from tests.helpers import (
+    cloud_access_texts,
+    fake_clock,
+    mutation,
+    privacy_markers,
+    runtime_rule,
+)
 from tests.helpers.fake_clock import LoopBridge, SteadyClock
 from tests.helpers.open_web_api_server import DEFAULT_KEY
 
@@ -79,6 +86,82 @@ async def test_the_loop_bridge_moves_home_assistant_timers(hass: HomeAssistant) 
     unsub()
     assert len(calls) == 5
     assert clock.monotonic() == 1300.0 and bridge.elapsed == 300.0
+
+
+async def _start_request(simulator: Any) -> asyncio.Task[int]:
+    """A request to the simulator in a task of its own (as a source loop of
+    the integration: not awaited by async_block_till_done), with a timeout
+    timer of 30 s on the loop; returns once the exchange is in flight."""
+    session = simulator.counted_session(aiohttp.ClientSession())
+
+    async def get() -> int:
+        try:
+            async with session.request(
+                "GET",
+                simulator.gateway_url() + "/system/basicInfo",
+                headers={"x-api-key": DEFAULT_KEY},
+                timeout=aiohttp.ClientTimeout(total=30),
+            ) as response:
+                await response.read()
+                return response.status
+        finally:
+            await session.close()
+
+    task = asyncio.create_task(get())
+    while simulator.in_flight == 0:  # noqa: ASYNC110
+        await asyncio.sleep(0)
+    return task
+
+
+async def test_the_bridge_lets_a_request_in_flight_finish_before_a_step(
+    hass: HomeAssistant, open_web_api, steady_clock
+) -> None:
+    """OA-T0-S30 (FIX-TH): a request to the simulator that is in flight when
+    the bridge steps 60 s gets its answer: the step waits until the exchange
+    ended, so its timeout timer (30 s) is gone before Home Assistant's
+    time-changed helper runs every due loop timer. Before, the step fired
+    the timer of the running request (RequestTimeout of the gateway list in
+    the mode harness with the source switched on)."""
+    bridge = LoopBridge(hass, steady_clock, busy=(open_web_api.busy,))
+    task = await _start_request(open_web_api)
+    await bridge.advance(60)
+    assert open_web_api.in_flight == 0 and bridge.elapsed == 60.0
+    outcome = await asyncio.gather(task, return_exceptions=True)
+    assert outcome == [200], outcome
+
+
+async def test_the_bridge_still_times_out_a_request_the_simulator_holds(
+    hass: HomeAssistant, open_web_api, steady_clock
+) -> None:
+    """OA-T0-S31 (FIX-TH): a request the simulator holds on purpose (hang) is
+    not waited for; the step of 60 s fires its timeout timer of 30 s as
+    before, so no time check gets weaker."""
+    bridge = LoopBridge(hass, steady_clock, busy=(open_web_api.busy,))
+    open_web_api.hang = True
+    task = await _start_request(open_web_api)
+    while open_web_api.held == 0:  # noqa: ASYNC110
+        await asyncio.sleep(0)
+    await bridge.advance(60)
+    with pytest.raises(TimeoutError):
+        await task
+    assert open_web_api.in_flight == 0 and bridge.elapsed == 60.0
+    open_web_api.release()
+
+
+async def test_the_bridge_fails_on_a_request_that_never_ends(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OA-T0-S32 (FIX-TH): a request still in flight after the real-time
+    limit fails the step by name instead of timing out on the next step;
+    without busy checks the bridge steps as before."""
+    monkeypatch.setattr(fake_clock, "QUIET_TIMEOUT", 0.02)
+    bridge = LoopBridge(hass, SteadyClock(), busy=(lambda: True,))
+    with pytest.raises(AssertionError, match="still in flight"):
+        await bridge.advance(60)
+    assert bridge.elapsed == 0.0
+    plain = LoopBridge(hass, SteadyClock())
+    await plain.advance(60)
+    assert plain.elapsed == 60.0
 
 
 # --------------------------------------------------------------- TL-20 rule

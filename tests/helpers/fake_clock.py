@@ -10,7 +10,14 @@ sleep() never waits for real: it moves the clock and yields to the loop.
 LoopBridge carries a clock step into Home Assistant: it advances the clock
 and fires the time-changed event of the Home Assistant test helpers, so
 timers of the integration run as if the time had passed (plan 8.1: 24-hour
-and 7-day runs only with the fake clock).
+and 7-day runs only with the fake clock). Before each step it waits until no
+request to a simulator is in flight (busy checks, FIX-TH): the time-changed
+helper runs every loop timer that is due by the fired time, the timeout
+timer of a request included, and async_block_till_done does not wait for
+the network. Without the wait, a request one step started would still be in
+flight at the next step and time out although no simulated time passed for
+it. A request the simulator holds on purpose is not in flight in this sense
+and still times out.
 """
 
 from __future__ import annotations
@@ -18,7 +25,8 @@ from __future__ import annotations
 import asyncio
 import heapq
 import itertools
-from collections.abc import Callable
+import time
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -106,29 +114,46 @@ class SteadyClock:
 # between the two clocks could hold it back by a whole step (seen once in a
 # parallel run). 10 ms is far below any step a test uses.
 _SLACK = timedelta(milliseconds=10)
+# How long the bridge waits in real time for the requests in flight before a
+# step; a request to a simulator on 127.0.0.1 takes milliseconds. Kept in a
+# dict: a frozen clock (freezer) replaces time.monotonic and every module
+# attribute that refers to it.
+QUIET_TIMEOUT = 5.0
+_REAL = {"monotonic": time.monotonic}
 
 
 class LoopBridge:
     """Advance a clock and Home Assistant's time together."""
 
-    def __init__(self, hass: Any, clock: SteadyClock) -> None:
+    def __init__(
+        self,
+        hass: Any,
+        clock: SteadyClock,
+        *,
+        busy: Iterable[Callable[[], bool]] = (),
+    ) -> None:
         from homeassistant.util import dt as dt_util
 
         self.hass = hass
         self.clock = clock
+        # Each check says whether a request to a simulator is in flight
+        # (SimulatedOpenWebApi.busy).
+        self.busy = list(busy)
         # Home Assistant's own clock does not move in tests: the bridge adds
         # up the steps from where it started.
         self.start = dt_util.utcnow()
         self.elapsed = 0.0
 
     async def advance(self, seconds: float, *, step: float | None = None) -> None:
-        """Advance in steps (default: one); after each step Home Assistant
-        sees the time change and finishes its pending work."""
+        """Advance in steps (default: one); before each step the requests in
+        flight end, after each step Home Assistant sees the time change and
+        finishes its pending work."""
         from tests.ha_test_helpers import async_fire_time_changed
 
         remaining = seconds
         step = seconds if step is None or step <= 0 else step
         while remaining > 1e-9:
+            await self.quiet()
             part = min(step, remaining)
             self.clock.advance(part)
             remaining -= part
@@ -137,3 +162,24 @@ class LoopBridge:
                 self.hass, self.start + timedelta(seconds=self.elapsed) + _SLACK
             )
             await self.hass.async_block_till_done()
+        await self.quiet()
+
+    async def quiet(self) -> None:
+        """Wait until no busy check reports a request in flight and Home
+        Assistant has finished what the answers started (no simulated time
+        passes). A request still in flight after QUIET_TIMEOUT seconds of real
+        time fails the test instead of timing out on the next step."""
+        if not self.busy:
+            return
+        deadline = _REAL["monotonic"]() + QUIET_TIMEOUT
+        while True:
+            while any(check() for check in self.busy):
+                if _REAL["monotonic"]() > deadline:
+                    raise AssertionError(
+                        f"a request to a simulator was still in flight after"
+                        f" {QUIET_TIMEOUT} s of real time"
+                    )
+                await asyncio.sleep(0)
+            await self.hass.async_block_till_done()
+            if not any(check() for check in self.busy):
+                return
