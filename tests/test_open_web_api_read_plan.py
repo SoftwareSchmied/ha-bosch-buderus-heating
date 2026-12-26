@@ -9,7 +9,6 @@ synthetic (paths per group only).
 
 from __future__ import annotations
 
-from dataclasses import replace
 from datetime import timedelta
 
 import pytest
@@ -19,6 +18,8 @@ from custom_components.bosch_buderus_heating.read_plan import (
     APP_READ_PLAN,
     EXTRA_GROUPS,
     MAIN_GROUPS,
+    O_RESERVE,
+    OL_RESERVE,
     OPEN_WEB_API_READ_PLANS,
     OPEN_WEB_API_RECORDINGS,
     SLOW_GROUPS,
@@ -26,9 +27,12 @@ from custom_components.bosch_buderus_heating.read_plan import (
     ExplicitMode,
     PairedReads,
     PauseOwner,
+    RecordingForm,
     apply_read_plan,
     daily_requests,
     open_web_api_read_plan,
+    polling_target,
+    recordings_per_day,
 )
 
 Q = 1000
@@ -52,6 +56,21 @@ def plant(circuits: int, water: int, *, zones: int = 0) -> dict[PollGroup, int]:
 
 def _load(plan, counts) -> int:
     return daily_requests(plan.intervals, counts, plan.max_batch)
+
+
+def _day(plan, counts) -> float:
+    """The own requests of a day: the timed groups, the recordings of a day
+    and the fixed reserve (plan 3.9, ADR 0007)."""
+    return _load(plan, counts) + recordings_per_day(plan) + plan.quota_reserve * Q
+
+
+def _shorter(plan, counts, groups) -> int:
+    """The load with these groups read five minutes more often."""
+    intervals = {
+        group: interval - (timedelta(minutes=5) if group in groups else timedelta())
+        for group, interval in plan.intervals.items()
+    }
+    return daily_requests(intervals, counts, plan.max_batch)
 
 
 def test_oa_u16_the_plans_of_the_open_web_api_follow_the_table() -> None:
@@ -86,15 +105,24 @@ def test_oa_u16_the_plans_of_the_open_web_api_follow_the_table() -> None:
         # Each failed main read in the hold and its probes count as a cycle.
         assert plan.hold_cycles >= 3 * (1 + len(plan.recovery.probe_delays))
         assert (plan.circuit_open, plan.gateway_timeout_pause) == (main, main)
-        assert not plan.recordings.read_today
-        assert plan.recordings == replace(OPEN_WEB_API_RECORDINGS, read_today=False)
+        # Spans up to yesterday once a day (OA-5b), never the app's form.
+        assert plan.recordings is OPEN_WEB_API_RECORDINGS
+        assert plan.recordings.form is RecordingForm.SPAN
+        # The settings follow a change of the faults only in OL (K1).
+        assert plan.event_spacing == (timedelta(minutes=10) if local else None)
+        assert plan.quota_reserve == (OL_RESERVE if local else O_RESERVE)
+        assert plan.recovery.unavailable_probe == "/system/basicInfo"
         assert open_web_api_read_plan(profile, local=local) is plan
     assert open_web_api_read_plan(None, local=False) is STANDARD_O
-    assert APP_READ_PLAN.recordings.read_today
+    assert APP_READ_PLAN.recordings.form is RecordingForm.INTERVAL
     assert APP_READ_PLAN.quota_share is None and APP_READ_PLAN.event_spacing is None
+    assert APP_READ_PLAN.recovery.unavailable_probe is None
     reference = plant(1, 1)
     assert apply_read_plan(STANDARD_O, reference, Q) is STANDARD_O
-    assert _load(STANDARD_O, reference) <= 0.6 * Q
+    assert _day(STANDARD_O, reference) <= 0.6 * Q
+    # The planning values of plan 3.9 for the timed groups (q = 1000).
+    assert polling_target(STANDARD_O, Q) == pytest.approx(565)
+    assert polling_target(STANDARD_OL, Q) == pytest.approx(175)
 
 
 @pytest.mark.parametrize("circuits", [1, 2, 3, 4])
@@ -104,25 +132,28 @@ def test_oa_u35_every_plant_stays_within_its_share(
     circuits: int, water: int, zones: int
 ) -> None:
     """OA-U-35: 1-4 heating circuits x 0-2 hot water circuits (with zones)
-    stay at or below 0.6 q; the classes are stretched in their order
-    (containers -> slow -> main), each only once the one before is at its
-    longest; q halved builds a plan with intervals at least as long."""
+    stay at or below 0.6 q with the recordings of a day and the reserve; the
+    classes are stretched in their order (containers -> slow -> main) and
+    the earlier ones shortened again while the target holds: no stretched
+    class could be read five minutes more often within the target, the main
+    readings only once the others are at their longest; q halved builds a
+    plan with intervals at least as long."""
     counts = plant(circuits, water, zones=zones)
     plan = apply_read_plan(STANDARD_O, counts, Q)
-    assert _load(plan, counts) <= 0.6 * Q
+    target = polling_target(STANDARD_O, Q)
+    assert _load(plan, counts) <= target
+    assert _day(plan, counts) <= 0.6 * Q
     order = ((EXTRA_GROUPS, 4), (SLOW_GROUPS, 4), (MAIN_GROUPS, 4))
     assert order == STRETCH_ORDER
-    stretched = [
-        any(plan.intervals[group] > STANDARD_O.intervals[group] for group in groups)
-        for groups, _factor in order
-    ]
-    for index, (groups, factor) in enumerate(order):
-        if any(stretched[index + 1 :]):
-            assert all(
-                plan.intervals[group] + timedelta(minutes=5)
-                > STANDARD_O.intervals[group] * factor
-                for group in groups
-            ), (index, plan.intervals)
+    for groups, _factor in order:
+        if any(plan.intervals[group] > STANDARD_O.intervals[group] for group in groups):
+            assert _shorter(plan, counts, groups) > target, (groups, plan.intervals)
+    if plan.intervals[PollGroup.FAST] > STANDARD_O.intervals[PollGroup.FAST]:
+        longest = {
+            group: STANDARD_O.intervals[group] * (1 if group in MAIN_GROUPS else 4)
+            for group in STANDARD_O.intervals
+        }
+        assert daily_requests(longest, counts, plan.max_batch) > target
     for group in MAIN_GROUPS:
         assert (plan.intervals[group] - STANDARD_O.intervals[group]) % timedelta(
             minutes=5
@@ -138,16 +169,22 @@ def test_oa_u35_every_plant_stays_within_its_share(
 
 
 def test_oa_u35_the_largest_plant_reads_its_main_readings_every_20_minutes() -> None:
-    """OA-U-35 (plan 3.9, table "Erwarteter Verbrauch"): 4 circuits + hot
-    water with 51 main readings is above 0.6 q at 15 minutes and runs at 20."""
+    """OA-U-35 (plan 3.9, table "Erwarteter Verbrauch"; RV-OA-5a K6): 4
+    circuits + hot water with 51 main readings is above the target at 15
+    minutes and runs at 20; the slow readings are shortened back to their
+    hour once the main readings were stretched."""
     counts = plant(4, 1)
     assert counts[PollGroup.FAST] + counts[PollGroup.CONTROL] + 1 == 51
-    assert _load(STANDARD_O, counts) > 0.6 * Q
+    assert _load(STANDARD_O, counts) > polling_target(STANDARD_O, Q)
     plan = apply_read_plan(STANDARD_O, counts, Q)
     assert plan.intervals[PollGroup.FAST] == timedelta(minutes=20)
-    assert _load(plan, counts) <= 0.6 * Q
-    for group in (*EXTRA_GROUPS, *SLOW_GROUPS):
-        assert plan.intervals[group] == STANDARD_O.intervals[group] * 4
+    assert _day(plan, counts) <= 0.6 * Q
+    for group in SLOW_GROUPS:
+        assert plan.intervals[group] == STANDARD_O.intervals[group]
+    assert all(
+        plan.intervals[group] < STANDARD_O.intervals[group] * 4
+        for group in EXTRA_GROUPS
+    )
 
 
 @pytest.mark.parametrize("circuits", [1, 2, 3, 4])
@@ -162,18 +199,17 @@ def test_oa_p01_p03_a_day_in_o_stays_at_or_below_six_tenths_of_q(
     counts = plant(circuits, water)
     for profile in ("standard", "cloud_friendly"):
         plan = apply_read_plan(open_web_api_read_plan(profile, local=False), counts, Q)
-        assert _load(plan, counts) <= 0.6 * Q
+        assert _day(plan, counts) <= 0.6 * Q
 
 
 @pytest.mark.parametrize("circuits", [1, 2])
 def test_oa_p02_a_day_in_ol_stays_at_or_below_a_quarter_of_q(circuits: int) -> None:
-    """OA-P-02 (planning part): with local readings only what the local
-    access lacks and the settings are read (synthetic: the main readings
-    come locally); a day needs at most 0.25 q."""
+    """OA-P-02 (planning part): a day of the OL plan needs at most 0.25 q with
+    the recordings and the reserve, also when every path counts (the
+    source leaves the paired readings out, tests/test_open_web_api_source)."""
     counts = plant(circuits, 1)
-    counts[PollGroup.FAST] = 2  # not given locally
     plan = apply_read_plan(STANDARD_OL, counts, Q)
-    assert _load(plan, counts) <= 0.25 * Q
+    assert _day(plan, counts) <= 0.25 * Q
 
 
 def test_oa_5a_s01_a_plan_without_a_quota_share_runs_as_written() -> None:
@@ -188,6 +224,8 @@ def test_oa_5a_s01_a_plan_without_a_quota_share_runs_as_written() -> None:
 
     with pytest.raises(ValueError, match="within the quota"):
         replace(STANDARD_O, quota_share=1.5)
+    with pytest.raises(ValueError, match="within the quota share"):
+        replace(STANDARD_O, quota_reserve=0.6)
     with pytest.raises(ValueError, match="longer than zero"):
         replace(STANDARD_O, event_spacing=timedelta(0))
     assert daily_requests(STANDARD_O.intervals, {PollGroup.FAST: 0}, 10) == 0

@@ -26,10 +26,10 @@
     },
     {
       "id": "M-39",
-      "description": "today's recordings are read at the app pace under the Open Web API",
+      "description": "the recordings of the Open Web API are read in the app form (hourly, including the running day)",
       "file": "custom_components/bosch_buderus_heating/read_plan.py",
-      "search": "        recordings=replace(OPEN_WEB_API_RECORDINGS, read_today=False),\n",
-      "replace": "        recordings=replace(APP_READ_PLAN.recordings, read_today=True),\n",
+      "search": "        recordings=OPEN_WEB_API_RECORDINGS,\n",
+      "replace": "        recordings=APP_READ_PLAN.recordings,\n",
       "killers": [
         "tests/test_open_web_api_read_plan.py::test_oa_u16_the_plans_of_the_open_web_api_follow_the_table"
       ]
@@ -238,11 +238,12 @@
     },
     {
       "id": "M-OA-5a-16",
-      "description": "the plan stretches only to the whole quota, not to its share of q",
+      "description": "the plan stretches to its whole share, without the reserve and the recordings of a day (RV-OA-5a W3)",
       "file": "custom_components/bosch_buderus_heating/read_plan.py",
-      "search": "    target = plan.quota_share * quota\n",
-      "replace": "    target = quota\n",
+      "search": "    return (share - plan.quota_reserve) * quota - recordings_per_day(plan)\n",
+      "replace": "    return share * quota\n",
       "killers": [
+        "tests/test_open_web_api_read_plan.py::test_oa_u16_the_plans_of_the_open_web_api_follow_the_table",
         "tests/test_open_web_api_read_plan.py::test_oa_u35_every_plant_stays_within_its_share",
         "tests/test_open_web_api_read_plan.py::test_oa_p01_p03_a_day_in_o_stays_at_or_below_six_tenths_of_q",
         "tests/test_open_web_api_read_plan.py::test_oa_p02_a_day_in_ol_stays_at_or_below_a_quarter_of_q"
@@ -427,6 +428,16 @@
       "replace": "        if False:\n",
       "killers": [
         "tests/test_open_web_api_wiring.py::test_oa_5a_s16_firmware_and_request_start_the_discovery_anew"
+      ]
+    },
+    {
+      "id": "M-OA-5a-40",
+      "description": "the earlier classes stay stretched once the main readings were stretched (RV-OA-5a K6)",
+      "file": "custom_components/bosch_buderus_heating/read_plan.py",
+      "search": "            if load(shorter) > target:\n                break\n            intervals = shorter\n",
+      "replace": "            break\n",
+      "killers": [
+        "tests/test_open_web_api_read_plan.py::test_oa_u35_the_largest_plant_reads_its_main_readings_every_20_minutes"
       ]
     }
   ]
