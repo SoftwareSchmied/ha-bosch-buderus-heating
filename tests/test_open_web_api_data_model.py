@@ -1205,7 +1205,9 @@ async def test_oa_3_s10_renewed_sign_in_data_need_no_projection(
 
 
 # ------------------------------------------------------------- dark
-async def test_oa_ux_18_while_switched_off_nothing_shows_the_open_web_api(hass):
+async def test_oa_ux_18_while_switched_off_nothing_shows_the_open_web_api(
+    hass, enable_custom_integrations
+):
     """OA-UX-18: the row is offered off: the first page of the setup is
     unchanged, the guide hidden, no step of the Open Web API is reached,
     no shown text names it, and nothing is sent."""
