@@ -21,10 +21,13 @@ with ``AUTH_REQUIRED`` (from the list, or from its coordinator through
 ``SourceUpdates``) and the runtime starts Home Assistant's reauthentication
 of this access (``ManagedEntry.schedule_reauthentication``).
 
+The gate is bound to the store of the request gate (OA-2b): budgets,
+pauses and cooldowns per gateway, the access pause with one row per access
+in cloud_pauses, and the permission of each access per key epoch. The scope
+of the platform endpoints of an access is ``<entry_id>:<connection_id>``.
+
 Not wired yet: no registry row offers the kind (dark until OA-ON); a binding
-does not start until its source and coordinator follow (OA-5a), and the
-store of the gate (OA-2b) takes the snapshots of the gate and of the
-provider through ``snapshot()``, ``restored`` and ``on_change``.
+does not start until its source and coordinator follow (OA-5a).
 """
 
 from __future__ import annotations
@@ -42,7 +45,14 @@ from homeassistant.loader import async_get_integration
 from homeassistant.util.hass_dict import HassKey
 
 from .cloud_http import SecretValue
-from .configuration import StoredBinding, StoredConnection
+from .cloud_pauses import cloud_pause_store
+from .configuration import (
+    STORAGE_VERSION,
+    ConfigurationError,
+    StoredBinding,
+    StoredConnection,
+    load_configuration,
+)
 from .configuration_management import section
 from .connection_runtime import ConnectionPhase, SourceDriver, SourceFailure
 from .const import DOMAIN
@@ -55,27 +65,45 @@ from .open_web_api._spec_catalog import (
 from .open_web_api.client import GatewayKind, OpenWebApiClient, user_agent
 from .open_web_api.phases import Phase
 from .open_web_api.policy import open_web_api_policy
+from .open_web_api.provider import SNAPSHOT_VERSION as PROVIDER_SNAPSHOT_VERSION
 from .open_web_api.provider import OpenWebApiProvider
 from .pointt.exceptions import SourceStopped
 from .request_gate import LEVELS, RequestGate
+from .request_gate_store import GateBinding, gate_store
 
 if TYPE_CHECKING:
     from .connection_runtime import ConnectionRuntime
 
 _LOGGER = logging.getLogger(__name__)
 
-# The one request gate of every Open Web API access of this Home Assistant.
+# The one request gate of every Open Web API access of this Home Assistant
+# and its binding to the store of the request gate (OA-2b).
 GATE: Final[HassKey[RequestGate]] = HassKey(f"{DOMAIN}.open_web_api_gate")
+GATE_BINDING: Final[HassKey[GateBinding]] = HassKey(
+    f"{DOMAIN}.open_web_api_gate_binding"
+)
 _GATE_LOCK: Final[HassKey[asyncio.Lock]] = HassKey(f"{DOMAIN}.open_web_api_gate_lock")
-# The scope of the platform endpoints of an access in the gate.
-_ACCESS_SCOPE: Final = "access:{entry}:{connection}"
+# The name of the gate in the store of the request gate.
+GATE_NAME: Final = "open_web_api"
+# The kind of an Open Web API access (the registry row follows with OA-3).
+OPEN_WEB_API_KIND: Final = "open_web_api"
+
+
+def access_scope(entry_id: str, connection_id: str) -> str:
+    """The scope of the platform endpoints of an access in the gate: the key
+    of the access as the store of the request gate writes it
+    (``<entry_id>:<connection_id>``); a gateway ID never holds a colon."""
+    return f"{entry_id}:{connection_id}"
 
 
 async def async_open_web_api_gate(hass: HomeAssistant) -> RequestGate:
     """The request gate of every Open Web API access (Plan 3.7: one pause of
     the access holds every access), with the positive list and the PUT list
     of both pinned variants (each request is checked against its gateway's
-    own type by the provider)."""
+    own type by the provider). It is built once per run of Home Assistant
+    with what the store kept for the gateways and accesses of the stored
+    entries, and saved by the store from then on (it lives as long as Home
+    Assistant: the store saves it when Home Assistant stops)."""
     if (gate := hass.data.get(GATE)) is not None:
         return gate
     lock = hass.data.setdefault(_GATE_LOCK, asyncio.Lock())
@@ -84,10 +112,55 @@ async def async_open_web_api_gate(hass: HomeAssistant) -> RequestGate:
             return gate
         catalogs = await _catalogs(hass)
         puts = frozenset().union(*(catalog.put_paths for catalog in catalogs.values()))
-        gate = hass.data[GATE] = RequestGate(
-            open_web_api_policy(gate_allowed(catalogs), puts)
+        store = gate_store(hass)
+        # cloud_pauses before the binding (its rows of the access pause).
+        await cloud_pause_store(hass).async_initialize()
+        await store.async_initialize()
+        gateways, accesses = _stored_accesses(hass)
+        binding = store.bind_gate(GATE_NAME, gateways=gateways, accesses=accesses)
+        gate = RequestGate(
+            open_web_api_policy(gate_allowed(catalogs), puts),
+            restored=binding.restored,
+            on_change=binding.changed,
         )
+        binding.attach(gate)
+        hass.data[GATE_BINDING] = binding
+        hass.data[GATE] = gate
         return gate
+
+
+def _stored_accesses(
+    hass: HomeAssistant,
+) -> tuple[list[str], list[tuple[str, str]]]:
+    """The gateways and the accesses of every stored Open Web API access of
+    this integration (what the store gives back to the gate)."""
+    gateways: list[str] = []
+    accesses: list[tuple[str, str]] = []
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if entry.version != STORAGE_VERSION:
+            continue
+        try:
+            snapshot = load_configuration(
+                entry.entry_id,
+                entry.data,
+                entry.options,
+                version=entry.version,
+                minor_version=entry.minor_version,
+            )
+        except ConfigurationError:
+            continue
+        mine = {
+            key
+            for key, connection in snapshot.connections.items()
+            if connection.kind == OPEN_WEB_API_KIND
+        }
+        accesses.extend((entry.entry_id, key) for key in sorted(mine))
+        for binding in snapshot.bindings.values():
+            locator = binding.to_data().get("locator")
+            value = locator.get("value") if isinstance(locator, dict) else None
+            if binding.connection_id in mine and isinstance(value, str):
+                gateways.append(value)
+    return gateways, accesses
 
 
 async def _catalogs(hass: HomeAssistant) -> dict[GatewayKind, WebCatalog]:
@@ -163,14 +236,23 @@ class OpenWebApiConnection:
             key_expired=self.key_expired,
         )
         self.gate = gate
+        entry_id, store = self.entry.entry_id, gate_store(self.hass)
+        if (binding := self.hass.data.get(GATE_BINDING)) is not None:
+            # The row of this access for the access pause (cloud_pauses).
+            binding.add_access(entry_id, self.connection_id)
+        permission = store.permission(entry_id, self.connection_id, self._epoch)
         self.provider = OpenWebApiProvider(
             client,
             gate,
-            access=_ACCESS_SCOPE.format(
-                entry=self.entry.entry_id, connection=self.connection_id
-            ),
+            access=access_scope(entry_id, self.connection_id),
             allowed_by_kind={kind: item.allows for kind, item in catalogs.items()},
             key_expired=self.key_expired,
+            restored={
+                "version": PROVIDER_SNAPSHOT_VERSION,
+                "epoch": self._epoch,
+                "permission": permission,
+            },
+            on_change=self._permission_changed,
             on_state=self._provider_changed,
         )
 
@@ -251,6 +333,20 @@ class OpenWebApiConnection:
             if isinstance(value, str):
                 found[key] = value
         return found
+
+    @callback
+    def _permission_changed(self, urgent: bool) -> None:
+        """The permission of the key changed: the store of the request gate
+        keeps it for this key epoch (saved at once)."""
+        provider = self.provider
+        if provider is None or self._closed:
+            return
+        gate_store(self.hass).set_permission(
+            self.entry.entry_id,
+            self.connection_id,
+            provider.epoch,
+            provider.permission,
+        )
 
     @callback
     def _provider_changed(self) -> None:

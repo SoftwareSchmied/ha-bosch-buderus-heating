@@ -40,6 +40,7 @@ from datetime import date
 from typing import Final
 
 from ..cloud_http import SecretValue
+from ..platform_gate import CACHE_SECONDS, PlatformGate
 from ..pointt.exceptions import (
     ApiKeyRejected,
     GatewayUnsupported,
@@ -55,7 +56,6 @@ from ..pointt.exceptions import (
 )
 from ..pointt.models import BatchItemResult, JsonValue, Resource
 from ..request_gate import (
-    PLATFORM_SPACING_SECONDS,
     GateClock,
     HeldBack,
     Purpose,
@@ -65,7 +65,6 @@ from ..request_gate import (
 )
 from .client import (
     BASIC_INFO_PATH,
-    GATEWAYS_PATH,
     MAX_QUERY_PATHS,
     QUERY_PATH,
     GatewayEntry,
@@ -101,7 +100,7 @@ _LOGGER = logging.getLogger(__name__)
 # cloud's read retry, pointt/transport.py RetryPolicy.base_delay).
 UNSENT_RETRY_SECONDS: Final = 0.25
 # The list of gateways is kept this long (Plan 3.7, platform gate).
-GATEWAY_LIST_SECONDS: Final = 3600.0
+GATEWAY_LIST_SECONDS: Final = CACHE_SECONDS
 # F-59 (c): a search in which every path answers 404 counts only when a
 # second one comes at least this long after the first.
 ENDED_CONFIRM_SECONDS: Final = 3600.0
@@ -169,7 +168,10 @@ class OpenWebApiProvider:
         self._numbers: dict[str, int] = {}
         self._gateways: tuple[GatewayEntry, ...] | None = None
         self._listed_at: float | None = None
-        self._list_lock = asyncio.Lock()
+        # GET /gateways of this access (scope: the access, Plan 3.7).
+        self._platform: PlatformGate[tuple[GatewayEntry, ...]] = PlatformGate(
+            gate, access, self._fetch_list, clock=self._clock
+        )
         self._confirm_lock = asyncio.Lock()
         self._probe_locks: dict[str, asyncio.Lock] = {}
         self._all_not_found_since: float | None = None
@@ -248,6 +250,7 @@ class OpenWebApiProvider:
         if epoch <= self._state.epoch:
             raise ValueError("A new key needs a newer epoch")
         self._client.replace_key(key, epoch)
+        self._platform.forget()
         self._step(AccessEvent.NEW_KEY, epoch=epoch)
         self._tracks.clear()
         self._forbidden.clear()
@@ -420,41 +423,27 @@ class OpenWebApiProvider:
     async def _list(
         self, *, fresh: bool, confirming: bool = False
     ) -> tuple[GatewayEntry, ...]:
-        asked = self._clock.monotonic()
-        async with self._list_lock:
-            listed_at = self._listed_at
-            if (
-                self._gateways is not None
-                and listed_at is not None
-                and (
-                    listed_at >= asked
-                    or self._clock.monotonic() - listed_at
-                    < (PLATFORM_SPACING_SECONDS if fresh else GATEWAY_LIST_SECONDS)
-                )
-            ):
-                return self._gateways
-            sent_epoch = self._client.epoch
-            try:
-                async with self._gate.admit(
-                    self._access,
-                    GATEWAYS_PATH,
-                    "GET",
-                    Purpose.PROBE_USER,
-                    epoch=sent_epoch,
-                ):
-                    entries = await self._client.list_gateways()
-            except RequestDeferred:
-                raise
-            except ApiKeyRejected as err:
-                raise self._rejected(err, confirming=confirming) from None
-            except PointTError as err:
-                self._transport_failure(None, err)
-                raise
-            self._step(AccessEvent.ANSWERED, epoch=sent_epoch)
-            self._gateways, self._listed_at = entries, self._clock.monotonic()
-            for entry in entries:
-                self._number(entry.gateway_id)
-            return entries
+        """The list through the platform gate of the access (kept for an
+        hour, single flight, a fresh one at most every 10 s)."""
+        try:
+            return await self._platform.get(fresh=fresh)
+        except RequestDeferred:
+            raise
+        except ApiKeyRejected as err:
+            raise self._rejected(err, confirming=confirming) from None
+        except PointTError as err:
+            self._transport_failure(None, err)
+            raise
+
+    async def _fetch_list(self) -> tuple[GatewayEntry, ...]:
+        """One GET /gateways (inside the ticket of the platform gate)."""
+        sent_epoch = self._client.epoch
+        entries = await self._client.list_gateways()
+        self._step(AccessEvent.ANSWERED, epoch=sent_epoch)
+        self._gateways, self._listed_at = entries, self._clock.monotonic()
+        for entry in entries:
+            self._number(entry.gateway_id)
+        return entries
 
     # ------------------------------------------------------------ sending
     async def _send[T](

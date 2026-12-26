@@ -14,7 +14,11 @@ from unittest.mock import Mock
 
 import pytest
 
-from custom_components.bosch_buderus_heating import access_types, config_flow
+from custom_components.bosch_buderus_heating import (
+    access_types,
+    config_flow,
+    managed_open_web_api,
+)
 from custom_components.bosch_buderus_heating.access_types import AccessType
 from custom_components.bosch_buderus_heating.config_flow import BoschBuderusConfigFlow
 from custom_components.bosch_buderus_heating.configuration import CLOUD_KIND
@@ -22,17 +26,23 @@ from custom_components.bosch_buderus_heating.connection_runtime import (
     ConnectionPhase,
     SourceFailure,
 )
+from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.managed_entry import (
     RESERVE_ROLE,
     ManagedEntry,
 )
 from custom_components.bosch_buderus_heating.managed_open_web_api import (
     GATE,
+    GATE_BINDING,
+    OPEN_WEB_API_KIND,
     OpenWebApiConnection,
     OpenWebApiDriverFactory,
+    access_scope,
     async_open_web_api_gate,
 )
 from custom_components.bosch_buderus_heating.open_web_api.phases import Phase
+from custom_components.bosch_buderus_heating.request_gate_store import gate_store
+from tests.ha_test_helpers import MockConfigEntry
 
 KEY = "owa-test-key-7f3a9c"
 KIND = "open_web_api"
@@ -166,14 +176,18 @@ async def test_oa_s_the_connection_wires_client_and_gate_without_sending(
 ) -> None:
     """OA-4a-S03 (RV-OA-1 K6, MERKER): the connection builds its client with
     the ticket guard and the header listener of the one gate of this Home
-    Assistant; the platform scope is the access; the diagnostics hold no key
-    and send nothing."""
+    Assistant; the gate is bound to the store of the request gate (OA-2b);
+    the platform scope is ``<entry_id>:<connection_id>``; the diagnostics
+    hold no key and send nothing."""
     runtime = _runtime()
     factory = OpenWebApiDriverFactory(
         hass,
         SimpleNamespace(entry_id="entry-1"),
         lambda: runtime,  # type: ignore[arg-type]
     )
+    store = gate_store(hass)
+    await store.async_initialize()
+    store.set_permission("entry-1", "owa", 3, "read_only")
     connection = factory("owa", _record())  # type: ignore[arg-type]
     assert connection.access_diagnostics() == {"phase": "connecting"}
     assert connection.permission is None and connection.quota_level is None
@@ -186,14 +200,49 @@ async def test_oa_s_the_connection_wires_client_and_gate_without_sending(
     assert client._transport._request_guard == gate.require_ticket
     assert client._header_listener == gate.observe
     assert client.epoch == 3
-    assert provider._access == "access:entry-1:owa"
+    assert provider._access == access_scope("entry-1", "owa") == "entry-1:owa"
     report = connection.access_diagnostics()
     assert report["phase"] == "connecting" and KEY not in json.dumps(report)
-    assert connection.permission == "unknown"
+    # The store of the request gate: the gate is bound, the access has its
+    # row of the access pause, the permission comes back for this epoch and
+    # a new one is kept at once.
+    binding = hass.data[GATE_BINDING]
+    assert binding.gate is gate and ("entry-1", "owa") in binding.accesses
+    assert connection.permission == "read_only"
+    provider._set_permission("read_write")
+    assert store.permission("entry-1", "owa", 3) == "read_write"
+    assert store.permission("entry-1", "owa", 4) == "unknown"
     assert not connection.auth_required
     with pytest.raises(SourceFailure):
         connection.source("plant-1", Mock())
     await connection.close()
+
+
+async def test_oa_s_the_gate_gets_back_the_gateways_of_the_stored_accesses(
+    hass, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OA-4a-S10 (OA-2b store): the gate is bound with the gateways and the
+    accesses of every stored Open Web API access (entries of format 4 only),
+    so the store gives their budgets and the access pause back."""
+    MockConfigEntry(domain=DOMAIN, version=4, entry_id="entry-1").add_to_hass(hass)
+    MockConfigEntry(domain=DOMAIN, version=3, entry_id="entry-2").add_to_hass(hass)
+    snapshot = SimpleNamespace(
+        connections={
+            "owa": SimpleNamespace(kind=OPEN_WEB_API_KIND),
+            "cloud": SimpleNamespace(kind=CLOUD_KIND),
+        },
+        bindings={
+            "plant-1": _Binding("owa", "100000001"),
+            "plant-2": _Binding("cloud", "100000009"),
+        },
+    )
+    monkeypatch.setattr(
+        managed_open_web_api, "load_configuration", lambda *a, **k: snapshot
+    )
+    assert managed_open_web_api._stored_accesses(hass) == (
+        ["100000001"],
+        [("entry-1", "owa")],
+    )
 
 
 def _owner(bindings: dict[str, Any], roles: dict[str, str]) -> ManagedEntry:

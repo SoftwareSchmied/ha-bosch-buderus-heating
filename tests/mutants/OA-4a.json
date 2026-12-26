@@ -242,6 +242,36 @@
       "killers": [
         "tests/test_open_web_api_provider.py::test_oa_f34_the_end_of_the_open_web_api_is_only_a_hint_until_confirmed"
       ]
+    },
+    {
+      "id": "M-OA-4a-18",
+      "description": "the permission of the access is not given back by the store of the request gate",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                \"permission\": permission,\n",
+      "replace": "                \"permission\": \"unknown\",\n",
+      "killers": [
+        "tests/test_managed_open_web_api.py::test_oa_s_the_connection_wires_client_and_gate_without_sending"
+      ]
+    },
+    {
+      "id": "M-OA-4a-19",
+      "description": "a new permission is not kept by the store of the request gate",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        gate_store(self.hass).set_permission(\n",
+      "replace": "        (lambda *args: None)(\n",
+      "killers": [
+        "tests/test_managed_open_web_api.py::test_oa_s_the_connection_wires_client_and_gate_without_sending"
+      ]
+    },
+    {
+      "id": "M-OA-4a-20",
+      "description": "the gate is built without what the store kept for the stored gateways",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            if binding.connection_id in mine and isinstance(value, str):\n",
+      "replace": "            if False:\n",
+      "killers": [
+        "tests/test_managed_open_web_api.py::test_oa_s_the_gate_gets_back_the_gateways_of_the_stored_accesses"
+      ]
     }
   ]
 }

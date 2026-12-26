@@ -20,6 +20,7 @@ neither the other gateway nor the phase of the access (INV-35).
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Coroutine
 from typing import Any, ClassVar, Final
 
@@ -140,17 +141,6 @@ class FakeClient:
         self._answer(gateway_id, "PUT", path)
 
 
-def drive(step: Coroutine[Any, Any, Any]) -> Any:
-    """Run a coroutine of the provider that never waits on the event loop."""
-    for _turn in range(200):
-        try:
-            step.send(None)
-        except StopIteration as done:
-            return done.value
-    step.close()
-    raise AssertionError("the provider waited in the model check")
-
-
 class PhaseMachine(ModelMachine):
     """Random sequences of answers on two gateways of one key."""
 
@@ -169,6 +159,8 @@ class PhaseMachine(ModelMachine):
     def __init__(self) -> None:
         super().__init__()
         self.clock = ModelClock()
+        # The list of gateways shares one flight on the loop (platform gate).
+        self.loop = asyncio.new_event_loop()
         self.client = FakeClient()
         self.gate = RequestGate(POLICY, clock=self.clock)
         self.provider = OpenWebApiProvider(
@@ -181,6 +173,14 @@ class PhaseMachine(ModelMachine):
         self.last_phase = self.provider.phase
         self.keys = 0
 
+    def teardown(self) -> None:
+        self.loop.close()
+
+    def drive(self, step: Coroutine[Any, Any, Any]) -> Any:
+        """Run a coroutine of the provider on the loop of the model (time is
+        the model's own: nothing waits)."""
+        return self.loop.run_until_complete(step)
+
     # ------------------------------------------------------------ helpers
     def _states(self) -> dict[str, str]:
         return {gw: self.provider.binding_state(gw) for gw in GATEWAY_IDS}
@@ -189,9 +189,9 @@ class PhaseMachine(ModelMachine):
         provider = self.provider
         try:
             if method == "PUT":
-                drive(provider.put(gateway, SETPOINT, 21.0))
+                self.drive(provider.put(gateway, SETPOINT, 21.0))
             else:
-                drive(
+                self.drive(
                     provider.get_resource(
                         gateway, OUTDOOR, purpose=Purpose.POLL_SETTINGS
                     )
@@ -330,7 +330,7 @@ class PhaseMachine(ModelMachine):
     def confirm(self) -> None:
         count = len(self.client.sent)
         holding = self.provider.holding
-        drive(self.provider.async_confirm_key())
+        self.drive(self.provider.async_confirm_key())
         self.step("confirm")
         sent = self.client.sent[count:]
         self.check("NO-LOOP", len(sent) <= (1 if holding else 0), sent)
@@ -386,7 +386,10 @@ def test_the_phase_model_holds_the_invariants_of_mod_03() -> None:
     access: no loop after 401/422, an older epoch changes nothing, errors of
     one gateway stay with it (INV-35)."""
     machine = tour()
-    assert machine.provider.phase is Phase.READY
-    assert machine.client.sent.count((FIRST, "GET", OUTDOOR)) >= 3
+    try:
+        assert machine.provider.phase is Phase.READY
+        assert machine.client.sent.count((FIRST, "GET", OUTDOOR)) >= 3
+    finally:
+        machine.teardown()
     run_model(PhaseMachine)
     assert set(PhaseMachine.claims) == PhaseMachine.ever_checked
