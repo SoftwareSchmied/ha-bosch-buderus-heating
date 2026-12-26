@@ -67,6 +67,7 @@ from custom_components.bosch_buderus_heating.pointt.models import Brand
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "custom_components" / "bosch_buderus_heating"
 FROZEN = ROOT / "tests" / "fixtures" / "architecture" / "frozen_places.json"
+OPEN_WEB_API = "open_web_api"
 
 # R-1: the files that may write the values out (Plan 3.21).
 R1_ALLOWED = frozenset(
@@ -79,7 +80,11 @@ R1_ALLOWED = frozenset(
     }
 )
 # A provider package may name its own adapter.
-R1_OWN_NAMES = {"pointt/": frozenset({"pointt"}), "bacon/": frozenset({"bacon"})}
+R1_OWN_NAMES = {
+    "pointt/": frozenset({"pointt"}),
+    "bacon/": frozenset({"bacon"}),
+    "open_web_api/": frozenset({"open_web_api"}),
+}
 # The constants of the kinds, and reads of a binding's adapter and of the
 # option "local_plant" (new code asks the registry or plant_access()).
 R1_NAMES = frozenset({"CLOUD_KIND", "LOCAL_KIND"})
@@ -263,44 +268,42 @@ def test_ar02_only_the_configuration_layer_reads_stored_accesses() -> None:
 def test_ar01_registry_matches_todays_values() -> None:
     """AR-01: the registry keeps today's kinds, adapters and rules, and its
     helpers answer as the literal checks they replace."""
-    assert tuple(ACCESS_TYPES) == (CLOUD_KIND, LOCAL_KIND)
+    # OA-3 adds the row of the Open Web API at the end (offered off).
+    assert tuple(ACCESS_TYPES) == (CLOUD_KIND, LOCAL_KIND, OPEN_WEB_API)
     assert all(key == access.kind for key, access in ACCESS_TYPES.items())
-    assert [is_cloud_kind(kind) for kind in (CLOUD_KIND, LOCAL_KIND, "other")] == [
-        True,
-        False,
-        False,
-    ]
-    assert {
-        adapter: is_heating_cloud(adapter)
-        for adapter in ("pointt", "bacon", "k40_local", "other")
-    } == {"pointt": True, "bacon": False, "k40_local": False, "other": False}
+    kinds = (CLOUD_KIND, LOCAL_KIND, OPEN_WEB_API, "other")
+    assert [is_cloud_kind(kind) for kind in kinds] == [True, False, True, False]
+    adapters = ("pointt", "bacon", "k40_local", OPEN_WEB_API, "other")
+    assert {adapter: is_heating_cloud(adapter) for adapter in adapters} == {
+        "pointt": True,
+        "bacon": False,
+        "k40_local": False,
+        OPEN_WEB_API: True,
+        "other": False,
+    }
     # The adapters the stored inventory accepts, with their family.
-    assert {
-        adapter: inventory_family(adapter)
-        for adapter in ("pointt", "bacon", "k40_local", "other")
-    } == {"pointt": "pointt", "bacon": "bacon", "k40_local": "k40_local", "other": None}
+    assert {adapter: inventory_family(adapter) for adapter in adapters} == {
+        "pointt": "pointt",
+        "bacon": "bacon",
+        "k40_local": "k40_local",
+        OPEN_WEB_API: "pointt",
+        "other": None,
+    }
     # The kind and identity namespace a binding of each adapter needs.
     assert {
         adapter: (found[0], found[1].namespaces)
-        for adapter in ("pointt", "bacon", "k40_local")
+        for adapter in adapters
         if (found := adapter_type(adapter)) is not None
     } == {
         "pointt": (CLOUD_KIND, ("pointt_gateway",)),
         "bacon": (CLOUD_KIND, ("bacon_device",)),
         "k40_local": (LOCAL_KIND, ("local_system_gateway",)),
+        OPEN_WEB_API: (OPEN_WEB_API, ("pointt_gateway", "open_web_api_gateway")),
     }
     assert adapter_type("other") is None
     assert access_type("other") is None
-    assert [forgettable_adapter(a) for a in ("pointt", "bacon", "k40_local")] == [
-        True,
-        True,
-        False,
-    ]
-    assert [reauthenticates(kind) for kind in (CLOUD_KIND, LOCAL_KIND, "other")] == [
-        True,
-        False,
-        False,
-    ]
+    assert [forgettable_adapter(a) for a in adapters[:4]] == [True, True, False, True]
+    assert [reauthenticates(kind) for kind in kinds] == [True, False, True, False]
     cloud, local = ACCESS_TYPES[CLOUD_KIND], ACCESS_TYPES[LOCAL_KIND]
     assert cloud.brands == tuple(brand.value for brand in Brand)
     assert local.markers == (LOCAL_ACCESS_MARKER, ICOM_ACCESS_MARKER)
@@ -313,6 +316,11 @@ def test_ar01_registry_matches_todays_values() -> None:
     )
     assert (cloud.max_global, cloud.seniority, cloud.quota_policy) == (1, 10, None)
     assert local.quota_policy is None
+    web = ACCESS_TYPES[OPEN_WEB_API]
+    assert (web.role_in_plant, web.seniority, web.min_minor) == ("cloud", 20, 3)
+    assert (web.offered, web.reserve_role, web.reserve_offered) == (False, True, False)
+    assert [access.offered for access in (cloud, local)] == [True, True]
+    assert not any(access.reserve_role for access in (cloud, local))
 
 
 def test_ar01_every_kind_names_its_steps_and_behaviour() -> None:
@@ -321,7 +329,8 @@ def test_ar01_every_kind_names_its_steps_and_behaviour() -> None:
     Assistant's reauthentication as today. Rows are data only."""
     for kind, access in ACCESS_TYPES.items():
         for name in (access.credential_step, access.reauth_step):
-            if name is not None:
+            # A row offered off (dark) may name steps a later package builds.
+            if name is not None and access.offered:
                 assert callable(getattr(BoschBuderusConfigFlow, f"async_step_{name}"))
         assert access.credential_step is not None, kind
         assert access.credentials_schema in access_behaviors.CREDENTIAL_CHECKS
@@ -337,6 +346,9 @@ def test_ar01_every_kind_names_its_steps_and_behaviour() -> None:
     assert flow.access_step(LOCAL_KIND, "reauth") is None
     assert flow.access_step("other", "reauth") is None
     assert access_behaviors.credential_check("other") is None
+    # The dark row of the Open Web API: no step of this flow is reached yet.
+    assert flow.access_step(OPEN_WEB_API, "credential") is None
+    assert flow.access_step(OPEN_WEB_API, "reauth") is None
 
 
 def test_ar01_driver_factories_follow_the_registry() -> None:
@@ -347,12 +359,16 @@ def test_ar01_driver_factories_follow_the_registry() -> None:
     from custom_components.bosch_buderus_heating.managed_local import (
         LocalDriverFactory,
     )
+    from custom_components.bosch_buderus_heating.managed_open_web_api import (
+        OpenWebApiDriverFactory,
+    )
 
     hass, entry, runtime = object(), object(), object()
     factories = access_behaviors.driver_factories(hass, entry, lambda: runtime)
     assert list(factories) == list(ACCESS_TYPES)
     assert isinstance(factories[CLOUD_KIND], CloudDriverFactory)
     assert isinstance(factories[LOCAL_KIND], LocalDriverFactory)
+    assert isinstance(factories[OPEN_WEB_API], OpenWebApiDriverFactory)
     assert all(
         (factory.hass, factory.entry) == (hass, entry) for factory in factories.values()
     )
@@ -379,7 +395,7 @@ def test_ar01_factories_load_with_the_integration_not_in_the_event_loop(
         timeout=120,
         check=False,
     )
-    assert done.stdout.strip() == "[True, True]", done.stderr[-2000:]
+    assert done.stdout.strip() == "[True, True, True]", done.stderr[-2000:]
 
     asked: list[str] = []
 

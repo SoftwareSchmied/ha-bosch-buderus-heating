@@ -21,7 +21,7 @@ from typing import Any, Final, Literal
 
 from .access_types import access_type, adapter_type, is_heating_cloud
 from .configuration import ConfigurationSnapshot, StoredBinding, StoredTarget
-from .storage_compat import BINDING_ROLE
+from .storage_compat import BINDING_ROLE, released_kind
 
 type CloudState = Literal["on", "off"]
 type ViewMode = Literal["cloud", "local_plant", "icom_tree", "none"]
@@ -30,6 +30,22 @@ type AccessReason = Literal["two_cloud_accesses", "unknown_role"]
 
 # The role of a binding; a missing role is this one (Plan 3.1).
 PRIMARY_ROLE: Final = "primary"
+
+
+@dataclass(frozen=True, slots=True)
+class BindingRole:
+    """A role of a binding this version knows (Plan 3.1)."""
+
+    # Whether a binding of this role may be the active cloud of its plant.
+    serves: bool
+
+
+# The roles this version knows, as data (RESERVE.md 13: the backup access
+# adds "reserve"). A binding of any other role is kept as stored and rests
+# with a note (unknown_access.py).
+KNOWN_ROLES: Final[Mapping[str, BindingRole]] = MappingProxyType(
+    {PRIMARY_ROLE: BindingRole(serves=True)}
+)
 # Why a plant is not served as stored (the repair and diagnostic codes).
 TWO_CLOUDS: Final = "two_cloud_accesses"
 UNKNOWN_ROLE: Final = "unknown_role"
@@ -63,8 +79,9 @@ class PlantAccess:
     whose stored descriptions stay; ``reason``: why the plant is not served
     as stored, or None.
 
-    A cloud binding of an unknown role rests also when its access is switched
-    off; it then gives no cloud state ("off" only for a primary binding).
+    A binding of an unknown role rests, a local one too (INV-32), a cloud
+    binding also when its access is switched off; it then gives no cloud
+    state ("off" only for a primary binding).
     ``dormant`` here means "stored, never started" (Plan 3.4); the "dormant
     view" of ``ConnectionRuntime`` (P49, a switched-off access shown without
     requests) is another thing.
@@ -143,6 +160,13 @@ def plant_gateway(kind: str, target: Mapping[str, Any]) -> str | None:
     if gateway is None and kind == "local_installation":
         gateway = values.get("local_system_gateway")
     return gateway if isinstance(gateway, str) else None
+
+
+def binding_role(setting: Mapping[str, Any]) -> BindingRole | None:
+    """The role of a binding from its options (a missing role is primary);
+    None for a role this version does not know (written by a later one)."""
+    role = setting.get(BINDING_ROLE, PRIMARY_ROLE)
+    return KNOWN_ROLES.get(role) if isinstance(role, str) else None
 
 
 def _section(options: Mapping[str, Any], key: str) -> Mapping[str, Any]:
@@ -227,8 +251,15 @@ def _plant(
         if access.role_in_plant == "local":
             # P16b.1: an iCom access of the plant, switched on or off.
             icom = icom or connection.icom
+            local_role = binding_role(setting)
+            if local_role is None:
+                # INV-32: a role of a later version never serves, also not
+                # a local binding; it rests with a note (unknown_access.py).
+                dormant.append(RestingBinding(key, "unknown_role"))
+                continue
             if (
-                local is None
+                local_role.serves
+                and local is None
                 and enabled
                 # A switched-off access stops its requests; one of a later
                 # version is kept unused (X119).
@@ -239,7 +270,12 @@ def _plant(
             continue
         # The cloud of a heating plant (not one of additional devices).
         heating = is_heating_cloud(binding.adapter)
-        heating_binding = heating_binding or heating
+        # A binding of the app cloud, switched on or off, keeps a plant from
+        # being shown alone, as in the released versions (INV-20); one of
+        # another cloud only while it would serve the plant. RELEASED_KINDS
+        # (storage_compat) stays when the rules of the way back are removed
+        # (plan 9.4): it is this view's criterion, not only a projection rule.
+        heating_binding = heating_binding or (heating and released_kind(found[0]))
         if not enabled:
             continue
         if heating:
@@ -248,8 +284,11 @@ def _plant(
             value = locator.get("value") if isinstance(locator, dict) else None
             if isinstance(value, str):
                 keep.add(value)
-        if setting.get(BINDING_ROLE, PRIMARY_ROLE) != PRIMARY_ROLE:
+        role = binding_role(setting)
+        if role is None:
             dormant.append(RestingBinding(key, "unknown_role"))
+        elif not role.serves:
+            continue  # a known role that never serves (the backup access)
         elif connection_setting.get("enabled"):
             rank = _UNRANKED if access.seniority is None else access.seniority
             candidates.append((rank, order, key, heating))
@@ -257,6 +296,7 @@ def _plant(
             switched_off = True
     candidates.sort()
     active = candidates[0] if candidates else None
+    heating_binding = heating_binding or any(item[3] for item in candidates)
     dormant.extend(RestingBinding(item[2], "conflict") for item in candidates[1:])
     state: CloudState | None = (
         "on" if active is not None and active[3] else "off" if switched_off else None
@@ -294,5 +334,9 @@ def _plant(
         cloud_state=state,
         view_mode=view,
         keep_descriptions=frozenset(keep),
-        reason=TWO_CLOUDS if conflict else UNKNOWN_ROLE if dormant else None,
+        reason=TWO_CLOUDS
+        if conflict
+        else UNKNOWN_ROLE
+        if any(item.reason == "unknown_role" for item in dormant)
+        else None,
     )

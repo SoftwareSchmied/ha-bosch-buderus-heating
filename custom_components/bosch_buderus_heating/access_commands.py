@@ -16,6 +16,7 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Any, Final, cast
 
+from .access_types import forgettable_adapter, is_heating_cloud
 from .configuration import (
     CLOUD_KIND,
     LOCAL_FAST_KEY,
@@ -30,6 +31,7 @@ from .data import merge_token_data
 from .icom_access import is_icom_connection
 from .icom_profile import ICOM_PROFILE_KEY, ICOM_PROFILE_REVISION
 from .pointt import AuthTokens
+from .storage_compat import keeps_local_plant
 
 
 @dataclass(frozen=True, slots=True)
@@ -239,7 +241,7 @@ def plan_forget_bindings(
     if not binding_ids or any(
         (binding := before.bindings.get(key)) is None
         or binding.connection_id != connection_id
-        or binding.adapter not in ("pointt", "bacon")
+        or not forgettable_adapter(binding.adapter)
         or options_before[key]["enabled"]
         for key in binding_ids
     ):
@@ -247,9 +249,10 @@ def plan_forget_bindings(
     data, options = _change(before)
     for key in binding_ids:
         # A forgotten system stays hidden (R1, P49b): never a stale mark.
-        _section(options, "targets")[before.bindings[key].target_id].pop(
-            "local_plant", None
-        )
+        if not keeps_local_plant(before, key):
+            _section(options, "targets")[before.bindings[key].target_id].pop(
+                "local_plant", None
+            )
         del _section(data, "bindings")[key]
         del _section(options, "bindings")[key]
     # The read orders lose the forgotten bindings in _save (storage_compat).
@@ -340,19 +343,12 @@ def plan_remove(
         for key, binding in before.bindings.items()
         if binding.connection_id == connection_id
     }
-    binding_options = _section(before.to_options(), "bindings")
     for key in removed:
         binding = before.bindings[key]
-        if binding.adapter == "pointt" and not (
-            binding_options[key]["enabled"]
-            and any(
-                # P16.1: an iCom access keeps its plant as well.
-                other.target_id == binding.target_id and other.adapter == LOCAL_KIND
-                for other in before.bindings.values()
-            )
-        ):
+        # P16.1: an iCom access keeps its plant as well (a local access).
+        if is_heating_cloud(binding.adapter) and not keeps_local_plant(before, key):
             # Never a stale mark. Otherwise the system keeps showing its
-            # local readings (R1, P49b): _save marks it (storage_compat).
+            # local readings (R1, P49b, INV-20): _save marks it (storage_compat).
             _section(options, "targets")[binding.target_id].pop("local_plant", None)
         del _section(data, "bindings")[key]
         del _section(options, "bindings")[key]

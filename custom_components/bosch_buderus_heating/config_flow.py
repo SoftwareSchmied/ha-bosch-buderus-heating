@@ -15,6 +15,7 @@ from typing import Any, cast, override
 
 from homeassistant.components import persistent_notification
 from homeassistant.config_entries import (
+    SOURCE_IGNORE,
     ConfigEntry,
     ConfigEntryState,
     ConfigFlow,
@@ -59,7 +60,7 @@ from .cloud_configuration import (
 from .cloud_options_flow import CloudOptionsFlow
 from .component_devices import offered as component_devices_offered
 from .component_devices_flow import ComponentDevicesOptionsFlow
-from .configuration import ConfigurationError, load_configuration
+from .configuration import ConfigurationError, json_object, load_configuration
 from .configuration_access import CredentialContext, EntryConfiguration
 from .configuration_management import (
     ConfigurationManagement,
@@ -178,6 +179,7 @@ from .rrc_devices import CONTROLLER_TYPE, TYPE_LABELS
 from .rrc_flow import RrcScheduleOptionsFlow
 from .rrc_installer_flow import RrcInstallerOptionsFlow
 from .runtime import BoschBuderusRuntimeData
+from .save_rules import checked_new_entry
 from .switch_program_flow import SwitchProgramOptionsFlow
 from .wallbox_flow import WallboxOptionsFlow, wallboxes_of
 from .writes import WDDW2_HOLIDAY_POLICY, WriteBusy, assess_control
@@ -286,6 +288,28 @@ class BoschBuderusConfigFlow(
     _then_local = False
     # X77: every selected gateway is an iCom gateway: its own local setup.
     _then_local_icom = False
+
+    @override
+    def async_create_entry(self, **kwargs: Any) -> ConfigFlowResult:
+        """Plan 3.18: a new entry is stored as every save stores it (the
+        projection for the released versions, the check, the save rules).
+        An ignored discovery is an entry without any configuration."""
+        if self.source == SOURCE_IGNORE:
+            return super().async_create_entry(**kwargs)
+        try:
+            data, options, minor = checked_new_entry(
+                self.flow_id,
+                json_object(kwargs["data"]),
+                json_object(kwargs.get("options") or {}),
+                self.MINOR_VERSION,
+            )
+        except ConfigurationError:
+            return self.async_abort(reason="configuration_changed")
+        result = super().async_create_entry(
+            **{**kwargs, "data": data, "options": options}
+        )
+        result["minor_version"] = minor
+        return result
 
     @override
     def async_show_form(self, **kwargs: Any) -> ConfigFlowResult:
