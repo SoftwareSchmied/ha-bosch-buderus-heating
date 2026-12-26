@@ -1037,6 +1037,9 @@
     "System time": "Systémový čas",
     "Completed setup steps": "Dokončené kroky nastavenia",
     "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Tichá prevádzka je zapnutá. Jej trvanie sa potom nepodarilo znova uložiť; skontrolujte trvanie a v prípade potreby ho nastavte znova.",
-    "Low-noise operation: duration not saved": "Tichá prevádzka: trvanie sa neuložilo"
+    "Low-noise operation: duration not saved": "Tichá prevádzka: trvanie sa neuložilo",
+    "{name}: change not taken over so far": "{name}: zmena zatiaľ nebola prevzatá",
+    "The heating system has not confirmed the change so far, also not when it was read again. The value it reports applies.": "Vykurovací systém zmenu zatiaľ nepotvrdil, ani pri opätovnom čítaní. Platí hodnota, ktorú hlási.",
+    "The gateway has not taken over the value so far; on some controllers the frost protection temperature must not be above the reduced temperature. The value the heating system reports applies.": "Brána hodnotu zatiaľ neprevzala; pri niektorých regulátoroch nesmie byť teplota protimrazovej ochrany vyššia ako útlmová teplota. Platí hodnota, ktorú hlási vykurovací systém."
   }
 }

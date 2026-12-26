@@ -55,6 +55,7 @@ from .rrc_service_values import appliance_hot_water_state
 from .unit_contracts import TEMPERATURE_UNITS
 from .wddw2_controls import WDDW2_MANUAL_SETPOINT_POLICY, WDDW2_OPERATION_MODE_POLICY
 from .wddw2_presets import async_set_mode, last_manual, remember, restore
+from .write_confirmation import awaiting_attributes
 from .writes import (
     DHW_CURRENT_SETPOINT_POLICY,
     DHW_LEVEL_POLICY,
@@ -271,7 +272,11 @@ class PointTWaterHeater(
 
     def _resource(self, suffix: str) -> Resource | None:
         # H-B3-2: over a short cloud blip the last good reading stays shown.
-        resource = fresh_resource(self.coordinator, self.root + "/" + suffix, held=True)
+        # I194: also while a change awaits confirmation (marked by the
+        # attribute awaiting_confirmation).
+        resource = fresh_resource(
+            self.coordinator, self.root + "/" + suffix, held=True, awaiting=True
+        )
         return resource if resource is not None and not resource.references else None
 
     @property
@@ -297,7 +302,9 @@ class PointTWaterHeater(
         resource = self._resource("operationMode")
         if resource is not None or not context_of(self.coordinator).rrc_plant:
             return resource
-        snapshot = held_snapshot(self.coordinator, self.root + "/operationMode")
+        snapshot = held_snapshot(
+            self.coordinator, self.root + "/operationMode", awaiting=True
+        )
         if (
             not cloud_usable(self.coordinator)
             or snapshot is None
@@ -373,6 +380,10 @@ class PointTWaterHeater(
             state = appliance_hot_water_state(self._shown_mode)
             if state is not None:
                 attributes["appliance_hot_water_state"] = state
+        # I194: a sent change of one of its settings awaits confirmation.
+        attributes.update(
+            awaiting_attributes(self.coordinator, self.root, below=True) or {}
+        )
         return attributes
 
     @property

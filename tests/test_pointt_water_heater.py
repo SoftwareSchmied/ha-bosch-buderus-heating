@@ -308,15 +308,22 @@ async def test_failed_preflight_never_writes(hass, error):
 
 async def test_unconfirmed_mode_never_retries_put_and_recovers_by_polling(hass):
     _, coordinator, heater, _plant = setup(hass)
+    before = heater.current_operation
+    assert before != "eco"
     # Every read-back after the PUT is lost; the preflight was a bulk read.
     coordinator.client.get_resource.side_effect = RequestTimeout()
     with pytest.raises(HomeAssistantError) as failure:
         await heater.async_set_operation_mode("eco")
     assert failure.value.translation_key == "write_not_confirmed"
     coordinator.client.put_resource_value.assert_awaited_once()
-    assert not heater.available
+    # I194: the last mode stays shown, awaiting confirmation (before:
+    # unavailable); the stored reading is not current (C33).
+    assert heater.available and heater.current_operation == before
+    assert heater.extra_state_attributes["awaiting_confirmation"] is True
+    assert coordinator.data[MODE].freshness is Freshness.STALE
     await coordinator.async_refresh()
     assert heater.available and heater.current_operation == "eco"
+    assert "awaiting_confirmation" not in heater.extra_state_attributes
     await coordinator.async_shutdown()
 
 

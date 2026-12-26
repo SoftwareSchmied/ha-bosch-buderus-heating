@@ -1069,6 +1069,8 @@ def _gateway_diagnostics(
         # Schema 53 (X115): the last write transactions with their requests,
         # answers and read-backs; masked paths and fixed codes, no values.
         "write_traces": coordinator.write_traces.as_dict(),
+        # I194: the changes awaiting confirmation and how their waits ended.
+        "write_confirmations": coordinator.write_confirmations.diagnostics(),
         "start_counter_recovery": coordinator.start_counter_recovery_diagnostics(),
         "technical_metadata": [
             {"path": diagnostic_resource_path(resource.path), "value": value}

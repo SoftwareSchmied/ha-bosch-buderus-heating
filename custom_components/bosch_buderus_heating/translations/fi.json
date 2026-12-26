@@ -2314,6 +2314,9 @@
     "write_not_confirmed": {
       "message": "Muutos lähetettiin, mutta lämmitysjärjestelmä ei vahvistanut sitä. Se on voinut jo tulla voimaan. Arvo päivittyy seuraavalla lukukerralla."
     },
+    "write_not_confirmed_frost_above_reduced": {
+      "message": "Muutos lähetettiin, mutta lämmitysjärjestelmä ei vahvistanut sitä. Joissakin säätimissä jäätymisenestolämpötila ei saa olla laskettua lämpötilaa korkeampi; silloin yhdyskäytävä ei ota arvoa käyttöön. Arvo luetaan pian uudelleen."
+    },
     "rrc_write_pending_confirmation": {
       "message": "Muutos lähetettiin huonesäätimelle, mutta se ei ole vielä vahvistanut sitä. Säädin voi ottaa sen käyttöön viiveellä; arvo päivittyy seuraavalla lukukerralla."
     },
@@ -5230,6 +5233,27 @@
       },
       "name_part_setback_temperature": {
         "name": "Alennuslämpötila"
+      },
+      "name_part_level_high": {
+        "name": "Mukavuuslämpötila"
+      },
+      "name_part_level_low": {
+        "name": "Laskettu lämpötila"
+      },
+      "name_part_level_frost": {
+        "name": "Jäätymisenestolämpötila"
+      },
+      "name_part_level_day": {
+        "name": "Päivälämpötila"
+      },
+      "name_part_level_night": {
+        "name": "Yölämpötila"
+      },
+      "name_part_level_normal": {
+        "name": "Normaali lämpötila"
+      },
+      "name_part_level_exception": {
+        "name": "Poikkeuslämpötila"
       },
       "name_part_start_threshold_eco_plus": {
         "name": "Eco+-käynnistysraja"

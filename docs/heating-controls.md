@@ -61,11 +61,20 @@ open tab; after a successful write it shows the tab of the last confirmed
 change. If a value is rejected, the dialog opens its tab and marks the field
 until it is edited. If writing stops, it opens the tab of the affected change.
 The arrow keys and spinner of a number field use the step of that setting.
-An unconfirmed write or failed preflight read makes the affected resource
-unavailable until regular polling confirms it again. A
-change that was sent but not confirmed is read again with the next cycle
-(about a minute later) on every gateway, so its control does not wait for its
-group's interval. A change whose request certainly never left (no connection,
+A failed preflight read sends nothing and changes no reading. A change that
+was sent but not confirmed keeps its last value shown on its control (number,
+selection, switch or water heater), with the attribute
+`awaiting_confirmation`; that value is not treated as current, and the
+reading of the setting and its other entities return with the next reading.
+Only this setting is read again about 5, 15 and 30 seconds later, on every
+gateway and access. A reading with the new value confirms the change. If the
+value is still different after the last of these reads, the reported value
+applies and a notification says that the change has not been taken over so
+far; a later reading with the new value removes it. A room controller, which
+may take a change over up to an hour later, has its own message instead. Without any
+reading within a minute the setting is unavailable until regular polling
+reads it again. A further change of the setting meanwhile reads it live on
+the gateway first. A change whose request certainly never left (no connection,
 or the sign-in failed first) says so, sends nothing and keeps the value shown
 as current. A setting whose own reading got no answer in an otherwise
 successful cycle stays operable while its last value is shown (at most three
@@ -1103,7 +1112,12 @@ untested on a real installation):
   `frost` and the modes `auto`, `permanentlyFrost`, `permanentlyLow` and
   `permanentlyHigh`). Each circuit decides by its own levels. This default
   applies when the entity is created; an entity that already exists keeps
-  its state.
+  its state. The readings of the levels carry the same names (*Comfort
+  temperature*, *Day temperature* ...). On some controllers the frost
+  protection temperature must not be above the reduced temperature; the
+  gateway reports no such limit and then keeps the old value without an
+  error. A frost protection temperature above the reduced temperature that
+  is not confirmed therefore gets a message with this hint.
 - EMS1 only: the **hot water levels** (`temperatureLevels/on` and, where
   the gateway reports it, `off`) with the gateway's limits and step,
   enabled like day and night.
@@ -1755,11 +1769,22 @@ Dialog den Reiter der zuletzt bestätigten Änderung. Wird ein Wert abgelehnt,
 Bricht das Schreiben ab, öffnet er den Reiter der betroffenen Änderung.
 Pfeiltasten und Drehfeld eines Zahlenfelds verwenden die Schrittweite der
 jeweiligen Einstellung.
-Nach einem unbestätigten Schreibversuch oder einer fehlgeschlagenen
-Vorabprüfung ist die betroffene Ressource bis zur nächsten erfolgreichen
-regulären Abfrage nicht verfügbar. Eine gesendete, aber unbestätigte Änderung
-wird an jedem Gateway mit dem nächsten Zyklus (etwa eine Minute später) neu
-gelesen; ihr Regler wartet also nicht auf das Intervall seiner Gruppe. Eine
+Eine fehlgeschlagene Vorabprüfung sendet nichts und ändert keinen Messwert.
+Bei einer gesendeten, aber unbestätigten Änderung bleibt der letzte Wert an
+ihrer Steuerung sichtbar (Zahl, Auswahl, Schalter oder Warmwasserbereiter),
+mit dem Attribut `awaiting_confirmation` (wartet auf Bestätigung); dieser
+Wert gilt nicht als aktuell, und der Messwert der Einstellung und ihre übrigen
+Entitäten kommen mit der nächsten Lesung zurück. Nur diese Einstellung wird
+etwa 5, 15 und 30 Sekunden später erneut gelesen, an jedem Gateway und über
+jeden Zugang. Zeigt eine Lesung den neuen Wert, ist die Änderung bestätigt.
+Steht nach der letzten dieser Lesungen weiter ein anderer Wert da, gilt der
+gemeldete Wert, und eine Benachrichtigung meldet, dass die Änderung bisher
+nicht übernommen wurde; eine spätere Lesung mit dem neuen Wert entfernt sie.
+Ein Raumregler, der eine Änderung bis zu einer Stunde später übernehmen kann,
+hat dafür seine eigene Meldung.
+Kommt innerhalb einer Minute keine Lesung, ist die Einstellung bis zur
+nächsten regulären Abfrage nicht verfügbar. Eine weitere Änderung der
+Einstellung liest sie in dieser Zeit zuerst live am Gateway. Eine
 Änderung, deren Anfrage sicher nicht abging (keine Verbindung, oder die
 Anmeldung scheiterte vorher), meldet das, sendet nichts, und der angezeigte
 Wert bleibt aktuell. Eine Einstellung, deren eigene Lesung in einem sonst
@@ -2872,7 +2897,13 @@ echten Anlage getestet):
   `high`, `low` und `frost` und die Betriebsarten `auto`,
   `permanentlyFrost`, `permanentlyLow` und `permanentlyHigh` hat). Jeder
   Kreis entscheidet nach seinen eigenen Stufen. Das gilt beim Anlegen der
-  Entität; eine schon vorhandene Entität behält ihren Zustand.
+  Entität; eine schon vorhandene Entität behält ihren Zustand. Die Messwerte
+  der Stufen tragen dieselben Namen (*Komforttemperatur*, *Tagtemperatur* …).
+  Bei manchen Reglern darf die Frostschutztemperatur nicht über der
+  Absenktemperatur liegen; das Gateway meldet keine solche Grenze und behält
+  dann ohne Fehler den alten Wert. Eine Frostschutztemperatur über der
+  Absenktemperatur, die nicht bestätigt wird, bekommt deshalb eine Meldung
+  mit diesem Hinweis.
 - Nur EMS1: die **Warmwasserstufen** (`temperatureLevels/on` und, wenn das
   Gateway sie meldet, `off`) mit Grenzen und Schritt des Gateways,
   standardmäßig aktiviert wie Tag und Nacht.

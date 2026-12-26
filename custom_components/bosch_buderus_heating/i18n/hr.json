@@ -1037,6 +1037,9 @@
     "System time": "Vrijeme sustava",
     "Completed setup steps": "Dovršeni koraci postavljanja",
     "The low-noise operation is on. Its duration could not be saved again afterwards; check the duration and set it again if needed.": "Tihi rad je uključen. Njegovo trajanje nakon toga nije bilo moguće ponovno spremiti; provjerite trajanje i po potrebi ga ponovno postavite.",
-    "Low-noise operation: duration not saved": "Tihi rad: trajanje nije spremljeno"
+    "Low-noise operation: duration not saved": "Tihi rad: trajanje nije spremljeno",
+    "{name}: change not taken over so far": "{name}: promjena zasad nije preuzeta",
+    "The heating system has not confirmed the change so far, also not when it was read again. The value it reports applies.": "Sustav grijanja zasad nije potvrdio promjenu, ni pri ponovnom čitanju. Vrijedi vrijednost koju javlja.",
+    "The gateway has not taken over the value so far; on some controllers the frost protection temperature must not be above the reduced temperature. The value the heating system reports applies.": "Pristupnik zasad nije preuzeo vrijednost; kod nekih regulatora temperatura zaštite od smrzavanja ne smije biti viša od snižene temperature. Vrijedi vrijednost koju javlja sustav grijanja."
   }
 }

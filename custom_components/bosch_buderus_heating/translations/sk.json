@@ -2314,6 +2314,9 @@
     "write_not_confirmed": {
       "message": "Zmena bola odoslaná, ale vykurovací systém ju nepotvrdil. Mohla sa už prejaviť. Hodnota sa aktualizuje pri nasledujúcom čítaní."
     },
+    "write_not_confirmed_frost_above_reduced": {
+      "message": "Zmena bola odoslaná, ale vykurovací systém ju nepotvrdil. Pri niektorých regulátoroch nesmie byť teplota protimrazovej ochrany vyššia ako útlmová teplota; brána potom hodnotu neprevezme. Hodnota sa čoskoro načíta znova."
+    },
     "rrc_write_pending_confirmation": {
       "message": "Zmena bola odoslaná do izbového regulátora, ten ju však zatiaľ nepotvrdil. Regulátor ju môže prevziať s oneskorením; hodnota sa aktualizuje pri nasledujúcom čítaní."
     },
@@ -5230,6 +5233,27 @@
       },
       "name_part_setback_temperature": {
         "name": "Teplota útlmu"
+      },
+      "name_part_level_high": {
+        "name": "Komfortná teplota"
+      },
+      "name_part_level_low": {
+        "name": "Útlmová teplota"
+      },
+      "name_part_level_frost": {
+        "name": "Teplota protimrazovej ochrany"
+      },
+      "name_part_level_day": {
+        "name": "Denná teplota"
+      },
+      "name_part_level_night": {
+        "name": "Nočná teplota"
+      },
+      "name_part_level_normal": {
+        "name": "Normálna teplota"
+      },
+      "name_part_level_exception": {
+        "name": "Výnimková teplota"
       },
       "name_part_start_threshold_eco_plus": {
         "name": "Prah štartu Eco+"

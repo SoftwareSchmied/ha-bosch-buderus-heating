@@ -2368,6 +2368,9 @@
     "write_not_confirmed": {
       "message": "Die Änderung wurde gesendet, aber von der Heizungsanlage nicht bestätigt. Sie kann bereits übernommen sein. Der Wert wird beim nächsten Lesen aktualisiert."
     },
+    "write_not_confirmed_frost_above_reduced": {
+      "message": "Die Änderung wurde gesendet, aber von der Heizungsanlage nicht bestätigt. Bei manchen Reglern darf die Frostschutztemperatur nicht über der Absenktemperatur liegen; dann übernimmt das Gateway den Wert nicht. Der Wert wird gleich noch einmal gelesen."
+    },
     "rrc_write_pending_confirmation": {
       "message": "Die Änderung wurde an den Raumregler gesendet, aber noch nicht bestätigt. Der Regler übernimmt sie eventuell verzögert; der Wert wird beim nächsten Lesen aktualisiert."
     },
@@ -5300,6 +5303,27 @@
       },
       "name_part_setback_temperature": {
         "name": "Absenktemperatur"
+      },
+      "name_part_level_high": {
+        "name": "Komforttemperatur"
+      },
+      "name_part_level_low": {
+        "name": "Absenktemperatur"
+      },
+      "name_part_level_frost": {
+        "name": "Frostschutztemperatur"
+      },
+      "name_part_level_day": {
+        "name": "Tagtemperatur"
+      },
+      "name_part_level_night": {
+        "name": "Nachttemperatur"
+      },
+      "name_part_level_normal": {
+        "name": "Normaltemperatur"
+      },
+      "name_part_level_exception": {
+        "name": "Ausnahmetemperatur"
       },
       "name_part_start_threshold_eco_plus": {
         "name": "Startschwelle Eco+"

@@ -142,13 +142,21 @@ async def test_rrc_write_waits_longer_and_counts_a_late_confirmation(
         assert sleeps == [1.0, 2.0, 4.0, 8.0]
         assert cloud.calls["PUT", MANUAL] == 2
         assert coordinator.data[MANUAL].freshness is Freshness.STALE
-        assert hass.states.get(number).state == "unavailable"
+        # I194: the last value stays shown, awaiting confirmation (before:
+        # unavailable).
+        state = hass.states.get(number)
+        assert state.state == "21.5"
+        assert state.attributes["awaiting_confirmation"] is True
 
         clock.now += 1200
         await coordinator.async_refresh()
         await hass.async_block_till_done()
         assert hass.states.get(number).state == "22.0"
+        assert "awaiting_confirmation" not in hass.states.get(number).attributes
         assert cloud.calls["PUT", MANUAL] == 2  # never sent again
+        # Counted once by the RRC counters and once by the waits, no double.
+        assert coordinator.rrc_write_stats.snapshot("core")["late_confirmed"] == 1
+        assert coordinator.write_confirmations.diagnostics()["late_confirmed"] == 1
 
         diagnostics = await async_get_config_entry_diagnostics(hass, entry)
         features = diagnostics["gateways"][0]["rrc_features"]

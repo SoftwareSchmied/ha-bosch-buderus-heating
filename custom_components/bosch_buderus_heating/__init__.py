@@ -85,6 +85,7 @@ from .pointt import (
     PointTError,
     RateLimited,
 )
+from .request_gate_store import async_sweep_request_gate, gate_store
 from .resource_catalog import (
     FLAME_STATUS_PATH,
     SOURCE_TOTAL_PATHS,
@@ -168,6 +169,8 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
 
     # STORE-5: files left by entries removed earlier, before any entry starts.
     await async_sweep_orphaned_stores(hass)
+    # OA-2b (OA-M-19): the same for the state of the request gate.
+    await async_sweep_request_gate(hass)
     return True
 
 
@@ -553,6 +556,11 @@ async def async_remove_entry(
     elif entry.version == 4:
         await ConnectionInventory(hass, entry).remove_owner()
     forget_entry_auth(hass, entry)
+    try:
+        # OA-2b (OA-M-18): its accesses and plants in the request gate store.
+        await gate_store(hass).async_remove_owner(entry.entry_id)
+    except Exception:  # the rest is still cleaned up
+        _LOGGER.warning("The saved state of the request gate could not be updated")
     await async_remove_discovery_inventory(hass, entry.entry_id)
     from .gateway_exchange import (
         async_remove_exchange_journal,

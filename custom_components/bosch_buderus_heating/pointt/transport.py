@@ -176,7 +176,7 @@ def write_deadline(deadline: float) -> Iterator[WriteScope]:
         _WRITE_DEADLINE.reset(token)
 
 
-def _trace_request(
+def trace_request(
     *,
     method: str,
     category: str,
@@ -189,7 +189,8 @@ def _trace_request(
 ) -> None:
     """X115: add one request to the trace of the running task's write
     transaction; nothing outside one. The path is masked like every path of
-    the diagnostics; a bulk read gives only its size."""
+    the diagnostics; a bulk read gives only its size. I194: the local way of
+    an iCom gateway traces its requests the same way (``icom_write``)."""
     scope = _WRITE_DEADLINE.get()
     if scope is None or not scope.applies():
         return
@@ -291,7 +292,7 @@ class _WriteTransactionScope:
         attempt: int,
         bulk_size: int,
     ) -> None:
-        _trace_request(
+        trace_request(
             method=method,
             category=category,
             resource_path=resource_path,

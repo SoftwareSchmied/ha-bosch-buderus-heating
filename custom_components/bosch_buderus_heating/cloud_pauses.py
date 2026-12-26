@@ -10,6 +10,9 @@ After a restart, real elapsed time is deducted, but a pause never becomes
 longer than saved. If the wall clock moved backwards, the saved remaining time
 applies unchanged. A forward clock jump during downtime cannot be told apart
 from real downtime and therefore counts as elapsed time.
+
+Besides the brakes of the cloud transports, a request gate keeps its access
+pause here (OA-2b, ``GATE_SERVICE``): one row per access of the gate.
 """
 
 from __future__ import annotations
@@ -18,7 +21,7 @@ import logging
 import re
 from collections.abc import Callable, Mapping
 from time import monotonic, time
-from typing import Any
+from typing import Any, Protocol
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.storage import Store
@@ -28,7 +31,6 @@ from .const import DOMAIN
 from .log_helpers import log_failure
 from .numbers import finite as _finite
 from .pointt.retry_after import MAX_CLOUD_PAUSE_SECONDS
-from .pointt.transport import RateLimitBackoff
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -48,6 +50,24 @@ BACON_SERVICE = "bacon"
 # rate limit of the heating cloud never holds back the token the additional
 # cloud needs, and the other way round. Its row carries this suffix.
 AUTH_SERVICE = "auth"
+# OA-2b: the access pause of a request gate (429 without a header, Plan 3.7)
+# pauses every access of the gate; each access keeps it as a row of its own
+# with this suffix. A version without the gate never applies such a row, it
+# runs out with its remaining time.
+GATE_SERVICE = "request_gate"
+
+
+class PersistedPause(Protocol):
+    """What the store needs of a pause: the rest, a restore and a listener
+    (the brake of a cloud transport, or the access pause of a request gate)."""
+
+    restored: bool
+    on_change: Callable[[], None] | None
+
+    @property
+    def remaining(self) -> float: ...
+
+    def restore(self, remaining: float) -> None: ...
 
 
 def service_key(key: ConnectionKey, service: str | None = None) -> ConnectionKey:
@@ -71,7 +91,7 @@ class CloudPauseStore:
         self._wall_clock = wall_clock
         self._clock = clock
         self._loaded = False
-        self._backoffs: dict[ConnectionKey, RateLimitBackoff] = {}
+        self._backoffs: dict[ConnectionKey, PersistedPause] = {}
         # Loaded pauses whose access has not started yet keep their deadline.
         self._pending: dict[ConnectionKey, float] = {}
 
@@ -106,7 +126,7 @@ class CloudPauseStore:
             self._changed()
 
     @callback
-    def attach(self, key: ConnectionKey, backoff: RateLimitBackoff) -> None:
+    def attach(self, key: ConnectionKey, backoff: PersistedPause) -> None:
         """Persist changes of one access pause and resume a saved one."""
         self._backoffs[key] = backoff
         backoff.on_change = self._changed
@@ -129,6 +149,20 @@ class CloudPauseStore:
             if key[0] == owner_id:
                 self.discard(key)
 
+    @callback
+    def discard_unknown(
+        self, service: str, exists: Callable[[ConnectionKey], bool]
+    ) -> None:
+        """Forget the rows of one service whose access no longer exists
+        (OA-M-19, at the start); rows of other services stay."""
+        suffix = f":{service}"
+        for key in {*self._backoffs, *self._pending}:
+            owner, connection = key
+            if connection.endswith(suffix) and not exists(
+                (owner, connection.removesuffix(suffix))
+            ):
+                self.discard(key)
+
     def diagnostics(self, key: ConnectionKey) -> dict[str, Any]:
         """Describe one pause without identifiers."""
         backoff = self._backoffs.get(key)
@@ -145,7 +179,7 @@ class CloudPauseStore:
             "persistence_available": self._loaded,
         }
 
-    def _restore(self, key: ConnectionKey, backoff: RateLimitBackoff) -> None:
+    def _restore(self, key: ConnectionKey, backoff: PersistedPause) -> None:
         deadline = self._pending.pop(key, None)
         if deadline is not None:
             backoff.restore(deadline - self._clock())

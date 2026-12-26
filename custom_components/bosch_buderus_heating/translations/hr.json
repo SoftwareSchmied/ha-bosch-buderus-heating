@@ -2314,6 +2314,9 @@
     "write_not_confirmed": {
       "message": "Promjena je poslana, ali je sustav grijanja nije potvrdio. Možda je već stupila na snagu. Vrijednost se ažurira sljedećim čitanjem."
     },
+    "write_not_confirmed_frost_above_reduced": {
+      "message": "Promjena je poslana, ali je sustav grijanja nije potvrdio. Kod nekih regulatora temperatura zaštite od smrzavanja ne smije biti viša od snižene temperature; tada pristupnik ne preuzima vrijednost. Vrijednost se uskoro ponovno čita."
+    },
     "rrc_write_pending_confirmation": {
       "message": "Promjena je poslana sobnom regulatoru, ali ju on još nije potvrdio. Regulator je možda primjenjuje s odgodom; vrijednost se ažurira pri sljedećem očitanju."
     },
@@ -5230,6 +5233,27 @@
       },
       "name_part_setback_temperature": {
         "name": "Temperatura snižavanja"
+      },
+      "name_part_level_high": {
+        "name": "Komforna temperatura"
+      },
+      "name_part_level_low": {
+        "name": "Snižena temperatura"
+      },
+      "name_part_level_frost": {
+        "name": "Temperatura zaštite od smrzavanja"
+      },
+      "name_part_level_day": {
+        "name": "Dnevna temperatura"
+      },
+      "name_part_level_night": {
+        "name": "Noćna temperatura"
+      },
+      "name_part_level_normal": {
+        "name": "Normalna temperatura"
+      },
+      "name_part_level_exception": {
+        "name": "Temperatura iznimke"
       },
       "name_part_start_threshold_eco_plus": {
         "name": "Prag pokretanja Eco+"

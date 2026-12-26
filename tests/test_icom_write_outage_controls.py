@@ -12,6 +12,7 @@ from contextlib import ExitStack
 
 import pytest
 from homeassistant.components.climate import HVACMode
+from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.bosch_buderus_heating.coordinator import ResourceSnapshot
 from custom_components.bosch_buderus_heating.heating_climate import (
@@ -275,3 +276,37 @@ async def test_the_cloud_s_return_ends_the_local_controls(hass, gateway, outage)
     await number.async_set_native_value(56.0)
     # local values are off: the cloud takes the change.
     assert cloud.write_count("PUT", LEVEL) == 1 and posts(gateway, start) == []
+
+
+async def test_a_local_reading_in_an_outage_decides_the_wait_of_a_change(
+    hass, gateway, outage
+):
+    """I194-18: in a long cloud outage the controls are read through the local
+    access. A change the gateway takes over only after the read-back waits
+    for confirmation; the next local reading of the controls confirms it
+    late (before, only the end of the wait without a reading came)."""
+    _p, coordinator, _cloud, cycle = outage
+    for _ in range(CYCLES):
+        await cycle()
+    assert coordinator.controls_local() is True
+    (level,) = [
+        item
+        for item in build_number_descriptions(coordinator.resources)
+        if item.resource_path == LEVEL
+    ]
+    number = BoschBuderusNumber(coordinator, level)
+    number.hass = hass
+    gateway.ignore_writes = True
+    start = len(gateway.writes)
+    with pytest.raises(HomeAssistantError):
+        await number.async_set_native_value(58.0)
+    assert posts(gateway, start) == [("POST", LEVEL, 58.0)]
+    assert coordinator.awaiting(LEVEL)
+    # Taken over late by the gateway; the next local reading decides.
+    gateway.value(LEVEL, 58.0)
+    await cycle()
+    assert not coordinator.awaiting(LEVEL)
+    assert number.native_value == 58.0
+    report = coordinator.write_confirmations.diagnostics()
+    assert report["late_confirmed"] == 1 and report["not_read"] == 0
+    assert posts(gateway, start) == [("POST", LEVEL, 58.0)]
