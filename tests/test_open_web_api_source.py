@@ -41,6 +41,8 @@ from custom_components.bosch_buderus_heating.managed_open_web_api import (
 )
 from custom_components.bosch_buderus_heating.open_web_api.client import (
     OPEN_WEB_API_BASE_URL,
+    OpenWebApiClient,
+    in_bulk_query,
 )
 from custom_components.bosch_buderus_heating.open_web_api.discovery import (
     DiscoveryResult,
@@ -70,9 +72,12 @@ from tests.ha_test_helpers import MockConfigEntry, async_fire_time_changed
 from tests.helpers.legacy_loader.bosch_buderus_heating import (
     configuration as legacy_configuration,
 )
+from tests.helpers.mode_harness import mode_harness
 from tests.models.configuration_model import stored_entry
 from tests.test_cloud_polling_plan import _capture
 from tests.test_managed_open_web_api import _connection, _runtime
+from tests.test_mode_harness import TABLE, VARIANTS, _run_row
+from tests.test_open_web_api_discovery import described
 from tests.test_request_gate import exchange, rate
 
 # At most this many requests to the Open Web API when the entry starts
@@ -655,3 +660,99 @@ async def test_oa_m_07_m_08_back_and_forth_keeps_the_entities_and_the_budget(
         assert after.available < FALLBACK_QUOTA / 2
         await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
+
+
+_FIX_TH_ROWS = {t.row: t for t in TABLE + VARIANTS}
+
+
+@pytest.mark.usefixtures("socket_enabled")
+@pytest.mark.parametrize("row", ["T02", "T04", "T12", "T20"])
+async def test_oa_5a_fix_no_bulk_query_holds_a_single_path(
+    hass: HomeAssistant,
+    enable_custom_integrations,
+    hass_storage: dict[str, Any],
+    tmp_path: Any,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    row: str,
+) -> None:
+    """OA-5a-FIX (FIX-TH): with the source switched on (only here) the rows
+    of the mode harness that FIX-TH saw failing run in real cycles against
+    the simulator: ``/system/basicInfo`` and the paths under
+    ``/recordings`` (read alone by the discovery, so they are resources of
+    the plant) never go into a bulk query of a cycle, also not in the
+    refresh after a write; no cycle fails on them."""
+    monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
+    asked: list[str] = []
+    query = OpenWebApiClient.query
+
+    async def spy(self: Any, gateway_id: str, paths: Any, **options: Any) -> Any:
+        asked.extend(paths)
+        return await query(self, gateway_id, paths, **options)
+
+    monkeypatch.setattr(OpenWebApiClient, "query", spy)
+    await _run_row(hass, hass_storage, tmp_path, caplog, _FIX_TH_ROWS[row])
+    assert asked, "no cycle read through the Open Web API"
+    assert [path for path in asked if not in_bulk_query(path)] == []
+    assert [
+        path
+        for path in asked
+        if path == "/system/basicInfo" or path.startswith("/recordings")
+    ] == []
+    assert not [
+        record.getMessage()
+        for record in caplog.records
+        if "never read in a bulk query" in record.getMessage()
+        or (record.exc_info and "never read in a bulk query" in str(record.exc_info[1]))
+    ]
+
+
+@pytest.mark.usefixtures("socket_enabled")
+async def test_oa_5a_fix_a_single_read_path_is_in_no_poll_group(
+    hass: HomeAssistant,
+    enable_custom_integrations,
+    hass_storage: dict[str, Any],
+    tmp_path: Any,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-5a-FIX (FIX-TH): ``/system/basicInfo`` (the discovery stored it as
+    a resource) and a recording stay resources of the Open Web API
+    coordinator but are in no poll group, neither after a rebuild of the
+    groups nor after the start-up readings were merged (that regrouping
+    follows every discovery)."""
+    monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
+    single = ("/system/basicInfo", "/recordings/heatSources/emon/ch/compressor")
+    row = _FIX_TH_ROWS["T20"]
+    async with mode_harness(
+        hass, row.start, hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        await harness.advance(300, step=60)
+        await harness.change(row.steps, caplog=caplog, write=True)
+        assert harness.entry is not None
+        connections = harness.entry.runtime_data.connections
+        coordinators = [
+            driver.coordinator
+            for key in connections.snapshot.bindings
+            if isinstance(driver := connections.source_driver(key), OpenWebApiSource)
+        ]
+        assert len(coordinators) == 1
+        coordinator = coordinators[0]
+        assert isinstance(coordinator, OpenWebApiCoordinator)
+        assert single[0] in coordinator.resources, (
+            len(coordinator.resources),
+            len(harness.simulator.journal),
+            coordinator.last_update_success,
+        )
+        coordinator.resources[single[1]] = described(single[1], "kWh")
+        for regroup in (
+            coordinator._rebuild_poll_groups,
+            lambda: coordinator._merge_startup_resources({}),
+        ):
+            regroup()
+            polled = {
+                path for group in coordinator._paths_by_group.values() for path in group
+            }
+            assert polled
+            assert not polled & set(single), polled & set(single)
+            assert set(single) <= set(coordinator.resources)

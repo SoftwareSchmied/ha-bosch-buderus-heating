@@ -355,7 +355,7 @@ class OpenWebApiClient:
         if not wanted or len(wanted) > MAX_QUERY_PATHS:
             raise ValueError(f"A bulk query takes 1 to {MAX_QUERY_PATHS} paths")
         for path in wanted:
-            if path == BASIC_INFO_PATH or _is_recording(path):
+            if not in_bulk_query(path):
                 raise ValueError("This path is never read in a bulk query")
             self._check_path("GET", path)
         query = build_query(
@@ -551,6 +551,14 @@ class OpenWebApiClient:
 
 def _is_recording(path: str) -> bool:
     return path == RECORDINGS_PATH or path.startswith(RECORDINGS_PATH + "/")
+
+
+def in_bulk_query(path: str) -> bool:
+    """Whether a path may be read in a bulk query (``/query``). The pinned
+    specification answers ``/system/basicInfo`` only alone (403 inside a
+    bulk query) and ``/recordings`` with its series only per request with
+    their interval; ``/query`` itself is no resource."""
+    return not (path in (BASIC_INFO_PATH, QUERY_PATH) or _is_recording(path))
 
 
 def _gateway_page(answer: JsonValue) -> tuple[list[GatewayEntry], int, int | None]:

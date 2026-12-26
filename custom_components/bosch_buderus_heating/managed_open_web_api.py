@@ -79,6 +79,7 @@ from .open_web_api.client import (
     GatewayKind,
     OpenWebApiClient,
     gateway_kind,
+    in_bulk_query,
     user_agent,
 )
 from .open_web_api.discovery import (
@@ -128,6 +129,7 @@ from .write_service import (
 
 if TYPE_CHECKING:
     from .connection_runtime import ConnectionRuntime
+    from .coordinator import ResourceSnapshot
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -764,6 +766,17 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
     def plan_for(self, polling_profile: PollingProfile) -> ReadPlan:
         return self._plan
 
+    def _merge_startup_resources(self, snapshots: dict[str, ResourceSnapshot]) -> None:
+        """The groups of the start-up readings hold only what a cycle may ask
+        in a bulk query (``offered_path``, OA-5a-FIX)."""
+        super()._merge_startup_resources(snapshots)
+        offered = self.offered_path
+        if offered is not None:
+            self._paths_by_group = {
+                group: tuple(path for path in paths if offered(path))
+                for group, paths in self._paths_by_group.items()
+            }
+
     # ------------------------------------------------------------ writes
     def _wire_writes(self, catalog: Any, client: Any) -> None:
         """Plan 3.5, 3.10: the view reads the positive list and writes the
@@ -774,8 +787,13 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         self._view_read_only = False
         self._along: dict[str, tuple[Resource, float]] = {}
         if catalog is not None:
-            # A path outside the positive list is never asked (plan 3.11).
-            self.offered_path = lambda path: catalog.allows("GET", path)
+            # A path outside the positive list is never asked (plan 3.11);
+            # one the specification answers only alone (/system/basicInfo,
+            # the recordings) is read by the discovery and the recordings,
+            # never in a bulk query of a cycle (OA-5a-FIX).
+            self.offered_path = lambda path: (
+                catalog.allows("GET", path) and in_bulk_query(path)
+            )
             self._views = (
                 open_web_api_view(catalog.read_paths, catalog.put_paths),
                 open_web_api_view(

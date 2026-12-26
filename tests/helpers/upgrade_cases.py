@@ -4,10 +4,10 @@ The same module runs in two places:
 
 - in this repository, against the current code (tests import it as
   tests.helpers.upgrade_cases), and
-- copied as tests/owa_upgrade_cases.py into a tree of an older tag that
-  tests/helpers/old_code_process.py extracted with git archive, against the
-  code of that tag. There it is also the pytest plugin that records a case
-  after one of the tag's own tests (capture mode).
+- copied as tests/owa_upgrade_cases_<helper version>.py into a tree of an
+  older tag that tests/helpers/old_code_process.py extracted with git
+  archive, against the code of that tag. There it is also the pytest plugin
+  that records a case after one of the tag's own tests (capture mode).
 
 So it imports only what both trees have: Home Assistant, the integration and
 the test helpers that already existed in v0.9.5.
@@ -31,6 +31,7 @@ from __future__ import annotations
 import copy
 import json
 import os
+import time
 from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
@@ -73,13 +74,25 @@ CASES: dict[str, dict[str, str]] = {
     },
 }
 INVENTORY_WARNING = "The entity inventory could not be loaded"
+# Kept at import, inside a dict: a frozen clock (freezer) replaces
+# time.monotonic and every module attribute that refers to it.
+_REAL = {"monotonic": time.monotonic}
+FLUSH_ROUNDS = 20
+# Real seconds the replay waits for the first attempt of every source.
+SOURCES_WAIT = 5.0
 
 
 async def flush(hass: HomeAssistant) -> None:
     """Write every delayed save now (registries, discovery, counters), as Home
-    Assistant does when it stops; no clock jump, so no retry starts."""
-    hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
-    await hass.async_block_till_done()
+    Assistant does when it stops; no clock jump, so no retry starts. A save
+    scheduled while the first saves ran (an entity registered meanwhile)
+    waits for the event again: fired until no store waits for it."""
+    for _ in range(FLUSH_ROUNDS):
+        hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
+        await hass.async_block_till_done()
+        if not hass.bus.async_listeners().get(EVENT_HOMEASSISTANT_FINAL_WRITE):
+            return
+    raise AssertionError(f"stores still wait to be written after {FLUSH_ROUNDS} rounds")
 
 
 def _plain(value: Any) -> Any:
@@ -346,13 +359,65 @@ async def load_registries(hass: HomeAssistant, case: dict[str, Any]) -> None:
     await hass.async_block_till_done()
 
 
+def _parts(case: dict[str, Any]) -> list[str]:
+    return str(case.get("replay") or CASES[case["kind"]]["replay"]).split("+")
+
+
+async def _sources_started(hass: HomeAssistant, entry: Any) -> None:
+    """Wait until every source of the entry has started once or failed once
+    (data or a counted failure per binding, or a failure of its access), or
+    never runs (switched off, or a kind the released code does not know:
+    "unsupported" from the start), then until Home Assistant is idle. The
+    sources run in tasks that async_block_till_done does not wait for:
+    without this, the state written depends on whether the first attempt of
+    a source (the Open Web API of an OL entry failing, then the plant from
+    its local readings) came before or after the snapshot."""
+    import asyncio
+
+    connections = entry.runtime_data.connections
+
+    def started() -> bool:
+        return all(
+            connections.source_data(key) is not None
+            or connections.source_failures(key).get("failures")
+            or connections.connection_failures(binding.connection_id).get("failures")
+            or str(connections.source_phase(key)) in ("disabled", "unsupported")
+            for key, binding in connections.snapshot.bindings.items()
+        )
+
+    # Real time: a frozen clock (freezer) stops the loop time, so a timeout
+    # of asyncio would never end the wait.
+    deadline = _REAL["monotonic"]() + SOURCES_WAIT
+    while not started():
+        await hass.async_block_till_done()
+        await asyncio.sleep(0)
+        if _REAL["monotonic"]() < deadline:
+            continue
+        raise AssertionError(
+            "a source neither started nor failed: "
+            + repr(
+                {
+                    binding.adapter: (
+                        str(connections.source_phase(key)),
+                        connections.source_data(key) is not None,
+                        connections.source_failures(key),
+                        connections.connection_failures(binding.connection_id),
+                        connections.source_starts(key),
+                    )
+                    for key, binding in connections.snapshot.bindings.items()
+                }
+            )
+        )
+    await hass.async_block_till_done()
+
+
 def _replay_patches(stack: ExitStack, case: dict[str, Any], request: Any) -> Any:
     """ "local": the synthetic local probe answers; "localread": the local
     access of the plant also starts and reads (probe of the running access
     and its read client, synthetic answers, gateway 000123); "plant:<name>":
     the cloud of that golden plant, under the gateway ID the case stored. A
     case may name its own replay ("replay"), else the one of its kind."""
-    parts = (case.get("replay") or CASES[case["kind"]]["replay"]).split("+")
+    parts = _parts(case)
     if "local" in parts:
         request.getfixturevalue("supported")
     if "localread" in parts:
@@ -467,6 +532,8 @@ async def replay(
         clock = _replay_patches(stack, case, request)
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
+        if "localread" in _parts(case) and entry.state is ConfigEntryState.LOADED:
+            await _sources_started(hass, entry)
         if clock is not None and entry.state is ConfigEntryState.LOADED:
             # One coordinator cycle an hour later, as the golden procedure.
             from tests.helpers.managed_runtime import wait_for_sources

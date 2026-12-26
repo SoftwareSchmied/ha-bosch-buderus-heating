@@ -402,6 +402,11 @@ class SimulatedOpenWebApi:
         self.redirect_to = "http://other-host.invalid/elsewhere"
         self.concurrent = 0
         self.max_concurrent = 0
+        # Exchanges of clients with a counted session (counted_session), from
+        # sending to the end of the answer, and the requests held on purpose
+        # (hang, hang_next): LoopBridge waits while busy().
+        self.in_flight = 0
+        self.held = 0
         # The open_web_api fixture checks the positive list after the test.
         self.check_paths = True
         self._ids = itertools.count(1)
@@ -503,6 +508,17 @@ class SimulatedOpenWebApi:
     async def __aenter__(self) -> SimulatedOpenWebApi:
         await self.start()
         return self
+
+    # ------------------------------------------------------------ in flight
+    def counted_session(self, session: Any) -> Any:
+        """The session of a client of this simulator: every exchange with it
+        counts in in_flight from sending to the end of the answer."""
+        return _CountedSession(session, self)
+
+    def busy(self) -> bool:
+        """A request is in flight that the simulator does not hold on purpose
+        (a check for LoopBridge)."""
+        return self.in_flight > self.held
 
     async def __aexit__(self, *_exc: object) -> None:
         await self.stop()
@@ -633,14 +649,22 @@ class SimulatedOpenWebApi:
     def status_next(self, items: Iterable[int]) -> None:
         self._status_next = _RawStatuses(items)
 
+    async def _hold(self) -> None:
+        """Hold a request until release() (or stop); counted in held."""
+        self.held += 1
+        try:
+            await self._released.wait()
+        finally:
+            self.held -= 1
+
     async def _faults(
         self, request: web.Request, entry: JournalEntry
     ) -> web.StreamResponse | None:
         if self.hang_next > 0:
             self.hang_next -= 1
-            await self._released.wait()
+            await self._hold()
         if self.hang:
-            await self._released.wait()
+            await self._hold()
         if self.latency:
             await self.clock.sleep(self.latency)
         if self.abort_next > 0:
@@ -1243,3 +1267,43 @@ def _group(series, path, gateway, rate, start, end, zone, now):
 def _empty(rate: str, start: date, zone: ZoneInfo) -> dict[str, Any]:
     moment = datetime.combine(start, datetime.min.time(), zone).isoformat()
     return {"sampleRate": rate, "startTime": moment, "endTime": moment, "recording": []}
+
+
+class _CountedRequest:
+    """One exchange of a counted session (async context manager)."""
+
+    def __init__(self, inner: Any, simulator: SimulatedOpenWebApi) -> None:
+        self._inner = inner
+        self._simulator = simulator
+
+    async def __aenter__(self) -> Any:
+        self._simulator.in_flight += 1
+        try:
+            return await self._inner.__aenter__()
+        except BaseException:
+            self._simulator.in_flight -= 1
+            raise
+
+    async def __aexit__(self, *exc: Any) -> Any:
+        try:
+            return await self._inner.__aexit__(*exc)
+        finally:
+            self._simulator.in_flight -= 1
+
+
+class _CountedSession:
+    """A client session that counts its exchanges with one simulator; every
+    other attribute is that of the session."""
+
+    def __init__(self, session: Any, simulator: SimulatedOpenWebApi) -> None:
+        self._session = session
+        self._simulator = simulator
+
+    def request(self, method: str, url: Any, *args: Any, **kwargs: Any) -> Any:
+        inner = self._session.request(method, url, *args, **kwargs)
+        if not str(url).startswith(self._simulator.base_url):
+            return inner
+        return _CountedRequest(inner, self._simulator)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._session, name)
