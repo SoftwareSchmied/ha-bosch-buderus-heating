@@ -69,6 +69,7 @@ from custom_components.bosch_buderus_heating.read_plan import (
 from custom_components.bosch_buderus_heating.request_gate import Purpose
 from custom_components.bosch_buderus_heating.storage_compat import KNOWN_MAX_MINOR
 from tests.ha_test_helpers import MockConfigEntry, async_fire_time_changed
+from tests.helpers.background import until
 from tests.helpers.legacy_loader.bosch_buderus_heating import (
     configuration as legacy_configuration,
 )
@@ -232,8 +233,17 @@ async def test_oa_f01_a_rejected_key_in_a_cycle_asks_home_assistant_once(
         await hass.async_block_till_done()
         runtime = entry.runtime_data.connections
         # The first read in the background met the rejected key: the source
-        # ended through SourceUpdates with "sign-in required".
+        # ended through SourceUpdates with "sign-in required" (the access
+        # runs in the background: wait for it, FIX-TH R2-W4).
         connection_id = runtime.snapshot.bindings[binding_id].connection_id
+        await until(
+            hass,
+            lambda: (
+                runtime.connection_phase(connection_id) is ConnectionPhase.AUTH_REQUIRED
+                and reauths
+            ),
+            "the rejected key did not end in sign-in required with a reauthentication",
+        )
         assert runtime.connection_phase(connection_id) is ConnectionPhase.AUTH_REQUIRED
         assert runtime.source_driver(binding_id) is None
         assert len(reauths) == 1, reauths
@@ -442,6 +452,12 @@ async def test_oa_5a_ol_without_inventory_shows_the_local_plant_while_the_api_fa
     with patch.object(aiohttp.ClientSession, "_request", refuse):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
+        # The source starts in the background (FIX-TH R2-W4).
+        await until(
+            hass,
+            lambda: built or failed,
+            "the source did not ask for the local plant view",
+        )
         assert failed == []
         assert built, "the source did not ask for the local plant view"
         host, coordinator = built[0]
@@ -536,6 +552,20 @@ async def test_oa_5a_the_cycle_rebuilds_after_the_discovery_and_holds_once_a_day
     ):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
+        # The source and its first cycle run in the background (FIX-TH R2-W4).
+        await until(
+            hass,
+            lambda: (
+                getattr(
+                    entry.runtime_data.connections.source_driver(binding_id),
+                    "coordinator",
+                    None,
+                )
+                is not None
+                and held
+            ),
+            "the source did not start and run its first cycle",
+        )
         driver = entry.runtime_data.connections.source_driver(binding_id)
         coordinator = driver.coordinator
         assert isinstance(coordinator, OpenWebApiCoordinator)
@@ -592,9 +622,16 @@ async def test_oa_m_07_m_08_back_and_forth_keeps_the_entities_and_the_budget(
             if item.config_entry_id == entry.entry_id
         )
 
+    def started() -> bool:
+        # The source starts from its inventory in the background (FIX-TH
+        # R2-W4): its entities exist and it serves the stored data.
+        runtime = entry.runtime_data.connections
+        return bool(entity_ids()) and runtime.source_data(binding_id) is not None
+
     with patch.object(aiohttp.ClientSession, "_request", offline):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
+        await until(hass, started, "the source did not start from its inventory")
         first = entity_ids()
         assert first
         assert len(sent) <= START_REQUESTS, sent
@@ -634,6 +671,7 @@ async def test_oa_m_07_m_08_back_and_forth_keeps_the_entities_and_the_budget(
         sent.clear()
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
+        await until(hass, started, "the source did not start again from its inventory")
         assert entity_ids() == first
         assert len(sent) <= START_REQUESTS, sent
         runtime = entry.runtime_data.connections
