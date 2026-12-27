@@ -486,20 +486,20 @@
     },
     {
       "id": "M-OA-6-108",
-      "description": "a change drops what was taken along for its path, but not from the stock of a running cycle",
+      "description": "a change clears what was taken along, but not the stock of a running cycle",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "            self._along.pop(path, None)\n            self._stock.pop(path, None)\n",
-      "replace": "            self._along.pop(path, None)\n",
+      "search": "        self._along.clear()\n        self._stock.clear()\n",
+      "replace": "        self._along.clear()\n",
       "killers": [
         "tests/test_open_web_api_writes.py::test_oa_6_s23_a_change_while_a_cycle_runs_keeps_its_value"
       ]
     },
     {
       "id": "M-OA-6-109",
-      "description": "a change drops its path only from the stock of a running cycle, not from what was taken along",
+      "description": "a change clears only the stock of a running cycle, not what was taken along",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "            self._along.pop(path, None)\n            self._stock.pop(path, None)\n",
-      "replace": "            self._stock.pop(path, None)\n",
+      "search": "        self._along.clear()\n        self._stock.clear()\n",
+      "replace": "        self._stock.clear()\n",
       "killers": [
         "tests/test_open_web_api_writes.py::test_oa_6_s22_a_change_after_a_bundled_read_back_keeps_its_value"
       ]
@@ -532,6 +532,16 @@
       "replace": "        for path, entry in self._stock.items():\n            self._along[path] = entry\n",
       "killers": [
         "tests/test_open_web_api_writes.py::test_oa_6_s24_the_stock_of_a_cycle_lapses_and_never_beats_a_younger_value"
+      ]
+    },
+    {
+      "id": "M-OA-6-113",
+      "description": "a change forgets only its own path; values it moves that were taken along before it stay (RV5-W1)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._along.clear()\n        self._stock.clear()\n",
+      "replace": "        for path in _paths:\n            self._along.pop(path, None)\n            self._stock.pop(path, None)\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s25_the_follow_up_reads_of_a_change_ask_the_server"
       ]
     }
   ]

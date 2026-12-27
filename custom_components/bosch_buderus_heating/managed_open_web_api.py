@@ -860,13 +860,16 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         now = _plant_clock.monotonic()
         self._along.update({path: (item, now) for path, item in found.items()})
 
-    def _forget_along(self, paths: Sequence[str]) -> None:
-        """RV-OA-6 R4-W1: a change of these paths is sent; what was taken
-        along for them is older. A cycle running reads them from the server
-        after the change (the change costs it at most one request)."""
-        for path in paths:
-            self._along.pop(path, None)
-            self._stock.pop(path, None)
+    def _forget_along(self, _paths: Sequence[str]) -> None:
+        """RV-OA-6 R4-W1, R5-W1: a change is sent. Every value taken along
+        before it is older than the change: the changed path and the values
+        the change moves, which the coordinator reads after it (the
+        follow-up reads of a write). All of them go, from the stock of a
+        running cycle as well; the cycle then reads them from the server
+        after the change (at most the request the bundling saved). What the
+        read-back of this change takes along later is younger and stays."""
+        self._along.clear()
+        self._stock.clear()
 
     def _fresh_along(self) -> dict[str, tuple[Resource, float]]:
         """The readings taken along that still answer a cycle (15 s)."""

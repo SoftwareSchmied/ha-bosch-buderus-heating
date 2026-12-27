@@ -236,8 +236,9 @@ class WayWriteService(WriteService):
     the plan's schedule (after 10 s) reads them in its bulk query and hands
     them to ``bundled`` (Plan 3.10: bundled with a due cycle). The read-back
     keeps its time and is one request, as before. Before a change is sent,
-    ``forget`` drops what an earlier read-back took along for its path: that
-    value is older than the change (RV-OA-6 R4-W1)."""
+    ``forget`` drops what earlier read-backs took along: those values are
+    older than the change, its path and the values it moves (RV-OA-6 R4-W1,
+    R5-W1)."""
 
     def __init__(
         self,

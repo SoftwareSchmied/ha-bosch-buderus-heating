@@ -1743,3 +1743,31 @@ async def test_oa_6_s24_the_stock_of_a_cycle_lapses_and_never_beats_a_younger_va
             asked = await plant._async_read_chunk([third], (None,))
     assert [entry.paths for entry in sim.journal[before:]] == [(third,)]
     assert asked[0].ok and asked[0].resource is not old
+
+
+async def test_oa_6_s25_the_follow_up_reads_of_a_change_ask_the_server(
+    hass: HomeAssistant, open_web_api: SimulatedOpenWebApi, session
+) -> None:
+    """OA-6-S25 (Plan 3.10, P03.4, RV-OA-6 R5-W1): the read-back of an
+    earlier change took the manual setpoint along; then the mode of the
+    circuit is changed. The coordinator reads the values the change moves
+    after it (the setpoint of the circuit): the cycle after the change asks
+    the server for the setpoint and does not answer it with the value taken
+    along before the change; nothing taken along before survives a sent
+    change."""
+    sim = open_web_api
+    plant, _gate, _sleeps = await bulk_plant(hass, sim, session)
+    _only_settings_due(plant)
+    plant._write_service._above_target = lambda: True
+    await set_control(plant, DHW_MODE)
+    assert SETPOINT in plant._along
+    taken = plant._along[SETPOINT][0]
+    plant._write_service._above_target = lambda: False
+    await set_control(plant, HC_MODE)
+    assert SETPOINT in plant._zone_follow_up
+    before = len(sim.journal)
+    snapshots = await plant._async_update_data_locked()
+    asked = [path for entry in sim.journal[before:] for path in entry.paths]
+    assert SETPOINT in asked
+    assert snapshots[SETPOINT].resource is not taken
+    assert plant._along == {} and plant._stock == {}
