@@ -83,6 +83,7 @@ from custom_components.bosch_buderus_heating import (
     managed_local,
     managed_open_web_api,
     open_web_api_key_entry,
+    write_service,
 )
 from custom_components.bosch_buderus_heating.access_commands import (
     MODULES_UNKNOWN,
@@ -416,6 +417,12 @@ class ModeHarness:
             )
             stack.enter_context(
                 _attribute(managed_open_web_api, "RequestGate", self._open_web_api_gate)
+            )
+            # OA-5a-N3: the waits before the read-backs of a change through
+            # the Open Web API (3 s and 10 s, plan 3.10) pass on the test
+            # clock, not in real time (only this wait, not asyncio).
+            stack.enter_context(
+                _attribute(write_service, "_read_back_wait", self.clock.sleep)
             )
             yield
 

@@ -1,6 +1,6 @@
 {
   "package": "OA-5a",
-  "note": "Killer mutants of package OA-5a-N3 (product corrections from OA-LL and RV-OA-LL before gate G-W5): B1 the probe while unavailable is one single GET with the purpose probe_recovery and an unexpected error of it is one failed refresh; K-1 the outage log runs on the clock of the cycles; B3 the request gate spaces by the plan of the running coordinator; the wait before a read-back is looked up when it runs. The package of the rows is OA-5a (its follow-up), the IDs go on from M-OA-5a-72. Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "note": "Killer mutants of package OA-5a-N3 (product corrections from OA-LL and RV-OA-LL before gate G-W5): B1 the probe while unavailable is one single GET with the purpose probe_recovery and an unexpected error of it is one failed refresh; K-1 the outage log runs on the clock of the cycles; B3 the request gate spaces by the plan of the running coordinator; the wait before a read-back is looked up when it runs, and the mode harness puts that wait on its test clock (M-OA-5a-81, a mutant of tests/helpers/mode_harness.py). The package of the rows is OA-5a (its follow-up), the IDs go on from M-OA-5a-72. Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
   "mutants": [
     {
       "id": "M-OA-5a-73",
@@ -81,6 +81,16 @@
       "replace": "            sleep=asyncio.sleep if sleep is None else sleep,\n",
       "killers": [
         "tests/test_open_web_api_recovery.py::test_oa_5a_n3_s04_the_wait_before_a_read_back_is_looked_up_when_it_runs"
+      ]
+    },
+    {
+      "id": "M-OA-5a-81",
+      "description": "the mode harness no longer puts the wait before a read-back on its test clock: a change through the harness waits 3 s in real time (RealWaitError in a test with a catalog ID)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            stack.enter_context(\n                _attribute(write_service, \"_read_back_wait\", self.clock.sleep)\n            )\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_recovery.py::test_oa_5a_n3_s07_a_write_through_the_harness_waits_in_test_time"
       ]
     }
   ]

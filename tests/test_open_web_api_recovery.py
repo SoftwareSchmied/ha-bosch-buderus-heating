@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
@@ -321,3 +322,49 @@ async def test_oa_5a_n3_s04_the_wait_before_a_read_back_is_looked_up_when_it_run
     assert result.resource.path == path
     assert [entry.method for entry in sim.journal[before:]] == ["GET", "PUT", "GET"]
     assert waits == [3.0]
+
+
+async def test_oa_5a_n3_s07_a_write_through_the_harness_waits_in_test_time(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-5a-N3-S07 (mode harness, RV-OA-LL question 5): a change of a
+    control of an O entry through the harness reaches the Open Web API with
+    one PUT and its read-back after 3 s (and 10 s while unconfirmed, plan
+    3.10) in test time: the clock of the harness moves at least 3 s during
+    the service call, the real time hardly at all, and the wait guard of
+    AR-12 stays quiet (no RealWaitError)."""
+    monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
+    async with mode_harness(
+        hass, "O", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        await run_for(harness, SETTLE)
+        call = harness.control_write()
+        assert call is not None, "no control to change"
+        entity_id, service, data = call
+        domain, _, name = service.partition(".")
+        journal = harness.simulator.journal
+        before = len(journal)
+        steady, real = harness.clock.monotonic(), time.perf_counter()
+        await hass.services.async_call(
+            domain, name, {"entity_id": entity_id, **data}, blocking=True
+        )
+        passed, waited = harness.clock.monotonic() - steady, time.perf_counter() - real
+        sent = journal[before:]
+        (put,) = [entry for entry in sent if entry.method == "PUT"]
+        backs = [
+            round(entry.monotonic - put.monotonic, 1)
+            for entry in sent
+            if entry.method == "GET" and entry.monotonic > put.monotonic
+        ]
+        assert backs and backs[0] == pytest.approx(3.0, abs=0.5), backs
+        assert all(back in (3.0, 10.0) for back in backs), backs
+        assert passed >= 3.0, passed
+        assert waited < 2.0, waited
+        # The way of the harness (a service call as an automation makes it).
+        again = harness.control_write()
+        assert again is not None
+        assert await harness.write(*again) == ("open_web_api", None)
