@@ -1,0 +1,548 @@
+{
+  "package": "OA-6",
+  "note": "Killer mutants of package OA-6 (write path of the Open Web API: ways, schedule, locks only after the server's evidence, missing guards, read-only key, messages, write lock, new controls, bundled read-back). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "mutants": [
+    {
+      "id": "M-09",
+      "description": "a PUT answered with a 429 of its write rule is sent again (taken as a burst 429)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/errors.py",
+      "search": "        return WriteLimited(\n            until=now + bounded_pause(wait, default=0.0) if wait is not None else None\n        )\n",
+      "replace": "        return BurstLimited(bounded_pause(wait, default=1.0))\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_f10_a_429_to_a_put_says_when_and_is_never_sent_again",
+        "tests/test_open_web_api_writes.py::test_oa_i19_write_limited_pauses_only_this_path"
+      ]
+    },
+    {
+      "id": "M-19",
+      "description": "a control the access does not write is removed (not eligible) instead of locked",
+      "file": "custom_components/bosch_buderus_heating/writes.py",
+      "search": "        return self.policy is not None and self.rejection_reason is None\n",
+      "replace": "        return (\n            self.policy is not None\n            and self.rejection_reason is None\n            and self.blocked_by_access is None\n        )\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_i08_controls_outside_the_ten_stay_locked_with_their_reason",
+        "tests/test_open_web_api_writes.py::test_oa_i06_oa_f04_a_read_only_key_is_locked_after_its_first_403"
+      ]
+    },
+    {
+      "id": "M-20",
+      "description": "AL writes through the Open Web API: the backup way is hooked in although it does not run, and first",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "    ways: list[WriteWay] = [cloud]\n    if reserve is not None and reserve_active:\n        ways.append(reserve)\n",
+      "replace": "    ways: list[WriteWay] = [cloud]\n    if reserve is not None:\n        ways.insert(0, reserve)\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_i05_the_way_of_a_change_per_mode",
+        "tests/test_open_web_api_writes.py::test_oa_u26_a_second_way_hooks_in_without_changing_the_write_service"
+      ]
+    },
+    {
+      "id": "M-21",
+      "description": "OL writes locally: the local access becomes the first way",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "    del local  # OL writes through the Open Web API, never locally.\n",
+      "replace": "    if local is not None:\n        return (local, cloud)\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_i05_the_way_of_a_change_per_mode",
+        "tests/test_open_web_api_writes.py::test_oa_u26_a_second_way_hooks_in_without_changing_the_write_service"
+      ]
+    },
+    {
+      "id": "M-26",
+      "description": "a lock without the server's evidence: every 2xx to a PUT with a write rule locks the path, also with tokens left",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/policy.py",
+      "search": "        and not limits.rules[WRITE_RULE].available\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_i13_a_lock_only_after_the_servers_evidence"
+      ]
+    },
+    {
+      "id": "M-41",
+      "description": "WriteLimited inherits from RateLimited: a write 429 of one path brakes the reading of the plant",
+      "file": "custom_components/bosch_buderus_heating/pointt/exceptions.py",
+      "search": "class WriteLimited(WriteRefused):\n    \"\"\"Plan 3.12: the write rule of a path is used up (HTTP 429 on a write).\n\n    Only this path cools down, until the time the server named; nothing is\n    sent again. The app cloud never raises it.\n    \"\"\"\n\n    def __init__(self, status: int = 429, *, until: float | None = None) -> None:\n        super().__init__(status)\n        self.until = until\n",
+      "replace": "class WriteLimited(WriteRefused, RateLimited):\n    \"\"\"Plan 3.12: the write rule of a path is used up (HTTP 429 on a write).\n\n    Only this path cools down, until the time the server named; nothing is\n    sent again. The app cloud never raises it.\n    \"\"\"\n\n    def __init__(self, status: int = 429, *, until: float | None = None) -> None:\n        RateLimited.__init__(self, None)\n        self.status = status\n        self.until = until\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_i19_write_limited_pauses_only_this_path"
+      ]
+    },
+    {
+      "id": "M-58",
+      "description": "a sent change is confirmed over the old way after a new generation of the source",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "            if self._generation() != generation:\n",
+      "replace": "            if False:\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_f31_a_new_generation_never_confirms_over_the_old_way"
+      ]
+    },
+    {
+      "id": "M-75",
+      "description": "the server's evidence is ignored: a PUT is sent before the time it named",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "        if ticket.method == \"PUT\" and cooldown is not None and now < cooldown:\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_i13_a_lock_only_after_the_servers_evidence",
+        "tests/test_open_web_api_writes.py::test_oa_p09_fifteen_changes_in_ten_minutes_send_at_most_ten_puts"
+      ]
+    },
+    {
+      "id": "M-OA-6-1",
+      "description": "evidence without a time locks nothing (no fallback window / quota)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/policy.py",
+      "search": "    return limit[1] / limit[0]\n",
+      "replace": "    return None\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_i13_evidence_without_a_time_falls_back_to_window_by_quota"
+      ]
+    },
+    {
+      "id": "M-OA-6-2",
+      "description": "guards within their validity are read again",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "            found[item.path] = snapshot.resource\n        elif item.path not in wanted:\n",
+      "replace": "            wanted.append(item.path)\n        elif item.path not in wanted:\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s03_guards_are_read_once_and_a_held_read_sends_nothing",
+        "tests/test_open_web_api_writes.py::test_oa_6_s09_every_request_of_a_change_has_the_purpose_write"
+      ]
+    },
+    {
+      "id": "M-OA-6-3",
+      "description": "above the target of the writes a change is still read back twice",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "            and self._above_target()\n",
+      "replace": "            and False\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s05_the_read_back_schedule_of_the_open_web_api",
+        "tests/test_open_web_api_writes.py::test_oa_p14_96_setpoint_changes_a_day_cost_no_default_429"
+      ]
+    },
+    {
+      "id": "M-OA-6-4",
+      "description": "a PUT the gate held back is reported as a failure, not as deferred",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "            await self._way.write(resource.path, request.value)\n        except RequestDeferred as err:\n            raise deferred(err) from err\n",
+      "replace": "            await self._way.write(resource.path, request.value)\n        except RequestDeferred:\n            raise\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s07_in_level_exhausted_a_change_is_refused_unsent"
+      ]
+    },
+    {
+      "id": "M-OA-6-5",
+      "description": "the climate offers \"off\" although the access lacks its guard (B-044 not fail-closed)",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "    if view.offers(CENTRAL_SEASON_PATH):\n        return False\n",
+      "replace": "    if True:\n        return False\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_i08_the_climate_has_no_off_in_o_and_ol_per_mode"
+      ]
+    },
+    {
+      "id": "M-OA-6-6",
+      "description": "the view does not follow the first 403 to a PUT (a read-only key keeps sending)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        read_only = self._owa_source.connection.permission == \"read_only\"\n",
+      "replace": "        read_only = False\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_i06_oa_f04_a_read_only_key_is_locked_after_its_first_403"
+      ]
+    },
+    {
+      "id": "M-OA-6-7",
+      "description": "the requests of a change go out without the purpose write",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            with request_purpose(Purpose.WRITE):\n",
+      "replace": "            with request_purpose(Purpose.POLL_SETTINGS):\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s09_every_request_of_a_change_has_the_purpose_write"
+      ]
+    },
+    {
+      "id": "M-OA-6-8",
+      "description": "no write lock of the plant: two changes run at once",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "    lock = write_lock(hass, target)\n    # One limit",
+      "replace": "    lock = asyncio.Lock()\n    # One limit",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s06_one_write_lock_per_plant",
+        "tests/test_open_web_api_writes.py::test_oa_6_s11_the_write_lock_hook_for_the_cloud_change"
+      ]
+    },
+    {
+      "id": "M-OA-6-9",
+      "description": "a change the access does not take is sent (no refusal before the request)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if (blocked := self.view_capabilities.blocked_by_access(path)) is not None:\n",
+      "replace": "        if (blocked := None) is not None:\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_i08_controls_outside_the_ten_stay_locked_with_their_reason",
+        "tests/test_open_web_api_writes.py::test_oa_i06_oa_f04_a_read_only_key_is_locked_after_its_first_403"
+      ]
+    },
+    {
+      "id": "M-OA-6-10",
+      "description": "a guard read the gate held back counts as a failed read (readings marked failed)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                except WriteDeferred:\n                    raise  # held back by a gate: nothing was read or sent\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s03_guards_are_read_once_and_a_held_read_sends_nothing"
+      ]
+    },
+    {
+      "id": "M-OA-6-11",
+      "description": "the climate lists \"off\" in O and OL",
+      "file": "custom_components/bosch_buderus_heating/heating_climate.py",
+      "search": "        if off_blocked(self.coordinator) and self.hvac_mode != HVACMode.OFF:\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_i08_the_climate_has_no_off_in_o_and_ol_per_mode"
+      ]
+    },
+    {
+      "id": "M-OA-6-12",
+      "description": "a key without write permission blocks nothing in its view",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "        write_block=AccessBlock.KEY_READ_ONLY if read_only else None,\n",
+      "replace": "        write_block=None,\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s08_the_views_of_a_key_with_and_without_write_permission",
+        "tests/test_open_web_api_writes.py::test_oa_i06_oa_f04_a_read_only_key_is_locked_after_its_first_403"
+      ]
+    },
+    {
+      "id": "M-OA-6-13",
+      "description": "the read-back after 10 s takes nothing of a due cycle along",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "                tuple(item for item in self._bundle() if item != path) if last else ()\n",
+      "replace": "                ()\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s14_the_read_back_after_10_s_takes_a_due_cycle_along"
+      ]
+    },
+    {
+      "id": "M-OA-6-14",
+      "description": "the cycle after a change asks again for what the read-back took along",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            **{path: fresh.pop(path) for path in chunk if path in fresh},\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s14_the_read_back_after_10_s_takes_a_due_cycle_along"
+      ]
+    },
+    {
+      "id": "M-OA-6-15",
+      "description": "readings of a cycle are taken along while the gate stints the cycles",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if view is None or view.level is not Level.NORMAL:\n            return ()\n",
+      "replace": "        if view is None:\n            return ()\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s14_the_read_back_after_10_s_takes_a_due_cycle_along"
+      ]
+    },
+    {
+      "id": "M-OA-6-16",
+      "description": "a new control comes for a path no configured access of the plant writes",
+      "file": "custom_components/bosch_buderus_heating/control.py",
+      "search": "            if writable is not None and description.key not in writable:\n",
+      "replace": "            if False:\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_i04_oa_i08_new_controls_only_for_what_an_access_writes"
+      ]
+    },
+    {
+      "id": "M-OA-6-17",
+      "description": "a registered control the access does not write is not created",
+      "file": "custom_components/bosch_buderus_heating/control.py",
+      "search": "                if entity.unique_id not in registered:\n                    skipped[description.key] = writes\n                    continue\n",
+      "replace": "                skipped[description.key] = writes\n                continue\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_i04_oa_i08_new_controls_only_for_what_an_access_writes"
+      ]
+    },
+    {
+      "id": "M-OA-6-18",
+      "description": "the cooling side refuses its off in O and OL",
+      "file": "custom_components/bosch_buderus_heating/heating_climate.py",
+      "search": "        view = self._command_view()\n        if view.side == COOL_SIDE:\n            # The cooling side's \"off\" needs no season guard (RV-OA-6 W2).\n",
+      "replace": "        if hvac_mode == HVACMode.OFF and off_blocked(self.coordinator):\n            raise blocked_error()\n        view = self._command_view()\n        if view.side == COOL_SIDE:\n            # The cooling side's \"off\" needs no season guard (RV-OA-6 W2).\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_i08_the_cooling_side_keeps_its_off_per_mode"
+      ]
+    },
+    {
+      "id": "M-OA-6-19",
+      "description": "a circuit that is off loses off among its modes in O and OL",
+      "file": "custom_components/bosch_buderus_heating/heating_climate.py",
+      "search": "        if off_blocked(self.coordinator) and self.hvac_mode != HVACMode.OFF:\n",
+      "replace": "        if off_blocked(self.coordinator):\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_i08_a_circuit_that_is_off_keeps_off_as_its_state"
+      ]
+    },
+    {
+      "id": "M-OA-6-20",
+      "description": "a 429 of the gateway's rule names no time although Retry-After or the pause give one",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "            time.time() + wait if wait is not None and wait > 0 else paused()\n",
+      "replace": "            None\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s12_a_message_never_has_an_empty_time"
+      ]
+    },
+    {
+      "id": "M-OA-6-21",
+      "description": "without a known time the message shows an empty time",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "            translation_domain=DOMAIN, translation_key=CLOUD_RATE_LIMITED_LATER\n        )\n",
+      "replace": "            translation_domain=DOMAIN,\n            translation_key=CLOUD_RATE_LIMITED,\n            translation_placeholders={\"time\": \"\"},\n        )\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s12_a_message_never_has_an_empty_time",
+        "tests/test_open_web_api_writes.py::test_oa_6_s10_errors_of_other_accesses_keep_their_messages"
+      ]
+    },
+    {
+      "id": "M-OA-6-22",
+      "description": "the lock of the coordinator is waited for a second time in full",
+      "file": "custom_components/bosch_buderus_heating/write_policies.py",
+      "search": "    ends = _LOCK_WAIT_ENDS.get()\n",
+      "replace": "    ends = None\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s13_a_change_waits_for_its_locks_75_s_in_all"
+      ]
+    },
+    {
+      "id": "M-OA-6-23",
+      "description": "a PUT whose answer was lost does not count as sent",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "            if on_sent is not None and not _not_sent(err):\n                on_sent()\n            raise\n",
+      "replace": "            raise\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s02_a_lost_put_answer_is_not_sent_again"
+      ]
+    },
+    {
+      "id": "M-OA-6-24",
+      "description": "a request that never left (no sign-in) counts as sent",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "            if on_sent is not None and not _not_sent(err):\n",
+      "replace": "            if on_sent is not None and getattr(err, \"request_sent\", None) is not False:\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s15_one_way_per_change_and_an_unsent_request_is_not_counted"
+      ]
+    },
+    {
+      "id": "M-OA-6-25",
+      "description": "the reads of a change go over another way than its request",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "        return (await self._service._way.read_back((path,)))[path]\n",
+      "replace": "        return (await self._service.way().read_back((path,)))[path]\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s15_one_way_per_change_and_an_unsent_request_is_not_counted"
+      ]
+    },
+    {
+      "id": "M-OA-6-89",
+      "description": "a change whose policy has its own read-back plan takes due readings along",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "        planned = delays in (\n            self._plan.read_back_delays,\n            self._plan.above_target_delays,\n        )\n",
+      "replace": "        planned = True\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s17_a_read_back_takes_along_only_what_a_cycle_may_ask"
+      ]
+    },
+    {
+      "id": "M-OA-6-92",
+      "description": "a skipped control counts as seen and never comes, also once an access writes it",
+      "file": "custom_components/bosch_buderus_heating/control.py",
+      "search": "                    skipped[description.key] = writes\n                    continue\n",
+      "replace": "                    seen.add(description.key)\n                    continue\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s19_a_skipped_control_is_checked_again_only_for_new_writes"
+      ]
+    },
+    {
+      "id": "M-OA-6-94",
+      "description": "a read-back takes along more than 9 due readings (no limit of one query)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        return tuple(dict.fromkeys(due))[: MAX_QUERY_PATHS - 1]\n",
+      "replace": "        return tuple(dict.fromkeys(due))\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s17_a_read_back_takes_along_only_what_a_cycle_may_ask"
+      ]
+    },
+    {
+      "id": "M-OA-6-95",
+      "description": "what a read-back took along never expires (15 s ignored)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            if now - entry[1] <= ALONG_VALID_SECONDS\n",
+      "replace": "            if now - entry[1] <= ALONG_VALID_SECONDS or True\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s17_a_read_back_takes_along_only_what_a_cycle_may_ask"
+      ]
+    },
+    {
+      "id": "M-OA-6-98",
+      "description": "a paused reading is taken along",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                and (offered is None or offered(path))\n                and not self._resource_is_paused(path, now)\n            ]\n",
+      "replace": "                and (offered is None or offered(path))\n            ]\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s17_a_read_back_takes_along_only_what_a_cycle_may_ask"
+      ]
+    },
+    {
+      "id": "M-OA-6-99",
+      "description": "a reading no bulk query reads (OA-5a-FIX) is taken along",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                and (offered is None or offered(path))\n                and not self._resource_is_paused(path, now)\n",
+      "replace": "                and not self._resource_is_paused(path, now)\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s17_a_read_back_takes_along_only_what_a_cycle_may_ask"
+      ]
+    },
+    {
+      "id": "M-OA-6-100",
+      "description": "under O the look-up of the temporary setpoint starts for a path the access does not offer",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "            or (self.offered_path is not None and not self.offered_path(setpoint_path))\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s16_under_o_no_lookup_starts_for_a_path_not_offered"
+      ]
+    },
+    {
+      "id": "M-OA-6-101",
+      "description": "the readings taken along stay in the cycle's bulk queries (saved only for a whole query)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._stock = {path: along.pop(path) for path in paths if path in along}\n",
+      "replace": "        self._stock = {}\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s18_the_cycle_after_a_bundled_read_back_asks_less"
+      ]
+    },
+    {
+      "id": "M-OA-6-102",
+      "description": "a skipped control builds the descriptions a second time on every new reading",
+      "file": "custom_components/bosch_buderus_heating/control.py",
+      "search": "            if item.key not in seen\n            and skipped.get(item.key, _NOT_SKIPPED) is not writes\n",
+      "replace": "            if item.key not in seen\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s19_a_skipped_control_is_checked_again_only_for_new_writes"
+      ]
+    },
+    {
+      "id": "M-OA-6-103",
+      "description": "the readings taken along keep the time of another clock than the cycles'",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "    def _took_along(self, found: Mapping[str, Resource]) -> None:\n        now = _plant_clock.monotonic()\n",
+      "replace": "    def _took_along(self, found: Mapping[str, Resource]) -> None:\n        now = time.monotonic()\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s17_a_read_back_takes_along_only_what_a_cycle_may_ask"
+      ]
+    },
+    {
+      "id": "M-OA-6-104",
+      "description": "the readings left out of a cycle's queries are checked for their age again when read (a lapsed one costs a request of its own)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        stock = {path: self._stock.pop(path) for path in chunk if path in self._stock}\n",
+      "replace": "        for path in chunk:\n            if path in self._stock:\n                self._along.setdefault(path, self._stock.pop(path))\n        stock: dict[str, tuple[Resource, float]] = {}\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s20_readings_left_out_of_a_cycle_never_cost_a_request"
+      ]
+    },
+    {
+      "id": "M-OA-6-105",
+      "description": "what a cycle left in its stock is lost for the next cycle",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        for path, entry in self._stock.items():\n            self._along.setdefault(path, entry)\n        along = self._fresh_along()\n",
+      "replace": "        along = self._fresh_along()\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s21_values_taken_along_stay_when_the_rest_of_a_query_fails"
+      ]
+    },
+    {
+      "id": "M-OA-6-106",
+      "description": "the values taken along for a query whose rest fails are used up",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        except BaseException:\n            for path, entry in taken.items():\n                self._along.setdefault(path, entry)\n            raise\n",
+      "replace": "        except BaseException:\n            raise\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s21_values_taken_along_stay_when_the_rest_of_a_query_fails"
+      ]
+    },
+    {
+      "id": "M-OA-6-107",
+      "description": "a change keeps what an earlier read-back took along for its path (the cycle shows the old value)",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "        self._forget((request.path,))\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s22_a_change_after_a_bundled_read_back_keeps_its_value",
+        "tests/test_open_web_api_writes.py::test_oa_6_s23_a_change_while_a_cycle_runs_keeps_its_value"
+      ]
+    },
+    {
+      "id": "M-OA-6-108",
+      "description": "a change clears what was taken along, but not the stock of a running cycle",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._along.clear()\n        self._stock.clear()\n",
+      "replace": "        self._along.clear()\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s23_a_change_while_a_cycle_runs_keeps_its_value"
+      ]
+    },
+    {
+      "id": "M-OA-6-109",
+      "description": "a change clears only the stock of a running cycle, not what was taken along",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._along.clear()\n        self._stock.clear()\n",
+      "replace": "        self._stock.clear()\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s22_a_change_after_a_bundled_read_back_keeps_its_value"
+      ]
+    },
+    {
+      "id": "M-OA-6-110",
+      "description": "the stock beats a value taken along later during the cycle (RV4-3)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        taken = {\n            **stock,\n            **{path: fresh.pop(path) for path in chunk if path in fresh},\n        }\n",
+      "replace": "        taken = {\n            **{path: fresh.pop(path) for path in chunk if path in fresh},\n            **stock,\n        }\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s24_the_stock_of_a_cycle_lapses_and_never_beats_a_younger_value"
+      ]
+    },
+    {
+      "id": "M-OA-6-111",
+      "description": "the stock of a cycle is added to instead of replaced: old entries answer later cycles without a limit of age (RV4-4)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._stock = {path: along.pop(path) for path in paths if path in along}\n",
+      "replace": "        self._stock |= {path: along.pop(path) for path in paths if path in along}\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s24_the_stock_of_a_cycle_lapses_and_never_beats_a_younger_value"
+      ]
+    },
+    {
+      "id": "M-OA-6-112",
+      "description": "the stock given back overwrites a younger value taken along (RV4-5)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        for path, entry in self._stock.items():\n            self._along.setdefault(path, entry)\n",
+      "replace": "        for path, entry in self._stock.items():\n            self._along[path] = entry\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s24_the_stock_of_a_cycle_lapses_and_never_beats_a_younger_value"
+      ]
+    },
+    {
+      "id": "M-OA-6-113",
+      "description": "a change forgets only its own path; values it moves that were taken along before it stay (RV5-W1)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._along.clear()\n        self._stock.clear()\n",
+      "replace": "        for path in _paths:\n            self._along.pop(path, None)\n            self._stock.pop(path, None)\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s25_the_follow_up_reads_of_a_change_ask_the_server"
+      ]
+    }
+  ]
+}

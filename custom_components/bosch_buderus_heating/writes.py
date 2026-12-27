@@ -116,6 +116,18 @@ class WriteNotSent(WriteError):
         self.sign_in = sign_in
 
 
+class WriteDeferred(WriteValidationError):
+    """Plan 3.10 (OA-6): the request gate of an access with a quota held a
+    request of the change back: nothing was sent, nothing is repeated.
+    ``reason`` is the gate's, ``until`` the wall time a cooldown or pause
+    ends (None without one)."""
+
+    def __init__(self, reason: str, until: float | None = None) -> None:
+        super().__init__(f"The change was not sent ({reason})")
+        self.reason = reason
+        self.until = until
+
+
 def _not_sent(error: BaseException) -> bool:
     """P16c: a failed write request that certainly never left."""
     from .pointt.exceptions import SignInUnavailable

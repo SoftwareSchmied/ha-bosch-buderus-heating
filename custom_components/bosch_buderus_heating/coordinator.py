@@ -21,7 +21,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta, tzinfo
 from enum import StrEnum
 from itertools import islice
-from time import monotonic
+from time import monotonic as monotonic  # the clock of the cycles (OWA bundling)
 from typing import TYPE_CHECKING, Any, Final, cast, overload
 
 from homeassistant.config_entries import ConfigEntry
@@ -351,7 +351,9 @@ from .write_policies import (
     CONNECTKEY_READ_BACK_DELAYS,
     RRC_HEAT_PUMP_CONTEXT,
     UNCHECKED_CONTEXT,
+    WRITE_LOCK_TIMEOUT,
     WritePlan,
+    lock_wait,
     rrc_kwargs,
 )
 from .write_trace import (
@@ -376,6 +378,7 @@ from .writes import (
     RrcWriteNotConfirmed,
     WriteBusy,
     WriteDeadlineExceeded,
+    WriteDeferred,
     WriteService,
     confirms_value,
     profile_lock,
@@ -480,12 +483,6 @@ MAX_FALLBACK_PATHS = 5
 # Short, bounded recovery of controls temporarily absent in automatic mode.
 # Delays are incremental: at most three targeted reads per unavailability episode.
 MANUAL_SETPOINT_RETRY_DELAYS = (3.0, 10.0, 20.0)
-# C58: how long a write waits for a running poll or write of its gateway.
-# U-07: a polling cycle gives way to a waiting write between two requests,
-# so a write waits for at most the one read that is running (60 s) or a
-# write transaction (60 s), with some margin; still far shorter than a slow
-# discovery or rescan. A write that cannot start sends nothing.
-WRITE_LOCK_TIMEOUT = timedelta(seconds=75)
 # D25: how long a write transaction may hold the polling/write lock once it
 # has it: the fresh reads, the one request and its read-back. A healthy
 # write needs a fraction of it (RRC read-back: 15 s of waits); a slow cloud
@@ -1531,6 +1528,8 @@ class BoschBuderusDataUpdateCoordinator(
             or (target is not None and target.last_error_category != NOT_FOUND_CATEGORY)
             or setpoint_path in self._manual_setpoint_attempted
             or self.control_context().rrc_plant
+            # O/OL: a path the access does not offer is never looked up.
+            or (self.offered_path is not None and not self.offered_path(setpoint_path))
         ):
             return
         now = monotonic()
@@ -1752,9 +1751,7 @@ class BoschBuderusDataUpdateCoordinator(
         try:
             limit = self._write_deadline(deadline, steps, read_back)
             try:
-                await self._poll_yield.acquire_for_write(
-                    WRITE_LOCK_TIMEOUT.total_seconds()
-                )
+                await self._poll_yield.acquire_for_write(lock_wait(WRITE_LOCK_TIMEOUT))
             except TimeoutError as err:
                 raise WriteBusy(
                     "Another request held the gateway; the change was not sent"
@@ -2233,6 +2230,8 @@ class BoschBuderusDataUpdateCoordinator(
             if reads:
                 try:
                     live = await self._async_read_write_guards(reads, optional, local)
+                except WriteDeferred:
+                    raise  # held back by a gate: nothing was read or sent
                 except PointTError as err:
                     # C33: nothing was written. Like any failed read, this
                     # leaves the readings as they are until the next poll.
@@ -5339,7 +5338,7 @@ class BoschBuderusDataUpdateCoordinator(
             others = [path for path in others if path not in control]
         reading_chunks = (
             *chunk_resource_paths(settings, size=bulk_size),
-            *chunk_resource_paths(others, size=bulk_size),
+            *self._cycle_chunks(others, bulk_size),
             *chunk_resource_paths(failing, size=bulk_size),
         )
         chunks = (
@@ -8111,6 +8110,10 @@ class BoschBuderusDataUpdateCoordinator(
             del self._negative_until[path]
             return False
         return True
+
+    def _cycle_chunks(self, paths: list[str], size: int) -> Iterable[tuple[str, ...]]:
+        """The bulk queries of a cycle's readings (hook of the Open Web API)."""
+        return chunk_resource_paths(paths, size=size)
 
     async def _async_read_chunk(
         self, chunk: Sequence[str], groups: tuple[PollGroup | None, ...]

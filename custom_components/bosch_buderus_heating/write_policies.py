@@ -10,8 +10,12 @@ behaviour of the existing policies unchanged.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+import asyncio
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
+from datetime import timedelta
 from types import MappingProxyType
 from typing import Final, TypedDict
 
@@ -40,19 +44,62 @@ class WritePlan:
 
     The schedule of the access comes first; None leaves it to the type of
     the gateway (``coordinator.write_read_back_schedule``).
+    ``above_target_delays``: the schedule while the writes of the gateway
+    are above their share of the quota (None: the same schedule).
     """
 
     read_back_delays: tuple[float, ...] | None = None
+    above_target_delays: tuple[float, ...] | None = None
 
     def __post_init__(self) -> None:
-        if self.read_back_delays is not None and (
-            not self.read_back_delays or min(self.read_back_delays) <= 0
-        ):
-            raise ValueError("a read-back schedule needs positive delays")
+        for delays in (self.read_back_delays, self.above_target_delays):
+            if delays is not None and (not delays or min(delays) <= 0):
+                raise ValueError("a read-back schedule needs positive delays")
 
 
 # The app cloud: the read-back schedule follows the type of the gateway.
 APP_WRITE_PLAN: Final = WritePlan()
+# Plan 3.10: the Open Web API reads a change back after 3 s and 10 s; above
+# the target of the writes exactly once, after 10 s.
+OPEN_WEB_API_WRITE_PLAN: Final = WritePlan(
+    read_back_delays=(3.0, 7.0), above_target_delays=(10.0,)
+)
+
+# C58: how long a write waits for a running poll or write of its gateway.
+# U-07: a polling cycle gives way to a waiting write between two requests,
+# so a write waits for at most the one read that is running (60 s) or a
+# write transaction (60 s), with some margin; still far shorter than a slow
+# discovery or rescan. A write that cannot start sends nothing. The one
+# value for every lock a change waits for (the coordinator's and the write
+# lock of a plant, write_service.write_locked).
+WRITE_LOCK_TIMEOUT: Final = timedelta(seconds=75)
+# Plan 3.10 (RV-OA-6 K2): when the wait of a change for its locks ends (the
+# loop time): a change that waited for the write lock of its plant waits for
+# the lock of its coordinator only for the rest, never twice the limit.
+_LOCK_WAIT_ENDS: Final[ContextVar[float | None]] = ContextVar(
+    "write_lock_wait_ends", default=None
+)
+
+
+def lock_wait(limit: timedelta) -> float:
+    """The seconds a change may still wait for a lock: ``limit``, or what
+    is left of the one limit of the change (``lock_wait_ends``)."""
+    seconds = limit.total_seconds()
+    ends = _LOCK_WAIT_ENDS.get()
+    if ends is None:
+        return seconds
+    return max(0.0, min(seconds, ends - asyncio.get_running_loop().time()))
+
+
+@contextmanager
+def lock_wait_ends(at: float) -> Iterator[None]:
+    """Every wait for a lock within ends at the loop time ``at``."""
+    token = _LOCK_WAIT_ENDS.set(at)
+    try:
+        yield
+    finally:
+        _LOCK_WAIT_ENDS.reset(token)
+
 
 # A contract rule: the resource to write, the requested wire value and the
 # current readings the coordinator holds (fresh snapshots and the live reads

@@ -2400,6 +2400,36 @@
     "write_busy": {
       "message": "The heating system is being read or another change is still running. Nothing was sent. Try again in a moment."
     },
+    "blocked_by_access": {
+      "message": "The access in use cannot make this change. Nothing was sent."
+    },
+    "key_read_only": {
+      "message": "The key in use may only read. Nothing was sent; enter a key with write permission to make changes."
+    },
+    "write_throttled": {
+      "message": "The request allowance of the access is used up for today, so no changes are sent. Nothing was sent; reading continues."
+    },
+    "path_not_offered": {
+      "message": "The access in use does not offer this setting. Nothing was sent."
+    },
+    "cloud_rate_limited": {
+      "message": "The cloud is limiting requests. Nothing was sent; the next change is possible from {time}."
+    },
+    "write_limited": {
+      "message": "This setting can only be changed a limited number of times. Nothing was sent; next change from {time}."
+    },
+    "write_limited_later": {
+      "message": "This setting can only be changed a limited number of times. Nothing was sent; try again later."
+    },
+    "cloud_rate_limited_later": {
+      "message": "The cloud is limiting requests. Nothing was sent; try the change again later."
+    },
+    "cloud_unavailable": {
+      "message": "The cloud access cannot send changes right now. Nothing was sent. Try again later."
+    },
+    "write_unconfirmed": {
+      "message": "The change was sent, but the access changed before it could be confirmed. The value shown is updated with the next reading."
+    },
     "write_not_sent": {
       "message": "The change was not sent because no connection could be made or the sign-in failed first. Nothing was changed; the current value stays shown. Try again in a moment."
     },

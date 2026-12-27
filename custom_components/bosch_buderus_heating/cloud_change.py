@@ -45,11 +45,11 @@ from .cloud_configuration import gateway_held_elsewhere, other_cloud_setup_open
 from .configuration import ConfigurationError, ConfigurationSnapshot
 from .configuration_management import CloudChangeEdit, ConfigurationManagement
 from .const import DOMAIN
-from .coordinator import WRITE_LOCK_TIMEOUT
 from .entry_locks import entry_lock
 from .entry_runtime import runtime_of
 from .plant_access import plant_access
 from .repair_scope import repair_data
+from .write_policies import WRITE_LOCK_TIMEOUT
 
 # The note of a plant whose new cloud published nothing in time
 # (cloud_change_notes, also read by the repair specs).

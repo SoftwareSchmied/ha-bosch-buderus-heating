@@ -93,10 +93,10 @@ FOUND_TODAY: dict[str, dict[str, str]] = {
     # T20, P3 of T06, T08 and T17 and "register" of T09 to T14 and T18 to
     # T20 hold then. Still red: P1 of T04 (the load sensors of the local
     # access go with it at once, as in T12; OA-11b, INV-23), the identity
-    # freeze and the rule
-    # of existence (P1, P10: OA-11a), P5 (OA-6). The rows of O and OL also
-    # need OA-6 to run green as a whole: the search of P93 waits 10 s in real
-    # time (coordinator.py, RV-OA-6 R2-W1), RealWaitError in the background.
+    # freeze and the rule of existence (P1, P10: OA-11a), P5 (the app's own
+    # controls under O, OA-11a). The search of P93 no longer starts for a
+    # path the Open Web API does not offer (RV-OA-6 R2-W1): no real wait and
+    # no error at teardown in O and OL.
     "T02": {"P9": "OA-ON", "P10": "OA-ON"},
     "T04": {"P1": "OA-ON+OA-11b", "P9": "OA-ON", "P10": "OA-ON"},
     # The cloud change to the Open Web API (OA-7) saves and hands the view of
@@ -104,34 +104,34 @@ FOUND_TODAY: dict[str, dict[str, str]] = {
     # source because the dark source of the Open Web API publishes nothing
     # (P1, P3, P10: OA-ON); with the source switched on (RV-OA-7 W4, only in
     # a copy) P1 and P10 stay red: the app's own controls (boost) lose their
-    # object and local_only sensors appear (rule of existence, OA-11a);
-    # controls stay unavailable instead of blocked (P5, OA-6). P9 holds with
-    # the source switched on once the request gate of the harness runs on
-    # the test clock (FIX-TH part B, only in a copy).
+    # object and local_only sensors appear (rule of existence, OA-11a); the
+    # app's own controls (boost) stay unavailable instead of blocked (P5,
+    # OA-11a). P9 holds with the source switched on once the request gate of
+    # the harness runs on the test clock (FIX-TH part B, only in a copy).
     "T06": {
         "P1": "OA-ON+OA-11a",
         "P3": "OA-ON",
-        "P5": "OA-ON+OA-6",
+        "P5": "OA-ON+OA-11a",
         "P9": "OA-ON",
         "P10": "OA-ON+OA-11a",
     },
     "T08": {
         "P1": "OA-ON+OA-11a",
         "P3": "OA-ON",
-        "P5": "OA-ON+OA-6",
+        "P5": "OA-ON+OA-11a",
         "P9": "OA-ON",
         "P10": "OA-ON+OA-11a",
     },
     "T13": {
         "P1": "OA-ON+OA-11a",
-        "P5": "OA-ON+OA-6",
+        "P5": "OA-ON+OA-11a",
         "P9": "OA-ON",
         "P10": "OA-ON+OA-11a",
     },
     "T17": {
         "P1": "OA-ON+OA-11a",
         "P3": "OA-ON",
-        "P5": "OA-ON+OA-6",
+        "P5": "OA-ON+OA-11a",
         "P9": "OA-ON",
         "P10": "OA-ON+OA-11a",
     },
@@ -1023,7 +1023,7 @@ async def _oa_t_22(
 @pytest.mark.xfail(
     strict=True,
     raises=AssertionError,
-    reason="OA-ON+OA-6: no climate entity and no write through the Open Web API",
+    reason="OA-ON: no climate entity and no write through the Open Web API",
 )
 async def test_oa_t_26_the_climate_writes_through_the_open_web_api_after_al_ol(
     hass, enable_custom_integrations, hass_storage, tmp_path

@@ -2400,6 +2400,36 @@
     "write_busy": {
       "message": "Die Heizungsanlage wird gerade abgefragt oder eine andere Änderung läuft noch. Es wurde nichts gesendet. Versuche es gleich noch einmal."
     },
+    "blocked_by_access": {
+      "message": "Der verwendete Zugang kann diese Änderung nicht vornehmen. Es wurde nichts gesendet."
+    },
+    "key_read_only": {
+      "message": "Der verwendete Schlüssel darf nur lesen. Es wurde nichts gesendet; gib einen Schlüssel mit Schreibrecht ein, um Änderungen vorzunehmen."
+    },
+    "write_throttled": {
+      "message": "Das Anfragekontingent des Zugangs ist für heute aufgebraucht, daher werden keine Änderungen gesendet. Es wurde nichts gesendet; das Lesen läuft weiter."
+    },
+    "path_not_offered": {
+      "message": "Der verwendete Zugang bietet diese Einstellung nicht an. Es wurde nichts gesendet."
+    },
+    "cloud_rate_limited": {
+      "message": "Die Cloud begrenzt die Anfragen. Es wurde nichts gesendet; die nächste Änderung ist ab {time} möglich."
+    },
+    "write_limited": {
+      "message": "Diese Einstellung lässt sich nur begrenzt oft ändern. Es wurde nichts gesendet; nächste Änderung ab {time}."
+    },
+    "write_limited_later": {
+      "message": "Diese Einstellung lässt sich nur begrenzt oft ändern. Es wurde nichts gesendet; versuche es später noch einmal."
+    },
+    "cloud_rate_limited_later": {
+      "message": "Die Cloud begrenzt die Anfragen. Es wurde nichts gesendet; versuche die Änderung später noch einmal."
+    },
+    "cloud_unavailable": {
+      "message": "Der Cloud-Zugang kann gerade keine Änderungen senden. Es wurde nichts gesendet. Versuche es später erneut."
+    },
+    "write_unconfirmed": {
+      "message": "Die Änderung wurde gesendet, aber der Zugang hat gewechselt, bevor sie bestätigt werden konnte. Der angezeigte Wert wird mit der nächsten Abfrage aktualisiert."
+    },
     "write_not_sent": {
       "message": "Die Änderung wurde nicht gesendet, weil keine Verbindung zustande kam oder die Anmeldung vorher scheiterte. Es wurde nichts geändert; der aktuelle Wert bleibt angezeigt. Versuche es gleich noch einmal."
     },

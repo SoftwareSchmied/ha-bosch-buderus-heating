@@ -109,6 +109,7 @@ from .variable_tariff import (
     tariff_locks_write,
 )
 from .write_policies import ValueCheck
+from .write_service import blocked_error, off_blocked
 from .writes import (
     HEATING_CIRCUIT_OPERATION_MODE_POLICY,
     HEATING_CIRCUIT_TEMPORARY_SETPOINT_POLICY,
@@ -847,6 +848,11 @@ class HeatingCircuitClimate(
             )
         ):
             modes.insert(0, HVACMode.OFF)
+        if off_blocked(self.coordinator) and self.hvac_mode != HVACMode.OFF:
+            # B-044: the access lacks the guard of "off" of the heating side
+            # (O and OL); an "off" the circuit is in stays listed as its
+            # state, choosing it is refused (``async_set_hvac_mode``).
+            modes = [item for item in modes if item != HVACMode.OFF]
         return modes
 
     @property
@@ -1431,8 +1437,11 @@ class HeatingCircuitClimate(
             raise down
         view = self._command_view()
         if view.side == COOL_SIDE:
+            # The cooling side's "off" needs no season guard (RV-OA-6 W2).
             await self._async_set_cooling_mode(hvac_mode, view)
             return
+        if hvac_mode == HVACMode.OFF and off_blocked(self.coordinator):
+            raise blocked_error()
         mode = self._checked_mode(strict=True)
         guard = self._control_type_guard()
         if (

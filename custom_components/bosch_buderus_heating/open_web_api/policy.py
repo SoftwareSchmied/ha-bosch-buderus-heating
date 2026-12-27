@@ -19,7 +19,7 @@ Imports neither Home Assistant nor aiohttp itself.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from typing import Final
 
 from ..cloud_http import ErrorAnswer
@@ -111,11 +111,33 @@ def _budget(limits: RateLimits | None, name: str) -> Budget | None:
     )
 
 
+# The pinned write limit (quota, window) of a concrete PUT path, None for a
+# path without one (OA-1b, _spec_catalog.WebCatalog.write_limit).
+type WriteLimits = Callable[[str], tuple[int, int] | None]
+
+
+def fallback_wait(write_limits: WriteLimits | None, path: str) -> float | None:
+    """Plan 3.10: the cooldown of a path whose evidence names no time: the
+    window of its pinned write rule divided by its quota (the distance to the
+    next token at a steady refill, 12 h for 2 in 24 h); None without a rule."""
+    limit = write_limits(path) if write_limits is not None else None
+    if limit is None or limit[0] <= 0:
+        return None
+    return limit[1] / limit[0]
+
+
 def read_answer(
-    method: str, path: str, status: int, headers: Mapping[str, str], now: float
+    method: str,
+    path: str,
+    status: int,
+    headers: Mapping[str, str],
+    now: float,
+    write_limits: WriteLimits | None = None,
 ) -> AnswerFacts:
     """The facts of one answer for the gate; ``now`` is the wall clock (for
-    a ``Retry-After`` date and the end of a write cooldown)."""
+    a ``Retry-After`` date and the end of a write cooldown). Evidence for
+    the cooldown of a path without a time falls back to its pinned rule
+    (``write_limits``, Plan 3.10); the next answer that names one counts."""
     limits = parse_rate_limits(headers)
     pause: PauseKind | None = None
     wait: float | None = None
@@ -135,6 +157,8 @@ def read_answer(
     ):
         pause = "path"
         wait = limits.wait_of((WRITE_RULE,))
+    if pause == "path" and wait is None:
+        wait = fallback_wait(write_limits, path)
     return AnswerFacts(
         budget=_budget(limits, DEFAULT_RULE),
         burst=_budget(limits, BURST_RULE),
@@ -143,16 +167,26 @@ def read_answer(
     )
 
 
-def open_web_api_policy(allowed: PathCheck, put_paths: Iterable[str]) -> QuotaPolicy:
-    """The policy of the Open Web API with the positive list and the PUT list
-    of the pinned specification."""
+def open_web_api_policy(
+    allowed: PathCheck,
+    put_paths: Iterable[str],
+    write_limits: WriteLimits | None = None,
+) -> QuotaPolicy:
+    """The policy of the Open Web API with the positive list, the PUT list
+    and the write limits of the pinned specification."""
+
+    def answer(
+        method: str, path: str, status: int, headers: Mapping[str, str], now: float
+    ) -> AnswerFacts:
+        return read_answer(method, path, status, headers, now, write_limits)
+
     return QuotaPolicy(
         allowed_paths=allowed,
         put_paths=frozenset(put_paths),
         platform_paths=PLATFORM_PATHS,
         thresholds=THRESHOLDS,
         purposes=ADMISSION,
-        read_answer=read_answer,
+        read_answer=answer,
         refusal=path_not_offered,
         quota=FALLBACK_QUOTA,
         window=FALLBACK_WINDOW,
