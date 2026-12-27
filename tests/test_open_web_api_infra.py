@@ -651,6 +651,9 @@ def test_a_lost_failure():
 """
 
 _SLEEPS = """
+import pathlib
+import re
+import signal
 import threading
 import time
 
@@ -662,23 +665,29 @@ def test_sleeps():
 def test_after():
     left = [t.name for t in threading.enumerate() if "::test_sleeps" in t.name]
     assert not left, left
+    # The backstop of this test blocks SIGALRM (its bit in SigBlk).
+    mine = [t for t in threading.enumerate() if t.name.endswith("::test_after")]
+    task = pathlib.Path(f"/proc/self/task/{mine[0].native_id}/status")
+    blocked = re.search(r"SigBlk:\\s*([0-9a-f]+)", task.read_text()).group(1)
+    assert int(blocked, 16) >> (signal.SIGALRM - 1) & 1, blocked
 """
 
 
-def _pytest_alone(path: Path) -> tuple[subprocess.CompletedProcess[str], float]:
+def _pytest_alone(
+    path: Path, backstop: float, cap: float
+) -> subprocess.CompletedProcess[str]:
     """pytest on one file with only pytest-timeout (1 s) and the backstop
-    (1 s); never longer than 60 s."""
+    (``backstop`` s); never longer than ``cap`` s."""
     env = {
         **os.environ,
         "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
         "PYTHONPATH": str(Path(__file__).parents[1]),
-        hang_guard.BACKSTOP_ENV: "1",
+        hang_guard.BACKSTOP_ENV: f"{backstop:g}",
     }
     env.pop("PYTEST_ADDOPTS", None)
     command = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
     command += ["-p", "pytest_timeout", "-p", "tests.helpers.hang_guard"]
     command += ["-o", "timeout=1", path.name]
-    started = time.perf_counter()
     try:
         done = subprocess.run(
             command,
@@ -686,12 +695,12 @@ def _pytest_alone(path: Path) -> tuple[subprocess.CompletedProcess[str], float]:
             env=env,
             capture_output=True,
             text=True,
-            timeout=60,
+            timeout=cap,
             check=False,
         )
     except subprocess.TimeoutExpired as error:
-        pytest.fail(f"{path.name} still ran after 60 s: {error.output!r}")
-    return done, time.perf_counter() - started
+        pytest.fail(f"{path.name} still ran after {cap:g} s: {error.output!r}")
+    return done
 
 
 @pytest.mark.skipif(not hasattr(signal, "SIGALRM"), reason="no SIGALRM")
@@ -701,20 +710,31 @@ def test_a_hang_the_signal_does_not_end_still_ends(tmp_path: Path) -> None:
     it and the test hangs on. The backstop ends such a test after its
     time-out: the line naming the test, the stacks of the threads, a failed
     run. A sleeping hang still ends by the signal with a normal failure, the
-    run goes on and the backstop of the ended test is stopped."""
+    run goes on and the backstop of the ended test is stopped.
+
+    Load (RV-OA-7-N K-N4): the thread of the backstop blocks SIGALRM, so the
+    signal of the time-out always goes to a thread that ends the test; the
+    sleeping hang runs with the backstop of the suite."""
     hangs = tmp_path / "test_hangs.py"
     hangs.write_text(_HANGS, encoding="utf-8")
-    done, seconds = _pytest_alone(hangs)
+    # The backstop of 1 s ends it about 2 s after the start of the process
+    # (under load 4 s), the one of the suite only after 31 s; TL-20 gives the
+    # whole test 20 s.
+    done = _pytest_alone(hangs, 1, cap=15)
     assert done.returncode == 1, done.stdout + done.stderr
     assert (
         f"{hang_guard.BANNER} test_hangs.py::test_a_lost_failure still runs 1 s"
         " after its time-out of 1 s"
     ) in done.stderr, done.stdout + done.stderr
     assert "in test_a_lost_failure" in done.stdout, done.stdout
-    assert seconds < 30, seconds
     sleeps = tmp_path / "test_sleeps.py"
     sleeps.write_text(_SLEEPS, encoding="utf-8")
-    done, seconds = _pytest_alone(sleeps)
+    # The backstop of the suite, not 1 s: between the signal and the stop of
+    # the backstop the process must run, and a process without CPU for a
+    # second around the time-out (a loaded machine) would be ended by a
+    # backstop of 1 s first (margin, K-N4). A backstop that is not stopped is
+    # still found: test_after sees its thread.
+    done = _pytest_alone(sleeps, hang_guard.BACKSTOP_SECONDS, cap=60)
     assert "Failed: Timeout" in done.stdout, done.stdout + done.stderr
     assert "1 failed, 1 passed" in done.stdout, done.stdout + done.stderr
     assert hang_guard.BANNER not in done.stdout + done.stderr, done.stderr
@@ -771,7 +791,8 @@ def _search_counts(root: Path, mutants: list[mutation.Mutant]) -> dict[str, int]
     found = {}
     for mutant in mutants:
         if mutant.file not in texts:
-            texts[mutant.file] = (root / mutant.file).read_text(encoding="utf-8")
+            # As the tool reads it (apply): bytes, no newline translation.
+            texts[mutant.file] = (root / mutant.file).read_bytes().decode("utf-8")
         found[mutant.id] = texts[mutant.file].count(mutant.search)
     return found
 
@@ -781,7 +802,8 @@ def test_every_written_mutant_finds_its_text_exactly_once(tmp_path: Path) -> Non
     tests/mutants/*.json is in its file exactly once, as a run of the tool
     needs; a change to a file that a mutant targets updates the mutant with
     it (M-OA-T1c-15 was lost when the harness wait changed). A text that is
-    missing or there twice is found."""
+    missing or there twice is found; the file is read as the tool reads it
+    (bytes, a CRLF line stays CRLF; RV-FIX-TH K13)."""
     found = _search_counts(Path(__file__).parents[1], mutation.load())
     assert found, "no mutant data"
     assert {key: n for key, n in found.items() if n != 1} == {}
@@ -794,6 +816,13 @@ def test_every_written_mutant_finds_its_text_exactly_once(tmp_path: Path) -> Non
             _mutant(id="M-T3", search="return x"),
         ],
     ) == {"M-T1": 1, "M-T2": 0, "M-T3": 2}
+    (tmp_path / "pkg" / "crlf.py").write_bytes(
+        b"def double(x):\r\n    return x * 2\r\n"
+    )
+    crlf = _mutant(id="M-T4", file="pkg/crlf.py", search="x * 2\n")
+    assert _search_counts(tmp_path, [crlf]) == {"M-T4": 0}
+    with pytest.raises(mutation.MutationError, match="found 0 times"):
+        mutation.apply(tmp_path, crlf)
 
 
 def test_the_mutant_data_may_name_the_package_once(tmp_path: Path) -> None:
