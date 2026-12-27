@@ -21,12 +21,18 @@ from typing import Any, Final
 import aiohttp
 import pytest
 
-from custom_components.bosch_buderus_heating import access_commands
+from custom_components.bosch_buderus_heating import (
+    access_commands,
+    managed_open_web_api,
+)
 from custom_components.bosch_buderus_heating.configuration import ConfigurationError
+from custom_components.bosch_buderus_heating.open_web_api.policy import BURST_QUOTA
+from custom_components.bosch_buderus_heating.request_gate import Purpose
 from tests.helpers import legacy_loader
 from tests.helpers.mode_harness import (
     CHECKS,
     CLOUD_OF,
+    GATEWAY_ID,
     MODES,
     RESTARTS,
     STEPS,
@@ -54,6 +60,7 @@ from tests.helpers.open_web_api_server import (
     default_gateway,
 )
 from tests.models.configuration_model import KEY
+from tests.test_request_gate import exchange, rate
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -81,49 +88,51 @@ FOUND_TODAY: dict[str, dict[str, str]] = {
     # The source of the Open Web API is built (OA-5a) but dark until the
     # registry row offers the kind (OA-ON): in O and OL it does not start,
     # the simulator counts 0. Checked with the source switched on (only in
-    # a copy, RV-OA-5a-2): T02-P10 and "register" of T09, T09b and T12 hold
-    # then; the others still fail and name the second package: no control
-    # writes through the Open Web API (P9, write path OA-6); the local plant
-    # view adds its own IDs when the Open Web API goes (P1 of T09/T09b,
-    # identity freeze OA-11a); in O without a stored inventory the list of
-    # gateways meets the harness's clock jump in flight (LoopBridge fires
-    # the request's time-out, RequestTimeout), so the plant has no entity
-    # before the change (T18, T18b, T20) and none after L -> O (T04).
-    "T02": {"P9": "OA-ON+OA-6", "P10": "OA-ON"},
-    "T04": {"P1": "OA-ON", "P9": "OA-ON+OA-6", "P10": "OA-ON"},
+    # a copy, FIX-TH part B, the request gate of the harness on the test
+    # clock): P9 and P10 of T02 and T04, P9 of T06, T08, T12, T13, T17 and
+    # T20, P3 of T06, T08 and T17 and "register" of T09 to T14 and T18 to
+    # T20 hold then. Still red: P1 of T04 (the load sensors of the local
+    # access go with it at once, as in T12; OA-11b, INV-23), the identity
+    # freeze and the rule
+    # of existence (P1, P10: OA-11a), P5 (OA-6). The rows of O and OL also
+    # need OA-6 to run green as a whole: the search of P93 waits 10 s in real
+    # time (coordinator.py, RV-OA-6 R2-W1), RealWaitError in the background.
+    "T02": {"P9": "OA-ON", "P10": "OA-ON"},
+    "T04": {"P1": "OA-ON+OA-11b", "P9": "OA-ON", "P10": "OA-ON"},
     # The cloud change to the Open Web API (OA-7) saves and hands the view of
     # the app binding to the plant; the entities of the plant go with the app
     # source because the dark source of the Open Web API publishes nothing
     # (P1, P3, P10: OA-ON); with the source switched on (RV-OA-7 W4, only in
     # a copy) P1 and P10 stay red: the app's own controls (boost) lose their
     # object and local_only sensors appear (rule of existence, OA-11a);
-    # controls stay unavailable instead of blocked and no write reaches the
-    # Open Web API (P5, P9: the write path, OA-6).
+    # controls stay unavailable instead of blocked (P5, OA-6). P9 holds with
+    # the source switched on once the request gate of the harness runs on
+    # the test clock (FIX-TH part B, only in a copy).
     "T06": {
         "P1": "OA-ON+OA-11a",
         "P3": "OA-ON",
         "P5": "OA-ON+OA-6",
-        "P9": "OA-ON+OA-6",
+        "P9": "OA-ON",
         "P10": "OA-ON+OA-11a",
     },
     "T08": {
         "P1": "OA-ON+OA-11a",
         "P3": "OA-ON",
         "P5": "OA-ON+OA-6",
-        "P9": "OA-ON+OA-6",
+        "P9": "OA-ON",
         "P10": "OA-ON+OA-11a",
     },
     "T13": {
         "P1": "OA-ON+OA-11a",
         "P5": "OA-ON+OA-6",
-        "P9": "OA-ON+OA-6",
+        "P9": "OA-ON",
         "P10": "OA-ON+OA-11a",
     },
     "T17": {
         "P1": "OA-ON+OA-11a",
         "P3": "OA-ON",
         "P5": "OA-ON+OA-6",
-        "P9": "OA-ON+OA-6",
+        "P9": "OA-ON",
         "P10": "OA-ON+OA-11a",
     },
     # O and OL have no entity today: nothing to compare, and every entity of
@@ -132,12 +141,12 @@ FOUND_TODAY: dict[str, dict[str, str]] = {
     "T09b": {"register": "OA-ON", "P1": "OA-ON+OA-11a"},
     "T10": {"register": "OA-ON", "P1": "OA-ON+OA-11a"},
     "T11": {"register": "OA-ON", "P1": "OA-ON+OA-11a", "P10": "OA-11b"},
-    "T12": {"register": "OA-ON", "P9": "OA-ON+OA-6"},
+    "T12": {"register": "OA-ON", "P9": "OA-ON"},
     "T14": {"register": "OA-ON", "P1": "OA-ON+OA-11a"},
     "T18": {"register": "OA-ON"},
     "T18b": {"register": "OA-ON"},
     "T19": {"register": "OA-ON"},
-    "T20": {"register": "OA-ON", "P9": "OA-ON+OA-6"},
+    "T20": {"register": "OA-ON", "P9": "OA-ON"},
 }
 
 
@@ -182,14 +191,42 @@ async def test_the_open_web_api_serves_its_modes(
 ) -> None:
     """OA-T1c-S02: in O and OL the simulator is asked for the plant and the
     app cloud is not (strict xfail until OA-ON offers the kind; with the
-    source switched on in a copy O holds, OL also needs the harness to let
-    the request in flight answer before a clock jump)."""
+    source switched on in a copy both hold since the bridge lets a request
+    in flight answer before a step, FIX-TH)."""
     async with mode_harness(
         hass, mode, hass_storage=hass_storage, tmp_path=tmp_path
     ) as harness:
         await harness.advance(3600, step=600)
         found = harness.assert_one_cloud()
     assert found.open_web_api > 0 and found.app == 0
+
+
+async def test_the_request_gate_of_the_open_web_api_runs_on_the_test_clock(
+    hass, enable_custom_integrations, hass_storage, tmp_path
+) -> None:
+    """OA-T1c-S29 (FIX-TH part B): the request gate of the Open Web API that
+    the integration builds in the harness waits on the harness's clock: a
+    burst of requests that empties the burst bucket moves the test clock by
+    the wait instead of sleeping in real time (before: SystemClock,
+    RealWaitError from request_gate._take_burst in the mode harness)."""
+    async with mode_harness(
+        hass, "O", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        gate = await managed_open_web_api.async_new_key_gate(hass)
+        start = harness.clock.monotonic()
+        answers = [
+            await exchange(
+                gate,
+                scope=GATEWAY_ID,
+                purpose=Purpose.PROBE_USER,
+                path=BASIC_INFO,
+                headers=rate(400),
+            )
+            for _ in range(BURST_QUOTA + 5)
+        ]
+        assert answers == ["admitted"] * (BURST_QUOTA + 5), answers
+        # Five requests beyond the bucket wait 0.1 s each (10 per second).
+        assert harness.clock.monotonic() - start == pytest.approx(0.5, abs=0.01)
 
 
 @pytest.mark.parametrize("mode", MODES)
