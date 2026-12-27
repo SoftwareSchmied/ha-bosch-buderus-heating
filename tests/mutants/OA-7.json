@@ -463,6 +463,26 @@
       "killers": [
         "tests/test_cloud_change.py::test_oa_7_s09_a_later_refusal_frees_the_plant_lock"
       ]
+    },
+    {
+      "id": "M-OA-7-43",
+      "description": "the write lock of the plant is given back only on an Exception (a change cancelled while it waits for a source keeps it; RV-OA-7-N X-N-8)",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "    async with AsyncExitStack() as stack:\n        try:\n            await stack.enter_async_context(write_locked(hass, target_id))\n        except WriteBusy:\n            raise ConfigurationError(WRITE_IN_FLIGHT) from None\n        yield\n",
+      "replace": "    stack = AsyncExitStack()\n    try:\n        await stack.enter_async_context(write_locked(hass, target_id))\n    except WriteBusy:\n        raise ConfigurationError(WRITE_IN_FLIGHT) from None\n    try:\n        yield\n    except Exception:\n        await stack.aclose()\n        raise\n    await stack.aclose()\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s09_a_later_refusal_frees_the_plant_lock"
+      ]
+    },
+    {
+      "id": "M-OA-7-44",
+      "description": "the write locks of the sources taken so far are given back only on an Exception (a change cancelled while it waits for a later source keeps the earlier ones)",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "        yield\n    finally:\n        for lock in reversed(held):\n            lock.release_write()\n",
+      "replace": "        yield\n    except Exception:\n        for lock in reversed(held):\n            lock.release_write()\n        raise\n    for lock in reversed(held):\n        lock.release_write()\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s09_a_later_refusal_frees_the_plant_lock"
+      ]
     }
   ]
 }

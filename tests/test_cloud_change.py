@@ -1010,11 +1010,14 @@ async def test_oa_7_s08_the_plant_lock_comes_first_within_one_limit(
 async def test_oa_7_s09_a_later_refusal_frees_the_plant_lock(
     hass, enable_custom_integrations
 ) -> None:
-    """OA-7-S09 (G8, RV-OA-7-N W-N1): a change refused after it took the
-    write lock of the plant (its source still busy at the end of the limit;
-    an open setup dialog of another cloud, G5) stores nothing and gives the
-    plant lock back at once: a write of the Open Web API of the same plant
-    then gets it straight away and goes out."""
+    """OA-7-S09 (G8, RV-OA-7-N W-N1, W-N2-1): a change refused after it took
+    the write lock of the plant (its source still busy at the end of the
+    limit; an open setup dialog of another cloud, G5), or cancelled while it
+    waits for a source (the dialog closed, HA stops; the waits for the
+    sources are the only awaits after the plant lock is taken), stores
+    nothing and gives the plant lock and every source lock it took back at
+    once: a write of the Open Web API of the same plant then gets the plant
+    lock straight away and goes out."""
     entry = _entry(hass)
     management = ConfigurationManagement(hass, entry)
     before = management.current()
@@ -1039,6 +1042,24 @@ async def test_oa_7_s09_a_later_refusal_frees_the_plant_lock(
     assert str(refused.value) == command.SETUP_OPEN
     assert not write_in_flight(hass, target) and not source._lock.locked()
     assert management.current() == before
+    # Cancelled while it waits for its second source: the first one it holds.
+    taken, busy = PollYield(asyncio.Lock()), PollYield(asyncio.Lock())
+    await busy.acquire_for_write(1)  # the app writes through the second one
+    change = hass.async_create_task(
+        _change(hass, entry, write_yields=lambda _s: [taken, busy])
+    )
+    for _ in range(5):
+        await asyncio.sleep(0)
+    assert write_in_flight(hass, target) and taken._lock.locked()
+    assert busy.writes_waiting == 1 and not change.done()
+    change.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await change
+    assert not write_in_flight(hass, target)
+    assert not taken._lock.locked() and busy.writes_waiting == 0
+    assert not entry_lock(hass, entry.entry_id).locked()
+    busy.release_write()
+    assert not busy._lock.locked() and management.current() == before
     plant, gateway = _write_of_the_plant(hass, target)
     with patch.object(write_service, "WRITE_LOCK_TIMEOUT", timedelta(seconds=0.05)):
         await set_control(plant, AWAY)
