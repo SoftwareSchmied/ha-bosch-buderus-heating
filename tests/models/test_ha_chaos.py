@@ -1,15 +1,19 @@
-"""MOD-04 HA-Chaos in the profiles ci and chaos (plan 8.4, AK-12; package
-OA-MOD4) and the self-tests of the model (OA-MOD4-S01 to S17).
+"""MOD-04 HA-Chaos in the stages ci, deep and chaos (plan 8.4, AK-12;
+package OA-MOD4) and the self-tests of the model (OA-MOD4-S01 to S18).
 
-The model is tests/models/ha_chaos.py. In the profile "ci" of every suite
-the 8 examples of 12 steps of plan 8.4 (framework.py, MOD-04) run as 8
-tests of one example each: the start and 12 steps after it (hypothesis
-counts the start as a step: stateful_step_count 13), every one with a
-fixed seed and a fixed start mode (ha_chaos.CI_STARTS), P1-P11 after each
-of the 96 steps and an hour of the end state with P1-P8 at the end, every
-test within TL-20. The profile "chaos"
-(BBH_HYPOTHESIS_PROFILE=chaos, marker chaos; G-E2E) runs one test with
-BBH_CHAOS_EXAMPLES random examples of the chaos steps of MOD-04.
+The model is tests/models/ha_chaos.py. Every test of an example runs the
+start and its steps (hypothesis counts the start as a step), P1-P11 after
+each step and an hour of the end state with P1-P8 at the end; each has a
+fixed seed and a fixed start mode.
+
+- MOD-04 ci (every suite, TL-20 per test, plan 8.1): 16 tests of one
+  example of 6 steps (stateful_step_count 7), 96 steps in all;
+- MOD-04 deep (marker multiday: --multiday or BBH_MULTIDAY=1; at every gate
+  and before every beta, exempt from TL-20): the 8 examples of 12 steps of
+  plan 8.4 (framework.py, MOD-04; stateful_step_count 13) as 8 tests, and
+  the witnesses of the gaps of long sequences (Gap.deep);
+- MOD-04 chaos (BBH_HYPOTHESIS_PROFILE=chaos, marker chaos; G-E2E): one
+  test with BBH_CHAOS_EXAMPLES random examples of the chaos steps.
 """
 
 from __future__ import annotations
@@ -67,12 +71,18 @@ from tests.models.ha_chaos import (
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
-# Plan 8.4: MOD-04 "ci" 8 examples of 12 steps, one test per example; the
-# start (@initialize) counts as a step of hypothesis, so 12 steps after it
-# take a stateful_step_count of 13 (RV-OA-MOD4 W-1).
-CI: Final = model_profile("MOD-04", "ci")
-CI_TESTS: Final = CI.max_examples
-CI_STEPS: Final = CI.stateful_step_count + 1
+# Plan 8.4: MOD-04 8 examples of 12 steps, one test per example, in the
+# stage deep (multiday); every suite runs twice as many of half the steps
+# (TL-20, plan 8.1). The start (@initialize) counts as a step of
+# hypothesis, so n steps after it take a stateful_step_count of n + 1
+# (RV-OA-MOD4 W-1).
+DEEP: Final = model_profile("MOD-04", "ci")
+DEEP_TESTS: Final = DEEP.max_examples
+DEEP_STEPS: Final = DEEP.stateful_step_count + 1
+CI_TESTS: Final = 2 * DEEP.max_examples
+CI_STEPS: Final = DEEP.stateful_step_count // 2 + 1
+# The seed of hypothesis in the self-test of the shrinking (OA-MOD4-S10).
+SHRINK_SEED: Final = 4_040
 # A failing ci example shrinks in this test: up to this long.
 SHRINK_LIMIT: Final = 300
 IS_CHAOS: Final = active_profile() == CHAOS
@@ -92,12 +102,13 @@ def _clear() -> None:
     HaChaos.setup = HaChaos.runner = None
 
 
-def ci_settings() -> settings:
-    """One example of the start and 12 steps on the ci settings of MOD-04."""
+def example_settings(steps: int) -> settings:
+    """One example of the start and ``steps - 1`` steps on the ci settings
+    of MOD-04."""
     return settings(
         model_settings("MOD-04", "ci"),
         max_examples=1,
-        stateful_step_count=CI_STEPS,
+        stateful_step_count=steps,
         # No explain phase: it runs a failing example again and again (each
         # some 20 s) beyond the time limit of the test; the first failure is
         # printed at once anyway.
@@ -112,20 +123,53 @@ def ci_settings() -> settings:
 async def test_mod_04_keeps_p1_to_p11_through_random_steps(
     hass, enable_custom_integrations, hass_storage, tmp_path, caplog, number
 ) -> None:
-    """MOD-04 (profile ci, AK-12): one example of the HA chaos with a seed and
-    a start mode of its own: 12 random steps of the transition table, reloads,
+    """MOD-04 ci (every suite, AK-12): one example of the HA chaos with a seed
+    and a start mode of its own: 6 random steps of the transition table, reloads,
     new starts and outages with return of the servers of the mode in the mode
     harness; after every step P1-P11, the mode of the step table and no check
     failing but the named gaps (FOUND_TODAY of the matrix with the kinds of
-    MATRIX_PATTERNS, MODEL_FOUND); at the end an hour of the end state with
-    P1-P8. A failure shows
-    the seed, the check, the findings and the named steps; hypothesis then
-    shrinks the example to the shortest sequence that still fails."""
-    machine = seed(ha_chaos.CI_SEED + number)(ha_chaos.example_machine(number))
+    MATRIX_PATTERNS, MODEL_FOUND but the gaps of long sequences); at the end
+    an hour of the end state with P1-P8. A failure shows the seed, the
+    check, the findings and the named steps; hypothesis then shrinks the
+    example to the shortest sequence that still fails."""
+    await _run_example(hass, hass_storage, tmp_path, caplog, number, CI_STEPS)
+
+
+@pytest.mark.multiday
+@pytest.mark.skipif(IS_CHAOS, reason="the profile chaos runs the long model run")
+@pytest.mark.timeout(SHRINK_LIMIT)
+@pytest.mark.parametrize("number", range(DEEP_TESTS))
+async def test_mod_04_deep_keeps_p1_to_p11_through_long_sequences(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, number
+) -> None:
+    """MOD-04 deep (marker multiday, at every gate and before every beta;
+    plan 8.4: 8 examples of 12 steps): one example of the HA chaos as in
+    MOD-04 ci with 12 steps, its own seed and start mode (DEEP_SEED,
+    DEEP_STARTS), and the gaps of long sequences (Gap.deep) known; at the
+    end an hour of the end state with P1-P8."""
+    await _run_example(
+        hass, hass_storage, tmp_path, caplog, number, DEEP_STEPS, ha_chaos.DEEP_STAGE
+    )
+
+
+async def _run_example(
+    hass,
+    hass_storage,
+    tmp_path,
+    caplog,
+    number: int,
+    steps: int,
+    stage: str = ha_chaos.CI_STAGE,
+) -> None:
+    machine = ha_chaos.example_machine(number, stage)
+    machine = seed(machine.seed)(machine)
     runner = _setup(hass, hass_storage, tmp_path, caplog)
     try:
         await run_in_thread(
-            runner, lambda: run_state_machine_as_test(machine, settings=ci_settings())
+            runner,
+            lambda: run_state_machine_as_test(
+                machine, settings=example_settings(steps)
+            ),
         )
     finally:
         _clear()
@@ -425,15 +469,26 @@ async def test_the_waits_of_the_recordings_pass_on_the_test_clock(
 ) -> None:
     """OA-MOD4-S11: in the model's harness the waits of the local reads of the
     recordings (the turn of a direct read, the retry of a busy access) and of
-    the coordinator (the new read of a missing manual setpoint) wait
+    the coordinator (only the new read of a missing manual setpoint,
+    coordinator._async_recover_manual_setpoint) wait
     in test time, without a real wait (TL-20) and without moving the clock
     themselves: they end once the harness moves the clock past them; outside
     the harness the modules use asyncio again."""
     harness = ChaosHarness(hass, "L", hass_storage=hass_storage, tmp_path=tmp_path)
+    recover = ha_chaos.RECOVERING_COORDINATOR._async_recover_manual_setpoint
     async with harness:
-        for module in (coordinator_module, managed_local, recordings_manager):
+        patched = ha_chaos.RECOVERING_COORDINATOR._async_recover_manual_setpoint
+        assert patched is not recover and patched.__code__ is recover.__code__
+        # Of the coordinator only that wait: the module keeps asyncio.
+        assert coordinator_module.asyncio is asyncio
+        waits = (
+            patched.__globals__["asyncio"],
+            managed_local.asyncio,
+            recordings_manager.asyncio,
+        )
+        for clocked in waits:
             start = harness.clock.monotonic()
-            waiting = asyncio.ensure_future(module.asyncio.sleep(15.0, "slept"))
+            waiting = asyncio.ensure_future(clocked.sleep(15.0, "slept"))
             await asyncio.sleep(0)
             # The wait moves no clock and ends once the test time passes it.
             assert harness.clock.monotonic() == start and not waiting.done()
@@ -441,8 +496,8 @@ async def test_the_waits_of_the_recordings_pass_on_the_test_clock(
             assert not waiting.done()
             await harness.advance(10, step=10)
             assert await waiting == "slept"
-            assert await module.asyncio.sleep(0, "yield") == "yield"
-    assert coordinator_module.asyncio is asyncio
+            assert await clocked.sleep(0, "yield") == "yield"
+    assert ha_chaos.RECOVERING_COORDINATOR._async_recover_manual_setpoint is recover
     assert managed_local.asyncio is asyncio
     assert recordings_manager.asyncio is asyncio
 
@@ -487,9 +542,8 @@ def _gap_id(gap: Gap) -> str:
     return f"{gap.check}-{start}-{'-'.join(steps)}"
 
 
-@pytest.mark.parametrize(
-    "gap",
-    [
+def _gap_params(deep: bool) -> list[Any]:
+    return [
         pytest.param(
             gap,
             id=_gap_id(gap),
@@ -498,20 +552,42 @@ def _gap_id(gap: Gap) -> str:
             ),
         )
         for gap in MODEL_FOUND
-    ],
-)
+        if gap.deep is deep
+    ]
+
+
+@pytest.mark.parametrize("gap", _gap_params(deep=False))
 async def test_the_gaps_the_model_found_still_fail(
     hass, enable_custom_integrations, hass_storage, tmp_path, caplog, gap
 ) -> None:
-    """OA-MOD4-S08: each gap of MODEL_FOUND in a strict xfail of its own
-    naming the package that settles it: its witness (a start mode and a
-    sequence) runs with every check and the gap taken as known at no step,
-    and the step of the witness (``Gap.witness_step``, RV-OA-MOD4 K-5)
-    fails the gap's check with findings the gap covers (a gap of passing
-    placeholders only while they come back in time); it turns red here once
-    that package makes the check hold, or if the gap shows at another step."""
+    """OA-MOD4-S08: each gap of MODEL_FOUND (but those of long sequences) in
+    a strict xfail of its own naming the package that settles it: its
+    witness (a start mode and a sequence) runs with every check and the gap
+    taken as known at no step, and the step of the witness
+    (``Gap.witness_step``, RV-OA-MOD4 K-5) fails the gap's check with
+    findings the gap covers; it turns red here once that package makes the
+    check hold, or if the gap shows at another step."""
+    await _witness(hass, hass_storage, tmp_path, caplog, gap, HaChaos)
+
+
+@pytest.mark.multiday
+@pytest.mark.parametrize("gap", _gap_params(deep=True))
+async def test_the_gaps_of_long_sequences_still_fail(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, gap
+) -> None:
+    """OA-MOD4-S08 (stage deep, marker multiday): each gap of long sequences
+    (Gap.deep: known only in the stages deep and chaos) in a strict xfail of
+    its own as in OA-MOD4-S08, its witness in the stage deep (a gap of
+    passing placeholders only while they come back in time)."""
+    machine = type("HaChaosDeepWitness", (HaChaos,), {"stage": ha_chaos.DEEP_STAGE})
+    await _witness(hass, hass_storage, tmp_path, caplog, gap, machine)
+
+
+async def _witness(
+    hass, hass_storage, tmp_path, caplog, gap: Gap, kind: type[HaChaos]
+) -> None:
     start, steps = gap.witness
-    machine = HaChaos()
+    machine = kind()
     runner = _setup(hass, hass_storage, tmp_path, caplog)
     try:
         await run_in_thread(runner, lambda: machine.replay(start, steps, open_gap=gap))
@@ -555,6 +631,9 @@ def test_every_gap_names_a_package_a_check_and_a_way() -> None:
         ), gap
         assert gap.why, gap
         assert 1 <= gap.witness_step <= len(steps), gap
+        # A gap whose witness needs more steps than a ci example has is one
+        # of long sequences (stage deep), and only such a gap.
+        assert gap.deep is (len(steps) > CI_STEPS - 1), gap
 
 
 async def test_a_new_start_that_loses_an_entity_fails_p10(
@@ -623,7 +702,8 @@ def test_a_gap_of_placeholders_holds_only_while_they_come_back() -> None:
     with the check and what is still without an object."""
     gap = next(g for g in MODEL_FOUND if g.check == "P10" and g.owner == "OA-11a")
     assert gap.recovers and gap.starts == {"L", "AL"}
-    machine = type("Probe", (HaChaos,), {})()
+    assert gap.deep
+    machine = type("Probe", (HaChaos,), {"stage": ha_chaos.DEEP_STAGE})()
     machine.step("start in L")
     machine.step("L: restart")
     before = _register({"000123:a": "sensor.a"})
@@ -632,6 +712,11 @@ def test_a_gap_of_placeholders_holds_only_while_they_come_back() -> None:
     evidence.restarted = lost
     left: list[str] = []
     machine._recovered = lambda evidence: left  # type: ignore[method-assign]
+    # In the stage ci the gap of long sequences is no known gap.
+    short = type("ShortProbe", (HaChaos,), {"stage": ha_chaos.CI_STAGE})()
+    short._recovered = machine._recovered  # type: ignore[method-assign]
+    with pytest.raises(InvariantBroken, match="MOD-04 P10 "):
+        short.verify("L", "restart", evidence, Named(), ("P10",), half="restart")
     machine.verify("L", "restart", evidence, Named(), ("P10",), half="restart")
     assert ("L", "restart", "P10") in type(machine).known_hits
     left.append("sensor.a")
@@ -665,24 +750,44 @@ async def test_a_new_start_builds_the_manager_of_the_local_pauses_anew(
         assert fresh._clock() == harness.clock.monotonic()
 
 
+@pytest.mark.parametrize("fault", ["gone", "late"])
 async def test_the_final_hour_judges_the_end_state(
-    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, monkeypatch
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, monkeypatch, fault
 ) -> None:
     """OA-MOD4-S16: after the last step an hour of the end state is checked
     with P1-P8 (RV-OA-MOD4 W-5): an entity lost in that hour fails P1 at the
-    final hour; without the loss the example passes."""
+    final hour (gone); a reading that is a placeholder at the start of the
+    hour and comes back without its state class fails P3 there, judged
+    against its last real object (late, OA-MOD4-S18); without the fault the
+    example passes."""
     original = ChaosHarness.observe
 
     async def losing(self, action, *, caplog, write=True, window=300.0):
         evidence = await original(
             self, action, caplog=caplog, write=write, window=window
         )
-        if window == ha_chaos.FINAL_SECONDS:
-            key = next(iter(evidence.after.entities))
-            rows = {k: v for k, v in evidence.after.entities.items() if k != key}
-            evidence.after = Register(
-                rows, evidence.after.states, evidence.after.devices
-            )
+        if window != ha_chaos.FINAL_SECONDS:
+            return evidence
+        after = evidence.after
+        if fault == "gone":
+            key = next(iter(after.entities))
+            rows = {k: v for k, v in after.entities.items() if k != key}
+            evidence.after = Register(rows, after.states, after.devices)
+            return evidence
+        entity_id = next(
+            entity_id
+            for entity_id, state in after.states.items()
+            if state["state_class"] and not state["restored"]
+        )
+        restored = {**after.states[entity_id], "state_class": None, "restored": True}
+        lost = {**after.states[entity_id], "state_class": None}
+        before = evidence.before
+        evidence.before = Register(
+            before.entities, {**before.states, entity_id: restored}, before.devices
+        )
+        evidence.after = Register(
+            after.entities, {**after.states, entity_id: lost}, after.devices
+        )
         return evidence
 
     runner = _setup(hass, hass_storage, tmp_path, caplog)
@@ -695,17 +800,25 @@ async def test_the_final_hour_judges_the_end_state(
     finally:
         _clear()
     text = str(caught.value)
-    assert text.startswith("MOD-04 P1 ") and ha_chaos.FINAL_STEP in text, text
+    check = "P1" if fault == "gone" else "P3"
+    assert text.startswith(f"MOD-04 {check} ") and ha_chaos.FINAL_STEP in text, text
 
 
 def test_the_ci_examples_start_in_fixed_modes_and_end_steps_in_time() -> None:
-    """OA-MOD4-S17: the ci examples start in the fixed modes of CI_STARTS,
-    until OA-ON mostly in the modes of today (AL, A, L), and a step that
-    hangs ends the example within the time limit of a ci test (RV-OA-MOD4
-    W-4, K-6)."""
-    starts = [ha_chaos.example_machine(n).start_mode for n in range(CI_TESTS)]
-    assert starts == list(ha_chaos.CI_STARTS[:CI_TESTS])
-    assert sum(mode in ("AL", "A", "L") for mode in starts) >= 6
+    """OA-MOD4-S17: the examples of the stages ci and deep start in the
+    fixed modes of CI_STARTS and DEEP_STARTS, until OA-ON mostly in the
+    modes of today (AL, A, L), with seeds of their own (no ci example is
+    the start of a deep one), and a step that hangs ends the example within
+    the time limit of a ci test (RV-OA-MOD4 W-4, K-6)."""
+    ci = [ha_chaos.example_machine(n) for n in range(CI_TESTS)]
+    deep = [ha_chaos.example_machine(n, ha_chaos.DEEP_STAGE) for n in range(DEEP_TESTS)]
+    assert [m.start_mode for m in ci] == list(ha_chaos.CI_STARTS)
+    assert [m.start_mode for m in deep] == list(ha_chaos.DEEP_STARTS)
+    assert sum(m.start_mode in ("AL", "A", "L") for m in ci) >= 12
+    assert sum(m.start_mode in ("AL", "A", "L") for m in deep) >= 6
+    assert not {m.seed for m in ci} & {m.seed for m in deep}
+    assert {m.stage for m in ci} == {"ci"} and {m.stage for m in deep} == {"deep"}
+    assert not ci[0]().deep and deep[0]().deep
     for mode in ha_chaos.MODES:
         machine = type("Fixed", (_Toy,), {"start_mode": mode, "seed": 3})()
         machine.start(choice=5)
@@ -715,6 +828,40 @@ def test_the_ci_examples_start_in_fixed_modes_and_end_steps_in_time() -> None:
         assert LoopRunner(loop).limit <= 25.0
     finally:
         loop.close()
+
+
+def test_a_reading_back_late_is_judged_against_its_last_object() -> None:
+    """OA-MOD4-S18: a reading that is a placeholder at the start of the final
+    hour and a real object at its end (back late after a new start) is
+    judged against its last real object before: a lost state class fails P3
+    at the final hour; back unchanged it passes (without it the placeholder
+    is left out as inherited and the loss goes unseen)."""
+    machine = type("Probe", (HaChaos,), {})()
+    machine.step("start in AL")
+    machine.step("AL: final hour")
+    real = _register({"000123:a": "sensor.a"})
+    placeholder = _register({"000123:a": "sensor.a"}, placeholders=("sensor.a",))
+    machine.verify("AL", "reload", _evidence(real, real, "AL", "AL"), Named(), ("P3",))
+    assert machine.last_objects.get("sensor.a", {}).get("state_class") == "measurement"
+    machine.verify(
+        "AL",
+        ha_chaos.FINAL_STEP,
+        _evidence(machine.with_last_objects(placeholder, real), real, "AL", "AL"),
+        Named(),
+        ("P3",),
+    )
+    lost = _register({"000123:a": "sensor.a"})
+    lost.states["sensor.a"]["state_class"] = None  # type: ignore[index]
+    before = machine.with_last_objects(placeholder, lost)
+    assert before.states["sensor.a"]["restored"] is False
+    with pytest.raises(InvariantBroken, match=r"MOD-04 P3 .*state_class"):
+        machine.verify(
+            "AL",
+            ha_chaos.FINAL_STEP,
+            _evidence(before, lost, "AL", "AL"),
+            Named(),
+            ("P3",),
+        )
 
 
 class _Toy(HaChaos):
@@ -753,7 +900,8 @@ def test_a_failure_shrinks_to_the_shortest_sequence(capsys) -> None:
         if "restart,reload"
         not in ",".join(pick(options, number, index, 0) for index in range(12))
     )
-    machine = seed(ha_chaos.CI_SEED)(type("ToyChaos", (_Toy,), {"seed": number}))
+    # A seed of its own (fixed: the shrinking of hypothesis depends on it).
+    machine = seed(SHRINK_SEED)(type("ToyChaos", (_Toy,), {"seed": number}))
     with pytest.raises(InvariantBroken) as caught:
         run_state_machine_as_test(
             machine,
