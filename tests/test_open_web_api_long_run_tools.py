@@ -1,0 +1,191 @@
+"""Self-tests of the tools of the budget runs (package OA-LL): the sliding
+window, the book of requests per purpose, the 429 count, the age of the
+readings, the larger plant, the known gaps and the measure of a blockade
+(tests/helpers/oa_ll_runs.py, tests/test_open_web_api_long_runs.py). They
+run in every suite; the runs themselves only with --multiday."""
+
+from __future__ import annotations
+
+import asyncio
+import time
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+from custom_components.bosch_buderus_heating import request_gate
+from custom_components.bosch_buderus_heating.request_gate import GateTicket, Purpose
+from tests.helpers import runtime_rule
+from tests.helpers.fake_clock import SteadyClock
+from tests.helpers.oa_ll_runs import (
+    DAY,
+    RequestBook,
+    freshness_gaps,
+    large_plant,
+    sliding_max,
+    too_many,
+    uris,
+)
+from tests.helpers.open_web_api_server import (
+    QUERY,
+    JournalEntry,
+    SimulatedOpenWebApi,
+)
+from tests.test_open_web_api_long_runs import known_gap, slow_callbacks
+
+
+def test_oa_ll_s01_the_window_of_24_h_slides_over_every_request() -> None:
+    """OA-LL-S01: the most requests in any window [t, t + 24 h): a request
+    exactly 24 h after another is in the next window; an empty run has 0."""
+    assert sliding_max([]) == (0, 0.0)
+    assert sliding_max([0.0, 10.0, DAY - 1, DAY]) == (3, 0.0)
+    assert sliding_max([0.0, DAY, DAY + 1, DAY + 2]) == (3, DAY)
+    assert sliding_max([5.0, 1.0, 3.0], width=3.0) == (2, 1.0)
+
+
+def _entry(
+    at: float, status: int | None, *paths: str, resource: str = QUERY
+) -> JournalEntry:
+    entry = JournalEntry("GET", resource, (), "", {}, b"", at, at)
+    entry.status, entry.paths, entry.resource = status, paths, resource
+    return entry
+
+
+def test_oa_ll_s02_429_and_the_age_of_each_reading() -> None:
+    """OA-LL-S02: only 429 answers count (from a time on); the age of a path
+    runs from the start to its first answer, between answers and from the
+    last one to the end; a failed answer does not refresh it; a path read
+    alone counts as well."""
+    simulator = SimulatedOpenWebApi(clock=SteadyClock())
+    simulator.journal += [
+        _entry(100.0, 200, "/a", "/b"),
+        _entry(200.0, 429, "/a"),
+        _entry(250.0, 504, "/a"),
+        _entry(400.0, 200, "/a"),
+        _entry(450.0, None, resource="/c"),
+        _entry(500.0, 200, resource="/c"),
+    ]
+    assert too_many(simulator) == 1
+    assert too_many(simulator, since=300.0) == 0
+    assert freshness_gaps(
+        simulator, ["/a", "/b", "/c", "/d"], since=0.0, until=1000.0
+    ) == {"/a": 600.0, "/b": 900.0, "/c": 500.0, "/d": 1000.0}
+
+
+def test_oa_ll_s03_the_book_keeps_the_purpose_of_each_ticket() -> None:
+    """OA-LL-S03: each request is booked with the purpose of the ticket it
+    is sent under ("none" without a ticket), a bulk query with its paths in
+    the order of their numbers; the list of gateways is no request to the
+    gateway."""
+    clock = SteadyClock()
+    book = RequestBook(clock)
+    base = "http://127.0.0.1:1/gateways"
+    token = request_gate._TICKET.set(
+        GateTicket(scope="1", purpose=Purpose.POLL_CORE, method="GET", path=QUERY)
+    )
+    try:
+        book.note(
+            "GET",
+            f"{base}/1{QUERY}",
+            {"uri10": "/j", "uri2": "/b", "uri1": "/a"},
+        )
+        clock.advance(60)
+        book.note("GET", f"{base}/1{QUERY}?uri1=%2Fx&uri2=%2Fy", None)
+    finally:
+        request_gate._TICKET.reset(token)
+    book.note("GET", f"{base}/1/system/basicInfo", None)
+    book.note("GET", base, None)
+    assert [(row.purpose, row.path, row.paths) for row in book.rows] == [
+        ("poll_core", QUERY, ("/a", "/b", "/j")),
+        ("poll_core", QUERY, ("/x", "/y")),
+        (None, "/system/basicInfo", ()),
+        (None, "/gateways", ()),
+    ]
+    assert book.by_purpose() == {"poll_core": 2, "none": 1}
+    assert book.times(since=1030.0) == [1060.0, 1060.0]
+    assert uris([("uri3", "/c"), ("other", "x"), ("uri1", "/a")]) == ("/a", "/c")
+
+
+@pytest.mark.parametrize(("kind", "profile"), [("k40", "k40-web"), ("k30", "k30-web")])
+def test_oa_ll_s04_the_large_plant_is_valid_for_its_contract(
+    kind: str, profile: str
+) -> None:
+    """OA-LL-S04: the larger plant has 4 heating circuits, 2 hot water
+    circuits and 2 zones, the folders list each circuit, and every document
+    answers the schema of the pinned contract of its type."""
+    plant = large_plant(gateway_type=kind)
+    simulator = SimulatedOpenWebApi(
+        profile=profile, clock=SteadyClock(), gateways=[plant]
+    )
+    folders = {
+        path: [item["id"] for item in plant.documents[path]["references"]]
+        for path in ("/heatingCircuits", "/dhwCircuits")
+    }
+    assert folders == {
+        "/heatingCircuits": [f"/heatingCircuits/hc{n}" for n in range(1, 5)],
+        "/dhwCircuits": ["/dhwCircuits/dhw1", "/dhwCircuits/dhw2"],
+    }
+    assert simulator._children(plant, "/zones") == ["/zones/zn1", "/zones/zn2"]
+    assert "/heatingCircuits/hc2/operationMode" not in plant.missing
+    problems = [
+        problem
+        for path, document in plant.documents.items()
+        if simulator.contract.match(path) is not None
+        for problem in simulator.contract.answer_problems(path, document)
+    ]
+    assert problems == []
+    assert sum(path.startswith("/heatingCircuits/hc4/") for path in plant.documents) > 3
+
+
+def test_oa_ll_s05_a_known_gap_is_strict() -> None:
+    """OA-LL-S05: an open known gap is an expected failure with its owner and
+    reason; a closed one fails the test (the marker must go)."""
+    with pytest.raises(pytest.xfail.Exception, match="OA-X: reason"):
+        known_gap(False, "OA-X", "reason")
+    with pytest.raises(pytest.fail.Exception, match="remove the known gap"):
+        known_gap(True, "OA-X", "reason")
+
+
+async def test_oa_ll_s06_a_callback_that_holds_the_loop_is_found() -> None:
+    """OA-LL-S06: a callback of the loop that computes for 150 ms is found
+    (with its time), one that yields at once is not; a callback that runs
+    the slow one inline (as a time change runs due timers) is not counted
+    twice, and the steps of the calling task (the test) do not count; the
+    measure ends with the block."""
+    loop = asyncio.get_running_loop()
+
+    def busy() -> None:
+        end = time.perf_counter() + 0.15
+        while time.perf_counter() < end:
+            pass
+
+    def inline() -> None:
+        asyncio.events.Handle(busy, (), loop)._run()
+
+    with slow_callbacks(0.1) as slow:
+        loop.call_soon(busy)
+        loop.call_soon(lambda: None)
+        loop.call_soon(inline)
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+        busy()
+        await asyncio.sleep(0)
+    assert len(slow) == 2 and all(took >= 0.1 for took, _handle in slow), slow
+    assert all("busy" in handle for _took, handle in slow), slow
+    assert asyncio.events.Handle._run.__name__ == "_run"
+
+
+def test_oa_ll_s07_the_ids_of_the_package_count_for_the_rule() -> None:
+    """OA-LL-S07: the self-test IDs of this package and the catalog IDs of
+    its runs are found by the test rule (TL-20, plan 8.1)."""
+
+    def run() -> None:
+        """OA-LL-S01, OA-P-01, OA-P-23 and OA-F-38."""
+
+    item: Any = SimpleNamespace(function=run)
+    assert runtime_rule.catalog_ids(item) == (
+        "OA-LL-S01",
+        "OA-P-01",
+        "OA-P-23",
+        "OA-F-38",
+    )

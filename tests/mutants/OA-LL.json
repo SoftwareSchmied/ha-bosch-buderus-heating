@@ -1,0 +1,137 @@
+{
+  "package": "OA-LL",
+  "note": "Killer mutants of package OA-LL (budget runs of the coordinator of the Open Web API on the test clock, plan 8.1, gate G-W5). M-04-1, M-63-1, M-03-1, M-36-1 and M-62-2 repeat catalog mutants of OA-2a, OA-2b, OA-5a and OA-1b with the long runs as killers; M-OA-LL-1 breaks the O plan; M-OA-LL-2 to -8 break the tools of the runs (killed by their self-tests). Applied only to a private copy, never to the repository; the long-run killers need BBH_MULTIDAY=1.",
+  "mutants": [
+    {
+      "id": "M-04-1",
+      "description": "as M-04 (OA-2a): the gate books a bulk query by its size; the long runs find the book of the gate above the requests sent",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "            state.book.add(now, ticket.purpose)\n            state.mirror.take(now)\n        self._observe_budget",
+      "replace": "            state.book.add(now, ticket.purpose, ticket.size)\n            state.mirror.take(now, ticket.size)\n        self._observe_budget",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p01_p03_a_day_of_a_large_plant_in_o_stays_within_its_share",
+        "tests/test_open_web_api_long_runs.py::test_oa_p16_five_reloads_in_ten_minutes"
+      ]
+    },
+    {
+      "id": "M-63-1",
+      "description": "as M-63 (OA-2a): old slots of the book are never dropped; over a week the book grows past 24 h",
+      "file": "custom_components/bosch_buderus_heating/gcra.py",
+      "search": "for index in [index for index in self._slots if index <= current - BOOK_SLOTS]:",
+      "replace": "for index in []:",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p21_a_week_holds_its_memory"
+      ]
+    },
+    {
+      "id": "M-03-1",
+      "description": "as M-03 (OA-2b): the book of the gate is not saved; after a restart the gate has forgotten the requests of the last 24 h",
+      "file": "custom_components/bosch_buderus_heating/request_gate_store.py",
+      "search": "self._store.async_delay_save(self._write_data, SAVE_DELAY_SECONDS)",
+      "replace": "pass",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p05_a_week_with_restarts_and_writes"
+      ]
+    },
+    {
+      "id": "M-36-1",
+      "description": "as M-36 (OA-5a): an explicit refresh is booked as a write; update_entity every minute fills the write budget",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        elif self.explicit:\n            purpose = Purpose.EXPLICIT\n",
+      "replace": "        elif self.explicit:\n            purpose = Purpose.WRITE\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p13_update_entity_every_minute_for_a_day"
+      ]
+    },
+    {
+      "id": "M-62-2",
+      "description": "as M-62 (OA-1b catalog M-62): the web catalog loads in the event loop instead of the import executor",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/_spec_catalog.py",
+      "search": "    return await hass.async_add_import_executor_job(load_web_catalog, profile)\n",
+      "replace": "    return load_web_catalog(profile)\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p20_no_callback_blocks_the_loop"
+      ]
+    },
+    {
+      "id": "M-OA-LL-1",
+      "description": "the O plan aims at 0.9 q instead of 0.6 q: the large plant is no longer stretched (OA-P-01/03)",
+      "file": "custom_components/bosch_buderus_heating/read_plan.py",
+      "search": "            _MINUTES_15, _HOUR, _MINUTES_15, 0.6, O_RESERVE, local=False\n",
+      "replace": "            _MINUTES_15, _HOUR, _MINUTES_15, 0.9, O_RESERVE, local=False\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p01_p03_a_day_of_a_large_plant_in_o_stays_within_its_share"
+      ]
+    },
+    {
+      "id": "M-OA-LL-2",
+      "description": "tool: the sliding window also counts a request exactly 24 h after the first",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "bisect.bisect_left(ordered, moment + width, lo=index)",
+      "replace": "bisect.bisect_right(ordered, moment + width, lo=index)",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s01_the_window_of_24_h_slides_over_every_request"
+      ]
+    },
+    {
+      "id": "M-OA-LL-3",
+      "description": "tool: every failed answer counts as a 429",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "if entry.status == 429 and",
+      "replace": "if entry.status != 200 and",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s02_429_and_the_age_of_each_reading"
+      ]
+    },
+    {
+      "id": "M-OA-LL-4",
+      "description": "tool: the age of a reading ignores the time from its last answer to the end of the run",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "points = [since, *sorted(moments), until]",
+      "replace": "points = [since, *sorted(moments), max(moments, default=until)]",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s02_429_and_the_age_of_each_reading"
+      ]
+    },
+    {
+      "id": "M-OA-LL-5",
+      "description": "tool: the book loses the purpose of the ticket",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "purpose = None if ticket is None else str(ticket.purpose)",
+      "replace": "purpose = None",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s03_the_book_keeps_the_purpose_of_each_ticket"
+      ]
+    },
+    {
+      "id": "M-OA-LL-6",
+      "description": "tool: a closed known gap stays an expected failure (not strict)",
+      "file": "tests/test_open_web_api_long_runs.py",
+      "search": "        if closed:\n            pytest.fail(",
+      "replace": "        if False:\n            pytest.fail(",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s05_a_known_gap_is_strict"
+      ]
+    },
+    {
+      "id": "M-OA-LL-7",
+      "description": "tool: the measure of a blockade finds no slow callback",
+      "file": "tests/test_open_web_api_long_runs.py",
+      "search": "            if own > limit and not _steps_of(handle, caller):\n",
+      "replace": "            if own > limit * 100 and not _steps_of(handle, caller):\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s06_a_callback_that_holds_the_loop_is_found"
+      ]
+    },
+    {
+      "id": "M-OA-LL-8",
+      "description": "tool: a callback that runs others inline is charged with their time as well",
+      "file": "tests/test_open_web_api_long_runs.py",
+      "search": "            own = took - nested\n",
+      "replace": "            own = took\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s06_a_callback_that_holds_the_loop_is_found"
+      ]
+    }
+  ]
+}
