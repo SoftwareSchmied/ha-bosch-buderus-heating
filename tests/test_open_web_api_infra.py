@@ -703,7 +703,10 @@ def _pytest_alone(
     return done
 
 
-@pytest.mark.skipif(not hasattr(signal, "SIGALRM"), reason="no SIGALRM")
+@pytest.mark.skipif(
+    not hasattr(signal, "SIGALRM") or not Path("/proc/self/task").is_dir(),
+    reason="no SIGALRM or no /proc (the test reads the threads from /proc)",
+)
 def test_a_hang_the_signal_does_not_end_still_ends(tmp_path: Path) -> None:
     """OA-T0-S42 (FIX-TH, RV-FIX-TH W2): pytest-timeout (method signal)
     raises its failure in the main thread; a loop that keeps running takes
