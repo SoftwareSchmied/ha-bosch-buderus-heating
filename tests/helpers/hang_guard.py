@@ -12,7 +12,8 @@ The signal stays the first means: a sleeping hang ends with a normal
 failure and the run goes on. A test still running ``backstop_seconds()``
 after its time-out ends as with the method "thread" of pytest-timeout: the
 stacks of all threads, then the process exits; under xdist the worker is
-replaced and the test reported as crashed. The waits of the tests for
+replaced and the test reported as crashed (its coverage data are lost with
+it, so the coverage limit may fail as well; RV-FIX-TH K12). The waits of the tests for
 background work end before the time-out (``background.Patience``, at the
 latest after ``REAL_CAP``). Tests that choose the method "thread"
 themselves keep it unchanged.

@@ -199,16 +199,19 @@ def run_killers(root: Path, mutant: Mutant, timeout: float = 900) -> Outcome:
             )
         output = (done.stdout or b"") + (done.stderr or b"")
         tail = output.decode(errors="replace")[-2000:]
-        # The backstop of a hang ends the process before the report is
-        # written; it names the test (FIX-TH, RV-FIX-TH W2).
-        ended = [
-            line
-            for line in output.decode(errors="replace").splitlines()
-            if line.startswith(BACKSTOP_BANNER)
-        ]
-        if ended:
-            return Outcome(mutant.id, KILLED, failures=ended[:1])
         if not junit.is_file():
+            # The backstop of a hang ends the process before the report is
+            # written; its own line names the test (FIX-TH, RV-FIX-TH W2).
+            # Only that line counts: at the start of a line of the real
+            # stderr, where the backstop writes past pytest's capture (what
+            # a killer prints is captured, RV-FIX-TH K11).
+            ended = [
+                line
+                for line in (done.stderr or b"").decode(errors="replace").splitlines()
+                if line.startswith(BACKSTOP_BANNER)
+            ]
+            if ended:
+                return Outcome(mutant.id, KILLED, failures=ended[:1])
             return Outcome(
                 mutant.id, INVALID, f"no test report (exit {done.returncode})\n{tail}"
             )
