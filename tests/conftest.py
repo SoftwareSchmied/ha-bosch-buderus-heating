@@ -14,7 +14,7 @@ from hypothesis.database import DirectoryBasedExampleDatabase
 from custom_components.bosch_buderus_heating.bacon import session as bacon_session
 from custom_components.bosch_buderus_heating.config_flow import BoschBuderusConfigFlow
 from custom_components.bosch_buderus_heating.pointt import PointTClient
-from tests.helpers import ci_selection, name_words, runtime_rule
+from tests.helpers import ci_selection, hang_guard, name_words, runtime_rule
 from tests.helpers.deprecation_guard import (
     DeprecationReports,
     check_the_collected_classes,
@@ -59,6 +59,10 @@ def _not_a_slow_step(record: logging.LogRecord) -> bool:
 def pytest_configure(config: pytest.Config) -> None:
     ci_selection.configure(config)
     runtime_rule.configure(config)
+    # FIX-TH (RV-FIX-TH W2): a hang that the signal of pytest-timeout does
+    # not end still ends (tests/helpers/hang_guard.py).
+    if not config.pluginmanager.is_registered(hang_guard):
+        config.pluginmanager.register(hang_guard, "bbh_hang_guard")
     # The debug event loop of the Home Assistant tests warns about every step
     # slower than 0.1 s, a matter of how busy the machine is. Tests that count
     # warnings or look for a secret in the log text would fail at random, also

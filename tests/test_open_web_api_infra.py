@@ -10,7 +10,11 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import re
+import signal
+import subprocess
+import sys
 import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -27,6 +31,7 @@ from tests.helpers import (
     background,
     cloud_access_texts,
     fake_clock,
+    hang_guard,
     mutation,
     privacy_markers,
     runtime_rule,
@@ -566,6 +571,124 @@ def test_the_mutation_tool_stops_loudly(tmp_path: Path) -> None:
     _project(git, git=True)
     with pytest.raises(mutation.MutationError, match=r"has \.git"):
         mutation.run(git, [_mutant()])
+
+
+def test_the_mutation_tool_counts_a_hang_as_found(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OA-T0-S43 (FIX-TH, RV-FIX-TH W2): a killer that hangs past its
+    time-out and is ended by the backstop (no report, the line of the
+    backstop in the output) counts as killed, as the time-out of the signal
+    (a pytest failure) does; killers still running at the deadline of the
+    tool are invalid instead of stopping the whole run."""
+    assert mutation.BACKSTOP_BANNER == hang_guard.BANNER
+    _project(tmp_path)
+    line = f"{hang_guard.BANNER} test_calc.py::test_double still runs 30 s"
+
+    def ended(command: list[str], **_kwargs: Any) -> subprocess.CompletedProcess:
+        return subprocess.CompletedProcess(
+            command, 1, stdout=b"+++ Timeout +++\n", stderr=f"\n{line}\n".encode()
+        )
+
+    monkeypatch.setattr(mutation.subprocess, "run", ended)
+    outcome = mutation.run_killers(tmp_path, _mutant())
+    assert (outcome.result, outcome.failures) == ("killed", [line])
+
+    def over(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess:
+        raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+    monkeypatch.setattr(mutation.subprocess, "run", over)
+    try:
+        outcome = mutation.run_killers(tmp_path, _mutant(), timeout=5)
+    except subprocess.TimeoutExpired as error:  # it never stops the run
+        pytest.fail(f"the deadline stopped the run: {error!r}")
+    assert (outcome.result, outcome.detail) == (
+        "invalid",
+        "the killers still ran after 5 s",
+    )
+
+
+_HANGS = """
+import signal
+import time
+
+
+def test_a_lost_failure():
+    # As a loop that keeps running takes the failure of the time-out: the
+    # signal does nothing here.
+    signal.signal(signal.SIGALRM, signal.SIG_IGN)
+    while True:
+        time.sleep(0.01)
+"""
+
+_SLEEPS = """
+import threading
+import time
+
+
+def test_sleeps():
+    time.sleep(60)
+
+
+def test_after():
+    left = [t.name for t in threading.enumerate() if "::test_sleeps" in t.name]
+    assert not left, left
+"""
+
+
+def _pytest_alone(path: Path) -> tuple[subprocess.CompletedProcess[str], float]:
+    """pytest on one file with only pytest-timeout (1 s) and the backstop
+    (1 s); never longer than 60 s."""
+    env = {
+        **os.environ,
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+        "PYTHONPATH": str(Path(__file__).parents[1]),
+        hang_guard.BACKSTOP_ENV: "1",
+    }
+    env.pop("PYTEST_ADDOPTS", None)
+    command = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
+    command += ["-p", "pytest_timeout", "-p", "tests.helpers.hang_guard"]
+    command += ["-o", "timeout=1", path.name]
+    started = time.perf_counter()
+    try:
+        done = subprocess.run(
+            command,
+            cwd=path.parent,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as error:
+        pytest.fail(f"{path.name} still ran after 60 s: {error.output!r}")
+    return done, time.perf_counter() - started
+
+
+@pytest.mark.skipif(not hasattr(signal, "SIGALRM"), reason="no SIGALRM")
+def test_a_hang_the_signal_does_not_end_still_ends(tmp_path: Path) -> None:
+    """OA-T0-S42 (FIX-TH, RV-FIX-TH W2): pytest-timeout (method signal)
+    raises its failure in the main thread; a loop that keeps running takes
+    it and the test hangs on. The backstop ends such a test after its
+    time-out: the line naming the test, the stacks of the threads, a failed
+    run. A sleeping hang still ends by the signal with a normal failure, the
+    run goes on and the backstop of the ended test is stopped."""
+    hangs = tmp_path / "test_hangs.py"
+    hangs.write_text(_HANGS, encoding="utf-8")
+    done, seconds = _pytest_alone(hangs)
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert (
+        f"{hang_guard.BANNER} test_hangs.py::test_a_lost_failure still runs 1 s"
+        " after its time-out of 1 s"
+    ) in done.stderr, done.stdout + done.stderr
+    assert "in test_a_lost_failure" in done.stdout, done.stdout
+    assert seconds < 30, seconds
+    sleeps = tmp_path / "test_sleeps.py"
+    sleeps.write_text(_SLEEPS, encoding="utf-8")
+    done, seconds = _pytest_alone(sleeps)
+    assert "Failed: Timeout" in done.stdout, done.stdout + done.stderr
+    assert "1 failed, 1 passed" in done.stdout, done.stdout + done.stderr
+    assert hang_guard.BANNER not in done.stdout + done.stderr, done.stderr
 
 
 def test_the_refactor_mutant_data_is_valid() -> None:
