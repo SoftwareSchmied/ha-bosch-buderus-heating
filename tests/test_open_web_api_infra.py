@@ -471,10 +471,20 @@ def _mutant(**changes: object) -> mutation.Mutant:
     return mutation.Mutant(**{**base, **changes})
 
 
-def test_the_mutation_tool_counts_only_assertion_failures(tmp_path: Path) -> None:
+def test_the_mutation_tool_counts_only_assertion_failures(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """OA-T0-S16: a mutant that fails an assertion is killed; one that the
-    killers do not notice survives; one that crashes the import is invalid;
-    the file is restored byte for byte after each mutant."""
+    killers do not notice survives; one that crashes the import is invalid,
+    and so is one whose killer fails with another exception (a TypeError);
+    the file is restored byte for byte after each mutant. The pytest
+    processes of the killers load no plugin of this environment on their
+    own (the small project needs only pytest-asyncio, for its settings):
+    three cold starts with Home Assistant's plugins took over 20 s on a
+    loaded machine (TL-20, FIX-TH Laststabilität). The tool itself runs as
+    in a real run of mutants."""
+    monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    monkeypatch.setenv("PYTEST_ADDOPTS", "-p pytest_asyncio.plugin")
     _project(tmp_path)
     original = (tmp_path / "pkg" / "calc.py").read_bytes()
     outcomes = mutation.run(
@@ -488,12 +498,14 @@ def test_the_mutation_tool_counts_only_assertion_failures(tmp_path: Path) -> Non
                 killers=("test_calc.py::test_half_runs",),
             ),
             _mutant(id="M-T3", search="def double(x):", replace="def double(x) oops:"),
+            _mutant(id="M-T4", replace="return x * None"),
         ],
     )
     assert [(o.mutant, o.result) for o in outcomes] == [
         ("M-T1", "killed"),
         ("M-T2", "survived"),
         ("M-T3", "invalid"),
+        ("M-T4", "invalid"),
     ]
     assert (tmp_path / "pkg" / "calc.py").read_bytes() == original
 
