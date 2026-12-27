@@ -47,6 +47,7 @@ from custom_components.bosch_buderus_heating.plant_access import RESERVE_ROLE
 from custom_components.bosch_buderus_heating.request_gate_store import gate_store
 from custom_components.bosch_buderus_heating.storage_compat import KNOWN_MAX_MINOR
 from tests.ha_test_helpers import MockConfigEntry
+from tests.helpers.background import until
 from tests.models.configuration_model import KEY as MODEL_KEY
 from tests.models.configuration_model import stored_entry
 
@@ -336,6 +337,19 @@ async def test_oa_s_no_key_in_the_logs_or_the_diagnostics_of_a_loaded_entry(
     with patch.object(aiohttp.ClientSession, "_request", spy):
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
+        # The access builds its provider in the background, once its catalogs
+        # are loaded in the import executor (FIX-TH R2-W4).
+        runtime = entry.runtime_data.connections
+        owa = next(
+            key
+            for key, item in runtime.snapshot.connections.items()
+            if item.kind == OPEN_WEB_API_KIND
+        )
+        await until(
+            hass,
+            lambda: getattr(runtime.connection_driver(owa), "provider", None),
+            "the access of the Open Web API built no provider",
+        )
         report = await async_get_config_entry_diagnostics(hass, entry)
         text = json.dumps(report, default=str)
         await hass.config_entries.async_unload(entry.entry_id)

@@ -149,17 +149,45 @@ async def test_oa_i27_the_entry_loads_from_the_inventory_while_the_api_hangs(
         assert setup.result()
         await asyncio.sleep(0)
         assert time.monotonic() - started < 10
+        names = {"home_comfort_first_read", "home_comfort_open_web_api_gateways"}
+
+        def waiting() -> list[str]:
+            return [
+                task.get_name()
+                for task in asyncio.all_tasks()
+                if task.get_name() in names and not task.done()
+            ]
+
+        def registered_now() -> list[Any]:
+            return [
+                item
+                for item in er.async_get(hass).entities.values()
+                if item.config_entry_id == entry.entry_id
+            ]
+
+        # The source starts in the background after the setup (FIX-TH
+        # R2-W4); every request still hangs, so whatever it reaches it
+        # reached without an answer of the Open Web API.
+        await until(
+            hass,
+            lambda: (
+                isinstance(
+                    entry.runtime_data.connections.source_driver(binding_id),
+                    OpenWebApiSource,
+                )
+                and any(item.domain == "sensor" for item in registered_now())
+                and calls
+                and waiting()
+            ),
+            "the source did not start from the inventory while the requests hang",
+        )
         driver = entry.runtime_data.connections.source_driver(binding_id)
         assert isinstance(driver, OpenWebApiSource)
         coordinator = driver.coordinator
         assert isinstance(coordinator, OpenWebApiCoordinator)
         assert coordinator.startup_mode == "inventory"
         assert coordinator.read_plan.start_from_inventory
-        registered = [
-            item
-            for item in er.async_get(hass).entities.values()
-            if item.config_entry_id == entry.entry_id
-        ]
+        registered = registered_now()
         assert registered
         assert [item for item in registered if item.domain == "sensor"]
         failed_platforms = [
@@ -170,15 +198,6 @@ async def test_oa_i27_the_entry_loads_from_the_inventory_while_the_api_hangs(
         ]
         assert failed_platforms == []
         assert calls  # the list (and the first read) wait in the background
-        names = {"home_comfort_first_read", "home_comfort_open_web_api_gateways"}
-
-        def waiting() -> list[str]:
-            return [
-                task.get_name()
-                for task in asyncio.all_tasks()
-                if task.get_name() in names and not task.done()
-            ]
-
         assert waiting()
         # RV-OA-5a K2: a reload while they hang leaves no task of the source.
         try:
@@ -400,6 +419,9 @@ async def test_oa_i14_oa_f23_without_an_open_web_api_access_nothing_asks_it(
     with patch.object(aiohttp.ClientSession, "_request", refuse):
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
+        # The app cloud connects in the background (FIX-TH R2-W4): the checks
+        # below mean something only once it asked.
+        await until(hass, lambda: urls, "the app cloud was not asked")
         for _ in range(3):
             async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=20))
             await hass.async_block_till_done()
