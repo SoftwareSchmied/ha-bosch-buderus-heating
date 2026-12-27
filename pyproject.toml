@@ -26,16 +26,16 @@ security = [
 test = [
   # Pinned: CI combines the coverage of the parallel test jobs with it.
   "coverage==7.18.0",
-  "homeassistant==2026.12.2",
-  "hypothesis==6.177.1",
+  "homeassistant==2026.12.3",
+  "hypothesis==6.177.3",
   "mypy==2.5.0",
   "pytest==9.2.0",
   "pytest-asyncio==1.5.0",
   "pytest-cov==7.1.0",
-  "pytest-homeassistant==2026.12.2",
+  "pytest-homeassistant==2026.12.3",
   "pytest-timeout==2.4.0",
   "pytest-xdist==3.8.0",
-  "ruff==0.17.7",
+  "ruff==0.17.8",
 ]
 
 [tool.setuptools]
