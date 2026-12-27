@@ -47,7 +47,7 @@ from custom_components.bosch_buderus_heating.plant_access import RESERVE_ROLE
 from custom_components.bosch_buderus_heating.request_gate_store import gate_store
 from custom_components.bosch_buderus_heating.storage_compat import KNOWN_MAX_MINOR
 from tests.ha_test_helpers import MockConfigEntry
-from tests.helpers.background import until
+from tests.helpers.background import hold_until_waited, released, until
 from tests.models.configuration_model import KEY as MODEL_KEY
 from tests.models.configuration_model import stored_entry
 
@@ -306,15 +306,25 @@ async def test_oa_s_a_removed_access_leaves_nothing_in_the_request_gate(
     assert ("entry-1", "owa") not in binding.accesses
 
 
+@pytest.mark.parametrize("catalogs", ["loaded", "held"])
 async def test_oa_s_no_key_in_the_logs_or_the_diagnostics_of_a_loaded_entry(
-    hass, enable_custom_integrations, caplog: pytest.LogCaptureFixture
+    hass,
+    enable_custom_integrations,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    catalogs: str,
 ) -> None:
     """OA-4a-S20 (RV-OA-4a W-2, OA-I-30): an entry with an Open Web API
     access is set up and its diagnostics are made: the key appears neither
     in them nor in any log line (every logger at DEBUG), no gateway ID is in
     them, the access reports its kind and its own diagnostics, and nothing
-    is sent."""
+    is sent. Variant "held": the catalogs load only once the test waits for
+    the provider, as with a slow import executor; diagnostics made right
+    after the setup then fail every time (RV-FIX-TH round 6 W1)."""
     caplog.set_level(logging.DEBUG)
+    held = hold_until_waited(
+        monkeypatch, managed_open_web_api, "async_web_catalogs", hold=catalogs == "held"
+    )
     calls: list[Any] = []
 
     async def spy(self: Any, *args: Any, **kwargs: Any) -> Any:
@@ -347,7 +357,10 @@ async def test_oa_s_no_key_in_the_logs_or_the_diagnostics_of_a_loaded_entry(
         )
         await until(
             hass,
-            lambda: getattr(runtime.connection_driver(owa), "provider", None),
+            lambda: (
+                released(held)
+                and getattr(runtime.connection_driver(owa), "provider", None)
+            ),
             "the access of the Open Web API built no provider",
         )
         report = await async_get_config_entry_diagnostics(hass, entry)
