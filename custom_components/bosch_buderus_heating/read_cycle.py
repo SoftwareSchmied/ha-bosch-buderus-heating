@@ -34,17 +34,26 @@ Imports no Home Assistant.
 from __future__ import annotations
 
 import itertools
-from collections.abc import Hashable, Iterable, Iterator, MutableMapping
+from collections.abc import (
+    Awaitable,
+    Callable,
+    Hashable,
+    Iterable,
+    Iterator,
+    MutableMapping,
+    Sequence,
+)
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Final
+from typing import Final, cast
 
+from .pointt.exceptions import RequestDeferred
+from .pointt.models import BatchItemResult
 from .poll_group import PollGroup
 from .read_plan import ExplicitMode, PairedReads, ReadPlan
-from .request_gate import HELD_BY_LEVEL as HELD_BY_LEVEL
-from .request_gate import Purpose, Subset, reading, request_purpose
-from .request_gate import current_reading as current_reading
+from .request_gate import HELD_BY_LEVEL, Purpose, Subset, reading, request_purpose
+from .resource_client import ResourceClient, SubsetResourceClient
 
 # The groups whose requests are main readings (``poll_core``); the others
 # (settings, the fault list, slow readings) are ``poll_settings``.
@@ -149,6 +158,17 @@ class ReadCycle:
             self._explicit_moved = None
         self.explicit = False
 
+    async def explicit_cycle(self, refresh: Callable[[], Awaitable[None]]) -> None:
+        """Plan 3.9: the explicit refresh takes the place of the next cycle and
+        asks with the purpose ``explicit``; groups it did not read (the gate
+        let nothing through) keep their deadlines, so no extra cycle follows."""
+        self.explicit_pending = True
+        try:
+            await refresh()
+        finally:
+            # Not taken up (a pause, a discovery cycle): it lapses.
+            self.explicit_pending = False
+
     @contextmanager
     def request(
         self, groups: Iterable[PollGroup | None], paths: Iterable[str]
@@ -183,6 +203,28 @@ class ReadCycle:
         ):
             return Subset.SETTINGS
         return None
+
+    async def read(
+        self,
+        client: ResourceClient,
+        gateway_id: str,
+        chunk: Sequence[str],
+        groups: tuple[PollGroup | None, ...],
+    ) -> tuple[BatchItemResult, ...]:
+        """One bulk query of the cycle with its purpose and mark; an explicit
+        refresh of settings alone that the level of the gate does not admit
+        as a whole asks again for the settings (RV-OA-5a W5)."""
+        with self.request(groups, chunk):
+            try:
+                return await client.get_resources_bulk(gateway_id, chunk)
+            except RequestDeferred as err:
+                subset = self.settings_subset(groups, err)
+                if subset is None:
+                    raise
+                subset_client = cast(SubsetResourceClient, client)
+                return await subset_client.get_resources_bulk(
+                    gateway_id, chunk, subset=subset
+                )
 
     # ------------------------------------------------------------ probes
     def failed(self, paths: Iterable[str], now: float) -> bool:
