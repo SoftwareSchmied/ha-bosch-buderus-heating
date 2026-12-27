@@ -61,6 +61,7 @@ from homeassistant.helpers.selector import (
 from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
+from .access_commands import MODULES_MATCH, MODULES_NO_MATCH, MODULES_UNKNOWN
 from .cloud_http import SecretValue
 from .configuration import ConfigurationError, ConfigurationSnapshot
 from .configuration_management import (
@@ -70,7 +71,8 @@ from .configuration_management import (
     set_not_found_issue,
 )
 from .const import DOMAIN
-from .local_handover import entry_lock
+from .entry_locks import entry_lock
+from .gateway_exchange import ModuleEvidence, compare_modules, module_fingerprint
 from .managed_open_web_api import (
     access_scope,
     async_new_key_gate,
@@ -80,6 +82,7 @@ from .managed_open_web_api import (
 )
 from .open_web_api._spec_catalog import GATEWAY_LIST_PAGE_PARAMETER
 from .open_web_api.client import (
+    BASIC_INFO_PATH,
     OPEN_WEB_API_BASE_URL,
     GatewayEntry,
     OpenWebApiClient,
@@ -306,6 +309,47 @@ async def check_key(
         _LOGGER.debug("The key check got no answer (%s)", type(error).__name__)
         return KeyCheck(CANNOT_CONNECT)
     return evaluate(entries, bound, key_fingerprint(text))
+
+
+async def check_plant(
+    hass: HomeAssistant, key: str, gateway_id: str, stored: frozenset[str] | None
+) -> str:
+    """G2 of the join of a plant (Plan 4.5 step 3): one read of
+    ``/system/basicInfo`` of its gateway, alone (inside a bulk query it
+    answers 403) and with the purpose ``probe_user``, on the gate of a new
+    key, and the comparison of its modules with the fingerprint stored for
+    the plant (gateway_exchange.compare_modules). MATCH and UNKNOWN (no
+    stored fingerprint, no usable module in the answer) join like the app;
+    NO_MATCH is another system. A refused or unanswered read raises
+    ``ConfigurationError`` with the fixed code of the key check; nothing
+    is stored."""
+    text = entered_key(key)
+    catalogs = await async_web_catalogs(hass)
+    gate = await async_new_key_gate(hass)
+    integration = await async_get_integration(hass, DOMAIN)
+    client = OpenWebApiClient(
+        async_get_clientsession(hass),
+        SecretValue(text),
+        allowed=gate_allowed(catalogs),
+        user_agent=user_agent(str(integration.version or "")),
+        base_url=OPEN_WEB_API_BASE_URL,
+        header_listener=gate.observe,
+        request_guard=gate.require_ticket,
+    )
+    try:
+        async with gate.admit(gateway_id, BASIC_INFO_PATH, "GET", Purpose.PROBE_USER):
+            resource = await client.get_resource(gateway_id, BASIC_INFO_PATH)
+    except RateLimited, RequestDeferred:
+        raise ConfigurationError(RATE_LIMITED) from None
+    except ApiKeyRejected:
+        raise ConfigurationError(INVALID_KEY) from None
+    except PointTError as error:
+        _LOGGER.debug("The module check got no answer (%s)", type(error).__name__)
+        raise ConfigurationError(CANNOT_CONNECT) from None
+    evidence = compare_modules(stored, module_fingerprint(resource.values))
+    if evidence is ModuleEvidence.NO_MATCH:
+        return MODULES_NO_MATCH
+    return MODULES_MATCH if evidence is ModuleEvidence.MATCH else MODULES_UNKNOWN
 
 
 def bound_gateways(

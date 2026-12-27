@@ -25,10 +25,11 @@ other modes come from it through the commands and the save of this version
 it (tests/models/configuration_model.add_other).
 
 A change between modes runs as named steps (``STEPS``) of the
-transition table (tests/models/transitions.json, plan 4.4): today's
-commands (add or remove an access, switch it off or on, the key entry of
-OA-4b) run for real; a step of a later package (the cloud change of OA-7)
-raises ``StepMissing`` with the package name. ``assert_transition`` checks
+transition table (tests/models/transitions.json, plan 4.4): the commands of
+this version (add or remove an access, switch it off or on, the key entry
+of OA-4b with the join of the plant and the cloud change of OA-7) run for
+real; a step of a later package raises ``StepMissing`` with the package
+name. ``assert_transition`` checks
 the evidence of a change with P1-P11 of plan 8.5 (a two-step way: the
 state in between with P1-P8, P10a the rows a reload adds); a change from
 an empty register fails ("nothing to check"). After a reload or restart
@@ -41,9 +42,11 @@ left out of P10a and checked by OA-T1c-S25.
 ``requests`` column of a golden file per phase (plan 8.10, OA-P-11): a
 request more than the fixed column is a failure.
 
-What the frame cannot measure today is reported, never passed silently:
-P6 reports "not measured" for a token refresh of the app cloud when the
-app access goes (the loopback has no sign-in; open until OA-7).
+P6 counts the requests of the replaced cloud from the step on, less the
+requests in flight at the step (``IN_FLIGHT_GRACE``, RV-OA-T1c K8), and the
+token refreshes of the app account (``TokenManager._refresh``); a change
+whose evidence lacks the count reports "not measured", never passes
+silently.
 
 The source of an Open Web API binding (OA-5a) stays dark until the registry
 row offers the kind (OA-ON, managed_open_web_api.source_offered): in O and
@@ -63,6 +66,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 from itertools import pairwise
 from pathlib import Path
+from time import monotonic
 from typing import Any, Final
 from unittest.mock import patch
 
@@ -78,8 +82,16 @@ from custom_components.bosch_buderus_heating import (
     managed_open_web_api,
     open_web_api_key_entry,
 )
-from custom_components.bosch_buderus_heating.access_commands import plan_remove
+from custom_components.bosch_buderus_heating.access_commands import (
+    MODULES_UNKNOWN,
+    CloudChangeRequest,
+    CloudCheck,
+    NewAccess,
+    plan_remove,
+)
+from custom_components.bosch_buderus_heating.access_matrix import GATEWAY_K40
 from custom_components.bosch_buderus_heating.access_types import access_type
+from custom_components.bosch_buderus_heating.cloud_change import async_cloud_change
 from custom_components.bosch_buderus_heating.configuration import (
     ConfigurationSnapshot,
     load_configuration,
@@ -92,6 +104,7 @@ from custom_components.bosch_buderus_heating.local_transport import (
     LocalProbeExchange,
 )
 from custom_components.bosch_buderus_heating.pointt import Gateway
+from custom_components.bosch_buderus_heating.pointt.session_manager import TokenManager
 from custom_components.bosch_buderus_heating.save_rules import checked_save
 from tests.ha_test_helpers import MockConfigEntry
 from tests.helpers.fake_clock import LoopBridge, SteadyClock
@@ -110,7 +123,7 @@ from tests.helpers.privacy_markers import (
 )
 from tests.helpers.rrc_cloud import Clock, RrcCloud, cloud_patches
 from tests.helpers.upgrade_cases import load_registries, prepare_storage
-from tests.models.configuration_model import KEY, add_other
+from tests.models.configuration_model import KEY, WEB, add_other
 from tests.test_x40_golden import PLANTS
 
 MODES: Final = ("L", "A", "AL", "O", "OL")
@@ -136,9 +149,15 @@ LOCAL_KIND: Final = "k40_local"
 WEB_KIND: Final = "open_web_api"
 # Let the sources of the new mode start, then measure one hour of it.
 SETTLE_SECONDS: Final = 120.0
+# P6 counts from the step on; a request already on its way when the step
+# saves may still end in this time (RV-OA-T1c K8).
+IN_FLIGHT_GRACE: Final = 10.0
 # A reload or restart: wait in fine steps until the mode's servers answered.
 RESTART_STEP: Final = 5.0
 RESTART_LIMIT: Final = 300.0
+# The two halves of P10 (a reload of the entry, a new start); a test may run
+# one of them alone (the matrix keeps each row under TL-20, RV-OA-7).
+RESTARTS: Final = ("reload", "restart")
 WINDOW_SECONDS: Final = 3600.0
 WINDOW_STEP: Final = 60.0
 # Log lines of every logger that are no finding of a change (P3, P7): the
@@ -334,6 +353,8 @@ class ModeHarness:
         # flight (FIX-TH).
         self.bridge = LoopBridge(hass, self.clock, busy=(self.simulator.busy,))
         self.entry: MockConfigEntry | None = None
+        # Token refreshes of the app account (P6), by the time of the clock.
+        self.refreshes: list[float] = []
         self._stack = ExitStack()
 
     # ------------------------------------------------------------ servers
@@ -375,11 +396,25 @@ class ModeHarness:
                 _attribute(managed_local, "LocalPollingService", self._local_service)
             )
             stack.enter_context(
+                _attribute(TokenManager, "_refresh", self._counted_refresh())
+            )
+            stack.enter_context(
                 _attribute(
                     managed_open_web_api, "OpenWebApiClient", self._open_web_api_client
                 )
             )
             yield
+
+    def _counted_refresh(self) -> Callable[..., Any]:
+        """TokenManager._refresh, counted for P6."""
+        original = TokenManager._refresh
+        refreshes, clock = self.refreshes, self.clock
+
+        async def refresh(manager: TokenManager, trigger: str) -> str:
+            refreshes.append(clock.monotonic())
+            return await original(manager, trigger)
+
+        return refresh
 
     def _open_web_api_client(self, session: Any, *args: Any, **kwargs: Any) -> Any:
         """The client of an Open Web API access: routed to the simulator, its
@@ -440,13 +475,16 @@ class ModeHarness:
 
     def current_mode(self) -> str:
         """The mode the stored entry is in now: the letters of its switched-on
-        accesses (an access switched off serves nothing, T09b, T18b)."""
+        accesses that serve the plant (an access switched off serves nothing,
+        T09b, T18b; one without a binding rests after a cloud change, T06,
+        T10: its sign-in or key stays until the user removes it, INV-06)."""
         snapshot = self.management().current()
         switched = snapshot.to_options()["connections"]
+        bound = {item.connection_id for item in snapshot.bindings.values()}
         kinds = {
             item.kind
             for key, item in snapshot.connections.items()
-            if switched.get(key, {}).get("enabled", True) is not False  # type: ignore[union-attr]
+            if key in bound and switched.get(key, {}).get("enabled", True) is not False  # type: ignore[union-attr]
         }
         return "".join(
             letter
@@ -462,6 +500,10 @@ class ModeHarness:
             raise StepMissing(step, package)
         management = self.management()
         before = management.current()
+        if step.startswith("cloud_change_to_"):
+            await self._cloud_change(management, step.removeprefix("cloud_change_to_"))
+            await self.quiesce()
+            return
         verb, _, kind = step.partition("_")
         kind = {"app": APP_KIND, "local": LOCAL_KIND, "open_web_api": WEB_KIND}[kind]
         if verb == "remove":
@@ -481,33 +523,103 @@ class ModeHarness:
     async def _join_open_web_api(
         self, management: ConfigurationManagement, before: ConfigurationSnapshot
     ) -> None:
-        """The key entry with the join of the plant (6.3, G2): the key is
-        checked with the gateway list of the simulator (OA-4b), the plant's
-        gateway must be offered; the access is stored as the planned setup
-        stores it (configuration model) with the save of a new access."""
+        """The key entry with the join of the plant (6.3, 4.5 steps 2-6): the
+        key is checked with the gateway list of the simulator (OA-4b), the
+        plant's gateway must be offered, its modules are compared over one
+        /system/basicInfo (G2); the cloud change of OA-7 stores the new
+        access with the binding of the plant. Beside an active app access
+        the join is refused (two_cloud_accesses, INV-03): the way from A or
+        AL is the cloud change (T06, T13)."""
+        if _kind_ids(before, APP_KIND):
+            data, options = before.to_data(), before.to_options()
+            add_other(data, options)
+            row = access_type(WEB_KIND)
+            assert row is not None
+            minor = max(before.minor_version, row.min_minor)
+            management.connect_cloud(
+                before,
+                load_configuration(before.owner_id, data, options, minor_version=minor),
+            )
+            return
+        await self._cloud_change(management, "open_web_api")
+
+    async def _web_check(self) -> CloudCheck:
+        """G2 of the Open Web API against the simulator: the key check of
+        OA-4b (one gateway list) and the module check of the join (one
+        /system/basicInfo)."""
+        assert self.entry is not None
         with _attribute(
             open_web_api_key_entry, "OPEN_WEB_API_BASE_URL", self.simulator.base_url
         ):
             check = await open_web_api_key_entry.check_key(self.hass, KEY)
-        if check.error is not None or GATEWAY_ID not in {
-            entry.gateway_id for entry in check.offered
-        }:
-            raise AssertionError(f"key check: {check.error}, {check.offered}")
-        data, options = before.to_data(), before.to_options()
-        add_other(data, options)
-        row = access_type(WEB_KIND)
-        assert row is not None
-        minor = max(before.minor_version, row.min_minor)
-        proposed = load_configuration(
-            before.owner_id, data, options, minor_version=minor
+            if check.error is not None or GATEWAY_ID not in {
+                entry.gateway_id for entry in check.offered
+            }:
+                raise AssertionError(f"key check: {check.error}, {check.offered}")
+            modules = await open_web_api_key_entry.check_plant(
+                self.hass, KEY, GATEWAY_ID, None
+            )
+        return CloudCheck(monotonic(), True, GATEWAY_K40, modules)
+
+    async def _cloud_change(self, management: ConfigurationManagement, to: str) -> None:
+        """The cloud change of OA-7 (4.5): the plant goes to the cloud ``to``
+        with one save; the access of that cloud is the stored one or a new
+        one (Open Web API: the checked key as the planned setup stores it;
+        app: the sign-in of the base plant)."""
+        before = management.current()
+        (target_id,) = before.targets
+        kind = {"open_web_api": WEB_KIND, "app": APP_KIND}[to]
+        existing = _kind_ids(before, kind)
+        new: NewAccess | None = None
+        if kind == WEB_KIND:
+            check = await self._web_check()
+            if not existing:
+                data, options = before.to_data(), before.to_options()
+                add_other(data, options)
+                new = NewAccess(
+                    WEB,
+                    data["connections"][WEB],  # type: ignore[index]
+                    options["connections"][WEB],  # type: ignore[index]
+                )
+        else:
+            check = CloudCheck(monotonic(), True, GATEWAY_K40, MODULES_UNKNOWN)
+            if not existing:
+                (base,) = base_case()["entries"]
+                ((connection_id, record),) = (
+                    (key, value)
+                    for key, value in base["data"]["connections"].items()
+                    if value["kind"] == APP_KIND
+                )
+                new = NewAccess(
+                    connection_id,
+                    deepcopy(record),
+                    deepcopy(base["options"]["connections"][connection_id]),
+                )
+        connection_id = None if new is not None else existing[0]
+        edit = management.cloud_change_edit(target_id, connection_id)
+        await async_cloud_change(
+            self.hass,
+            management,
+            edit,
+            CloudChangeRequest(
+                target_id,
+                kind,
+                connection_id=connection_id,
+                new_access=new,
+                binding_id=f"binding_{to}_{GATEWAY_ID}",
+                check=check,
+            ),
         )
-        management.connect_cloud(before, proposed)
 
     async def quiesce(self) -> None:
         """Let the closing of replaced drivers end before the clock moves:
         their close tasks are not tracked by Home Assistant, and a step of
         the bridge would fire their time-outs (CLOSE_TIMEOUT) while a save
-        still runs in the executor. Waits in steps of 10 ms, at most 1 s."""
+        still runs in the executor. A stopped connection starts the close of
+        its driver only once its sources ended, so a task still being
+        cancelled counts as closing too (row T04 under load: the close of the
+        local connection began after the wait and the first step of the
+        window timed it out). Waits in steps of 10 ms, at most 1 s."""
         for _attempt in range(100):
             await self.hass.async_block_till_done()
             if not any(_closing(task) for task in asyncio.all_tasks()):
@@ -554,8 +666,11 @@ class ModeHarness:
         return samples, self.hass.bus.async_listen(EVENT_STATE_CHANGED, changed)
 
     async def _window(self) -> Counts:
-        await self.advance(SETTLE_SECONDS, step=60)
+        """The requests per server from the step on (less IN_FLIGHT_GRACE)
+        while the new mode settles and runs for an hour (RV-OA-T1c K8)."""
+        await self.advance(IN_FLIGHT_GRACE, step=IN_FLIGHT_GRACE)
         mark = self.counts()
+        await self.advance(SETTLE_SECONDS - IN_FLIGHT_GRACE, step=60)
         await self.advance(WINDOW_SECONDS, step=WINDOW_STEP)
         return self.counts() - mark
 
@@ -565,41 +680,48 @@ class ModeHarness:
         *,
         caplog: Any = None,
         write: bool = False,
-        restart: bool = True,
+        restart: bool | Iterable[str] = True,
     ) -> TransitionEvidence:
         """Run the steps of a change and gather its evidence for P1-P11:
         the register before, between two steps and after, the requests per
         server in an hour after it, the values of the counters, the log, the
         channels of P8, service calls on a control of the start and on one
         of the end (P9, ``write=True``) and the register after a reload and
-        a restart once the servers of the mode were asked again (P10)."""
+        a restart once the servers of the mode were asked again (P10;
+        ``restart``: True for both, or the halves of RESTARTS to run)."""
         steps = tuple(steps)
         start = self.current_mode()
         first = len(caplog.records) if caplog is not None else 0
         before = self.register()
-        controls = [self.control_write()] if write else []
+        start_control = self.control_write() if write else None
+        controls = [start_control]
         samples, stop = self._sampling(before)
         between: list[TransitionEvidence] = []
         try:
             for index, step in enumerate(steps):
+                refreshed = len(self.refreshes)
                 await self.run_step(step)
                 window = await self._window()
+                evidence = self._evidence(
+                    before, self.register(), window, samples, caplog, first
+                )
+                evidence.app_refreshes = len(self.refreshes) - refreshed
+                evidence.app_has_other_bindings = self._app_serves_more()
                 if index < len(steps) - 1:
-                    between.append(
-                        self._evidence(
-                            before, self.register(), window, samples, caplog, first
-                        )
-                    )
+                    between.append(evidence)
         finally:
             stop()
-        evidence = self._evidence(
-            before, self.register(), window, samples, caplog, first
-        )
         evidence.between = tuple(between)
         evidence.start = start
         evidence.unavailable = frozenset(self._unavailable)
         if write:
-            controls.append(self.control_write())
+            end_control = self.control_write()
+            controls.append(end_control)
+            evidence.write_targets = tuple(
+                dict.fromkeys(
+                    item[0] for item in (start_control, end_control) if item is not None
+                )
+            )
             writes: dict[str, str | None] = {}
             errors: dict[str, str] = {}
             calls = {item[0]: item for item in controls if item is not None}
@@ -610,8 +732,16 @@ class ModeHarness:
                     errors[call[0]] = error
             evidence.writes, evidence.write_errors = writes, errors
         if restart:
-            evidence.reloaded, evidence.restarted = await self.reload_and_restart()
+            evidence.reloaded, evidence.restarted = await self.reload_and_restart(
+                RESTARTS if restart is True else tuple(restart)
+            )
         return evidence
+
+    def _app_serves_more(self) -> bool:
+        """Whether an app access of the entry still serves a binding."""
+        snapshot = self.management().current()
+        apps = set(_kind_ids(snapshot, APP_KIND))
+        return any(item.connection_id in apps for item in snapshot.bindings.values())
 
     def _evidence(
         self,
@@ -696,21 +826,29 @@ class ModeHarness:
             return row["entity_id"], "number.set_value", {"value": changed}
         return None
 
-    async def reload_and_restart(self) -> tuple[Register, Register]:
+    async def reload_and_restart(
+        self, halves: Iterable[str] = RESTARTS
+    ) -> tuple[Register | None, Register | None]:
         """The register after a reload of the entry and after a new start,
         each once the servers of the mode were asked again and no switched-on
-        entity is a restored placeholder (``settle``)."""
+        entity is a restored placeholder (``settle``); a half not among
+        ``halves`` is not run (None)."""
         assert self.entry is not None
-        mark = self.counts()
-        await self.hass.config_entries.async_reload(self.entry.entry_id)
-        await self.settle(mark)
-        reloaded = self.register()
-        await self.hass.config_entries.async_unload(self.entry.entry_id)
-        await self.hass.async_block_till_done()
-        mark = self.counts()
-        await self.hass.config_entries.async_setup(self.entry.entry_id)
-        await self.settle(mark)
-        return reloaded, self.register()
+        halves = tuple(halves)
+        reloaded = restarted = None
+        if "reload" in halves:
+            mark = self.counts()
+            await self.hass.config_entries.async_reload(self.entry.entry_id)
+            await self.settle(mark)
+            reloaded = self.register()
+        if "restart" in halves:
+            await self.hass.config_entries.async_unload(self.entry.entry_id)
+            await self.hass.async_block_till_done()
+            mark = self.counts()
+            await self.hass.config_entries.async_setup(self.entry.entry_id)
+            await self.settle(mark)
+            restarted = self.register()
+        return reloaded, restarted
 
     async def settle(self, since: Counts) -> float:
         """Let a (re)started entry come up in fine steps: until every server
@@ -762,8 +900,8 @@ class StepMissing(NotImplementedError):
         self.step, self.package = step, package
 
 
-# Every step of the transition table; None: runs today with the commands of
-# this version, else the package that builds it.
+# Every step of the transition table; None: runs with the commands of this
+# version, else the package that builds it.
 STEPS: Final[Mapping[str, str | None]] = {
     "add_app": None,
     "add_local": None,
@@ -776,8 +914,8 @@ STEPS: Final[Mapping[str, str | None]] = {
     # OA-4b, the save of a new access.
     "add_open_web_api": None,
     # cloud_change: one save from one cloud to the other (4.5).
-    "cloud_change_to_open_web_api": "OA-7",
-    "cloud_change_to_app": "OA-7",
+    "cloud_change_to_open_web_api": None,
+    "cloud_change_to_app": None,
 }
 
 
@@ -882,6 +1020,8 @@ def capture(hass: HomeAssistant, entry_id: str) -> Register:
 def _closing(task: asyncio.Task[Any]) -> bool:
     if task.done() or task is asyncio.current_task():
         return False
+    if task.cancelling():
+        return True
     coroutine = task.get_coro()
     name = getattr(coroutine, "__qualname__", "") or ""
     return "close" in task.get_name() or name.rsplit(".", 1)[-1] in (
@@ -941,6 +1081,9 @@ class TransitionEvidence:
     writes: Mapping[str, str | None] = field(default_factory=dict)
     # A refused service call: "Type:translation_key" (P9, plan 4.4).
     write_errors: Mapping[str, str] = field(default_factory=dict)
+    # The controls a service call was planned on: the one of the start and
+    # the one of the end (P9: each got its call, RV-OA-7 K-R2-7).
+    write_targets: tuple[str, ...] = ()
     reloaded: Register | None = None
     restarted: Register | None = None
     # Token refreshes of the app cloud in the window (None: not measured,
@@ -1041,14 +1184,33 @@ def p4(e: TransitionEvidence, named: Named) -> list[str]:
     return found
 
 
+# Plan 3.16, RV-OA-T1c K10: "@app" / "@open_web_api" in no_source name the
+# controls of that cloud when the change ends it (the mode before has the
+# cloud, the mode after does not); any other entry is a unique-ID pattern.
+# Named no_source tokens per cloud (RV-OA-T1c K10). Open (RV-OA-7 K4): a
+# token exempts every control of the change from P5, also one the local
+# access still reads, which 3.16 wants blocked instead of unavailable; the
+# narrowing to controls without a local reading comes with OA-11a/E16.
+NO_SOURCE_CLOUDS: Final = {"@app": "A", "@open_web_api": "O"}
+
+
+def _without_source(e: TransitionEvidence, named: Named, unique_id: str) -> bool:
+    for pattern in named.no_source:
+        letter = NO_SOURCE_CLOUDS.get(pattern)
+        if letter is not None:
+            if letter in e.start and letter not in e.mode:
+                return True
+        elif re.fullmatch(pattern, unique_id):
+            return True
+    return False
+
+
 def p5(e: TransitionEvidence, named: Named) -> list[str]:
     """A control with a value stays available unless it loses its source
     (named); a readable value is blocked, never unavailable (3.16)."""
     found = []
     for key in sorted(e.before.entities.keys() & e.after.entities.keys()):
-        if key[0] not in CONTROL_PLATFORMS or any(
-            re.fullmatch(pattern, key[1]) for pattern in named.no_source
-        ):
+        if key[0] not in CONTROL_PLATFORMS or _without_source(e, named, key[1]):
             continue
         old = e.before.states.get(e.before.entities[key]["entity_id"])
         new = e.after.states.get(e.after.entities[key]["entity_id"])
@@ -1070,9 +1232,7 @@ def p6(e: TransitionEvidence, named: Named) -> list[str]:
     ]
     if e.app_refreshes is None:
         if "A" in e.start and "A" not in e.mode:
-            # Not silent: the rule cannot be measured today (the loopback of
-            # the app cloud has no sign-in); open until OA-7.
-            found.append("app token refresh: not measured (open until OA-7)")
+            found.append("app token refresh: not measured")  # never silent
     elif e.app_refreshes and not e.app_has_other_bindings:
         found.append(f"app token refreshed {e.app_refreshes} times")
     return found
@@ -1111,6 +1271,11 @@ def p9(e: TransitionEvidence, named: Named) -> list[str]:
     ]
     if expected is not None and not e.writes:
         found.append(f"no service call checked for {expected}")
+    found += [
+        f"{entity_id}: no service call made"
+        for entity_id in e.write_targets
+        if entity_id not in e.writes and entity_id not in e.write_errors
+    ]
     found += [
         f"{entity_id}: refused without a translated message ({error})"
         for entity_id, error in sorted(e.write_errors.items())

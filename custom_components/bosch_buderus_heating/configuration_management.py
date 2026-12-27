@@ -13,8 +13,11 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .access_commands import (
+    CloudChangeRequest,
     ConfigurationChange,
+    cloud_bindings,
     plan_binding_enabled,
+    plan_cloud_change,
     plan_drop_local_identities,
     plan_exchange_gateway,
     plan_forget_bindings,
@@ -224,6 +227,18 @@ class ConnectionEdit:
     signature: str = field(repr=False)
 
 
+@dataclass(frozen=True, slots=True)
+class CloudChangeEdit:
+    """G4 of the cloud change (Plan 4.5): what the dialog saw of the plant,
+    of every access it involves (the accesses of its cloud bindings and the
+    access of the target kind) and of their options."""
+
+    owner_id: str = field(repr=False)
+    target_id: str = field(repr=False)
+    connection_id: str | None = field(repr=False)
+    signature: str = field(repr=False)
+
+
 class ConfigurationManagement:
     """Prepare validated changes and commit without an intervening await."""
 
@@ -286,6 +301,48 @@ class ConfigurationManagement:
                 sort_keys=True,
                 separators=(",", ":"),
             ),
+        )
+
+    def cloud_change_edit(
+        self, target_id: str, connection_id: str | None = None
+    ) -> CloudChangeEdit:
+        """The start of a cloud change of one plant (G4): the revisions of both
+        accesses, all bindings of the plant and the options of the target."""
+        snapshot = self.current()
+        if target_id not in snapshot.targets:
+            raise ConfigurationError("binding_changed")
+        if connection_id is not None and connection_id not in snapshot.connections:
+            raise ConfigurationError("connection_removed")
+        data, options = snapshot.to_data(), snapshot.to_options()
+        involved = {
+            snapshot.bindings[key].connection_id
+            for key in cloud_bindings(snapshot, target_id)
+        } | ({connection_id} if connection_id else set())
+        signature = [
+            {
+                key: [
+                    {
+                        k: v
+                        for k, v in section(data, "connections")[key].items()
+                        if k != "credentials"
+                    },
+                    section(options, "connections")[key],
+                ]
+                for key in sorted(involved)
+            },
+            {
+                key: [record, section(options, "bindings")[key]]
+                for key, record in section(data, "bindings").items()
+                if record["target_id"] == target_id
+            },
+            section(data, "targets")[target_id],
+            section(options, "targets")[target_id],
+        ]
+        return CloudChangeEdit(
+            snapshot.owner_id,
+            target_id,
+            connection_id,
+            json.dumps(signature, sort_keys=True, separators=(",", ":")),
         )
 
     def _checked(self, edit: ConnectionEdit) -> ConfigurationSnapshot:
@@ -582,6 +639,24 @@ class ConfigurationManagement:
                 key_validity=key_validity,
             )
         )
+
+    @callback
+    def cloud_change(
+        self, edit: CloudChangeEdit, request: CloudChangeRequest
+    ) -> ConfigurationSnapshot:
+        """The cloud change of one plant with one save (Plan 4.5 step 6);
+        the dialog's view of both accesses must be unchanged (G4). The
+        caller holds the lock of the entry (cloud_change.async_cloud_change)."""
+        if (
+            edit != self.cloud_change_edit(edit.target_id, edit.connection_id)
+            or request.target_id != edit.target_id
+            or (
+                request.new_access is None
+                and request.connection_id != edit.connection_id
+            )
+        ):
+            raise ConfigurationError("configuration_changed")
+        return self._commit(plan_cloud_change(self.current(), request))
 
     async def async_reauthenticate(
         self,

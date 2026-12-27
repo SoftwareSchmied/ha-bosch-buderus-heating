@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     # Home Assistant 2026.3 has no runtime alias; annotations stay lazy.
     from homeassistant.components.repairs import RepairsFlowResult
 
+from .cloud_change_notes import NO_VALUES, NO_VALUES_PREFIX, no_values_issue_id
 from .configuration import CLOUD_KIND, ConfigurationError
 from .configuration_access import EntryConfiguration
 from .configuration_management import (
@@ -947,6 +948,17 @@ REPAIR_SPECS: Final[Mapping[str, RepairSpec]] = MappingProxyType(
                 binding="required",
             ),
             _spec("local_certificate_changed_", "binding", "local_certificate_changed"),
+            # Plan 4.5 step 10: the new cloud of a plant published nothing in
+            # time; not fixable (the access menu is the way back).
+            _spec(
+                NO_VALUES_PREFIX,
+                "gateway",
+                NO_VALUES,
+                extra_fields=("target_id",),
+                issue_id=lambda context: no_values_issue_id(
+                    _entry_id(context), cast(str, context.data["target_id"])
+                ),
+            ),
             _spec("icom_address_refused_", "access", "icom_address_refused"),
             RepairSpec(
                 PRECONDITION_ISSUE_PREFIX,

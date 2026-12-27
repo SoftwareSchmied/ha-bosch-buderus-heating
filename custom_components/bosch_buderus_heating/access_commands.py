@@ -6,18 +6,25 @@ stores the result with exactly one ``_save``: one ``async_update_entry`` per
 command, so the runtime never sees half a change (INV-05), and accesses and
 bindings change only there (INV-37). A command refuses with
 ``ConfigurationError`` before anything is stored; ``None`` means "nothing to
-change". Later commands of the access dialogs (for example ``cloud_change``)
-come here as well.
+change". The cloud change of one plant (``plan_cloud_change``, Plan 4.5)
+is one of them.
 """
 
 from __future__ import annotations
 
 from collections.abc import Collection
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Final, cast
 
 from .access_behaviors import takes_api_key
-from .access_types import forgettable_adapter, is_heating_cloud
+from .access_matrix import ACCESS_MATRIX, cloud_mode
+from .access_types import (
+    AccessType,
+    access_type,
+    forgettable_adapter,
+    heating_cloud_binding,
+    is_heating_cloud,
+)
 from .configuration import (
     CLOUD_KIND,
     LOCAL_FAST_KEY,
@@ -32,7 +39,8 @@ from .data import merge_token_data
 from .icom_access import is_icom_connection
 from .icom_profile import ICOM_PROFILE_KEY, ICOM_PROFILE_REVISION
 from .pointt import AuthTokens
-from .storage_compat import keeps_local_plant
+from .save_rules import NO_ACCESS_LEFT
+from .storage_compat import LOCAL_PLANT, keeps_local_plant, released_kind
 
 
 @dataclass(frozen=True, slots=True)
@@ -477,6 +485,223 @@ def plan_selection(data: JsonObject, options: JsonObject) -> ConfigurationChange
     return ConfigurationChange(data, options)
 
 
+# The cloud change of one plant (Plan 4.2, 4.5; package OA-7).
+# The refusals of the guards the command checks itself (G1-G4, G6 in _save).
+NOT_OFFERED: Final = "cloud_change_not_offered"  # G1
+CHECK_EXPIRED: Final = "cloud_change_check_expired"  # G2: older than 300 s
+NOT_LISTED: Final = "cloud_targets_not_listed"  # G2: the list lacks it
+OTHER_SYSTEM: Final = "gateway_modules_differ"  # G2: NO_MATCH
+TARGET_OWNED: Final = "cloud_target_owned"  # G3, INV-15
+OLD_ACCESS_IN_USE: Final = "old_access_in_use"
+# Plan 4.5 G2: a check of the target kind counts this long (cloud_configuration
+# DISCOVERY_VALID_SECONDS, the same 5 min).
+CHECK_VALID_SECONDS: Final = 300.0
+# Plan 4.5 G2: the evidence of the module comparison of a join; NO_MATCH refuses.
+MODULES_MATCH: Final = "match"
+MODULES_UNKNOWN: Final = "unknown"
+MODULES_NO_MATCH: Final = "no_match"
+
+
+@dataclass(frozen=True, slots=True)
+class CloudCheck:
+    """G2, the fresh check of the target kind in the dialog: when it ran
+    (monotonic seconds), whether the plant's gateway was listed, the module
+    comparison and the class of the gateway (access_matrix, G1)."""
+
+    checked_at: float
+    listed: bool
+    gateway_class: str
+    modules: str = MODULES_UNKNOWN
+
+
+@dataclass(frozen=True, slots=True)
+class NewAccess:
+    """A new access of the target kind from the sign-in step of the dialog
+    (Open Web API: the checked key): its ID, its stored record and its
+    options."""
+
+    connection_id: str
+    record: JsonObject = field(repr=False)
+    settings: JsonObject
+
+
+@dataclass(frozen=True, slots=True)
+class CloudChangeRequest:
+    """``set_cloud(to_kind | None)`` for one plant (Plan 4.2): the target,
+    the kind of the cloud after it (None: no cloud), the access of that kind
+    (``connection_id`` of an existing one or ``new_access``), the ID of a
+    new binding, the check of the dialog (G1, G2), whether another entry
+    holds the gateway (G3, looked up by the caller), the time of the save
+    and whether the old access goes as well ("remove the old sign-in")."""
+
+    target_id: str
+    to_kind: str | None
+    connection_id: str | None = None
+    new_access: NewAccess | None = None
+    binding_id: str | None = None
+    check: CloudCheck | None = None
+    held_elsewhere: bool = False
+    now: float = 0.0
+    remove_old_access: bool = False
+
+
+def _heating_adapter(kind: str) -> str | None:
+    access = access_type(kind)
+    if access is None or access.role_in_plant != "cloud":
+        return None
+    return next(
+        (name for name, adapter in access.adapters.items() if adapter.heating), None
+    )
+
+
+def plant_gateway_id(before: ConfigurationSnapshot, target_id: str) -> str | None:
+    """The gateway of a plant (its ``pointt_gateway`` identity), if any."""
+    target = before.targets[target_id].to_data()
+    return next(
+        (
+            str(item["value"])
+            for item in cast(list[JsonObject], target.get("identities") or [])
+            if item.get("namespace") == "pointt_gateway"
+        ),
+        None,
+    )
+
+
+def cloud_bindings(before: ConfigurationSnapshot, target_id: str) -> tuple[str, ...]:
+    """The bindings of a heating cloud of one plant (switched on or off,
+    every role)."""
+    return tuple(
+        key
+        for key, binding in before.bindings.items()
+        if binding.target_id == target_id and heating_cloud_binding(binding)
+    )
+
+
+def _check_guards(
+    before: ConfigurationSnapshot, request: CloudChangeRequest, local: bool
+) -> None:
+    """G1 to G3 of Plan 4.5 for a change to a cloud."""
+    check = request.check
+    if check is None or not 0 <= request.now - check.checked_at <= CHECK_VALID_SECONDS:
+        raise ConfigurationError(CHECK_EXPIRED)
+    mode = cloud_mode(cast(str, request.to_kind), local)
+    row = ACCESS_MATRIX.get(check.gateway_class)
+    if mode is None or row is None or not row[mode].offered:
+        raise ConfigurationError(NOT_OFFERED)
+    if not check.listed:
+        raise ConfigurationError(NOT_LISTED)
+    if check.modules == MODULES_NO_MATCH:
+        raise ConfigurationError(OTHER_SYSTEM)
+    if request.held_elsewhere:
+        raise ConfigurationError(TARGET_OWNED)
+
+
+def plan_cloud_change(
+    before: ConfigurationSnapshot, request: CloudChangeRequest
+) -> ConfigurationChange:
+    """One save from the cloud of a plant to another (or to none), Plan 4.5
+    step 6: every other binding of a heating cloud of the plant goes (all
+    ``pointt`` bindings on the way to the Open Web API, INV-20), a binding
+    of the target kind the plant already has is used again (hook OA-RES,
+    a resting one becomes the primary), else a new one links the access of
+    the target kind; the local binding stays (INV-17). The mark
+    ``local_plant`` follows from the projection of the save (storage_compat,
+    INV-20); on the way to the app cloud it goes, as in the released
+    versions when the app access comes back. The old access goes only when
+    asked and when it serves nothing else."""
+    target_id = request.target_id
+    if target_id not in before.targets:
+        raise ConfigurationError("binding_changed")
+    old = cloud_bindings(before, target_id)
+    local = any(
+        binding.target_id == target_id
+        and (row := access_type(before.connections[binding.connection_id].kind))
+        is not None
+        and row.role_in_plant == "local"
+        for binding in before.bindings.values()
+    )
+    if request.to_kind is None and cloud_mode(None, local) is None:
+        raise ConfigurationError(NO_ACCESS_LEFT)
+    data, options = _change(before)
+    bindings, binding_options = (
+        _section(data, "bindings"),
+        _section(options, "bindings"),
+    )
+    target_options = _section(options, "targets")[target_id]
+    kept: str | None = None
+    minor: int | None = None
+    if request.to_kind is not None:
+        adapter = _heating_adapter(request.to_kind)
+        gateway = plant_gateway_id(before, target_id)
+        if adapter is None or gateway is None:
+            raise ConfigurationError("unsupported_connection")
+        _check_guards(before, request, local)
+        connection_id = _target_access(before, data, options, request)
+        kept = next(
+            (key for key in old if before.bindings[key].connection_id == connection_id),
+            None,
+        )
+        if kept is None:
+            kept = request.binding_id
+            if not kept or kept in before.bindings:
+                raise ConfigurationError("binding_changed")
+            bindings[kept] = {
+                "connection_id": connection_id,
+                "target_id": target_id,
+                "adapter": adapter,
+                "locator": {"namespace": "pointt_gateway", "value": gateway},
+                "link_evidence": {"basis": "authenticated_listing", "contract": None},
+            }
+            order = cast(list[str], target_options["read_order"])
+            order.append(kept)
+        binding_options[kept] = {"enabled": True}
+        if released_kind(request.to_kind):
+            target_options.pop(LOCAL_PLANT, None)
+        row = cast(AccessType, access_type(request.to_kind))
+        if row.min_minor > before.minor_version:
+            minor = row.min_minor
+    removed = [key for key in old if key != kept]
+    for key in removed:
+        if request.to_kind is None and not keeps_local_plant(before, key):
+            target_options.pop(LOCAL_PLANT, None)
+        del bindings[key]
+        del binding_options[key]
+    if request.remove_old_access:
+        for connection_id in {before.bindings[key].connection_id for key in removed}:
+            if any(
+                binding.connection_id == connection_id and key not in removed
+                for key, binding in before.bindings.items()
+            ):
+                raise ConfigurationError(OLD_ACCESS_IN_USE)
+            del _section(data, "connections")[connection_id]
+            del _section(options, "connections")[connection_id]
+    # The read orders lose the removed bindings in _save (storage_compat).
+    return ConfigurationChange(data, options, minor_version=minor)
+
+
+def _target_access(
+    before: ConfigurationSnapshot,
+    data: JsonObject,
+    options: JsonObject,
+    request: CloudChangeRequest,
+) -> str:
+    """The access of the target kind: an existing one (used again, plan
+    4.5 step 2) or the new one of the dialog."""
+    if request.new_access is not None:
+        new = request.new_access
+        if new.connection_id in before.connections or new.record.get("kind") != (
+            request.to_kind
+        ):
+            raise ConfigurationError("configuration_changed")
+        _section(data, "connections")[new.connection_id] = dict(new.record)
+        _section(options, "connections")[new.connection_id] = dict(new.settings)
+        return new.connection_id
+    connection = before.connections.get(request.connection_id or "")
+    if connection is None or connection.kind != request.to_kind:
+        raise ConfigurationError("connection_removed")
+    return cast(str, request.connection_id)
+
+
 # Each method of ConfigurationManagement that stores a command, with the
 # command it stores; each stores with exactly one save (CH-06).
 COMMANDS: Final[dict[str, str]] = {
@@ -498,6 +723,7 @@ COMMANDS: Final[dict[str, str]] = {
     "update_icom_private_password": "plan_icom_private_passcode",
     "_save_reauthentication": "plan_reauthentication",
     "replace_key": "plan_replace_key",
+    "cloud_change": "plan_cloud_change",
     "commit_local_access": "plan_proposal",
     "commit_selection": "plan_selection",
     "connect_cloud": "plan_proposal",

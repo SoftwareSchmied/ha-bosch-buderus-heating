@@ -101,6 +101,10 @@ class PollYield:
         finally:
             self.writes_waiting -= 1
 
+    def release_write(self) -> None:
+        """Give back the lock taken with ``acquire_for_write``."""
+        self._lock.release()
+
     def open_reading(self, give_way: Callable[[], Awaitable[None]]) -> None:
         """From now on the requests of the running cycle may give way to
         writes; ``give_way`` also runs before each repeated attempt of a

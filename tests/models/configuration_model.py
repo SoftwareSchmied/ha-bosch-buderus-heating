@@ -45,7 +45,7 @@ projection or rule). After every step it checks, with rules of its own:
   (plant_gateway). The second entry is a deep copy, so "changed the first"
   finds only a loader that writes into its input (OA-T1c-S15); the content
   is the released loaders (as INV-07). The refusal of the second claim (G3
-  of the cloud change) is OA-7: a strict xfail, OA-T1c-S26.
+  of the cloud change, OA-7) is OA-T1c-S26.
 
 ``switch_access`` covers switch_off/switch_on, ``legacy_edit`` the edits of
 a released version (package OA-T1c).

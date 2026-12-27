@@ -10,9 +10,17 @@ on the gateway (G3).
 
 from __future__ import annotations
 
+from copy import deepcopy
+
 import pytest
 
 from custom_components.bosch_buderus_heating import access_commands, save_rules
+from custom_components.bosch_buderus_heating.configuration import (
+    ConfigurationError,
+    load_configuration,
+)
+from custom_components.bosch_buderus_heating.plant_access import plant_gateway
+from tests.models import configuration_model
 from tests.models.configuration_model import (
     WEB,
     ConfigurationModel,
@@ -161,19 +169,38 @@ def test_mod_01_the_model_finds_a_second_entry_that_changes_the_first(
         model.second_entry_claims_gateway()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="OA-7: G3 of the cloud change (no other entry holds the gateway)",
-)
 def test_mod_01_the_cloud_change_refuses_a_gateway_of_another_entry() -> None:
     """MOD-01, OA-T1c-S26 (G3, RV-OA-T1c K1): the cloud change refuses to
-    bind a gateway another entry holds. The model only shows that both
-    entries name the gateway the same way (second_entry_claims_gateway);
-    the refusal is a guard of the command of OA-7, which does not exist yet.
-    OA-7 replaces this body with the call of its command on the second
-    entry of the model and the expected refusal."""
+    bind a gateway another entry holds: the second entry of the model names
+    the gateway as the first does, so the command on the second entry
+    (held_elsewhere, looked up by its caller from the first) refuses with
+    cloud_target_owned and stores nothing."""
     model = ConfigurationModel()
     model.add_cloud(access_on=False, binding_on=True)
     model.second_entry_claims_gateway()
-    assert hasattr(access_commands, "plan_cloud_change"), "no cloud change yet"
+    second = load_configuration(
+        configuration_model.SECOND_OWNER,
+        deepcopy(model.data),
+        deepcopy(model.options),
+        minor_version=model.minor,
+    )
+    first = load_configuration(
+        "first",
+        deepcopy(model.data),
+        deepcopy(model.options),
+        minor_version=model.minor,
+    )
+    gateway = model.plant_gateway()
+    held = any(
+        plant_gateway(target.kind, target.to_data()) == gateway
+        for target in first.targets.values()
+    )
+    request = access_commands.CloudChangeRequest(
+        configuration_model.plant_target(model.data),
+        "open_web_api",
+        binding_id="binding_second",
+        check=access_commands.CloudCheck(0.0, True, "k40"),
+        held_elsewhere=held,
+    )
+    with pytest.raises(ConfigurationError, match=access_commands.TARGET_OWNED):
+        access_commands.plan_cloud_change(second, request)

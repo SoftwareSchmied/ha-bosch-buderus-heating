@@ -64,6 +64,12 @@ from .pointt.retry_after import (
 )
 from .repair_scope import repair_data, repair_id
 from .source_restarts import StartHistory, StartReason
+from .target_views import (
+    LOCAL_READINGS_CHANGED,
+    cloud_moves,
+    local_changes,
+    removed_handovers,
+)
 from .unknown_access import sync_unknown_access_issues
 
 if TYPE_CHECKING:
@@ -491,6 +497,9 @@ class ConnectionRuntime:
         # P40: data of a stopped cloud source that local readings keep showing
         # (sign-in required, cloud switched off, restarting), with its context.
         self._retained: dict[str, tuple[object, SourceContext]] = {}
+        # Views of removed cloud bindings on their way to the plant's new
+        # binding while one synchronize runs (Plan 3.14, OA-7).
+        self._handing: frozenset[str] = frozenset()
         # P49: bindings whose dormant view is being built.
         self._dormant: set[str] = set()
         # P49b: releases of retained views still finishing (fault baseline),
@@ -827,15 +836,28 @@ class ConnectionRuntime:
         # Worked out early, so that the epoch stands before anything starts or
         # stops; later reads of the same snapshot use the cache.
         self.plant_accesses()
+        # Plan 3.14, 4.5 step 8: the view of a cloud binding the change
+        # removes goes to the plant before the binding is released.
+        handed = (
+            frozenset()
+            if before is None
+            else removed_handovers(
+                cloud_moves(before, self.plant_accesses()), snapshot.bindings
+            )
+        )
+        for key in handed:
+            self._retain(key, self._contexts.get(key))
+        self._handing = handed
         for key in changes.connections:
             self._stop_connection(key, retain=True)
         for key in changes.bindings:
-            self._release(key)
+            if key not in handed:
+                self._release(key)
             self._data.pop(key, None)
             self._local_states.pop(key, None)
             self._source_phases.pop(key, None)
         for key in tuple(self._retained):
-            if key not in snapshot.bindings:
+            if key not in snapshot.bindings and key not in handed:
                 self._release(key)
         for key in tuple(self._connection_phases):
             if key not in snapshot.connections:
@@ -889,6 +911,14 @@ class ConnectionRuntime:
         )
         if before is not None:
             self._hand_over_views(before)
+        self._handing = frozenset()
+        for key in handed:
+            if key in self._retained:
+                self._release(key)  # nothing to hand: the new one publishes
+        if before is not None:
+            # O <-> OL: the cloud of the plant reads its plan anew (Plan 3.9).
+            for key in local_changes(before, self.plant_accesses()):
+                self._rebuild_read_plan(key)
         self._synchronize_target_views()
         self._notify()
 
@@ -1253,7 +1283,8 @@ class ConnectionRuntime:
                 if source.task is not None and not source.task.cancelling():
                     source.task.cancel()
                 run.sources.pop(key)
-                self._release(key)
+                if key not in self._handing:
+                    self._release(key)
                 self._data.pop(key, None)
                 self._local_states.pop(key, None)
                 self._source_phases.pop(key, None)
@@ -1284,6 +1315,15 @@ class ConnectionRuntime:
                 self._data.pop(binding_id, None)
                 self._local_states.pop(binding_id, None)
                 self._source_phases.pop(binding_id, None)
+
+    def _rebuild_read_plan(self, binding_id: str) -> None:
+        """A cloud binding whose plant gained or lost its local access: an
+        access with a read plan (the Open Web API) computes it anew."""
+        binding = self.snapshot.bindings.get(binding_id)
+        run = None if binding is None else self._runs.get(binding.connection_id)
+        rebuild = getattr(getattr(run, "driver", None), "rebuild_read_plan", None)
+        if callable(rebuild):
+            rebuild(binding_id, LOCAL_READINGS_CHANGED)
 
     def _track_stopping(self, binding_id: str, task: asyncio.Task[None]) -> None:
         self._stopping[binding_id] = task

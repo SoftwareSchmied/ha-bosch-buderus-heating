@@ -515,6 +515,25 @@ def foreign_identities(hass: HomeAssistant, owner_id: str) -> set[tuple[str, str
     return claimed
 
 
+def gateway_held_elsewhere(hass: HomeAssistant, owner_id: str, gateway: str) -> bool:
+    """G3 of the cloud change (Plan 4.5, INV-15): another entry holds the
+    gateway (an unreadable entry counts as holding its gateways)."""
+    return any(
+        namespace == "pointt_gateway" and value == gateway
+        for namespace, _contract, value in foreign_identities(hass, owner_id)
+    )
+
+
+def other_cloud_setup_open(hass: HomeAssistant, flow_id: str | None) -> bool:
+    """G5 of the cloud change: the setup dialog of another cloud access is
+    open (a live claim of another dialog; an orphaned one does not count)."""
+    now = monotonic()
+    return any(
+        not _orphaned(context, now)
+        for _flows, _id, context in _claims(hass, flow_id or "")
+    )
+
+
 def _merge_targets(
     hass: HomeAssistant,
     owner_id: str,
