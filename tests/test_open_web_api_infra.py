@@ -580,7 +580,10 @@ def test_the_mutation_tool_counts_a_hang_as_found(
     time-out and is ended by the backstop (no report, the line of the
     backstop in the output) counts as killed, as the time-out of the signal
     (a pytest failure) does; killers still running at the deadline of the
-    tool are invalid instead of stopping the whole run."""
+    tool are invalid instead of stopping the whole run. Only the line of the
+    backstop itself counts (RV-FIX-TH K11): at the start of a line of
+    stderr, and only when the report is missing; the same words printed by
+    a killer elsewhere, or a run with its report, are judged as before."""
     assert mutation.BACKSTOP_BANNER == hang_guard.BANNER
     _project(tmp_path)
     line = f"{hang_guard.BANNER} test_calc.py::test_double still runs 30 s"
@@ -593,6 +596,32 @@ def test_the_mutation_tool_counts_a_hang_as_found(
     monkeypatch.setattr(mutation.subprocess, "run", ended)
     outcome = mutation.run_killers(tmp_path, _mutant())
     assert (outcome.result, outcome.failures) == ("killed", [line])
+
+    def printed(stdout: str, stderr: str, *, report: bool) -> Any:
+        def run(command: list[str], **_kwargs: Any) -> subprocess.CompletedProcess:
+            if report:
+                (junit,) = (part for part in command if part.startswith("--junitxml="))
+                Path(junit.split("=", 1)[1]).write_text(
+                    '<testsuites><testsuite><testcase classname="test_calc"'
+                    ' name="test_double"/></testsuite></testsuites>',
+                    encoding="utf-8",
+                )
+            return subprocess.CompletedProcess(
+                command, 0 if report else 1, stdout.encode(), stderr.encode()
+            )
+
+        return run
+
+    for stdout, stderr, report, result in (
+        (f"{line}\n", "", False, "invalid"),
+        ("", f"E   {line}\n", False, "invalid"),
+        ("", f"{line}\n", True, "survived"),
+    ):
+        monkeypatch.setattr(
+            mutation.subprocess, "run", printed(stdout, stderr, report=report)
+        )
+        outcome = mutation.run_killers(tmp_path, _mutant())
+        assert outcome.result == result, (stdout, stderr, report, outcome)
 
     def over(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess:
         raise subprocess.TimeoutExpired(command, kwargs["timeout"])
@@ -734,6 +763,37 @@ def test_the_refactor_mutant_data_is_valid() -> None:
         or not re.fullmatch(r"R\d+[a-z]?|OA-[A-Z0-9]+[a-z]?", m.package)
     ]
     assert not strays
+
+
+def _search_counts(root: Path, mutants: list[mutation.Mutant]) -> dict[str, int]:
+    """How often the search text of each mutant is in its file."""
+    texts: dict[str, str] = {}
+    found = {}
+    for mutant in mutants:
+        if mutant.file not in texts:
+            texts[mutant.file] = (root / mutant.file).read_text(encoding="utf-8")
+        found[mutant.id] = texts[mutant.file].count(mutant.search)
+    return found
+
+
+def test_every_written_mutant_finds_its_text_exactly_once(tmp_path: Path) -> None:
+    """OA-T0-S44 (FIX-TH): the search text of every mutant in
+    tests/mutants/*.json is in its file exactly once, as a run of the tool
+    needs; a change to a file that a mutant targets updates the mutant with
+    it (M-OA-T1c-15 was lost when the harness wait changed). A text that is
+    missing or there twice is found."""
+    found = _search_counts(Path(__file__).parents[1], mutation.load())
+    assert found, "no mutant data"
+    assert {key: n for key, n in found.items() if n != 1} == {}
+    _project(tmp_path)
+    assert _search_counts(
+        tmp_path,
+        [
+            _mutant(id="M-T1"),
+            _mutant(id="M-T2", search="return x * 4"),
+            _mutant(id="M-T3", search="return x"),
+        ],
+    ) == {"M-T1": 1, "M-T2": 0, "M-T3": 2}
 
 
 def test_the_mutant_data_may_name_the_package_once(tmp_path: Path) -> None:

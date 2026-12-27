@@ -147,8 +147,8 @@
       "id": "M-OA-T1c-15",
       "description": "the harness moves the clock while replaced drivers still close",
       "file": "tests/helpers/mode_harness.py",
-      "search": "            if not any(_closing(task) for task in asyncio.all_tasks()):\n",
-      "replace": "            if True:\n",
+      "search": "            lambda: not any(_closing(task) for task in asyncio.all_tasks()),\n",
+      "replace": "            lambda: True,\n",
       "killers": [
         "tests/test_mode_harness.py::test_every_change_of_the_table_keeps_p1_to_p11[T07-OA-T-07-AL-A]"
       ]
