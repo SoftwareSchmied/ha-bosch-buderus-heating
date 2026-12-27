@@ -15,6 +15,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import EntityPlatform
 
+from .access_types import inventory_family
 from .aircon import AirconCoordinator
 from .bacon.models import device_key
 from .configuration import ConfigurationError
@@ -23,6 +24,7 @@ from .connection_inventory import RetainedEntity
 from .connection_runtime import RepeatedFailure, SourceContext
 from .const import DOMAIN, PLATFORMS
 from .coordinator import BoschBuderusDataUpdateCoordinator
+from .entity_scheme import LOCAL_ONLY_PART, moves_entries, sourceless_entities
 from .entity_use import entity_use
 from .managed_bacon import BaconDeviceAccess
 from .platform_scope import EntityBuilder, Listener, PlatformScope
@@ -53,6 +55,13 @@ class _Source:
     scope: PlatformScope
     prefix: str
     context: SourceContext | None = None
+    # Plan 3.16 (OA-11a), rule of existence: the unique-ID prefix of the
+    # registered entities this source stands in for while it does not build
+    # them (a view from local readings alone: all of its plant; any other
+    # view of a plant: its local single entities, LO-3); on a platform a
+    # view offers nothing for, it builds only those stand-ins.
+    stand_in_prefix: str | None = None
+    builds: bool = True
 
 
 @dataclass(slots=True)
@@ -63,6 +72,10 @@ class _Attachment:
     pending: list[Entity] = field(default_factory=list)
     seen: set[str] = field(default_factory=set)
     active: bool = True
+    # Rule of existence: the stand-ins by unique ID, and whether they were
+    # worked out (once, when the attachment first adds).
+    stand_ins: dict[str, Entity] = field(default_factory=dict)
+    stood_in: bool = False
 
     def invalidate(self) -> None:
         self.active = False
@@ -227,14 +240,19 @@ class _Platform:
             scope = PlatformScope(
                 self.owner.entry.entry_id, lambda _: None, current=current
             )
+            stand_in: str | None = None
+            builds = True
             if isinstance(value, BoschBuderusDataUpdateCoordinator):
-                if (
-                    getattr(value, "read_only_view", False) is True
-                    and self.name not in _READ_ONLY_PLATFORMS
-                ):
-                    continue
+                read_only = getattr(value, "read_only_view", False) is True
+                builds = not read_only or self.name in _READ_ONLY_PLATFORMS
                 scope.coordinators = (value,)
                 prefix = value.gateway.gateway_id + ":"
+                # LO-2, 3.16: a cloud whose way moves no entry (no 8C-c) offers
+                # its paths only; every other registered entity of the plant
+                # stays an object without a source (the app's own controls
+                # under the Open Web API).
+                whole = read_only or not moves_entries(value)
+                stand_in = prefix if whole else prefix + LOCAL_ONLY_PART
                 # The request counts of the app's PointT client; a client
                 # without them (the Open Web API: its own request and quota
                 # sensors are OA-UX1) adds no metric source.
@@ -268,15 +286,18 @@ class _Platform:
                 prefix = device_key(value.client.subject, value.source.serial) + ":"
             else:
                 continue
-            sources[key] = _Source(value, scope, prefix, context)
+            sources[key] = _Source(value, scope, prefix, context, stand_in, builds)
         # R1 (P49b): systems whose cloud access was removed, shown from their
         # local readings. No context: nothing is recorded for a binding.
         for target_id, view in {**trees, **runtime.target_views()}.items():
-            if not isinstance(view, BoschBuderusDataUpdateCoordinator) or (
-                self.name not in _READ_ONLY_PLATFORMS
-                # P16b.2: an iCom system with local control offers controls.
-                and getattr(view, "offers_controls", False) is not True
-            ):
+            if not isinstance(view, BoschBuderusDataUpdateCoordinator):
+                continue
+            # P16b.2: an iCom system with local control offers controls.
+            view_builds = self.name in _READ_ONLY_PLATFORMS or (
+                getattr(view, "offers_controls", False) is True
+            )
+            read_only = getattr(view, "read_only_view", False) is True
+            if not view_builds and not read_only:
                 continue
 
             def shown(target_id: str = target_id, value: object = view) -> bool:
@@ -290,8 +311,13 @@ class _Platform:
             )
             scope.coordinators = (view,)
             # NUL cannot occur in a target identifier.
+            prefix = view.gateway.gateway_id + ":"
             sources["\0target:" + target_id] = _Source(
-                view, scope, view.gateway.gateway_id + ":"
+                view,
+                scope,
+                prefix,
+                stand_in_prefix=prefix if read_only else prefix + LOCAL_ONLY_PART,
+                builds=view_builds,
             )
         return sources
 
@@ -481,12 +507,15 @@ class _Platform:
                     self._wake(key)
 
                 try:
-                    self.build(desired.scope, add)
+                    if desired.builds:
+                        self.build(desired.scope, add)
                 except Exception:
                     attached.invalidate()
                     self._active.pop(key, None)
                     raise
-            if not attached.pending:
+            if not attached.pending and (
+                attached.stood_in or attached.source.stand_in_prefix is None
+            ):
                 return
             if not await self._others_removed(key, attached):
                 if attached.active:
@@ -502,11 +531,56 @@ class _Platform:
             entities = [
                 entity for entity in entities if self._record(entity, attached.source)
             ]
+            entities += self._stand_ins(attached, entities)
+            await self._give_way(attached, entities)
             if not entities:
                 continue
             attached.entities.extend(entities)
             await self.platform.async_add_entities(entities)
             await self.owner.inventory.save()
+
+    def _stand_ins(self, attached: _Attachment, entities: list[Entity]) -> list[Entity]:
+        """Plan 3.16: once, when a source first adds, a stand-in for each
+        registered entity under its stand-in prefix on this platform that no
+        source built (no object would show "no longer provided")."""
+        prefix = attached.source.stand_in_prefix
+        if attached.stood_in or prefix is None:
+            return []
+        attached.stood_in = True
+        present = {
+            entity.unique_id
+            for entity in (*self.platform.entities.values(), *entities)
+            if entity.unique_id
+        } | attached.seen
+        found = sourceless_entities(
+            self.owner.hass,
+            self.owner.entry.entry_id,
+            self.name,
+            prefix,
+            present,
+        )
+        for entity in found:
+            assert entity.unique_id is not None
+            attached.stand_ins[entity.unique_id] = entity
+        return list(found)
+
+    async def _give_way(self, attached: _Attachment, entities: list[Entity]) -> None:
+        """A stand-in leaves before the real entity of its unique ID is added
+        (the registry entry, so the entity ID and history, stays)."""
+        leaving = [
+            stand_in
+            for entity in entities
+            if not getattr(entity, "sourceless", False)
+            and (stand_in := attached.stand_ins.pop(entity.unique_id or "", None))
+        ]
+        for stand_in in leaving:
+            if stand_in in attached.entities:
+                attached.entities.remove(stand_in)
+            if (
+                stand_in.entity_id
+                and self.platform.entities.get(stand_in.entity_id) is stand_in
+            ):
+                await stand_in.async_remove()
 
     def _record(self, entity: Entity, source: _Source) -> bool:
         """Record an entity before it is added; False: it is not added.
@@ -545,7 +619,10 @@ class _Platform:
                     entity.unique_id,
                     binding.target_id,
                     binding_id,
-                    binding.adapter,
+                    # OA-U-19: the resource family, as the released code reads
+                    # it (the Open Web API's bindings belong to "pointt"); an
+                    # unknown adapter has none and is refused by the record.
+                    inventory_family(binding.adapter) or "",
                     entity.unique_id,
                     path,
                 ),

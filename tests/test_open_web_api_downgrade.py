@@ -39,12 +39,15 @@ from unittest.mock import patch
 
 import aiohttp
 import pytest
+from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating import managed_open_web_api
 from custom_components.bosch_buderus_heating.configuration import load_configuration
+from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.open_web_api.client import (
     OPEN_WEB_API_BASE_URL,
 )
+from tests.ha_test_helpers import async_fire_time_changed
 from tests.helpers.mode_harness import derive_entry, save_change
 from tests.helpers.old_code_process import TAGS, load_fixture, require_tree
 from tests.helpers.old_code_process import replay as old_replay
@@ -61,15 +64,20 @@ FROZEN = "2026-12-25T01:00:00+00:00"
 # local access reads in both processes (replay "localread", the same
 # synthetic answers) and both show the plant from its local readings (the
 # current code while the Open Web API does not answer, 2A) under the same
-# entity IDs; v0.9.5 adds the three switched-off gateway brand sensors of
-# its local plant view (local reading /gateway/brand: brand, _cloud,
-# _local) that the current code does not create for a local plant view,
-# also not in the plain L case (local single entities from every active
-# source: OA-11a).
-FOUND_TODAY: dict[tuple[str, str], str] = {
-    ("v0.9.5", "OL"): "OA-11a: v0.9.5 adds the gateway brand sensors of the "
-    "local plant view",
-}
+# entity IDs. Until OA-11a (W-4) v0.9.5 added three switched-off gateway
+# brand sensors (local reading /gateway/brand) the current side had not
+# created when the comparison ran: the released code read the path at its
+# start, this code reads it later (START_READ).
+FOUND_TODAY: dict[tuple[str, str], str] = {}
+# OA-11a (W-4): the current side of OL runs on until its local access has
+# read START_READ, the reading of the three gateway brand sensors (brand,
+# _cloud, _local, switched off) that v0.9.5 reads at its start: this code
+# reads its paths one at a time (#186) and creates the same three under the
+# same entity IDs once it has read it. At most START_READS_LIMIT seconds of
+# real time (the local reads of the replay keep real gaps of 0.1 to 1 s).
+START_READ = "/gateway/brand"
+START_READS_LIMIT = 10.0
+START_READ_STEP = 0.05
 # At most this many requests to the Open Web API when the entry starts
 # (OA-M-15, AK-38); here each one fails at once.
 START_REQUESTS = 10
@@ -133,6 +141,28 @@ def derived_case(tag: str, name: str) -> dict[str, Any]:
     return derived
 
 
+def _real_clock() -> float:
+    """The clock the local polling of the replay reads (upgrade_cases)."""
+    from custom_components.bosch_buderus_heating.local_polling import service
+
+    defaults = service.LocalPollingService.__init__.__kwdefaults__ or {}
+    return defaults["clock"]()
+
+
+def _read_locally(hass: Any, path: str) -> bool:
+    """Whether the running local access of the entry has read the path."""
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        connections = entry.runtime_data.connections
+        for key in connections.snapshot.bindings:
+            service = getattr(connections.source_driver(key), "service", None)
+            if service is not None and any(
+                record.request.path == path and record.observation is not None
+                for record in service.inventory.records.values()
+            ):
+                return True
+    return False
+
+
 def _store(case: dict[str, Any], part: str) -> Any:
     found = [
         value
@@ -192,9 +222,30 @@ async def _downgrade(
     case = derived_case(tag, name)
     freezer.move_to(FROZEN)
     prepare_storage(hass_storage, case)
-    current = await replay(hass, hass_storage, case, request, caplog)
+    at_start: list[int] = []
+
+    async def start_reads() -> None:
+        # The local polling of the replay runs on the real monotonic clock
+        # (upgrade_cases._local_now): each step lets the loop's timers fire,
+        # the gaps between two reads pass in real time.
+        at_start.append(len(sent))
+        started = _real_clock()
+        while not _read_locally(hass, START_READ):
+            assert _real_clock() - started < START_READS_LIMIT, START_READ
+            freezer.tick(START_READ_STEP)
+            async_fire_time_changed(hass, dt_util.utcnow())
+            await hass.async_block_till_done()
+
+    current = await replay(
+        hass,
+        hass_storage,
+        case,
+        request,
+        caplog,
+        settle=start_reads if name == "OL" else None,
+    )
     assert current["state"] == "loaded", current["warnings"]
-    assert len(sent) <= START_REQUESTS, sent
+    assert (at_start[0] if at_start else len(sent)) <= START_REQUESTS, sent
     written = {**current["dump"]}
     if "replay" in case:
         written["replay"] = case["replay"]

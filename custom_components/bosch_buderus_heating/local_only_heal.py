@@ -44,6 +44,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
+from .entity_scheme import resource_unique_id
 from .ha_compat import deleted_entity, forget_deleted_entity
 from .local_only import state_class, static_unit, unit_and_class
 from .local_only_pair import fixed_definition, reviewed_definition
@@ -80,7 +81,7 @@ KEPT_ISSUE = "local_only_entities_kept"
 
 def cloud_unique_id(gateway_id: str, path: str) -> str:
     """The unique ID the cloud's sensor of a reviewed reading has."""
-    return f"{gateway_id}:{path.strip('/').replace('/', ':')}"
+    return resource_unique_id(gateway_id, path)
 
 
 def issue_id(kind: str, entry_id: str, gateway_id: str) -> str:

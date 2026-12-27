@@ -289,7 +289,7 @@ def local_reading(observation: LocalObservation) -> Observation:
     return reading
 
 
-def _extended(
+def extended_definition(
     path: str, kind: str, options: tuple[str, ...] = ()
 ) -> LocalOnlyDefinition:
     """A documented reading without a reviewed P45 entry; G2: named after the
@@ -331,7 +331,7 @@ def local_sensor(
     # C7: every reading becomes an entity (unreviewed ones disabled); an
     # unknown unit or a current marker shows no value but keeps the entity.
     resolved = for_reading(
-        catalog or _extended(path, GENERIC),
+        catalog or extended_definition(path, GENERIC),
         observation,
         registered=registered(path) if registered is not None else None,
     )

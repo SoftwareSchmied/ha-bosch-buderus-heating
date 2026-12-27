@@ -543,8 +543,14 @@ async def replay(
     case: dict[str, Any],
     request: Any,
     caplog: pytest.LogCaptureFixture,
+    *,
+    settle: Any = None,
 ) -> dict[str, Any]:
-    """Load the case with the code of this tree; one cycle; write back."""
+    """Load the case with the code of this tree; one cycle; write back.
+
+    ``settle`` (OA-11a, W-4): awaited once the sources started, before the
+    cycle, to let the entry run on (the local start reads of this code go
+    one path at a time, the released code read them all at its start)."""
     from tests.ha_test_helpers import MockConfigEntry
 
     (stored,) = case["entries"]
@@ -567,6 +573,8 @@ async def replay(
         await hass.async_block_till_done()
         if "localread" in _parts(case) and entry.state is ConfigEntryState.LOADED:
             await await_sources_started(hass, entry)
+        if settle is not None and entry.state is ConfigEntryState.LOADED:
+            await settle()
         if clock is not None and entry.state is ConfigEntryState.LOADED:
             # One coordinator cycle an hour later, as the golden procedure.
             from tests.helpers.managed_runtime import wait_for_sources
