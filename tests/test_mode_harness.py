@@ -14,7 +14,9 @@ simulator.
 
 from __future__ import annotations
 
+import asyncio
 import itertools
+import threading
 from dataclasses import replace
 from typing import Any, Final
 
@@ -38,6 +40,7 @@ from tests.helpers.mode_harness import (
     STEPS,
     Counts,
     GoldenRequests,
+    LocalServer,
     ModeHarness,
     Named,
     Register,
@@ -227,6 +230,68 @@ async def test_the_request_gate_of_the_open_web_api_runs_on_the_test_clock(
         assert answers == ["admitted"] * (BURST_QUOTA + 5), answers
         # Five requests beyond the bucket wait 0.1 s each (10 per second).
         assert harness.clock.monotonic() - start == pytest.approx(0.5, abs=0.01)
+
+
+class _HeldProbe(LocalServer):
+    """The local interface whose first probe after ``arm`` waits for work
+    in the executor that async_block_till_done does not see, as the catalogs
+    a source loads before its first attempt (R2-W4). The work ends after
+    three more block_till_done turns of the test, without any clock moved
+    for it; the probe records the time of the harness clock it passed at."""
+
+    def __init__(self, clock: Any) -> None:
+        super().__init__()
+        self.clock = clock
+        self.passed: list[float] = []
+        self.arm()
+
+    def arm(self) -> None:
+        self.work = threading.Event()
+        self.held = False
+        self.turns = 0
+
+    def turn(self) -> None:
+        if self.held and not self.work.is_set():
+            self.turns += 1
+            if self.turns >= 3:
+                self.work.set()
+
+    async def probe(self, *args: Any, **kwargs: Any) -> Any:
+        if not self.held:
+            self.held = True
+            loop = asyncio.get_running_loop()
+            assert await loop.run_in_executor(None, self.work.wait, 30.0)
+            self.passed.append(self.clock.monotonic())
+        return await LocalServer.probe(self, *args, **kwargs)
+
+
+async def test_the_harness_waits_for_the_first_attempts_without_moving_the_clock(
+    hass, enable_custom_integrations, hass_storage, tmp_path, monkeypatch
+) -> None:
+    """OA-T0-S41 (FIX-TH, RV-FIX-TH K3): the first attempt of a source runs
+    in a background task that may first wait for work in the executor that
+    async_block_till_done does not see. The harness goes on only once it
+    ran, after the setup and after a reload, and moves no clock before it:
+    the first probe passes at the time the entry was loaded."""
+    harness = mode_harness(hass, "L", hass_storage=hass_storage, tmp_path=tmp_path)
+    held = harness.local = _HeldProbe(harness.clock)
+    original = hass.async_block_till_done
+
+    async def block_till_done(*args: Any, **kwargs: Any) -> None:
+        await original(*args, **kwargs)
+        held.turn()
+
+    monkeypatch.setattr(hass, "async_block_till_done", block_till_done)
+    start = harness.clock.monotonic()
+    try:
+        async with harness:
+            assert held.passed == [start], (held.passed, start)
+            assert harness.sources(), "the local source has no data"
+            held.arm()
+            await harness.reload_and_restart(("reload",))
+            assert held.passed == [start, start], (held.passed, start)
+    finally:
+        held.work.set()
 
 
 @pytest.mark.parametrize("mode", MODES)
@@ -969,8 +1034,9 @@ async def test_the_join_compares_the_modules_of_the_gateway(
     strict=True,
     raises=AssertionError,
     reason=(
-        "OA-ON+OA-11a: in OL between the steps P1/P3/P5 as T06; at the end the"
-        " local_only sensors of the OL view stay (P1, rule of existence)"
+        "OA-ON+OA-11a: in OL between the steps P1/P3/P5 as T06; at the end P9"
+        " (OA-ON) and the local_only sensors of the OL view stay (P1, rule of"
+        " existence)"
     ),
 )
 async def test_oa_t_22_al_ol_al_on_one_day(

@@ -23,7 +23,9 @@ Run it only in a copy without .git (the WSL test copy), never in a worktree:
 
 Each mutant is applied, its killer tests run in a separate pytest process
 and the file is put back byte for byte. A mutant counts as killed only when
-a killer fails on an assertion (AssertionError or pytest.fail); a crash
+a killer fails on an assertion (AssertionError or pytest.fail, also the
+time-out of pytest-timeout and its backstop, tests/helpers/hang_guard.py:
+a hang the mutant caused); a crash
 (TypeError, an import or collection error) or no test run is reported as
 "invalid", because such a mutant proves nothing about the check. A search
 text that is missing or found more than once stops the run loudly.
@@ -54,6 +56,9 @@ ASSERTION_KINDS: Final = (
     "InvariantBroken",
 )
 KILLED, SURVIVED, INVALID = "killed", "survived", "invalid"
+# The first words of the line of tests/helpers/hang_guard.py (not imported:
+# the tool runs without pytest's plugins).
+BACKSTOP_BANNER: Final = "Timeout backstop:"
 
 
 class MutationError(RuntimeError):
@@ -179,15 +184,30 @@ def run_killers(root: Path, mutant: Mutant, timeout: float = 900) -> Outcome:
     with tempfile.TemporaryDirectory() as work:
         junit = Path(work, "junit.xml")
         env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
-        done = subprocess.run(
-            pytest_command(mutant.killers, junit),
-            cwd=root,
-            env=env,
-            capture_output=True,
-            timeout=timeout,
-            check=False,
-        )
-        tail = done.stdout.decode(errors="replace")[-2000:]
+        try:
+            done = subprocess.run(
+                pytest_command(mutant.killers, junit),
+                cwd=root,
+                env=env,
+                capture_output=True,
+                timeout=timeout,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            return Outcome(
+                mutant.id, INVALID, f"the killers still ran after {timeout:g} s"
+            )
+        output = (done.stdout or b"") + (done.stderr or b"")
+        tail = output.decode(errors="replace")[-2000:]
+        # The backstop of a hang ends the process before the report is
+        # written; it names the test (FIX-TH, RV-FIX-TH W2).
+        ended = [
+            line
+            for line in output.decode(errors="replace").splitlines()
+            if line.startswith(BACKSTOP_BANNER)
+        ]
+        if ended:
+            return Outcome(mutant.id, KILLED, failures=ended[:1])
         if not junit.is_file():
             return Outcome(
                 mutant.id, INVALID, f"no test report (exit {done.returncode})\n{tail}"
