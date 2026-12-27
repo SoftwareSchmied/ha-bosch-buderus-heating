@@ -30,6 +30,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from tests.helpers.background import Patience
+
 DEFAULT_START = datetime(2026, 12, 25, 1, 0, tzinfo=UTC)
 
 
@@ -169,8 +171,6 @@ class LoopBridge:
         passes). A request still in flight once a Patience of QUIET_TIMEOUT
         seconds is spent fails the test instead of timing out on the next
         step."""
-        from tests.helpers.background import Patience
-
         if not self.busy:
             return
         patience = Patience(QUIET_TIMEOUT)

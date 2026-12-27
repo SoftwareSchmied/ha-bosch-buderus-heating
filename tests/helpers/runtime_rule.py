@@ -9,12 +9,15 @@ AR-.., CH-.., MOD-..) keeps to the rule:
   CPU (a loaded machine running several large test runs at once; on Linux
   from /proc/thread-self/schedstat) is no time of the test and is left out;
   a sleep, a wait for I/O or another process counts in full (FIX-TH
-  Laststabilität). The multi-day simulations are their own level
-  and are exempt from this limit (see makereport), and so are the tests that
-  run the released code in its own process (marker "old_code_process")
-  and the long model runs (marker "chaos" and a model ID MOD-.. while
-  BBH_HYPOTHESIS_PROFILE is "chaos"; in the profile "ci" of every suite
-  they keep the limit, and so does any other chaos test);
+  Laststabilität). On an overbooked machine part of that wait can come
+  from the test's own executor threads or child processes taking the CPUs
+  (RV-FIX-TH K8); they are few, so the share is small. The multi-day
+  simulations are their own level and are exempt from this limit (see
+  makereport), and so are the tests that run the released code in its
+  own process (marker "old_code_process") and the long model runs
+  (marker "chaos" and a model ID MOD-.. while BBH_HYPOTHESIS_PROFILE is
+  "chaos"; in the profile "ci" of every suite they keep the limit, and so
+  does any other chaos test);
 - no real wait over 0.1 s: asyncio.sleep and time.sleep longer than that
   fail the test (clock jumps go through tests/helpers/fake_clock.py).
 

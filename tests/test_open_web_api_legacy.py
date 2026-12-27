@@ -626,7 +626,7 @@ async def test_the_replay_waits_until_every_source_started_or_failed(
 
     connections = _Connections(turns=50)
     entry = SimpleNamespace(runtime_data=SimpleNamespace(connections=connections))
-    await upgrade_cases._sources_started(hass, entry)
+    await upgrade_cases.await_sources_started(hass, entry)
     assert connections.turns < 0
     # A loaded machine: every turn takes half a real second, the loop's
     # thread gets one of 20.
@@ -641,20 +641,20 @@ async def test_the_replay_waits_until_every_source_started_or_failed(
         load.setitem(upgrade_cases._REAL, "thread_time", lambda: clock["wall"] / 20)
         slow = _Connections(turns=60)
         entry = SimpleNamespace(runtime_data=SimpleNamespace(connections=slow))
-        await upgrade_cases._sources_started(hass, entry)
+        await upgrade_cases.await_sources_started(hass, entry)
         assert slow.turns < 0 and clock["wall"] > upgrade_cases.SOURCES_WAIT
         clock["wall"] = 0.0
         stuck = _Connections(turns=10**9)
         entry = SimpleNamespace(runtime_data=SimpleNamespace(connections=stuck))
         with pytest.raises(AssertionError, match="neither started nor failed"):
-            await upgrade_cases._sources_started(hass, entry)
+            await upgrade_cases.await_sources_started(hass, entry)
         assert clock["wall"] <= upgrade_cases.SOURCES_CAP + 1.0
     monkeypatch.setattr(upgrade_cases, "SOURCES_WAIT", 0.05)
     stuck = _Connections(turns=10**9)
     entry = SimpleNamespace(runtime_data=SimpleNamespace(connections=stuck))
     named = r"neither started nor failed.*open_web_api"
     with pytest.raises(AssertionError, match=named):
-        await upgrade_cases._sources_started(hass, entry)
+        await upgrade_cases.await_sources_started(hass, entry)
 
 
 # ------------------------------------- registries on every supported version

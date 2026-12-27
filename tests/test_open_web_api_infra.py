@@ -205,6 +205,7 @@ async def test_the_limit_of_a_wait_follows_the_load_of_the_machine(
     assert not patience.spent()
     clock["cpu"] = 10.0
     assert patience.spent()
+    assert "cap" not in patience.describe()
     patience = background.Patience(10.0)
     clock.update(wall=30.0 + 9.9, cpu=40.0)  # CPU alone: not before 10 s
     assert not patience.spent()
@@ -226,9 +227,11 @@ async def test_the_limit_of_a_wait_follows_the_load_of_the_machine(
         hass, lambda: tick() or turns.append(1) or len(turns) > 40, "slow work"
     )
     started = clock["wall"]
-    with pytest.raises(AssertionError, match="never: not within 10 s"):
+    with pytest.raises(AssertionError, match="never: not within 10 s") as error:
         await background.until(hass, lambda: tick(), "never")
     assert clock["wall"] - started <= background.REAL_CAP + 1.0
+    # The failure says that the cap ended the wait (RV-FIX-TH K5).
+    assert "cap of 60 s real time reached" in str(error.value)
 
 
 # --------------------------------------------------------------- TL-20 rule
@@ -278,13 +281,14 @@ def test_the_runtime_rule_finds_ids_and_fails_slow_tests() -> None:
 
 
 def test_the_runtime_rule_leaves_out_the_wait_for_a_free_cpu(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """AR-12 (FIX-TH Laststabilität): TL-20 leaves out the time the test's
-    thread waited for a free CPU (a loaded machine), never more than the
-    call took; a test that took over 20 s of its own still fails. The wait
-    comes from the run queue statistics of the thread where the system has
-    them (Linux)."""
+    """OA-T0-S40 (AR-12, FIX-TH Laststabilität): TL-20 leaves out the time
+    the test's thread waited for a free CPU (a loaded machine), never more
+    than the call took; a test that took over 20 s of its own still fails.
+    The wait is the second field of the run queue statistics of the thread
+    (the first is its CPU time), where the system has them (Linux); the
+    hook stores the difference over the call."""
 
     def with_id() -> None:
         """AR-12."""
@@ -302,6 +306,46 @@ def test_the_runtime_rule_leaves_out_the_wait_for_a_free_cpu(
     runtime_rule.makereport(slow, report)
     assert report.outcome == "failed"
     assert "26.0 s wall time (5.0 s of it waiting for a free CPU)" in report.longrepr
+    # Never more than the call took is left out.
+    over = SimpleNamespace(function=with_id, **{runtime_rule.CPU_WAIT: 60.0})
+    report = SimpleNamespace(
+        when="call", passed=True, duration=50.0, outcome="passed", longrepr=None
+    )
+    runtime_rule.makereport(over, report)
+    assert report.outcome == "passed"
+    # Field 2 of the statistics is the wait, field 1 the CPU time (RV-FIX-TH
+    # W1); a file the system does not have, or cannot be read, tells nothing.
+    stats = tmp_path / "schedstat"
+    stats.write_text("5000000000 2000000000 7\n", encoding="ascii")
+    with monkeypatch.context() as patched:
+        patched.setattr(runtime_rule, "SCHEDSTAT", stats)
+        assert runtime_rule.cpu_wait() == 2.0
+        for broken in ("", "5000000000\n", "5000000000 waiting 7\n"):
+            stats.write_text(broken, encoding="ascii")
+            try:
+                found = runtime_rule.cpu_wait()
+            except (ValueError, IndexError) as error:  # it never raises
+                pytest.fail(f"cpu_wait raised on {broken!r}: {error!r}")
+            assert found is None, broken
+        patched.setattr(runtime_rule, "SCHEDSTAT", tmp_path / "missing")
+        assert runtime_rule.cpu_wait() is None
+    # The hook stores and writes the wait over the call: from 1.0 to 3.5 s.
+    times = tmp_path / "times.tsv"
+    monkeypatch.setenv("BBH_TEST_TIMES", str(times))
+    for readings, stored, field in (
+        ([1.0, 3.5], 2.5, "2.500"),
+        ([None, 3.5], None, ""),
+    ):
+        with monkeypatch.context() as patched:
+            patched.setattr(runtime_rule, "cpu_wait", iter(readings).__next__)
+            measured = SimpleNamespace(function=with_id, nodeid="t")
+            hook = runtime_rule.call(measured)  # type: ignore[arg-type]
+            next(hook)
+            with pytest.raises(StopIteration):
+                next(hook)
+        assert getattr(measured, runtime_rule.CPU_WAIT, None) == stored
+        last = times.read_text(encoding="utf-8").splitlines()[-1]
+        assert last.split("\t")[4] == field
     # The hook of the call measures the wait of the test's thread.
     monkeypatch.delenv("BBH_TEST_TIMES", raising=False)
     item = SimpleNamespace(function=lambda: None)

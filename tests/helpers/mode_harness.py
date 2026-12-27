@@ -126,7 +126,7 @@ from tests.helpers.privacy_markers import (
 )
 from tests.helpers.rrc_cloud import Clock, RrcCloud, cloud_patches
 from tests.helpers.upgrade_cases import (
-    _sources_started,
+    await_sources_started,
     load_registries,
     prepare_storage,
 )
@@ -487,7 +487,7 @@ class ModeHarness:
         check" in T05 and T13). The limit is the Patience of the replay."""
         assert self.entry is not None
         if self.entry.state is ConfigEntryState.LOADED:
-            await _sources_started(self.hass, self.entry)
+            await await_sources_started(self.hass, self.entry)
 
     async def __aexit__(self, *_exc: object) -> None:
         try:

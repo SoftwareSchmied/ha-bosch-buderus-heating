@@ -371,7 +371,7 @@ def _parts(case: dict[str, Any]) -> list[str]:
     return str(case.get("replay") or CASES[case["kind"]]["replay"]).split("+")
 
 
-async def _sources_started(hass: HomeAssistant, entry: Any) -> None:
+async def await_sources_started(hass: HomeAssistant, entry: Any) -> None:
     """Wait until every source of the entry has started once or failed once
     (data or a counted failure per binding, or a failure of its access), or
     never runs (switched off, or a kind the released code does not know:
@@ -521,7 +521,10 @@ def _local_now() -> float:
 
     defaults = service.LocalPollingService.__init__.__kwdefaults__ or {}
     clock = defaults.get("clock")
-    return float(clock()) if callable(clock) else time.monotonic()
+    # Without a default the frozen time.monotonic would come back (RV-FIX-TH
+    # K4): fail instead.
+    assert callable(clock), "the local polling service has no default clock"
+    return float(clock())
 
 
 def _gateway_ids(case: dict[str, Any]) -> list[str]:
@@ -563,7 +566,7 @@ async def replay(
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
         if "localread" in _parts(case) and entry.state is ConfigEntryState.LOADED:
-            await _sources_started(hass, entry)
+            await await_sources_started(hass, entry)
         if clock is not None and entry.state is ConfigEntryState.LOADED:
             # One coordinator cycle an hour later, as the golden procedure.
             from tests.helpers.managed_runtime import wait_for_sources

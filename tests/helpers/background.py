@@ -36,10 +36,12 @@ _REAL = {"monotonic": time.monotonic, "thread_time": time.thread_time}
 # Seconds a test waits for the background work of an entry: CPU seconds of
 # the loop's thread, and at least as many real seconds.
 UNTIL_SECONDS = 10.0
-# Real seconds after which a wait ends however loaded the machine is; far
-# below the time-out of pytest (120 s), so the failure names what was waited
-# for. TL-20 is checked on its own after the test (runtime_rule): a test
-# with a catalog ID that waits this long still fails it.
+# Real seconds after which a wait ends however loaded the machine is, and the
+# only end of a wait that never ends: the time-out of pytest (120 s, signal
+# method) does not stop a loop that keeps running (its failure is swallowed
+# by a task of the loop; RV-FIX-TH W2). TL-20 is checked on its own after the
+# test (runtime_rule): a test with a catalog ID that waits this long still
+# fails it.
 REAL_CAP = 60.0
 
 
@@ -64,9 +66,11 @@ class Patience:
     def describe(self) -> str:
         wall = _REAL["monotonic"]() - self._wall
         cpu = _REAL["thread_time"]() - self._cpu
+        cap = max(REAL_CAP, self.seconds)
+        reached = f"; cap of {cap:g} s real time reached" if wall >= cap else ""
         return (
             f"not within {self.seconds:g} s of the loop's CPU time"
-            f" ({cpu:.1f} s CPU, {wall:.1f} s real time)"
+            f" ({cpu:.1f} s CPU, {wall:.1f} s real time{reached})"
         )
 
 
