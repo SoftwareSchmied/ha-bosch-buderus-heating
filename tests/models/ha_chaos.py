@@ -35,10 +35,12 @@ shrinks the example and shows the shortest sequence that still fails.
 
 The machine runs in a thread of its own (hypothesis is synchronous); every
 step runs on Home Assistant's loop (``LoopRunner``). Profile "ci" (every
-suite): the 8 examples of 12 steps run as 16 tests of one example of 6
-steps, each with a fixed seed (TL-20); the seed and the drawn choice pick
-the step among those the state allows (``pick``), so the first example of
-each seed differs from the others.
+suite): the 8 examples of 12 steps are 8 tests of one example of 12 steps
+after the start (TL-20), each with a fixed seed and a fixed start mode
+(CI_STARTS); the seed and the drawn choice pick the step among those the
+state allows (``pick``), so the first example of each seed differs from
+the others. After the last step of every example an hour of the end state
+is checked with P1-P8 (``_final_hour``).
 Profile "chaos" (BBH_HYPOTHESIS_PROFILE=chaos, marker chaos, G-E2E): one
 test with BBH_CHAOS_EXAMPLES random examples (framework.py).
 """
@@ -51,7 +53,7 @@ import random
 import re
 import sys
 import threading
-from collections.abc import Awaitable, Callable, Coroutine, Iterator
+from collections.abc import Awaitable, Callable, Coroutine, Iterable, Iterator
 from dataclasses import dataclass, field, replace
 from typing import Any, ClassVar, Final, TypeVar
 from unittest import mock
@@ -62,6 +64,7 @@ from hypothesis import strategies as st
 from hypothesis.errors import InvalidArgument
 from hypothesis.stateful import initialize, rule
 
+from custom_components.bosch_buderus_heating import coordinator as coordinator_module
 from custom_components.bosch_buderus_heating import managed_local
 from custom_components.bosch_buderus_heating.local_budget import (
     BUDGET_KEY,
@@ -100,7 +103,7 @@ from tests.helpers.mode_harness import (
     transition_table,
     transition_variants,
 )
-from tests.models.framework import InvariantBroken, ModelMachine
+from tests.models.framework import InvariantBroken, ModelMachine, active_profile
 
 T = TypeVar("T")
 
@@ -111,8 +114,18 @@ WINDOW_SECONDS: Final = 300.0
 WINDOW_STEP: Final = 60.0
 OUTAGE_SECONDS: Final = 900.0
 # Real seconds a single step may take on the loop before the machine
-# reports it as hanging (the Patience limits of the harness end earlier).
-STEP_LIMIT: Final = 90.0
+# reports it as hanging (the Patience limits of the harness end earlier):
+# in the profile ci within the time limit of the test, in chaos more.
+STEP_LIMITS: Final = {"ci": 25.0, "chaos": 90.0}
+# A named gap of placeholders after a reload or new start (RECOVERING) is
+# known only while they become real objects within this time after the step;
+# a lasting loss fails.
+RECOVER_SECONDS: Final = 1200.0
+# After the last step of an example: an hour of the end state with P1-P8
+# (the slow local reads, the hourly recordings, the main interval of P6).
+FINAL_SECONDS: Final = 3600.0
+FINAL_CHECKS: Final = ("P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8")
+FINAL_STEP: Final = "final hour"
 # The checks of a reload or a new start, and those an outage checks while
 # the server is down (a control may become unavailable until it returns).
 RESTART_CHECKS: Final = ("P10", "P10a")
@@ -136,8 +149,11 @@ OUTAGE_WARNINGS: Final = {
     "local": (),
     "open_web_api": (),
 }
-# The seed of the ci examples (one test per example, plan 8.4: 8 x 12).
+# The seed of the ci examples (one test per example, plan 8.4: 8 x 12) and
+# the start mode of each: until OA-ON (the source of the Open Web API is
+# dark) weighted to the modes of today, AL, A and L.
 CI_SEED: Final = 4_040
+CI_STARTS: Final = ("AL", "A", "L", "AL", "OL", "A", "L", "O")
 
 
 # ------------------------------------------------------------- the state
@@ -261,15 +277,67 @@ def _matrix_found() -> dict[tuple[str, str], dict[str, str]]:
     return found
 
 
+# What the matrix finds today per row of one step and check (RV-OA-MOD4 W-3):
+# a known gap of the matrix covers only findings of these kinds; any other
+# finding of the check in that step fails. Taken from the findings of the
+# rows of one step today (P10 of a row is checked by the matrix itself; the
+# model runs no reload after a change step).
+_NO_OBJECT: Final = r"^no object: "
+_NEW_ROW: Final = r"^new: \("
+_NOTHING: Final = r"^nothing to check: no entity before the change$"
+_NO_CALL: Final = r"^no service call checked for open_web_api$"
+_NOT_REACHED: Final = r": reached None, expected open_web_api$"
+_UNAVAILABLE: Final = r": unavailable$"
+_LOST_CLASS: Final = r": state_class \S+ -> None$"
+_LOST_SCHEMA: Final = r": (unit \S+|state_class \S+|device_class \S+) -> None$"
+_HALVES: Final = r"^(reload|restart): (no object |rows )"
+MATRIX_PATTERNS: Final[dict[str, dict[str, str]]] = {
+    "T02": {"P9": _NO_CALL, "P10": _HALVES},
+    "T05": {"P1": _NO_OBJECT, "P3": _LOST_SCHEMA, "P10": _HALVES},
+    "T06": {
+        "P1": _NO_OBJECT,
+        "P3": _LOST_CLASS,
+        "P5": _UNAVAILABLE,
+        "P9": _NOT_REACHED,
+        "P10": _HALVES,
+    },
+    "T07": {"P10": _HALVES},
+    "T09": {"register": _NOTHING, "P1": _NEW_ROW},
+    "T09b": {"register": _NOTHING, "P1": _NEW_ROW},
+    "T10": {"register": _NOTHING, "P1": _NEW_ROW},
+    "T12": {"register": _NOTHING, "P9": _NO_CALL},
+    "T13": {
+        "P1": _NO_OBJECT,
+        "P5": _UNAVAILABLE,
+        "P9": _NOT_REACHED,
+        "P10": _HALVES,
+    },
+    "T14": {"register": _NOTHING, "P1": _NEW_ROW},
+    "T20": {"register": _NOTHING, "P9": _NO_CALL},
+}
+
+
+def _matrix_patterns() -> dict[tuple[str, str], dict[str, str]]:
+    """MATRIX_PATTERNS keyed by (start mode, step) like MATRIX_FOUND."""
+    return {
+        (row.start, row.steps[0]): MATRIX_PATTERNS[row.row]
+        for row in transition_table() + transition_variants()
+        if len(row.steps) == 1 and row.row in MATRIX_PATTERNS
+    }
+
+
 @dataclass(frozen=True, slots=True)
 class Gap:
     """A check this model finds failing today beyond the matrix of OA-T1c:
     for a step from one of ``starts`` (None: any mode) among ``steps``
     (None: any step) ending in one of ``ends`` (None: any mode), every
     finding of ``check`` matching ``pattern``. ``witness`` is a start mode
-    and a sequence one of whose steps fails the check by this gap today
-    (findings it covers, ``HaChaos.replay``): it runs as a strict
-    xfail naming ``owner`` (tests/models/test_ha_chaos.py)."""
+    and a sequence whose step ``at`` (1-based; None: the last) fails the
+    check by this gap today (findings it covers, ``HaChaos.replay``): it
+    runs as a strict xfail naming ``owner`` (tests/models/test_ha_chaos.py).
+    ``recovers``: the gap holds only while the placeholders of the step
+    become real objects within RECOVER_SECONDS after it (a passing wait;
+    a lasting loss fails)."""
 
     check: str
     owner: str
@@ -279,6 +347,13 @@ class Gap:
     steps: frozenset[str] | None = None
     ends: frozenset[str] | None = None
     pattern: str = ""
+    at: int | None = None
+    recovers: bool = False
+
+    @property
+    def witness_step(self) -> int:
+        """The step of the witness that must fail by this gap (1-based)."""
+        return len(self.witness[1]) if self.at is None else self.at
 
     def covers(
         self, start: str, step: str, end: str, check: str, found: list[str]
@@ -293,6 +368,21 @@ class Gap:
 
 
 _O_MODES: Final = frozenset({"O", "OL"})
+# The shortest sequence found (RV-OA-MOD4, d8) after which a new start of the
+# local plant view leaves readings it had shown as placeholders past the
+# settling of the harness (ten steps; every shorter variant passed).
+RECOVERY_STEPS: Final = (
+    "add_app",
+    "remove_app",
+    "reload",
+    "add_app",
+    "cloud_change_to_open_web_api",
+    "remove_open_web_api",
+    "reload",
+    "restart",
+    "remove_app",
+    "restart",
+)
 # Checks this model finds today beyond the matrix, with the package that
 # settles each (the source of the Open Web API stays dark until OA-ON; the
 # identity freeze, the rule of existence and the unit rule are OA-11a; the
@@ -351,6 +441,17 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         for half in RESTARTS
     ),
     Gap(
+        "P1",
+        "OA-11b",
+        "the statistics sensors and local single entities of a removed "
+        "local access stay until the cloud change back to the app removes "
+        "them (INV-23)",
+        ("AL", ("remove_local", "cloud_change_to_open_web_api", "cloud_change_to_app")),
+        starts=frozenset({"A", "O"}),
+        steps=frozenset({"cloud_change_to_app", "cloud_change_to_open_web_api"}),
+        pattern=r"^gone: .*(local_(data_points|signals)_|:local_only:)",
+    ),
+    Gap(
         "P3",
         "OA-11a",
         "a reading of the local plant view gets a state class once the app "
@@ -378,25 +479,69 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
             "AL",
             ("cloud_change_to_open_web_api", "reload", "off_open_web_api", "restart"),
         ),
+        # In the final hour too: a loss that comes after the last step.
+        steps=frozenset({*RESTARTS, "off_app", "off_open_web_api", FINAL_STEP}),
         ends=frozenset({"L", "OL"}),
         pattern=r": (unit \S+|state_class measurement|device_class \S+) -> None$",
+    ),
+    # RV-OA-MOD4 W-2: after a reload or new start of the local plant view
+    # the readings it had shown come back one by one, as the paths are read
+    # again (up to about 16 minutes in the simulator); until then they are
+    # restored placeholders. Known only while they come back within
+    # RECOVER_SECONDS (recovers).
+    Gap(
+        "P10",
+        "OA-11a",
+        "after a reload or new start of the local plant view its readings are "
+        "placeholders until their paths are read again (rule of existence: "
+        "no restored entries)",
+        ("L", RECOVERY_STEPS),
+        starts=frozenset({"L", "AL"}),
+        steps=frozenset(RESTARTS),
+        pattern=r"^(reload|restart): no object \[",
+        recovers=True,
+    ),
+    Gap(
+        "P1",
+        "OA-11a",
+        "the readings the local plant view showed are still placeholders in "
+        "the window after a reload or new start (rule of existence)",
+        ("L", (*RECOVERY_STEPS, "add_app", "reload")),
+        starts=frozenset({"L", "AL"}),
+        steps=frozenset(RESTARTS),
+        pattern=r"^no object: sensor\.",
+        recovers=True,
     ),
 )
 
 
 def known(start: str, step: str, end: str, check: str, found: list[str]) -> str | None:
-    """The package that settles what a step fails today (None: no known gap):
-    a matrix row of one step (FOUND_TODAY) or a gap of MODEL_FOUND."""
+    """The packages that settle what a step fails today (None: a finding of
+    no known gap): each finding is of a matrix row of one step (FOUND_TODAY,
+    of the kinds of MATRIX_PATTERNS) or of a gap of MODEL_FOUND."""
+    covers = [known_cover(start, step, end, check, text) for text in found]
+    if not covers or any(cover is None for cover in covers):
+        return None
+    return "+".join(sorted({cover[0] for cover in covers if cover is not None}))
+
+
+def known_cover(
+    start: str, step: str, end: str, check: str, text: str
+) -> tuple[str, Gap | None] | None:
+    """The owner of the known gap of one finding and the gap of MODEL_FOUND
+    (None for a gap of the matrix); None: no known gap."""
     matrix = MATRIX_FOUND.get((start, step), {})
-    if check in matrix:
-        return matrix[check]
+    pattern = MATRIX_PATTERN_OF.get((start, step), {}).get(check)
+    if check in matrix and pattern is not None and re.search(pattern, text):
+        return matrix[check], None
     for gap in MODEL_FOUND:
-        if gap.covers(start, step, end, check, found):
-            return gap.owner
+        if gap.covers(start, step, end, check, [text]):
+            return gap.owner, gap
     return None
 
 
 MATRIX_FOUND: Final = _matrix_found()
+MATRIX_PATTERN_OF: Final = _matrix_patterns()
 
 
 # ------------------------------------------------------------ servers
@@ -436,11 +581,16 @@ class OutageLocal(LocalServer):
 class ClockedAsyncio:
     """asyncio for a module of the integration whose waits pass on the test
     clock: the direct read of the recordings waits for its turn behind the
-    regular local reads (managed_local.read_explicit) and the recordings ask
-    a busy local access again after 15 s (recordings/manager.py), both with
-    asyncio.sleep in real time. While the local interface is down or its
+    regular local reads (managed_local.read_explicit), the recordings ask
+    a busy local access again after 15 s (recordings/manager.py) and the
+    coordinator reads a missing manual setpoint again after 3, 10 and 20 s
+    (coordinator._async_recover_manual_setpoint, e.g. while the app is
+    down), all with asyncio.sleep in real time. While the local interface is down or its
     reads pause they wait so, in the main thread: RealWaitError (TL-20), as
-    the request gate before FIX-TH. Everything else is asyncio itself."""
+    the request gate before FIX-TH. Here a wait ends when the harness moves
+    the test clock past it (a timer of the clock): it waits in test time and
+    moves no clock itself (RV-OA-MOD4 K-1). A wait of 0 s only yields, as
+    asyncio. Everything else is asyncio itself."""
 
     def __init__(self, clock: SteadyClock) -> None:
         self._clock = clock
@@ -449,7 +599,19 @@ class ClockedAsyncio:
         return getattr(asyncio, name)
 
     async def sleep(self, delay: float, result: Any = None) -> Any:
-        await self._clock.sleep(delay)
+        if delay <= 0:
+            return await asyncio.sleep(0, result)
+        due: asyncio.Future[None] = asyncio.get_running_loop().create_future()
+
+        def wake() -> None:
+            if not due.done():
+                due.set_result(None)
+
+        timer = self._clock.call_later(delay, wake)
+        try:
+            await due
+        finally:
+            timer.cancel()
         return result
 
 
@@ -460,6 +622,9 @@ class ChaosHarness(ModeHarness):
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.local = OutageLocal()
+        # Monotonic test time when the action of the last step ended (a
+        # reload or new start: settled, ModeHarness.settle).
+        self.acted_at = 0.0
 
     async def __aenter__(self) -> ChaosHarness:
         """The harness with the pauses of the local access (one manager for
@@ -468,19 +633,70 @@ class ChaosHarness(ModeHarness):
         pause ends in test time and stays in this example (in the shared
         configuration directory it would reach the next example and other
         tests)."""
-        manager = local_budget_manager(self.hass)
-        manager._path = self.tmp_path / BUDGET_KEY
-        manager._clock = self.clock.monotonic
+        self._isolate_budget()
         await super().__aenter__()
         return self
 
+    def _isolate_budget(self) -> None:
+        """The manager of the local pauses of Home Assistant (built here if
+        missing) with its store in the example's directory, on the test
+        clock. Private attributes of local_budget (_path, _clock): renamed
+        there, this breaks (risk named in the report OA-MOD4)."""
+        manager = local_budget_manager(self.hass)
+        manager._path = self.tmp_path / BUDGET_KEY
+        manager._clock = self.clock.monotonic
+
+    async def _fresh_budget(self) -> None:
+        """A new start of Home Assistant builds the manager of the local
+        pauses anew: the old one goes (closed, its pauses saved in its
+        store) and the new one restores them from the store (RV-OA-MOD4
+        K-2; a reload keeps the manager, as Home Assistant does)."""
+        manager = self.hass.data.pop(BUDGET_KEY, None)
+        if manager is not None:
+            await manager.close()
+        self._isolate_budget()
+
+    async def reload_and_restart(
+        self, halves: Iterable[str] = RESTARTS
+    ) -> tuple[Register | None, Register | None]:
+        """ModeHarness.reload_and_restart with a new manager of the local
+        pauses in the new start (between unload and set-up, _fresh_budget)."""
+        assert self.entry is not None
+        halves = tuple(halves)
+        reloaded = restarted = None
+        if "reload" in halves:
+            mark = self.counts()
+            await self.hass.config_entries.async_reload(self.entry.entry_id)
+            await self.settle(mark)
+            reloaded = self.register()
+        if "restart" in halves:
+            await self.hass.config_entries.async_unload(self.entry.entry_id)
+            await self.hass.async_block_till_done()
+            await self._fresh_budget()
+            mark = self.counts()
+            await self.hass.config_entries.async_setup(self.entry.entry_id)
+            await self.settle(mark)
+            restarted = self.register()
+        return reloaded, restarted
+
+    async def recovered(self, inherited: set[str], until: float) -> list[str]:
+        """Let the entry run until no entity is a placeholder but those of
+        ``inherited``, at most until the monotonic test time ``until``;
+        returns the placeholders still left (empty: recovered)."""
+        while True:
+            left = sorted(set(_placeholders(self.register())) - inherited)
+            if not left or self.clock.monotonic() >= until:
+                return left
+            await self.advance(WINDOW_STEP, step=WINDOW_STEP)
+
     @contextlib.contextmanager
     def _patches(self) -> Iterator[None]:
-        """The patches of the mode harness and the waits of the local reads
-        of the recordings on the test clock (ClockedAsyncio)."""
+        """The patches of the mode harness and the waits of the local reads,
+        the recordings and the coordinator on the test clock
+        (ClockedAsyncio)."""
         clocked = ClockedAsyncio(self.clock)
         with super()._patches(), contextlib.ExitStack() as stack:
-            for module in (managed_local, recordings_manager):
+            for module in (coordinator_module, managed_local, recordings_manager):
                 stack.enter_context(mock.patch.object(module, "asyncio", clocked))
             yield
 
@@ -509,6 +725,7 @@ class ChaosHarness(ModeHarness):
         *,
         caplog: Any,
         write: bool = True,
+        window: float = WINDOW_SECONDS,
     ) -> TransitionEvidence:
         """Run one step (``action``) and gather its evidence as
         ModeHarness.change does for a change: the register before and after,
@@ -524,11 +741,12 @@ class ChaosHarness(ModeHarness):
         refreshed = len(self.refreshes)
         try:
             await action()
+            self.acted_at = self.clock.monotonic()
             await self.quiesce()
             await self.advance(IN_FLIGHT_GRACE, step=IN_FLIGHT_GRACE)
             mark = self.counts()
             await self.advance(SETTLE_SECONDS - IN_FLIGHT_GRACE, step=60)
-            await self.advance(WINDOW_SECONDS, step=WINDOW_STEP)
+            await self.advance(window, step=WINDOW_STEP)
             window = self.counts() - mark
             evidence = self._evidence(
                 before, self.register(), window, samples, caplog, first
@@ -558,20 +776,23 @@ class ChaosHarness(ModeHarness):
 class LoopRunner:
     """Run coroutines of the machine (its thread) on Home Assistant's loop."""
 
-    def __init__(self, loop: asyncio.AbstractEventLoop) -> None:
+    def __init__(
+        self, loop: asyncio.AbstractEventLoop, limit: float | None = None
+    ) -> None:
         self.loop = loop
         self.stop = threading.Event()
+        self.limit = STEP_LIMITS[active_profile()] if limit is None else limit
 
     def run(self, factory: Callable[[], Coroutine[Any, Any, T]]) -> T:
         if self.stop.is_set():
             raise MachineStopped("the test ended: no further step")
         future = asyncio.run_coroutine_threadsafe(factory(), self.loop)
         try:
-            return future.result(timeout=STEP_LIMIT)
+            return future.result(timeout=self.limit)
         except TimeoutError:
             future.cancel()
             raise AssertionError(
-                f"{MODEL_ID}: a step did not end within {STEP_LIMIT:g} s"
+                f"{MODEL_ID}: a step did not end within {self.limit:g} s"
             ) from None
 
 
@@ -649,12 +870,15 @@ def _late(register: Register | None, before: Register) -> set[str]:
     }
 
 
-def judged(evidence: TransitionEvidence) -> TransitionEvidence:
+def judged(
+    evidence: TransitionEvidence, *, rejudge: bool = False
+) -> TransitionEvidence:
     """The evidence of one step as the model judges it:
 
     - an entity without an object before the step (a gap of an earlier step,
       judged there, or of the start: ``begin``) is left out, so the gap is
-      not found again at every later step;
+      not found again at every later step (``rejudge``: judged again, the
+      final hour with the app cloud);
     - with a local access at the end, the rows the slow local reads add one
       by one (``slow_local``) are left out of the register after the step,
       as P10a leaves them out (the strict xfail OA-T1c-S25 keeps that gap
@@ -662,7 +886,7 @@ def judged(evidence: TransitionEvidence) -> TransitionEvidence:
       reads at once out of its register;
     - the model's own log noise (MODEL_NOISE) is no traceback of the step.
     """
-    inherited = set(_placeholders(evidence.before))
+    inherited = set() if rejudge else set(_placeholders(evidence.before))
     after = evidence.after
     late: set[str] = set()
     if "L" in evidence.mode:
@@ -714,6 +938,8 @@ class HaChaos(ModelMachine):
         "mode": "the mode after a step is the one of the step table",
     }
     seed: ClassVar[int] = 0
+    # The start mode of every example (None: drawn per seed and choice).
+    start_mode: ClassVar[str | None] = None
     examples: ClassVar[int] = 0
     setup: ClassVar[Setup | None] = None
     runner: ClassVar[LoopRunner | None] = None
@@ -733,7 +959,13 @@ class HaChaos(ModelMachine):
         # whether a step failed by it.
         self.open_gap: Gap | None = None
         self.gap_hit = False
+        # The step (1-based) that failed by the open gap.
+        self.gap_at = 0
         self.reported = False
+        # A check of this example failed (no final hour then).
+        self.failed = False
+        # Monotonic test time at the start of the current step.
+        self.step_started = 0.0
 
     # ---------------------------------------------------------- helpers
     def _run(self, factory: Callable[[], Coroutine[Any, Any, T]]) -> T:
@@ -747,8 +979,9 @@ class HaChaos(ModelMachine):
 
     @initialize(choice=st.integers(0, 2**16 - 1))
     def start(self, choice: int) -> None:
-        """The entry starts in a mode of its own per seed and choice."""
-        self.begin(pick(list(MODES), self.seed, -1, choice))
+        """The entry starts in the mode of the example (``start_mode``) or
+        in one of its own per seed and choice."""
+        self.begin(self.start_mode or pick(list(MODES), self.seed, -1, choice))
 
     @rule(choice=st.integers(0, 2**16 - 1))
     def act(self, choice: int) -> None:
@@ -793,6 +1026,7 @@ class HaChaos(ModelMachine):
         if step not in offered(state):
             raise ValueError(f"{step} is not offered in {state}")
         self.index += 1
+        self.step_started = harness.clock.monotonic()
         self.step(f"{state.mode}: {step}")
         _note(f"{state.mode}: {step}")
         if step in RESTARTS:
@@ -808,8 +1042,9 @@ class HaChaos(ModelMachine):
         """Run a named sequence (a counterexample, the witness of a known gap)
         with the checks of every step, then end the example; ``open_gap`` is
         taken as known at no step: a finding it covers fails the step and
-        sets ``gap_hit`` (a witness must fail by its gap)."""
-        self.open_gap, self.gap_hit = open_gap, False
+        sets ``gap_hit`` and ``gap_at`` (a witness must fail by its gap at
+        its step)."""
+        self.open_gap, self.gap_hit, self.gap_at = open_gap, False, 0
         try:
             self.begin(start)
             for step in steps:
@@ -818,9 +1053,50 @@ class HaChaos(ModelMachine):
             self.teardown()
 
     def teardown(self) -> None:
-        harness, self.harness = self.harness, None
+        harness = self.harness
         if harness is None or self.runner is None or self.runner.stop.is_set():
+            self.harness = None
             return
+        try:
+            if not self.failed:
+                self._final_hour(harness)
+        finally:
+            self.harness = None
+            self._leave(harness)
+
+    def _final_hour(self, harness: ChaosHarness) -> None:
+        """RV-OA-MOD4 W-5: an hour of the end state after the last step with
+        P1-P8 (what comes 7-60 minutes after a step: the slow local reads,
+        the readings after a new start, the hourly recordings, the main
+        interval of P6). With the app cloud at the end every entity is a
+        real object but the named gaps (K-3: a placeholder let pass at an
+        earlier step is judged here again)."""
+        mode = harness.current_mode()
+        self.step(f"{mode}: {FINAL_STEP}")
+        _note(f"{mode}: {FINAL_STEP}")
+        self.step_started = harness.clock.monotonic()
+
+        async def nothing() -> None:
+            return None
+
+        evidence = self._run(
+            lambda: harness.observe(
+                nothing,
+                caplog=self._setup.caplog,
+                write=False,
+                window=FINAL_SECONDS,
+            )
+        )
+        self.verify(
+            mode,
+            FINAL_STEP,
+            evidence,
+            Named(),
+            FINAL_CHECKS,
+            rejudge="A" in mode,
+        )
+
+    def _leave(self, harness: ChaosHarness) -> None:
         setup = self._setup
 
         async def leave() -> None:
@@ -913,6 +1189,7 @@ class HaChaos(ModelMachine):
         try:
             super().check(invariant, condition, detail)
         except InvariantBroken as error:
+            self.failed = True
             if not self.reported:
                 self.reported = True
                 print(f"{MODEL_ID} seed {self.seed}: {error}", file=sys.stderr)
@@ -927,31 +1204,66 @@ class HaChaos(ModelMachine):
         checks: tuple[str, ...],
         *,
         half: str | None = None,
+        rejudge: bool = False,
     ) -> None:
         """The checks of a step; a check the step fails today by a named gap
-        (``known``) is noted, every other failing check fails here."""
-        failed = transition_failures(judged(evidence), named, checks)
+        (``known``) is noted, every other failing check fails here. A gap
+        that ``recovers`` holds only while the placeholders of the step
+        become real objects within RECOVER_SECONDS after it (the entry runs
+        on until then); ``rejudge``: placeholders of earlier steps are
+        judged again."""
+        failed = transition_failures(judged(evidence, rejudge=rejudge), named, checks)
         if half is not None:
             failed = {
                 name: kept
                 for name, texts in failed.items()
                 if (kept := [text for text in texts if text.startswith(f"{half}:")])
             }
+        gap = self.open_gap
         for name in (*checks, "register"):
             found = failed.get(name, [])
-            owner = known(start, step, evidence.mode, name, found) if found else None
-            gap = self.open_gap
-            if (
-                found
-                and gap is not None
-                and gap.covers(start, step, evidence.mode, name, found)
-            ):
-                owner, self.gap_hit = None, True
-            if owner is not None:
+            left_open: list[str] = []
+            owners: set[str] = set()
+            recovering = opened = False
+            for text in found:
+                if gap is not None and gap.covers(
+                    start, step, evidence.mode, name, [text]
+                ):
+                    left_open.append(text)
+                    opened, recovering = True, recovering or gap.recovers
+                    continue
+                cover = known_cover(start, step, evidence.mode, name, text)
+                if cover is None:
+                    left_open.append(text)
+                    continue
+                owners.add(cover[0])
+                recovering = recovering or bool(cover[1] and cover[1].recovers)
+            if recovering:
+                left = self._recovered(evidence)
+                self.check(
+                    name,
+                    not left,
+                    f"after {start}: {step}: {found[:5]}; still without an "
+                    f"object {RECOVER_SECONDS:g} s after the step: {left[:5]}",
+                )
+            if opened:
+                self.gap_hit, self.gap_at = True, self.index
+            if found and not left_open:
                 type(self).known_hits.add((start, step, name))
-                _note(f"known ({owner}): {start}: {step} {name}")
+                _note(f"known ({'+'.join(sorted(owners))}): {start}: {step} {name}")
                 continue
-            self.check(name, not found, f"after {start}: {step}: {found[:5]}")
+            self.check(name, not left_open, f"after {start}: {step}: {left_open[:5]}")
+
+    def _recovered(self, evidence: TransitionEvidence) -> list[str]:
+        """The placeholders the step left that are still placeholders
+        RECOVER_SECONDS after it (after its action: a reload or new start
+        once settled; the entry runs on until they are real objects or the
+        time is over)."""
+        harness = self.harness
+        assert harness is not None
+        inherited = set(_placeholders(evidence.before))
+        until = harness.acted_at + RECOVER_SECONDS
+        return self._run(lambda: harness.recovered(inherited, until))
 
 
 def _rows() -> dict[tuple[str, str], Named]:
@@ -980,5 +1292,10 @@ def _note(text: str) -> None:
 
 
 def example_machine(number: int) -> type[HaChaos]:
-    """The machine of the ci example ``number`` (its own seed)."""
-    return type(f"HaChaosExample{number}", (HaChaos,), {"seed": CI_SEED + number})
+    """The machine of the ci example ``number`` (its own seed, its start
+    mode from CI_STARTS)."""
+    return type(
+        f"HaChaosExample{number}",
+        (HaChaos,),
+        {"seed": CI_SEED + number, "start_mode": CI_STARTS[number % len(CI_STARTS)]},
+    )
