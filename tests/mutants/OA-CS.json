@@ -24,10 +24,10 @@
     },
     {
       "id": "M-OA-CS-3",
-      "description": "a probe without an answer ends the state unavailable (the full cycle follows)",
+      "description": "a probe without an answer ends the state unavailable (the full cycle follows); since OA-5a-N3 the probe is a single GET whose failure is an error",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        if not any(result.ok or result.status in (403, 404, 406) for result in results):\n            raise UpdateFailed(\"The probe of an unavailable gateway got no answer\")\n",
-      "replace": "",
+      "search": "            if getattr(err, \"status\", None) not in PROBE_ANSWERED:\n",
+      "replace": "            if False:\n",
       "killers": [
         "tests/test_open_web_api_read_cycle.py::test_oa_5a_s19_an_unavailable_gateway_costs_one_probe_per_main_interval"
       ]

@@ -1,0 +1,323 @@
+"""OA-5a-N3: product corrections from the budget runs (OA-LL, RV-OA-LL).
+
+An O or OL entry of the mode harness (tests/helpers/mode_harness.py) with
+the real client of the Open Web API against the simulator of OA-T0, every
+timer on one test clock: no network, no real wait. The source of the Open
+Web API stays dark until OA-ON; these tests switch it on for the test only.
+
+- B1: past the hold limit the probe of an unavailable gateway is one single
+  GET of /system/basicInfo (never a bulk query, which the client refuses
+  before sending); the entry recovers within one main interval after the
+  gateway answers again.
+- K-1: the outage log runs on the clock of the cycles: one error line per
+  outage, the failures after it at debug level.
+- B3: the request gate spaces the readings by the plan of the running
+  coordinator (main interval, wake-up, local readings in OL).
+- The wait before a read-back of a change is looked up when it runs, so a
+  sleep put in place of asyncio.sleep is the one that waits.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from collections.abc import AsyncIterator
+from pathlib import Path
+from typing import Any
+
+import aiohttp
+import pytest
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
+
+from custom_components.bosch_buderus_heating import managed_open_web_api
+from custom_components.bosch_buderus_heating.managed_open_web_api import (
+    OpenWebApiCoordinator,
+    OpenWebApiSource,
+)
+from custom_components.bosch_buderus_heating.open_web_api.client import QUERY_PATH
+from custom_components.bosch_buderus_heating.poll_group import PollGroup
+from custom_components.bosch_buderus_heating.request_gate import Level, Purpose
+from custom_components.bosch_buderus_heating.write_service import (
+    ClientWay,
+    WayWriteService,
+    write_ways,
+)
+from tests.helpers.mode_harness import GATEWAY_ID, ModeHarness, mode_harness
+from tests.helpers.open_web_api_server import SimulatedOpenWebApi
+from tests.test_open_web_api_writes import SYNTHETIC, TEN, access, change
+
+pytestmark = pytest.mark.usefixtures("socket_enabled")
+
+INTEGRATION = "custom_components.bosch_buderus_heating"
+PROBE = "/system/basicInfo"
+# The clock step of a run: the wake-up of every read plan.
+STEP = 60.0
+# The first complete discovery and the new start of the source with its
+# plan lie within this time of the start.
+SETTLE = 3600.0
+
+
+async def run_for(harness: ModeHarness, seconds: float) -> None:
+    """Let the clock run ``seconds`` on in steps of a wake-up."""
+    end = harness.clock.monotonic() + seconds
+    while (left := end - harness.clock.monotonic()) > 1e-6:
+        await harness.advance(min(STEP, left), step=STEP)
+
+
+def running(harness: ModeHarness) -> OpenWebApiCoordinator:
+    """The coordinator of the running source of the Open Web API."""
+    assert harness.entry is not None
+    connections = harness.entry.runtime_data.connections
+    for key in connections.snapshot.bindings:
+        driver = connections.source_driver(key)
+        if isinstance(driver, OpenWebApiSource) and isinstance(
+            driver.coordinator, OpenWebApiCoordinator
+        ):
+            return driver.coordinator
+    raise AssertionError("no coordinator of the Open Web API runs")
+
+
+def main_interval(coordinator: OpenWebApiCoordinator) -> float:
+    return coordinator.read_plan.intervals[PollGroup.FAST].total_seconds()
+
+
+def gate_book(hass: HomeAssistant) -> dict[str, float]:
+    gate = hass.data[managed_open_web_api.GATE]
+    view = gate.view(GATEWAY_ID)
+    assert view is not None
+    return {str(purpose): amount for purpose, amount in view.book.items()}
+
+
+async def test_oa_5a_n3_s01_an_o_entry_recovers_after_an_outage_past_the_hold(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """OA-5a-N3-S01 (B1, K-1; AK-63, AK-24, OA-F-38 in short): the gateway of
+    an O entry does not answer for longer than the hold limit plus two main
+    intervals. The real client asks the simulator: past the hold limit one
+    single GET of /system/basicInfo (purpose probe_recovery) per main
+    interval, never a bulk query with it; once the gateway answers the entry
+    recovers within one main interval. The outage logs exactly one error
+    line of the integration (no traceback), its failures after it at debug
+    level and one info line when it ends."""
+    caplog.set_level(logging.DEBUG, logger=INTEGRATION)
+    monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
+    async with mode_harness(
+        hass, "O", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        await run_for(harness, SETTLE)
+        coordinator = running(harness)
+        assert coordinator.last_update_success
+        main = main_interval(coordinator)
+        hold = coordinator.read_plan.hold_max.total_seconds()
+        simulator = harness.simulator
+        first = len(caplog.records)
+        simulator.gateway.online = False
+        await run_for(harness, hold + main)
+        coordinator = running(harness)
+        assert not coordinator.last_update_success
+        assert coordinator.read_cycle.unavailable(harness.clock.monotonic())
+        probing = len(simulator.journal)
+        await run_for(harness, 2 * main)
+        probes = simulator.journal[probing:]
+        assert probes, "no probe while unavailable"
+        assert [(entry.method, entry.resource) for entry in probes] == [
+            ("GET", PROBE)
+        ] * len(probes), [(entry.method, entry.path) for entry in probes]
+        assert len(probes) <= 3
+        back_at = len(caplog.records)
+        back = harness.clock.monotonic()
+        simulator.gateway.online = True
+        while not coordinator.last_update_success:
+            assert harness.clock.monotonic() - back <= main, "no recovery"
+            await harness.advance(STEP, step=STEP)
+        assert running(harness) is coordinator
+        assert not coordinator.read_cycle.unavailable(harness.clock.monotonic())
+        asked = [
+            path
+            for entry in simulator.journal[probing:]
+            if entry.path.endswith(QUERY_PATH)
+            for path in entry.paths
+        ]
+        assert asked, "the main readings were not read after the recovery"
+        assert PROBE not in asked
+        assert gate_book(hass).get(str(Purpose.PROBE_RECOVERY), 0) >= len(probes)
+        mine = [
+            record
+            for record in caplog.records[first:]
+            if record.name.startswith(INTEGRATION)
+        ]
+        errors = [record for record in mine if record.levelno >= logging.ERROR]
+        assert len(errors) == 1, [record.getMessage() for record in errors]
+        assert "Error fetching" in errors[0].getMessage()
+        assert not [record for record in mine if record.exc_info]
+        assert any(
+            record.levelno == logging.DEBUG and record.created >= errors[0].created
+            for record in mine
+            if record is not errors[0]
+        )
+        recovered = [
+            record
+            for record in caplog.records[back_at:]
+            if record.name.startswith(INTEGRATION)
+            and record.levelno == logging.INFO
+            and "recovered" in record.getMessage()
+        ]
+        assert len(recovered) == 1, [record.getMessage() for record in recovered]
+
+
+def gate_state(hass: HomeAssistant) -> Any:
+    """The state of the gateway in the request gate (its cadence)."""
+    return hass.data[managed_open_web_api.GATE]._scopes[GATEWAY_ID]
+
+
+def readings(moments: list[float]) -> list[float]:
+    """The start of each reading: requests within a wake-up are one."""
+    found: list[float] = []
+    for moment in sorted(moments):
+        if not found or moment - found[-1] > STEP:
+            found.append(moment)
+    return found
+
+
+async def test_oa_5a_n3_s02_explicit_refreshes_follow_the_main_interval_of_the_plan(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-5a-N3-S02 (B3; AK-22, OA-P-13 in short): the gate knows the cadence
+    of the running coordinator (main interval of its plan, wake-up 60 s, no
+    local readings in O). With update_entity on a sensor every minute for
+    four main intervals the main readings are read at most once per main
+    interval (explicit refreshes and cycles together), never as a write."""
+    assert await async_setup_component(hass, "homeassistant", {})
+    monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
+    async with mode_harness(
+        hass, "O", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        assert harness.entry is not None
+        await run_for(harness, SETTLE)
+        coordinator = running(harness)
+        main = main_interval(coordinator)
+        state = gate_state(hass)
+        assert (state.main_interval, state.wake_interval, state.local_readings) == (
+            main,
+            coordinator.read_plan.wake_interval.total_seconds(),
+            False,
+        )
+        sensor = next(
+            item.entity_id
+            for item in er.async_get(hass).entities.values()
+            if item.config_entry_id == harness.entry.entry_id
+            and item.domain == "sensor"
+            and hass.states.get(item.entity_id) is not None
+        )
+        wanted = set(coordinator._paths_by_group.get(PollGroup.FAST, ()))
+        assert wanted
+        before = gate_book(hass)
+        start = harness.clock.monotonic()
+        journal = len(harness.simulator.journal)
+        while harness.clock.monotonic() < start + 4 * main:
+            await hass.services.async_call(
+                "homeassistant", "update_entity", {"entity_id": sensor}, blocking=True
+            )
+            await harness.advance(STEP, step=STEP)
+        after = gate_book(hass)
+        explicit = str(Purpose.EXPLICIT)
+        assert after.get(explicit, 0) > before.get(explicit, 0), after
+        assert after.get(str(Purpose.WRITE), 0) == before.get(str(Purpose.WRITE), 0)
+        full = readings(
+            [
+                entry.monotonic
+                for entry in harness.simulator.journal[journal:]
+                if wanted & set(entry.paths)
+            ]
+        )
+        assert 1 <= len(full) <= 5, (len(full), main, full)
+
+
+async def test_oa_5a_n3_s03_in_ol_critical_reads_no_main_readings_from_the_cloud(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-5a-N3-S03 (B3; AK-18, plan 3.7): in OL the gate knows that the plant
+    has local readings. Once the budget of the gateway is critical (another
+    program took most of it) the cloud reads no main readings for four main
+    intervals (poll_core only without local readings); the gate still lets
+    the settings through within their spacing."""
+    monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
+    async with mode_harness(
+        hass, "OL", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        await run_for(harness, SETTLE)
+        coordinator = running(harness)
+        main = main_interval(coordinator)
+        state = gate_state(hass)
+        assert (state.main_interval, state.wake_interval, state.local_readings) == (
+            main,
+            coordinator.read_plan.wake_interval.total_seconds(),
+            True,
+        )
+        gate = hass.data[managed_open_web_api.GATE]
+        available, _wait = harness.simulator.default_state()
+        harness.simulator.consume_foreign(available - 100)
+        while gate.level(GATEWAY_ID) is not Level.CRITICAL:
+            await harness.advance(STEP, step=STEP)
+            assert harness.clock.monotonic() < 2 * SETTLE, "never critical"
+        before = gate_book(hass)
+        await run_for(harness, 4 * main)
+        assert gate.level(GATEWAY_ID) is Level.CRITICAL
+        after = gate_book(hass)
+        core = str(Purpose.POLL_CORE)
+        assert after.get(core, 0) == before.get(core, 0), (before, after)
+
+
+@pytest.fixture
+async def session() -> AsyncIterator[aiohttp.ClientSession]:
+    async with aiohttp.ClientSession() as client:
+        yield client
+
+
+async def test_oa_5a_n3_s04_the_wait_before_a_read_back_is_looked_up_when_it_runs(
+    open_web_api: SimulatedOpenWebApi,
+    session: aiohttp.ClientSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-5a-N3-S04 (write_service.py, RV-OA-LL question 5): a write service
+    built without a sleep (as the coordinator builds it) waits before its
+    read-back with the asyncio.sleep of the moment it waits, not with the
+    one of the import: a sleep put in its place after the service was built
+    (a test clock, the wait guard of AR-12) is the one that waits. The
+    change itself is as before: one PUT, read back after 3 s."""
+    sim = open_web_api
+    for document in SYNTHETIC.values():
+        sim.gateway.add(document)
+    _provider, client, _gate = access(sim, session)
+    gateway_id = sim.gateway.gateway_id
+    svc = WayWriteService(write_ways(ClientWay(client, gateway_id)))
+    waits: list[float] = []
+    turn = asyncio.sleep
+
+    async def sleep(seconds: float, result: Any = None) -> Any:
+        waits.append(seconds)
+        sim.clock.advance(max(0.0, seconds))
+        return await turn(0, result)
+
+    monkeypatch.setattr(asyncio, "sleep", sleep)
+    path = TEN[0]
+    before = len(sim.journal)
+    result = await change(svc, client, gateway_id, path)
+    assert result.resource.path == path
+    assert [entry.method for entry in sim.journal[before:]] == ["GET", "PUT", "GET"]
+    assert waits == [3.0]

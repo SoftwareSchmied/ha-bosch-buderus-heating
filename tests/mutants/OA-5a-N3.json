@@ -1,0 +1,87 @@
+{
+  "package": "OA-5a",
+  "note": "Killer mutants of package OA-5a-N3 (product corrections from OA-LL and RV-OA-LL before gate G-W5): B1 the probe while unavailable is one single GET with the purpose probe_recovery and an unexpected error of it is one failed refresh; K-1 the outage log runs on the clock of the cycles; B3 the request gate spaces by the plan of the running coordinator; the wait before a read-back is looked up when it runs. The package of the rows is OA-5a (its follow-up), the IDs go on from M-OA-5a-72. Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "mutants": [
+    {
+      "id": "M-OA-5a-73",
+      "description": "B1: the probe while unavailable goes into a bulk query again (the client refuses /system/basicInfo there before sending): the entry never recovers",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                await self.client.get_resource(self.gateway.gateway_id, path)\n",
+      "replace": "                await self.client.get_resources_bulk(self.gateway.gateway_id, (path,))\n",
+      "killers": [
+        "tests/test_open_web_api_recovery.py::test_oa_5a_n3_s01_an_o_entry_recovers_after_an_outage_past_the_hold"
+      ]
+    },
+    {
+      "id": "M-OA-5a-74",
+      "description": "B1: an unexpected error of the probe is no failed refresh: Home Assistant logs it with its traceback in every main interval",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        except Exception as err:\n            # Any other error is one failed refresh for the outage log (one\n",
+      "replace": "        except ZeroDivisionError as err:\n            # Any other error is one failed refresh for the outage log (one\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_n3_s05_an_unexpected_error_of_the_probe_is_one_failed_refresh"
+      ]
+    },
+    {
+      "id": "M-OA-5a-75",
+      "description": "B1: a probe the gateway answered with a refusal of the path (404) no longer ends the state unavailable",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "PROBE_ANSWERED: Final = frozenset({403, 404, 406})\n",
+      "replace": "PROBE_ANSWERED: Final = frozenset({403, 406})\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_n3_s06_a_probe_refused_by_the_gateway_ends_the_state"
+      ]
+    },
+    {
+      "id": "M-OA-5a-76",
+      "description": "K-1: the outage log takes its own (real) clock again, not the clock of the cycles: on the test clock no error line ever comes",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                self._refresh_outage.failed(err, monotonic())\n",
+      "replace": "                self._refresh_outage.failed(err)\n",
+      "killers": [
+        "tests/test_open_web_api_recovery.py::test_oa_5a_n3_s01_an_o_entry_recovers_after_an_outage_past_the_hold"
+      ]
+    },
+    {
+      "id": "M-OA-5a-77",
+      "description": "B3: the running coordinator does not give the gate its cadence (main interval 300 s, wake-up 300 s, no local readings)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        coordinator.follow_cadence()\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_recovery.py::test_oa_5a_n3_s02_explicit_refreshes_follow_the_main_interval_of_the_plan",
+        "tests/test_open_web_api_recovery.py::test_oa_5a_n3_s03_in_ol_critical_reads_no_main_readings_from_the_cloud"
+      ]
+    },
+    {
+      "id": "M-OA-5a-78",
+      "description": "B3: the gate takes the main interval as the wake-up (a reading is due half a main interval early)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            wake_interval=plan.wake_interval.total_seconds(),\n            local_readings=self._owa_source.has_local_access,\n",
+      "replace": "            local_readings=self._owa_source.has_local_access,\n",
+      "killers": [
+        "tests/test_open_web_api_recovery.py::test_oa_5a_n3_s02_explicit_refreshes_follow_the_main_interval_of_the_plan"
+      ]
+    },
+    {
+      "id": "M-OA-5a-79",
+      "description": "B3: the gate never knows the local readings of OL: in critical the cloud reads the main readings",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            local_readings=self._owa_source.has_local_access,\n",
+      "replace": "            local_readings=False,\n",
+      "killers": [
+        "tests/test_open_web_api_recovery.py::test_oa_5a_n3_s03_in_ol_critical_reads_no_main_readings_from_the_cloud"
+      ]
+    },
+    {
+      "id": "M-OA-5a-80",
+      "description": "the wait before a read-back is bound when the service is built (a sleep put in place of asyncio.sleep later does not wait)",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "            sleep=_read_back_wait if sleep is None else sleep,\n",
+      "replace": "            sleep=asyncio.sleep if sleep is None else sleep,\n",
+      "killers": [
+        "tests/test_open_web_api_recovery.py::test_oa_5a_n3_s04_the_wait_before_a_read_back_is_looked_up_when_it_runs"
+      ]
+    }
+  ]
+}
