@@ -1006,6 +1006,45 @@ async def test_oa_7_s08_the_plant_lock_comes_first_within_one_limit(
     assert not write_in_flight(hass, target) and not source._lock.locked()
 
 
+@pytest.mark.usefixtures("no_watch")
+async def test_oa_7_s09_a_later_refusal_frees_the_plant_lock(
+    hass, enable_custom_integrations
+) -> None:
+    """OA-7-S09 (G8, RV-OA-7-N W-N1): a change refused after it took the
+    write lock of the plant (its source still busy at the end of the limit;
+    an open setup dialog of another cloud, G5) stores nothing and gives the
+    plant lock back at once: a write of the Open Web API of the same plant
+    then gets it straight away and goes out."""
+    entry = _entry(hass)
+    management = ConfigurationManagement(hass, entry)
+    before = management.current()
+    target = _target(before)
+    source = PollYield(asyncio.Lock())
+    await source.acquire_for_write(1)  # the app writes through its source
+    with (
+        patch.object(command, "WRITE_LOCK_TIMEOUT", timedelta(seconds=0.05)),
+        pytest.raises(Exception) as refused,
+    ):
+        await _change(hass, entry, write_yields=lambda _s: [source])
+    assert isinstance(refused.value, ConfigurationError), refused.value
+    assert str(refused.value) == command.WRITE_IN_FLIGHT
+    assert not write_in_flight(hass, target)
+    source.release_write()
+    with (
+        patch.object(command, "other_cloud_setup_open", return_value=True),
+        pytest.raises(Exception) as refused,
+    ):
+        await _change(hass, entry, write_yields=lambda _s: [source])
+    assert isinstance(refused.value, ConfigurationError), refused.value
+    assert str(refused.value) == command.SETUP_OPEN
+    assert not write_in_flight(hass, target) and not source._lock.locked()
+    assert management.current() == before
+    plant, gateway = _write_of_the_plant(hass, target)
+    with patch.object(write_service, "WRITE_LOCK_TIMEOUT", timedelta(seconds=0.05)):
+        await set_control(plant, AWAY)
+    assert len(gateway.sent) == 1 and not write_in_flight(hass, target)
+
+
 @pytest.fixture
 def basic_info(open_web_api):
     with patch.object(entry_key, "OPEN_WEB_API_BASE_URL", open_web_api.base_url):

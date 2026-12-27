@@ -453,6 +453,16 @@
       "killers": [
         "tests/test_cloud_change.py::test_oa_7_s07_g8_takes_the_write_lock_of_the_plant"
       ]
+    },
+    {
+      "id": "M-OA-7-42",
+      "description": "the write lock of the plant is given back only after a change that stored (a later refusal keeps it; RV-OA-7-N X-N-1)",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "    async with AsyncExitStack() as stack:\n        try:\n            await stack.enter_async_context(write_locked(hass, target_id))\n        except WriteBusy:\n            raise ConfigurationError(WRITE_IN_FLIGHT) from None\n        yield\n",
+      "replace": "    stack = AsyncExitStack()\n    try:\n        await stack.enter_async_context(write_locked(hass, target_id))\n    except WriteBusy:\n        raise ConfigurationError(WRITE_IN_FLIGHT) from None\n    yield\n    await stack.aclose()\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s09_a_later_refusal_frees_the_plant_lock"
+      ]
     }
   ]
 }
