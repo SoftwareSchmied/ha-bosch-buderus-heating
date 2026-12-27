@@ -188,6 +188,49 @@ async def test_until_waits_for_background_work_block_till_done_misses(
         await background.until(hass, lambda: False, "never", seconds=0.02)
 
 
+async def test_the_limit_of_a_wait_follows_the_load_of_the_machine(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OA-T0-S38 (FIX-TH Laststabilität): the limit of a wait for real work
+    (until, the bridge, the closes of the harness) counts the CPU time the
+    loop's thread got, at least as many real seconds: a loaded machine,
+    where the loop runs 1 s of 20, does not end the wait early; a wait that
+    never ends still fails, at the latest after REAL_CAP real seconds however
+    little the process ran, never before its seconds of real time."""
+    clock = {"wall": 0.0, "cpu": 0.0}
+    monkeypatch.setitem(background._REAL, "monotonic", lambda: clock["wall"])
+    monkeypatch.setitem(background._REAL, "thread_time", lambda: clock["cpu"])
+    patience = background.Patience(10.0)
+    clock.update(wall=30.0, cpu=2.0)
+    assert not patience.spent()
+    clock["cpu"] = 10.0
+    assert patience.spent()
+    patience = background.Patience(10.0)
+    clock.update(wall=30.0 + 9.9, cpu=40.0)  # CPU alone: not before 10 s
+    assert not patience.spent()
+    clock["wall"] = 100.0
+    patience = background.Patience(10.0)
+    clock["wall"] = 100.0 + background.REAL_CAP - 0.5
+    assert not patience.spent()
+    clock["wall"] = 100.0 + background.REAL_CAP
+    assert patience.spent()
+
+    # until: work that needs 40 real seconds of a loaded machine is waited
+    # for; work that never ends fails at the cap.
+    def tick() -> None:
+        clock["wall"] += 1.0
+        clock["cpu"] += 0.05
+
+    turns: list[int] = []
+    await background.until(
+        hass, lambda: tick() or turns.append(1) or len(turns) > 40, "slow work"
+    )
+    started = clock["wall"]
+    with pytest.raises(AssertionError, match="never: not within 10 s"):
+        await background.until(hass, lambda: tick(), "never")
+    assert clock["wall"] - started <= background.REAL_CAP + 1.0
+
+
 # --------------------------------------------------------------- TL-20 rule
 async def test_a_test_with_a_catalog_id_cannot_wait_in_real_time() -> None:
     """AR-12: inside a test with a catalog ID, asyncio.sleep over 0.1 s fails;

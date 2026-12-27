@@ -176,9 +176,14 @@ async def test_a_write_goes_before_reads_that_wait(gateway, fast):
     assert gateway.max_concurrent == 1
 
 
-async def test_a_reading_of_a_change_goes_before_reads_that_wait(gateway, fast):
+async def test_a_reading_of_a_change_goes_before_reads_that_wait(
+    gateway, fast, monkeypatch
+):
     import aiohttp
 
+    # The order is checked, not the time-out: the 0.4 s of "fast" ended a
+    # 0.2 s answer on a loaded machine (FIX-TH Laststabilität).
+    monkeypatch.setattr(icom_client, "REQUEST_TIMEOUT", 30.0)
     circuit = "/heatingCircuits/hc1/operationMode"
     gateway.delay = 0.2
     async with aiohttp.ClientSession() as session:

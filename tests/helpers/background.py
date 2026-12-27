@@ -8,8 +8,16 @@ the setup without anything tracked waiting for them. How far they got when
 with the platforms already imported by an earlier test of the same process
 (HA 2026.5.x) the access may still be loading its catalogs. A test that checks
 what a source did after the start therefore waits for it with ``until``;
-the check itself stays: what does not happen within the real-time limit
-fails the test.
+the check itself stays: what does not happen within the limit fails the test.
+
+The limit (``Patience``) does not depend on the load of the machine
+(FIX-TH Laststabilität): it counts the CPU time the event loop's thread got
+while it waited, not only the real time. On a loaded machine (several large
+test runs at once) a test process gets a share of a core; the work waited
+for slows down with it, and so does the limit. A wait that never ends still
+fails: the waiting loop keeps the loop's thread busy, so its CPU time grows
+whenever the process runs, and after ``REAL_CAP`` real seconds the wait ends
+however little the process ran.
 """
 
 from __future__ import annotations
@@ -20,12 +28,46 @@ from collections.abc import Callable
 
 from homeassistant.core import HomeAssistant
 
-# The real monotonic clock, kept in a dict: a frozen clock (freezer) replaces
+# The real clocks, kept in a dict: a frozen clock (freezer) replaces
 # time.monotonic and every module attribute that refers to it, and it stops
 # the loop time with it (asyncio.timeout and asyncio.sleep would never end).
-_REAL = {"monotonic": time.monotonic}
-# Real seconds a test waits for the background work of an entry.
-UNTIL_SECONDS = 5.0
+# thread_time: the CPU time of the calling thread (the event loop's).
+_REAL = {"monotonic": time.monotonic, "thread_time": time.thread_time}
+# Seconds a test waits for the background work of an entry: CPU seconds of
+# the loop's thread, and at least as many real seconds.
+UNTIL_SECONDS = 10.0
+# Real seconds after which a wait ends however loaded the machine is; far
+# below the time-out of pytest (120 s), so the failure names what was waited
+# for. TL-20 is checked on its own after the test (runtime_rule): a test
+# with a catalog ID that waits this long still fails it.
+REAL_CAP = 60.0
+
+
+class Patience:
+    """The limit of a wait for real work in a test: spent once the loop's
+    thread had ``seconds`` of CPU time and ``seconds`` of real time passed,
+    or once ``REAL_CAP`` real seconds passed (the larger of the two caps
+    when ``seconds`` is larger). Create it in the thread that waits."""
+
+    def __init__(self, seconds: float) -> None:
+        self.seconds = seconds
+        self._wall = _REAL["monotonic"]()
+        self._cpu = _REAL["thread_time"]()
+
+    def spent(self) -> bool:
+        wall = _REAL["monotonic"]() - self._wall
+        if wall >= max(REAL_CAP, self.seconds):
+            return True
+        cpu = _REAL["thread_time"]() - self._cpu
+        return wall >= self.seconds and cpu >= self.seconds
+
+    def describe(self) -> str:
+        wall = _REAL["monotonic"]() - self._wall
+        cpu = _REAL["thread_time"]() - self._cpu
+        return (
+            f"not within {self.seconds:g} s of the loop's CPU time"
+            f" ({cpu:.1f} s CPU, {wall:.1f} s real time)"
+        )
 
 
 async def until(
@@ -36,12 +78,11 @@ async def until(
     seconds: float | None = None,
 ) -> None:
     """Let the loop run until ``predicate()`` holds; fail with ``what``
-    after ``seconds`` of real time (``UNTIL_SECONDS`` without). No
-    simulated or frozen time passes."""
-    limit = UNTIL_SECONDS if seconds is None else seconds
-    deadline = _REAL["monotonic"]() + limit
+    once a ``Patience`` of ``seconds`` (``UNTIL_SECONDS`` without) is
+    spent. No simulated or frozen time passes."""
+    patience = Patience(UNTIL_SECONDS if seconds is None else seconds)
     while not predicate():
-        if _REAL["monotonic"]() > deadline:
-            raise AssertionError(f"{what}: not within {limit} s of real time")
+        if patience.spent():
+            raise AssertionError(f"{what}: {patience.describe()}")
         await hass.async_block_till_done()
         await asyncio.sleep(0)

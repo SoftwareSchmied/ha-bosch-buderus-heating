@@ -617,14 +617,38 @@ async def test_the_replay_waits_until_every_source_started_or_failed(
     """OA-T0-S36 (FIX-TH): the replay of an OL case writes its state only
     after the first attempt of every source: a failure that comes some loop
     turns later is waited for, a binding that never runs ("unsupported")
-    is not; a source that neither starts nor fails ends the wait after
-    SOURCES_WAIT real seconds with its state named."""
+    is not; a source that neither starts nor fails ends the wait with its
+    state named. FIX-TH (Laststabilität): the limit counts the CPU time of
+    the loop's thread (SOURCES_WAIT, at least as many real seconds), so a
+    loaded machine does not end the wait early; at the latest SOURCES_CAP
+    real seconds end it however little the process ran."""
     from tests.helpers import upgrade_cases
 
     connections = _Connections(turns=50)
     entry = SimpleNamespace(runtime_data=SimpleNamespace(connections=connections))
     await upgrade_cases._sources_started(hass, entry)
     assert connections.turns < 0
+    # A loaded machine: every turn takes half a real second, the loop's
+    # thread gets one of 20.
+    clock = {"wall": 0.0}
+
+    def wall() -> float:
+        clock["wall"] += 0.5
+        return clock["wall"]
+
+    with monkeypatch.context() as load:
+        load.setitem(upgrade_cases._REAL, "monotonic", wall)
+        load.setitem(upgrade_cases._REAL, "thread_time", lambda: clock["wall"] / 20)
+        slow = _Connections(turns=60)
+        entry = SimpleNamespace(runtime_data=SimpleNamespace(connections=slow))
+        await upgrade_cases._sources_started(hass, entry)
+        assert slow.turns < 0 and clock["wall"] > upgrade_cases.SOURCES_WAIT
+        clock["wall"] = 0.0
+        stuck = _Connections(turns=10**9)
+        entry = SimpleNamespace(runtime_data=SimpleNamespace(connections=stuck))
+        with pytest.raises(AssertionError, match="neither started nor failed"):
+            await upgrade_cases._sources_started(hass, entry)
+        assert clock["wall"] <= upgrade_cases.SOURCES_CAP + 1.0
     monkeypatch.setattr(upgrade_cases, "SOURCES_WAIT", 0.05)
     stuck = _Connections(turns=10**9)
     entry = SimpleNamespace(runtime_data=SimpleNamespace(connections=stuck))

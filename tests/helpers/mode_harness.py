@@ -109,6 +109,7 @@ from custom_components.bosch_buderus_heating.pointt import Gateway
 from custom_components.bosch_buderus_heating.pointt.session_manager import TokenManager
 from custom_components.bosch_buderus_heating.save_rules import checked_save
 from tests.ha_test_helpers import MockConfigEntry
+from tests.helpers.background import until
 from tests.helpers.fake_clock import LoopBridge, SteadyClock
 from tests.helpers.local_answers import ReadClient, probe_exchange
 from tests.helpers.old_code_process import load_fixture
@@ -124,7 +125,11 @@ from tests.helpers.privacy_markers import (
     storage_channel,
 )
 from tests.helpers.rrc_cloud import Clock, RrcCloud, cloud_patches
-from tests.helpers.upgrade_cases import load_registries, prepare_storage
+from tests.helpers.upgrade_cases import (
+    _sources_started,
+    load_registries,
+    prepare_storage,
+)
 from tests.models.configuration_model import KEY, WEB, add_other
 from tests.test_x40_golden import PLANTS
 
@@ -161,6 +166,9 @@ RESTART_LIMIT: Final = 300.0
 # The two halves of P10 (a reload of the entry, a new start); a test may run
 # one of them alone (the matrix keeps each row under TL-20, RV-OA-7).
 RESTARTS: Final = ("reload", "restart")
+# CPU seconds of the loop's thread (and at least as many real seconds) the
+# closing of replaced drivers may take (quiesce); a close takes milliseconds.
+QUIESCE_SECONDS: Final = 5.0
 WINDOW_SECONDS: Final = 3600.0
 WINDOW_STEP: Final = 60.0
 # Log lines of every logger that are no finding of a change (P3, P7): the
@@ -466,7 +474,20 @@ class ModeHarness:
         await load_registries(self.hass, case)
         await self.hass.config_entries.async_setup(self.entry.entry_id)
         await self.hass.async_block_till_done()
+        await self.sources_started()
         return self
+
+    async def sources_started(self) -> None:
+        """Wait, without moving the clock, until every source of the loaded
+        entry started once or failed once. Their first attempts run in
+        background tasks that may first load catalogs in the executor, work
+        the test clock does not move: on a loaded machine the steps of the
+        bridge ran before the first attempt, and the start mode had no
+        entity yet when the change began (FIX-TH Laststabilität: "nothing to
+        check" in T05 and T13). The limit is the Patience of the replay."""
+        assert self.entry is not None
+        if self.entry.state is ConfigEntryState.LOADED:
+            await _sources_started(self.hass, self.entry)
 
     async def __aexit__(self, *_exc: object) -> None:
         try:
@@ -632,13 +653,16 @@ class ModeHarness:
         its driver only once its sources ended, so a task still being
         cancelled counts as closing too (row T04 under load: the close of the
         local connection began after the wait and the first step of the
-        window timed it out). Waits in steps of 10 ms, at most 1 s."""
-        for _attempt in range(100):
-            await self.hass.async_block_till_done()
-            if not any(_closing(task) for task in asyncio.all_tasks()):
-                return
-            await asyncio.sleep(0.01)
-        raise AssertionError("closing drivers did not end")
+        window timed it out). The limit is a Patience (background.until):
+        under load the closes take longer without failing the row (FIX-TH
+        Laststabilität); a close that never ends still fails it."""
+        await self.hass.async_block_till_done()
+        await until(
+            self.hass,
+            lambda: not any(_closing(task) for task in asyncio.all_tasks()),
+            "closing drivers did not end",
+            seconds=QUIESCE_SECONDS,
+        )
 
     def register(self) -> Register:
         assert self.entry is not None
@@ -871,6 +895,7 @@ class ModeHarness:
         step: in A the values were back only after 300 s, with steps of 5 s
         after 30 s, RV-OA-T1c W2.)"""
         await self.hass.async_block_till_done()
+        await self.sources_started()
         servers = _servers(self.current_mode())
         waited = 0.0
         while waited < RESTART_LIMIT:

@@ -202,6 +202,36 @@ async def _downgrade(
     return case, current, old
 
 
+@pytest.mark.parametrize("tag", TAGS)
+async def test_the_replay_stamps_local_answers_with_the_clock_of_the_service(
+    hass,
+    enable_custom_integrations,
+    hass_storage,
+    request,
+    caplog,
+    freezer,
+    open_web_api_offline,
+    monkeypatch,
+    tag,
+) -> None:
+    """OA-T0-S39 (FIX-TH Laststabilität): on a loaded machine the first
+    local read of the OL replay came before its snapshot; the synthetic
+    answer carried the frozen time, which lies in the future of the clock
+    the local polling service reads, so the readings paused and the source
+    neither started nor failed. The answers carry the time of the service's
+    clock: with the first read due at once the replay loads and the local
+    readings do not pause."""
+    from custom_components.bosch_buderus_heating.local_polling import service
+
+    monkeypatch.setattr(service, "start_offset", lambda *_args, **_kwargs: 0)
+    case = derived_case(tag, "OL")
+    freezer.move_to(FROZEN)
+    prepare_storage(hass_storage, case)
+    current = await replay(hass, hass_storage, case, request, caplog)
+    assert current["state"] == "loaded", current["warnings"]
+    assert not [w for w in current["warnings"] if "Local readings paused" in w]
+
+
 @pytest.mark.old_code_process
 @pytest.mark.timeout(900)
 @pytest.mark.parametrize("name", list(DERIVED))
