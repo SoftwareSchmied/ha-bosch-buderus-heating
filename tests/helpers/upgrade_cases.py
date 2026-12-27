@@ -75,11 +75,19 @@ CASES: dict[str, dict[str, str]] = {
 }
 INVENTORY_WARNING = "The entity inventory could not be loaded"
 # Kept at import, inside a dict: a frozen clock (freezer) replaces
-# time.monotonic and every module attribute that refers to it.
-_REAL = {"monotonic": time.monotonic}
+# time.monotonic and every module attribute that refers to it. thread_time:
+# the CPU time of the calling thread (the event loop's).
+_REAL = {"monotonic": time.monotonic, "thread_time": time.thread_time}
 FLUSH_ROUNDS = 20
-# Real seconds the replay waits for the first attempt of every source.
-SOURCES_WAIT = 5.0
+# How long the replay waits for the first attempt of every source: CPU
+# seconds of the loop's thread and at least as many real seconds, at the
+# latest SOURCES_CAP real seconds (the Patience of tests/helpers/background.py,
+# kept here as well: this file also runs in the tree of a released tag,
+# whose tests/helpers may not have background.py). A loaded machine does not
+# end the wait early (FIX-TH Laststabilität); a source that never starts
+# still fails it.
+SOURCES_WAIT = 10.0
+SOURCES_CAP = 60.0
 
 
 async def flush(hass: HomeAssistant) -> None:
@@ -363,7 +371,7 @@ def _parts(case: dict[str, Any]) -> list[str]:
     return str(case.get("replay") or CASES[case["kind"]]["replay"]).split("+")
 
 
-async def _sources_started(hass: HomeAssistant, entry: Any) -> None:
+async def await_sources_started(hass: HomeAssistant, entry: Any) -> None:
     """Wait until every source of the entry has started once or failed once
     (data or a counted failure per binding, or a failure of its access), or
     never runs (switched off, or a kind the released code does not know:
@@ -385,16 +393,24 @@ async def _sources_started(hass: HomeAssistant, entry: Any) -> None:
             for key, binding in connections.snapshot.bindings.items()
         )
 
-    # Real time: a frozen clock (freezer) stops the loop time, so a timeout
-    # of asyncio would never end the wait.
-    deadline = _REAL["monotonic"]() + SOURCES_WAIT
+    # Not the loop time: a frozen clock (freezer) stops it, so a timeout of
+    # asyncio would never end the wait.
+    wall, cpu = _REAL["monotonic"](), _REAL["thread_time"]()
+
+    def spent() -> bool:
+        real = _REAL["monotonic"]() - wall
+        return real >= max(SOURCES_CAP, SOURCES_WAIT) or (
+            real >= SOURCES_WAIT and _REAL["thread_time"]() - cpu >= SOURCES_WAIT
+        )
+
     while not started():
         await hass.async_block_till_done()
         await asyncio.sleep(0)
-        if _REAL["monotonic"]() < deadline:
+        if not spent():
             continue
         raise AssertionError(
-            "a source neither started nor failed: "
+            f"a source neither started nor failed within {SOURCES_WAIT:g} s of"
+            " the loop's CPU time: "
             + repr(
                 {
                     binding.adapter: (
@@ -444,7 +460,6 @@ def _local_reads(stack: ExitStack) -> None:
     """The local interface of the plant for a running local access, with
     what v0.9.5, v0.9.6-beta.1 and this version all have: the probe of
     managed_local and its read client answer synthetic values."""
-    import time
     from dataclasses import replace as _replace
     from unittest.mock import patch
 
@@ -485,13 +500,31 @@ def _local_reads(stack: ExitStack) -> None:
             self.context = context
 
         async def read(self, request: Any, **_options: Any) -> Any:
-            return success(request, time.monotonic(), context=self.context.identity)
+            return success(request, _local_now(), context=self.context.identity)
 
         async def close(self) -> None:
             return None
 
     stack.enter_context(patch.object(managed_local, "read_local_probe", probe))
     stack.enter_context(patch.object(managed_local, "LocalReadClient", Client))
+
+
+def _local_now() -> float:
+    """The time of the clock the local polling service reads: its default
+    (managed_local passes none), bound when the module was imported, so in
+    a test process the real monotonic clock, not the frozen one of the
+    replay. An answer stamped with the frozen time.monotonic lay in the
+    future of the service ("invalid_local_poll_observation", readings paused
+    for 60 s); it showed once the first read came before the snapshot, on a
+    loaded machine (FIX-TH Laststabilität, v0.9.5-OL)."""
+    from custom_components.bosch_buderus_heating.local_polling import service
+
+    defaults = service.LocalPollingService.__init__.__kwdefaults__ or {}
+    clock = defaults.get("clock")
+    # Without a default the frozen time.monotonic would come back (RV-FIX-TH
+    # K4): fail instead.
+    assert callable(clock), "the local polling service has no default clock"
+    return float(clock())
 
 
 def _gateway_ids(case: dict[str, Any]) -> list[str]:
@@ -533,7 +566,7 @@ async def replay(
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
         if "localread" in _parts(case) and entry.state is ConfigEntryState.LOADED:
-            await _sources_started(hass, entry)
+            await await_sources_started(hass, entry)
         if clock is not None and entry.state is ConfigEntryState.LOADED:
             # One coordinator cycle an hour later, as the golden procedure.
             from tests.helpers.managed_runtime import wait_for_sources

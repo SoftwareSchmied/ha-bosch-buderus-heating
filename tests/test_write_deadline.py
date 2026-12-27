@@ -23,6 +23,7 @@ from custom_components.bosch_buderus_heating import write_window
 from custom_components.bosch_buderus_heating.coordinator import Freshness
 from custom_components.bosch_buderus_heating.holidays import icom_write_values
 from custom_components.bosch_buderus_heating.pointt import (
+    WriteError,
     WriteNotConfirmed,
     WriteValidationError,
 )
@@ -42,6 +43,11 @@ SHORT = coordinator_module.timedelta(seconds=0.05)
 # The real send budget, before a fixture replaces it.
 REAL_BUDGET = write_window.send_budget
 REAL_TIMEOUT = asyncio.timeout
+# The deadlines of D25 in seconds, written out: a test that ends a deadline
+# by event still checks its length (RV-FIX-TH K1), and a changed constant of
+# the coordinator does not change the expectation with it.
+TRANSACTION_SECONDS = 60.0
+HOLIDAY_SECONDS = 180.0
 
 
 async def _hang(*_args: object, **_kwargs: object) -> None:
@@ -104,21 +110,22 @@ def test_the_deadline_follows_the_read_back_schedule(
         assert coordinator._write_deadline(deadline, steps).total_seconds() == (seconds)
 
 
-async def test_hanging_read_back_ends_unconfirmed_after_one_put(hass):
+async def test_hanging_read_back_ends_unconfirmed_after_one_put(hass, deadlines):
+    """The deadline ends the read-back that hangs after the PUT. FIX-TH
+    (Laststabilität): the deadline ends once the read-back hangs, not after
+    some real time, so a loaded machine cannot end the change before its
+    PUT."""
     _, coordinator, entity = setup(hass)
     cloud = Cloud(coordinator)
     original = cloud.get
 
     async def get(gateway, path, **kwargs):
         if cloud.puts:
-            await _hang()
+            await deadlines.hang(TRANSACTION_SECONDS)
         return await original(gateway, path, **kwargs)
 
     coordinator.client.get_resource.side_effect = get
-    with (
-        patch.object(coordinator_module, "WRITE_TRANSACTION_DEADLINE", SHORT),
-        pytest.raises(HomeAssistantError) as error,
-    ):
+    with pytest.raises(HomeAssistantError) as error:
         await entity.async_set_temperature(temperature=20.5)
     assert error.value.translation_key == "write_not_confirmed"
     assert isinstance(error.value.__cause__, WriteDeadlineExceeded)
@@ -128,21 +135,20 @@ async def test_hanging_read_back_ends_unconfirmed_after_one_put(hass):
     assert not coordinator._update_lock.locked()
 
 
-async def test_hanging_put_is_never_sent_again(hass):
+async def test_hanging_put_is_never_sent_again(hass, deadlines):
     _, coordinator, entity = setup(hass)
     cloud = Cloud(coordinator)
     original = cloud.put
 
     async def put(gateway, path, value):
         await original(gateway, path, value)
-        await _hang()
+        await deadlines.hang(TRANSACTION_SECONDS)
 
     coordinator.client.put_resource_value.side_effect = put
-    with (
-        patch.object(coordinator_module, "WRITE_TRANSACTION_DEADLINE", SHORT),
-        pytest.raises(HomeAssistantError),
-    ):
+    with pytest.raises(HomeAssistantError) as error:
         await entity.async_set_temperature(temperature=20.5)
+    assert error.value.translation_key == "write_not_confirmed"
+    assert isinstance(error.value.__cause__, WriteDeadlineExceeded)
     assert cloud.puts == [(TARGET, 20.5)]
     assert not coordinator._update_lock.locked()
     # The next command starts normally and is not refused as pending.
@@ -170,22 +176,24 @@ async def test_a_quick_write_is_not_affected(hass):
     assert coordinator.data[TARGET].freshness is Freshness.FRESH
 
 
-async def test_rrc_operation_stops_and_counts_the_send_unconfirmed(environment):
+async def test_rrc_operation_stops_and_counts_the_send_unconfirmed(
+    environment, deadlines
+):
     coordinator, client, _ = environment
     wire_rrc(environment)
     original = client.get_resource.side_effect
 
     async def get(gateway, path):
         if client.put_resource_value.await_count:
-            await _hang()
+            await deadlines.hang(TRANSACTION_SECONDS)
         return await original(gateway, path)
 
     client.get_resource.side_effect = get
-    with (
-        patch.object(coordinator_module, "WRITE_TRANSACTION_DEADLINE", SHORT),
-        pytest.raises(WriteDeadlineExceeded),
-    ):
+    # Any write error, then its kind: a stop after the PUT taken for one
+    # before it (WriteBusy) fails as an assertion (RV-FIX-TH K2).
+    with pytest.raises(WriteError) as error:
         await coordinator.async_select_rrc_program(SELECTION, 7)
+    assert isinstance(error.value, WriteDeadlineExceeded), repr(error.value)
     assert client.put_resource_value.await_count == 1
     assert coordinator.data[SELECTION].freshness is Freshness.STALE
     stats = coordinator.rrc_write_stats.snapshot("core")
@@ -218,14 +226,14 @@ async def test_legacy_holiday_has_the_longer_deadline(environment):
     assert icom_write_values(coordinator.resources, FREE) == values
 
 
-async def test_legacy_holiday_at_its_deadline_is_not_current(environment):
+async def test_legacy_holiday_at_its_deadline_is_not_current(environment, deadlines):
     coordinator, client, _ = environment
     state = wire_holidays(environment)
     original = client.get_resource.side_effect
 
     async def get(gateway, path):
         if client.put_resource_value.await_count:
-            await _hang()
+            await deadlines.hang(HOLIDAY_SECONDS)
         return await original(gateway, path)
 
     client.get_resource.side_effect = get
@@ -236,11 +244,9 @@ async def test_legacy_holiday_at_its_deadline_is_not_current(environment):
         dhw_mode="LOW",
         assigned_to=("hc2",),
     )
-    with (
-        patch.object(coordinator_module, "HOLIDAY_WRITE_DEADLINE", SHORT),
-        pytest.raises(WriteDeadlineExceeded),
-    ):
+    with pytest.raises(WriteError) as error:
         await coordinator.async_create_holiday(values)
+    assert isinstance(error.value, WriteDeadlineExceeded), repr(error.value)
     assert client.put_resource_value.await_count == 1
     assert coordinator.data[f"{FREE}/startStop"].freshness is Freshness.STALE
     assert not coordinator._update_lock.locked()
@@ -292,7 +298,7 @@ async def test_holiday_list_at_its_deadline_is_read_with_the_next_cycle(
 
     async def hang_past_the_deadline(*_args: object, **_kwargs: object) -> None:
         window_clock.now += coordinator_module.HOLIDAY_WRITE_DEADLINE.total_seconds()
-        deadlines.expire()
+        deadlines.expire(HOLIDAY_SECONDS)
         await _hang()
 
     client.delete_holiday_period.side_effect = hang_past_the_deadline
@@ -330,19 +336,35 @@ def window_clock():
 
 class _Deadlines:
     """The deadline of the coordinator's write transaction; a test ends it
-    at the step it chooses instead of after some real time."""
+    at the step it chooses instead of after some real time, and checks the
+    length the coordinator gave it (RV-FIX-TH K1)."""
 
     def __init__(self) -> None:
         self.scopes: list[asyncio.Timeout] = []
+        self.delays: list[float | None] = []
 
     def __call__(self, delay: float | None) -> asyncio.Timeout:
         scope = REAL_TIMEOUT(delay)
         self.scopes.append(scope)
+        self.delays.append(delay)
         return scope
 
-    def expire(self) -> None:
+    def expire(self, seconds: float) -> None:
+        """End the one deadline now; it was set to ``seconds``."""
+        assert len(self.scopes) == 1, f"one deadline expected: {self.scopes}"
+        assert self.delays == [seconds], (
+            f"a deadline of {seconds:g} s expected: {self.delays}"
+        )
         (scope,) = self.scopes
         scope.reschedule(asyncio.get_running_loop().time())
+
+    async def hang(self, seconds: float) -> None:
+        """A request that hangs past the deadline of ``seconds``: the
+        deadline ends now, once the request is on its way (FIX-TH
+        Laststabilität: a short deadline in real time ended the change
+        before its PUT on a loaded machine)."""
+        self.expire(seconds)
+        await _hang()
 
 
 @pytest.fixture

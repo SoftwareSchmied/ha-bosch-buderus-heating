@@ -973,23 +973,51 @@ async def test_the_join_compares_the_modules_of_the_gateway(
         " local_only sensors of the OL view stay (P1, rule of existence)"
     ),
 )
-async def test_oa_t_22_al_ol_al_on_one_day_with_a_restart(
+async def test_oa_t_22_al_ol_al_on_one_day(
     hass, enable_custom_integrations, hass_storage, tmp_path, caplog
 ) -> None:
     """OA-T-22 (FR-06, FR-03): AL -> OL -> AL on the same day through the
-    cloud change, then a reload and a new start: the register, the
-    statistics and the requests per server are as at the start (P1-P11 at
-    the end, P1-P8 in OL between the steps)."""
+    cloud change: the register, the statistics and the requests per server
+    are as at the start (P1-P9 and P11 at the end, P1-P8 in OL between the
+    steps). The reload and the new start (P10, P10a) run in the test of each
+    half below: together the change took over 20 s on a loaded machine
+    (TL-20, FIX-TH Laststabilität); each test still does the whole change."""
+    evidence = await _oa_t_22(hass, hass_storage, tmp_path, caplog, restart=False)
+    failed = transition_failures(evidence, checks=CHANGE_CHECKS)
+    assert not failed, sorted(failed)
+
+
+@pytest.mark.parametrize("half", RESTARTS)
+async def test_oa_t_22_the_register_stays_after_a_reload_and_a_restart(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, half
+) -> None:
+    """OA-T-22 (FR-06, FR-03): after AL -> OL -> AL on the same day a reload
+    of the entry or a new start keeps the register and adds no row, once the
+    servers of the mode were asked again (P10, P10a; one half per test)."""
+    evidence = await _oa_t_22(hass, hass_storage, tmp_path, caplog, restart=(half,))
+    failed = {
+        name: texts
+        for name, found in transition_failures(evidence, checks=RESTART_CHECKS).items()
+        if (texts := _of_half(name, found, half))
+    }
+    assert not failed, failed
+
+
+async def _oa_t_22(
+    hass, hass_storage, tmp_path, caplog, *, restart: bool | tuple[str, ...]
+) -> TransitionEvidence:
+    """The change of OA-T-22 from AL through OL back to AL, whole."""
     async with mode_harness(
         hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path
     ) as harness:
         await harness.advance(300, step=60)
         evidence = await harness.change(
-            ("cloud_change_to_open_web_api", "cloud_change_to_app"), caplog=caplog
+            ("cloud_change_to_open_web_api", "cloud_change_to_app"),
+            caplog=caplog,
+            restart=restart,
         )
     assert evidence.mode == "AL" and evidence.start == "AL"
-    failed = transition_failures(evidence)
-    assert not failed, sorted(failed)
+    return evidence
 
 
 @pytest.mark.xfail(

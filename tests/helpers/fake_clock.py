@@ -25,11 +25,12 @@ from __future__ import annotations
 import asyncio
 import heapq
 import itertools
-import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
+
+from tests.helpers.background import Patience
 
 DEFAULT_START = datetime(2026, 12, 25, 1, 0, tzinfo=UTC)
 
@@ -114,12 +115,12 @@ class SteadyClock:
 # between the two clocks could hold it back by a whole step (seen once in a
 # parallel run). 10 ms is far below any step a test uses.
 _SLACK = timedelta(milliseconds=10)
-# How long the bridge waits in real time for the requests in flight before a
-# step; a request to a simulator on 127.0.0.1 takes milliseconds. Kept in a
-# dict: a frozen clock (freezer) replaces time.monotonic and every module
-# attribute that refers to it.
-QUIET_TIMEOUT = 5.0
-_REAL = {"monotonic": time.monotonic}
+# How long the bridge waits for the requests in flight before a step; a
+# request to a simulator on 127.0.0.1 takes milliseconds. A Patience
+# (tests/helpers/background.py): CPU seconds of the loop's thread and at
+# least as many real seconds, so a loaded machine does not end the wait
+# early (FIX-TH Laststabilität).
+QUIET_TIMEOUT = 10.0
 
 
 class LoopBridge:
@@ -167,17 +168,18 @@ class LoopBridge:
     async def quiet(self) -> None:
         """Wait until no busy check reports a request in flight and Home
         Assistant has finished what the answers started (no simulated time
-        passes). A request still in flight after QUIET_TIMEOUT seconds of real
-        time fails the test instead of timing out on the next step."""
+        passes). A request still in flight once a Patience of QUIET_TIMEOUT
+        seconds is spent fails the test instead of timing out on the next
+        step."""
         if not self.busy:
             return
-        deadline = _REAL["monotonic"]() + QUIET_TIMEOUT
+        patience = Patience(QUIET_TIMEOUT)
         while True:
             while any(check() for check in self.busy):
-                if _REAL["monotonic"]() > deadline:
+                if patience.spent():
                     raise AssertionError(
-                        f"a request to a simulator was still in flight after"
-                        f" {QUIET_TIMEOUT} s of real time"
+                        "a request to a simulator was still in flight:"
+                        f" {patience.describe()}"
                     )
                 await asyncio.sleep(0)
             await self.hass.async_block_till_done()
