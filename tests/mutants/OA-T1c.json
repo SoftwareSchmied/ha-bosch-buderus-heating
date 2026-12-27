@@ -188,8 +188,8 @@
       "id": "M-OA-T1c-19",
       "description": "self-test IDs of other packages than OA-T0 are not found (TL-20 skips them)",
       "file": "tests/helpers/runtime_rule.py",
-      "search": "OA-[0-9A-Za-z]+-S\\d+|",
-      "replace": "OA-T0-S\\d+|",
+      "search": "r\"OA-[0-9A-Za-z]+(?:-[0-9A-Za-z]+)*?-S\\d+[a-z]?\"",
+      "replace": "r\"OA-T0-S\\d+[a-z]?\"",
       "killers": [
         "tests/test_open_web_api_infra.py::test_self_test_ids_of_every_package_count_like_catalog_ids"
       ]

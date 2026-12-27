@@ -392,6 +392,62 @@ def test_self_test_ids_of_every_package_count_like_catalog_ids() -> None:
     assert report.outcome == "failed" and "TL-20" in report.longrepr
 
 
+# The forms of the IDs of the test catalog (TESTKATALOG.md, section 1), one
+# example each (KAT-W5), and names that only look alike.
+_CATALOG_FORMS = (
+    "OA-U-01",
+    "OA-UX-14",
+    "OA-RES-01",
+    "OA-T0-S01",
+    "OA-1-S01",
+    "OA-1b-S10",
+    "OA-T1c-S03",
+    "OA-4b-S10b",
+    "OA-5a-N2-S01",
+    "OA-5a-FIX",
+    "R8-S01",
+    "I194-01",
+    "AR-12",
+    "CH-03",
+    "MOD-02",
+    "GateBudget",
+    "FIX-GB",
+)
+_NO_CATALOG_IDS = ("M-OA-RES-3", "RV-OA-5a-S1", "OA-5a", "FIX-TH", "R2-W4", "OA-T1c-S")
+# What a test file names like a self-test ID: OA-...-S<n>, R<n>-...-S<n>,
+# I<nnn>-<n>.
+_SELF_TEST_SHAPE = re.compile(
+    r"(?<![\w-])(?:(?:OA|R\d+[a-z]?)(?:-[A-Za-z0-9]+)*-S\d+[a-z]?|I\d{3}-\d+)(?![\w-])"
+)
+
+
+def _unrecognized(text: str) -> set[str]:
+    """What the text names like a self-test ID and the rule does not find."""
+    named = set(_SELF_TEST_SHAPE.findall(text))
+    return named - set(runtime_rule.ID_PATTERN.findall(text)) if named else set()
+
+
+def test_every_form_of_a_catalog_id_keeps_the_rule() -> None:
+    """OA-T0-S45 (FIX-TH, KAT-W5): the runtime rule (TL-20, AR-12) finds
+    every form of a catalog ID and no name that only looks alike; every
+    self-test ID a file of the tests names (in a docstring or elsewhere) is
+    one it finds (OA-5a-N2-S01, I194-01, R8-S01 and OA-4b-S10b were missed,
+    their tests kept no limit)."""
+    for form in _CATALOG_FORMS:
+        assert runtime_rule.ID_PATTERN.findall(f"({form}, ...)") == [form], form
+    for name in _NO_CATALOG_IDS:
+        assert runtime_rule.ID_PATTERN.findall(f"({name}, ...)") == [], name
+    # A form the rule does not know (written in two parts: not in this file).
+    unknown = "R8-X1" + "-S01"
+    assert _unrecognized(f"({unknown}, OA-5a-N2-S01)") == {unknown}
+    missed = {}
+    for path in sorted(Path(__file__).parent.rglob("*.py")):
+        left = _unrecognized(path.read_text(encoding="utf-8"))
+        if left:
+            missed[path.name] = sorted(left)
+    assert missed == {}
+
+
 def test_multiday_simulations_are_exempt_from_the_wall_limit() -> None:
     """AR-12: a multi-day simulation (marker multiday) with a catalog ID may
     take over 20 s; the same test without the marker fails."""
@@ -748,9 +804,10 @@ def test_the_refactor_mutant_data_is_valid() -> None:
     belongs to an R package; written mutants load without error, each carries
     a planned ID (or one with a "-<n>" suffix) or is an extra check of its
     own package ("M-<package>-<n>", for packages the catalogue gives no
-    mutant), and belongs to an R package or a package of the Open Web API
-    ("OA-<name>"), whose feature mutants of the catalogue are named M-<nn>
-    (also with "-<n>")."""
+    mutant, also "M-<package>-<n>-<n>"), and belongs to an R package, a
+    package of the Open Web API ("OA-<name>"), whose feature mutants of the
+    catalogue are named M-<nn> (also with "-<n>"), or a fix package of the
+    build ("FIX-<name>", FIX-TH)."""
     data = json.loads((mutation.DATA_DIR / "refactor.json").read_text(encoding="utf-8"))
     assert sorted(data["planned"]) == sorted(
         [
@@ -778,12 +835,12 @@ def test_the_refactor_mutant_data_is_valid() -> None:
         for m in written
         if (
             mutation.planned_id(m.id, data["planned"]) is None
-            and not re.fullmatch(rf"M-{re.escape(m.package)}-\d+", m.id)
+            and not re.fullmatch(rf"M-{re.escape(m.package)}-\d+(-\d+)?", m.id)
             and not (
                 m.package.startswith("OA-") and re.fullmatch(r"M-\d{2}(-\d+)?", m.id)
             )
         )
-        or not re.fullmatch(r"R\d+[a-z]?|OA-[A-Z0-9]+[a-z]?", m.package)
+        or not re.fullmatch(r"R\d+[a-z]?|OA-[A-Z0-9]+[a-z]?|FIX-[A-Z]+", m.package)
     ]
     assert not strays
 

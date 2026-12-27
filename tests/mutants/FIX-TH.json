@@ -1,0 +1,665 @@
+{
+  "package": "FIX-TH",
+  "note": "Additional mutants of FIX-TH (test infrastructure: clocks, waits, old-code cache, runtime rule, hang guard, mutation tool) and of the write deadline; formerly only in the package report. Not listed: M-FIX-TH-14, 19-5, 19-6 (not run: the killer hangs without a limit), 16 (survived, the line is gone), 19-7 (invalid, replaced by 25, 25-1, 25-2), 23-3 (equivalent), 15-1 (killed on HA 2026.5.x only), 18 and 18-1 (killed in some runs only).",
+  "mutants": [
+    {
+      "id": "M-FIX-TH-1",
+      "description": "one shared module per tag tree again (the race of FIX-TH)",
+      "file": "tests/helpers/old_code_process.py",
+      "search": "    module = f\"owa_upgrade_cases_{helper}\"\n    test = f\"test_zz_owa_replay_{helper}.py\"",
+      "replace": "    module = \"owa_upgrade_cases\"\n    test = \"test_zz_owa_replay.py\"",
+      "killers": [
+        "tests/test_open_web_api_legacy.py::test_a_replay_keeps_its_helper_version_when_another_one_installs"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-2",
+      "description": "a stored result of another helper version counts",
+      "file": "tests/helpers/old_code_process.py",
+      "search": "    if not isinstance(data, dict) or data.get(\"helper\") != helper:",
+      "replace": "    if not isinstance(data, dict):",
+      "killers": [
+        "tests/test_open_web_api_legacy.py::test_a_stored_result_counts_only_for_its_helper_version"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-3",
+      "description": "a result without every field is kept",
+      "file": "tests/helpers/old_code_process.py",
+      "search": "    if not isinstance(result, dict) or not set(result) >= RESULT_FIELDS:",
+      "replace": "    if not isinstance(result, dict):",
+      "killers": [
+        "tests/test_open_web_api_legacy.py::test_a_stored_result_counts_only_for_its_helper_version",
+        "tests/test_open_web_api_legacy.py::test_a_replay_keeps_its_helper_version_when_another_one_installs"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-4",
+      "description": "the key without the helper version",
+      "file": "tests/helpers/old_code_process.py",
+      "search": "        helper.encode(),\n        json.dumps(_stable(case)",
+      "replace": "        json.dumps(_stable(case)",
+      "killers": [
+        "tests/test_open_web_api_legacy.py::test_a_stored_result_counts_only_for_its_helper_version"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-5",
+      "description": "the key without the layout",
+      "file": "tests/helpers/old_code_process.py",
+      "search": "        CACHE_LAYOUT.encode(),\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_legacy.py::test_a_stored_result_counts_only_for_its_helper_version"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-6",
+      "description": "the bridge steps while a request is in flight (the bug)",
+      "file": "tests/helpers/fake_clock.py",
+      "search": "        while remaining > 1e-9:\n            await self.quiet()\n",
+      "replace": "        while remaining > 1e-9:\n",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_the_bridge_lets_a_request_in_flight_finish_before_a_step"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-7",
+      "description": "the bridge also waits for a request held on purpose",
+      "file": "tests/helpers/open_web_api_server.py",
+      "search": "        return self.in_flight > self.held",
+      "replace": "        return self.in_flight > 0",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_the_bridge_still_times_out_a_request_the_simulator_holds"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-8",
+      "description": "a request that never ends lets the step go on silently",
+      "file": "tests/helpers/fake_clock.py",
+      "search": "                    raise AssertionError(\n                        \"a request to a simulator was still in flight:\"\n                        f\" {patience.describe()}\"\n                    )\n",
+      "replace": "                    return\n",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_the_bridge_fails_on_a_request_that_never_ends"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-9",
+      "description": "a held request is not counted as held",
+      "file": "tests/helpers/open_web_api_server.py",
+      "search": "        self.held += 1\n        try:",
+      "replace": "        try:",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_the_bridge_still_times_out_a_request_the_simulator_holds"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-10",
+      "description": "the replay does not wait for the sources (the flake)",
+      "file": "tests/helpers/upgrade_cases.py",
+      "search": "    while not started():\n",
+      "replace": "    while False:\n",
+      "killers": [
+        "tests/test_open_web_api_legacy.py::test_the_replay_waits_until_every_source_started_or_failed"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-11",
+      "description": "flush fires the event once",
+      "file": "tests/helpers/upgrade_cases.py",
+      "search": "        if not hass.bus.async_listeners().get(EVENT_HOMEASSISTANT_FINAL_WRITE):\n            return\n",
+      "replace": "        return\n",
+      "killers": [
+        "tests/test_open_web_api_legacy.py::test_flush_writes_what_is_saved_while_it_writes"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-12",
+      "description": "a failed source never counts",
+      "file": "tests/helpers/upgrade_cases.py",
+      "search": "            or connections.source_failures(key).get(\"failures\")\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_legacy.py::test_the_replay_waits_until_every_source_started_or_failed"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-13",
+      "description": "a binding that never runs is waited for",
+      "file": "tests/helpers/upgrade_cases.py",
+      "search": "            or str(connections.source_phase(key)) in (\"disabled\", \"unsupported\")\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_legacy.py::test_the_replay_waits_until_every_source_started_or_failed"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-15",
+      "description": "until does not wait (as before the fix)",
+      "file": "tests/helpers/background.py",
+      "search": "    while not predicate():\n",
+      "replace": "    while False:\n",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_until_waits_for_background_work_block_till_done_misses"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-17",
+      "description": "the gate keeps the system clock (as before part B)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        return _OPEN_WEB_API_GATE(*args, **{**kwargs, \"clock\": self.clock})\n",
+      "replace": "        return _OPEN_WEB_API_GATE(*args, **kwargs)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_request_gate_of_the_open_web_api_runs_on_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-17-1",
+      "description": "the gate runs on a clock of its own, not the harness clock",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        return _OPEN_WEB_API_GATE(*args, **{**kwargs, \"clock\": self.clock})\n",
+      "replace": "        return _OPEN_WEB_API_GATE(*args, **{**kwargs, \"clock\": SteadyClock()})\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_request_gate_of_the_open_web_api_runs_on_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-17-2",
+      "description": "the gate is not patched at all",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            stack.enter_context(\n                _attribute(managed_open_web_api, \"RequestGate\", self._open_web_api_gate)\n            )\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_request_gate_of_the_open_web_api_runs_on_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-19",
+      "description": "the limit counts real time only (a loaded machine ends the wait early)",
+      "file": "tests/helpers/background.py",
+      "search": "        return wall >= self.seconds and cpu >= self.seconds\n",
+      "replace": "        return wall >= self.seconds\n",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_the_limit_of_a_wait_follows_the_load_of_the_machine"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-19-1",
+      "description": "no real-time cap: a starved process waits on",
+      "file": "tests/helpers/background.py",
+      "search": "        if wall >= max(REAL_CAP, self.seconds):\n            return True\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_the_limit_of_a_wait_follows_the_load_of_the_machine"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-19-2",
+      "description": "until without a limit (a hang)",
+      "file": "tests/helpers/background.py",
+      "search": "        if patience.spent():\n            raise AssertionError(f\"{what}: {patience.describe()}\")\n",
+      "replace": "        if False:\n            raise AssertionError(f\"{what}: {patience.describe()}\")\n",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_until_waits_for_background_work_block_till_done_misses"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-19-3",
+      "description": "the replay counts real time only",
+      "file": "tests/helpers/upgrade_cases.py",
+      "search": "            real >= SOURCES_WAIT and _REAL[\"thread_time\"]() - cpu >= SOURCES_WAIT\n",
+      "replace": "            real >= SOURCES_WAIT\n",
+      "killers": [
+        "tests/test_open_web_api_legacy.py::test_the_replay_waits_until_every_source_started_or_failed"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-19-4",
+      "description": "the replay has no real-time cap",
+      "file": "tests/helpers/upgrade_cases.py",
+      "search": "        return real >= max(SOURCES_CAP, SOURCES_WAIT) or (\n",
+      "replace": "        return False or (\n",
+      "killers": [
+        "tests/test_open_web_api_legacy.py::test_the_replay_waits_until_every_source_started_or_failed"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-19-8",
+      "description": "no write deadline at all: the hang must still fail the test",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                    async with asyncio.timeout(limit.total_seconds()) as scope:\n",
+      "replace": "                    async with __import__(\"contextlib\").AsyncExitStack() as scope:\n",
+      "killers": [
+        "tests/test_write_deadline.py::test_rrc_operation_stops_and_counts_the_send_unconfirmed",
+        "tests/test_write_deadline.py::test_hanging_put_is_never_sent_again"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-20",
+      "description": "TL-20 counts the wait for a free CPU again (pure wall time)",
+      "file": "tests/helpers/runtime_rule.py",
+      "search": "    waited = min(float(getattr(item, CPU_WAIT, 0.0) or 0.0), report.duration)\n",
+      "replace": "    waited = 0.0\n",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_the_runtime_rule_leaves_out_the_wait_for_a_free_cpu"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-20-1",
+      "description": "the hook of the call does not keep the wait",
+      "file": "tests/helpers/runtime_rule.py",
+      "search": "            setattr(item, CPU_WAIT, lost)\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_the_runtime_rule_leaves_out_the_wait_for_a_free_cpu"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-20-2",
+      "description": "TL-20 leaves out the whole call (a slow test of its own passes)",
+      "file": "tests/helpers/runtime_rule.py",
+      "search": "    waited = min(float(getattr(item, CPU_WAIT, 0.0) or 0.0), report.duration)\n",
+      "replace": "    waited = report.duration\n",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_the_runtime_rule_leaves_out_the_wait_for_a_free_cpu",
+        "tests/test_open_web_api_infra.py::test_the_runtime_rule_finds_ids_and_fails_slow_tests"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-21",
+      "description": "the synthetic local answers carry the frozen time again",
+      "file": "tests/helpers/upgrade_cases.py",
+      "search": "            return success(request, _local_now(), context=self.context.identity)\n",
+      "replace": "            return success(request, time.monotonic(), context=self.context.identity)\n",
+      "killers": [
+        "tests/test_open_web_api_downgrade.py::test_the_replay_stamps_local_answers_with_the_clock_of_the_service"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-22",
+      "description": "an error (not an assertion) counts as killed",
+      "file": "tests/helpers/mutation.py",
+      "search": "    if failures:\n        return Outcome(mutant.id, KILLED, failures=failures)\n",
+      "replace": "    if failures or errors:\n        return Outcome(mutant.id, KILLED, failures=failures)\n",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_the_mutation_tool_counts_only_assertion_failures"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-22-1",
+      "description": "every kind of failure counts as killed",
+      "file": "tests/helpers/mutation.py",
+      "search": "        (failures if kind in ASSERTION_KINDS else crashes).append(\n",
+      "replace": "        (failures if True else crashes).append(\n",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_the_mutation_tool_counts_only_assertion_failures"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-22-2",
+      "description": "the halves of OA-T-22 do no reload and no new start",
+      "file": "tests/test_mode_harness.py",
+      "search": "    evidence = await _oa_t_22(hass, hass_storage, tmp_path, caplog, restart=(half,))\n",
+      "replace": "    evidence = await _oa_t_22(hass, hass_storage, tmp_path, caplog, restart=False)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t_22_the_register_stays_after_a_reload_and_a_restart"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-23",
+      "description": "TL-20 reads field 1 (CPU time) instead of field 2 (wait)",
+      "file": "tests/helpers/runtime_rule.py",
+      "search": ".split()[1]) / 1e9",
+      "replace": ".split()[0]) / 1e9",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_the_runtime_rule_leaves_out_the_wait_for_a_free_cpu"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-23-1",
+      "description": "hook stores the reading at the end, not the difference",
+      "file": "tests/helpers/runtime_rule.py",
+      "search": "max(0.0, now - waited)",
+      "replace": "max(0.0, now)",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_the_runtime_rule_leaves_out_the_wait_for_a_free_cpu"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-23-2",
+      "description": "a broken schedstat file is not None",
+      "file": "tests/helpers/runtime_rule.py",
+      "search": "    except OSError, ValueError, IndexError:\n        return None",
+      "replace": "    except OSError:\n        return None",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_the_runtime_rule_leaves_out_the_wait_for_a_free_cpu"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-24",
+      "description": "the write deadline never fires (timeout None)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "async with asyncio.timeout(limit.total_seconds()) as scope:",
+      "replace": "async with asyncio.timeout(None) as scope:",
+      "killers": [
+        "tests/test_write_deadline.py::test_hanging_read_back_ends_unconfirmed_after_one_put",
+        "tests/test_write_deadline.py::test_hanging_put_is_never_sent_again",
+        "tests/test_write_deadline.py::test_rrc_operation_stops_and_counts_the_send_unconfirmed",
+        "tests/test_write_deadline.py::test_legacy_holiday_at_its_deadline_is_not_current"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-24-1",
+      "description": "write deadline 30 s instead of 60 s",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "WRITE_TRANSACTION_DEADLINE = timedelta(seconds=60)",
+      "replace": "WRITE_TRANSACTION_DEADLINE = timedelta(seconds=30)",
+      "killers": [
+        "tests/test_write_deadline.py::test_hanging_read_back_ends_unconfirmed_after_one_put",
+        "tests/test_write_deadline.py::test_hanging_put_is_never_sent_again",
+        "tests/test_write_deadline.py::test_rrc_operation_stops_and_counts_the_send_unconfirmed"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-24-2",
+      "description": "holiday deadline 120 s instead of 180 s",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "HOLIDAY_WRITE_DEADLINE = timedelta(seconds=180)",
+      "replace": "HOLIDAY_WRITE_DEADLINE = timedelta(seconds=120)",
+      "killers": [
+        "tests/test_write_deadline.py::test_legacy_holiday_at_its_deadline_is_not_current",
+        "tests/test_write_deadline.py::test_holiday_list_at_its_deadline_is_read_with_the_next_cycle"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-25",
+      "description": "a stop after the PUT counts as not sent (WriteBusy); PUT test",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "if window is not None and not window.sent:",
+      "replace": "if window is not None:",
+      "killers": [
+        "tests/test_write_deadline.py::test_hanging_put_is_never_sent_again"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-25-1",
+      "description": "as 25; RRC test",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "if window is not None and not window.sent:",
+      "replace": "if window is not None:",
+      "killers": [
+        "tests/test_write_deadline.py::test_rrc_operation_stops_and_counts_the_send_unconfirmed"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-25-2",
+      "description": "as 25; legacy holiday test",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "if window is not None and not window.sent:",
+      "replace": "if window is not None:",
+      "killers": [
+        "tests/test_write_deadline.py::test_legacy_holiday_at_its_deadline_is_not_current"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-26",
+      "description": "the failure of a wait never names the cap",
+      "file": "tests/helpers/background.py",
+      "search": "reached = f\"; cap of {cap:g} s real time reached\" if wall >= cap else \"\"",
+      "replace": "reached = \"\"",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_the_limit_of_a_wait_follows_the_load_of_the_machine"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-27",
+      "description": "sources_started does nothing",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            await await_sources_started(self.hass, self.entry)\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_harness_waits_for_the_first_attempts_without_moving_the_clock"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-27-1",
+      "description": "sources_started moves the clock instead of waiting",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            await await_sources_started(self.hass, self.entry)\n",
+      "replace": "            await self.advance(RESTART_STEP, step=RESTART_STEP)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_harness_waits_for_the_first_attempts_without_moving_the_clock"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-27-2",
+      "description": "settle does not wait for the first attempts",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        await self.hass.async_block_till_done()\n        await self.sources_started()\n        servers = _servers(",
+      "replace": "        await self.hass.async_block_till_done()\n        servers = _servers(",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_harness_waits_for_the_first_attempts_without_moving_the_clock"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-27-3",
+      "description": "the replay helper takes every source as started",
+      "file": "tests/helpers/upgrade_cases.py",
+      "search": "    while not started():\n",
+      "replace": "    while False:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_harness_waits_for_the_first_attempts_without_moving_the_clock"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-28",
+      "description": "no backstop",
+      "file": "tests/helpers/hang_guard.py",
+      "search": "    if settings.method != \"signal\" or seconds <= 0:\n        return None\n",
+      "replace": "    if True:\n        return None\n",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_a_hang_the_signal_does_not_end_still_ends"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-28-1",
+      "description": "the backstop of an ended test is not stopped",
+      "file": "tests/helpers/hang_guard.py",
+      "search": "        timer.cancel()\n        timer.join()\n",
+      "replace": "        pass\n",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_a_hang_the_signal_does_not_end_still_ends"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-28-2",
+      "description": "the backstop ignores BBH_TIMEOUT_BACKSTOP (always 30 s)",
+      "file": "tests/helpers/hang_guard.py",
+      "search": "threading.Timer(settings.timeout + seconds, _end",
+      "replace": "threading.Timer(settings.timeout + BACKSTOP_SECONDS, _end",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_a_hang_the_signal_does_not_end_still_ends"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-29",
+      "description": "the tool does not see the line of the backstop",
+      "file": "tests/helpers/mutation.py",
+      "search": "        if ended:\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_the_mutation_tool_counts_a_hang_as_found"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-29-1",
+      "description": "the deadline of the tool stops the whole run",
+      "file": "tests/helpers/mutation.py",
+      "search": "        except subprocess.TimeoutExpired:\n            return Outcome(\n                mutant.id, INVALID, f\"the killers still ran after {timeout:g} s\"\n            )\n",
+      "replace": "        except ImportError:\n            raise\n",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_the_mutation_tool_counts_a_hang_as_found"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-30",
+      "description": "the tool reads the line of the backstop in the whole output",
+      "file": "tests/helpers/mutation.py",
+      "search": "                for line in (done.stderr or b\"\").decode(errors=\"replace\").splitlines()\n",
+      "replace": "                for line in output.decode(errors=\"replace\").splitlines()\n",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_the_mutation_tool_counts_a_hang_as_found"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-30-1",
+      "description": "the words of the backstop anywhere in a line count",
+      "file": "tests/helpers/mutation.py",
+      "search": "                if line.startswith(BACKSTOP_BANNER)\n",
+      "replace": "                if BACKSTOP_BANNER in line\n",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_the_mutation_tool_counts_a_hang_as_found"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-30-2",
+      "description": "the line of the backstop counts also with a report",
+      "file": "tests/helpers/mutation.py",
+      "search": "        if not junit.is_file():\n            # The backstop",
+      "replace": "        if True:\n            # The backstop",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_the_mutation_tool_counts_a_hang_as_found"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-31",
+      "description": "the check of the search texts counts nothing",
+      "file": "tests/test_open_web_api_infra.py",
+      "search": "        found[mutant.id] = texts[mutant.file].count(mutant.search)\n",
+      "replace": "        found[mutant.id] = 1\n",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_every_written_mutant_finds_its_text_exactly_once"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-32",
+      "description": "S44 reads with newline translation",
+      "file": "tests/test_open_web_api_infra.py",
+      "search": "            texts[mutant.file] = (root / mutant.file).read_bytes().decode(\"utf-8\")\n",
+      "replace": "            texts[mutant.file] = (root / mutant.file).read_text(encoding=\"utf-8\")\n",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_every_written_mutant_finds_its_text_exactly_once"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-33",
+      "description": "the backstop thread does not block SIGALRM",
+      "file": "tests/helpers/hang_guard.py",
+      "search": "    unblocked = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGALRM})\n",
+      "replace": "    unblocked = signal.pthread_sigmask(signal.SIG_BLOCK, set())\n",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_a_hang_the_signal_does_not_end_still_ends"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-33-1",
+      "description": "the main thread keeps SIGALRM blocked",
+      "file": "tests/helpers/hang_guard.py",
+      "search": "        signal.pthread_sigmask(signal.SIG_SETMASK, unblocked)\n",
+      "replace": "        pass\n",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_a_hang_the_signal_does_not_end_still_ends"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-34",
+      "description": "the rule finds no self-test ID with a further part (OA-5a-N2-S01)",
+      "file": "tests/helpers/runtime_rule.py",
+      "search": "r\"OA-[0-9A-Za-z]+(?:-[0-9A-Za-z]+)*?-S\\d+[a-z]?\"",
+      "replace": "r\"OA-[0-9A-Za-z]+-S\\d+[a-z]?\"",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_every_form_of_a_catalog_id_keeps_the_rule"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-34-1",
+      "description": "the rule finds no self-test ID of an R package (R8-S01)",
+      "file": "tests/helpers/runtime_rule.py",
+      "search": "    r\"|R\\d+[a-z]?-S\\d+\"\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_every_form_of_a_catalog_id_keeps_the_rule"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-34-2",
+      "description": "the rule finds no ID of an issue package (I194-01)",
+      "file": "tests/helpers/runtime_rule.py",
+      "search": "    r\"|I\\d{3}-\\d+\"\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_every_form_of_a_catalog_id_keeps_the_rule"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-34-3",
+      "description": "the rule finds IDs inside longer names (M-OA-RES-3)",
+      "file": "tests/helpers/runtime_rule.py",
+      "search": "    r\"(?<![\\w-])(\"\n",
+      "replace": "    r\"\\b(\"\n",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_every_form_of_a_catalog_id_keeps_the_rule"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-34-4",
+      "description": "the rule finds no self-test ID with a letter (OA-4b-S10b)",
+      "file": "tests/helpers/runtime_rule.py",
+      "search": "-S\\d+[a-z]?\"\n    r\"|OA-[A-Z]",
+      "replace": "-S\\d+\"\n    r\"|OA-[A-Z]",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_every_form_of_a_catalog_id_keeps_the_rule"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-34-5",
+      "description": "the rule does not find OA-5a-FIX",
+      "file": "tests/helpers/runtime_rule.py",
+      "search": "    r\"|OA-\\d+[a-z]?-FIX\"\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_every_form_of_a_catalog_id_keeps_the_rule"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-34-6",
+      "description": "the scan of S45 finds nothing unknown",
+      "file": "tests/test_open_web_api_infra.py",
+      "search": "    return named - set(runtime_rule.ID_PATTERN.findall(text)) if named else set()\n",
+      "replace": "    return set()\n",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_every_form_of_a_catalog_id_keeps_the_rule"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-35",
+      "description": "S16 refuses the fix packages of the build (FIX-TH)",
+      "file": "tests/test_open_web_api_infra.py",
+      "search": "|FIX-[A-Z]+\", m.package)",
+      "replace": "\", m.package)",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_the_refactor_mutant_data_is_valid"
+      ]
+    },
+    {
+      "id": "M-FIX-TH-35-1",
+      "description": "S16 refuses extra mutants with two numbers (M-FIX-TH-19-2)",
+      "file": "tests/test_open_web_api_infra.py",
+      "search": "-\\d+(-\\d+)?\", m.id)",
+      "replace": "-\\d+\", m.id)",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_the_refactor_mutant_data_is_valid"
+      ]
+    }
+  ]
+}

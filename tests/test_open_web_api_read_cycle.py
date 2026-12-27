@@ -193,10 +193,10 @@ async def test_oa_f26_probes_read_the_failed_paths_and_the_hold_bridges_the_outa
 async def test_oa_5a_s19_an_unavailable_gateway_costs_one_probe_per_main_interval(
     hass: HomeAssistant,
 ) -> None:
-    """RV-OA-5a W1: past the hold limit (state unavailable) one read of
-    /system/basicInfo with the purpose probe_recovery replaces each main
-    cycle: over two hours of outage exactly one request per main interval,
-    nothing in the wake-ups between. Its first answer ends the state and the
+    """OA-5a-S19 (RV-OA-5a W1): past the hold limit (state unavailable) one
+    read of /system/basicInfo with the purpose probe_recovery replaces each
+    main cycle: over two hours of outage exactly one request per main
+    interval, nothing in the wake-ups between. Its first answer ends the state and the
     cycle goes on with the due groups at once."""
     clock = Clock()
     with owa_plant(hass, clock) as (coordinator, cloud, sent):
@@ -313,8 +313,8 @@ async def test_oa_p13_explicit_refreshes_every_minute_read_once_per_main_interva
 async def test_oa_5a_s20_an_explicit_refresh_in_level_low_reads_only_settings(
     hass: HomeAssistant,
 ) -> None:
-    """RV-OA-5a W5/K3: in level low the gate admits an explicit refresh only
-    for settings: the settings of the cycle form requests of their own and
+    """OA-5a-S20 (RV-OA-5a W5/K3): in level low the gate admits an explicit
+    refresh only for settings: the settings of the cycle form requests of their own and
     ask again with the subset settings, the main readings are not sent and
     keep their deadline (no extra cycle). In level normal no request asks
     with the subset settings (the spacing of the full readings holds). The
@@ -449,8 +449,8 @@ async def test_oa_5a_s08_without_follow_up_reads_a_failed_batch_is_not_split(
 async def test_oa_5a_s23_a_deferred_reading_stays_shown_one_interval_longer(
     hass: HomeAssistant,
 ) -> None:
-    """RV-OA-5a W4 (a): readings the gate deferred (nothing sent) stay valid
-    and shown one interval of their group longer, then they become
+    """OA-5a-S23 (RV-OA-5a W4 a): readings the gate deferred (nothing sent)
+    stay valid and shown one interval of their group longer, then they become
     unavailable; a deferred cycle is no failure."""
     clock = Clock()
     with owa_plant(hass, clock) as (coordinator, _cloud, _sent):
@@ -479,7 +479,7 @@ async def test_oa_5a_s23_a_deferred_reading_stays_shown_one_interval_longer(
 async def test_oa_5a_s24_a_flapping_local_value_costs_one_stand_in_per_main_interval(
     hass: HomeAssistant,
 ) -> None:
-    """RV-OA-5a W4 (b), OA-P-17: in OL a paired reading whose local value
+    """OA-5a-S24 (RV-OA-5a W4 b), OA-P-17: in OL a paired reading whose local value
     ends every minute (flapping) is read from the cloud as a stand-in at
     most once per main interval and path."""
     ol_plan = open_web_api_read_plan("standard", local=True)
@@ -507,9 +507,10 @@ async def test_oa_5a_s24_a_flapping_local_value_costs_one_stand_in_per_main_inte
 async def test_oa_5a_s25_a_change_of_the_faults_makes_the_settings_due_debounced(
     hass: HomeAssistant,
 ) -> None:
-    """RV-OA-5a W4 (c): in OL a change of the active fault codes makes the
-    settings due in the next wake-up, at most once per event spacing (10
-    minutes); a change within it waits for its end and is not lost."""
+    """OA-5a-S25 (RV-OA-5a W4 c): in OL a change of the active fault codes
+    makes the settings due in the next wake-up, at most once per event
+    spacing (10 minutes); a change within it waits for its end and is not
+    lost."""
     ol_plan = open_web_api_read_plan("standard", local=True)
     codes: list[str] = []
     clock = Clock()
