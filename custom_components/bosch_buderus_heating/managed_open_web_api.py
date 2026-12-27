@@ -361,6 +361,9 @@ class OpenWebApiConnection:
         self.provider: OpenWebApiProvider | None = None
         self.gate: RequestGate | None = None
         self._confirm: asyncio.TimerHandle | None = None
+        # The running confirmation of a held 401; cancelled when the access
+        # closes, so it does not keep the list of gateways asked (OA-5a-N2).
+        self._confirming: asyncio.Task[None] | None = None
         self._closed = False
         self._startup: StartupSession | None = None
         # The pinned catalogs (positive lists) per gateway type, once connected.
@@ -523,6 +526,9 @@ class OpenWebApiConnection:
         if self._confirm is not None:
             self._confirm.cancel()
             self._confirm = None
+        if self._confirming is not None:
+            self._confirming.cancel()
+            self._confirming = None
 
     # ------------------------------------------------------------ facets
     @property
@@ -636,7 +642,7 @@ class OpenWebApiConnection:
         def confirm() -> None:
             self._confirm = None
             if provider is not None and not self._closed:
-                self.hass.async_create_background_task(
+                self._confirming = self.hass.async_create_background_task(
                     confirm_key(provider),
                     "home_comfort_open_web_api_confirm",
                     eager_start=False,

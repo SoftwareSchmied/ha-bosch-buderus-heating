@@ -12,7 +12,10 @@ access:
 * after a 429 without a header the request gate pauses the access (and every
   other access of the gate); while it lasts nothing is sent: the list kept
   if it is still valid, else ``HeldBack`` with the end of the pause, for
-  "paused until HH:MM".
+  "paused until HH:MM";
+* a flight nobody waits for any more (its last waiter was cancelled: the
+  sources stopped, the entry unloaded) is cancelled with it; it sends
+  nothing more and its ticket ends like that of any cancelled request.
 
 A new key (checked before it is saved) uses a gate of its own without a
 store. Imports nothing from Home Assistant.
@@ -63,7 +66,7 @@ class PlatformGate[T]:
         self._path = path
         self._kept: tuple[T] | None = None
         self._fetched_at: float | None = None
-        self._flight: asyncio.Future[T] | None = None
+        self._flight: _Flight[T] | None = None
 
     async def get(self, *, fresh: bool = False, purpose: Purpose | None = None) -> T:
         """The list: kept for an hour, for a dialog (``fresh``) at most 10 s
@@ -77,9 +80,21 @@ class PlatformGate[T]:
         if flight is None:
             if purpose is None:
                 purpose = Purpose.PROBE_USER if fresh else Purpose.DISCOVERY
-            flight = self._flight = asyncio.ensure_future(self._request(purpose))
-            flight.add_done_callback(self._landed)
-        return await _wait_for(flight)
+            flight = self._flight = _Flight(
+                asyncio.ensure_future(self._request(purpose))
+            )
+            flight.future.add_done_callback(self._landed)
+        flight.waiting += 1
+        try:
+            return await _wait_for(flight.future)
+        finally:
+            flight.waiting -= 1
+            if flight.waiting == 0 and not flight.future.done():
+                # The last waiter went (cancelled): nobody needs the answer.
+                # While another one waits, the flight goes on (RV-OA-5a K2).
+                if self._flight is flight:
+                    self._flight = None
+                flight.future.cancel()
 
     def forget(self) -> None:
         """Drop the kept list (a new key, a removed access)."""
@@ -104,17 +119,28 @@ class PlatformGate[T]:
         return value
 
     def _landed(self, flight: asyncio.Future[T]) -> None:
-        if self._flight is flight:
+        if self._flight is not None and self._flight.future is flight:
             self._flight = None
         if not flight.cancelled():
             flight.exception()  # every waiter may have gone: never unread
 
 
+class _Flight[T]:
+    """The single flight of a platform gate and how many wait for it."""
+
+    __slots__ = ("future", "waiting")
+
+    def __init__(self, future: asyncio.Future[T]) -> None:
+        self.future = future
+        self.waiting = 0
+
+
 async def _wait_for[T](flight: asyncio.Future[T]) -> T:
     """Wait for the single flight; a waiter that is cancelled (its source
     stopped, RV-OA-5a K2) leaves the flight running for the others, as
-    ``asyncio.shield`` would, but a flight that fails after every waiter
-    has gone is no error of the loop (``_landed`` reads it)."""
+    ``asyncio.shield`` would (``PlatformGate.get`` cancels it with the
+    last one), and a flight that fails after every waiter has gone is no
+    error of the loop (``_landed`` reads it)."""
     waiter: asyncio.Future[T] = asyncio.get_running_loop().create_future()
 
     def landed(done: asyncio.Future[T]) -> None:

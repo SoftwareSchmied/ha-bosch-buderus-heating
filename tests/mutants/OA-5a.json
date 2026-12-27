@@ -1,6 +1,6 @@
 {
   "package": "OA-5a",
-  "note": "Killer mutants of package OA-5a (read plan of the Open Web API: quota share and stretching, probes instead of follow-up reads, gate-owned pauses, explicit refresh in place of the next cycle, start from the inventory without waiting, deferred reads, paired readings, event debounce, dark source and its plan, re-planned 401 confirmation). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run. RV-OA-5a X1-X6 = M-OA-5a-34 to M-OA-5a-39; M-OA-5a-27 (in-place rebuild) removed with W5 (one way: a new start of the source, M-OA-5a-50); OA-5a-FIX (no single-read path in a bulk query) = M-OA-5a-62 to M-OA-5a-65.",
+  "note": "Killer mutants of package OA-5a (read plan of the Open Web API: quota share and stretching, probes instead of follow-up reads, gate-owned pauses, explicit refresh in place of the next cycle, start from the inventory without waiting, deferred reads, paired readings, event debounce, dark source and its plan, re-planned 401 confirmation). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run. RV-OA-5a X1-X6 = M-OA-5a-34 to M-OA-5a-39; M-OA-5a-27 (in-place rebuild) removed with W5 (one way: a new start of the source, M-OA-5a-50); OA-5a-FIX (no single-read path in a bulk query) = M-OA-5a-62 to M-OA-5a-65. OA-5a-N2 (the flight of the list of gateways ends with its last waiter, a running confirmation with its access) = M-OA-5a-66 to M-OA-5a-70; RV-OA-5a-N2: M-OA-5a-61 follows the new code (a flight that fails after one of two waiters went is still unread under asyncio.shield, s26 kills it), M-OA-5a-71 (the flight is not let go in the turn its last waiter goes) and M-OA-5a-72 (a cancelled platform request is booked).",
   "mutants": [
     {
       "id": "M-34",
@@ -695,10 +695,10 @@
     },
     {
       "id": "M-OA-5a-61",
-      "description": "RV-OA-5a-2 K1: the list of gateways is awaited through asyncio.shield again",
+      "description": "RV-OA-5a-2 K1: the list of gateways is awaited through asyncio.shield again (a flight that fails after one of two waiters went is an error of the loop)",
       "file": "custom_components/bosch_buderus_heating/platform_gate.py",
-      "search": "        return await _wait_for(flight)\n",
-      "replace": "        return await asyncio.shield(flight)\n",
+      "search": "            return await _wait_for(flight.future)\n",
+      "replace": "            return await asyncio.shield(flight.future)\n",
       "killers": [
         "tests/test_open_web_api_wiring.py::test_oa_5a_s26_a_waiter_that_goes_leaves_no_error_of_the_loop"
       ]
@@ -745,6 +745,80 @@
       "killers": [
         "tests/test_open_web_api_client.py::test_oa_5a_fix_paths_the_specification_answers_only_alone",
         "tests/test_open_web_api_source.py::test_oa_5a_fix_a_single_read_path_is_in_no_poll_group"
+      ]
+    },
+    {
+      "id": "M-OA-5a-66",
+      "description": "OA-5a-N2: the flight of the list of gateways is not cancelled with its last waiter; it outlives the unload and reaches the network",
+      "file": "custom_components/bosch_buderus_heating/platform_gate.py",
+      "search": "                flight.future.cancel()\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_source.py::test_oa_5a_n2_s03_an_unload_cancels_the_list_nobody_waits_for",
+        "tests/test_open_web_api_source.py::test_oa_i27_the_entry_loads_from_the_inventory_while_the_api_hangs",
+        "tests/test_open_web_api_wiring.py::test_oa_5a_n2_s01_the_flight_ends_with_its_last_waiter",
+        "tests/test_open_web_api_wiring.py::test_oa_5a_n2_s02_a_cancelled_flight_frees_its_ticket"
+      ]
+    },
+    {
+      "id": "M-OA-5a-67",
+      "description": "OA-5a-N2: a cancelled waiter takes the flight along although another one still waits (RV-OA-5a K2 broken)",
+      "file": "custom_components/bosch_buderus_heating/platform_gate.py",
+      "search": "            if flight.waiting == 0 and not flight.future.done():\n",
+      "replace": "            if not flight.future.done():\n",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_5a_n2_s01_the_flight_ends_with_its_last_waiter",
+        "tests/test_open_web_api_wiring.py::test_oa_5a_s26_a_waiter_that_goes_leaves_no_error_of_the_loop"
+      ]
+    },
+    {
+      "id": "M-OA-5a-68",
+      "description": "OA-5a-N2: every waiter counts as the only one, the first that goes cancels the flight for the others",
+      "file": "custom_components/bosch_buderus_heating/platform_gate.py",
+      "search": "        flight.waiting += 1\n",
+      "replace": "        flight.waiting = 1\n",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_5a_n2_s01_the_flight_ends_with_its_last_waiter"
+      ]
+    },
+    {
+      "id": "M-OA-5a-69",
+      "description": "OA-5a-N2: closing the access leaves its running confirmation, which keeps waiting for the list after the unload",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if self._confirming is not None:\n            self._confirming.cancel()\n",
+      "replace": "        if self._confirming is not None:\n            pass\n",
+      "killers": [
+        "tests/test_open_web_api_source.py::test_oa_5a_n2_s04_closing_the_access_cancels_its_confirmation"
+      ]
+    },
+    {
+      "id": "M-OA-5a-70",
+      "description": "OA-5a-N2: the running confirmation is not kept, so closing the access cannot cancel it",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                self._confirming = self.hass.async_create_background_task(\n",
+      "replace": "                self.hass.async_create_background_task(\n",
+      "killers": [
+        "tests/test_open_web_api_source.py::test_oa_5a_n2_s04_closing_the_access_cancels_its_confirmation"
+      ]
+    },
+    {
+      "id": "M-OA-5a-71",
+      "description": "OA-5a-N2 (RV-OA-5a-N2 K2): the flight is not let go when its last waiter goes; a caller in the same turn meets the dying flight and is cancelled with it",
+      "file": "custom_components/bosch_buderus_heating/platform_gate.py",
+      "search": "                if self._flight is flight:\n                    self._flight = None\n                flight.future.cancel()\n",
+      "replace": "                flight.future.cancel()\n",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_5a_n2_s01_the_flight_ends_with_its_last_waiter"
+      ]
+    },
+    {
+      "id": "M-OA-5a-72",
+      "description": "OA-5a-N2 (RV-OA-5a-N2 K1): a cancelled request of the platform is booked as sent without an answer",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "            if not ticket.platform and not ticket.answered and _sent(error):\n",
+      "replace": "            if not ticket.answered and _sent(error):\n",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_5a_n2_s02_a_cancelled_flight_frees_its_ticket"
       ]
     }
   ]
