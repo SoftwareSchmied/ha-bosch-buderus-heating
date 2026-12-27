@@ -21,7 +21,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta, tzinfo
 from enum import StrEnum
 from itertools import islice
-from time import monotonic
+from time import monotonic as monotonic  # the clock of the cycles (OWA bundling)
 from typing import TYPE_CHECKING, Any, Final, cast, overload
 
 from homeassistant.config_entries import ConfigEntry
@@ -1528,6 +1528,8 @@ class BoschBuderusDataUpdateCoordinator(
             or (target is not None and target.last_error_category != NOT_FOUND_CATEGORY)
             or setpoint_path in self._manual_setpoint_attempted
             or self.control_context().rrc_plant
+            # O/OL: a path the access does not offer is never looked up.
+            or (self.offered_path is not None and not self.offered_path(setpoint_path))
         ):
             return
         now = monotonic()
@@ -5336,7 +5338,7 @@ class BoschBuderusDataUpdateCoordinator(
             others = [path for path in others if path not in control]
         reading_chunks = (
             *chunk_resource_paths(settings, size=bulk_size),
-            *chunk_resource_paths(others, size=bulk_size),
+            *self._cycle_chunks(others, bulk_size),
             *chunk_resource_paths(failing, size=bulk_size),
         )
         chunks = (
@@ -8108,6 +8110,10 @@ class BoschBuderusDataUpdateCoordinator(
             del self._negative_until[path]
             return False
         return True
+
+    def _cycle_chunks(self, paths: list[str], size: int) -> Iterable[tuple[str, ...]]:
+        """The bulk queries of a cycle's readings (hook of the Open Web API)."""
+        return chunk_resource_paths(paths, size=size)
 
     async def _async_read_chunk(
         self, chunk: Sequence[str], groups: tuple[PollGroup | None, ...]

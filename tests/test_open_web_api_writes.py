@@ -36,6 +36,7 @@ from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating import coordinator as coordinator_module
 from custom_components.bosch_buderus_heating import write_service
+from custom_components.bosch_buderus_heating import writes as writes_module
 from custom_components.bosch_buderus_heating.capabilities import (
     APP_VIEW,
     LOCAL_READINGS_VIEW,
@@ -62,6 +63,7 @@ from custom_components.bosch_buderus_heating.managed_local_plant import (
     LocalPlantCoordinator,
 )
 from custom_components.bosch_buderus_heating.managed_open_web_api import (
+    ALONG_VALID_SECONDS,
     OpenWebApiCoordinator,
     pinned_limits,
 )
@@ -73,7 +75,11 @@ from custom_components.bosch_buderus_heating.open_web_api._spec_catalog import (
     K40_WEB,
     load_web_catalog,
 )
-from custom_components.bosch_buderus_heating.open_web_api.client import GatewayKind
+from custom_components.bosch_buderus_heating.open_web_api.client import (
+    MAX_QUERY_PATHS,
+    GatewayKind,
+    in_bulk_query,
+)
 from custom_components.bosch_buderus_heating.open_web_api.policy import (
     fallback_wait,
     open_web_api_policy,
@@ -1356,3 +1362,204 @@ async def test_oa_6_s15_one_way_per_change_and_an_unsent_request_is_not_counted(
             WriteRequest("gw", AWAY, "on"), resource, lambda: calls.append(True)
         )
     assert calls == []
+
+
+# ============================================================ RV-OA-6 round 2
+async def test_oa_6_s16_under_o_no_lookup_starts_for_a_path_not_offered(
+    hass: HomeAssistant,
+) -> None:
+    """OA-6-S16 (Plan 3.11, RV-OA-6 R2-W1): under the Open Web API the
+    look-up of a circuit's temporary setpoint after a change to auto (P93)
+    never starts for a path the access does not offer: no task, no attempt.
+    The app's plant starts it as before."""
+    temporary = "/heatingCircuits/hc1/temporaryRoomSetpoint"
+    plant = owa_plant(hass, owa_gateway(scalar(temporary, 21.0)))
+    assert plant.offered_path is not None and not plant.offered_path(temporary)
+    plant.circuit_temporary_lookup.allow = lambda *_args: True
+    plant._queue_circuit_temporary_lookup(HC_MODE, temporary, {})
+    assert plant._manual_setpoint_tasks == {}
+    assert temporary not in plant._manual_setpoint_attempted
+    app = contract_coordinator(hass, owa_gateway(scalar(temporary, 21.0)))
+    app.circuit_temporary_lookup.allow = lambda *_args: True
+    app._queue_circuit_temporary_lookup(HC_MODE, temporary, {})
+    task = app._manual_setpoint_tasks.pop(temporary)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert temporary in app._manual_setpoint_attempted
+
+
+def _all_due(plant: Any) -> None:
+    plant._next_update = dict.fromkeys(plant._poll_intervals, 0.0)
+    plant._budget_progress.clear()
+    plant._spread_progress.clear()
+
+
+async def bulk_plant(
+    hass: HomeAssistant, sim: SimulatedOpenWebApi, session: aiohttp.ClientSession
+) -> tuple[Any, RequestGate, Sleeps]:
+    """The coordinator on every reading of the simulator a bulk query reads
+    (16, more than a read-back takes along), all of them due."""
+    leaves = [
+        path
+        for path in sim.gateway.documents
+        if path.count("/") > 1 and in_bulk_query(path)
+    ]
+    provider, client, gate = access(sim, session)
+    gateway_id = sim.gateway.gateway_id
+    resources: list[Resource] = []
+    with request_purpose(Purpose.POLL_SETTINGS):
+        for start in range(0, len(leaves), MAX_QUERY_PATHS):
+            found = await client.get_resources_bulk(
+                gateway_id, leaves[start : start + MAX_QUERY_PATHS]
+            )
+            resources += [item.resource for item in found if item.resource]
+    sleeps = Sleeps(sim)
+    plant = owa_plant(
+        hass,
+        ContractGateway(*resources, gateway_id=gateway_id),
+        client=client,
+        connection=Connection(provider, gate),
+        sleep=sleeps,
+    )
+    plant._rebuild_poll_groups()
+    _all_due(plant)
+    return plant, gate, sleeps
+
+
+async def test_oa_6_s17_a_read_back_takes_along_only_what_a_cycle_may_ask(
+    hass: HomeAssistant, open_web_api: SimulatedOpenWebApi, session
+) -> None:
+    """OA-6-S17 (Plan 3.10, RV-OA-6 R2-W2): a read-back takes along at most
+    9 due readings (one query of 10 paths), none that is paused and none a
+    bulk query does not read (OA-5a-FIX); a change whose policy has its own
+    read-back plan takes nothing along. What was taken answers a cycle for
+    15 s; an older value is asked again."""
+    sim = open_web_api
+    plant, _gate, sleeps = await bulk_plant(hass, sim, session)
+    due_now = {path for paths in plant._paths_by_group.values() for path in paths}
+    assert len(due_now) > MAX_QUERY_PATHS
+    due = plant._due_reads()
+    assert len(due) == MAX_QUERY_PATHS - 1
+    # A paused reading is not taken along.
+    plant._negative_until[due[0]] = coordinator_module.monotonic() + 600.0
+    assert due[0] not in plant._due_reads()
+    plant._negative_until.clear()
+    # A policy with its own read-back plan takes nothing along.
+    plant._write_service._above_target = lambda: True
+    resource = plant.resources[AWAY]
+    policy, wanted = other_value(resource, plant.control_context())
+    own = replace(policy, read_back_delays=(5.0,))
+    assess = writes_module.assess_control
+
+    def assessed(resource: Resource, context: Any = None) -> Any:
+        found = assess(resource, context)
+        return replace(found, policy=own) if resource.path == AWAY else found
+
+    before = len(sim.journal)
+    with patch.object(writes_module, "assess_control", assessed):
+        await async_set_control(plant, AWAY, wanted, own)
+    sent = sim.journal[before:]
+    assert [entry.method for entry in sent] == ["PUT", "GET"]
+    assert sent[1].paths == (AWAY,) and sleeps.delays[-1] == 5.0
+    assert plant._along == {}
+    # Above the target: 9 taken along; on the clock of the cycles they
+    # answer for 15 s (RV-OA-6 K5), an older one is asked again.
+    clock = [1e6]
+    with patch.object(coordinator_module, "monotonic", lambda: clock[0]):
+        await set_control(plant, AWAY)
+        assert len(plant._along) == MAX_QUERY_PATHS - 1
+        young, old = list(plant._along)[:2]
+        clock[0] += ALONG_VALID_SECONDS - 1.0
+        before = len(sim.journal)
+        with request_purpose(Purpose.POLL_CORE):
+            first = await plant._async_read_chunk([young], (None,))
+        assert sim.journal[before:] == [] and first[0].ok
+        clock[0] += 2.0
+        with request_purpose(Purpose.POLL_CORE):
+            second = await plant._async_read_chunk([old], (None,))
+    assert [entry.paths for entry in sim.journal[before:]] == [(old,)]
+    assert second[0].ok and plant._along == {}
+    # A reading no bulk query reads is never taken along.
+    unoffered = "/system/basicInfo"
+    assert not in_bulk_query(unoffered)
+    plant.resources[unoffered] = scalar(unoffered, "info")
+    plant._paths_by_group[PollGroup.CONTROL] = (
+        unoffered,
+        *plant._paths_by_group[PollGroup.CONTROL],
+    )
+    plant._next_update = dict.fromkeys(plant._poll_intervals, 1e12)
+    plant._next_update[PollGroup.CONTROL] = 0.0
+    plant._budget_progress.clear()
+    plant._spread_progress.clear()
+    control = plant._due_reads()
+    assert control and len(control) < MAX_QUERY_PATHS - 1
+    assert unoffered not in control
+
+
+async def test_oa_6_s18_the_cycle_after_a_bundled_read_back_asks_less(
+    hass: HomeAssistant, open_web_api: SimulatedOpenWebApi, session
+) -> None:
+    """OA-6-S18 (Plan 3.10, RV-OA-6 R2-W2, R2-K1): a real read cycle after a
+    change above the target of the writes asks only for what the read-back
+    did not take along, in fewer bulk queries than without it (the readings
+    taken along leave the cycle before its queries are formed, also when
+    they would have shared a query with others); no path is asked twice."""
+    sim = open_web_api
+    plant, _gate, _sleeps = await bulk_plant(hass, sim, session)
+    due = {path for paths in plant._paths_by_group.values() for path in paths}
+    plant._write_service._above_target = lambda: True
+    before = len(sim.journal)
+    await set_control(plant, AWAY)
+    along = set(plant._along)
+    assert [entry.method for entry in sim.journal[before:]] == ["PUT", "GET"]
+    assert len(along) == MAX_QUERY_PATHS - 1
+    # Without the read-back the cycle needs ceil(16 / 10) = 2 queries.
+    assert len(due) > MAX_QUERY_PATHS
+    before = len(sim.journal)
+    await plant._async_update_data_locked()
+    cycle = sim.journal[before:]
+    asked = [path for entry in cycle for path in entry.paths]
+    assert [entry.method for entry in cycle] == ["GET"]
+    assert set(asked) == due - along and len(asked) == len(set(asked))
+    assert plant._along == {}
+    assert all(plant.data[path].available for path in along)
+
+
+async def test_oa_6_s19_a_skipped_control_is_checked_again_only_for_new_writes(
+    hass: HomeAssistant,
+) -> None:
+    """OA-6-S19 (Plan 3.10, RV-OA-6 R2-K3): a control no access writes is
+    skipped once; a new reading does not build the descriptions a second
+    time for it. Once the accesses write other paths it is checked again
+    and comes."""
+    lifecycle = _Lifecycle()
+    builds: list[int] = []
+
+    def counted(resources: Any, context: Any) -> Any:
+        builds.append(len(resources))
+        return build_number_descriptions(resources, context)
+
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    plant = owa_plant(hass, owa_gateway())
+    plant.config_entry = entry
+    added: list[Any] = []
+    track_control_entities(lifecycle, plant, added.extend, counted, BoschBuderusNumber)
+    assert len(builds) == 2
+    assert MAX_FLOW not in {item.entity_description.resource_path for item in added}
+    snapshot = plant.data[SETPOINT]
+    plant.async_set_updated_data(
+        {**plant.data, SETPOINT: replace(snapshot, resource=scalar(SETPOINT, 22.0))}
+    )
+    assert len(builds) == 3
+    views = plant._views
+    plant._views = (
+        replace(views[0], gateway=replace(views[0].gateway, paths_write=None)),
+        views[1],
+    )
+    plant.async_set_updated_data(
+        {**plant.data, SETPOINT: replace(snapshot, resource=scalar(SETPOINT, 23.0))}
+    )
+    assert len(builds) == 5
+    assert MAX_FLOW in {item.entity_description.resource_path for item in added}

@@ -518,6 +518,10 @@ class AccessWrites(Protocol):
         """The readings as the configured accesses of the plant can change
         them: a writable reading none of them writes is read-only."""
 
+    def writes_fingerprint(self) -> object:
+        """A value that changes whenever ``access_resources`` would mark
+        other paths read-only (compared by identity)."""
+
 
 def writable_by(
     resources: Mapping[str, Resource], writes: Callable[[str], bool]

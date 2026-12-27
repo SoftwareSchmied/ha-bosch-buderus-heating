@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping
 from datetime import datetime
-from typing import Any
+from typing import Any, Final
 
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -109,9 +109,12 @@ def track_control_entities[DescriptionT: EntityDescription](
     context (S11). Plan 3.10: a new control comes only when a configured
     access of the plant can change it (``AccessWrites``; the app's
     coordinators write every path); a control already registered is always
-    created, locked with its reason.
+    created, locked with its reason. A skipped one is checked again only
+    once the accesses write other paths (``writes_fingerprint``).
     """
     seen: set[str] = set()
+    # RV-OA-6 K3: skipped keys -> the accesses' writes they were skipped for.
+    skipped: dict[str, object] = {}
     checked: list[Mapping[str, Resource]] = []
     contexts: list[ControlContext] = []
     accesses = coordinator if isinstance(coordinator, AccessWrites) else None
@@ -132,7 +135,13 @@ def track_control_entities[DescriptionT: EntityDescription](
             return
         contexts[:] = [context]
         entities = []
-        new = [item for item in build(resources, context) if item.key not in seen]
+        writes = None if accesses is None else accesses.writes_fingerprint()
+        new = [
+            item
+            for item in build(resources, context)
+            if item.key not in seen
+            and skipped.get(item.key, _NOT_SKIPPED) is not writes
+        ]
         writable: set[str] | None = None
         if new and accesses is not None:
             writable = {
@@ -146,7 +155,9 @@ def track_control_entities[DescriptionT: EntityDescription](
                 if registered is None:
                     registered = _registered(coordinator)
                 if entity.unique_id not in registered:
+                    skipped[description.key] = writes
                     continue
+            skipped.pop(description.key, None)
             seen.add(description.key)
             entities.append(entity)
         if entities:
@@ -154,6 +165,10 @@ def track_control_entities[DescriptionT: EntityDescription](
 
     entry.async_on_unload(coordinator.async_add_listener(discover))
     discover()
+
+
+# The mark of a key not skipped (``None`` is the writes of no access).
+_NOT_SKIPPED: Final = object()
 
 
 def _registered(coordinator: BoschBuderusDataUpdateCoordinator) -> set[str]:

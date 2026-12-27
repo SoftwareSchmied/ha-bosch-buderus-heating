@@ -256,8 +256,8 @@
       "id": "M-OA-6-17",
       "description": "a registered control the access does not write is not created",
       "file": "custom_components/bosch_buderus_heating/control.py",
-      "search": "                if entity.unique_id not in registered:\n                    continue\n",
-      "replace": "                continue\n",
+      "search": "                if entity.unique_id not in registered:\n                    skipped[description.key] = writes\n                    continue\n",
+      "replace": "                skipped[description.key] = writes\n                continue\n",
       "killers": [
         "tests/test_open_web_api_writes.py::test_oa_i04_oa_i08_new_controls_only_for_what_an_access_writes"
       ]
@@ -341,6 +341,106 @@
       "replace": "        return (await self._service.way().read_back((path,)))[path]\n",
       "killers": [
         "tests/test_open_web_api_writes.py::test_oa_6_s15_one_way_per_change_and_an_unsent_request_is_not_counted"
+      ]
+    },
+    {
+      "id": "M-OA-6-89",
+      "description": "a change whose policy has its own read-back plan takes due readings along",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "        planned = delays in (\n            self._plan.read_back_delays,\n            self._plan.above_target_delays,\n        )\n",
+      "replace": "        planned = True\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s17_a_read_back_takes_along_only_what_a_cycle_may_ask"
+      ]
+    },
+    {
+      "id": "M-OA-6-92",
+      "description": "a skipped control counts as seen and never comes, also once an access writes it",
+      "file": "custom_components/bosch_buderus_heating/control.py",
+      "search": "                    skipped[description.key] = writes\n                    continue\n",
+      "replace": "                    seen.add(description.key)\n                    continue\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s19_a_skipped_control_is_checked_again_only_for_new_writes"
+      ]
+    },
+    {
+      "id": "M-OA-6-94",
+      "description": "a read-back takes along more than 9 due readings (no limit of one query)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        return tuple(dict.fromkeys(due))[: MAX_QUERY_PATHS - 1]\n",
+      "replace": "        return tuple(dict.fromkeys(due))\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s17_a_read_back_takes_along_only_what_a_cycle_may_ask"
+      ]
+    },
+    {
+      "id": "M-OA-6-95",
+      "description": "what a read-back took along never expires (15 s ignored)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            if now - entry[1] <= ALONG_VALID_SECONDS\n",
+      "replace": "            if now - entry[1] <= ALONG_VALID_SECONDS or True\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s17_a_read_back_takes_along_only_what_a_cycle_may_ask"
+      ]
+    },
+    {
+      "id": "M-OA-6-98",
+      "description": "a paused reading is taken along",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                and (offered is None or offered(path))\n                and not self._resource_is_paused(path, now)\n            ]\n",
+      "replace": "                and (offered is None or offered(path))\n            ]\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s17_a_read_back_takes_along_only_what_a_cycle_may_ask"
+      ]
+    },
+    {
+      "id": "M-OA-6-99",
+      "description": "a reading no bulk query reads (OA-5a-FIX) is taken along",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                and (offered is None or offered(path))\n                and not self._resource_is_paused(path, now)\n",
+      "replace": "                and not self._resource_is_paused(path, now)\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s17_a_read_back_takes_along_only_what_a_cycle_may_ask"
+      ]
+    },
+    {
+      "id": "M-OA-6-100",
+      "description": "under O the look-up of the temporary setpoint starts for a path the access does not offer",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "            or (self.offered_path is not None and not self.offered_path(setpoint_path))\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s16_under_o_no_lookup_starts_for_a_path_not_offered"
+      ]
+    },
+    {
+      "id": "M-OA-6-101",
+      "description": "the readings taken along stay in the cycle's bulk queries (saved only for a whole query)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        along = self._fresh_along()\n        return (\n",
+      "replace": "        along = self._fresh_along()\n        return super()._cycle_chunks(paths, size)\n        return (\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s18_the_cycle_after_a_bundled_read_back_asks_less"
+      ]
+    },
+    {
+      "id": "M-OA-6-102",
+      "description": "a skipped control builds the descriptions a second time on every new reading",
+      "file": "custom_components/bosch_buderus_heating/control.py",
+      "search": "            if item.key not in seen\n            and skipped.get(item.key, _NOT_SKIPPED) is not writes\n",
+      "replace": "            if item.key not in seen\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s19_a_skipped_control_is_checked_again_only_for_new_writes"
+      ]
+    },
+    {
+      "id": "M-OA-6-103",
+      "description": "the readings taken along keep the time of another clock than the cycles'",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "    def _took_along(self, found: Mapping[str, Resource]) -> None:\n        now = _plant_clock.monotonic()\n",
+      "replace": "    def _took_along(self, found: Mapping[str, Resource]) -> None:\n        now = time.monotonic()\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s17_a_read_back_takes_along_only_what_a_cycle_may_ask"
       ]
     }
   ]

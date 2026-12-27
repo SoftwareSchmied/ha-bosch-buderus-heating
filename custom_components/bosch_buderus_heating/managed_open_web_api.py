@@ -47,6 +47,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.loader import async_get_integration
 from homeassistant.util.hass_dict import HassKey
 
+from . import coordinator as _plant_clock
 from .access_types import ACCESS_TYPES
 from .capabilities import ViewCapabilities
 from .circuit_supply import canonical_supply_path
@@ -821,6 +822,11 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             return resources
         return writable_by(resources, views[0].gateway.writes)
 
+    def writes_fingerprint(self) -> object:
+        """What the accesses write: ``access_resources`` changes only with it."""
+        views = self._views
+        return None if views is None else views[0]
+
     def _due_reads(self) -> tuple[str, ...]:
         """Plan 3.10: the readings of the cycle due now that the read-back
         after 10 s takes along in its bulk query (one query of at most 10
@@ -829,7 +835,7 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         view = None if gate is None else gate.view(self.gateway.gateway_id)
         if view is None or view.level is not Level.NORMAL:
             return ()
-        now = time.monotonic()
+        now = _plant_clock.monotonic()  # the clock of _next_update (RV-OA-6 K5)
         offered = self.offered_path
         due: list[str] = []
         for group in self._poll_intervals:
@@ -847,20 +853,37 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         return tuple(dict.fromkeys(due))[: MAX_QUERY_PATHS - 1]
 
     def _took_along(self, found: Mapping[str, Resource]) -> None:
-        now = time.monotonic()
+        now = _plant_clock.monotonic()
         self._along.update({path: (item, now) for path, item in found.items()})
 
-    async def _async_read_chunk(
-        self, chunk: Sequence[str], groups: tuple[PollGroup | None, ...]
-    ) -> tuple[BatchItemResult, ...]:
-        """Plan 3.10: what the read-back of a change took along answers its
-        part of a bulk query of the cycle after it; only the rest is asked."""
-        now = time.monotonic()
+    def _fresh_along(self) -> dict[str, tuple[Resource, float]]:
+        """The readings taken along that still answer a cycle (15 s)."""
+        now = _plant_clock.monotonic()
         self._along = {
             path: entry
             for path, entry in self._along.items()
             if now - entry[1] <= ALONG_VALID_SECONDS
         }
+        return self._along
+
+    def _cycle_chunks(self, paths: list[str], size: int) -> Iterable[tuple[str, ...]]:
+        """RV-OA-6 K1: the readings taken along leave the cycle's bulk queries
+        before they are formed (queries of their own, answered without a
+        request); every bundling so saves up to one request."""
+        along = self._fresh_along()
+        return (
+            *super()._cycle_chunks([path for path in paths if path in along], size),
+            *super()._cycle_chunks([path for path in paths if path not in along], size),
+        )
+
+    async def _async_read_chunk(
+        self, chunk: Sequence[str], groups: tuple[PollGroup | None, ...]
+    ) -> tuple[BatchItemResult, ...]:
+        """Plan 3.10: what the read-back of a change took along answers its
+        part of a bulk query of the cycle after it; only the rest is asked.
+        Such a value counts as read at the time of the cycle although it is
+        up to 15 s older (ALONG_VALID_SECONDS, RV-OA-6 K4)."""
+        self._fresh_along()
         along = {
             path: self._along.pop(path)[0] for path in chunk if path in self._along
         }
