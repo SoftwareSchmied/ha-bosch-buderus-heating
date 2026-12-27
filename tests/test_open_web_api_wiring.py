@@ -68,6 +68,7 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
 from custom_components.bosch_buderus_heating.poll_group import PollGroup
 from custom_components.bosch_buderus_heating.read_plan import open_web_api_read_plan
 from custom_components.bosch_buderus_heating.request_gate import (
+    HeldBack,
     Level,
     RequestGate,
     Subset,
@@ -517,7 +518,8 @@ async def test_oa_5a_s26_a_waiter_that_goes_leaves_no_error_of_the_loop() -> Non
     (PlatformGate.get) goes on for the other waiters when one is cancelled
     (its source stopped), and a flight that fails after its only waiter went
     is no error of the loop (with ``asyncio.shield`` it would be: "exception
-    in shielded future")."""
+    in shielded future"). Nor is one that fails after one of two waiters
+    went: the other gets the error (RV-OA-5a-N2 W1, M-OA-5a-61)."""
     loop = asyncio.get_running_loop()
     errors: list[dict[str, Any]] = []
     handler = loop.get_exception_handler()
@@ -563,6 +565,23 @@ async def test_oa_5a_s26_a_waiter_that_goes_leaves_no_error_of_the_loop() -> Non
         gc.collect()
         await turns()
         assert errors == []
+        # Two wait, one goes, then the flight fails: the other one gets the
+        # error, the loop reports nothing.
+        release.clear()
+        first = asyncio.ensure_future(platform.get())
+        second = asyncio.ensure_future(platform.get())
+        await turns()
+        assert len(fetched) == 3
+        first.cancel()
+        await turns()
+        assert not second.done()
+        release.set()
+        await turns()
+        assert first.cancelled()
+        assert isinstance(second.exception(), PointTError)
+        gc.collect()
+        await turns()
+        assert errors == []
     finally:
         loop.set_exception_handler(handler)
 
@@ -577,7 +596,8 @@ async def test_oa_5a_n2_s01_the_flight_ends_with_its_last_waiter() -> None:
     left, the single flight of the list goes on for it when another one is
     cancelled; once the last waiter is cancelled (its source stopped, the
     entry unloaded) nobody needs the answer and the flight is cancelled
-    with it. The next caller starts a flight of its own."""
+    with it. The next caller starts a flight of its own, also one that comes
+    in the same turn as the last waiter goes (RV-OA-5a-N2 K2, M-OA-5a-71)."""
     loop = asyncio.get_running_loop()
     errors: list[dict[str, Any]] = []
     handler = loop.get_exception_handler()
@@ -632,6 +652,23 @@ async def test_oa_5a_n2_s01_the_flight_ends_with_its_last_waiter() -> None:
         assert newest.done() and not newest.cancelled()
         assert newest.result() == ["list"]
         assert fetched == [1, 1, 1]
+        # The last waiter goes and a new caller comes in the same turn: it
+        # does not meet the dying flight, it starts its own.
+        platform.forget()
+        release.clear()
+        only = asyncio.ensure_future(platform.get())
+        await _turns()
+        assert fetched == [1, 1, 1, 1]
+        only.cancel()
+        same = asyncio.ensure_future(platform.get())
+        await _turns()
+        assert only.cancelled()
+        assert not same.done()
+        assert fetched == [1, 1, 1, 1, 1]
+        release.set()
+        await _turns()
+        assert same.done() and not same.cancelled()
+        assert same.result() == ["list"]
         gc.collect()
         await _turns()
         assert errors == []
@@ -642,9 +679,10 @@ async def test_oa_5a_n2_s01_the_flight_ends_with_its_last_waiter() -> None:
 async def test_oa_5a_n2_s02_a_cancelled_flight_frees_its_ticket() -> None:
     """OA-5a-N2-S02: a flight cancelled with its last waiter while its
     request is on its way (admitted, no answer yet) ends its ticket like any
-    cancelled request: nothing is booked (the platform has no quota), the
-    access is free again and the next list is admitted once the 10 s of the
-    platform have passed."""
+    cancelled request: nothing is booked for the access (the platform has no
+    quota, RV-OA-5a-N2 K1), its ticket is closed, the 10 s of the platform
+    count from the admission (a list at once is held back) and the next list
+    is admitted once they have passed."""
     clock = SteadyClock()
     gate = RequestGate(POLICY, clock=clock)
     started = asyncio.Event()
@@ -665,13 +703,22 @@ async def test_oa_5a_n2_s02_a_cancelled_flight_frees_its_ticket() -> None:
     platform = PlatformGate(gate, ACCESS, fetch, clock=clock)
     waiter = asyncio.ensure_future(platform.get(fresh=True))
     await started.wait()
-    before = gate.diagnostics()
+    before = gate.view(ACCESS)
+    assert before is not None
+    assert before.in_flight == 1
+    assert before.book == {} and before.book_slots == 0
     waiter.cancel()
     await _turns()
     assert waiter.cancelled()
     assert cancelled == [1]
-    after = gate.diagnostics()
-    assert after["scopes"] == before["scopes"] == []
+    after = gate.view(ACCESS)
+    assert after is not None
+    assert after.in_flight == 0
+    assert after.book == {} and after.book_slots == 0
+    with pytest.raises(HeldBack) as held:
+        await platform.get(fresh=True)
+    assert held.value.reason == "spacing"
+    assert fetched == [1]
     clock.advance(10)
     release.set()
     again = asyncio.ensure_future(platform.get(fresh=True))
