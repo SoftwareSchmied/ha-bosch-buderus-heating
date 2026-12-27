@@ -277,6 +277,46 @@ def test_the_runtime_rule_finds_ids_and_fails_slow_tests() -> None:
     assert slow.outcome == "passed"
 
 
+def test_the_runtime_rule_leaves_out_the_wait_for_a_free_cpu(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """AR-12 (FIX-TH Laststabilität): TL-20 leaves out the time the test's
+    thread waited for a free CPU (a loaded machine), never more than the
+    call took; a test that took over 20 s of its own still fails. The wait
+    comes from the run queue statistics of the thread where the system has
+    them (Linux)."""
+
+    def with_id() -> None:
+        """AR-12."""
+
+    loaded = SimpleNamespace(function=with_id, **{runtime_rule.CPU_WAIT: 8.0})
+    report = SimpleNamespace(
+        when="call", passed=True, duration=26.0, outcome="passed", longrepr=None
+    )
+    runtime_rule.makereport(loaded, report)
+    assert report.outcome == "passed"
+    slow = SimpleNamespace(function=with_id, **{runtime_rule.CPU_WAIT: 5.0})
+    report = SimpleNamespace(
+        when="call", passed=True, duration=26.0, outcome="passed", longrepr=None
+    )
+    runtime_rule.makereport(slow, report)
+    assert report.outcome == "failed"
+    assert "26.0 s wall time (5.0 s of it waiting for a free CPU)" in report.longrepr
+    # The hook of the call measures the wait of the test's thread.
+    monkeypatch.delenv("BBH_TEST_TIMES", raising=False)
+    item = SimpleNamespace(function=lambda: None)
+    hook = runtime_rule.call(item)  # type: ignore[arg-type]
+    next(hook)
+    with pytest.raises(StopIteration):
+        next(hook)
+    if runtime_rule.SCHEDSTAT.exists():
+        assert runtime_rule.cpu_wait() is not None
+        assert getattr(item, runtime_rule.CPU_WAIT, -1.0) >= 0.0
+    else:
+        assert runtime_rule.cpu_wait() is None
+        assert not hasattr(item, runtime_rule.CPU_WAIT)
+
+
 def test_self_test_ids_of_every_package_count_like_catalog_ids() -> None:
     """OA-T1c-S19 (RV-W3 K3): the self-test IDs of every package (OA-1b-S10,
     OA-2b-S07, OA-T1c-S03) are found like catalog IDs, so their tests keep

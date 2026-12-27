@@ -5,7 +5,11 @@ a self-test ID of a package such as OA-T0-S.., OA-1b-S.. or OA-T1c-S..,
 AR-.., CH-.., MOD-..) keeps to the rule:
 
 - at most 20 s wall time for its call (checked in the report: a slower
-  test fails with its time); the multi-day simulations are their own level
+  test fails with its time). The time the test's thread waited for a free
+  CPU (a loaded machine running several large test runs at once; on Linux
+  from /proc/thread-self/schedstat) is no time of the test and is left out;
+  a sleep, a wait for I/O or another process counts in full (FIX-TH
+  Laststabilität). The multi-day simulations are their own level
   and are exempt from this limit (see makereport), and so are the tests that
   run the released code in its own process (marker "old_code_process")
   and the long model runs (marker "chaos" and a model ID MOD-.. while
@@ -18,7 +22,8 @@ Multi-day runs (7 and 31 days as a simulation) carry the marker "multiday"
 and run only with --multiday or BBH_MULTIDAY=1, never in every suite.
 
 BBH_TEST_TIMES=<file> appends one line per test call (node ID, wall time,
-CPU time of the process, catalog IDs) for the runtime report; summarize()
+CPU time of the process, catalog IDs, seconds waited for a free CPU) for the
+runtime report; summarize()
 adds the lines up (the rule: all new tests together at most ~10 min CPU).
 """
 
@@ -53,6 +58,21 @@ _real_time_sleep = time.sleep
 # Kept at import, inside a dict: a frozen clock (freezer) replaces time.monotonic
 # and every module attribute that refers to it.
 _REAL = {"monotonic": time.monotonic}
+# The run queue statistics of the calling thread (Linux): CPU time, time spent
+# waiting for a CPU, time slices, in nanoseconds.
+SCHEDSTAT: Final = Path("/proc/thread-self/schedstat")
+# The attribute of a test item that holds the seconds its call waited for a
+# free CPU (set by call, read by makereport).
+CPU_WAIT: Final = "bbh_cpu_wait"
+
+
+def cpu_wait() -> float | None:
+    """Seconds the calling thread has waited for a free CPU so far, None
+    where the system does not tell (not Linux)."""
+    try:
+        return int(SCHEDSTAT.read_text(encoding="ascii").split()[1]) / 1e9
+    except OSError, ValueError, IndexError:
+        return None
 
 
 def catalog_ids(item: pytest.Item) -> tuple[str, ...]:
@@ -137,6 +157,7 @@ def call(item: pytest.Item) -> Iterator[None]:
     """Hook body of pytest_runtest_call (wrapper): guard and measure."""
     ids = catalog_ids(item)
     wall, cpu = _REAL["monotonic"](), time.process_time()
+    waited = cpu_wait()
     try:
         if ids:
             with no_real_waits():
@@ -144,16 +165,29 @@ def call(item: pytest.Item) -> Iterator[None]:
         else:
             yield
     finally:
+        now = cpu_wait()
+        lost = None if waited is None or now is None else max(0.0, now - waited)
+        if lost is not None:
+            setattr(item, CPU_WAIT, lost)
         # Also for a failed test: the runtime report needs exactly those.
-        record(item, ids, _REAL["monotonic"]() - wall, time.process_time() - cpu)
+        record(item, ids, _REAL["monotonic"]() - wall, time.process_time() - cpu, lost)
 
 
-def record(item: pytest.Item, ids: tuple[str, ...], wall: float, cpu: float) -> None:
+def record(
+    item: pytest.Item,
+    ids: tuple[str, ...],
+    wall: float,
+    cpu: float,
+    waited: float | None = None,
+) -> None:
+    """One line of the times file; the fifth field: the seconds the call
+    waited for a free CPU (empty where the system does not tell)."""
     target = os.environ.get("BBH_TEST_TIMES")
     if not target:
         return
+    lost = "" if waited is None else f"{waited:.3f}"
     with Path(target).open("a", encoding="utf-8") as handle:
-        handle.write(f"{item.nodeid}\t{wall:.3f}\t{cpu:.3f}\t{','.join(ids)}\n")
+        handle.write(f"{item.nodeid}\t{wall:.3f}\t{cpu:.3f}\t{','.join(ids)}\t{lost}\n")
 
 
 def is_long_model_run(item: pytest.Item) -> bool:
@@ -194,10 +228,14 @@ def makereport(item: pytest.Item, report: pytest.TestReport) -> None:
     # of every suite the same test keeps the limit (package OA-T1b).
     if is_long_model_run(item):
         return
-    if report.duration > MAX_WALL_SECONDS:
+    # The time the test waited for a free CPU is left out (a loaded machine);
+    # never more than the call took.
+    waited = min(float(getattr(item, CPU_WAIT, 0.0) or 0.0), report.duration)
+    if report.duration - waited > MAX_WALL_SECONDS:
         report.outcome = "failed"
         report.longrepr = (
-            f"TL-20: the call took {report.duration:.1f} s wall time; "
+            f"TL-20: the call took {report.duration:.1f} s wall time"
+            f" ({waited:.1f} s of it waiting for a free CPU); "
             f"at most {MAX_WALL_SECONDS:.0f} s for a test with a catalog ID"
         )
 
@@ -208,7 +246,7 @@ def summarize(path: str | Path, *, only_ids: bool = True) -> dict[str, float]:
     slowest = 0.0
     count = 0
     for line in Path(path).read_text(encoding="utf-8").splitlines():
-        _nodeid, seconds, process, ids = line.split("\t")
+        _nodeid, seconds, process, ids = line.split("\t")[:4]
         if only_ids and not ids:
             continue
         count += 1
