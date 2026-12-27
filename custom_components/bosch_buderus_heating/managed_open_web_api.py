@@ -42,8 +42,10 @@ from typing import TYPE_CHECKING, Any, Final, TypeGuard, cast
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.loader import async_get_integration
 from homeassistant.util.hass_dict import HassKey
 
@@ -53,6 +55,7 @@ from .capabilities import ViewCapabilities
 from .circuit_supply import canonical_supply_path
 from .cloud_http import SecretValue
 from .cloud_pauses import cloud_pause_store
+from .cloud_results import _pointt_result
 from .configuration import (
     STORAGE_VERSION,
     ConfigurationError,
@@ -63,7 +66,7 @@ from .configuration import (
 from .configuration_management import section
 from .connection_runtime import ConnectionPhase, SourceDriver, SourceFailure
 from .const import DOMAIN, PollingProfile, polling_profile_from_options
-from .coordinator import POLL_DUE_TOLERANCE_SECONDS
+from .coordinator import POLL_DUE_TOLERANCE_SECONDS, IdleAfterFailure
 from .discovery_inventory import ORIGIN_OPEN_WEB_API, DiscoveryInventory
 from .entity_keys import LEGACY_KEYS, semantic_key
 from .local_selection import LocalSelection, eligible_path
@@ -95,7 +98,12 @@ from .open_web_api.policy import FALLBACK_QUOTA, open_web_api_policy
 from .open_web_api.provider import SNAPSHOT_VERSION as PROVIDER_SNAPSHOT_VERSION
 from .open_web_api.provider import OpenWebApiProvider, OpenWebApiResourceClient
 from .pointt import Gateway
-from .pointt.exceptions import PointTError, RequestDeferred, SourceStopped
+from .pointt.exceptions import (
+    AuthenticationError,
+    PointTError,
+    RequestDeferred,
+    SourceStopped,
+)
 from .pointt.models import BatchItemResult, Resource
 from .poll_group import PollGroup
 from .read_plan import (
@@ -939,6 +947,39 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             ),
             *found,
         )
+
+    async def _async_probe_while_unavailable(
+        self, due_groups: tuple[PollGroup, ...], now_monotonic: float
+    ) -> None:
+        """Plan 3.9 (RV-OA-5a W1): past the hold limit one read of the probe
+        path of the plan replaces each main cycle and the due groups keep
+        their pace; nothing else is read in its wake-ups (no probes of failed
+        paths, no early or follow-up reads). Once it answers the cycle goes
+        on as planned."""
+        self._advance_groups(due_groups, now_monotonic)
+        if PollGroup.FAST not in due_groups:
+            self._cycle_idle = True
+            raise IdleAfterFailure("Unavailable: the probe waits for the main interval")
+        path = self.read_cycle.take_unavailable_probe()
+        assert path is not None  # unavailable only with a probe path
+        try:
+            with self.read_cycle.request((None,), (path,)):
+                results = await self.client.get_resources_bulk(
+                    self.gateway.gateway_id, (path,)
+                )
+        except RequestDeferred as err:
+            self._cycle_idle = True
+            raise IdleAfterFailure("The gate held the probe back") from err
+        except AuthenticationError as err:
+            raise ConfigEntryAuthFailed from err
+        except PointTError as err:
+            self._cloud_refusal(err)
+            raise UpdateFailed(
+                f"The probe of an unavailable gateway failed ({_pointt_result(err)})"
+            ) from err
+        if not any(result.ok or result.status in (403, 404, 406) for result in results):
+            raise UpdateFailed("The probe of an unavailable gateway got no answer")
+        self.read_cycle.recovered()
 
     def _follow_permission(self) -> None:
         """The view follows what the key may do (the first 403 on a PUT)."""

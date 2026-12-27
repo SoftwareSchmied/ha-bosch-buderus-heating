@@ -25,8 +25,14 @@ from unittest.mock import Mock, PropertyMock, patch
 import pytest
 from homeassistant.core import HomeAssistant
 
+from custom_components.bosch_buderus_heating.coordinator import (
+    BoschBuderusDataUpdateCoordinator,
+)
 from custom_components.bosch_buderus_heating.faults import FaultTracker
 from custom_components.bosch_buderus_heating.local_selection import LocalSelection
+from custom_components.bosch_buderus_heating.managed_open_web_api import (
+    OpenWebApiCoordinator,
+)
 from custom_components.bosch_buderus_heating.open_web_api.client import QUERY_PATH
 from custom_components.bosch_buderus_heating.open_web_api.policy import (
     open_web_api_policy,
@@ -37,7 +43,6 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     ServiceUnavailable,
 )
 from custom_components.bosch_buderus_heating.poll_group import PollGroup
-from custom_components.bosch_buderus_heating.read_cycle import current_reading
 from custom_components.bosch_buderus_heating.read_plan import (
     APP_READ_PLAN,
     PairedReads,
@@ -49,6 +54,7 @@ from custom_components.bosch_buderus_heating.request_gate import (
     RequestGate,
     Subset,
     current_purpose,
+    current_reading,
 )
 from tests.test_cloud_outages_plant import Cloud, _plant, _refresh, _shown
 from tests.test_cloud_polling_plan import Clock
@@ -88,12 +94,19 @@ class _Timer:
 def owa_plant(
     hass: HomeAssistant, clock: Clock, *, plan=O_PLAN, gated: bool = False
 ) -> Iterator[tuple[Any, Cloud, list[tuple[float, Purpose, tuple[str, ...]]]]]:
-    """The plant with the read plan of the Open Web API; with ``gated`` each
-    bulk query asks a real request gate (policy of the Open Web API) with
-    the purpose and mark the cycle set. Records (time, purpose, paths)."""
+    """The plant with the read plan of the Open Web API and its probe while
+    unavailable (the override of OpenWebApiCoordinator, OA-CS); with
+    ``gated`` each bulk query asks a real request gate (policy of the Open
+    Web API) with the purpose and mark the cycle set. Records (time,
+    purpose, paths)."""
     sent: list[tuple[float, Purpose, tuple[str, ...]]] = []
     with (
         patch(f"{COORDINATOR}.app_read_plan", return_value=plan),
+        patch.object(
+            BoschBuderusDataUpdateCoordinator,
+            "_async_probe_while_unavailable",
+            OpenWebApiCoordinator._async_probe_while_unavailable,
+        ),
         _plant(hass, clock) as (coordinator, cloud),
     ):
         gate = RequestGate(
