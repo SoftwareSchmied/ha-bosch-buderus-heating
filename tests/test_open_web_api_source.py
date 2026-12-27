@@ -10,6 +10,7 @@ the registry row offers the kind (OA-ON); these tests switch it on.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import time
 from datetime import timedelta
 from typing import Any
@@ -17,6 +18,7 @@ from unittest.mock import Mock, patch
 
 import aiohttp
 import pytest
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
@@ -53,6 +55,7 @@ from custom_components.bosch_buderus_heating.open_web_api.policy import FALLBACK
 from custom_components.bosch_buderus_heating.open_web_api.provider import (
     OpenWebApiResourceClient,
 )
+from custom_components.bosch_buderus_heating.platform_gate import PlatformGate
 from custom_components.bosch_buderus_heating.pointt import Gateway
 from custom_components.bosch_buderus_heating.pointt.exceptions import ApiKeyRejected
 from custom_components.bosch_buderus_heating.pointt.models import BatchItemResult
@@ -124,7 +127,8 @@ async def test_oa_i27_the_entry_loads_from_the_inventory_while_the_api_hangs(
     the entry is loaded in less than 10 s: the source starts from the stored
     inventory without waiting for the list of gateways or a first read; its
     entities exist at once, the list and the first read go on in the
-    background. An unload while they hang cancels them (RV-OA-5a K2). The
+    background. An unload while they hang cancels them (RV-OA-5a K2), the
+    flight of the list of gateways included (OA-5a-N2). The
     platforms carry the coordinator of the Open Web API: no platform fails
     on its resource client, which has no request counts (RV-OA-5a-2 W3)."""
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
@@ -138,69 +142,79 @@ async def test_oa_i27_the_entry_loads_from_the_inventory_while_the_api_hangs(
         await release.wait()
         raise aiohttp.ClientConnectionError("released")
 
+    flights = _flights(monkeypatch)
+
     with patch.object(aiohttp.ClientSession, "_request", hang):
-        started = time.monotonic()
-        setup = asyncio.ensure_future(hass.config_entries.async_setup(entry.entry_id))
-        done, _pending = await asyncio.wait({setup}, timeout=10)
-        if not done:
-            release.set()
-            await setup
-        assert done, "the setup waited for the Open Web API"
-        assert setup.result()
-        await asyncio.sleep(0)
-        assert time.monotonic() - started < 10
-        names = {"home_comfort_first_read", "home_comfort_open_web_api_gateways"}
-
-        def waiting() -> list[str]:
-            return [
-                task.get_name()
-                for task in asyncio.all_tasks()
-                if task.get_name() in names and not task.done()
-            ]
-
-        def registered_now() -> list[Any]:
-            return [
-                item
-                for item in er.async_get(hass).entities.values()
-                if item.config_entry_id == entry.entry_id
-            ]
-
-        # The source starts in the background after the setup (FIX-TH
-        # R2-W4); every request still hangs, so whatever it reaches it
-        # reached without an answer of the Open Web API.
-        await until(
-            hass,
-            lambda: (
-                isinstance(
-                    entry.runtime_data.connections.source_driver(binding_id),
-                    OpenWebApiSource,
-                )
-                and any(item.domain == "sensor" for item in registered_now())
-                and calls
-                and waiting()
-            ),
-            "the source did not start from the inventory while the requests hang",
-        )
-        driver = entry.runtime_data.connections.source_driver(binding_id)
-        assert isinstance(driver, OpenWebApiSource)
-        coordinator = driver.coordinator
-        assert isinstance(coordinator, OpenWebApiCoordinator)
-        assert coordinator.startup_mode == "inventory"
-        assert coordinator.read_plan.start_from_inventory
-        registered = registered_now()
-        assert registered
-        assert [item for item in registered if item.domain == "sensor"]
-        failed_platforms = [
-            record.getMessage()
-            for record in caplog.records
-            if record.levelname in ("ERROR", "CRITICAL")
-            and "platform" in record.getMessage()
-        ]
-        assert failed_platforms == []
-        assert calls  # the list (and the first read) wait in the background
-        assert waiting()
-        # RV-OA-5a K2: a reload while they hang leaves no task of the source.
+        # Everything up to the end of the flights stays within the fake of
+        # the network: a flight that outlived it would reach the network
+        # (RV-OA-6 round 5, i27).
         try:
+            started = time.monotonic()
+            setup = asyncio.ensure_future(
+                hass.config_entries.async_setup(entry.entry_id)
+            )
+            done, _pending = await asyncio.wait({setup}, timeout=10)
+            if not done:
+                release.set()
+                await setup
+            assert done, "the setup waited for the Open Web API"
+            assert setup.result()
+            await asyncio.sleep(0)
+            assert time.monotonic() - started < 10
+            names = {"home_comfort_first_read", "home_comfort_open_web_api_gateways"}
+
+            def waiting() -> list[str]:
+                return [
+                    task.get_name()
+                    for task in asyncio.all_tasks()
+                    if task.get_name() in names and not task.done()
+                ] + ["the list of gateways" for item in flights if not item.done()]
+
+            def registered_now() -> list[Any]:
+                return [
+                    item
+                    for item in er.async_get(hass).entities.values()
+                    if item.config_entry_id == entry.entry_id
+                ]
+
+            # The source starts in the background after the setup (FIX-TH
+            # R2-W4); every request still hangs, so whatever it reaches it
+            # reached without an answer of the Open Web API.
+            await until(
+                hass,
+                lambda: (
+                    isinstance(
+                        entry.runtime_data.connections.source_driver(binding_id),
+                        OpenWebApiSource,
+                    )
+                    and any(item.domain == "sensor" for item in registered_now())
+                    and calls
+                    and waiting()
+                ),
+                "the source did not start from the inventory while the requests hang",
+            )
+            driver = entry.runtime_data.connections.source_driver(binding_id)
+            assert isinstance(driver, OpenWebApiSource)
+            coordinator = driver.coordinator
+            assert isinstance(coordinator, OpenWebApiCoordinator)
+            assert coordinator.startup_mode == "inventory"
+            assert coordinator.read_plan.start_from_inventory
+            registered = registered_now()
+            assert registered
+            assert [item for item in registered if item.domain == "sensor"]
+            failed_platforms = [
+                record.getMessage()
+                for record in caplog.records
+                if record.levelname in ("ERROR", "CRITICAL")
+                and "platform" in record.getMessage()
+            ]
+            assert failed_platforms == []
+            assert calls  # the list (and the first read) wait in the background
+            assert waiting()
+            assert flights  # the list of gateways was asked
+            # RV-OA-5a K2: a reload while they hang leaves no task of the
+            # source; the list nobody waits for any more is cancelled
+            # (OA-5a-N2).
             try:
                 await asyncio.wait_for(
                     hass.config_entries.async_unload(entry.entry_id), timeout=10
@@ -210,8 +224,100 @@ async def test_oa_i27_the_entry_loads_from_the_inventory_while_the_api_hangs(
             for _ in range(3):
                 await asyncio.sleep(0)
             assert waiting() == []
+            assert all(item.cancelled() for item in flights)
         finally:
             release.set()
+            if entry.state is ConfigEntryState.LOADED:
+                await hass.config_entries.async_unload(entry.entry_id)
+            await hass.async_block_till_done()
+            # Only the clean-up after a failure: the checks stand above.
+            with contextlib.suppress(AssertionError):
+                await until(
+                    hass,
+                    lambda: all(item.done() for item in flights),
+                    "a flight of the list of gateways did not end",
+                )
+
+
+def _flights(
+    monkeypatch: pytest.MonkeyPatch, go: asyncio.Event | None = None
+) -> list[asyncio.Task[Any]]:
+    """The flights of the list of gateways (``PlatformGate._request``), each
+    with its task; with ``go`` each waits for it before it is admitted and
+    asks, as under load (OA-5a-N2)."""
+    flights: list[asyncio.Task[Any]] = []
+    original = PlatformGate._request
+
+    async def request(self: Any, purpose: Purpose) -> Any:
+        task = asyncio.current_task()
+        assert task is not None
+        flights.append(task)
+        if go is not None:
+            await go.wait()
+        return await original(self, purpose)
+
+    monkeypatch.setattr(PlatformGate, "_request", request)
+    return flights
+
+
+async def test_oa_5a_n2_s03_an_unload_cancels_the_list_nobody_waits_for(
+    hass: HomeAssistant,
+    enable_custom_integrations,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-5a-N2-S03 (RV-OA-6 round 5, i27): the list of gateways is held
+    before it is admitted and sent, as under load; meanwhile the entry is
+    unloaded. Its flight has no waiter left and is cancelled with the last
+    one: when the hold ends after the fake of the network is gone, nothing
+    reaches aiohttp (a spy stands in, so nothing reaches the network)."""
+    monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
+    entry, binding_id, gateway_id = _entry(hass)
+    await _inventory(hass, entry, gateway_id)
+    go = asyncio.Event()
+    flights = _flights(monkeypatch, go)
+    release = asyncio.Event()
+    late: list[Any] = []
+
+    async def hang(self: Any, *args: Any, **kwargs: Any) -> Any:
+        await release.wait()
+        raise aiohttp.ClientConnectionError("released")
+
+    async def after(self: Any, *args: Any, **kwargs: Any) -> Any:
+        late.append(args)
+        raise aiohttp.ClientConnectionError("after the unload")
+
+    try:
+        with patch.object(aiohttp.ClientSession, "_request", hang):
+            assert await asyncio.wait_for(
+                hass.config_entries.async_setup(entry.entry_id), timeout=10
+            )
+            await until(
+                hass,
+                lambda: (
+                    isinstance(
+                        entry.runtime_data.connections.source_driver(binding_id),
+                        OpenWebApiSource,
+                    )
+                    and flights
+                ),
+                "the source did not ask for the list of gateways",
+            )
+            assert not any(item.done() for item in flights)
+            assert await hass.config_entries.async_unload(entry.entry_id)
+            await hass.async_block_till_done()
+        with patch.object(aiohttp.ClientSession, "_request", after):
+            go.set()
+            await until(
+                hass,
+                lambda: all(item.done() for item in flights),
+                "a flight of the list of gateways did not end",
+            )
+            await hass.async_block_till_done()
+            assert late == []
+            assert all(item.cancelled() for item in flights)
+    finally:
+        go.set()
+        release.set()
         await hass.async_block_till_done()
 
 
@@ -312,6 +418,48 @@ def test_oa_5a_s09_a_confirmation_held_back_is_planned_again() -> None:
     fire()
     asyncio.run(hass.async_create_background_task.call_args.args[0])
     assert hass.loop.call_later.call_count == 2
+
+
+async def test_oa_5a_n2_s04_closing_the_access_cancels_its_confirmation() -> None:
+    """OA-5a-N2-S04: a confirmation of a held 401 that is running when the
+    access closes (unload, removal, a new key) is cancelled with it; it does
+    not stay a waiter of the list of gateways after the unload."""
+    loop = asyncio.get_running_loop()
+    hass = Mock()
+    tasks: list[asyncio.Task[Any]] = []
+
+    def background(coroutine: Any, name: str, eager_start: bool = True) -> Any:
+        task = loop.create_task(coroutine, name=name)
+        tasks.append(task)
+        return task
+
+    hass.async_create_background_task.side_effect = background
+    connection = _connection(_runtime(), hass)
+    asked = asyncio.Event()
+    release = asyncio.Event()
+
+    class Provider:
+        permission = "unknown"
+        holding = True
+
+        def confirmation_in(self) -> float:
+            return 0.0
+
+        async def async_confirm_key(self) -> bool:
+            asked.set()
+            await release.wait()
+            return True
+
+    connection.provider = Provider()  # type: ignore[assignment]
+    connection._schedule_confirmation()
+    hass.loop.call_later.call_args.args[1]()
+    await asked.wait()
+    await connection.close()
+    for _ in range(3):
+        await asyncio.sleep(0)
+    release.set()
+    assert len(tasks) == 1
+    assert tasks[0].cancelled()
 
 
 async def test_oa_5a_s10_the_source_is_dark_and_computes_its_plan_when_built(

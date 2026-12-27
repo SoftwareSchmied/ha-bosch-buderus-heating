@@ -77,6 +77,7 @@ from custom_components.bosch_buderus_heating.sensor import (
     build_sensor_descriptions,
     sensor_unique_suffix,
 )
+from tests.helpers.fake_clock import SteadyClock
 from tests.helpers.open_web_api_server import SimulatedOpenWebApi
 from tests.test_cloud_polling_plan import Clock
 from tests.test_managed_open_web_api import _connection, _runtime
@@ -88,7 +89,7 @@ from tests.test_open_web_api_discovery import (
 )
 from tests.test_open_web_api_provider import build
 from tests.test_open_web_api_read_cycle import owa_plant
-from tests.test_request_gate import known
+from tests.test_request_gate import ACCESS, POLICY, known
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -564,3 +565,116 @@ async def test_oa_5a_s26_a_waiter_that_goes_leaves_no_error_of_the_loop() -> Non
         assert errors == []
     finally:
         loop.set_exception_handler(handler)
+
+
+async def _turns() -> None:
+    for _ in range(5):
+        await asyncio.sleep(0)
+
+
+async def test_oa_5a_n2_s01_the_flight_ends_with_its_last_waiter() -> None:
+    """OA-5a-N2-S01 (RV-OA-6 round 5 i27, RV-OA-5a K2): while a waiter is
+    left, the single flight of the list goes on for it when another one is
+    cancelled; once the last waiter is cancelled (its source stopped, the
+    entry unloaded) nobody needs the answer and the flight is cancelled
+    with it. The next caller starts a flight of its own."""
+    loop = asyncio.get_running_loop()
+    errors: list[dict[str, Any]] = []
+    handler = loop.get_exception_handler()
+    loop.set_exception_handler(lambda _loop, context: errors.append(context))
+    release = asyncio.Event()
+    fetched: list[int] = []
+    cancelled: list[int] = []
+
+    async def fetch() -> list[str]:
+        fetched.append(1)
+        try:
+            await release.wait()
+        except asyncio.CancelledError:
+            cancelled.append(1)
+            raise
+        return ["list"]
+
+    try:
+        gate = SimpleNamespace(admit=lambda *args, **kwargs: contextlib.nullcontext())
+        platform = PlatformGate(cast(RequestGate, gate), "access", fetch)
+        # K2: one of two waiters goes; the flight goes on for the other.
+        first = asyncio.ensure_future(platform.get())
+        second = asyncio.ensure_future(platform.get())
+        await _turns()
+        first.cancel()
+        await _turns()
+        assert fetched == [1]
+        assert cancelled == []
+        assert not second.done()
+        release.set()
+        assert await second == ["list"]
+        assert first.cancelled()
+        # Both go: the flight is cancelled with the last one.
+        platform.forget()
+        release.clear()
+        third = asyncio.ensure_future(platform.get())
+        fourth = asyncio.ensure_future(platform.get())
+        await _turns()
+        assert fetched == [1, 1]
+        third.cancel()
+        await _turns()
+        assert cancelled == []
+        assert not fourth.done()
+        fourth.cancel()
+        await _turns()
+        assert cancelled == [1]
+        assert third.cancelled() and fourth.cancelled()
+        # A new caller does not meet the cancelled flight.
+        release.set()
+        newest = asyncio.ensure_future(platform.get())
+        await _turns()
+        assert newest.done() and not newest.cancelled()
+        assert newest.result() == ["list"]
+        assert fetched == [1, 1, 1]
+        gc.collect()
+        await _turns()
+        assert errors == []
+    finally:
+        loop.set_exception_handler(handler)
+
+
+async def test_oa_5a_n2_s02_a_cancelled_flight_frees_its_ticket() -> None:
+    """OA-5a-N2-S02: a flight cancelled with its last waiter while its
+    request is on its way (admitted, no answer yet) ends its ticket like any
+    cancelled request: nothing is booked (the platform has no quota), the
+    access is free again and the next list is admitted once the 10 s of the
+    platform have passed."""
+    clock = SteadyClock()
+    gate = RequestGate(POLICY, clock=clock)
+    started = asyncio.Event()
+    release = asyncio.Event()
+    fetched: list[int] = []
+    cancelled: list[int] = []
+
+    async def fetch() -> list[str]:
+        fetched.append(1)
+        started.set()
+        try:
+            await release.wait()
+        except asyncio.CancelledError:
+            cancelled.append(1)
+            raise
+        return ["list"]
+
+    platform = PlatformGate(gate, ACCESS, fetch, clock=clock)
+    waiter = asyncio.ensure_future(platform.get(fresh=True))
+    await started.wait()
+    before = gate.diagnostics()
+    waiter.cancel()
+    await _turns()
+    assert waiter.cancelled()
+    assert cancelled == [1]
+    after = gate.diagnostics()
+    assert after["scopes"] == before["scopes"] == []
+    clock.advance(10)
+    release.set()
+    again = asyncio.ensure_future(platform.get(fresh=True))
+    await _turns()
+    assert again.done() and again.result() == ["list"]
+    assert fetched == [1, 1]
