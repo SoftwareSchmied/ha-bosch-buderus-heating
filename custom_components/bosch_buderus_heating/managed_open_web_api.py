@@ -866,8 +866,9 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         the change moves, which the coordinator reads after it (the
         follow-up reads of a write). All of them go, from the stock of a
         running cycle as well; the cycle then reads them from the server
-        after the change (at most the request the bundling saved). What the
-        read-back of this change takes along later is younger and stays."""
+        after the change (at most one request more than without the
+        bundling). What the read-back of this change takes along later is
+        younger and stays."""
         self._along.clear()
         self._stock.clear()
 
@@ -887,8 +888,9 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         request); every bundling so saves up to one request. R3-W1: the
         decision is kept: the readings left out go to the stock of this
         cycle and answer it without a second check of their age, so the
-        bundling never adds a request. What the last cycle left in its stock
-        goes back first (with its read time)."""
+        bundling never adds a request, except once when a change during the
+        cycle clears the stock (at most one request). What the last cycle
+        left in its stock goes back first (with its read time)."""
         for path, entry in self._stock.items():
             self._along.setdefault(path, entry)
         along = self._fresh_along()
