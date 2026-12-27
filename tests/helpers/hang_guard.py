@@ -22,6 +22,7 @@ themselves keep it unchanged.
 from __future__ import annotations
 
 import os
+import signal
 import sys
 import threading
 from typing import Any, Final
@@ -54,7 +55,16 @@ def pytest_timeout_set_timer(item: pytest.Item, settings: Any) -> bool | None:
     timer.name = f"timeout backstop {item.nodeid}"
     timer.daemon = True
     setattr(item, _TIMER, timer)
-    timer.start()
+    # The backstop never takes the SIGALRM of the time-out: the kernel gives
+    # it to any thread that does not block it, and taken by this thread it
+    # leaves the main thread asleep until the backstop ends the test without
+    # the failure of the time-out (measured after stops of the process,
+    # RV-OA-7-N K-N4). A new thread gets the mask of the thread that starts it.
+    unblocked = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGALRM})
+    try:
+        timer.start()
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, unblocked)
     return True
 
 
