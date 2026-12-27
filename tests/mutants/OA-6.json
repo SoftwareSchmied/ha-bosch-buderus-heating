@@ -226,8 +226,8 @@
       "id": "M-OA-6-14",
       "description": "the cycle after a change asks again for what the read-back took along",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        along = {\n            path: self._along.pop(path)[0] for path in chunk if path in self._along\n        }\n",
-      "replace": "        along: dict[str, Resource] = {}\n",
+      "search": "            **{path: fresh.pop(path) for path in chunk if path in fresh},\n",
+      "replace": "",
       "killers": [
         "tests/test_open_web_api_writes.py::test_oa_6_s14_the_read_back_after_10_s_takes_a_due_cycle_along"
       ]
@@ -417,8 +417,8 @@
       "id": "M-OA-6-101",
       "description": "the readings taken along stay in the cycle's bulk queries (saved only for a whole query)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        along = self._fresh_along()\n        return (\n",
-      "replace": "        along = self._fresh_along()\n        return super()._cycle_chunks(paths, size)\n        return (\n",
+      "search": "        self._stock = {path: along.pop(path) for path in paths if path in along}\n",
+      "replace": "        self._stock = {}\n",
       "killers": [
         "tests/test_open_web_api_writes.py::test_oa_6_s18_the_cycle_after_a_bundled_read_back_asks_less"
       ]
@@ -441,6 +441,36 @@
       "replace": "    def _took_along(self, found: Mapping[str, Resource]) -> None:\n        now = time.monotonic()\n",
       "killers": [
         "tests/test_open_web_api_writes.py::test_oa_6_s17_a_read_back_takes_along_only_what_a_cycle_may_ask"
+      ]
+    },
+    {
+      "id": "M-OA-6-104",
+      "description": "the readings left out of a cycle's queries are checked for their age again when read (a lapsed one costs a request of its own)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        stock = {path: self._stock.pop(path) for path in chunk if path in self._stock}\n",
+      "replace": "        for path in chunk:\n            if path in self._stock:\n                self._along.setdefault(path, self._stock.pop(path))\n        stock: dict[str, tuple[Resource, float]] = {}\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s20_readings_left_out_of_a_cycle_never_cost_a_request"
+      ]
+    },
+    {
+      "id": "M-OA-6-105",
+      "description": "what a cycle left in its stock is lost for the next cycle",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        for path, entry in self._stock.items():\n            self._along.setdefault(path, entry)\n        along = self._fresh_along()\n",
+      "replace": "        along = self._fresh_along()\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s21_values_taken_along_stay_when_the_rest_of_a_query_fails"
+      ]
+    },
+    {
+      "id": "M-OA-6-106",
+      "description": "the values taken along for a query whose rest fails are used up",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        except BaseException:\n            for path, entry in taken.items():\n                self._along.setdefault(path, entry)\n            raise\n",
+      "replace": "        except BaseException:\n            raise\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s21_values_taken_along_stay_when_the_rest_of_a_query_fails"
       ]
     }
   ]

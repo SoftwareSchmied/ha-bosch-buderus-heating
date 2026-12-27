@@ -787,6 +787,9 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         self._views: tuple[ViewCapabilities, ViewCapabilities] | None = None
         self._view_read_only = False
         self._along: dict[str, tuple[Resource, float]] = {}
+        # RV-OA-6 R3-W1: the readings taken along a cycle left out of its
+        # bulk queries when it formed them.
+        self._stock: dict[str, tuple[Resource, float]] = {}
         if catalog is not None:
             # A path outside the positive list is never asked (plan 3.11);
             # one the specification answers only alone (/system/basicInfo,
@@ -869,11 +872,20 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
     def _cycle_chunks(self, paths: list[str], size: int) -> Iterable[tuple[str, ...]]:
         """RV-OA-6 K1: the readings taken along leave the cycle's bulk queries
         before they are formed (queries of their own, answered without a
-        request); every bundling so saves up to one request."""
+        request); every bundling so saves up to one request. R3-W1: the
+        decision is kept: the readings left out go to the stock of this
+        cycle and answer it without a second check of their age, so the
+        bundling never adds a request. What the last cycle left in its stock
+        goes back first (with its read time)."""
+        for path, entry in self._stock.items():
+            self._along.setdefault(path, entry)
         along = self._fresh_along()
+        self._stock = {path: along.pop(path) for path in paths if path in along}
         return (
-            *super()._cycle_chunks([path for path in paths if path in along], size),
-            *super()._cycle_chunks([path for path in paths if path not in along], size),
+            *super()._cycle_chunks(list(self._stock), size),
+            *super()._cycle_chunks(
+                [path for path in paths if path not in self._stock], size
+            ),
         )
 
     async def _async_read_chunk(
@@ -882,17 +894,29 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         """Plan 3.10: what the read-back of a change took along answers its
         part of a bulk query of the cycle after it; only the rest is asked.
         Such a value counts as read at the time of the cycle although it is
-        up to 15 s older (ALONG_VALID_SECONDS, RV-OA-6 K4)."""
-        self._fresh_along()
-        along = {
-            path: self._along.pop(path)[0] for path in chunk if path in self._along
+        older: up to 15 s (ALONG_VALID_SECONDS) plus the time the cycle has
+        run since its queries were formed (the stock, RV-OA-6 K4, R3-W1).
+        If the rest fails, the values taken answer a later cycle (R3-K1)."""
+        stock = {path: self._stock.pop(path) for path in chunk if path in self._stock}
+        fresh = self._fresh_along()
+        taken = {
+            **stock,
+            **{path: fresh.pop(path) for path in chunk if path in fresh},
         }
-        taken = list(along)
-        rest = [path for path in chunk if path not in along]
-        found = await super()._async_read_chunk(rest, groups) if rest else ()
+        rest = [path for path in chunk if path not in taken]
+        try:
+            found = await super()._async_read_chunk(rest, groups) if rest else ()
+        except BaseException:
+            for path, entry in taken.items():
+                self._along.setdefault(path, entry)
+            raise
         gateway_id = self.gateway.gateway_id
         return (
-            *(BatchItemResult(gateway_id, path, 200, along[path]) for path in taken),
+            *(
+                BatchItemResult(gateway_id, path, 200, taken[path][0])
+                for path in chunk
+                if path in taken
+            ),
             *found,
         )
 

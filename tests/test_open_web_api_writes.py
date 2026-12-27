@@ -1563,3 +1563,72 @@ async def test_oa_6_s19_a_skipped_control_is_checked_again_only_for_new_writes(
     )
     assert len(builds) == 5
     assert MAX_FLOW in {item.entity_description.resource_path for item in added}
+
+
+async def test_oa_6_s20_readings_left_out_of_a_cycle_never_cost_a_request(
+    hass: HomeAssistant, open_web_api: SimulatedOpenWebApi, session
+) -> None:
+    """OA-6-S20 (Plan 3.10, NFR-ZU-05, RV-OA-6 R3-W1): three readings were
+    taken along 14.5 s before a real read cycle; before each of its queries a
+    waiting change goes first for 1 s, so they pass 15 s while it runs. They
+    were left out of its queries when it formed them and answer it all the
+    same: the cycle never asks more queries than without the bundling (2 for
+    16 readings) and never asks for them."""
+    sim = open_web_api
+    plant, _gate, _sleeps = await bulk_plant(hass, sim, session)
+    due = list(
+        dict.fromkeys(
+            path for paths in plant._paths_by_group.values() for path in paths
+        )
+    )
+    assert len(due) > MAX_QUERY_PATHS
+    clock = [1e6]
+    kept = due[:3]
+    plant._along = {path: (plant.resources[path], clock[0] - 14.5) for path in kept}
+
+    async def a_change_goes_first() -> None:
+        clock[0] += 1.0
+
+    plant._give_way_to_writes = a_change_goes_first
+    before = len(sim.journal)
+    with patch.object(coordinator_module, "monotonic", lambda: clock[0]):
+        await plant._async_update_data_locked()
+    cycle = sim.journal[before:]
+    asked = [path for entry in cycle for path in entry.paths]
+    assert clock[0] - (1e6 - 14.5) > ALONG_VALID_SECONDS
+    assert len(cycle) <= -(-len(due) // MAX_QUERY_PATHS)
+    assert set(asked) == set(due) - set(kept) and len(asked) == len(set(asked))
+    assert all(plant.data[path].available for path in kept)
+    assert plant._stock == {}
+
+
+async def test_oa_6_s21_values_taken_along_stay_when_the_rest_of_a_query_fails(
+    hass: HomeAssistant, open_web_api: SimulatedOpenWebApi, session
+) -> None:
+    """OA-6-S21 (Plan 3.10, RV-OA-6 R3-K1): a query whose rest fails (rate
+    limit) does not use up what was taken along for it: the value of the
+    stock and the one taken along during the cycle go back and answer a
+    later query without a request (15 s). What a cycle left in its stock
+    goes back when the next one forms its queries."""
+    sim = open_web_api
+    plant, _gate, _sleeps = await bulk_plant(hass, sim, session)
+    first, second, third = list(plant.resources)[:3]
+    now = coordinator_module.monotonic()
+    plant._along = {first: (plant.resources[first], now)}
+    chunks = list(plant._cycle_chunks([first, third], MAX_QUERY_PATHS))
+    assert chunks == [(first,), (third,)] and set(plant._stock) == {first}
+    # A cycle that did not read its stock gives it back to the next one.
+    chunks = list(plant._cycle_chunks([first, third], MAX_QUERY_PATHS))
+    assert chunks == [(first,), (third,)] and set(plant._stock) == {first}
+    # Taken along during the cycle (a change in between).
+    plant._along[second] = (plant.resources[second], now)
+    plant.client = AsyncMock()
+    plant.client.get_resources_bulk.side_effect = RateLimited(30.0)
+    with pytest.raises(RateLimited):
+        await plant._async_read_chunk([first, second, third], (None, None, None))
+    assert set(plant._along) == {first, second} and plant._stock == {}
+    plant.client.get_resources_bulk.reset_mock(side_effect=True)
+    results = await plant._async_read_chunk([first, second], (None, None))
+    assert [item.path for item in results] == [first, second]
+    assert all(item.ok for item in results)
+    assert plant.client.get_resources_bulk.await_count == 0
