@@ -51,7 +51,9 @@ silently.
 The source of an Open Web API binding (OA-5a) stays dark until the registry
 row offers the kind (OA-ON, managed_open_web_api.source_offered): in O and
 OL the simulator counts 0 and the readings of the plant come from the local
-access (OL) or from nowhere (O).
+access (OL) or from nowhere (O). The request gate of the Open Web API runs
+on the test clock as well (FIX-TH): a wait for its burst bucket moves the
+clock (SteadyClock.sleep) instead of sleeping in real time.
 """
 
 from __future__ import annotations
@@ -139,6 +141,7 @@ CLOUD_OF: Final = {
 SERVERS: Final = ("local", "app", "open_web_api")
 _LOCAL_SERVICE: Final = managed_local.LocalPollingService
 _OPEN_WEB_API_CLIENT: Final = managed_open_web_api.OpenWebApiClient
+_OPEN_WEB_API_GATE: Final = managed_open_web_api.RequestGate
 # The plant of every mode: the AL case that v0.9.6-beta.1 itself made
 # (tests/fixtures/upgrade, synthetic); the other modes are derived from it
 # with the commands and the save of this version.
@@ -403,6 +406,9 @@ class ModeHarness:
                     managed_open_web_api, "OpenWebApiClient", self._open_web_api_client
                 )
             )
+            stack.enter_context(
+                _attribute(managed_open_web_api, "RequestGate", self._open_web_api_gate)
+            )
             yield
 
     def _counted_refresh(self) -> Callable[..., Any]:
@@ -424,6 +430,13 @@ class ModeHarness:
             *args,
             **{**kwargs, "base_url": self.simulator.base_url},
         )
+
+    def _open_web_api_gate(self, *args: Any, **kwargs: Any) -> Any:
+        """The request gate of the Open Web API (and of a new key) on the
+        common clock (FIX-TH): its waits for the burst bucket and the queue
+        pass in test time, never in real time (the system clock of the gate
+        slept for real, RealWaitError in a test with a catalog ID)."""
+        return _OPEN_WEB_API_GATE(*args, **{**kwargs, "clock": self.clock})
 
     def _local_service(self, *args: Any, **kwargs: Any) -> Any:
         """The local polling service on the common clock; its schedule file
