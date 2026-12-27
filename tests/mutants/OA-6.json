@@ -472,6 +472,67 @@
       "killers": [
         "tests/test_open_web_api_writes.py::test_oa_6_s21_values_taken_along_stay_when_the_rest_of_a_query_fails"
       ]
+    },
+    {
+      "id": "M-OA-6-107",
+      "description": "a change keeps what an earlier read-back took along for its path (the cycle shows the old value)",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "        self._forget((request.path,))\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s22_a_change_after_a_bundled_read_back_keeps_its_value",
+        "tests/test_open_web_api_writes.py::test_oa_6_s23_a_change_while_a_cycle_runs_keeps_its_value"
+      ]
+    },
+    {
+      "id": "M-OA-6-108",
+      "description": "a change drops what was taken along for its path, but not from the stock of a running cycle",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            self._along.pop(path, None)\n            self._stock.pop(path, None)\n",
+      "replace": "            self._along.pop(path, None)\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s23_a_change_while_a_cycle_runs_keeps_its_value"
+      ]
+    },
+    {
+      "id": "M-OA-6-109",
+      "description": "a change drops its path only from the stock of a running cycle, not from what was taken along",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            self._along.pop(path, None)\n            self._stock.pop(path, None)\n",
+      "replace": "            self._stock.pop(path, None)\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s22_a_change_after_a_bundled_read_back_keeps_its_value"
+      ]
+    },
+    {
+      "id": "M-OA-6-110",
+      "description": "the stock beats a value taken along later during the cycle (RV4-3)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        taken = {\n            **stock,\n            **{path: fresh.pop(path) for path in chunk if path in fresh},\n        }\n",
+      "replace": "        taken = {\n            **{path: fresh.pop(path) for path in chunk if path in fresh},\n            **stock,\n        }\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s24_the_stock_of_a_cycle_lapses_and_never_beats_a_younger_value"
+      ]
+    },
+    {
+      "id": "M-OA-6-111",
+      "description": "the stock of a cycle is added to instead of replaced: old entries answer later cycles without a limit of age (RV4-4)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._stock = {path: along.pop(path) for path in paths if path in along}\n",
+      "replace": "        self._stock |= {path: along.pop(path) for path in paths if path in along}\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s24_the_stock_of_a_cycle_lapses_and_never_beats_a_younger_value"
+      ]
+    },
+    {
+      "id": "M-OA-6-112",
+      "description": "the stock given back overwrites a younger value taken along (RV4-5)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        for path, entry in self._stock.items():\n            self._along.setdefault(path, entry)\n",
+      "replace": "        for path, entry in self._stock.items():\n            self._along[path] = entry\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_6_s24_the_stock_of_a_cycle_lapses_and_never_beats_a_younger_value"
+      ]
     }
   ]
 }

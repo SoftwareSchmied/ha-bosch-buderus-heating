@@ -1516,14 +1516,16 @@ async def test_oa_6_s18_the_cycle_after_a_bundled_read_back_asks_less(
     assert len(along) == MAX_QUERY_PATHS - 1
     # Without the read-back the cycle needs ceil(16 / 10) = 2 queries.
     assert len(due) > MAX_QUERY_PATHS
+    taken = {path: entry[0] for path, entry in plant._along.items()}
     before = len(sim.journal)
-    await plant._async_update_data_locked()
+    snapshots = await plant._async_update_data_locked()
     cycle = sim.journal[before:]
     asked = [path for entry in cycle for path in entry.paths]
     assert [entry.method for entry in cycle] == ["GET"]
     assert set(asked) == due - along and len(asked) == len(set(asked))
     assert plant._along == {}
-    assert all(plant.data[path].available for path in along)
+    assert all(snapshots[path].available for path in along)
+    assert all(snapshots[path].resource == taken[path] for path in along)
 
 
 async def test_oa_6_s19_a_skipped_control_is_checked_again_only_for_new_writes(
@@ -1592,13 +1594,14 @@ async def test_oa_6_s20_readings_left_out_of_a_cycle_never_cost_a_request(
     plant._give_way_to_writes = a_change_goes_first
     before = len(sim.journal)
     with patch.object(coordinator_module, "monotonic", lambda: clock[0]):
-        await plant._async_update_data_locked()
+        snapshots = await plant._async_update_data_locked()
     cycle = sim.journal[before:]
     asked = [path for entry in cycle for path in entry.paths]
     assert clock[0] - (1e6 - 14.5) > ALONG_VALID_SECONDS
     assert len(cycle) <= -(-len(due) // MAX_QUERY_PATHS)
     assert set(asked) == set(due) - set(kept) and len(asked) == len(set(asked))
-    assert all(plant.data[path].available for path in kept)
+    assert all(snapshots[path].available for path in kept)
+    assert all(snapshots[path].resource == plant.resources[path] for path in kept)
     assert plant._stock == {}
 
 
@@ -1632,3 +1635,111 @@ async def test_oa_6_s21_values_taken_along_stay_when_the_rest_of_a_query_fails(
     assert [item.path for item in results] == [first, second]
     assert all(item.ok for item in results)
     assert plant.client.get_resources_bulk.await_count == 0
+
+
+def _only_settings_due(plant: Any) -> None:
+    plant._next_update = dict.fromkeys(plant._poll_intervals, 1e12)
+    plant._next_update[PollGroup.CONTROL] = 0.0
+    plant._budget_progress.clear()
+    plant._spread_progress.clear()
+
+
+async def _away_taken_along(
+    hass: HomeAssistant, sim: SimulatedOpenWebApi, session: aiohttp.ClientSession
+) -> Any:
+    """The plant whose read-back of a change of another setting (above the
+    target of the writes) took the away mode along."""
+    plant, _gate, _sleeps = await bulk_plant(hass, sim, session)
+    _only_settings_due(plant)
+    plant._write_service._above_target = lambda: True
+    await set_control(plant, DHW_MODE)
+    assert AWAY in plant._along
+    plant._write_service._above_target = lambda: False
+    _only_settings_due(plant)
+    return plant
+
+
+async def test_oa_6_s22_a_change_after_a_bundled_read_back_keeps_its_value(
+    hass: HomeAssistant, open_web_api: SimulatedOpenWebApi, session
+) -> None:
+    """OA-6-S22 (Plan 3.10, RV-OA-6 R4-W1): the read-back of an earlier
+    change took the away mode along; the away mode is changed after it,
+    before the next cycle. The cycle shows the confirmed new value (read
+    from the server), not the one taken along before the change."""
+    sim = open_web_api
+    plant = await _away_taken_along(hass, sim, session)
+    old = plant._along[AWAY][0].value
+    await set_control(plant, AWAY)
+    confirmed = plant.data[AWAY].resource.value
+    assert confirmed != old
+    # The cycle of the next period of the settings (within the 15 s).
+    _only_settings_due(plant)
+    before = len(sim.journal)
+    snapshots = await plant._async_update_data_locked()
+    asked = [path for entry in sim.journal[before:] for path in entry.paths]
+    assert snapshots[AWAY].resource.value == confirmed
+    assert AWAY in asked
+
+
+async def test_oa_6_s23_a_change_while_a_cycle_runs_keeps_its_value(
+    hass: HomeAssistant, open_web_api: SimulatedOpenWebApi, session
+) -> None:
+    """OA-6-S23 (Plan 3.10, U-07, RV-OA-6 R4-W1): the away mode was taken
+    along and is in the stock of a running cycle when a change of it waits
+    for the lock; the cycle gives way to it. The rest of the cycle reads the
+    away mode from the server after the change and shows the confirmed new
+    value, not the one of its stock."""
+    sim = open_web_api
+    plant = await _away_taken_along(hass, sim, session)
+    old = plant._along[AWAY][0].value
+    async with plant._poll_yield.cycle():
+        change = asyncio.ensure_future(set_control(plant, AWAY))
+        for _ in range(200):
+            if plant._poll_yield.writes_waiting:
+                break
+            await asyncio.sleep(0)
+        assert plant._poll_yield.writes_waiting, "the change does not wait"
+        snapshots = await plant._async_update_data_locked()
+        assert change.done(), "the cycle did not give way to the change"
+    await change
+    confirmed = sim.gateway.documents[AWAY]["value"]
+    assert confirmed != old
+    assert snapshots[AWAY].resource.value == confirmed
+    assert plant._stock == {}
+
+
+async def test_oa_6_s24_the_stock_of_a_cycle_lapses_and_never_beats_a_younger_value(
+    hass: HomeAssistant, open_web_api: SimulatedOpenWebApi, session
+) -> None:
+    """OA-6-S24 (Plan 3.10, RV-OA-6 R4-K1): what a cycle left in its stock
+    goes back with its read time and lapses after 15 s: a cycle after that
+    asks for it. A value taken along later than the stock's (during the
+    cycle, or between two cycles) wins against it."""
+    sim = open_web_api
+    plant, _gate, _sleeps = await bulk_plant(hass, sim, session)
+    first, second, third = list(plant.resources)[:3]
+    old = scalar(first, "old")
+    young = scalar(first, "young")
+    clock = [1e6]
+    with patch.object(coordinator_module, "monotonic", lambda: clock[0]):
+        plant._along = {first: (old, clock[0]), second: (old, clock[0])}
+        list(plant._cycle_chunks([first, second, third], MAX_QUERY_PATHS))
+        assert set(plant._stock) == {first, second}
+        # Taken along during the cycle: the younger value answers.
+        plant._along[first] = (young, clock[0] + 1.0)
+        results = await plant._async_read_chunk([first], (None,))
+        assert results[0].resource is young
+        # Not read in that cycle; a younger value came between two cycles.
+        plant._along[second] = (young, clock[0] + 2.0)
+        chunks = list(plant._cycle_chunks([second, third], MAX_QUERY_PATHS))
+        assert chunks == [(second,), (third,)] and plant._stock[second][0] is young
+        # A cycle more than 15 s after the stock's read time asks for it.
+        plant._stock = {third: (old, clock[0])}
+        clock[0] += ALONG_VALID_SECONDS + 1.0
+        chunks = list(plant._cycle_chunks([third], MAX_QUERY_PATHS))
+        assert chunks == [(third,)] and plant._stock == {}
+        before = len(sim.journal)
+        with request_purpose(Purpose.POLL_CORE):
+            asked = await plant._async_read_chunk([third], (None,))
+    assert [entry.paths for entry in sim.journal[before:]] == [(third,)]
+    assert asked[0].ok and asked[0].resource is not old

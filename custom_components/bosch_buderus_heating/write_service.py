@@ -235,7 +235,9 @@ class WayWriteService(WriteService):
     ``bundle`` names the readings of a cycle due now; the last read-back of
     the plan's schedule (after 10 s) reads them in its bulk query and hands
     them to ``bundled`` (Plan 3.10: bundled with a due cycle). The read-back
-    keeps its time and is one request, as before."""
+    keeps its time and is one request, as before. Before a change is sent,
+    ``forget`` drops what an earlier read-back took along for its path: that
+    value is older than the change (RV-OA-6 R4-W1)."""
 
     def __init__(
         self,
@@ -247,6 +249,7 @@ class WayWriteService(WriteService):
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         bundle: Callable[[], Sequence[str]] = tuple,
         bundled: Callable[[Mapping[str, Resource]], None] = lambda _found: None,
+        forget: Callable[[Sequence[str]], None] = lambda _paths: None,
     ) -> None:
         if not ways:
             raise ValueError("A write service needs a way")
@@ -256,6 +259,7 @@ class WayWriteService(WriteService):
         self._above_target = above_target
         self._bundle = bundle
         self._bundled = bundled
+        self._forget = forget
         self._way: WriteWay = self.ways[0]
         # The base service reads and writes only single paths of its client.
         client = cast("ResourceClient", _WayClient(self))
@@ -312,6 +316,7 @@ class WayWriteService(WriteService):
             self._plan.above_target_delays,
         )
         reads = iter(range(len(delays), 0, -1))
+        self._forget((request.path,))
 
         async def read_back(gateway_id: str, path: str) -> Resource:
             if self._generation() != generation:
