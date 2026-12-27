@@ -117,8 +117,8 @@
       "id": "M-OA-7-8",
       "description": "G8: the change does not wait for a write in flight",
       "file": "custom_components/bosch_buderus_heating/cloud_change.py",
-      "search": "        async with _writes_held(yields, WRITE_LOCK_TIMEOUT.total_seconds()):\n",
-      "replace": "        async with _writes_held((), 0):\n",
+      "search": "            _writes_held(yields, lock_wait(WRITE_LOCK_TIMEOUT)),\n        ):\n",
+      "replace": "            _writes_held((), 0),\n        ):\n",
       "killers": [
         "tests/test_cloud_change.py::test_oa_t_23_the_change_waits_for_a_write_and_shares_the_lock"
       ]
@@ -402,6 +402,86 @@
       "replace": "        if False\n",
       "killers": [
         "tests/test_mode_harness.py::test_p9_finds_a_planned_call_that_was_not_made"
+      ]
+    },
+    {
+      "id": "M-OA-7-37",
+      "description": "G8 does not take the write lock of the plant (a write of the Open Web API in flight goes unnoticed)",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "            await stack.enter_async_context(write_locked(hass, target_id))\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s07_g8_takes_the_write_lock_of_the_plant"
+      ]
+    },
+    {
+      "id": "M-OA-7-38",
+      "description": "G8 takes the locks of the sources before the write lock of the plant (order of the write path swapped)",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "            _plant_write_locked(hass, request.target_id),\n            _writes_held(yields, lock_wait(WRITE_LOCK_TIMEOUT)),\n",
+      "replace": "            _writes_held(yields, lock_wait(WRITE_LOCK_TIMEOUT)),\n            _plant_write_locked(hass, request.target_id),\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s08_the_plant_lock_comes_first_within_one_limit"
+      ]
+    },
+    {
+      "id": "M-OA-7-39",
+      "description": "a busy write lock of the plant (WriteBusy) is not refused as write_in_flight",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "        except WriteBusy:\n            raise ConfigurationError(WRITE_IN_FLIGHT) from None\n",
+      "replace": "        except ValueError:\n            raise ConfigurationError(WRITE_IN_FLIGHT) from None\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s07_g8_takes_the_write_lock_of_the_plant"
+      ]
+    },
+    {
+      "id": "M-OA-7-40",
+      "description": "the sources get the whole limit again after the wait for the plant lock (two limits)",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "            _writes_held(yields, lock_wait(WRITE_LOCK_TIMEOUT)),\n        ):\n",
+      "replace": "            _writes_held(yields, WRITE_LOCK_TIMEOUT.total_seconds()),\n        ):\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s08_the_plant_lock_comes_first_within_one_limit"
+      ]
+    },
+    {
+      "id": "M-OA-7-41",
+      "description": "the write lock of the plant is never given back after the change",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "    async with AsyncExitStack() as stack:\n        try:\n",
+      "replace": "    if stack := AsyncExitStack():\n        try:\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s07_g8_takes_the_write_lock_of_the_plant"
+      ]
+    },
+    {
+      "id": "M-OA-7-42",
+      "description": "the write lock of the plant is given back only after a change that stored (a later refusal keeps it; RV-OA-7-N X-N-1)",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "    async with AsyncExitStack() as stack:\n        try:\n            await stack.enter_async_context(write_locked(hass, target_id))\n        except WriteBusy:\n            raise ConfigurationError(WRITE_IN_FLIGHT) from None\n        yield\n",
+      "replace": "    stack = AsyncExitStack()\n    try:\n        await stack.enter_async_context(write_locked(hass, target_id))\n    except WriteBusy:\n        raise ConfigurationError(WRITE_IN_FLIGHT) from None\n    yield\n    await stack.aclose()\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s09_a_later_refusal_frees_the_plant_lock"
+      ]
+    },
+    {
+      "id": "M-OA-7-43",
+      "description": "the write lock of the plant is given back only on an Exception (a change cancelled while it waits for a source keeps it; RV-OA-7-N X-N-8)",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "    async with AsyncExitStack() as stack:\n        try:\n            await stack.enter_async_context(write_locked(hass, target_id))\n        except WriteBusy:\n            raise ConfigurationError(WRITE_IN_FLIGHT) from None\n        yield\n",
+      "replace": "    stack = AsyncExitStack()\n    try:\n        await stack.enter_async_context(write_locked(hass, target_id))\n    except WriteBusy:\n        raise ConfigurationError(WRITE_IN_FLIGHT) from None\n    try:\n        yield\n    except Exception:\n        await stack.aclose()\n        raise\n    await stack.aclose()\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s09_a_later_refusal_frees_the_plant_lock"
+      ]
+    },
+    {
+      "id": "M-OA-7-44",
+      "description": "the write locks of the sources taken so far are given back only on an Exception (a change cancelled while it waits for a later source keeps the earlier ones)",
+      "file": "custom_components/bosch_buderus_heating/cloud_change.py",
+      "search": "        yield\n    finally:\n        for lock in reversed(held):\n            lock.release_write()\n",
+      "replace": "        yield\n    except Exception:\n        for lock in reversed(held):\n            lock.release_write()\n        raise\n    for lock in reversed(held):\n        lock.release_write()\n",
+      "killers": [
+        "tests/test_cloud_change.py::test_oa_7_s09_a_later_refusal_frees_the_plant_lock"
       ]
     }
   ]

@@ -9,9 +9,13 @@ Right before the save, without an await in between (Plan 4.5 step 5):
 
 - the lock of the entry the local setup and the key replacement take
   (``entry_locks``, mutant M-52);
-- G8: no write in flight for the plant: the command waits for the write lock
-  of the plant's cloud sources at most ``WRITE_LOCK_TIMEOUT`` (75 s) and
-  holds it over the save (hook: OA-6 brings ``write_lock(target)``);
+- G8: no write in flight for the plant: the command takes the write lock of
+  the plant (``write_service.write_locked``, held by every write of the
+  Open Web API, OA-6), then the write locks of the plant's cloud sources
+  (``_poll_yield``, also taken by the writes of the app), in the order of
+  the write path; it waits for all of them at most ``WRITE_LOCK_TIMEOUT``
+  (75 s) in all and holds them over the save; a lock not free by then
+  refuses the change (``write_in_flight``);
 - G5: no running token renewal and no open setup dialog of another cloud;
 - G3: no other entry holds the gateway; G4 (``CloudChangeEdit``), G1, G2
   in the command, G6 in the save.
@@ -26,7 +30,7 @@ access menu; nothing is rolled back.
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable, Iterable
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import replace
 from datetime import timedelta
 from time import monotonic
@@ -49,7 +53,9 @@ from .entry_locks import entry_lock
 from .entry_runtime import runtime_of
 from .plant_access import plant_access
 from .repair_scope import repair_data
-from .write_policies import WRITE_LOCK_TIMEOUT
+from .write_policies import WRITE_LOCK_TIMEOUT, lock_wait
+from .write_service import write_locked
+from .writes import WriteBusy
 
 # The note of a plant whose new cloud published nothing in time
 # (cloud_change_notes, also read by the repair specs).
@@ -108,6 +114,24 @@ def plant_write_yields(
 
 
 @asynccontextmanager
+async def _plant_write_locked(
+    hass: HomeAssistant, target_id: str
+) -> AsyncIterator[None]:
+    """G8 (RV-OA-6 W5): hold the write lock of the plant over the save. It
+    comes before the write locks of the sources, as in the write path of the
+    Open Web API (plant lock, then the coordinator's): the other order lets a
+    write that holds the plant lock and the change that holds a source wait
+    for each other until the limit. A lock not free within
+    WRITE_LOCK_TIMEOUT (WriteBusy) refuses the change: write_in_flight."""
+    async with AsyncExitStack() as stack:
+        try:
+            await stack.enter_async_context(write_locked(hass, target_id))
+        except WriteBusy:
+            raise ConfigurationError(WRITE_IN_FLIGHT) from None
+        yield
+
+
+@asynccontextmanager
 async def _writes_held(
     yields: Iterable[WriteYield], seconds: float
 ) -> AsyncIterator[None]:
@@ -148,7 +172,12 @@ async def async_cloud_change(
             yields = plant_write_yields(entry, before, request.target_id)
         else:
             yields = tuple(write_yields(before))
-        async with _writes_held(yields, WRITE_LOCK_TIMEOUT.total_seconds()):
+        # The plant lock first; the sources only get what is left of the one
+        # limit (lock_wait; the second item is built after the first holds).
+        async with (
+            _plant_write_locked(hass, request.target_id),
+            _writes_held(yields, lock_wait(WRITE_LOCK_TIMEOUT)),
+        ):
             if entry_refresh_in_progress(hass, entry.entry_id):
                 raise ConfigurationError(REFRESH_RUNNING)
             if other_cloud_setup_open(hass, flow_id):
