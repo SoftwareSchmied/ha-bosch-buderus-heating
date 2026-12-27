@@ -72,7 +72,7 @@ from custom_components.bosch_buderus_heating.read_plan import (
 from custom_components.bosch_buderus_heating.request_gate import Purpose
 from custom_components.bosch_buderus_heating.storage_compat import KNOWN_MAX_MINOR
 from tests.ha_test_helpers import MockConfigEntry, async_fire_time_changed
-from tests.helpers.background import until
+from tests.helpers.background import hold_until_waited, released, until
 from tests.helpers.legacy_loader.bosch_buderus_heating import (
     configuration as legacy_configuration,
 )
@@ -117,11 +117,13 @@ async def _inventory(hass: HomeAssistant, entry: Any, gateway_id: str) -> int:
     return len(resources)
 
 
+@pytest.mark.parametrize("catalogs", ["loaded", "held"])
 async def test_oa_i27_the_entry_loads_from_the_inventory_while_the_api_hangs(
     hass: HomeAssistant,
     enable_custom_integrations,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
+    catalogs: str,
 ) -> None:
     """OA-I-27 (M-70, AK-58): with every request of the Open Web API hanging
     the entry is loaded in less than 10 s: the source starts from the stored
@@ -130,8 +132,14 @@ async def test_oa_i27_the_entry_loads_from_the_inventory_while_the_api_hangs(
     background. An unload while they hang cancels them (RV-OA-5a K2), the
     flight of the list of gateways included (OA-5a-N2). The
     platforms carry the coordinator of the Open Web API: no platform fails
-    on its resource client, which has no request counts (RV-OA-5a-2 W3)."""
+    on its resource client, which has no request counts (RV-OA-5a-2 W3).
+    Variant "held": the catalogs load only once the test waits for the
+    source, as with a slow import executor; a check right after the setup
+    then fails every time (RV-FIX-TH round 6 W1)."""
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
+    held = hold_until_waited(
+        monkeypatch, managed_open_web_api, "async_web_catalogs", hold=catalogs == "held"
+    )
     entry, binding_id, gateway_id = _entry(hass)
     assert await _inventory(hass, entry, gateway_id) > 10
     release = asyncio.Event()
@@ -183,7 +191,8 @@ async def test_oa_i27_the_entry_loads_from_the_inventory_while_the_api_hangs(
             await until(
                 hass,
                 lambda: (
-                    isinstance(
+                    released(held)
+                    and isinstance(
                         entry.runtime_data.connections.source_driver(binding_id),
                         OpenWebApiSource,
                     )
@@ -227,6 +236,7 @@ async def test_oa_i27_the_entry_loads_from_the_inventory_while_the_api_hangs(
             assert all(item.cancelled() for item in flights)
         finally:
             release.set()
+            held.set()
             if entry.state is ConfigEntryState.LOADED:
                 await hass.config_entries.async_unload(entry.entry_id)
             await hass.async_block_till_done()

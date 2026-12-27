@@ -7,6 +7,7 @@ the cloud access as the app account and the open_web_api fixture.
 
 from __future__ import annotations
 
+import ast
 import asyncio
 import json
 import logging
@@ -239,6 +240,40 @@ async def test_the_limit_of_a_wait_follows_the_load_of_the_machine(
     assert "cap of 60 s real time reached" in str(error.value)
 
 
+async def test_a_held_call_runs_only_once_the_test_waits_for_it(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OA-T0-S46 (FIX-TH, RV-FIX-TH round 6 W1): hold_until_waited holds
+    every call of a coroutine function until the condition of until releases
+    it with released: a check right after the start sees nothing done, the
+    wait sees it done, without a real sleep; with hold=False nothing is held
+    and the function stays as it is."""
+    ran: list[int] = []
+
+    async def load(value: int) -> int:
+        ran.append(value)
+        return value
+
+    owner = SimpleNamespace(load=load)
+    held = background.hold_until_waited(monkeypatch, owner, "load", hold=True)
+    assert owner.load is not load
+    task = hass.async_create_background_task(owner.load(7), "fix_th_held_call")
+    for _ in range(20):
+        await asyncio.sleep(0)
+    await hass.async_block_till_done()
+    assert ran == [] and not task.done()  # what a check without a wait sees
+    await background.until(
+        hass,
+        lambda: background.released(held) and task.done(),
+        "the held call",
+        seconds=2.0,
+    )
+    assert ran == [7] and task.result() == 7
+    free = SimpleNamespace(load=load)
+    event = background.hold_until_waited(monkeypatch, free, "load", hold=False)
+    assert event.is_set() and free.load is load
+
+
 # --------------------------------------------------------------- TL-20 rule
 async def test_a_test_with_a_catalog_id_cannot_wait_in_real_time() -> None:
     """AR-12: inside a test with a catalog ID, asyncio.sleep over 0.1 s fails;
@@ -390,6 +425,120 @@ def test_self_test_ids_of_every_package_count_like_catalog_ids() -> None:
     )
     runtime_rule.makereport(SimpleNamespace(function=only_a_self_test), report)
     assert report.outcome == "failed" and "TL-20" in report.longrepr
+
+
+# The forms of the IDs of the test catalog (TESTKATALOG.md, section 1), one
+# example each (KAT-W5), and names that only look alike.
+_CATALOG_FORMS = (
+    "OA-U-01",
+    "OA-UX-14",
+    "OA-RES-01",
+    "OA-D-01",
+    "OA-F-25",
+    "OA-I-27",
+    "OA-M-08",
+    "OA-P-03",
+    "OA-T-14",
+    "OA-T0-S01",
+    "OA-1-S01",
+    "OA-2a-S08",
+    "OA-1b-S10",
+    "OA-T1b-S31",
+    "OA-T1c-S03",
+    "OA-4b-S10b",
+    "OA-5a-N2-S01",
+    "OA-5a-FIX",
+    "R8-S01",
+    "I194-01",
+    "AR-12",
+    "CH-03",
+    "MOD-02",
+    "GateBudget",
+    "FIX-GB",
+)
+_NO_CATALOG_IDS = ("M-OA-RES-3", "RV-OA-5a-S1", "OA-5a", "FIX-TH", "R2-W4", "OA-T1c-S")
+# What a test file names like a self-test ID: OA-...-S<n>, R<n>-...-S<n>,
+# I<nnn>-<n>.
+_SELF_TEST_SHAPE = re.compile(
+    r"(?<![\w-])(?:(?:OA|R\d+[a-z]?)(?:-[A-Za-z0-9]+)*-S\d+[a-z]?|I\d{3}-\d+)(?![\w-])"
+)
+
+
+def _unrecognized(text: str) -> set[str]:
+    """What the text names like a self-test ID and the rule does not find."""
+    named = set(_SELF_TEST_SHAPE.findall(text))
+    return named - set(runtime_rule.ID_PATTERN.findall(text)) if named else set()
+
+
+# Every name of the families of catalog IDs (OA-..., R<n>-..., I<nnn>-...,
+# AR-..., CH-..., MOD-...) a docstring of a test carries is a test ID the
+# rule finds or the name of a package, a step or a review finding (OA-5a,
+# OA-5a-N2, OA-T0, OA-R9, OA-RES, OA-UX1, OA-ON, OA-DOC, R2-W4, R3-K1):
+# a new form of a catalog ID fails here (RV-FIX-TH round 6 K16).
+_ID_FAMILY = re.compile(
+    r"(?<![\w-])(?:OA|R\d+[a-z]?|I\d{3}|AR|CH|MOD)-[\w-]*\w(?![\w-])"
+)
+_NOT_A_TEST_ID = re.compile(
+    r"OA-(?:\d+[a-z]?(?:-N\d+)?|T\d+[a-z]?|R\d+|RES[a-z]?|UX\d|ON|GUIDE|DOC)"
+    r"|R\d+[a-z]?-[KW]\d+"
+)
+
+
+def _unknown_names(doc: str) -> set[str]:
+    """The names of a docstring from the families of catalog IDs that are
+    neither a test ID the rule finds nor a name of a package or finding."""
+    left = set(_ID_FAMILY.findall(doc)) - set(runtime_rule.ID_PATTERN.findall(doc))
+    return {name for name in left if not _NOT_A_TEST_ID.fullmatch(name)}
+
+
+def _test_docstrings(text: str) -> list[tuple[str, str]]:
+    """The docstrings of the tests of a file, with their names (none without
+    a name from the families of catalog IDs)."""
+    if not _ID_FAMILY.search(text):
+        return []
+    tree = ast.parse(text)
+    return [
+        (node.name, ast.get_docstring(node) or "")
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+        and node.name.startswith("test")
+    ]
+
+
+def test_every_form_of_a_catalog_id_keeps_the_rule() -> None:
+    """OA-T0-S45 (FIX-TH, KAT-W5): the runtime rule (TL-20, AR-12) finds
+    every form of a catalog ID and no name that only looks alike; every
+    self-test ID a file of the tests names (in a docstring or elsewhere) is
+    one it finds (OA-5a-N2-S01, I194-01, R8-S01 and OA-4b-S10b were missed,
+    their tests kept no limit); every name from the families of catalog IDs
+    in a test docstring is one it finds or a name of a package or finding
+    (RV-FIX-TH round 6 K16)."""
+    for form in _CATALOG_FORMS:
+        assert runtime_rule.ID_PATTERN.findall(f"({form}, ...)") == [form], form
+    for name in _NO_CATALOG_IDS:
+        assert runtime_rule.ID_PATTERN.findall(f"({name}, ...)") == [], name
+    # A form the rule does not know (written in two parts: not in this file).
+    unknown = "R8-X1" + "-S01"
+    assert _unrecognized(f"({unknown}, OA-5a-N2-S01)") == {unknown}
+    # Every name from the families of catalog IDs in a test docstring
+    # (RV-FIX-TH round 6 K16); a new form is reported (in two parts: not in
+    # a docstring of this file).
+    new_form = "OA-Q9" + "-01"
+    names = f"{new_form}, OA-5a, OA-5a-N2, OA-T1c, R2-W4, OA-I-27, OA-P-01/OA-P-03"
+    assert _unknown_names(names) == {new_form}
+    sample = f'async def test_x():\n    """{new_form}: new."""\n'
+    found = [(test, _unknown_names(doc)) for test, doc in _test_docstrings(sample)]
+    assert found == [("test_x", {new_form})]
+    missed, unknown_names = {}, {}
+    for path in sorted(Path(__file__).parent.rglob("*.py")):
+        text = path.read_text(encoding="utf-8")
+        if left := _unrecognized(text):
+            missed[path.name] = sorted(left)
+        for test, doc in _test_docstrings(text):
+            if found := _unknown_names(doc):
+                unknown_names[f"{path.name}::{test}"] = sorted(found)
+    assert missed == {}
+    assert unknown_names == {}
 
 
 def test_multiday_simulations_are_exempt_from_the_wall_limit() -> None:
@@ -748,9 +897,10 @@ def test_the_refactor_mutant_data_is_valid() -> None:
     belongs to an R package; written mutants load without error, each carries
     a planned ID (or one with a "-<n>" suffix) or is an extra check of its
     own package ("M-<package>-<n>", for packages the catalogue gives no
-    mutant), and belongs to an R package or a package of the Open Web API
-    ("OA-<name>"), whose feature mutants of the catalogue are named M-<nn>
-    (also with "-<n>")."""
+    mutant, also "M-<package>-<n>-<n>"), and belongs to an R package, a
+    package of the Open Web API ("OA-<name>"), whose feature mutants of the
+    catalogue are named M-<nn> (also with "-<n>"), or a fix package of the
+    build ("FIX-<name>", FIX-TH)."""
     data = json.loads((mutation.DATA_DIR / "refactor.json").read_text(encoding="utf-8"))
     assert sorted(data["planned"]) == sorted(
         [
@@ -778,12 +928,12 @@ def test_the_refactor_mutant_data_is_valid() -> None:
         for m in written
         if (
             mutation.planned_id(m.id, data["planned"]) is None
-            and not re.fullmatch(rf"M-{re.escape(m.package)}-\d+", m.id)
+            and not re.fullmatch(rf"M-{re.escape(m.package)}-\d+(-\d+)?", m.id)
             and not (
                 m.package.startswith("OA-") and re.fullmatch(r"M-\d{2}(-\d+)?", m.id)
             )
         )
-        or not re.fullmatch(r"R\d+[a-z]?|OA-[A-Z0-9]+[a-z]?", m.package)
+        or not re.fullmatch(r"R\d+[a-z]?|OA-[A-Z0-9]+[a-z]?|FIX-[A-Z]+", m.package)
     ]
     assert not strays
 

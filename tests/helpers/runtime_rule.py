@@ -1,8 +1,8 @@
 """Test rule TL-20 (plan 8.1, catalog AR-12) and the multi-day test level.
 
 A test whose docstring names a catalog ID of the Open Web API work (OA-...,
-a self-test ID of a package such as OA-T0-S.., OA-1b-S.. or OA-T1c-S..,
-AR-.., CH-.., MOD-..) keeps to the rule:
+a self-test ID of a package such as OA-T0-S.., OA-1b-S.., OA-4b-S10b,
+OA-5a-N2-S.., R8-S.. or I194-.., AR-.., CH-.., MOD-..) keeps to the rule:
 
 - at most 20 s wall time for its call (checked in the report: a slower
   test fails with its time). The time the test's thread waited for a free
@@ -44,10 +44,19 @@ from typing import Any, Final
 
 import pytest
 
-# Self-test IDs of the packages (OA-T0-S01, OA-1b-S10, OA-T1c-S03, ...) count
-# like catalog IDs (RV-W3 K3).
+# Every form of an ID of the test catalog (RV-W3 K3, KAT-W5): the self-tests
+# of the packages (OA-T0-S01, OA-4b-S10b, OA-5a-N2-S01, R8-S01, I194-01), the
+# catalog rows (OA-U-01, OA-UX-14, OA-RES-01, OA-5a-FIX, AR-12, CH-03, MOD-02,
+# GateBudget, FIX-GB). Not part of a longer name (M-OA-RES-3, RV-OA-5a-S1).
 ID_PATTERN: Final = re.compile(
-    r"\b(OA-[0-9A-Za-z]+-S\d+|OA-[A-Z]{1,3}-\d+[a-z]?|AR-\d+|CH-\d+|MOD-\d+)\b"
+    r"(?<![\w-])("
+    r"OA-[0-9A-Za-z]+(?:-[0-9A-Za-z]+)*?-S\d+[a-z]?"
+    r"|OA-[A-Z]{1,3}-\d+[a-z]?"
+    r"|OA-\d+[a-z]?-FIX"
+    r"|R\d+[a-z]?-S\d+"
+    r"|I\d{3}-\d+"
+    r"|AR-\d+|CH-\d+|MOD-\d+|GateBudget|FIX-GB"
+    r")(?![\w-])"
 )
 MAX_WALL_SECONDS: Final = 20.0
 MAX_REAL_WAIT: Final = 0.1

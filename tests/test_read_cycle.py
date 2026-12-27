@@ -203,8 +203,8 @@ async def test_oa_5a_s06_the_provider_hands_the_mark_of_the_cycle_to_the_gate(
 
 
 def test_oa_5a_s21_an_explicit_refresh_becomes_a_cycle_only_when_it_begins() -> None:
-    """RV-OA-5a K3: an explicit refresh asked for is pending until a cycle
-    begins under the lock; then every group is due at once and the refresh
+    """OA-5a-S21 (RV-OA-5a K3): an explicit refresh asked for is pending
+    until a cycle begins under the lock; then every group is due at once and the refresh
     asks with the purpose explicit. When the cycle ends, groups it did not
     read get their deadlines back; read ones keep their new deadline."""
     cycle = ReadCycle(O_PLAN)
@@ -227,8 +227,8 @@ def test_oa_5a_s21_an_explicit_refresh_becomes_a_cycle_only_when_it_begins() -> 
 
 
 def test_oa_5a_s22_only_settings_ask_again_when_the_level_holds_them_back() -> None:
-    """RV-OA-5a W5: an explicit request of settings alone that the level of
-    the gate does not admit asks again with the subset settings; main
+    """OA-5a-S22 (RV-OA-5a W5): an explicit request of settings alone that
+    the level of the gate does not admit asks again with the subset settings; main
     readings, other reasons and cycles that are no explicit refresh do not."""
     cycle = ReadCycle(O_PLAN)
     stage, spaced = HeldBack(HELD_BY_LEVEL), HeldBack("spacing")
