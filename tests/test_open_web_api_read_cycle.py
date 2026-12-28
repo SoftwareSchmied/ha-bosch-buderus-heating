@@ -15,6 +15,7 @@ admission matters.
 from __future__ import annotations
 
 import itertools
+import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import replace
@@ -25,19 +26,26 @@ from unittest.mock import Mock, PropertyMock, patch
 import pytest
 from homeassistant.core import HomeAssistant
 
+from custom_components.bosch_buderus_heating.coordinator import (
+    BoschBuderusDataUpdateCoordinator,
+)
 from custom_components.bosch_buderus_heating.faults import FaultTracker
 from custom_components.bosch_buderus_heating.local_selection import LocalSelection
+from custom_components.bosch_buderus_heating.managed_open_web_api import (
+    OpenWebApiCoordinator,
+)
 from custom_components.bosch_buderus_heating.open_web_api.client import QUERY_PATH
 from custom_components.bosch_buderus_heating.open_web_api.policy import (
     open_web_api_policy,
 )
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
+    PathNotOffered,
     RateLimited,
     RequestDeferred,
     ServiceUnavailable,
 )
+from custom_components.bosch_buderus_heating.pointt.models import Resource
 from custom_components.bosch_buderus_heating.poll_group import PollGroup
-from custom_components.bosch_buderus_heating.read_cycle import current_reading
 from custom_components.bosch_buderus_heating.read_plan import (
     APP_READ_PLAN,
     PairedReads,
@@ -49,6 +57,7 @@ from custom_components.bosch_buderus_heating.request_gate import (
     RequestGate,
     Subset,
     current_purpose,
+    current_reading,
 )
 from tests.test_cloud_outages_plant import Cloud, _plant, _refresh, _shown
 from tests.test_cloud_polling_plan import Clock
@@ -58,6 +67,7 @@ COORDINATOR = "custom_components.bosch_buderus_heating.coordinator"
 LOCAL_SELECTION = "custom_components.bosch_buderus_heating.local_selection"
 O_PLAN = open_web_api_read_plan("standard", local=False)
 MINUTE = 60.0
+INTEGRATION = "custom_components.bosch_buderus_heating"
 
 
 class GateClock:
@@ -88,12 +98,19 @@ class _Timer:
 def owa_plant(
     hass: HomeAssistant, clock: Clock, *, plan=O_PLAN, gated: bool = False
 ) -> Iterator[tuple[Any, Cloud, list[tuple[float, Purpose, tuple[str, ...]]]]]:
-    """The plant with the read plan of the Open Web API; with ``gated`` each
-    bulk query asks a real request gate (policy of the Open Web API) with
-    the purpose and mark the cycle set. Records (time, purpose, paths)."""
+    """The plant with the read plan of the Open Web API and its probe while
+    unavailable (the override of OpenWebApiCoordinator, OA-CS); with
+    ``gated`` each bulk query asks a real request gate (policy of the Open
+    Web API) with the purpose and mark the cycle set. Records (time,
+    purpose, paths)."""
     sent: list[tuple[float, Purpose, tuple[str, ...]]] = []
     with (
         patch(f"{COORDINATOR}.app_read_plan", return_value=plan),
+        patch.object(
+            BoschBuderusDataUpdateCoordinator,
+            "_async_probe_while_unavailable",
+            OpenWebApiCoordinator._async_probe_while_unavailable,
+        ),
         _plant(hass, clock) as (coordinator, cloud),
     ):
         gate = RequestGate(
@@ -123,6 +140,28 @@ def owa_plant(
             return await answer(gateway, paths)
 
         coordinator.client.get_resources_bulk.side_effect = bulk
+        single = cloud.get
+        probe = plan.recovery.unavailable_probe
+
+        async def get(gateway: str, path: str, **options: Any) -> Any:
+            # OA-5a-N3 B1: the probe while unavailable is one single GET; it
+            # fails like the bulk queries while the gateway does not answer.
+            if path != probe:
+                return await single(gateway, path, **options)
+            if gated:
+                async with gate.admit(gateway, path, "GET", reading=current_reading()):
+                    sent.append((clock.now, current_purpose(), (path,)))
+            else:
+                sent.append((clock.now, current_purpose(), (path,)))
+            if cloud.all_status is not None:
+                raise ServiceUnavailable(cloud.all_status)
+            return Resource(path, has_value=True, value="answered")
+
+        coordinator.client.get_resource.side_effect = get
+        # The state of the probe's unexpected errors (OpenWebApiCoordinator
+        # sets it in its __init__, RV-OA-5a-N3 W-1).
+        coordinator._probe_error = None
+        coordinator._probe_error_logged = False
         gate.set_cadence(
             "gateway-1",
             plan.intervals[PollGroup.FAST].total_seconds(),
@@ -193,10 +232,10 @@ async def test_oa_f26_probes_read_the_failed_paths_and_the_hold_bridges_the_outa
 async def test_oa_5a_s19_an_unavailable_gateway_costs_one_probe_per_main_interval(
     hass: HomeAssistant,
 ) -> None:
-    """RV-OA-5a W1: past the hold limit (state unavailable) one read of
-    /system/basicInfo with the purpose probe_recovery replaces each main
-    cycle: over two hours of outage exactly one request per main interval,
-    nothing in the wake-ups between. Its first answer ends the state and the
+    """OA-5a-S19 (RV-OA-5a W1): past the hold limit (state unavailable) one
+    read of /system/basicInfo with the purpose probe_recovery replaces each
+    main cycle: over two hours of outage exactly one request per main
+    interval, nothing in the wake-ups between. Its first answer ends the state and the
     cycle goes on with the due groups at once."""
     clock = Clock()
     with owa_plant(hass, clock) as (coordinator, cloud, sent):
@@ -228,6 +267,115 @@ async def test_oa_5a_s19_an_unavailable_gateway_costs_one_probe_per_main_interva
         assert len(sent) > before + 1  # the due groups in the same wake-up
         assert coordinator.last_update_success
         assert not coordinator.read_cycle.unavailable(clock.now)
+        await coordinator.async_shutdown()
+
+
+async def _until_unavailable(coordinator: Any, cloud: Cloud, clock: Clock) -> float:
+    """The gateway stops answering until the state is unavailable (past the
+    hold limit and one main interval); returns the main interval."""
+    main = O_PLAN.intervals[PollGroup.FAST].total_seconds()
+    start = clock.now
+    for group in coordinator._poll_intervals:
+        coordinator._next_update[group] = clock.now
+    cloud.all_status = 504
+    await _refresh(coordinator)
+    while clock.now - start < O_PLAN.hold_max.total_seconds() + main:
+        await _minutes(coordinator, clock, 1)
+    assert coordinator.read_cycle.unavailable(clock.now)
+    return main
+
+
+async def test_oa_5a_n3_s05_an_unexpected_error_of_the_probe_is_one_failed_refresh(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """OA-5a-N3-S05 (B1, AK-63, RV-OA-5a-N3 W-1): an error of the probe that
+    is no error of the client (a ValueError, as the refused bulk query
+    raised) is one failed refresh per main interval for the outage log: no
+    line "Unexpected error", the state unavailable stays; the first of each
+    outage is one warning with its traceback (later ones at debug level),
+    its type in the diagnostics. The next answer of the probe ends the
+    outage; the next outage warns again."""
+    caplog.set_level(logging.DEBUG, logger=INTEGRATION)
+    clock = Clock()
+    with owa_plant(hass, clock) as (coordinator, cloud, _sent):
+        main = await _until_unavailable(coordinator, cloud, clock)
+        answer = coordinator.client.get_resource.side_effect
+        coordinator.client.get_resource.side_effect = ValueError("refused")
+        failures = coordinator._refresh_outage.failures
+        first = len(caplog.records)
+        end = clock.now + 2 * main
+        while clock.now < end:
+            await _minutes(coordinator, clock, 1)
+        assert coordinator._refresh_outage.failures >= failures + 2
+        assert not coordinator.last_update_success
+        assert coordinator.read_cycle.unavailable(clock.now)
+        assert _probe_warnings(caplog.records[first:]) == 1
+        assert not [
+            record
+            for record in caplog.records[first:]
+            if "Unexpected error" in record.getMessage()
+            or (record.exc_info and record.levelno > logging.WARNING)
+        ]
+        assert coordinator._probe_error == "ValueError"
+        coordinator.client.get_resource.side_effect = answer
+        cloud.all_status = None
+        back = clock.now
+        while not coordinator.last_update_success:
+            assert clock.now - back <= main, "no recovery"
+            await _minutes(coordinator, clock, 1)
+        # A second outage with the same fault warns once again.
+        await _until_unavailable(coordinator, cloud, clock)
+        coordinator.client.get_resource.side_effect = TypeError("fault")
+        first = len(caplog.records)
+        end = clock.now + 2 * main
+        while clock.now < end:
+            await _minutes(coordinator, clock, 1)
+        assert _probe_warnings(caplog.records[first:]) == 1
+        assert coordinator._probe_error == "TypeError"
+        await coordinator.async_shutdown()
+
+
+def _probe_warnings(records: list[logging.LogRecord]) -> int:
+    """The warnings with a traceback of a failed probe among ``records``."""
+    return sum(
+        record.levelno == logging.WARNING
+        and record.exc_info is not None
+        and "probe of an unavailable gateway failed" in record.getMessage()
+        for record in records
+    )
+
+
+@pytest.mark.parametrize(
+    ("status", "recovers"),
+    [(403, True), (404, True), (406, True), (0, False), (429, False)],
+)
+async def test_oa_5a_n3_s06_a_probe_refused_by_the_gateway_ends_the_state(
+    hass: HomeAssistant, status: int, recovers: bool
+) -> None:
+    """OA-5a-N3-S06 (B1, as with the bulk query before; RV-OA-5a-N3 K-a,
+    K-b): a probe the gateway answered, even with a refusal of the path
+    (403, 404, 406: PROBE_ANSWERED), ends the state unavailable; a refusal
+    before anything was sent (status 0) is no answer and the state stays. A
+    rate limit (429) is no answer either: it is a rate limit event of the
+    plant (``_cloud_refusal``; the pause itself is the gate's, plan 3.12,
+    INV-33), the state stays."""
+    clock = Clock()
+    with owa_plant(hass, clock) as (coordinator, cloud, _sent):
+        main = await _until_unavailable(coordinator, cloud, clock)
+        cloud.all_status = None  # the bulk queries of the cycle would answer
+        coordinator.client.get_resource.side_effect = (
+            RateLimited(retry_after=900)
+            if status == 429
+            else PathNotOffered("/system/basicInfo", status)
+        )
+        events = coordinator._rate_limit_events
+        end = clock.now + main
+        while clock.now < end and not coordinator.last_update_success:
+            await _minutes(coordinator, clock, 1)
+        assert coordinator.last_update_success is recovers
+        assert coordinator.read_cycle.unavailable(clock.now) is not recovers
+        assert (coordinator._rate_limit_events > events) is (status == 429)
+        assert coordinator._cloud_backoff_until <= clock.now  # the gate's pause
         await coordinator.async_shutdown()
 
 
@@ -313,8 +461,8 @@ async def test_oa_p13_explicit_refreshes_every_minute_read_once_per_main_interva
 async def test_oa_5a_s20_an_explicit_refresh_in_level_low_reads_only_settings(
     hass: HomeAssistant,
 ) -> None:
-    """RV-OA-5a W5/K3: in level low the gate admits an explicit refresh only
-    for settings: the settings of the cycle form requests of their own and
+    """OA-5a-S20 (RV-OA-5a W5/K3): in level low the gate admits an explicit
+    refresh only for settings: the settings of the cycle form requests of their own and
     ask again with the subset settings, the main readings are not sent and
     keep their deadline (no extra cycle). In level normal no request asks
     with the subset settings (the spacing of the full readings holds). The
@@ -449,8 +597,8 @@ async def test_oa_5a_s08_without_follow_up_reads_a_failed_batch_is_not_split(
 async def test_oa_5a_s23_a_deferred_reading_stays_shown_one_interval_longer(
     hass: HomeAssistant,
 ) -> None:
-    """RV-OA-5a W4 (a): readings the gate deferred (nothing sent) stay valid
-    and shown one interval of their group longer, then they become
+    """OA-5a-S23 (RV-OA-5a W4 a): readings the gate deferred (nothing sent)
+    stay valid and shown one interval of their group longer, then they become
     unavailable; a deferred cycle is no failure."""
     clock = Clock()
     with owa_plant(hass, clock) as (coordinator, _cloud, _sent):
@@ -479,7 +627,7 @@ async def test_oa_5a_s23_a_deferred_reading_stays_shown_one_interval_longer(
 async def test_oa_5a_s24_a_flapping_local_value_costs_one_stand_in_per_main_interval(
     hass: HomeAssistant,
 ) -> None:
-    """RV-OA-5a W4 (b), OA-P-17: in OL a paired reading whose local value
+    """OA-5a-S24 (RV-OA-5a W4 b), OA-P-17: in OL a paired reading whose local value
     ends every minute (flapping) is read from the cloud as a stand-in at
     most once per main interval and path."""
     ol_plan = open_web_api_read_plan("standard", local=True)
@@ -507,9 +655,10 @@ async def test_oa_5a_s24_a_flapping_local_value_costs_one_stand_in_per_main_inte
 async def test_oa_5a_s25_a_change_of_the_faults_makes_the_settings_due_debounced(
     hass: HomeAssistant,
 ) -> None:
-    """RV-OA-5a W4 (c): in OL a change of the active fault codes makes the
-    settings due in the next wake-up, at most once per event spacing (10
-    minutes); a change within it waits for its end and is not lost."""
+    """OA-5a-S25 (RV-OA-5a W4 c): in OL a change of the active fault codes
+    makes the settings due in the next wake-up, at most once per event
+    spacing (10 minutes); a change within it waits for its end and is not
+    lost."""
     ol_plan = open_web_api_read_plan("standard", local=True)
     codes: list[str] = []
     clock = Clock()

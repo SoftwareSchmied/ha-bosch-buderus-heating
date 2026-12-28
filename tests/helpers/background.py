@@ -25,8 +25,12 @@ from __future__ import annotations
 import asyncio
 import time
 from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
+
+if TYPE_CHECKING:
+    import pytest
 
 # The real clocks, kept in a dict: a frozen clock (freezer) replaces
 # time.monotonic and every module attribute that refers to it, and it stops
@@ -91,3 +95,33 @@ async def until(
             raise AssertionError(f"{what}: {patience.describe()}")
         await hass.async_block_till_done()
         await asyncio.sleep(0)
+
+
+def hold_until_waited(
+    monkeypatch: pytest.MonkeyPatch, owner: object, name: str, *, hold: bool
+) -> asyncio.Event:
+    """Hold every call of the coroutine function ``owner.<name>`` until the
+    returned event is set (``hold=False``: nothing is held, the event is set).
+    ``released(event)`` sets it first in the condition of ``until``: what is
+    held runs only once the test waits for it, as with a slow executor, so a
+    check that does not wait fails every time, without a real sleep
+    (RV-FIX-TH round 6 W1)."""
+    event = asyncio.Event()
+    if not hold:
+        event.set()
+        return event
+    function = getattr(owner, name)
+
+    async def held(*args: Any, **kwargs: Any) -> Any:
+        await event.wait()
+        return await function(*args, **kwargs)
+
+    monkeypatch.setattr(owner, name, held)
+    return event
+
+
+def released(event: asyncio.Event) -> bool:
+    """Set ``event`` and hold: the first part of a condition of ``until``
+    that releases what ``hold_until_waited`` held."""
+    event.set()
+    return True

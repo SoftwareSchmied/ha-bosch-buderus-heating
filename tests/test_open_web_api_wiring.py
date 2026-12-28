@@ -514,9 +514,9 @@ def test_oa_5a_s18_the_connection_builds_the_discovery_of_a_gateway() -> None:
 
 
 async def test_oa_5a_s26_a_waiter_that_goes_leaves_no_error_of_the_loop() -> None:
-    """RV-OA-5a K2, RV-OA-5a-2 K1: the single flight of the list of gateways
-    (PlatformGate.get) goes on for the other waiters when one is cancelled
-    (its source stopped), and a flight that fails after its only waiter went
+    """OA-5a-S26 (RV-OA-5a K2, RV-OA-5a-2 K1): the single flight of the list
+    of gateways (PlatformGate.get) goes on for the other waiters when one is
+    cancelled (its source stopped), and a flight that fails after its only waiter went
     is no error of the loop (with ``asyncio.shield`` it would be: "exception
     in shielded future"). Nor is one that fails after one of two waiters
     went: the other gets the error (RV-OA-5a-N2 W1, M-OA-5a-61)."""

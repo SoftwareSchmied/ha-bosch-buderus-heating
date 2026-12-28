@@ -42,8 +42,10 @@ from typing import TYPE_CHECKING, Any, Final, TypeGuard, cast
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.loader import async_get_integration
 from homeassistant.util.hass_dict import HassKey
 
@@ -53,6 +55,7 @@ from .capabilities import ViewCapabilities
 from .circuit_supply import canonical_supply_path
 from .cloud_http import SecretValue
 from .cloud_pauses import cloud_pause_store
+from .cloud_results import _pointt_result
 from .configuration import (
     STORAGE_VERSION,
     ConfigurationError,
@@ -63,7 +66,7 @@ from .configuration import (
 from .configuration_management import section
 from .connection_runtime import ConnectionPhase, SourceDriver, SourceFailure
 from .const import DOMAIN, PollingProfile, polling_profile_from_options
-from .coordinator import POLL_DUE_TOLERANCE_SECONDS
+from .coordinator import POLL_DUE_TOLERANCE_SECONDS, IdleAfterFailure
 from .discovery_inventory import ORIGIN_OPEN_WEB_API, DiscoveryInventory
 from .entity_keys import LEGACY_KEYS, semantic_key
 from .local_selection import LocalSelection, eligible_path
@@ -95,7 +98,12 @@ from .open_web_api.policy import FALLBACK_QUOTA, open_web_api_policy
 from .open_web_api.provider import SNAPSHOT_VERSION as PROVIDER_SNAPSHOT_VERSION
 from .open_web_api.provider import OpenWebApiProvider, OpenWebApiResourceClient
 from .pointt import Gateway
-from .pointt.exceptions import PointTError, RequestDeferred, SourceStopped
+from .pointt.exceptions import (
+    AuthenticationError,
+    PointTError,
+    RequestDeferred,
+    SourceStopped,
+)
 from .pointt.models import BatchItemResult, Resource
 from .poll_group import PollGroup
 from .read_plan import (
@@ -167,6 +175,9 @@ CONFIRM_RETRY_SECONDS: Final = 60.0
 # Plan 3.10: how long readings the read-back of a change took along answer
 # the cycle after it (it starts once the change released the lock).
 ALONG_VALID_SECONDS: Final = 15.0
+# The answers to the probe while unavailable that show the gateway answering
+# although the path refused (a refusal before sending has the status 0).
+PROBE_ANSWERED: Final = frozenset({403, 404, 406})
 
 
 def source_offered() -> bool:
@@ -664,7 +675,9 @@ class OpenWebApiSource(ManagedCloudSource):
         return self.connection.resource_client(gateway_id)
 
     def _coordinator(self, client: Any, gateway: Gateway) -> OpenWebApiCoordinator:
-        return OpenWebApiCoordinator(self, client, gateway)
+        coordinator = OpenWebApiCoordinator(self, client, gateway)
+        coordinator.follow_cadence()
+        return coordinator
 
     def _plant_coordinator(
         self, coordinator: object
@@ -696,13 +709,18 @@ class OpenWebApiSource(ManagedCloudSource):
         """A new read plan: this source starts anew (RV-OA-5a W5)."""
         return self.connection.rebuild_read_plan(self.binding_id, reason)
 
+    @property
+    def has_local_access(self) -> bool:
+        """Whether the plant of the binding has a local access (OL) or not (O)."""
+        local = LocalSelection(self.connection.runtime, self.binding.target_id)
+        return local.has_local_access
+
     def _base_plan(self) -> tuple[ReadPlan, bool]:
         """The plan of the table (profile, local readings or not) and whether
         the plant has a local access (OL) or not (O)."""
         connection = self.connection
         profile = connection.configuration.polling_profile().value
-        local = LocalSelection(connection.runtime, self.binding.target_id)
-        has_local = local.has_local_access
+        has_local = self.has_local_access
         return open_web_api_read_plan(profile, local=has_local), has_local
 
     def plan_counts(
@@ -769,9 +787,57 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         self._rebuild_reason: str | None = None
         self._quota_since: float | None = None
         self._rebuild_asked = False
+        # RV-OA-5a-N3 W-1: the type of the first unexpected error of the
+        # probe in the current or last outage (diagnostics), and whether the
+        # current outage logged it (once, as a warning with its traceback).
+        self._probe_error: str | None = None
+        self._probe_error_logged = False
 
     def plan_for(self, polling_profile: PollingProfile) -> ReadPlan:
         return self._plan
+
+    def follow_cadence(self) -> None:
+        """OA-5a-N3 B3 (Plan 3.7, 3.9): the gate spaces the readings of this
+        gateway by the plan the running coordinator was built with (a new
+        plan comes with a new coordinator, ``rebuild_read_plan``): its main
+        interval, the wake-up of the cycle (60 s: a reading is due from its
+        spacing minus half a wake-up, as the cycle wakes at most one minute
+        after a deadline) and whether the plant has local readings (OL: in
+        critical no main readings from the cloud). The view from the
+        inventory never polls and leaves the gate as it is."""
+        gate = self._owa_source.connection.gate
+        if gate is None:
+            return
+        plan = self._plan
+        gate.set_cadence(
+            self.gateway.gateway_id,
+            plan.intervals[PollGroup.FAST].total_seconds(),
+            wake_interval=plan.wake_interval.total_seconds(),
+            local_readings=self._owa_source.has_local_access,
+        )
+
+    def _record_gateway_recovery(self, now_monotonic: float) -> None:
+        """AK-63 (RV-OA-5a-N3 W-2): the return of the gateway after an outage
+        is one info line, Home Assistant's "Fetching ... data recovered"; the
+        line of the breaker ("circuit breaker closed") is a debug message
+        here. Otherwise the recovery of the plant coordinator as it is: the
+        new search of parts after an outage (X148) under the same condition.
+        The app cloud, the local and the iCom access keep both lines."""
+        since, self._circuit_outage_since = self._circuit_outage_since, None
+        super()._record_gateway_recovery(now_monotonic)
+        if since is not None:
+            _LOGGER.debug(
+                "The gateway answers again; the circuit breaker closed after "
+                "%.0f seconds",
+                max(0.0, now_monotonic - since),
+            )
+            self.discovery_recovery.restart(now_monotonic)
+
+    def diagnostics_summary(self) -> dict[str, object]:
+        """The summary of the plant coordinator and the type of the first
+        unexpected error of the probe in the current or last outage (no
+        message: RV-OA-5a-N3 W-1)."""
+        return {**super().diagnostics_summary(), "probe_error": self._probe_error}
 
     def _merge_startup_resources(self, snapshots: dict[str, ResourceSnapshot]) -> None:
         """The groups of the start-up readings hold only what a cycle may ask
@@ -939,6 +1005,57 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             ),
             *found,
         )
+
+    async def _async_probe_while_unavailable(
+        self, due_groups: tuple[PollGroup, ...], now_monotonic: float
+    ) -> None:
+        """Plan 3.9 (RV-OA-5a W1): past the hold limit one read of the probe
+        path of the plan replaces each main cycle and the due groups keep
+        their pace; nothing else is read in its wake-ups (no probes of failed
+        paths, no early or follow-up reads). Once it answers the cycle goes
+        on as planned."""
+        self._advance_groups(due_groups, now_monotonic)
+        if PollGroup.FAST not in due_groups:
+            self._cycle_idle = True
+            raise IdleAfterFailure("Unavailable: the probe waits for the main interval")
+        path = self.read_cycle.take_unavailable_probe()
+        assert path is not None  # unavailable only with a probe path
+        try:
+            # OA-5a-N3 B1: one single GET (the client never reads the probe
+            # path in a bulk query), purpose probe_recovery.
+            with self.read_cycle.request((None,), (path,)):
+                await self.client.get_resource(self.gateway.gateway_id, path)
+        except RequestDeferred as err:
+            self._cycle_idle = True
+            raise IdleAfterFailure("The gate held the probe back") from err
+        except AuthenticationError as err:
+            raise ConfigEntryAuthFailed from err
+        except PointTError as err:
+            if getattr(err, "status", None) not in PROBE_ANSWERED:
+                self._cloud_refusal(err)
+                result = _pointt_result(err)
+                raise UpdateFailed(
+                    f"The probe of an unavailable gateway failed ({result})"
+                ) from err
+        except Exception as err:
+            # Any other error is one failed refresh for the outage log (one
+            # error line per outage), not a traceback in every main interval;
+            # the first of an outage is a warning with its traceback (a fault
+            # of the program stays visible, RV-OA-5a-N3 W-1), its type goes to
+            # the diagnostics.
+            name = type(err).__name__
+            level = logging.DEBUG if self._probe_error_logged else logging.WARNING
+            if not self._probe_error_logged:
+                self._probe_error_logged = True
+                self._probe_error = name
+            _LOGGER.log(
+                level, "The probe of an unavailable gateway failed", exc_info=True
+            )
+            raise UpdateFailed(
+                f"The probe of an unavailable gateway failed ({name})"
+            ) from err
+        self._probe_error_logged = False
+        self.read_cycle.recovered()
 
     def _follow_permission(self) -> None:
         """The view follows what the key may do (the first 403 on a PUT)."""

@@ -19,10 +19,8 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
 )
 from custom_components.bosch_buderus_heating.poll_group import PollGroup
 from custom_components.bosch_buderus_heating.read_cycle import (
-    HELD_BY_LEVEL,
     ReadCycle,
     ReadingMark,
-    current_reading,
     cycle_purpose,
     reading,
 )
@@ -31,11 +29,13 @@ from custom_components.bosch_buderus_heating.read_plan import (
     open_web_api_read_plan,
 )
 from custom_components.bosch_buderus_heating.request_gate import (
+    HELD_BY_LEVEL,
     HeldBack,
     Level,
     Purpose,
     Subset,
     current_purpose,
+    current_reading,
     request_purpose,
 )
 from tests.helpers.open_web_api_server import SimulatedOpenWebApi
@@ -203,8 +203,8 @@ async def test_oa_5a_s06_the_provider_hands_the_mark_of_the_cycle_to_the_gate(
 
 
 def test_oa_5a_s21_an_explicit_refresh_becomes_a_cycle_only_when_it_begins() -> None:
-    """RV-OA-5a K3: an explicit refresh asked for is pending until a cycle
-    begins under the lock; then every group is due at once and the refresh
+    """OA-5a-S21 (RV-OA-5a K3): an explicit refresh asked for is pending
+    until a cycle begins under the lock; then every group is due at once and the refresh
     asks with the purpose explicit. When the cycle ends, groups it did not
     read get their deadlines back; read ones keep their new deadline."""
     cycle = ReadCycle(O_PLAN)
@@ -227,8 +227,8 @@ def test_oa_5a_s21_an_explicit_refresh_becomes_a_cycle_only_when_it_begins() -> 
 
 
 def test_oa_5a_s22_only_settings_ask_again_when_the_level_holds_them_back() -> None:
-    """RV-OA-5a W5: an explicit request of settings alone that the level of
-    the gate does not admit asks again with the subset settings; main
+    """OA-5a-S22 (RV-OA-5a W5): an explicit request of settings alone that
+    the level of the gate does not admit asks again with the subset settings; main
     readings, other reasons and cycles that are no explicit refresh do not."""
     cycle = ReadCycle(O_PLAN)
     stage, spaced = HeldBack(HELD_BY_LEVEL), HeldBack("spacing")
@@ -240,6 +240,83 @@ def test_oa_5a_s22_only_settings_ask_again_when_the_level_holds_them_back() -> N
     assert cycle.settings_subset([PollGroup.CONTROL, None], stage) is None
     assert cycle.settings_subset([PollGroup.CONTROL], spaced) is None
     assert cycle.settings_subset([], stage) is None
+
+
+class _Bulk:
+    """A client that records each bulk query with the purpose, mark and
+    subset it was asked under; it holds back the first ones it is told to."""
+
+    def __init__(self, *held: Exception) -> None:
+        self.held = list(held)
+        self.calls: list[tuple[str, tuple[str, ...], Purpose, object, object]] = []
+
+    async def get_resources_bulk(
+        self, gateway_id: str, paths: Any, subset: Subset | None = None
+    ) -> tuple[()]:
+        self.calls.append(
+            (gateway_id, tuple(paths), current_purpose(), current_reading(), subset)
+        )
+        if self.held:
+            raise self.held.pop(0)
+        return ()
+
+
+async def test_oa_cs_s01_an_explicit_refresh_no_cycle_takes_up_lapses() -> None:
+    """OA-CS-S01 (M-OA-CS-6, M-OA-CS-7): the explicit refresh in place of the
+    next cycle is asked for while its refresh runs; when no cycle takes it
+    up (a pause, a discovery cycle) or the refresh fails, it lapses, so the
+    next regular cycle is no explicit refresh."""
+    cycle = ReadCycle(O_PLAN)
+    seen: list[bool] = []
+
+    async def no_cycle() -> None:
+        seen.append(cycle.explicit_pending)
+
+    async def failing() -> None:
+        seen.append(cycle.explicit_pending)
+        raise RuntimeError("the refresh failed")
+
+    await cycle.explicit_cycle(no_cycle)
+    assert not cycle.explicit_pending
+    with pytest.raises(RuntimeError):
+        await cycle.explicit_cycle(failing)
+    assert seen == [True, True]
+    assert not cycle.explicit_pending
+    cycle.begin({PollGroup.FAST: 900.0}, (PollGroup.FAST,), 0.0)
+    assert not cycle.explicit
+
+
+async def test_oa_cs_s02_a_bulk_query_carries_its_purpose_and_mark() -> None:
+    """OA-CS-S02 (M-OA-CS-4, M-OA-CS-5): a bulk query of the cycle asks the
+    client with the purpose of its groups and the mark of the cycle; an
+    explicit request of settings alone that the level holds back asks again
+    under the same purpose and mark with the subset settings; any other
+    held-back query is not asked again."""
+    cycle = ReadCycle(O_PLAN)
+    mark = cycle.begin()
+    client = _Bulk()
+    assert await cycle.read(client, "gw", ["/a"], (PollGroup.FAST,)) == ()
+    assert client.calls == [("gw", ("/a",), Purpose.POLL_CORE, mark, None)]
+    held = _Bulk(HeldBack(HELD_BY_LEVEL))
+    with pytest.raises(RequestDeferred):
+        await cycle.read(held, "gw", ["/s"], (PollGroup.CONTROL,))
+    assert len(held.calls) == 1
+    cycle.explicit_pending = True
+    mark = cycle.begin({}, (), 0.0)
+    held = _Bulk(HeldBack(HELD_BY_LEVEL))
+    try:
+        assert await cycle.read(held, "gw", ["/s"], (PollGroup.CONTROL,)) == ()
+    except RequestDeferred:
+        pytest.fail("the settings were not asked again with the subset settings")
+    assert held.calls == [
+        ("gw", ("/s",), Purpose.EXPLICIT, mark, None),
+        ("gw", ("/s",), Purpose.EXPLICIT, mark, Subset.SETTINGS),
+    ]
+    spaced = _Bulk(HeldBack("spacing"))
+    with pytest.raises(RequestDeferred):
+        await cycle.read(spaced, "gw", ["/s"], (PollGroup.CONTROL,))
+    assert len(spaced.calls) == 1
+    assert current_purpose() is Purpose.UNCLASSIFIED and current_reading() is None
 
 
 async def test_oa_5a_s12_discovery_in_level_low_reads_only_its_core_parts(
