@@ -353,8 +353,10 @@ async def test_switching_on_hands_the_same_entities_to_the_cloud(hass, gateway):
         assert registered(hass, p)[ROOM].entity_id == entity_id
         await eventually(
             lambda: (
-                entity(p, ROOM) is not None
-                and entity(p, ROOM).coordinator is source_for(p.owner, GATEWAY_ID)
+                # A stand-in without a source (OA-11a) may hold the entity
+                # while the cloud builds it: it has no coordinator yet.
+                getattr(entity(p, ROOM), "coordinator", None)
+                is source_for(p.owner, GATEWAY_ID)
             )
         )
         assert runtime(p).target_views() == {}
@@ -407,9 +409,7 @@ async def test_switching_off_takes_the_cloud_entities_over_locally(hass, gateway
         assert current.for_switched_off_cloud
         assert registered(hass, p)[ROOM].entity_id == entity_id
         await eventually(
-            lambda: (
-                entity(p, ROOM) is not None and entity(p, ROOM).coordinator is current
-            )
+            lambda: getattr(entity(p, ROOM), "coordinator", None) is current
         )
         await eventually(lambda: access(p).tree_mode())
         await tree_dialogs(hass, p.entry, "local", current)
