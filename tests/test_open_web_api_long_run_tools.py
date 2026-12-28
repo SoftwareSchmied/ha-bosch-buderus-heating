@@ -1,8 +1,8 @@
 """Self-tests of the tools of the budget runs (package OA-LL): the sliding
 window, the book of requests per purpose, the 429 count, the age of the
 readings, the larger plant, the known gaps and the measure of a blockade
-(tests/helpers/oa_ll_runs.py, tests/test_open_web_api_long_runs.py). They
-run in every suite; the runs themselves only with --multiday."""
+and the local interface with the paired readings (tests/helpers/oa_ll_runs.py).
+They run in every suite; the runs themselves only with --multiday."""
 
 from __future__ import annotations
 
@@ -14,15 +14,23 @@ from typing import Any
 import pytest
 
 from custom_components.bosch_buderus_heating import request_gate
+from custom_components.bosch_buderus_heating.local_api.catalog import request_for_path
+from custom_components.bosch_buderus_heating.local_probe import TransportFailure
+from custom_components.bosch_buderus_heating.local_read import ReadState
 from custom_components.bosch_buderus_heating.request_gate import GateTicket, Purpose
 from tests.helpers import runtime_rule
 from tests.helpers.fake_clock import SteadyClock
 from tests.helpers.oa_ll_runs import (
     DAY,
+    IDENTITY_PATHS,
+    PairedLocal,
     RequestBook,
     freshness_gaps,
+    known_gap,
     large_plant,
+    paired_paths,
     sliding_max,
+    slow_callbacks,
     too_many,
     uris,
 )
@@ -30,8 +38,9 @@ from tests.helpers.open_web_api_server import (
     QUERY,
     JournalEntry,
     SimulatedOpenWebApi,
+    default_gateway,
 )
-from tests.test_open_web_api_long_runs import known_gap, slow_callbacks
+from tests.test_local_probe import CONTEXT
 
 
 def test_oa_ll_s01_the_window_of_24_h_slides_over_every_request() -> None:
@@ -111,9 +120,10 @@ def test_oa_ll_s04_the_large_plant_is_valid_for_its_contract(
     kind: str, profile: str
 ) -> None:
     """OA-LL-S04: the larger plant has 4 heating circuits, 2 hot water
-    circuits and 2 zones, the folders list each circuit, and every document
-    answers the schema of the pinned contract of its type."""
-    plant = large_plant(gateway_type=kind)
+    circuits, 2 zones and (here) 3 heat sources, the folders list each
+    circuit, and every document answers the schema of the pinned contract of
+    its type."""
+    plant = large_plant(gateway_type=kind, sources=3)
     simulator = SimulatedOpenWebApi(
         profile=profile, clock=SteadyClock(), gateways=[plant]
     )
@@ -135,6 +145,12 @@ def test_oa_ll_s04_the_large_plant_is_valid_for_its_contract(
     ]
     assert problems == []
     assert sum(path.startswith("/heatingCircuits/hc4/") for path in plant.documents) > 3
+    sources = {
+        path.split("/")[2]
+        for path in plant.documents
+        if path.startswith("/heatSources/hs")
+    }
+    assert sources == {"hs1", "hs2", "hs3"}
 
 
 def test_oa_ll_s05_a_known_gap_is_strict() -> None:
@@ -147,16 +163,17 @@ def test_oa_ll_s05_a_known_gap_is_strict() -> None:
 
 
 async def test_oa_ll_s06_a_callback_that_holds_the_loop_is_found() -> None:
-    """OA-LL-S06: a callback of the loop that computes for 150 ms is found
-    (with its time), one that yields at once is not; a callback that runs
-    the slow one inline (as a time change runs due timers) is not counted
-    twice, and the steps of the calling task (the test) do not count; the
-    measure ends with the block."""
+    """OA-LL-S06: a callback of the loop that computes for 150 ms of CPU time
+    is found (with its time), one that yields at once is not; a callback
+    that runs the slow one inline (as a time change runs due timers) is not
+    counted twice, and the steps of the calling task (the test) do not
+    count; the measure ends with the block. CPU time: a loaded machine
+    stretches the wall time, never the computation (RV-OA-LL W-5)."""
     loop = asyncio.get_running_loop()
 
     def busy() -> None:
-        end = time.perf_counter() + 0.15
-        while time.perf_counter() < end:
+        end = time.thread_time() + 0.15
+        while time.thread_time() < end:
             pass
 
     def inline() -> None:
@@ -173,6 +190,38 @@ async def test_oa_ll_s06_a_callback_that_holds_the_loop_is_found() -> None:
     assert len(slow) == 2 and all(took >= 0.1 for took, _handle in slow), slow
     assert all("busy" in handle for _took, handle in slow), slow
     assert asyncio.events.Handle._run.__name__ == "_run"
+
+
+async def test_oa_ll_s08_the_local_interface_answers_its_paired_readings() -> None:
+    """OA-LL-S08: the local interface of a run answers the paired readings of
+    the plant with the value and unit of their cloud documents (numbers as
+    decimals, as the gateway sends them) and the identity paths; every other
+    path is not found; while it is down nothing answers in time."""
+    plant = default_gateway()
+    local = PairedLocal(plant)
+    paired = paired_paths(plant)
+    assert "/heatSources/returnTemperature" in paired
+    assert "/heatingCircuits/hc1/operationMode" not in paired
+    assert set(local.answers) == paired | IDENTITY_PATHS
+    client = local.client(SteadyClock())(CONTEXT, None, None)
+    found = await client.read(request_for_path("/heatSources/returnTemperature"))
+    document = plant.documents["/heatSources/returnTemperature"]
+    assert found.state is ReadState.SUCCESS
+    data = found.observation.data
+    assert (float(data.value), data.unit) == (
+        document["value"],
+        document["unitOfMeasure"],
+    )
+    assert data.measurement is not None
+    missing = await client.read(request_for_path("/heatSources/actualModulation"))
+    assert (missing.state, missing.status) == (ReadState.PATH_ERROR, 404)
+    local.down = True
+    timed_out = await client.read(request_for_path("/heatSources/returnTemperature"))
+    assert (timed_out.state, timed_out.problem) == (
+        ReadState.PATH_ERROR,
+        TransportFailure.TIMEOUT,
+    )
+    assert local.failed == 1 and len(local.reads) == 3
 
 
 def test_oa_ll_s07_the_ids_of_the_package_count_for_the_rule() -> None:

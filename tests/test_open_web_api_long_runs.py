@@ -20,61 +20,77 @@ from __future__ import annotations
 
 import asyncio
 import bisect
+import copy
+import dataclasses
 import gc
 import logging
 import threading
 import time
 import tracemalloc
 from collections import Counter
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Coroutine, Iterable, Iterator
 from contextlib import contextmanager
 from itertools import pairwise
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 import pytest
 from homeassistant.const import EVENT_STATE_CHANGED, STATE_UNAVAILABLE
 from homeassistant.core import Event, HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 
-from custom_components.bosch_buderus_heating.const import DOMAIN
-from custom_components.bosch_buderus_heating.local_probe import TransportFailure
-from custom_components.bosch_buderus_heating.local_read import ReadResult, ReadState
-from custom_components.bosch_buderus_heating.local_selection import eligible_path
-from custom_components.bosch_buderus_heating.local_transport import LocalTransportError
+from custom_components.bosch_buderus_heating import (
+    connection_status,
+    diagnostics,
+    energy_contracts,
+    performance_history,
+    read_plan,
+)
 from custom_components.bosch_buderus_heating.open_web_api import _spec_catalog
 from custom_components.bosch_buderus_heating.poll_group import PollGroup
 from custom_components.bosch_buderus_heating.read_plan import (
     apply_read_plan,
     daily_requests,
     open_web_api_read_plan,
+    polling_target,
     recordings_per_day,
+)
+from custom_components.bosch_buderus_heating.recordings import ledger
+from custom_components.bosch_buderus_heating.recordings.manager import (
+    manager_of_gateway,
 )
 from custom_components.bosch_buderus_heating.request_gate import (
     DEFAULT_MAIN_INTERVAL,
     Level,
     Purpose,
 )
-from tests.helpers.local_answers import ReadClient
-from tests.helpers.mode_harness import GATEWAY_ID, LocalServer, ModeHarness
+from tests.helpers.mode_harness import GATEWAY_ID, WEB_KIND, ModeHarness
 from tests.helpers.oa_ll_runs import (
     DAY,
+    LOCAL_STEP,
     QUOTA,
     STEP,
+    PairedLocal,
     RequestBook,
+    fresh_home_assistant,
     freshness_gaps,
     gate,
     intervals_of,
+    known_gap,
+    known_gaps,
     large_plant,
     long_run,
+    paired_paths,
     report,
     restart_home_assistant,
     sliding_max,
+    slow_callbacks,
     too_many,
     web_coordinator,
 )
+from tests.helpers.open_web_api_server import default_gateway
 
 # A run of days takes minutes (the week with tracemalloc about 6 on a
 # loaded machine); the time-out of the suite (120 s) is for unit tests.
@@ -95,24 +111,21 @@ READ_PURPOSES = frozenset(
     for purpose in Purpose
     if purpose not in (Purpose.WRITE, Purpose.PROBE_USER)
 )
+# OA-P-23: the main intervals measured before the outage and after the
+# return (from one main interval after it on).
+AFTER_RETURN = 4
 # Requests of one reading lie within this many seconds (READING_WINDOW 30 s).
 ONE_READING = 60.0
+# The owners of the known gaps (plan of the coordinator after RV-OA-LL).
+COORDINATOR_FIX = "OA-5a-N3"
+HINTS = "OA-UX2"
+HISTORY_BACKLOG = "Backlog PerformanceHistory (outside OA)"
 
 
-def known_gap(closed: bool, owner: str, reason: str) -> None:
-    """A part of a run that holds only after a later package: an expected
-    failure with its owner and reason while it is open; a failure once it is
-    closed (strict: the marker must go)."""
-    known_gaps((closed, owner, reason))
-
-
-def known_gaps(*gaps: tuple[bool, str, str]) -> None:
-    """Several known gaps of one run (closed, owner, reason): a failure as
-    soon as one of them is closed, else an expected failure with all."""
-    for closed, owner, reason in gaps:
-        if closed:
-            pytest.fail(f"known gap closed ({owner}: {reason}): remove the known gap")
-    pytest.xfail("; ".join(f"{owner}: {reason}" for _closed, owner, reason in gaps))
+async def own_task[T](work: Coroutine[Any, Any, T]) -> T:
+    """Run ``work`` in a task of its own: the measure of a blockade sees
+    its steps (the steps of the test itself do not count)."""
+    return await asyncio.create_task(work)
 
 
 async def run_for(harness: ModeHarness, seconds: float, step: float = STEP) -> None:
@@ -213,6 +226,19 @@ def main_paths(coordinator: Any) -> list[str]:
     return list(coordinator._paths_by_group.get(PollGroup.FAST, ()))
 
 
+def first_answer(harness: ModeHarness, paths: list[str]) -> float:
+    """The time the simulator first answered all of ``paths`` (each at
+    least once): from then on each must stay fresh."""
+    seen: set[str] = set()
+    for entry in harness.simulator.journal:
+        if entry.status != 200:
+            continue
+        seen.update(entry.paths or ((entry.resource,) if entry.resource else ()))
+        if seen >= set(paths):
+            return float(entry.monotonic)
+    raise AssertionError(f"never answered: {sorted(set(paths) - seen)}")
+
+
 # ------------------------------------------------------------------ OA-P-01/03
 @pytest.mark.parametrize(("profile", "kind"), [("k40-web", "k40"), ("k30-web", "k30")])
 async def test_oa_p01_p03_a_day_of_a_large_plant_in_o_stays_within_its_share(
@@ -231,8 +257,9 @@ async def test_oa_p01_p03_a_day_of_a_large_plant_in_o_stays_within_its_share(
     with its purpose; 23 h in, the gate has booked per purpose exactly what
     the simulator got (a bulk query is one request); the plan comes from q
     and the paths per group (apply_read_plan), the main readings are
-    stretched for this plant and never older than their interval + 10 %.
-    The day with the discovery is measured for the reserve (report)."""
+    stretched for this plant and never older than their interval + 10 %
+    from their first answer on (start and discovery included, RV-OA-LL
+    K-a). The day with the discovery is measured for the reserve (report)."""
     async with long_run(
         hass,
         "O",
@@ -261,13 +288,10 @@ async def test_oa_p01_p03_a_day_of_a_large_plant_in_o_stays_within_its_share(
         assert coordinator.read_plan == apply_read_plan(base, counts, QUOTA)
         main = main_interval(coordinator)
         assert main > base.intervals[PollGroup.FAST].total_seconds()
-        gaps = freshness_gaps(
-            harness.simulator,
-            main_paths(coordinator),
-            since=start + SETTLED,
-            until=start + DAY,
-        )
-        assert gaps and max(gaps.values()) <= 1.1 * main, gaps
+        wanted = main_paths(coordinator)
+        first = first_answer(harness, wanted)
+        gaps = freshness_gaps(harness.simulator, wanted, since=first, until=start + DAY)
+        assert gaps and max(gaps.values()) <= 1.1 * main, (first - start, gaps)
         day = book.by_purpose(start, start + DAY)
         planned = daily_requests(
             coordinator.read_plan.intervals, counts, base.max_batch
@@ -287,8 +311,146 @@ async def test_oa_p01_p03_a_day_of_a_large_plant_in_o_stays_within_its_share(
         )
 
 
+# ------------------------------------------------------------------ K3
+# The border plant of RV-OA-5a-2 K3: its plan lies exactly at the target of
+# O after stretching (3 heating circuits, 1 hot water circuit, 3 heat
+# sources: 565 timed requests a day at a target of 565 with the reserve of
+# the product).
+BORDER_PLANT = (3, 1, 0, 3)
+# The plan of the border plant lies at most this many requests below the
+# target (RV-OA-LL: "≤ 5 unter das Ziel").
+BORDER_SLACK = 5
+PRODUCT_RESERVE = read_plan.O_RESERVE
+
+
+def border_plant() -> Any:
+    heating, dhw, zones, sources = BORDER_PLANT
+    return large_plant(heating=heating, dhw=dhw, zones=zones, sources=sources)
+
+
+@pytest.mark.parametrize("reserve", [0.005, 0.045], ids=["0.005", "0.045"])
+async def test_oa_p01_the_reserve_at_the_border_plant(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    reserve: float,
+) -> None:
+    """OA-P-01, AK-16, RV-OA-5a-2 K3 (the reserve of O): 24 h of an O entry
+    whose plan lies at the target of O after stretching, with its first
+    discovery and 4 changes on the same day, once with the reserve of the
+    product (0.005 q) and once with the proposal of OA-LL (0.045 q; the
+    constant and the plan built from it patched for the test only): no 429,
+    every request with its purpose, within the limits of the gate (reads
+    0.75 q, all 0.8 q); with 0.045 q the day stays within 0.6 q. The most
+    requests in 24 h go to the report (the decision on the reserve); with
+    0.005 q a day above 0.6 q is a known gap of the reserve."""
+    plans = dict(read_plan.OPEN_WEB_API_READ_PLANS)
+    plans[("standard", False)] = dataclasses.replace(
+        plans[("standard", False)], quota_reserve=reserve
+    )
+    monkeypatch.setattr(read_plan, "O_RESERVE", reserve)
+    monkeypatch.setattr(read_plan, "OPEN_WEB_API_READ_PLANS", MappingProxyType(plans))
+    async with long_run(
+        hass,
+        "O",
+        hass_storage=hass_storage,
+        tmp_path=tmp_path,
+        monkeypatch=monkeypatch,
+        plant=border_plant(),
+    ) as (harness, book):
+        start = harness.clock.monotonic()
+        servers = await day_with_writes(harness, 4, start)
+        assert servers == ["open_web_api"] * 4
+        most = assert_budget(book, harness, 0.8)
+        reads = [row.at for row in book.gateway_rows() if row.purpose in READ_PURPOSES]
+        assert sliding_max(reads)[0] <= 0.75 * QUOTA
+        coordinator = running(harness)
+        base = open_web_api_read_plan("standard", local=False)
+        assert base.quota_reserve == reserve
+        counts = coordinator._owa_source.plan_counts(coordinator.gateway)
+        planned = daily_requests(
+            coordinator.read_plan.intervals, counts, base.max_batch
+        )
+        target = polling_target(base, QUOTA)
+        day = book.by_purpose(start, start + DAY)
+        report(
+            f"OA-P-01 K3 {reserve}",
+            own=sum(day.values()),
+            most_24h=most,
+            purposes=dict(day),
+            planned_polls=planned,
+            target=target,
+            recordings_in_plan=recordings_per_day(base),
+            intervals=intervals_of(coordinator),
+            counts={str(key): value for key, value in counts.items()},
+        )
+        assert planned <= target, (planned, target)
+        assert planned >= target - BORDER_SLACK, (planned, target)
+        if reserve > PRODUCT_RESERVE:
+            assert most <= 0.6 * QUOTA, (most, dict(day))
+            return
+        known_gap(
+            most <= 0.6 * QUOTA,
+            f"{COORDINATOR_FIX} (reserve of O, RV-OA-5a-2 K3; decision of the"
+            " coordinator)",
+            f"the day with the first discovery and 4 changes takes {most}"
+            f" requests at the border plant (planned {planned} timed requests"
+            f" and {recordings_per_day(base)} recordings): above 0.6 q with the"
+            f" reserve of {reserve} q",
+        )
+
+
 # ------------------------------------------------------------------ OA-P-02
-async def test_oa_p02_a_day_in_ol_reads_locally_as_in_l_and_little_from_the_cloud(
+def answered_reads(local: PairedLocal, since: float = 0.0) -> int:
+    """The reads of the local access of the paths its interface answers
+    (from a time of the clock on); the probes of other paths (not found,
+    asked again hours later) are no part of the plan of a day."""
+    return sum(
+        1
+        for request, at in zip(local.reads, local.read_times, strict=True)
+        if at >= since and request.path in local.answers
+    )
+
+
+def slowed(coordinator: Any) -> set[str]:
+    """The readings the cloud reads at the slower rate of the plan because
+    the entry shows them from the local access (a paired reading whose group
+    is read more often than that rate; the others keep the rate of their
+    group, coordinator._served_period)."""
+    return set(coordinator._local_served)
+
+
+def read_sooner_than_slowed(
+    book: RequestBook, coordinator: Any, paths: Iterable[str], since: float
+) -> dict[str, float]:
+    """The readings of ``paths`` the cloud read again from ``since`` on
+    sooner than the slower rate allows (one step of slack), with the
+    shortest such gap in seconds."""
+    found: dict[str, float] = {}
+    for path in paths:
+        period = coordinator._served_period(path)
+        times = [
+            row.at for row in book.gateway_rows() if path in (row.paths or (row.path,))
+        ]
+        gaps = [later - earlier for earlier, later in pairwise(times) if later >= since]
+        if period is not None and gaps and min(gaps) < period.total_seconds() - STEP:
+            found[path] = min(gaps)
+    return found
+
+
+def shown_locally(coordinator: Any, local: PairedLocal) -> set[str]:
+    """The paired readings the entry shows from the local access now."""
+    return {
+        path
+        for path in local.answers
+        if (shown := coordinator.display_snapshot(path)) is not None
+        and str(shown.source) == "local"
+    }
+
+
+async def test_oa_p02_a_day_in_ol_stays_within_a_quarter_of_q(
     hass: HomeAssistant,
     enable_custom_integrations: None,
     hass_storage: dict[str, Any],
@@ -296,71 +458,144 @@ async def test_oa_p02_a_day_in_ol_reads_locally_as_in_l_and_little_from_the_clou
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """OA-P-02, AK-17: 24 h of an OL entry (K40, 2 heating circuits, the
-    option "use local values" as stored by default): every own request
-    with its purpose, no 429, the local access reads as often as in 24 h of
-    the same plant in L (within 5 %), and own requests stay at most 0.25 q
-    in every window of 24 h (known gap B2: the plan of OL leaves out the
-    paired readings, which the cloud reads while no local value supplies
-    them)."""
-    local_reads: dict[str, int] = {}
-    measured: dict[str, Any] = {}
-    for mode in ("L", "OL"):
-        async with long_run(
-            hass,
-            mode,
-            hass_storage=hass_storage,
-            tmp_path=tmp_path,
-            monkeypatch=monkeypatch,
-            plant=large_plant(heating=2, dhw=1, zones=0),
-        ) as (harness, book):
-            first = harness.local.count
-            probes = len(harness.local.probes)
-            await run_for(harness, DAY)
-            local_reads[mode] = harness.local.count - first
-            measured[f"local_probes_{mode}"] = len(harness.local.probes) - probes
-            if mode == "L":
-                assert book.gateway_rows() == []
-                continue
-            measured["most"] = assert_budget(book, harness, 0.8)
-            coordinator = running(harness)
-            counts = coordinator._owa_source.plan_counts(coordinator.gateway)
-            measured["planned"] = daily_requests(
-                coordinator.read_plan.intervals, counts, coordinator.read_plan.max_batch
-            )
-            measured["paired_by_cloud"] = sorted(
-                {path for row in book.gateway_rows() for path in row.paths}
-                & {
-                    path
-                    for paths in coordinator._paths_by_group.values()
-                    for path in paths
-                    if eligible_path(path)
-                }
-            )
-            report(
-                "OA-P-02",
-                purposes=dict(book.by_purpose()),
-                local=local_reads,
-                intervals=intervals_of(coordinator),
-                **measured,
-            )
-    assert local_reads["L"] > 0
-    local_drift = abs(local_reads["OL"] - local_reads["L"]) / local_reads["L"]
-    known_gaps(
-        (
-            measured["most"] <= 0.25 * QUOTA,
-            "coordinator (finding B2 of OA-LL; no package of the plan names it)",
-            f"{measured['most']} own requests in 24 h above 0.25 q: the plan counts"
-            f" {measured['planned']} timed requests a day without the paired"
-            f" readings, the cloud reads {len(measured['paired_by_cloud'])} of"
-            " them at their own rate (no local value supplies them)",
-        ),
-        (
-            local_drift <= 0.05,
-            "coordinator (finding B5 of OA-LL; no package of the plan names it)",
-            f"the local access reads {local_reads['OL']} times in OL against"
-            f" {local_reads['L']} in L ({local_drift:.1%}, at most 5 %)",
-        ),
+    option "use local values" as stored by default) whose local interface
+    answers the paired readings of the plant (PairedLocal, RV-OA-LL W-1):
+    every own request carries its purpose, no 429, within the limits of the
+    gate, the readings the cloud reads at the slower rate of the plan
+    (slowed, sampled every hour) are shown from the local access and read by
+    the cloud no sooner than that rate after the discovery, and own requests
+    stay at most 0.25 q in every window of 24 h (known gap B2 while above:
+    the plan of OL
+    leaves out every paired path, also those the local access does not read
+    and those whose group is read no faster than the paired rate)."""
+    plant = large_plant(heating=2, dhw=1, zones=0)
+    local = PairedLocal(plant)
+    async with long_run(
+        hass,
+        "OL",
+        hass_storage=hass_storage,
+        tmp_path=tmp_path,
+        monkeypatch=monkeypatch,
+        plant=plant,
+        local=local,
+    ) as (harness, book):
+        start = harness.clock.monotonic()
+        await run_for(harness, SETTLED, LOCAL_STEP)
+        coordinator = running(harness)
+        # The readings read at the slower rate, once an hour: a reading the
+        # local access shows only later, or not for a while, may be read by
+        # the cloud at its own rate meanwhile.
+        samples = [slowed(coordinator)]
+        while (left := start + DAY - harness.clock.monotonic()) > 1e-6:
+            await run_for(harness, min(HOUR, left), LOCAL_STEP)
+            samples.append(slowed(coordinator))
+        served = set.intersection(*samples)
+        too_soon = read_sooner_than_slowed(book, coordinator, served, start + SETTLED)
+        late = {
+            path for row in book.gateway_rows(start + SETTLED) for path in row.paths
+        }
+        most = assert_budget(book, harness, 0.8)
+        counts = coordinator._owa_source.plan_counts(coordinator.gateway)
+        planned = daily_requests(
+            coordinator.read_plan.intervals, counts, coordinator.read_plan.max_batch
+        ) + recordings_per_day(coordinator.read_plan)
+        cloud_paired = sorted(late & paired_paths(plant))
+        report(
+            "OA-P-02",
+            purposes=dict(book.by_purpose()),
+            most_24h=most,
+            day_after_discovery=sliding_max(book.times(start + SETTLED))[0],
+            planned_cloud=planned,
+            intervals=intervals_of(coordinator),
+            served=sorted(served),
+            served_for_a_while=sorted(set.union(*samples) - served),
+            cloud_paired=cloud_paired,
+            local_reads=answered_reads(local, start + SETTLED),
+        )
+        assert served, "no paired reading is read at the slower rate"
+        assert served <= shown_locally(coordinator, local), served
+        assert too_soon == {}, too_soon
+        known_gap(
+            most <= 0.25 * QUOTA,
+            f"{COORDINATOR_FIX} (finding B2 of OA-LL)",
+            f"{most} own requests in 24 h above 0.25 q (the plan of OL counts"
+            f" {planned} a day): it counts no paired path, yet the cloud reads"
+            f" {cloud_paired} (the local access does not read some of them,"
+            " and a group read no faster than the paired rate gets no slower"
+            " cloud rate)",
+        )
+
+
+# The window in which OA-P-02 counts the local reads of L and OL (every
+# reading due within a step is read in it, about 7 local reads a minute).
+LOCAL_WINDOW = 4 * HOUR
+
+
+async def test_oa_p02_ol_reads_locally_as_in_l(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-P-02, AK-17 (finding B5, RV-OA-LL W-6): the local access of an OL
+    entry reads as often as the one of the same plant in L, within 5 %.
+    Each mode runs in a Home Assistant and a folder of its own, twice, in
+    both orders (L then OL, OL then L); counted are the reads of the paths
+    the local interface answers in LOCAL_WINDOW after the end of the first
+    discovery. A known gap only while every run is over 5 % on the same side."""
+    plant = default_gateway(GATEWAY_ID)
+    counted: dict[str, list[int]] = {"L": [], "OL": []}
+    for run, order in enumerate((("L", "OL"), ("OL", "L")), start=1):
+        for mode in order:
+            hass_storage.clear()
+            local = PairedLocal(plant)
+            async with (
+                fresh_home_assistant() as own,
+                long_run(
+                    own,
+                    mode,
+                    hass_storage=hass_storage,
+                    tmp_path=tmp_path / f"{mode}-{run}",
+                    monkeypatch=monkeypatch,
+                    plant=copy.deepcopy(plant),
+                    local=local,
+                ) as (harness, book),
+            ):
+                start = harness.clock.monotonic()
+                await run_for(harness, SETTLED + LOCAL_WINDOW, LOCAL_STEP)
+                counted[mode].append(answered_reads(local, start + SETTLED))
+                if mode == "L":
+                    assert book.gateway_rows() == []
+    drift = [(ol - lo) / lo for lo, ol in zip(counted["L"], counted["OL"], strict=True)]
+    report("OA-P-02 local", counted=counted, drift=drift)
+    assert min(counted["L"]) > 0, counted
+    stable = all(value > 0.05 for value in drift) or all(
+        value < -0.05 for value in drift
     )
+    if stable:
+        known_gap(
+            False,
+            f"{COORDINATOR_FIX} (finding B5 of OA-LL)",
+            f"the local access reads {counted['OL']} times in OL against"
+            f" {counted['L']} in L ({', '.join(f'{value:+.1%}' for value in drift)})",
+        )
+    assert max(abs(value) for value in drift) <= 0.05, (counted, drift)
+
+
+def local_views(harness: ModeHarness) -> dict[str, tuple[float | None, bool]]:
+    """Each reading of the local access of the entry: its interval (s) and
+    whether it is current now."""
+    assert harness.entry is not None
+    runtime = harness.entry.runtime_data.connections
+    views: dict[str, tuple[float | None, bool]] = {}
+    for key in runtime.snapshot.bindings:
+        state = runtime.local_state(key)
+        if state is None:
+            continue
+        for view in state.resources:
+            views[view.request.path] = (view.target_interval_seconds, view.available)
+    return views
 
 
 # ------------------------------------------------------------------ OA-P-04/19
@@ -433,14 +668,26 @@ async def test_oa_p04_foreign_use_of_0_3_q_changes_nothing(
         )
 
 
-def budget_hint(hass: HomeAssistant) -> bool:
-    """Whether an issue of the integration suggests the profile cloud_friendly."""
-    return any(
-        issue.domain == DOMAIN
-        and "cloud_friendly"
-        in f"{issue.translation_key} {issue.translation_placeholders}"
-        for issue in ir.async_get(hass).issues.values()
+def web_access(harness: ModeHarness) -> str:
+    """The key of the access of the Open Web API of the entry."""
+    assert harness.entry is not None
+    snapshot = harness.entry.runtime_data.connections.snapshot
+    return str(
+        next(key for key, item in snapshot.connections.items() if item.kind == WEB_KIND)
     )
+
+
+def budget_hint(harness: ModeHarness) -> str | None:
+    """The status line of the Open Web API access when it names the profile
+    cloud_friendly while the entry runs the standard profile (plan 3.7: from
+    0.2 q foreign use a day the status line names it); None without."""
+    assert harness.entry is not None
+    key = web_access(harness)
+    stored = harness.entry.options.get("connections", {}).get(key, {})
+    assert stored.get("polling_profile", "standard") == "standard", stored
+    line = connection_status.connection_description(harness.hass, harness.entry, key)
+    named = connection_status._texts(harness.hass)["cloud_friendly"]
+    return line if named in line else None
 
 
 @pytest.mark.parametrize(
@@ -462,7 +709,8 @@ async def test_oa_p19_heavy_foreign_use_for_three_days(
 ) -> None:
     """OA-P-19, AK-18: 3 days of an O entry while another program uses 0.6 q
     or 0.8 q a day: no 429 of own requests, no entity becomes unavailable,
-    and the entry suggests the profile cloud_friendly (known gap). 0.8 q
+    and the status line of the access names the profile cloud_friendly
+    (plan 3.7; known gap OA-UX2). 0.8 q
     alone leaves the bucket above 0.3 q for 3 days (it falls by about
     0.1 q a day), so the third run starts after the other program took
     0.88 q at once: the level reaches critical and the main readings keep
@@ -513,10 +761,14 @@ async def test_oa_p19_heavy_foreign_use_for_three_days(
             unavailable=sorted(went),
         )
         assert went == set(), sorted(went)
+        line = connection_status.connection_description(
+            hass, harness.entry, web_access(harness)
+        )
         hint = (
-            budget_hint(hass),
-            "OA-UX2 (no package of the plan names it yet; coordinator decides)",
-            "no hint suggests the profile cloud_friendly under heavy foreign use",
+            budget_hint(harness) is not None,
+            f"{HINTS} (status line, plan 3.7)",
+            "the status line of the access does not name the profile"
+            f" cloud_friendly under {share} q foreign use a day: {line!r}",
         )
         if not burst:
             known_gaps(hint)
@@ -529,7 +781,21 @@ async def test_oa_p19_heavy_foreign_use_for_three_days(
 # ------------------------------------------------------------------ OA-P-05/21
 PRODUCT_FILES = f"*{Path('custom_components', 'bosch_buderus_heating')}*"
 WEEK_STEP = 300.0
-MEMORY_STEP = 900.0
+# OA-P-21: steps of 5 minutes and 4 frames (RV-OA-LL W-4; tracing every
+# allocation makes the week take about 16 min, so the slots of M-63 are
+# checked by OA-P-05 as well), the warm-up to the end of day 3 (a whole day
+# after the first new start).
+MEMORY_STEP = 300.0
+MEMORY_FRAMES = 4
+WARM_UP_DAYS = 3
+# The energy assessments kept (energy_contracts._MAX_ASSESSED, 256 in the
+# product): each keeps its resource with the parsed answer, and the cache
+# fills by about 24 a day, so with 256 it would still grow after the
+# warm-up; 16 are full within the first day.
+ASSESSED_KEEP = 16
+# The hours of one series in the ledger with a window of 1 day (HOUR_KEEP
+# patched): the window and the day until the next pruning.
+LEDGER_HOURS_BOUND = 48
 
 
 def product_memory(snapshot: tracemalloc.Snapshot) -> int:
@@ -551,16 +817,22 @@ async def test_oa_p05_a_week_with_restarts_and_writes(
     3 new starts of Home Assistant: no window of 24 h over 0.8 q, no 429;
     after each start the book of the gateway comes back from the store (it
     holds the requests of the last 24 h) and the estimate follows the a of
-    the first answers. Steps of 5 minutes (the readings are due every 15
-    minutes; a timer fires at the end of its step)."""
+    the first answers; the book keeps at most 97 slots. Steps of 5 minutes
+    (the readings are due every 15 minutes; a timer fires at the end of its
+    step)."""
     async with long_run(
         hass, "O", hass_storage=hass_storage, tmp_path=tmp_path, monkeypatch=monkeypatch
     ) as (harness, book):
         start = harness.clock.monotonic()
         restored: list[tuple[int, float]] = []
         servers: list[str | None] = []
+        slots: list[int] = []
         for day in range(7):
             servers += await day_with_writes(harness, 4, start + day * DAY, WEEK_STEP)
+            current = gate(hass)
+            day_view = None if current is None else current.view(GATEWAY_ID)
+            assert day_view is not None
+            slots.append(day_view.book_slots)
             if day in (1, 3, 5):
                 now = harness.clock.monotonic()
                 # The oldest slot of the book (15 min) may have gone.
@@ -572,7 +844,10 @@ async def test_oa_p05_a_week_with_restarts_and_writes(
             most_24h=sliding_max(book.times())[0],
             purposes=dict(book.by_purpose()),
             restored=restored,
+            slots=slots,
         )
+        # The book of the gateway keeps at most 97 slots (as OA-P-21, M-63).
+        assert max(slots) <= 97, slots
         assert servers == ["open_web_api"] * 28
         assert_budget(book, harness, 0.8)
         assert all(kept >= sent for sent, kept in restored), restored
@@ -588,22 +863,39 @@ async def test_oa_p21_a_week_holds_its_memory(
     hass_storage: dict[str, Any],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """OA-P-21 (M-63), AK-56: 7 days of an O entry with 4 changes a day and
     3 new starts of Home Assistant: the book of the gateway keeps at most 97
-    slots, and from the end of the first day to the end of the last the
-    memory the integration holds grows by at most 5 % (tracemalloc: the live
-    allocations with one of their 2 innermost frames in the integration,
-    measured at the end of each day after a collection, before a new
-    start; known gap B6). Steps of 15
-    minutes: tracing every allocation makes each step costly."""
+    slots, and after the warm-up (the end of day 3, a whole day after the
+    first new start) the traced memory drifts by at most 5 % to the end of
+    day 7, measured after a collection before a new start: all traced
+    memory (tracemalloc.get_traced_memory) and the part with one of its 4
+    innermost frames in the integration (RV-OA-LL W-4).
+
+    What is kept on purpose is no drift: the hours of the recordings ledger
+    are kept 1 day instead of 11 here (HOUR_KEEP, patched for the test
+    only), so the week runs past their window, and the cache of the energy
+    assessments keeps 16 instead of 256 (ASSESSED_KEEP), so it is full
+    before the warm-up ends; the requests the simulator
+    and the book of the run keep are dropped before each measurement; the
+    log keeps no record below WARNING (the test plugin logs every written
+    store at DEBUG, and its records would hold each copy, RV-OA-LL B6).
+    Steps of 5 minutes (MEMORY_STEP)."""
+    for name in (None, INTEGRATION, "pytest_homeassistant", "homeassistant"):
+        caplog.set_level(logging.WARNING, logger=name)
+    monkeypatch.setattr(ledger, "HOUR_KEEP", DAY)
+    monkeypatch.setattr(energy_contracts, "_MAX_ASSESSED", ASSESSED_KEEP)
+    totals: list[int] = []
     samples: list[int] = []
     slots: list[int] = []
+    sizes: list[dict[str, int]] = []
     snapshots: list[tracemalloc.Snapshot] = []
+    purposes: Counter[str] = Counter()
     # Traced from before the first start: what the setup builds is held too,
     # with the web catalogs a worker may hold from another test already.
     monkeypatch.setattr(_spec_catalog, "_LOADED", {})
-    tracemalloc.start(2)
+    tracemalloc.start(MEMORY_FRAMES)
     try:
         async with long_run(
             hass,
@@ -619,20 +911,26 @@ async def test_oa_p21_a_week_holds_its_memory(
                 view = None if current is None else current.view(GATEWAY_ID)
                 assert view is not None
                 slots.append(view.book_slots)
-                # Measured before a new start: right after one the buffers
-                # of the new run are still empty.
-                if day >= 1:
+                purposes.update(book.by_purpose())
+                book.rows.clear()
+                harness.simulator.journal.clear()
+                caplog.clear()
+                if day >= WARM_UP_DAYS - 1:
+                    # Measured before a new start: right after one the
+                    # buffers of the new run are still empty.
                     gc.collect()
+                    totals.append(tracemalloc.get_traced_memory()[0])
                     snapshot = tracemalloc.take_snapshot()
                     samples.append(product_memory(snapshot))
+                    sizes.append(held_sizes(harness))
                     # The first and the last are compared.
                     snapshots.append(snapshot)
                     del snapshots[1:-1]
                 if day in (1, 3, 5):
                     await restart_home_assistant(harness)
-            purposes = dict(book.by_purpose())
     finally:
         tracemalloc.stop()
+    total_drift = (totals[-1] - totals[0]) / totals[0]
     growth = (samples[-1] - samples[0]) / samples[0]
     product = [tracemalloc.Filter(True, PRODUCT_FILES, all_frames=True)]
     grown = (
@@ -642,26 +940,54 @@ async def test_oa_p21_a_week_holds_its_memory(
     )
     report(
         "OA-P-21",
-        purposes=purposes,
+        purposes=dict(purposes),
+        total=totals,
+        total_drift=total_drift,
         memory=samples,
         growth=growth,
         slots=slots,
+        sizes=sizes,
         grown=[
             (stat.size_diff, stat.count_diff, [str(frame) for frame in stat.traceback])
             for stat in grown[:12]
         ],
     )
     assert max(slots) <= 97, slots
-    known_gap(
-        growth <= 0.05,
-        "coordinator (finding B6 of OA-LL; no package of the plan names it)",
-        f"the integration holds {growth:.0%} more at the end of day 7 than at the"
-        f" end of day 1 ({samples[0]} -> {samples[-1]} bytes; about 1 MB more"
-        " after the first new start in the same process, then about 50 kB a day"
-        " on HA 2026.12.3, most in recordings/ledger.py, open_web_api/values.py"
-        " and performance_history.py; on HA 2026.5.4 about 3 MB a day in the"
-        " copies of request_gate_store.py)",
+    # The bounded structures stay within their bound.
+    assert max(size["ledger_hours"] for size in sizes) <= LEDGER_HOURS_BOUND, sizes
+    # Kept on purpose: the windows of the performance history and the data
+    # of the entry stay as large as at the end of the warm-up.
+    for key in ("recorded_days", "data"):
+        assert {size[key] for size in sizes} == {sizes[0][key]}, (key, sizes)
+    assert total_drift <= 0.05, (
+        f"all traced memory drifts {total_drift:.1%} from the end of day"
+        f" {WARM_UP_DAYS} to the end of day 7 ({totals[0]} -> {totals[-1]} bytes)"
     )
+    assert growth <= 0.05, (
+        f"the integration holds {growth:.1%} more at the end of day 7 than at"
+        f" the end of day {WARM_UP_DAYS} ({samples[0]} -> {samples[-1]} bytes)"
+    )
+
+
+def held_sizes(harness: ModeHarness) -> dict[str, int]:
+    """The size of the structures of the entry that keep a window of data:
+    the most hours of one series of the recordings ledger (kept HOUR_KEEP),
+    the series and the recorded days of the performance history."""
+    assert harness.entry is not None
+    coordinator = running(harness)
+    engine = performance_history.existing_engine(
+        harness.hass, harness.entry.entry_id, GATEWAY_ID
+    )
+    recorded = 0 if engine is None else sum(map(len, engine._recorded.values()))
+    manager = manager_of_gateway(harness.hass, GATEWAY_ID)
+    ledgers = [] if manager is None else list(manager.ledgers.values())
+    return {
+        "ledger_hours": max((len(item.hours) for item in ledgers), default=0),
+        "ledger_days": sum(len(item.days) for item in ledgers),
+        "ledgers": len(ledgers),
+        "recorded_days": recorded,
+        "data": len(coordinator.data or {}),
+    }
 
 
 # ------------------------------------------------------------------ OA-P-13/14
@@ -675,7 +1001,7 @@ async def test_oa_p13_update_entity_every_minute_for_a_day(
     """OA-P-13 (M-36), AK-22: 24 h of an O entry with update_entity on a
     sensor every minute: the refreshes ask with the purpose explicit (never
     as a write), no 429, at most one full reading per main interval and
-    within 0.6 q (known gap B3)."""
+    within 0.6 q (known gap B3, each condition on its own, RV-OA-LL K-b)."""
     assert await async_setup_component(hass, "homeassistant", {})
     async with long_run(
         hass, "O", hass_storage=hass_storage, tmp_path=tmp_path, monkeypatch=monkeypatch
@@ -717,22 +1043,65 @@ async def test_oa_p13_update_entity_every_minute_for_a_day(
             readings=len(full),
             main=main,
         )
-        known_gap(
-            most <= 0.6 * QUOTA and len(full) <= DAY / main + 1,
-            "coordinator (finding B3 of OA-LL; OA-2a left set_cadence to OA-5a)",
-            f"update_entity every minute: {purposes[str(Purpose.EXPLICIT)]} explicit"
-            f" requests, {most} own requests in 24 h, {len(full)} full readings"
-            f" (at most {DAY / main + 1:.0f}): the gate spaces explicit readings by"
-            f" its default main interval of {DEFAULT_MAIN_INTERVAL:.0f} s",
+        known_gaps(
+            (
+                len(full) <= DAY / main + 1,
+                f"{COORDINATOR_FIX} (finding B3 of OA-LL; set_cadence)",
+                f"update_entity every minute: {len(full)} full readings in 24 h"
+                f" (at most {DAY / main + 1:.0f}, {purposes[str(Purpose.EXPLICIT)]}"
+                " explicit requests): the gate spaces explicit readings by its"
+                f" default main interval of {DEFAULT_MAIN_INTERVAL:.0f} s, not by"
+                f" the main interval of the plan ({main:.0f} s)",
+            ),
+            (
+                most <= 0.6 * QUOTA,
+                f"{COORDINATOR_FIX} (finding B3 of OA-LL; set_cadence)",
+                f"update_entity every minute: {most} own requests in 24 h above 0.6 q",
+            ),
         )
 
 
-def write_hint(hass: HomeAssistant) -> bool:
-    """Whether an issue of the integration names the many changes."""
-    return any(
-        issue.domain == DOMAIN and "write" in str(issue.translation_key)
-        for issue in ir.async_get(hass).issues.values()
+WRITE_HINT_WORDS = ("write target", "many changes")
+WRITE_HINT_KEYS = ("write_target", "many_changes")
+
+
+def flagged(data: Any, names: tuple[str, ...], where: str = "") -> str | None:
+    """The first entry of the diagnostics whose key holds one of ``names``
+    and whose value is true (its place), None without one."""
+    if isinstance(data, dict):
+        for key, value in data.items():
+            place = f"{where}/{key}"
+            if any(name in str(key) for name in names) and value:
+                return place
+            if (found := flagged(value, names, place)) is not None:
+                return found
+    elif isinstance(data, list):
+        for index, value in enumerate(data):
+            if (found := flagged(value, names, f"{where}/{index}")) is not None:
+                return found
+    return None
+
+
+async def write_hint(
+    harness: ModeHarness, records: list[logging.LogRecord]
+) -> str | None:
+    """F-36: the integration names the changes above the write target, as a
+    message at the change (a line of the integration at INFO or above that
+    names the write target or the many changes) or in its diagnosis (a true
+    entry named for it); None without either."""
+    for record in records:
+        text = record.getMessage()
+        if (
+            record.name.startswith(INTEGRATION)
+            and record.levelno >= logging.INFO
+            and any(word in text.lower() for word in WRITE_HINT_WORDS)
+        ):
+            return text[:200]
+    assert harness.entry is not None
+    data = await diagnostics.async_get_config_entry_diagnostics(
+        harness.hass, harness.entry
     )
+    return flagged(data, WRITE_HINT_KEYS)
 
 
 async def test_oa_p14_ninety_six_changes_a_day(
@@ -741,12 +1110,15 @@ async def test_oa_p14_ninety_six_changes_a_day(
     hass_storage: dict[str, Any],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """OA-P-14 (with OA-P-13 in AK-22): 24 h of an O entry with 96 changes of
     a control: every change reaches the Open Web API, no 429 of the rule
     default, within 0.8 q; the writes pass the write target (0.15 q) and the
-    main readings are thinned then (fewer than one per main interval); a
-    hint names the many changes (known gap)."""
+    main readings are thinned then (fewer than one per main interval); the
+    integration names the many changes at the change or in its diagnosis
+    (F-36; known gap OA-UX2)."""
+    caplog.set_level(logging.INFO, logger=INTEGRATION)
     async with long_run(
         hass, "O", hass_storage=hass_storage, tmp_path=tmp_path, monkeypatch=monkeypatch
     ) as (harness, book):
@@ -774,9 +1146,11 @@ async def test_oa_p14_ninety_six_changes_a_day(
         assert above
         assert len(core) < DAY / main, (len(core), main)
         known_gap(
-            write_hint(hass),
-            "OA-UX2 (F-36 message and diagnosis of many changes; catalog: OA-6)",
-            "no hint names the changes above the write target",
+            await write_hint(harness, caplog.records) is not None,
+            f"{HINTS} (F-36: message at the change, diagnosis of many changes)",
+            f"{purposes[str(Purpose.WRITE)]} write requests in 24 h above the"
+            " write target of 0.15 q: no message at a change and no entry of"
+            " the diagnostics names them",
         )
 
 
@@ -831,70 +1205,24 @@ async def test_oa_p16_five_reloads_in_ten_minutes(
 
 
 # ------------------------------------------------------------------ OA-P-20
-SCHEDSTAT = Path("/proc/thread-self/schedstat")
 BLOCKADE = 0.1
+# A note of asyncio's debug mode measures wall time (a loaded machine
+# stretches it): a note above this many seconds is a blockade whatever the
+# load.
+WALL_BLOCKADE = 1.0
+# The one callback of the performance history that may hold the loop
+# (finding B7, outside OA): its refresh loads the recorded days in the loop.
+HISTORY_CALLBACKS = (
+    "PerformanceHistory.async_refresh",
+    "PerformanceHistory._recordings_updated",
+)
+HISTORY_LIMIT = 0.3
 
 
-def cpu_waited() -> float:
-    """Seconds the loop's thread waited for a free CPU so far (Linux)."""
-    try:
-        return int(SCHEDSTAT.read_text(encoding="ascii").split()[1]) / 1e9
-    except OSError, ValueError, IndexError:
-        return 0.0
-
-
-def _steps_of(handle: Any, task: asyncio.Task[Any] | None) -> bool:
-    """Whether the handle is a step of ``task`` (the test itself)."""
-    owner = getattr(getattr(handle, "_callback", None), "__self__", None)
-    return task is not None and owner is task
-
-
-def described(handle: Any) -> str:
-    """The handle, for a step of a task its coroutine and where it waits."""
-    owner = getattr(getattr(handle, "_callback", None), "__self__", None)
-    if isinstance(owner, asyncio.Task):
-        coro: Any = owner.get_coro()
-        frame = getattr(coro, "cr_frame", None)
-        where = (
-            "" if frame is None else f" at {frame.f_code.co_filename}:{frame.f_lineno}"
-        )
-        return f"{owner.get_name()}: {getattr(coro, '__qualname__', coro)}{where}"[:300]
-    return repr(handle)[:300]
-
-
-@contextmanager
-def slow_callbacks(limit: float) -> Iterator[list[tuple[float, str]]]:
-    """Every callback of the event loop that ran longer than ``limit``
-    seconds, less the time its thread waited for a free CPU meanwhile (a
-    loaded machine is no blockade; FIX-TH, as TL-20) and less the callbacks
-    it ran inline, with its handle; the steps of the calling task (the test
-    and its time changes) do not count."""
-    slow: list[tuple[float, str]] = []
-    original = asyncio.events.Handle._run
-    caller = asyncio.current_task()
-    # The time of the callbacks running inside the current one: a time
-    # change of a test runs the due timers of Home Assistant inline.
-    inner: list[float] = []
-
-    def timed(handle: Any) -> None:
-        began, waited = time.perf_counter(), cpu_waited()
-        inner.append(0.0)
-        try:
-            original(handle)
-        finally:
-            nested = inner.pop()
-            took = time.perf_counter() - began - (cpu_waited() - waited)
-            if inner:
-                inner[-1] += took
-            own = took - nested
-            if own > limit and not _steps_of(handle, caller):
-                slow.append((round(own, 3), described(handle)))
-
-    asyncio.events.Handle._run = timed  # type: ignore[method-assign, assignment]
-    try:
-        yield slow
-    finally:
-        asyncio.events.Handle._run = original  # type: ignore[method-assign]
+def history_callback(entry: tuple[float, str]) -> bool:
+    """A slow callback of the performance history within its limit."""
+    took, handle = entry
+    return took <= HISTORY_LIMIT and any(name in handle for name in HISTORY_CALLBACKS)
 
 
 async def test_oa_p20_no_callback_blocks_the_loop(
@@ -906,9 +1234,13 @@ async def test_oa_p20_no_callback_blocks_the_loop(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """OA-P-20 (M-62), AK-55: 6 h of an O entry in asyncio debug mode with
-    its start, discovery, a change and a reload: no callback of the loop
-    blocks it over 100 ms, and the web catalogs load only in the import
-    executor, never in the loop."""
+    its start, discovery, a change and a reload, the setup, the reload and
+    the start of the sources each in a task of its own (RV-OA-LL W-3): no
+    callback of the loop blocks it over 100 ms of its own time, no note of
+    asyncio reports one over 1 s of wall time, and the web catalogs load
+    only in the import executor, never in the loop. The one exception is
+    the refresh of the performance history (finding B7, outside OA): up to
+    0.3 s, a known gap when it shows."""
     loaded: list[bool] = []
     load = _spec_catalog.load_web_catalog
 
@@ -920,6 +1252,7 @@ async def test_oa_p20_no_callback_blocks_the_loop(
     # A worker that ran another test holds the catalogs already: this run
     # loads them as a new start of Home Assistant does.
     monkeypatch.setattr(_spec_catalog, "_LOADED", {})
+    caplog.set_level(logging.WARNING, logger="asyncio")
     loop = asyncio.get_running_loop()
     debug, slow_after = loop.get_debug(), loop.slow_callback_duration
     loop.set_debug(True)
@@ -932,15 +1265,16 @@ async def test_oa_p20_no_callback_blocks_the_loop(
                 hass_storage=hass_storage,
                 tmp_path=tmp_path,
                 monkeypatch=monkeypatch,
+                own_task=True,
             ) as (harness, book):
                 assert harness.entry is not None
                 await run_for(harness, 2 * HOUR)
                 call = harness.control_write()
                 assert call is not None
                 await harness.write(*call)
-                await hass.config_entries.async_reload(harness.entry.entry_id)
+                await own_task(hass.config_entries.async_reload(harness.entry.entry_id))
                 await hass.async_block_till_done()
-                await harness.sources_started()
+                await own_task(harness.sources_started())
                 await run_for(harness, 4 * HOUR)
                 assert book.by_purpose()[str(Purpose.DISCOVERY)] > 0
     finally:
@@ -949,63 +1283,78 @@ async def test_oa_p20_no_callback_blocks_the_loop(
     noted = [
         record.getMessage()[:300]
         for record in caplog.records
-        if record.name == "asyncio" and "took" in record.getMessage()
+        if record.name == "asyncio" and " took " in record.getMessage()
     ]
     report("OA-P-20", slow=slow[:10], asyncio_notes=noted[:10], catalogs=loaded)
     assert loaded, "no web catalog was loaded"
     assert not any(loaded), "a web catalog was loaded in the event loop"
-    history = [entry for entry in slow if "PerformanceHistory" in entry[1]]
-    assert [entry for entry in slow if entry not in history] == [], slow
+    assert [entry for entry in slow if not history_callback(entry)] == [], slow
+    walled = [note for note in noted if wall_seconds(note) > WALL_BLOCKADE]
+    assert walled == [], walled
+    history = [entry for entry in slow if history_callback(entry)]
     if history:
-        # Seen in one of four runs (131 ms), not in the others: the finding
-        # is reported when it shows, the other callbacks stay strict.
+        # Seen in one of four runs (131 ms): the finding is reported when it
+        # shows, every other callback stays strict.
         known_gap(
             False,
-            "coordinator (finding B7 of OA-LL; no package of the plan names it)",
-            f"a time listener of PerformanceHistory held the loop {history[0][0]} s",
+            f"{HISTORY_BACKLOG} (finding B7 of OA-LL)",
+            f"the refresh of the performance history held the loop"
+            f" {history[0][0]} s ({history[0][1][:120]})",
+        )
+
+
+def wall_seconds(note: str) -> float:
+    """The seconds of a note of asyncio's debug mode ("... took 0.123
+    seconds")."""
+    words = note.split(" took ", 1)[-1].split()
+    try:
+        return float(words[0])
+    except IndexError, ValueError:
+        return 0.0
+
+
+async def test_oa_p20_the_performance_history_loads_its_days_quickly(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-P-20, AK-55 (finding B7, RV-OA-LL): the performance history of an
+    O entry loads its recorded days in the event loop (_load_recordings,
+    run by its hourly refresh and by each update of the recordings): with
+    the recorded days of the simulator (far more than a week) it takes at
+    most 100 ms of CPU time, the limit of a blockade (the least of 5 loads;
+    CPU time of the thread: a loaded machine does not count). The callback
+    of P-20 that held the loop 131 ms once is no load this long; a longer
+    one belongs to the backlog of the performance history (outside OA:
+    every access with performance statistics loads the same way)."""
+    async with long_run(
+        hass, "O", hass_storage=hass_storage, tmp_path=tmp_path, monkeypatch=monkeypatch
+    ) as (harness, _book):
+        assert harness.entry is not None
+        await run_for(harness, SETTLED)
+        engine = performance_history.existing_engine(
+            hass, harness.entry.entry_id, GATEWAY_ID
+        )
+        assert engine is not None and engine._view is not None
+        today = engine.today()
+        took = []
+        for _ in range(5):
+            began = time.thread_time()
+            engine._load_recordings(today)
+            took.append(time.thread_time() - began)
+        days = max(map(len, engine._recorded.values()), default=0)
+        report("OA-P-20 history", cpu=took, recorded_days=days)
+        assert days >= 7, "less than a week of recorded days loaded"
+        assert min(took) <= BLOCKADE, (
+            f"{HISTORY_BACKLOG} (finding B7 of OA-LL): the performance history"
+            f" loads {days} recorded days in the event loop with"
+            f" {min(took) * 1000:.0f} ms of CPU time"
         )
 
 
 # ------------------------------------------------------------------ OA-P-23
-class OutageLocal(LocalServer):
-    """The local interface of the plant that can fail as a whole: no answer
-    in time to any read or probe while ``down``."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.down = False
-        self.failed = 0
-
-    async def probe(
-        self, context: Any, token: Any, binding: Any, *, is_current: Any, budget: Any
-    ) -> Any:
-        if self.down:
-            self.failed += 1
-            raise LocalTransportError(TransportFailure.TIMEOUT)
-        return await super().probe(
-            context, token, binding, is_current=is_current, budget=budget
-        )
-
-    def client(self, clock: Any) -> type:
-        server = self
-        base: Any = super().client(clock)
-
-        class Client(base):
-            async def read(self, request: Any, **options: Any) -> Any:
-                if server.down:
-                    server.failed += 1
-                    return ReadResult(
-                        request,
-                        ReadState.PATH_ERROR,
-                        None,
-                        TransportFailure.TIMEOUT,
-                        http_requests=1,
-                    )
-                return await ReadClient.read(self, request, **options)
-
-        return Client
-
-
 async def test_oa_p23_a_day_without_the_local_access_in_ol(
     hass: HomeAssistant,
     enable_custom_integrations: None,
@@ -1013,45 +1362,49 @@ async def test_oa_p23_a_day_without_the_local_access_in_ol(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """OA-P-23, AK-61: an OL entry whose local access fails for 24 h: the
-    Open Web API keeps reading within 0.6 q in every window of 24 h, no
-    429, the readings stay fresh (the main readings at least every second
-    main interval); once the local access is back, from one main interval
-    on the cloud reads what it read before the outage (the OL profile: no
-    path it did not read then, no more requests per main interval)."""
-    local = OutageLocal()
+    """OA-P-23, AK-61: an OL entry whose local interface answers the paired
+    readings of the plant (PairedLocal) and then fails for 24 h: the Open
+    Web API keeps reading within 0.6 q in every window of 24 h, no 429, the
+    main readings at least every second main interval, and it reads the
+    readings it read at the slower rate before (slowed, RV-OA-LL W-1); once
+    the local access is back, from one main interval on the cloud reads none
+    of them again and sends no more requests than before the outage in the
+    same number of main intervals (the OL profile)."""
+    plant = default_gateway(GATEWAY_ID)
+    local = PairedLocal(plant)
     async with long_run(
         hass,
         "OL",
         hass_storage=hass_storage,
         tmp_path=tmp_path,
         monkeypatch=monkeypatch,
+        plant=plant,
         local=local,
     ) as (harness, book):
-        await run_for(harness, SETTLED)
+        await run_for(harness, SETTLED, LOCAL_STEP)
         coordinator = running(harness)
         main = main_interval(coordinator)
+        served = slowed(coordinator)
         settled = harness.clock.monotonic()
-        await run_for(harness, 4 * main)
+        await run_for(harness, AFTER_RETURN * main, LOCAL_STEP)
         outage = harness.clock.monotonic()
         local.down = True
-        await run_for(harness, DAY)
+        await run_for(harness, DAY, LOCAL_STEP)
         local.down = False
         back = harness.clock.monotonic()
-        await run_for(harness, 5 * main)
+        await run_for(harness, (AFTER_RETURN + 1) * main, LOCAL_STEP)
         end = harness.clock.monotonic()
 
-        def profile(since: float, until: float) -> tuple[set[str], float]:
-            rows = book.gateway_rows(since, until)
-            paths = {path for row in rows for path in row.paths}
-            return paths, len(rows) * main / (until - since)
+        def read(since: float, until: float) -> set[str]:
+            return {
+                path for row in book.gateway_rows(since, until) for path in row.paths
+            }
 
-        # What the cloud read from the start on (the slower groups too);
-        # the rate from the settled plan on.
-        before = profile(0.0, outage)[0]
-        rate_before = profile(settled, outage)[1]
-        during, rate_during = profile(outage, back)
-        after, rate_after = profile(back + main, end)
+        before = book.gateway_rows(settled, outage)
+        after = book.gateway_rows(back + main, end)
+        paired_before = read(settled, outage) & served
+        paired_during = read(outage, back) & served
+        paired_after = read(back + main, end) & served
         most = assert_budget(book, harness, 0.6)
         gaps = freshness_gaps(
             harness.simulator, main_paths(coordinator), since=outage, until=back
@@ -1060,24 +1413,36 @@ async def test_oa_p23_a_day_without_the_local_access_in_ol(
             "OA-P-23",
             purposes=dict(book.by_purpose()),
             most_24h=most,
-            per_main={
-                "before": rate_before,
-                "during": rate_during,
-                "after": rate_after,
+            requests={"before": len(before), "after": len(after)},
+            served=sorted(served),
+            paired={
+                "before": sorted(paired_before),
+                "during": sorted(paired_during),
+                "after": sorted(paired_after),
             },
-            new_during=sorted(during - before),
-            new_after=sorted(after - before),
             oldest_main=max(gaps.values()) if gaps else None,
             local_failures=local.failed,
             main=main,
         )
+        assert served, "no paired reading is read at the slower rate"
+        assert served <= shown_locally(coordinator, local), served
+        assert paired_before == set(), sorted(paired_before)
         assert local.failed > 0
         assert gaps and max(gaps.values()) <= 2 * main, gaps
-        assert after - before == set(), sorted(after - before)
-        assert rate_after <= rate_before + 0.5, (rate_before, rate_after)
+        assert paired_during == served, sorted(served - paired_during)
+        assert paired_after == set(), sorted(paired_after)
+        assert slowed(coordinator) == served
+        assert len(after) <= len(before), (len(before), len(after))
 
 
 # ------------------------------------------------------------------ OA-F-38
+OUTAGE_ERROR = "No usable cloud data"
+# The WARNING lines an outage of the gateway of an O entry may log, each
+# once per outage: the failed batch refresh (with its fallback) and the
+# circuit breaker that opens after 3 failures in a row.
+OUTAGE_WARNINGS = 2
+
+
 async def test_oa_f38_a_day_of_outage_logs_one_error(
     hass: HomeAssistant,
     enable_custom_integrations: None,
@@ -1087,9 +1452,16 @@ async def test_oa_f38_a_day_of_outage_logs_one_error(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """OA-F-38, AK-63 (FR-44): the gateway of an O entry does not answer
-    for 24 h: exactly one ERROR line of the integration, its failures after
-    it at DEBUG, one INFO line when it answers again; the outage stays
-    within the budget (one probe per main interval, no 429)."""
+    for 24 h: exactly one ERROR line of the integration (the outage log,
+    once the outage lasts), its failures after it at DEBUG, at most
+    OUTAGE_WARNINGS WARNING lines, and once it answers again exactly one
+    INFO line of the integration for the return; the outage stays within
+    the budget (one probe per main interval, no 429). Two known gaps of
+    OA-5a-N3 keep it from holding today: the probe of the unavailable entry
+    is refused by the client (finding B1), and the outage log reads the
+    real clock (refresh_outage.py; coordinator.py calls failed(err) without
+    the time of the cycle), so a day of the test clock never lasts its 44
+    minutes there (RV-OA-LL K-1)."""
     caplog.set_level(logging.DEBUG, logger=INTEGRATION)
     async with long_run(
         hass, "O", hass_storage=hass_storage, tmp_path=tmp_path, monkeypatch=monkeypatch
@@ -1106,50 +1478,69 @@ async def test_oa_f38_a_day_of_outage_logs_one_error(
         await run_for(harness, 2 * main)
         mine = [
             record
-            for record in caplog.records[first:]
+            for record in caplog.records[first:back_at]
             if record.name.startswith(INTEGRATION)
         ]
-        errors = [record for record in mine if record.levelno >= logging.ERROR]
-        warnings = [record for record in mine if record.levelno == logging.WARNING]
-        infos = [
+        returned = [
             record
-            for record in mine[back_at - first :]
-            if record.levelno == logging.INFO and "recovered" in record.getMessage()
+            for record in caplog.records[back_at:]
+            if record.name.startswith(INTEGRATION) and record.levelno >= logging.INFO
         ]
+        errors = [record for record in mine if record.levelno >= logging.ERROR]
+        refused = [record for record in errors if refused_probe(record)]
+        logged = [record for record in errors if OUTAGE_ERROR in record.getMessage()]
+        warnings = [record for record in mine if record.levelno == logging.WARNING]
+        infos = [record for record in returned if record.levelno == logging.INFO]
         later = [
             record
             for record in mine
-            if errors
-            and record.created > errors[0].created
+            if logged
+            and record.created > logged[0].created
             and record.levelno == logging.DEBUG
         ]
         report(
             "OA-F-38",
-            errors=[record.getMessage()[:200] for record in errors],
+            errors=[record.getMessage()[:200] for record in errors[:5]],
+            refused=len(refused),
             warnings=[record.getMessage()[:200] for record in warnings][:10],
-            infos=[record.getMessage()[:200] for record in infos],
+            returned=[
+                (record.levelname, record.getMessage()[:200]) for record in returned
+            ],
             debug_after=len(later),
             outage_requests=dict(book.by_purpose(outage, outage + DAY)),
             after_back=dict(book.by_purpose(back)),
         )
-        assert later, "no failure after the error at DEBUG"
         assert_budget(book, harness, 0.6)
         assert len(book.gateway_rows(outage + HOUR, outage + DAY)) <= DAY / main + 1
-        refused = [record for record in errors if refused_probe(record)]
-        # The outage log of the integration itself reports at most once.
+        # Beside the refused probes the integration reports an outage at
+        # most once, and warns at most OUTAGE_WARNINGS times.
         assert len(errors) - len(refused) <= 1, [
             record.getMessage() for record in errors if not refused_probe(record)
         ]
-        if not refused:
+        assert len(warnings) <= OUTAGE_WARNINGS, [r.getMessage() for r in warnings]
+        if not refused and logged:
+            assert [r for r in returned if r.levelno > logging.INFO] == [], returned
             assert len(errors) == 1, [record.getMessage() for record in errors]
+            assert later, "no failure after the error at DEBUG"
             assert len(infos) == 1, [record.getMessage() for record in infos]
-        known_gap(
-            not refused,
-            "coordinator (finding B1 of OA-LL; no package of the plan names it)",
-            "the probe of an unavailable O entry (/system/basicInfo) goes into a"
-            " bulk query, the client refuses it before sending (ValueError), so"
-            f" every main cycle logs an unexpected error ({len(refused)} in 24 h)"
-            " and the entry does not recover when the gateway answers again",
+        known_gaps(
+            (
+                not refused,
+                f"{COORDINATOR_FIX} (finding B1 of OA-LL)",
+                "the probe of an unavailable O entry (/system/basicInfo) goes"
+                " into a bulk query, the client refuses it before sending"
+                f" (ValueError), so every main cycle logs an unexpected error"
+                f" ({len(refused)} in 24 h) and the entry does not recover when"
+                " the gateway answers again",
+            ),
+            (
+                bool(logged),
+                f"{COORDINATOR_FIX} (clock of the outage log, RV-OA-LL K-1)",
+                "the outage log measures its 44 minutes with the real clock"
+                " (refresh_outage.py; coordinator.py calls failed(err) without"
+                " the time of the cycle): a day of the test clock logs no"
+                " outage error",
+            ),
         )
 
 
