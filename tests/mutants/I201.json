@@ -1,0 +1,246 @@
+{
+  "package": "I201",
+  "note": "Mutants of I201 (#201): the brine inlet and outlet temperatures were named the other way round. 1-2 the names (English, German), 3 the inlet and outlet of the brine spread, 11 the spread only with both temperatures, 4-7 and 10 the one swap of the entity IDs (pair as given, marker, no attempt at a shown state, the entity ID in between, nothing on a new installation), 8 the round of 0.9.3 leaves the brine temperatures, 9 the diagnostics; follow-up round 1 (RV-I201): 12 removed and added again under a version from before, 13-15 the old names in every language, the earlier Swedish names and names of no version, 16-17 the parts in front and the mixed pair (review mutants O-1, O-3). Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run Follow-up round 2: 18-19 the marker current at a start and while a new installation registers its entries, 20 the old names with entity IDs set by hand. 21-23 the names of TB-1 and the round of 0.9.3. Follow-up round 3: 24 no marker next to a crossed partner.",
+  "mutants": [
+    {
+      "id": "M-I201-1",
+      "file": "custom_components/bosch_buderus_heating/resource_catalog.py",
+      "search": "    \"collectorInflowTemp\": \"Brine inlet temperature\",\n    \"collectorOutflowTemp\": \"Brine outlet temperature\",\n",
+      "replace": "    \"collectorInflowTemp\": \"Brine outlet temperature\",\n    \"collectorOutflowTemp\": \"Brine inlet temperature\",\n",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_the_brine_names_follow_the_apps_in_every_language"
+      ],
+      "description": "the English names the other way round again (as up to 0.9.6-beta.1)"
+    },
+    {
+      "id": "M-I201-2",
+      "file": "custom_components/bosch_buderus_heating/resource_catalog.py",
+      "search": "    \"collectorInflowTemp\": \"Sole-Eintrittstemperatur\",\n    \"collectorOutflowTemp\": \"Sole-Austrittstemperatur\",\n",
+      "replace": "    \"collectorInflowTemp\": \"Sole-Austrittstemperatur\",\n    \"collectorOutflowTemp\": \"Sole-Eintrittstemperatur\",\n",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_the_brine_names_follow_the_apps_in_every_language"
+      ],
+      "description": "the German names the other way round again"
+    },
+    {
+      "id": "M-I201-3",
+      "file": "custom_components/bosch_buderus_heating/performance.py",
+      "search": "INLET: Final = \"/brineCircuit/collectorInflowTemp\"\nOUTLET: Final = \"/brineCircuit/collectorOutflowTemp\"\n",
+      "replace": "INLET: Final = \"/brineCircuit/collectorOutflowTemp\"\nOUTLET: Final = \"/brineCircuit/collectorInflowTemp\"\n",
+      "killers": [
+        "tests/test_performance.py::test_the_brine_spread_is_positive_while_heating"
+      ],
+      "description": "the brine spread takes outlet minus inlet again (negative while heating)"
+    },
+    {
+      "id": "M-I201-4",
+      "file": "custom_components/bosch_buderus_heating/brine_entity_ids.py",
+      "search": "        or (inflow.words, inflow.number) != (outflow.words, outflow.number)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_other_numbers_keep_both"
+      ],
+      "description": "a pair with different numbers of Home Assistant swaps as well"
+    },
+    {
+      "id": "M-I201-5",
+      "file": "custom_components/bosch_buderus_heating/brine_entity_ids.py",
+      "search": "        if any(MARKER in item.options for item in pair.values()):\n            continue  # looked at before: never again\n",
+      "replace": "",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_only_once_also_after_a_downgrade"
+      ],
+      "description": "the marker is not read: a pair swaps again after a downgrade"
+    },
+    {
+      "id": "M-I201-6",
+      "file": "custom_components/bosch_buderus_heating/brine_entity_ids.py",
+      "search": "    return state is None or bool(state.attributes.get(ATTR_RESTORED))\n",
+      "replace": "    return True\n",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_a_shown_state_keeps_both"
+      ],
+      "description": "a state an entity shows does not keep the pair: the swap is tried and fails"
+    },
+    {
+      "id": "M-I201-7",
+      "file": "custom_components/bosch_buderus_heating/brine_entity_ids.py",
+      "search": "    between = registry.async_get_available_entity_id(Platform.SENSOR, _SWAP_ID)\n",
+      "replace": "    between = second\n",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_the_swap_never_takes_an_entity_id_twice"
+      ],
+      "description": "no free entity ID in between: the swap collides"
+    },
+    {
+      "id": "M-I201-8",
+      "file": "custom_components/bosch_buderus_heating/entity_id_names.py",
+      "search": "        or _BRINE_READINGS.fullmatch(item.unique_id) is not None\n",
+      "replace": "",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_the_round_of_the_names_of_0_9_3_leaves_the_brine_temperatures"
+      ],
+      "description": "the round of 0.9.3 moves the brine temperatures on its own"
+    },
+    {
+      "id": "M-I201-9",
+      "file": "custom_components/bosch_buderus_heating/diagnostics.py",
+      "search": "        \"brine_entity_ids\": brine_entity_id_diagnostics(coordinator),\n",
+      "replace": "",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_the_entity_ids_of_the_old_names_swap_once"
+      ],
+      "description": "the diagnostics do not show the outcome"
+    },
+    {
+      "id": "M-I201-10",
+      "file": "custom_components/bosch_buderus_heating/brine_entity_ids.py",
+      "search": "    if not any(\n        given[leaf] is not None or _named_before(item, leaf, variants)\n        for leaf, item in pair.items()\n    ):\n        return None\n",
+      "replace": "",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_a_new_installation_is_marked_as_now"
+      ],
+      "description": "a new installation (names and entity IDs of now) is looked at as not given (kept_not_given instead of current)"
+    },
+    {
+      "id": "M-I201-11",
+      "file": "custom_components/bosch_buderus_heating/performance.py",
+      "search": "        if match is not None and _known(coordinator, (match[1] + OUTLET,)):\n",
+      "replace": "        if match is not None and _known(coordinator, (match[1] + INLET,)):\n",
+      "killers": [
+        "tests/test_performance.py::test_the_brine_spread_is_positive_while_heating"
+      ],
+      "description": "the brine spread sensor also on a unit with the inlet alone"
+    },
+    {
+      "id": "M-I201-12",
+      "file": "custom_components/bosch_buderus_heating/brine_entity_ids.py",
+      "search": "            for text in (found.before(leaf), found.now(leaf)):\n",
+      "replace": "            for text in (found.before(leaf),):\n",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_removed_and_added_again_under_the_old_code_swaps_once"
+      ],
+      "description": "registered with the names of now but with the entity IDs of the old names (removed and added again under a version from before): never swapped"
+    },
+    {
+      "id": "M-I201-13",
+      "file": "custom_components/bosch_buderus_heating/brine_entity_ids.py",
+      "search": "    for code in dict.fromkeys((first, *LANGUAGES)):\n",
+      "replace": "    for code in (first,):\n",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_the_old_names_of_another_language_swap_too"
+      ],
+      "description": "the old names only in the language of Home Assistant: after a change of language nothing swaps"
+    },
+    {
+      "id": "M-I201-14",
+      "file": "custom_components/bosch_buderus_heating/brine_entity_ids.py",
+      "search": "            variants.append((names, *_EARLIER.get(names, ())))\n",
+      "replace": "            variants.append((names,))\n",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_the_earlier_swedish_names_swap_too"
+      ],
+      "description": "the earlier Swedish names are not known: their entity IDs stay"
+    },
+    {
+      "id": "M-I201-15",
+      "file": "custom_components/bosch_buderus_heating/brine_entity_ids.py",
+      "search": "    if kept or not all(_known(item, variants) for item in pair.values()):\n",
+      "replace": "    if kept:\n",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_names_of_no_version_keep_both_with_the_marker"
+      ],
+      "description": "a pair with names of no version gets neither marker nor diagnostics"
+    },
+    {
+      "id": "M-I201-16",
+      "file": "custom_components/bosch_buderus_heating/brine_entity_ids.py",
+      "search": "        or (inflow.words, inflow.number) != (outflow.words, outflow.number)\n",
+      "replace": "        or inflow.number != outflow.number\n",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_a_device_renamed_with_one_entity_id_keeps_both"
+      ],
+      "description": "only the numbers compared, not the parts in front (review RV-I201 O-1)"
+    },
+    {
+      "id": "M-I201-17",
+      "file": "custom_components/bosch_buderus_heating/brine_entity_ids.py",
+      "search": "    if not any(\n        given[leaf] is not None or _named_before(item, leaf, variants)\n",
+      "replace": "    if not all(\n        given[leaf] is not None or _named_before(item, leaf, variants)\n",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_a_mixed_pair_keeps_both"
+      ],
+      "description": "a mixed pair (one with its old name, one with its new one) is not looked at: no marker (review RV-I201 O-3)"
+    },
+    {
+      "id": "M-I201-18",
+      "file": "custom_components/bosch_buderus_heating/brine_entity_ids.py",
+      "search": "        return CURRENT\n    return None\n",
+      "replace": "        return None\n    return None\n",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_a_new_installation_is_marked_as_now"
+      ],
+      "description": "a pair already as now gets no marker at a start: entity IDs set the other way round by hand later are swapped back (review RV-I201 round 2, R2-K1)"
+    },
+    {
+      "id": "M-I201-19",
+      "file": "custom_components/bosch_buderus_heating/brine_entity_ids.py",
+      "search": "        _watch_new_entries(coordinator.hass)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_set_the_other_way_round_by_hand_after_a_new_installation"
+      ],
+      "description": "a new installation is not marked while its entries are registered: set the other way round by hand before the next start, they are swapped back (R2-K1)"
+    },
+    {
+      "id": "M-I201-20",
+      "file": "custom_components/bosch_buderus_heating/brine_entity_ids.py",
+      "search": "        given[leaf] is not None or _named_before(item, leaf, variants)\n",
+      "replace": "        given[leaf] is not None\n",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_both_set_by_hand_with_the_old_names_get_the_marker"
+      ],
+      "description": "a pair registered with the old names but entity IDs set by hand is not looked at: no marker, no diagnostics (review RV-I201 round 2, R2-K2)"
+    },
+    {
+      "id": "M-I201-21",
+      "file": "custom_components/bosch_buderus_heating/resource_catalog.py",
+      "search": "    \"totalSystem\": \"Heat source total operating time\",\n",
+      "replace": "    \"totalSystem\": \"Total system runtime\",\n",
+      "killers": [
+        "tests/test_i201_tb1_names.py::test_the_readings_are_named_as_the_apps_in_every_language"
+      ],
+      "description": "TB-1: the total operating time of the heat source keeps its name of before"
+    },
+    {
+      "id": "M-I201-22",
+      "file": "custom_components/bosch_buderus_heating/entity_id_names.py",
+      "search": "    \"/heatingCircuits/*/currentSuWiMode\",\n",
+      "replace": "",
+      "killers": [
+        "tests/test_i201_tb1_names.py::test_the_round_of_0_9_3_leaves_the_renamed_readings"
+      ],
+      "description": "TB-1: the round of the names of 0.9.3 moves the entity ID of a renamed reading"
+    },
+    {
+      "id": "M-I201-23",
+      "file": "custom_components/bosch_buderus_heating/local_only.py",
+      "search": "(\"Lufttemperatur Verdampfer (TL1)\", \"Evaporator air temperature (TL1)\")",
+      "replace": "(\"Lufttemperatur Kollektor (TL1)\", \"Collector air temperature (TL1)\")",
+      "killers": [
+        "tests/test_i201_tb1_names.py::test_the_readings_are_named_as_the_apps_in_every_language"
+      ],
+      "description": "TB-1: the air temperature at the evaporator (TL1) is called collector again"
+    },
+    {
+      "id": "M-I201-24",
+      "file": "custom_components/bosch_buderus_heating/brine_entity_ids.py",
+      "search": "        if not outcomes and not all(as_now.values()):\n            continue\n",
+      "replace": "",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_a_new_entry_next_to_a_crossed_partner_is_not_marked"
+      ],
+      "description": "a new entry as now is marked next to a partner without a marker that is not as now (crossed): the pair would never be swapped (review RV-I201 round 3, R3-K1)"
+    }
+  ]
+}

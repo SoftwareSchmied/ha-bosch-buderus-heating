@@ -623,14 +623,15 @@ def test_catalog_privacy_polling_devices_and_names() -> None:
     assert resource_name("/heatSources/actualModulation") == "Aktuelle Modulation"
     assert resource_name("/heatSources/systemPressure") == "Systemdruck"
     assert resource_name("/heatSources/compressor/status") == "Status Kompressor"
+    # I201 (#201): the inlet is the brine coming back from the collector.
     assert resource_name("/heatSources/hs1/collectorInflowTemp") == (
-        "Sole-Austrittstemperatur"
+        "Sole-Eintrittstemperatur"
     )
     assert (
         resource_name(
             "/heatSources/hs1/brineCircuit/collectorOutflowTemp", language="en"
         )
-        == "Brine inlet temperature"
+        == "Brine outlet temperature"
     )
     assert resource_name("/heatSources/hs1/defrostActive") == "Abtauvorgang"
     assert resource_name("/solarCircuits/sc1/solarYield") == "Solarertrag"

@@ -9708,7 +9708,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "Heat pump \u2013 Total system runtime",
+     "original_name": "Heat pump \u2013 Heat source total operating time",
      "translation_key": null,
      "unique_id": "gateway-one:heatSources:workingTime:totalSystem",
      "unit": "h"
@@ -9818,7 +9818,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Heating circuit 1 \u2013 Summer/winter mode",
+     "original_name": "Heating circuit 1 \u2013 Current heating/cooling status",
      "translation_key": "heating_circuit_summer_winter_mode",
      "unique_id": "gateway-one:heatingCircuits:hc1:currentSuWiMode",
      "unit": null
