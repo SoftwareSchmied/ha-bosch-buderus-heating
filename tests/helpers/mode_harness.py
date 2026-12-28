@@ -177,6 +177,9 @@ _AT_ONCE: Final = 0.01
 # stands still waits its minimum on the test clock instead (parked): on a
 # running system the clock moves on in the meantime.
 AT_ONCE_REPEATS: Final = 10
+# A loop parked so in this many clock states in a row (bridge steps) without a
+# real wait in between would spin on a running system: the test fails.
+AT_ONCE_SPIN_STEPS: Final = 3
 _OPEN_WEB_API_CLIENT: Final = managed_open_web_api.OpenWebApiClient
 _OPEN_WEB_API_GATE: Final = managed_open_web_api.RequestGate
 _BUDGET_MANAGER: Final = local_budget.LocalBudgetManager
@@ -426,6 +429,7 @@ class ClockedAsyncio:
 def clocked_service_wait(
     clock: SteadyClock,
     parked: weakref.WeakKeyDictionary[Any, list[Callable[[], bool]]] | None = None,
+    spinning: list[str] | None = None,
 ) -> Callable[..., Any]:
     """LocalPollingService._wait on the test clock: the scheduler of the
     local reads works out its next wake on the test clock but waited for it
@@ -439,23 +443,43 @@ def clocked_service_wait(
     then it waits its 0.01 s on the test clock (parked), as on a running
     system, where the clock moves on meanwhile (after a long phase in L the
     ageing loop kept waking at once and held the bridge for good, RV-OA-T1d
-    round 4). ``parked``
+    round 4). A loop parked so in AT_ONCE_SPIN_STEPS clock states in a row
+    without a real wait in between would spin in operation: the wait raises
+    an AssertionError that names the loop (its task) and adds the message to
+    ``spinning`` (ModeHarness.local_busy fails the step with it, since the
+    product's loops do not catch it; RV-OA-T1d round 5). ``parked``
     holds the waits on the clock per service, each asked whether it still
     sleeps (ModeHarness.local_busy): one the clock or the event woke counts
     as at work at once. Counted off only when the loop ran again, a step
     could end in between and its register missed what the loop published
     then (a value that ages out at the end of a step, OA-T1d-N1)."""
 
-    repeats: weakref.WeakKeyDictionary[asyncio.Event, tuple[float, int]] = (
+    # Per event: the clock of the last wake at once, how many came at it, and
+    # in how many clock states in a row the loop was parked.
+    repeats: weakref.WeakKeyDictionary[asyncio.Event, tuple[float, int, int]] = (
         weakref.WeakKeyDictionary()
     )
 
     async def wait(service: Any, event: asyncio.Event, delay: float) -> None:
         if delay <= _AT_ONCE:
             now = clock.monotonic()
-            at, count = repeats.get(event, (now, 0))
+            at, count, streak = repeats.get(event, (now, 0, 0))
+            if at != now and count < AT_ONCE_REPEATS:
+                streak = 0  # the clock state before ended without parking
             count = count + 1 if at == now else 1
-            repeats[event] = (now, count)
+            if count == AT_ONCE_REPEATS:
+                streak += 1
+                if streak >= AT_ONCE_SPIN_STEPS:
+                    task = asyncio.current_task()
+                    name = task.get_name() if task is not None else repr(event)
+                    message = (
+                        f"{name!r} wakes at once in {streak} steps in a row"
+                        " - would spin in operation"
+                    )
+                    if spinning is not None:
+                        spinning.append(message)
+                    raise AssertionError(message)
+            repeats[event] = (now, count, streak)
             if count < AT_ONCE_REPEATS:
                 try:
                     async with asyncio.timeout(_AT_ONCE):
@@ -602,6 +626,8 @@ class ModeHarness:
             self.clock,
             busy=(self.simulator.busy, self.recordings_busy, self.local_busy),
         )
+        # Loops of the local scheduler that would spin (clocked_service_wait).
+        self.spinning: list[str] = []
         self.entry: MockConfigEntry | None = None
         # Token refreshes of the app account (P6), by the time of the clock.
         self.refreshes: list[float] = []
@@ -661,7 +687,7 @@ class ModeHarness:
                 _attribute(
                     _LOCAL_SERVICE,
                     "_wait",
-                    clocked_service_wait(self.clock, self.parked),
+                    clocked_service_wait(self.clock, self.parked, self.spinning),
                 )
             )
             stack.enter_context(_attribute(LocalPassPacer, "_now", self._pacer_now()))
@@ -846,7 +872,10 @@ class ModeHarness:
         loops (reads, ageing of the values) is not parked on the test clock
         (it waits only until the clock moves, so the bridge must not wait for
         it; a loop that keeps setting wakes due at once is never parked, so
-        quiet() names this check when its patience is spent)."""
+        quiet() names this check when its patience is spent). A loop that
+        would spin in operation (``spinning``) fails the step at once."""
+        if self.spinning:
+            raise AssertionError(self.spinning[0])
         for service in self.local_services:
             loops = [
                 task

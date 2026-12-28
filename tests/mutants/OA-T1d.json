@@ -1,6 +1,6 @@
 {
   "package": "OA-T1d",
-  "note": "Mutants of OA-T1d (harness follow-up before G-W5: RV-W5 W-2, RV-OA-11a W-1 and round 2, RV-OA-MOD4 K-2, RV-OA-5a-N3 K-d and round 2, task 11 of the coordinator). M-OA-T1d-1 and 2 the stand-ins of real entities after a reload or a new start (settle, P10), 3 and 4 P1 with a hand-over (8C-c) and with the slow local scan, 5 to 9 the waits of a write in test time (the harness, the bridge, the product's wait the harness replaces), 10 the store of the local pauses per harness, 11 to 14 the recordings on the test clock and date (hourly run, date, start after the time change, a step waits for a run in flight), 15 the typed heat demand of the stub, 16 and 17 a premature outage line (P7 and the product), 18 the matrix with the source on, 19 the counters the simulator takes from the app plant, 20 the downgrade in the old code job of CI, 21 to 23 the local scheduler on the test clock (a step waits for a loop not parked and for a read, the wait on the test clock; OA-T1d-N0); 24 to 32 and 102 of RV-OA-T1d (OA-T1d-N1): a read waiting on the test clock, the kinds of the findings with the source on, the value that loses its source, the gaps of the hand-over, the states between two steps, the wait for the readings after a reload; 33 and 34 the bridge that fires each timer at its test time (ordered); 35 and 36 a loop of the local scheduler woken by the clock or its event is at work at once; 37 a coordinator refreshes on the whole second of the test time; 38 a local single entity may lose its source when the local access goes; 39 and 40 a row the local access of the end mode feeds (its path read) keeps its value when the last cloud goes (OA-T1d-N2, N3); 41 and 42 the kinds of a lost value cover their entity only; 43 a pair with the local source stays with the local access of the end mode, 44 a repeated wake at once waits on the test clock (OA-T1d-N4). Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
+  "note": "Mutants of OA-T1d (harness follow-up before G-W5: RV-W5 W-2, RV-OA-11a W-1 and round 2, RV-OA-MOD4 K-2, RV-OA-5a-N3 K-d and round 2, task 11 of the coordinator). M-OA-T1d-1 and 2 the stand-ins of real entities after a reload or a new start (settle, P10), 3 and 4 P1 with a hand-over (8C-c) and with the slow local scan, 5 to 9 the waits of a write in test time (the harness, the bridge, the product's wait the harness replaces), 10 the store of the local pauses per harness, 11 to 14 the recordings on the test clock and date (hourly run, date, start after the time change, a step waits for a run in flight), 15 the typed heat demand of the stub, 16 and 17 a premature outage line (P7 and the product), 18 the matrix with the source on, 19 the counters the simulator takes from the app plant, 20 the downgrade in the old code job of CI, 21 to 23 the local scheduler on the test clock (a step waits for a loop not parked and for a read, the wait on the test clock; OA-T1d-N0); 24 to 32 and 102 of RV-OA-T1d (OA-T1d-N1): a read waiting on the test clock, the kinds of the findings with the source on, the value that loses its source, the gaps of the hand-over, the states between two steps, the wait for the readings after a reload; 33 and 34 the bridge that fires each timer at its test time (ordered); 35 and 36 a loop of the local scheduler woken by the clock or its event is at work at once; 37 a coordinator refreshes on the whole second of the test time; 38 a local single entity may lose its source when the local access goes; 39 and 40 a row the local access of the end mode feeds (its path read) keeps its value when the last cloud goes (OA-T1d-N2, N3); 41 and 42 the kinds of a lost value cover their entity only; 43 a pair with the local source stays with the local access of the end mode, 44 a repeated wake at once waits on the test clock (OA-T1d-N4); 45 a loop parked for wakes at once in clock states in a row fails the test, 46 a real wait starts that count anew, 47 the count of wakes at once starts anew once the clock moved (OA-T1d-N5). Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
   "mutants": [
     {
       "id": "M-OA-T1d-1",
@@ -439,6 +439,36 @@
       "file": "tests/helpers/mode_harness.py",
       "search": "            if count < AT_ONCE_REPEATS:\n",
       "replace": "            if True:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_local_scheduler_waits_on_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-45",
+      "description": "a loop of the local scheduler that is parked for a wake at once in clock states in a row no longer fails the test (it would spin in operation)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "                if streak >= AT_ONCE_SPIN_STEPS:\n",
+      "replace": "                if False:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s24_a_loop_that_keeps_waking_at_once_fails_the_test"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-46",
+      "description": "a real wait of the local scheduler no longer starts the count of wakes at once anew (a loop that rests after each parking counts as spinning)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            repeats.pop(event, None)\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s24_a_loop_that_keeps_waking_at_once_fails_the_test"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-47",
+      "description": "the count of wakes at once ignores that the test clock moved (a wake at once after the clock moved is parked; M-RV5-1 of RV-OA-T1d round 5)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            count = count + 1 if at == now else 1\n",
+      "replace": "            count = count + 1\n",
       "killers": [
         "tests/test_mode_harness.py::test_the_local_scheduler_waits_on_the_test_clock"
       ]

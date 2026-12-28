@@ -49,6 +49,7 @@ from tests.helpers.fake_clock import LoopBridge, SteadyClock
 from tests.helpers.local_answers import ReadClient
 from tests.helpers.mode_harness import (
     AT_ONCE_REPEATS,
+    AT_ONCE_SPIN_STEPS,
     CHECKS,
     CHECKS_BETWEEN,
     CLOUD_OF,
@@ -2226,7 +2227,79 @@ async def test_oa_t1d_s23_a_long_phase_in_l_lets_the_bridge_move_on(
         evidence = await harness.change(
             ("add_open_web_api",), caplog=caplog, write=False, restart=False
         )
+        # Its wakes at once never came in clock states in a row (no spin).
+        assert harness.spinning == []
     assert evidence.mode == "OL"
+
+
+async def test_oa_t1d_s24_a_loop_that_keeps_waking_at_once_fails_the_test(
+    hass,
+) -> None:
+    """OA-T1d-S24 (RV-OA-T1d round 5): a loop of the local scheduler that
+    wakes at once again and again, also after the test clock moved, would
+    spin on a running system. Parked in AT_ONCE_SPIN_STEPS clock states in a
+    row, its wait fails with the name of the loop, and the harness fails the
+    next step with it; a real wait after each parking starts the count anew."""
+    parked: weakref.WeakKeyDictionary[Any, list[Callable[[], bool]]] = (
+        weakref.WeakKeyDictionary()
+    )
+    spinning: list[str] = []
+    clock = ModeHarness(hass, "L").clock
+    wait = clocked_service_wait(clock, parked, spinning)
+    forever = asyncio.ensure_future(asyncio.Event().wait())
+    scheduler = _Scheduler(forever)
+
+    async def steps(loop: asyncio.Task[None], limit: int) -> None:
+        # One step of the clock each time the loop is parked on it.
+        for _ in range(limit):
+            for _ in range(200):
+                if loop.done() or any(asleep() for asleep in parked[scheduler]):
+                    break
+                await asyncio.sleep(0.01)
+            if loop.done():
+                return
+            clock.advance(5)
+
+    async def resting() -> None:
+        wake = asyncio.Event()
+        for _ in range(AT_ONCE_SPIN_STEPS + 1):
+            for _ in range(AT_ONCE_REPEATS):
+                await wait(scheduler, wake, 0.0)
+            await wait(scheduler, wake, 5.0)
+
+    async def spin() -> None:
+        wake = asyncio.Event()
+        while True:
+            await wait(scheduler, wake, 0.0)
+
+    parked[scheduler] = []
+    rest = asyncio.create_task(resting(), name="resting loop")
+    try:
+        await steps(rest, 4 * AT_ONCE_SPIN_STEPS)
+        assert rest.done()
+        rest.result()  # parked once per clock state, a real wait in between
+    finally:
+        rest.cancel()
+    assert spinning == []
+    spinner = asyncio.create_task(spin(), name="spinning loop")
+    try:
+        await steps(spinner, AT_ONCE_SPIN_STEPS + 2)
+        assert spinner.done(), "a loop that keeps waking at once went on"
+    finally:
+        spinner.cancel()
+        forever.cancel()
+    message = (
+        f"'spinning loop' wakes at once in {AT_ONCE_SPIN_STEPS} steps in a row"
+        " - would spin in operation"
+    )
+    with pytest.raises(AssertionError) as raised:
+        spinner.result()
+    assert str(raised.value) == message
+    assert spinning == [message]
+    harness = ModeHarness(hass, "L")
+    harness.spinning.extend(spinning)
+    with pytest.raises(AssertionError, match="'spinning loop' wakes at once"):
+        harness.local_busy()
 
 
 async def test_the_local_scheduler_waits_on_the_test_clock(
@@ -2289,7 +2362,9 @@ async def test_the_local_scheduler_waits_on_the_test_clock(
     clock.advance(0.01)
     await asyncio.wait_for(held, 1)
     # Once the clock moved, a wake at once only yields again.
-    await asyncio.wait_for(wait(scheduler, again, 0.0), 1)
+    yielded = asyncio.ensure_future(wait(scheduler, again, 0.0))
+    await asyncio.sleep(0.02)
+    assert yielded.done(), "a wake at once after the clock moved was parked"
     harness = ModeHarness(hass, "L")
     harness.local_services.add(scheduler)
     assert harness.local_busy()  # neither loop parked
