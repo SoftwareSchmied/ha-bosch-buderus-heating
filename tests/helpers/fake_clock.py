@@ -142,7 +142,14 @@ _REFRESH_TICK = "__wrap_handle_refresh_interval"
 
 
 class LoopBridge:
-    """Advance a clock and Home Assistant's time together."""
+    """Advance a clock and Home Assistant's time together.
+
+    ordered=False (the default): each step fires every timer due by its end
+    at once, a timer set late in a step fires only with the next step, and
+    a coordinator's refresh loses 0 to 1 s to the real time per interval.
+    A test that measures counts, rates or times sets ordered=True (before
+    ``async with`` of the harness, see OA-T1d-S21): every timer then fires
+    at its own test time, in order."""
 
     def __init__(
         self,

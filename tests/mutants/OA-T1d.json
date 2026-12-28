@@ -1,6 +1,6 @@
 {
   "package": "OA-T1d",
-  "note": "Mutants of OA-T1d (harness follow-up before G-W5: RV-W5 W-2, RV-OA-11a W-1 and round 2, RV-OA-MOD4 K-2, RV-OA-5a-N3 K-d and round 2, task 11 of the coordinator). M-OA-T1d-1 and 2 the stand-ins of real entities after a reload or a new start (settle, P10), 3 and 4 P1 with a hand-over (8C-c) and with the slow local scan, 5 to 9 the waits of a write in test time (the harness, the bridge, the product's wait the harness replaces), 10 the store of the local pauses per harness, 11 to 14 the recordings on the test clock and date (hourly run, date, start after the time change, a step waits for a run in flight), 15 the typed heat demand of the stub, 16 and 17 a premature outage line (P7 and the product), 18 the matrix with the source on, 19 the counters the simulator takes from the app plant, 20 the downgrade in the old code job of CI, 21 to 23 the local scheduler on the test clock (a step waits for a loop not parked and for a read, the wait on the test clock; OA-T1d-N0); 24 to 32 and 102 of RV-OA-T1d (OA-T1d-N1): a read waiting on the test clock, the kinds of the findings with the source on, the value that loses its source, the gaps of the hand-over, the states between two steps, the wait for the readings after a reload; 33 and 34 the bridge that fires each timer at its test time (ordered); 35 and 36 a loop of the local scheduler woken by the clock or its event is at work at once; 37 a coordinator refreshes on the whole second of the test time; 38 a local single entity may lose its source when the local access goes. Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
+  "note": "Mutants of OA-T1d (harness follow-up before G-W5: RV-W5 W-2, RV-OA-11a W-1 and round 2, RV-OA-MOD4 K-2, RV-OA-5a-N3 K-d and round 2, task 11 of the coordinator). M-OA-T1d-1 and 2 the stand-ins of real entities after a reload or a new start (settle, P10), 3 and 4 P1 with a hand-over (8C-c) and with the slow local scan, 5 to 9 the waits of a write in test time (the harness, the bridge, the product's wait the harness replaces), 10 the store of the local pauses per harness, 11 to 14 the recordings on the test clock and date (hourly run, date, start after the time change, a step waits for a run in flight), 15 the typed heat demand of the stub, 16 and 17 a premature outage line (P7 and the product), 18 the matrix with the source on, 19 the counters the simulator takes from the app plant, 20 the downgrade in the old code job of CI, 21 to 23 the local scheduler on the test clock (a step waits for a loop not parked and for a read, the wait on the test clock; OA-T1d-N0); 24 to 32 and 102 of RV-OA-T1d (OA-T1d-N1): a read waiting on the test clock, the kinds of the findings with the source on, the value that loses its source, the gaps of the hand-over, the states between two steps, the wait for the readings after a reload; 33 and 34 the bridge that fires each timer at its test time (ordered); 35 and 36 a loop of the local scheduler woken by the clock or its event is at work at once; 37 a coordinator refreshes on the whole second of the test time; 38 a local single entity may lose its source when the local access goes; 39 a row the local access that stays feeds keeps its value when the last cloud goes (OA-T1d-N2). Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
   "mutants": [
     {
       "id": "M-OA-T1d-1",
@@ -267,8 +267,8 @@
       "id": "M-OA-T1d-27",
       "description": "the entities of a removed cloud may not lose their source",
       "file": "tests/helpers/mode_harness.py",
-      "search": "    if _CLOUDS & set(e.start) and not _CLOUDS & set(e.mode):\n",
-      "replace": "    if False:\n",
+      "search": "        _CLOUDS & set(e.start)\n        and not _CLOUDS & set(e.mode)\n",
+      "replace": "        False\n",
       "killers": [
         "tests/test_mode_harness.py::test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding"
       ]
@@ -379,6 +379,16 @@
       "file": "tests/helpers/mode_harness.py",
       "search": "    if \"L\" in e.start and \"L\" not in e.mode and _local_single(e, entity_id):\n",
       "replace": "    if False:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-39",
+      "description": "every entity, also one the local access that stays feeds, may lose its source once the last cloud goes",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        and not _local_key(e, entity_id)\n",
+      "replace": "",
       "killers": [
         "tests/test_mode_harness.py::test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding"
       ]

@@ -523,7 +523,14 @@ def clocked_time_change(clock: SteadyClock) -> Callable[..., Callable[[], None]]
 
 
 class ModeHarness:
-    """One entry in one mode with the three servers (module docstring)."""
+    """One entry in one mode with the three servers (module docstring).
+
+    Its bridge (LoopBridge) runs with ordered=False by default: each step
+    fires every timer due by its end at once, a timer set late in a step
+    fires only with the next step, and a coordinator's refresh loses 0 to
+    1 s to the real time per interval. A test that measures counts, rates
+    or times sets ``harness.bridge.ordered = True`` before ``async with``
+    (OA-T1d-S21)."""
 
     def __init__(
         self,
@@ -1090,7 +1097,10 @@ class ModeHarness:
     async def _window(self, *, hour: bool = True) -> Counts:
         """The requests per server from the step on (less IN_FLIGHT_GRACE)
         while the new mode settles and runs for an hour (RV-OA-T1c K8;
-        hour=False: only while it settles)."""
+        hour=False: only while it settles). A remaining risk with the bridge
+        that fires every timer at the end of its step (ordered=False, steps
+        of 60 s): a timer set late in the last step fires only after the
+        window, so a request it would make is not counted (P6, MOD-04)."""
         await self.advance(IN_FLIGHT_GRACE, step=IN_FLIGHT_GRACE)
         mark = self.counts()
         await self.advance(SETTLE_SECONDS - IN_FLIGHT_GRACE, step=60)
@@ -1754,12 +1764,24 @@ _CLOUDS: Final = frozenset({"A", "O"})
 def may_lose_source(e: TransitionEvidence, entity_id: str) -> bool:
     """Whether an entity may turn from a real object with a value into a
     stand-in without a source in the change (RV-OA-T1d W-4): the app's own
-    controls once the app leaves, every entity once the last cloud goes (the
-    entities of a removed cloud: their clean-up is OA-11b), and a local
-    single entity once the local access goes (its clean-up or hand-over is
-    OA-11b as well; whether it still showed a value at the change depended
-    on when the local scheduler last read it, OA-T1d-N1)."""
-    if _CLOUDS & set(e.start) and not _CLOUDS & set(e.mode):
+    controls once the app leaves, every entity of a cloud once the last
+    cloud goes (the entities of a removed cloud: their clean-up is OA-11b;
+    not a row the local access feeds, a local single entity or a pair with
+    the local source: it stays with the local access, RV-OA-T1d round 2),
+    and a local single entity once the local access goes (its clean-up or
+    hand-over is OA-11b as well). Whether such an entity still showed a
+    value at the change depends on when the local scheduler last read it,
+    and in the harness that slides: a scheduler that finds its track busy
+    waits BUSY_WAIT (0.25 s) or the budget's start wait on the test clock,
+    and with the bridge that fires every timer at the end of its step
+    (LoopBridge, ordered=False) that wait ends only with the next step, so
+    the read comes a step later (device1 re-read at 136 s instead of 77 s
+    in 2 of 9 runs, OA-T1d-N1). On a running system it is 0.25 s."""
+    if (
+        _CLOUDS & set(e.start)
+        and not _CLOUDS & set(e.mode)
+        and not _local_key(e, entity_id)
+    ):
         return True
     if "L" in e.start and "L" not in e.mode and _local_single(e, entity_id):
         return True
@@ -1767,6 +1789,16 @@ def may_lose_source(e: TransitionEvidence, entity_id: str) -> bool:
         "A" in e.start
         and "A" not in e.mode
         and any(re.fullmatch(pattern, entity_id) for pattern in APP_OWN_CONTROLS)
+    )
+
+
+def _local_key(e: TransitionEvidence, entity_id: str) -> bool:
+    """Whether the row of an entity before the change is one the local
+    access feeds: a local single entity or a pair with the local source."""
+    return any(
+        ":local_only:" in str(key[1]) or str(key[1]).endswith(":source_local")
+        for key, row in e.before.entities.items()
+        if row["entity_id"] == entity_id
     )
 
 

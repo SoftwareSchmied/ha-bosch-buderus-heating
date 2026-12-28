@@ -1014,6 +1014,15 @@ HOT_GAS_LOST: Final = Found(
     "the hot gas temperature shown before turns into a stand-in without a source",
     r"^lost its value: sensor\.heating_heat_generator_1_hot_gas_temperature_tr6$",
 )
+# The same entity on the change to L (OA-T1d-N2: seen once the rule of the
+# last cloud no longer covered a row with a local key).
+HOT_GAS_LOST_TO_L: Final = Found(
+    "OA-ON",
+    "a local_only entity the source of the Open Web API feeds in O/OL (the "
+    "hot gas temperature) loses its value on the change to L; to be fixed "
+    "before the beta",
+    HOT_GAS_LOST.pattern,
+)
 # OA-11b (INV-23, E16): the clean-up of a removed local access and the local
 # single entities.
 LOAD_GONE: Final = Found(
@@ -1061,11 +1070,11 @@ FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {
         "P7": _LOGGED,
     },
     "T09": {
-        "P1": (LOCAL_VIEW_ROWS, LOCAL_SINGLE_NEW, SOURCE_PAIRS),
+        "P1": (LOCAL_VIEW_ROWS, LOCAL_SINGLE_NEW, SOURCE_PAIRS, HOT_GAS_LOST_TO_L),
         "P3": (LOCAL_SCHEMA_LOST,),
     },
     "T09b": {
-        "P1": (LOCAL_VIEW_ROWS, LOCAL_SINGLE_NEW, SOURCE_PAIRS),
+        "P1": (LOCAL_VIEW_ROWS, LOCAL_SINGLE_NEW, SOURCE_PAIRS, HOT_GAS_LOST_TO_L),
         "P3": (LOCAL_SCHEMA_LOST,),
     },
     "T10": {
@@ -1097,8 +1106,8 @@ FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {
         "P7": (MISSING_RESOURCES,),
     },
     "T17": {"P5": (APP_CONTROLS,), "P7": _LOGGED},
-    "T18": {"P7": _LOGGED},
-    "T18b": {"P7": _LOGGED},
+    "T18": {"P1": (HOT_GAS_LOST_TO_L,), "P7": _LOGGED},
+    "T18b": {"P1": (HOT_GAS_LOST_TO_L,), "P7": _LOGGED},
     "T19": {"P1": (HOT_GAS_LOST,), "P7": (*_LOGGED, MISSING_RESOURCES)},
     "T20": {"P7": _LOGGED},
 }
@@ -1313,17 +1322,27 @@ async def test_the_checks_found_with_the_source_on_still_fail(
 
 
 def _shown(
-    entity_ids: Iterable[str], *, sourceless: bool = False, local: Iterable[str] = ()
+    entity_ids: Iterable[str],
+    *,
+    sourceless: bool = False,
+    local: Iterable[str] = (),
+    source_local: Iterable[str] = (),
 ) -> Register:
     """A register of sensors with a value, or of stand-ins without a source
-    (``local``: local single entities)."""
-    local = set(local)
+    (``local``: local single entities; ``source_local``: pairs with the
+    local source)."""
+    local, source_local = set(local), set(source_local)
+
+    def key(entity_id: str) -> str:
+        if entity_id in local:
+            return f"000123:local_only:{entity_id}"
+        if entity_id in source_local:
+            return f"000123:{entity_id}:source_local"
+        return entity_id
+
     return Register(
         {
-            (
-                "sensor",
-                f"000123:local_only:{entity_id}" if entity_id in local else entity_id,
-            ): {"entity_id": entity_id, "disabled_by": None}
+            ("sensor", key(entity_id)): {"entity_id": entity_id, "disabled_by": None}
             for entity_id in entity_ids
         },
         {
@@ -1339,17 +1358,20 @@ def _shown(
 
 
 def test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding() -> None:
-    """OA-T1d-S18 (RV-OA-T1d W-4): an entity that showed a value before a
-    change and is a stand-in without a source after it is a finding of P1
-    ("lost its value"), but the app's own controls once the app leaves,
-    every entity once the last cloud goes and a local single entity once the
-    local access goes (their clean-up is OA-11b)."""
+    """OA-T1d-S18 (RV-OA-T1d W-4 and round 2): an entity that showed a value
+    before a change and is a stand-in without a source after it is a
+    finding of P1 ("lost its value"), but the app's own controls once the
+    app leaves, every entity of a cloud once the last cloud goes and a local
+    single entity once the local access goes (their clean-up is OA-11b). A
+    row the local access that stays feeds (a local single entity, a pair
+    with the local source) keeps its value when the last cloud goes."""
     boost = "switch.heating_heating_circuit_1_boost"
     demand = "sensor.heating_heat_generator_current_heat_demand"
+    pair = "sensor.heating_outdoor_temperature"
     room = "sensor.heating_room_device_1_room_temperature"
-    shown = (boost, demand, room)
-    before = _shown(shown, local=(room,))
-    after = _shown(shown, sourceless=True, local=(room,))
+    shown = (boost, demand, pair, room)
+    before = _shown(shown, local=(room,), source_local=(pair,))
+    after = _shown(shown, sourceless=True, local=(room,), source_local=(pair,))
 
     def lost(start: str, mode: str) -> list[str]:
         evidence = TransitionEvidence(
@@ -1357,21 +1379,13 @@ def test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding() -> None:
         )
         return [text for text in p1(evidence, Named()) if text.startswith("lost")]
 
-    assert lost("L", "OL") == [
-        f"lost its value: {demand}",
-        f"lost its value: {room}",
-        f"lost its value: {boost}",
-    ]
-    assert (
-        lost("AL", "OL")
-        == lost("A", "O")
-        == [
-            f"lost its value: {demand}",
-            f"lost its value: {room}",
-        ]
-    )
-    assert lost("OL", "O") == [f"lost its value: {demand}", f"lost its value: {boost}"]
-    assert lost("OL", "L") == lost("A", "L") == []
+    def texts(*entity_ids: str) -> list[str]:
+        return [f"lost its value: {entity_id}" for entity_id in entity_ids]
+
+    assert lost("L", "OL") == texts(demand, pair, room, boost)
+    assert lost("AL", "OL") == lost("A", "O") == texts(demand, pair, room)
+    assert lost("OL", "O") == texts(demand, pair, boost)
+    assert lost("OL", "L") == lost("AL", "L") == texts(pair, room)
     assert lost_values(TransitionEvidence(mode="OL", before=before, after=before)) == []
     assert may_lose_source(
         TransitionEvidence(mode="O", before=before, after=after, start="AL"), boost
@@ -1926,7 +1940,13 @@ async def test_oa_t1d_s11_the_recordings_run_on_the_test_clock_and_date(
         series = [e.resource for e in recordings_read(journal, first)]
         assert series, "the start read no recordings"
         # The start day too stays within the reads of a day (RV-OA-T1d KL-4;
-        # the 30 of the plan needs a plant of more than 20 series).
+        # the 30 of the plan needs a plant of more than 20 series). These are
+        # upper limits measured with the bridge that fires every timer at the
+        # end of its step (steps of 600 s): they may come out too kind (a
+        # timer set late fires a step later). The bridge that fires each
+        # timer at its test time confirms the numbers (OA-T1d-S21: 14
+        # recordings, 72 bulk queries in six hours of O); this test with it
+        # would take 46 to 53 s (TL-20).
         assert len(series) <= min(plan.reads_per_day, len(set(series)) + 10)
         hourly = [
             run["reason"]
