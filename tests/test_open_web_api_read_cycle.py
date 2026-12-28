@@ -545,6 +545,33 @@ async def test_oa_5a_n4_s08_an_explicit_refresh_after_a_cycle_reads_no_path_twic
         await coordinator.async_shutdown()
 
 
+async def test_oa_5a_n4_s10_a_refresh_after_a_failed_cycle_reads_the_main_readings(
+    hass: HomeAssistant,
+) -> None:
+    """OA-5a-N4-S10 (RV-OA-5a-N4 W-2; OA-P-13): the cycle at the deadline of
+    the main readings fails (503); its deadlines move on without a reading.
+    An explicit refresh a minute later reads the main readings and the fault
+    list (asked by the failed cycle, without an answer), as no bulk query
+    read them with success within the spacing of the gate."""
+    clock = Clock()
+    with owa_plant(hass, clock, gated=True) as (coordinator, cloud, sent):
+        await _minutes(coordinator, clock, 30)
+        clock.now = coordinator._next_update[PollGroup.FAST]
+        cloud.all_status = 503
+        await _refresh(coordinator)
+        cloud.all_status = None
+        assert coordinator._next_update[PollGroup.FAST] > clock.now + MINUTE
+        clock.now += MINUTE
+        before = len(sent)
+        await coordinator.async_request_refresh()
+        read = {path for _at, _p, paths in sent[before:] for path in paths}
+        assert set(_groups(coordinator)[PollGroup.FAST]) <= read, read
+        # Also the fault list, the first bulk query the failed cycle asked.
+        assert set(_groups(coordinator)[PollGroup.NOTIFICATIONS]) <= read, read
+        assert {purpose for _at, purpose, _paths in sent[before:]} == {Purpose.EXPLICIT}
+        await coordinator.async_shutdown()
+
+
 async def test_oa_i31_every_group_without_a_value_is_read_at_once_after_a_start(
     hass: HomeAssistant,
 ) -> None:

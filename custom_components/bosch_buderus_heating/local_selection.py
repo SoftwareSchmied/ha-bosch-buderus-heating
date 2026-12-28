@@ -227,12 +227,16 @@ class LocalSelection:
 
     def offered_paths(self) -> frozenset[str] | None:
         """B2 (plan 3.9, OA-5a-N4): the paired readings the local access of
-        this target can give by its inventory, not by what it shows now: every
-        reading its source knows (also restored from its stored schedule and
-        during an outage), less those the gateway answered as missing and
-        never gave; a stand-in counts for its cloud path (X41). None while no
-        local source of the target has published its inventory."""
-        from .local_polling.inventory import NOT_FOUND_PROBLEMS
+        this target gives by its inventory, not by what it shows now: every
+        reading its source reads in time, by the interval it measured between
+        its last two answers (at most its period and the grace before late,
+        so the value stays shown between two reads; it stays known during an
+        outage), less those the gateway answers as missing; a stand-in
+        counts for its cloud path (X41). A reading read less often is shown
+        from the cloud part of the time and read there (RV-OA-5a-N4 W-1: the
+        plan would count too few). None while no local source of the target
+        has published its inventory."""
+        from .local_polling.inventory import NOT_FOUND_PROBLEMS, late_after
 
         known: set[str] = set()
         published = False
@@ -244,8 +248,11 @@ class LocalSelection:
             known.update(
                 view.request.path
                 for view in state.resources
-                if view.observation is not None
-                or view.problem not in NOT_FOUND_PROBLEMS
+                if view.problem not in NOT_FOUND_PROBLEMS
+                and view.actual_interval_seconds is not None
+                and view.target_interval_seconds is not None
+                and view.actual_interval_seconds
+                <= late_after(view.target_interval_seconds)
             )
         if not published:
             return None

@@ -93,6 +93,10 @@ class ReadCycle:
         self.explicit_pending = False
         self.explicit = False
         self._explicit_moved: tuple[float, dict[PollGroup, float | None]] | None = None
+        # W-2 (RV-OA-5a-N4): when a bulk query of each group last gave a
+        # reading, and the time of the running cycle.
+        self._read_at: dict[PollGroup, float] = {}
+        self._now = 0.0
         # Due times of the probes left after a failed main cycle, the paths
         # they read, and the paths the probe of the running cycle reads.
         self._probes: list[float] = []
@@ -130,10 +134,11 @@ class ReadCycle:
         """A new cycle: a new mark; no probe is running yet. An explicit
         refresh asked for becomes this cycle: every group in ``groups`` is
         due ``now`` in ``deadlines`` (RV-OA-5a K3: only here, under the lock
-        of the coordinator), except a group the plan read less than the
-        spacing of the gate ago (``read_lately``, OA-5a-N4 OA-P-13): the
-        explicit refresh takes the place of a cycle and never reads a group
-        a cycle just read again."""
+        of the coordinator), except a group a cycle read with success less
+        than the spacing of the gate ago (``read_lately``, OA-5a-N4 OA-P-13):
+        the explicit refresh takes the place of a cycle and never reads a
+        group a cycle just read again."""
+        self._now = now
         self._number += 1
         self.mark = ReadingMark(self._owner, self._number)
         self._probing = frozenset()
@@ -141,9 +146,7 @@ class ReadCycle:
             self.explicit_pending = False
             self.explicit = True
             groups = tuple(
-                group
-                for group in groups
-                if not self.read_lately(group, deadlines.get(group), now)
+                group for group in groups if not self.read_lately(group, now)
             )
             self._explicit_moved = (
                 now,
@@ -153,20 +156,33 @@ class ReadCycle:
                 deadlines[group] = now
         return self.mark
 
-    def read_lately(self, group: PollGroup, due: float | None, now: float) -> bool:
-        """OA-5a-N4 (OA-P-13, AK-22): whether the plan read this group less
-        than the spacing of the gate ago (its main interval less half a
-        wake-up, as ``RequestGate`` spaces the readings of one purpose): its
-        deadline less its interval. An explicit refresh every minute then
-        reads a group at most once per main interval together with the
-        cycles of the plan, instead of a full reading of its own beside them;
-        a group never read (no deadline) or one moved forward (a change of
-        the faults) counts as not read lately."""
-        interval = self.plan.intervals.get(group)
-        if due is None or interval is None:
+    def read_lately(self, group: PollGroup, now: float) -> bool:
+        """OA-5a-N4 (OA-P-13, AK-22): whether a cycle read this group with
+        success less than the spacing of the gate ago (its main interval
+        less half a wake-up, as ``RequestGate`` spaces the readings of one
+        purpose). An explicit refresh every minute then reads a group at most
+        once per main interval together with the cycles of the plan, instead
+        of a full reading of its own beside them. Only a bulk query that
+        answered counts (``read``, RV-OA-5a-N4 W-2): after a failed cycle,
+        whose deadlines moved on without a reading, the refresh reads them."""
+        last = self._read_at.get(group)
+        if last is None:
             return False
         spacing = self._main_seconds() - self.plan.wake_interval.total_seconds() / 2
-        return now - (due - interval.total_seconds()) < spacing
+        return now - last < spacing
+
+    def _answered(
+        self,
+        groups: tuple[PollGroup | None, ...],
+        results: tuple[BatchItemResult, ...],
+    ) -> tuple[BatchItemResult, ...]:
+        """W-2: the groups of a bulk query that gave at least one reading
+        were read now (the time of the running cycle)."""
+        if any(item.resource is not None for item in results):
+            for group in groups:
+                if group is not None:
+                    self._read_at[group] = self._now
+        return results
 
     def end(self, deadlines: MutableMapping[PollGroup, float]) -> None:
         """The cycle ended. Groups an explicit refresh did not read (the gate
@@ -238,15 +254,16 @@ class ReadCycle:
         as a whole asks again for the settings (RV-OA-5a W5)."""
         with self.request(groups, chunk):
             try:
-                return await client.get_resources_bulk(gateway_id, chunk)
+                results = await client.get_resources_bulk(gateway_id, chunk)
             except RequestDeferred as err:
                 subset = self.settings_subset(groups, err)
                 if subset is None:
                     raise
                 subset_client = cast(SubsetResourceClient, client)
-                return await subset_client.get_resources_bulk(
+                results = await subset_client.get_resources_bulk(
                     gateway_id, chunk, subset=subset
                 )
+            return self._answered(groups, tuple(results))
 
     # ------------------------------------------------------------ probes
     def failed(self, paths: Iterable[str], now: float) -> bool:

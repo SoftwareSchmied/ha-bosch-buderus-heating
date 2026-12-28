@@ -176,6 +176,12 @@ QUOTA_REBUILD_SECONDS: Final = 86400.0
 # inventory differ from the plan's this long before the plan is computed
 # anew (a local outage or a short change starts nothing; as q, 24 h).
 LOCAL_REBUILD_SECONDS: Final = QUOTA_REBUILD_SECONDS
+# RV-OA-5a-N4 W-1: after a start of the access the plan of an OL binding is
+# built before the local source has published and measured its inventory;
+# it is computed anew once, this many main intervals of the plan after the
+# inventory came, when the paired readings it gives differ (its first look;
+# no change in the sense of LOCAL_REBUILD_SECONDS).
+LOCAL_FIRST_INTERVALS: Final = 1
 
 
 # A held 401 whose confirmation could not be sent is tried again after this.
@@ -389,6 +395,9 @@ class OpenWebApiConnection:
         self.catalogs: dict[GatewayKind, WebCatalog] = {}
         # The permission the listeners of the runtime saw last.
         self._shown_permission: str | None = "unknown"
+        # RV-OA-5a-N4 W-1: the bindings whose plan had its first look at the
+        # local inventory since this access started.
+        self.local_looked: set[str] = set()
 
     def __repr__(self) -> str:
         return "<OpenWebApiConnection>"
@@ -463,11 +472,15 @@ class OpenWebApiConnection:
         )
 
     def discovery(
-        self, gateway: Gateway, inventory: DiscoveryInventory
+        self,
+        gateway: Gateway,
+        inventory: DiscoveryInventory,
+        answered: Callable[[Mapping[str, Resource]], None] | None = None,
     ) -> OpenWebApiDiscovery | None:
         """The discovery of one gateway through this access (plan 3.11): its
         progress in the store of the request gate per key epoch, what it finds
-        into the inventory with the origin of the Open Web API."""
+        into the inventory with the origin of the Open Web API and to
+        ``answered`` (at the time of its answer, OA-LL-N2)."""
         catalog = self.catalog(gateway)
         if catalog is None:
             return None
@@ -482,6 +495,8 @@ class OpenWebApiConnection:
 
         def found(resources: Mapping[str, Resource]) -> None:
             inventory.record(gateway, resources, origin=ORIGIN_OPEN_WEB_API)
+            if answered is not None:
+                answered(resources)
 
         def searched(nothing: bool) -> None:
             provider.note_search(gateway_id, all_not_found=nothing)
@@ -723,6 +738,29 @@ class OpenWebApiSource(ManagedCloudSource):
         local = LocalSelection(self.connection.runtime, self.binding.target_id)
         return local.has_local_access
 
+    def local_look_due(self) -> bool:
+        """RV-OA-5a-N4 W-1: whether the plan of this OL binding still gets
+        its first look at the local inventory in this access: once after
+        every start of the access (the local source publishes its inventory
+        after the cloud plan is built and measures how punctually it reads);
+        False in O and for a plan that reads the paired readings anyway."""
+        plan, has_local = self._base_plan()
+        return (
+            has_local
+            and plan.paired_reads is PairedReads.SKIP_WHILE_LOCAL
+            and self.binding_id not in self.connection.local_looked
+        )
+
+    def local_published(self) -> bool:
+        """Whether a local source of the plant published its inventory."""
+        selection = LocalSelection(self.connection.runtime, self.binding.target_id)
+        return selection.offered_paths() is not None
+
+    def local_looked(self) -> None:
+        """The first look of this binding is done (W-1): later changes of the
+        paired readings follow LOCAL_REBUILD_SECONDS."""
+        self.connection.local_looked.add(self.binding_id)
+
     def _base_plan(self) -> tuple[ReadPlan, bool]:
         """The plan of the table (profile, local readings or not) and whether
         the plant has a local access (OL) or not (O)."""
@@ -808,9 +846,15 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
 
     def __init__(self, source: OpenWebApiSource, client: Any, gateway: Gateway) -> None:
         # B2 (OA-5a-N4): the paired readings the plan leaves to the local
-        # access, and since when the local inventory gives others.
+        # access, and since when the local inventory gives others; W-1:
+        # whether the plan was built without that inventory, and since when
+        # it is there.
         self._built_skipped = source.local_skipped(gateway)
         self._local_since: float | None = None
+        self._local_pending = source.local_look_due()
+        self._local_known_since: float | None = None
+        # OA-LL-N2: when the running discovery first answered each path.
+        self._answered_at: dict[str, float] = {}
         self._built_counts = source.plan_counts(gateway)
         self._plan = source.read_plan(gateway, self._built_counts)
         self._plan_quota = source.connection.quota(gateway.gateway_id)
@@ -1179,7 +1223,7 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         (``rediscovery``) gets only what a run found."""
         if self._discovery is None and self.inventory is not None:
             self._discovery = self._owa_source.connection.discovery(
-                self.gateway, self.inventory
+                self.gateway, self.inventory, answered=self._discovery_answered
             )
         if self._discovery is None:
             raise PointTError("The discovery of the Open Web API is not ready")
@@ -1197,6 +1241,37 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         if result.state == "complete":
             self._plan_after_discovery(discovered, result.shape)
         return discovered
+
+    def _discovery_answered(self, resources: Mapping[str, Resource]) -> None:
+        """OA-LL-N2: a block of the running discovery answered now; the
+        first answer of each path counts as its reading at that time."""
+        now = _plant_clock.monotonic()
+        for path in resources:
+            self._answered_at.setdefault(path, now)
+
+    async def _async_discover_data(self, **options: Any) -> Any:
+        """OA-LL-N2: the readings of a discovery count with the time of their
+        answer, not with its end: each group is next due at the latest one
+        interval after the first answer of one of its paths (a long
+        discovery moved the first plan reading of the main readings up to
+        1455 s after their answer, above 1.1 main intervals)."""
+        self._answered_at = {}
+        data = await super()._async_discover_data(**options)
+        self._deadlines_from_answers()
+        return data
+
+    def _deadlines_from_answers(self) -> None:
+        """The deadline of each group: at the latest one interval of the
+        group after the first discovery answer of one of its paths."""
+        for group, paths in self._paths_by_group.items():
+            times = [
+                self._answered_at[path] for path in paths if path in self._answered_at
+            ]
+            if times and group in self._next_update:
+                self._next_update[group] = min(
+                    self._next_update[group],
+                    min(times) + self._group_interval(group).total_seconds(),
+                )
 
     def _plan_after_discovery(
         self, resources: Mapping[str, Resource], shape: PlantShape | None
@@ -1223,9 +1298,11 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         """RV-OA-5a W5: after a cycle, whether the plan is computed anew (the
         first complete discovery found other paths, or q of the gateway has
         differed from the plan's for 24 h; B2: the local access has given
-        other paired readings by its inventory for 24 h); the source starts
-        anew once."""
-        now = time.monotonic() if now is None else now
+        other paired readings by its inventory for 24 h; W-1: a plan built
+        before the local inventory came, one main interval after it came,
+        if the paired readings differ); the source starts anew once."""
+        # The clock of the plant coordinator (the harness steps it).
+        now = _plant_clock.monotonic() if now is None else now
         reason = self._rebuild_reason
         quota = self._owa_source.connection.quota(self.gateway.gateway_id)
         if quota == self._plan_quota:
@@ -1234,7 +1311,20 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             self._quota_since = now
         elif now - self._quota_since >= QUOTA_REBUILD_SECONDS:
             reason = reason or REBUILD_QUOTA
-        if self._owa_source.local_skipped(self.gateway) == self._built_skipped:
+        skipped = self._owa_source.local_skipped(self.gateway)
+        if self._local_pending:
+            if not self._owa_source.local_published():
+                self._local_known_since = None
+            elif self._local_known_since is None:
+                self._local_known_since = now
+            elif now - self._local_known_since >= LOCAL_FIRST_INTERVALS * (
+                self._plan.intervals[PollGroup.FAST].total_seconds()
+            ):
+                self._local_pending = False
+                self._owa_source.local_looked()
+                if skipped != self._built_skipped:
+                    reason = reason or REBUILD_LOCAL_READINGS
+        elif skipped == self._built_skipped:
             self._local_since = None
         elif self._local_since is None:
             self._local_since = now

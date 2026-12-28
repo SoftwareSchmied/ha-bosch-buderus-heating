@@ -9,13 +9,16 @@ from __future__ import annotations
 import ast
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from typing import Any
+from unittest.mock import AsyncMock
 
 import aiohttp
 import pytest
 
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
     RequestDeferred,
+    ServiceUnavailable,
 )
 from custom_components.bosch_buderus_heating.poll_group import PollGroup
 from custom_components.bosch_buderus_heating.read_cycle import (
@@ -231,25 +234,33 @@ def test_oa_5a_s21_an_explicit_refresh_becomes_a_cycle_only_when_it_begins() -> 
 def test_oa_5a_n4_s07_an_explicit_refresh_leaves_out_a_group_the_plan_just_read() -> (
     None
 ):
-    """OA-5a-N4-S07 (OA-P-13, AK-22): an explicit refresh becomes the cycle
-    of the groups the plan read at least the spacing of the gate ago (main
-    interval less half a wake-up, also a slow group) and of a group without
-    a deadline; a group read later keeps its deadline and gets none back at
-    the end, so the refresh never reads it a second time beside the plan."""
+    """OA-5a-N4-S07 (OA-P-13, AK-22; RV-OA-5a-N4 W-2): an explicit refresh
+    becomes the cycle of the groups a bulk query read with success at least
+    the spacing of the gate ago (main interval less half a wake-up), also of
+    a slow group, of a group asked without an answer and of a group never
+    read; a group read later keeps its deadline and gets none back at the
+    end, so the refresh never reads it a second time beside the plan."""
     cycle = ReadCycle(O_PLAN)
     main = O_PLAN.intervals[PollGroup.FAST].total_seconds()
-    slow = O_PLAN.intervals[PollGroup.SLOW].total_seconds()
     spacing = main - O_PLAN.wake_interval.total_seconds() / 2
+    answer = (SimpleNamespace(resource=object()),)
+    nothing = (SimpleNamespace(resource=None),)
     now = 10_000.0
+    cycle.begin(now=now - spacing)
+    cycle._answered((PollGroup.FAST, None), answer)  # one spacing ago
+    cycle.begin(now=now - spacing + 1.0)
+    cycle._answered((PollGroup.CONTROL,), answer)  # one second later
+    cycle._answered((PollGroup.SLOW,), nothing)  # asked, no reading
+    assert not cycle.read_lately(PollGroup.FAST, now)
+    assert cycle.read_lately(PollGroup.CONTROL, now)
+    assert not cycle.read_lately(PollGroup.SLOW, now)
+    assert not cycle.read_lately(PollGroup.ENERGY, now)
     deadlines = {
-        PollGroup.FAST: now - spacing + main,  # read one spacing ago
-        PollGroup.CONTROL: now - spacing + main + 1.0,  # one second later
-        PollGroup.SLOW: now - main + slow,  # read one main interval ago
+        PollGroup.FAST: now + 100.0,
+        PollGroup.CONTROL: now + 200.0,
+        PollGroup.SLOW: now + 300.0,
     }
     before = dict(deadlines)
-    assert not cycle.read_lately(PollGroup.FAST, deadlines[PollGroup.FAST], now)
-    assert cycle.read_lately(PollGroup.CONTROL, deadlines[PollGroup.CONTROL], now)
-    assert not cycle.read_lately(PollGroup.ENERGY, None, now)
     cycle.explicit_pending = True
     groups = (PollGroup.FAST, PollGroup.CONTROL, PollGroup.SLOW, PollGroup.ENERGY)
     cycle.begin(deadlines, groups, now)
@@ -262,6 +273,31 @@ def test_oa_5a_n4_s07_an_explicit_refresh_leaves_out_a_group_the_plan_just_read(
     }
     cycle.end(deadlines)  # nothing read: the deadlines it moved come back
     assert deadlines == {**before, PollGroup.ENERGY: now}
+
+
+async def test_oa_5a_n4_s12_a_failed_bulk_query_is_no_reading() -> None:
+    """OA-5a-N4-S12 (RV-OA-5a-N4 W-2): a bulk query that fails or answers
+    only with errors is no reading of its groups; one that answers counts as
+    a reading at the time of its cycle."""
+    cycle = ReadCycle(O_PLAN)
+    cycle.begin(now=1000.0)
+    failing = SimpleNamespace(
+        get_resources_bulk=AsyncMock(side_effect=ServiceUnavailable(503))
+    )
+    with pytest.raises(ServiceUnavailable):
+        await cycle.read(failing, "gateway-1", ["/a"], (PollGroup.FAST,))
+    errors = SimpleNamespace(
+        get_resources_bulk=AsyncMock(return_value=(SimpleNamespace(resource=None),))
+    )
+    await cycle.read(errors, "gateway-1", ["/b"], (PollGroup.CONTROL,))
+    assert not cycle.read_lately(PollGroup.FAST, 1001.0)
+    assert not cycle.read_lately(PollGroup.CONTROL, 1001.0)
+    answering = SimpleNamespace(
+        get_resources_bulk=AsyncMock(return_value=(SimpleNamespace(resource=object()),))
+    )
+    await cycle.read(answering, "gateway-1", ["/a"], (PollGroup.FAST, None))
+    assert cycle.read_lately(PollGroup.FAST, 1001.0)
+    assert not cycle.read_lately(PollGroup.CONTROL, 1001.0)
 
 
 def test_oa_5a_s22_only_settings_ask_again_when_the_level_holds_them_back() -> None:
