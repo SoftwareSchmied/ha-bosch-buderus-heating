@@ -1,5 +1,5 @@
 """MOD-04 HA-Chaos in the stages ci, deep and chaos (plan 8.4, AK-12;
-package OA-MOD4) and the self-tests of the model (OA-MOD4-S01 to S18).
+package OA-MOD4) and the self-tests of the model (OA-MOD4-S01 to S21).
 
 The model is tests/models/ha_chaos.py. Every test of an example runs the
 start and its steps (hypothesis counts the start as a step), P1-P11 after
@@ -19,7 +19,10 @@ fixed seed and a fixed start mode.
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import inspect
 import os
+import textwrap
 from typing import Any, Final
 
 import pytest
@@ -81,6 +84,11 @@ DEEP_TESTS: Final = DEEP.max_examples
 DEEP_STEPS: Final = DEEP.stateful_step_count + 1
 CI_TESTS: Final = 2 * DEEP.max_examples
 CI_STEPS: Final = DEEP.stateful_step_count // 2 + 1
+# The SHA-256 of the source of coordinator._async_recover_manual_setpoint
+# the copy of the model was checked against (OA-MOD4-S19).
+RECOVERY_SOURCE: Final = (
+    "a855c24dd41578b274ec451804407eb2c6714625c82bf3345931a2c888680b13"
+)
 # The seed of hypothesis in the self-test of the shrinking (OA-MOD4-S10).
 SHRINK_SEED: Final = 4_040
 # A failing ci example shrinks in this test: up to this long.
@@ -830,25 +838,24 @@ def test_the_ci_examples_start_in_fixed_modes_and_end_steps_in_time() -> None:
         loop.close()
 
 
-def test_a_reading_back_late_is_judged_against_its_last_object() -> None:
-    """OA-MOD4-S18: a reading that is a placeholder at the start of the final
-    hour and a real object at its end (back late after a new start) is
-    judged against its last real object before: a lost state class fails P3
-    at the final hour; back unchanged it passes (without it the placeholder
-    is left out as inherited and the loss goes unseen)."""
+@pytest.mark.parametrize("step", ["outage_local", ha_chaos.FINAL_STEP])
+def test_a_reading_back_late_is_judged_against_its_last_object(step) -> None:
+    """OA-MOD4-S18: an entity that is a placeholder before a step (an outage
+    and its return, the final hour) and a real object after it (back, e.g.
+    late after a new start) is judged against its last real object: a lost
+    state class fails P3 at that step; back unchanged it passes (without it
+    the placeholder is left out as inherited and the loss goes unseen;
+    RV-OA-MOD4 K-3, R2-1)."""
     machine = type("Probe", (HaChaos,), {})()
     machine.step("start in AL")
-    machine.step("AL: final hour")
+    machine.step(f"AL: {step}")
     real = _register({"000123:a": "sensor.a"})
     placeholder = _register({"000123:a": "sensor.a"}, placeholders=("sensor.a",))
+    placeholder.states["sensor.a"]["state_class"] = None  # type: ignore[index]
     machine.verify("AL", "reload", _evidence(real, real, "AL", "AL"), Named(), ("P3",))
     assert machine.last_objects.get("sensor.a", {}).get("state_class") == "measurement"
     machine.verify(
-        "AL",
-        ha_chaos.FINAL_STEP,
-        _evidence(machine.with_last_objects(placeholder, real), real, "AL", "AL"),
-        Named(),
-        ("P3",),
+        "AL", step, _evidence(placeholder, real, "AL", "AL"), Named(), ("P3",)
     )
     lost = _register({"000123:a": "sensor.a"})
     lost.states["sensor.a"]["state_class"] = None  # type: ignore[index]
@@ -856,12 +863,64 @@ def test_a_reading_back_late_is_judged_against_its_last_object() -> None:
     assert before.states["sensor.a"]["restored"] is False
     with pytest.raises(InvariantBroken, match=r"MOD-04 P3 .*state_class"):
         machine.verify(
-            "AL",
-            ha_chaos.FINAL_STEP,
-            _evidence(before, lost, "AL", "AL"),
-            Named(),
-            ("P3",),
+            "AL", step, _evidence(placeholder, lost, "AL", "AL"), Named(), ("P3",)
         )
+
+
+def test_a_late_clean_up_is_known_only_without_a_local_access() -> None:
+    """OA-MOD4-S20: the gap of the late clean-up after remove_local (P1,
+    OA-11b, the cloud change removes the local rows) holds only while no
+    local access is present before the step (RV-OA-MOD4 R2-3): with a local
+    access present, switched off too, the same loss is no known gap."""
+    text = "gone: ('sensor', '000123:local_data_points_load')"
+    for step in ("cloud_change_to_app", "cloud_change_to_open_web_api"):
+        start = "O" if step == "cloud_change_to_app" else "A"
+        end = "A" if start == "O" else "O"
+        cover = ha_chaos.known_cover(
+            start, step, end, "P1", text, present=frozenset({start})
+        )
+        assert cover is not None and cover[0] == "OA-11b", step
+        assert (
+            ha_chaos.known_cover(
+                start, step, end, "P1", text, present=frozenset({start, "L"})
+            )
+            is None
+        ), step
+
+
+def test_a_reading_back_without_its_schema_is_known_only_when_back() -> None:
+    """OA-MOD4-S21: the gap of a reading the app served that comes back in
+    the local plant view alone without its schema (P3, OA-11a, Gap.back)
+    holds for the entities back in the step only: the same loss of an
+    entity that was a real object before the step is no known gap."""
+    text = "sensor.heating_supply: unit °C -> None"
+    back = frozenset({"sensor.heating_supply"})
+    cover = ha_chaos.known_cover("L", "add_open_web_api", "OL", "P3", text, back=back)
+    assert cover is not None and cover[0] == "OA-11a"
+    assert cover[1] is not None and cover[1].back
+    assert ha_chaos.known_cover("L", "add_open_web_api", "OL", "P3", text) is None
+
+
+def test_the_copy_of_the_recovery_follows_the_product() -> None:
+    """OA-MOD4-S19: the copy of coordinator._async_recover_manual_setpoint
+    with its waits on the test clock (ha_chaos.clocked_recovery) is guarded
+    (RV-OA-MOD4 R2-2): it turns red once the product method changes (its
+    source is the one checked here) or waits without asyncio.sleep; then
+    the model must follow the product (open point of the report: the wait
+    of the product through a function of its module)."""
+    method = ha_chaos.RECOVERING_COORDINATOR._async_recover_manual_setpoint
+    source = textwrap.dedent(inspect.getsource(method))
+    assert hashlib.sha256(source.encode()).hexdigest() == RECOVERY_SOURCE, (
+        "coordinator._async_recover_manual_setpoint changed: check "
+        "ha_chaos.clocked_recovery, then take the new digest"
+    )
+    ha_chaos.waits_with_asyncio_sleep(method)
+
+    async def without_sleep() -> None:
+        return None
+
+    with pytest.raises(AssertionError, match=r"no longer with asyncio\.sleep"):
+        ha_chaos.waits_with_asyncio_sleep(without_sleep)
 
 
 class _Toy(HaChaos):

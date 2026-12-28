@@ -389,6 +389,12 @@ class Gap:
     at: int | None = None
     recovers: bool = False
     deep: bool = False
+    # Kinds of access (letters) that may not be present before the step
+    # (switched off counts as present).
+    absent: frozenset[str] = frozenset()
+    # Only findings of entities back in the step (a placeholder before it,
+    # a real object after it: judged against their last real object, R2-1).
+    back: bool = False
 
     @property
     def witness_step(self) -> int:
@@ -396,15 +402,29 @@ class Gap:
         return len(self.witness[1]) if self.at is None else self.at
 
     def covers(
-        self, start: str, step: str, end: str, check: str, found: list[str]
+        self,
+        start: str,
+        step: str,
+        end: str,
+        check: str,
+        found: list[str],
+        present: frozenset[str] = frozenset(),
+        back: frozenset[str] = frozenset(),
     ) -> bool:
         return (
             check == self.check
+            and not self.absent & present
+            and (not self.back or all(_entity_of(text) in back for text in found))
             and (self.starts is None or start in self.starts)
             and (self.steps is None or step.removesuffix(" (down)") in self.steps)
             and (self.ends is None or end in self.ends)
             and all(re.search(self.pattern, text) for text in found)
         )
+
+
+def _entity_of(text: str) -> str:
+    """The entity a finding of P2/P3 names ("sensor.x: unit °C -> None")."""
+    return text.split(":", 1)[0]
 
 
 _O_MODES: Final = frozenset({"O", "OL"})
@@ -484,10 +504,13 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         "P1",
         "OA-11b",
         "the statistics sensors and local single entities of a removed "
-        "local access stay until the cloud change back to the app removes "
-        "them (INV-23)",
+        "local access stay after remove_local and go only with the rebuild "
+        "of a later cloud change (INV-23: a late clean-up, no loss of the "
+        "cloud change; with a local access present, switched off too, they "
+        "must stay)",
         ("AL", ("remove_local", "cloud_change_to_open_web_api", "cloud_change_to_app")),
         starts=frozenset({"A", "O"}),
+        absent=frozenset({"L"}),
         steps=frozenset({"cloud_change_to_app", "cloud_change_to_open_web_api"}),
         pattern=r"^gone: .*(local_(data_points|signals)_|:local_only:)",
     ),
@@ -515,14 +538,25 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         "a reading that got its unit, state class or device class from a "
         "cloud loses it in the local plant view once the view serves it "
         "alone (frozen schema of a path, INV-01)",
-        (
-            "AL",
-            ("cloud_change_to_open_web_api", "reload", "off_open_web_api", "restart"),
-        ),
+        # The readings the dark source of the Open Web API left placeholders
+        # in OL come back with off_open_web_api, judged against their last
+        # object with a cloud (R2-1).
+        ("AL", ("cloud_change_to_open_web_api", "reload", "off_open_web_api")),
         # In the final hour too: a loss that comes after the last step.
         steps=frozenset({*RESTARTS, "off_app", "off_open_web_api", FINAL_STEP}),
         ends=frozenset({"L", "OL"}),
         pattern=r": (unit \S+|state_class measurement|device_class \S+) -> None$",
+    ),
+    Gap(
+        "P3",
+        "OA-11a",
+        "a reading the app served comes back as an object of the local plant "
+        "view alone without the unit, state class or device class it had "
+        "(frozen schema of a path, INV-01); at whatever step it comes back",
+        ("AL", ("remove_app", "add_open_web_api")),
+        ends=frozenset({"L", "OL"}),
+        pattern=r": (unit \S+|state_class measurement|device_class \S+) -> None$",
+        back=True,
     ),
     # RV-OA-MOD4 W-2: after a reload or new start of the local plant view
     # the readings it had shown come back one by one, as the paths are read
@@ -565,19 +599,36 @@ def known(
     found: list[str],
     *,
     deep: bool = False,
+    present: frozenset[str] = frozenset(),
+    back: frozenset[str] = frozenset(),
 ) -> str | None:
     """The packages that settle what a step fails today (None: a finding of
     no known gap): each finding is of a matrix row of one step (FOUND_TODAY,
     of the kinds of MATRIX_PATTERNS) or of a gap of MODEL_FOUND (one of
-    long sequences, Gap.deep, only if ``deep``)."""
-    covers = [known_cover(start, step, end, check, text, deep=deep) for text in found]
+    long sequences, Gap.deep, only if ``deep``; ``present``: the kinds of
+    access present before the step, Gap.absent; ``back``: the entities back
+    in the step, Gap.back)."""
+    covers = [
+        known_cover(
+            start, step, end, check, text, deep=deep, present=present, back=back
+        )
+        for text in found
+    ]
     if not covers or any(cover is None for cover in covers):
         return None
     return "+".join(sorted({cover[0] for cover in covers if cover is not None}))
 
 
 def known_cover(
-    start: str, step: str, end: str, check: str, text: str, *, deep: bool = False
+    start: str,
+    step: str,
+    end: str,
+    check: str,
+    text: str,
+    *,
+    deep: bool = False,
+    present: frozenset[str] = frozenset(),
+    back: frozenset[str] = frozenset(),
 ) -> tuple[str, Gap | None] | None:
     """The owner of the known gap of one finding and the gap of MODEL_FOUND
     (None for a gap of the matrix); None: no known gap. A gap of long
@@ -588,7 +639,9 @@ def known_cover(
     if check in matrix and pattern is not None and re.search(pattern, text):
         return matrix[check], None
     for gap in MODEL_FOUND:
-        if (deep or not gap.deep) and gap.covers(start, step, end, check, [text]):
+        if (deep or not gap.deep) and gap.covers(
+            start, step, end, check, [text], present, back
+        ):
             return gap.owner, gap
     return None
 
@@ -669,6 +722,17 @@ class ClockedAsyncio:
 RECOVERING_COORDINATOR: Final = coordinator_module.BoschBuderusDataUpdateCoordinator
 
 
+def waits_with_asyncio_sleep(function: Callable[..., Any]) -> None:
+    """Guard of the copy (``clocked_recovery``, RV-OA-MOD4 R2-2): the method
+    must still wait with asyncio.sleep; else the copy no longer takes its
+    waits onto the test clock, and the model must follow the product."""
+    names = set(function.__code__.co_names)
+    assert {"asyncio", "sleep"} <= names, (
+        f"{function.__qualname__} waits no longer with asyncio.sleep: "
+        "adapt clocked_recovery (tests/models/ha_chaos.py)"
+    )
+
+
 def clocked_recovery(clocked: ClockedAsyncio) -> Callable[..., Any]:
     """The new read of a missing manual setpoint of the coordinator
     (_async_recover_manual_setpoint: asyncio.sleep of 3, 10 and 20 s, or
@@ -678,6 +742,7 @@ def clocked_recovery(clocked: ClockedAsyncio) -> Callable[..., Any]:
     (with its patches). Nothing else of the coordinator changes, the
     product code neither."""
     function = RECOVERING_COORDINATOR._async_recover_manual_setpoint
+    waits_with_asyncio_sleep(function)
     names = {**function.__globals__, "asyncio": clocked}
     copy = types.FunctionType(
         function.__code__,
@@ -1057,6 +1122,8 @@ class HaChaos(ModelMachine):
         # the register holds it): a reading back late in the final hour is
         # judged against it (``with_last_objects``).
         self.last_objects: dict[str, Any] = {}
+        # The kinds of access present before the current step (Gap.absent).
+        self.present: frozenset[str] = frozenset()
 
     # ---------------------------------------------------------- helpers
     def _run(self, factory: Callable[[], Coroutine[Any, Any, T]]) -> T:
@@ -1124,6 +1191,7 @@ class HaChaos(ModelMachine):
             raise ValueError(f"{step} is not offered in {state}")
         self.index += 1
         self.step_started = harness.clock.monotonic()
+        self.present = state.present
         self.step(f"{state.mode}: {step}")
         _note(f"{state.mode}: {step}")
         if step in RESTARTS:
@@ -1169,6 +1237,7 @@ class HaChaos(ModelMachine):
         real object but the named gaps (K-3: a placeholder let pass at an
         earlier step is judged here again)."""
         mode = harness.current_mode()
+        self.present = accesses(harness).present
         self.step(f"{mode}: {FINAL_STEP}")
         _note(f"{mode}: {FINAL_STEP}")
         self.step_started = harness.clock.monotonic()
@@ -1184,7 +1253,6 @@ class HaChaos(ModelMachine):
                 window=FINAL_SECONDS,
             )
         )
-        evidence.before = self.with_last_objects(evidence.before, evidence.after)
         self.verify(
             mode,
             FINAL_STEP,
@@ -1195,13 +1263,14 @@ class HaChaos(ModelMachine):
         )
 
     def with_last_objects(self, before: Register, after: Register) -> Register:
-        """The register at the start of the final hour with each entity that
-        is a placeholder there but a real object at its end (back late, e.g.
-        after a new start of the local plant view) as its last real object
-        before: so P2 and P3 judge it against what it was, not against the
-        placeholder (left out as inherited, a loss of its unit or state class
-        would go unseen; the witness of a gap at a last step would depend on
-        when the reading comes back)."""
+        """The register before a step (or the final hour) with each entity
+        that is a placeholder there but a real object after it (back, e.g.
+        the app's entities after remove_app and add_app, or late after a new
+        start of the local plant view) as its last real object before: so
+        P2 and P3 judge it against what it was, not against the placeholder
+        (left out as inherited, a loss of its unit or state class would go
+        unseen; the witness of a gap at a last step would depend on when the
+        reading comes back). RV-OA-MOD4 K-3, R2-1."""
         late = set(_placeholders(before)) - set(_placeholders(after))
         states = dict(before.states)
         for entity_id in late & self.last_objects.keys():
@@ -1337,7 +1406,22 @@ class HaChaos(ModelMachine):
         that ``recovers`` holds only while the placeholders of the step
         become real objects within RECOVER_SECONDS after it (the entry runs
         on until then); ``rejudge``: placeholders of earlier steps are
-        judged again."""
+        judged again. An entity that is a placeholder before a step and a
+        real object after it (back) is judged against its last real object
+        (``with_last_objects``; not in a half of a reload or new start: P10
+        judges what that half left, placeholders before it are inherited)."""
+        back: frozenset[str] = frozenset()
+        if half is None:
+            back = frozenset(
+                set(_placeholders(evidence.before)) - set(_placeholders(evidence.after))
+            )
+            # A copy: the caller's evidence stays as it was (the halves of a
+            # reload or new start and the return of an outage judge the
+            # register before the step again).
+            evidence = replace(
+                evidence,
+                before=self.with_last_objects(evidence.before, evidence.after),
+            )
         self._remember(evidence)
         failed = transition_failures(judged(evidence, rejudge=rejudge), named, checks)
         if half is not None:
@@ -1354,13 +1438,20 @@ class HaChaos(ModelMachine):
             recovering = opened = False
             for text in found:
                 if gap is not None and gap.covers(
-                    start, step, evidence.mode, name, [text]
+                    start, step, evidence.mode, name, [text], self.present, back
                 ):
                     left_open.append(text)
                     opened, recovering = True, recovering or gap.recovers
                     continue
                 cover = known_cover(
-                    start, step, evidence.mode, name, text, deep=self.deep
+                    start,
+                    step,
+                    evidence.mode,
+                    name,
+                    text,
+                    deep=self.deep,
+                    present=self.present,
+                    back=back,
                 )
                 if cover is None:
                     left_open.append(text)

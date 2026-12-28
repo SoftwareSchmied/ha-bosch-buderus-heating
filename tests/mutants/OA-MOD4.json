@@ -1,6 +1,6 @@
 {
   "package": "OA-MOD4",
-  "note": "Mutants of OA-MOD4 (plan 8.4 MOD-04 HA-Chaos, AK-12; follow-up of RV-OA-MOD4). The model is test code: M-OA-MOD4-1..4 break the steps it offers (step table, version, seed, outages), 5-7 the verdict on known gaps, 8-11 the judged evidence, 12-15 the outages and the pauses of the local access, 16 the test clock of the recordings, 17 the report of the first failure, 18 the clean-up between examples, 19 the steps while shrinking, 20-23 the checks of a new start and of an outage (K-4), 24 the gap of placeholders that must come back (W-2), 25 the new manager of the local pauses on a new start (K-2), 26 and 27 the final hour and the placeholders judged again (W-5, K-3), 28 the kinds of the matrix gaps (W-3), 29 the step of a witness (K-5), 30 and 31 the time limit and the start modes of ci (K-6, W-4), 32 and 33 the waits in test time (K-1; of the coordinator only the new read of a missing manual setpoint), 34-36 the stages ci and deep (gaps of long sequences only in deep, seeds and start modes of deep), 37-39 a reading back late in the final hour judged against its last real object (tests/models/ha_chaos.py). The catalogue gives this package no feature mutant. Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
+  "note": "Mutants of OA-MOD4 (plan 8.4 MOD-04 HA-Chaos, AK-12; follow-up of RV-OA-MOD4). The model is test code: M-OA-MOD4-1..4 break the steps it offers (step table, version, seed, outages), 5-7 the verdict on known gaps, 8-11 the judged evidence, 12-15 the outages and the pauses of the local access, 16 the test clock of the recordings, 17 the report of the first failure, 18 the clean-up between examples, 19 the steps while shrinking, 20-23 the checks of a new start and of an outage (K-4), 24 the gap of placeholders that must come back (W-2), 25 the new manager of the local pauses on a new start (K-2), 26 and 27 the final hour and the placeholders judged again (W-5, K-3), 28 the kinds of the matrix gaps (W-3), 29 the step of a witness (K-5), 30 and 31 the time limit and the start modes of ci (K-6, W-4), 32 and 33 the waits in test time (K-1; of the coordinator only the new read of a missing manual setpoint), 34-36 the stages ci and deep (gaps of long sequences only in deep, seeds and start modes of deep), 37-39 an entity back in a step or in the final hour judged against its last real object (K-3, R2-1), 40 and 41 the late clean-up only without a local access (R2-3) and the gap of a reading back without its schema, 42 the guard of the copy of the recovery (R2-2) (tests/models/ha_chaos.py). The catalogue gives this package no feature mutant. Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
   "mutants": [
     {
       "id": "M-OA-MOD4-1",
@@ -46,7 +46,7 @@
       "id": "M-OA-MOD4-5",
       "description": "verify takes every failing finding as a known gap",
       "file": "tests/models/ha_chaos.py",
-      "search": "                cover = known_cover(\n                    start, step, evidence.mode, name, text, deep=self.deep\n                )\n",
+      "search": "                cover = known_cover(\n                    start,\n                    step,\n                    evidence.mode,\n                    name,\n                    text,\n                    deep=self.deep,\n                    present=self.present,\n                    back=back,\n                )\n",
       "replace": "                cover = (\"OA-11a\", None)\n",
       "killers": [
         "tests/models/test_ha_chaos.py::test_a_failing_check_names_the_model_the_check_and_the_steps",
@@ -338,8 +338,8 @@
       "id": "M-OA-MOD4-34",
       "description": "a gap of long sequences counts in the stage ci too",
       "file": "tests/models/ha_chaos.py",
-      "search": "        if (deep or not gap.deep) and gap.covers(start, step, end, check, [text]):\n",
-      "replace": "        if gap.covers(start, step, end, check, [text]):\n",
+      "search": "        if (deep or not gap.deep) and gap.covers(\n",
+      "replace": "        if gap.covers(\n",
       "killers": [
         "tests/models/test_ha_chaos.py::test_a_gap_of_placeholders_holds_only_while_they_come_back"
       ]
@@ -366,12 +366,13 @@
     },
     {
       "id": "M-OA-MOD4-37",
-      "description": "the final hour judges a reading back late against its placeholder",
+      "description": "an entity back in a step or in the final hour is judged against its placeholder",
       "file": "tests/models/ha_chaos.py",
-      "search": "        evidence.before = self.with_last_objects(evidence.before, evidence.after)\n",
+      "search": "            evidence = replace(\n                evidence,\n                before=self.with_last_objects(evidence.before, evidence.after),\n            )\n",
       "replace": "",
       "killers": [
-        "tests/models/test_ha_chaos.py::test_the_final_hour_judges_the_end_state[late]"
+        "tests/models/test_ha_chaos.py::test_the_final_hour_judges_the_end_state[late]",
+        "tests/models/test_ha_chaos.py::test_a_reading_back_late_is_judged_against_its_last_object"
       ]
     },
     {
@@ -392,6 +393,36 @@
       "replace": "",
       "killers": [
         "tests/models/test_ha_chaos.py::test_a_reading_back_late_is_judged_against_its_last_object"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-40",
+      "description": "the late clean-up of a removed local access is known with a local access present",
+      "file": "tests/models/ha_chaos.py",
+      "search": "            and not self.absent & present\n",
+      "replace": "",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_late_clean_up_is_known_only_without_a_local_access"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-41",
+      "description": "the gap of a reading back without its schema covers every entity",
+      "file": "tests/models/ha_chaos.py",
+      "search": "            and (not self.back or all(_entity_of(text) in back for text in found))\n",
+      "replace": "",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_reading_back_without_its_schema_is_known_only_when_back"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-42",
+      "description": "the guard of the copy of the recovery lets any method pass",
+      "file": "tests/models/ha_chaos.py",
+      "search": "    assert {\"asyncio\", \"sleep\"} <= names, (\n",
+      "replace": "    assert names or not names, (\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_the_copy_of_the_recovery_follows_the_product"
       ]
     }
   ]
