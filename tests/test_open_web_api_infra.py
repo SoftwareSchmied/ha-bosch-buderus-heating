@@ -899,8 +899,8 @@ def test_the_refactor_mutant_data_is_valid() -> None:
     own package ("M-<package>-<n>", for packages the catalogue gives no
     mutant, also "M-<package>-<n>-<n>"), and belongs to an R package, a
     package of the Open Web API ("OA-<name>"), whose feature mutants of the
-    catalogue are named M-<nn> (also with "-<n>"), or a fix package of the
-    build ("FIX-<name>", FIX-TH)."""
+    catalogue are named M-<nn> (also with "-<n>"), a fix package of the
+    build ("FIX-<name>", FIX-TH) or a package of an issue ("I<nnn>", I201)."""
     data = json.loads((mutation.DATA_DIR / "refactor.json").read_text(encoding="utf-8"))
     assert sorted(data["planned"]) == sorted(
         [
@@ -933,7 +933,10 @@ def test_the_refactor_mutant_data_is_valid() -> None:
                 m.package.startswith("OA-") and re.fullmatch(r"M-\d{2}(-\d+)?", m.id)
             )
         )
-        or not re.fullmatch(r"R\d+[a-z]?|OA-[A-Z0-9]+[a-z]?|FIX-[A-Z]+", m.package)
+        or not (
+            re.fullmatch(r"R\d+[a-z]?|OA-[A-Z0-9]+[a-z]?|FIX-[A-Z]+", m.package)
+            or re.fullmatch(r"I\d{3}", m.package)
+        )
     ]
     assert not strays
 

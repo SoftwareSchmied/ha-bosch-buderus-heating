@@ -47,9 +47,11 @@ optimisation, for the cloud readings of a K30/K40 heat pump named in
 local-only readings named after 0.9.4 (``local_only.named_after_094``), for
 the cloud readings of the same documented paths named otherwise in 0.9.3 or
 0.9.4 in the language of Home Assistant (``local_only.named_spec``), for
-the selection of the operation mode of the auxiliary heater and (I194) for
+the selection of the operation mode of the auxiliary heater, (I194) for
 the sensors and number controls of the temperature levels of a heating
-circuit on an EMS1 or CAN bus.
+circuit on an EMS1 or CAN bus and (I201) for the two brine temperatures,
+whose names were swapped: their entity IDs swap once, only where both are
+as Home Assistant gave them (``brine_entity_ids``).
 """
 
 from __future__ import annotations
@@ -78,6 +80,7 @@ from homeassistant.helpers.recorder import DATA_INSTANCE
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .brine_entity_ids import BRINE_KEY
 from .const import DOMAIN
 from .given_entity_ids import given_entity_id, given_number
 from .legacy_bus_controls import HC_LEVEL_NAMES
@@ -193,6 +196,8 @@ _NAMED_READINGS: Final = re.compile(
     )
     + r")(?::source_[^:]+)?$"
 )
+# I201: the brine temperatures (cloud, local-only, each source of a pair).
+_BRINE_READINGS: Final = re.compile(r"^.+?:(?:" + BRINE_KEY.pattern + r")$")
 # The binary sensor of the tariff optimisation, renamed after 0.9.4.
 _NAMED_BINARY_SENSORS: Final = re.compile(r"^.+?:application:tbso:enable$")
 # The selection of the operation mode of the auxiliary heater, named after
@@ -227,6 +232,7 @@ def _named_reading(item: er.RegistryEntry | None, language: object = None) -> bo
         return _NAMED_NUMBERS.fullmatch(item.unique_id) is not None
     return item.domain == "sensor" and (
         _NAMED_READINGS.fullmatch(item.unique_id) is not None
+        or _BRINE_READINGS.fullmatch(item.unique_id) is not None
         or _local_only_named(item.unique_id)
         or _cloud_named_spec(item.unique_id, language)
     )

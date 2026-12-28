@@ -1273,8 +1273,8 @@ or its live schema does not match the documented type and unit.
 | Current power | Sensor | `/heatSources/{hs}/actualPower` | No | No | 60 s |
 | Current power percentage | Sensor | `/heatSources/{hs}/powerPercentage` | No | No | 60 s |
 | Defrost active | Binary sensor or status sensor | `/heatSources/{hs}/defrostActive` | No | No | 60 s |
-| Brine outlet temperature | Sensor | `/heatSources/{hs}/brineCircuit/collectorInflowTemp` | No | No | 60 s |
-| Brine inlet temperature | Sensor | `/heatSources/{hs}/brineCircuit/collectorOutflowTemp` | No | No | 60 s |
+| Brine inlet temperature | Sensor | `/heatSources/{hs}/brineCircuit/collectorInflowTemp` | No | No | 60 s |
+| Brine outlet temperature | Sensor | `/heatSources/{hs}/brineCircuit/collectorOutflowTemp` | No | No | 60 s |
 | Number of starts Total | Diagnostic sensor | `/heatSources/{hs}/numberOfStarts` → `total` | No | No | 15 min |
 | Number of starts Heating | Diagnostic sensor | `/heatSources/{hs}/numberOfStarts` → `ch` | No | No | 15 min |
 | Number of starts Cooling | Diagnostic sensor | `/heatSources/{hs}/numberOfStarts` → `cooling` | No | No | 15 min |
@@ -1309,10 +1309,11 @@ they then show the same values as its total starts and total operating time.
 With a cascade or a hybrid system they stay enabled. Existing entities keep
 their setting.
 
-The brine names use the heating-system perspective: `collectorInflowTemp` is
-the fluid leaving the heat pump for the ground collector, while
-`collectorOutflowTemp` is the fluid returning to the heat pump. Per-source
-paths are probed only for IDs actually reported below `/heatSources`.
+The brine names follow the apps: `collectorInflowTemp` is the brine coming
+back from the ground collector into the heat pump (brine inlet, the warmer
+one while the heat pump heats), while `collectorOutflowTemp` is the brine
+leaving the heat pump for the collector (brine outlet). Per-source paths are
+probed only for IDs actually reported below `/heatSources`.
 
 What the entries of `/heatSources/{hs}/info` and `/heatSources/delayTimer`
 mean is not known yet. Their sensors therefore show only how many entries the

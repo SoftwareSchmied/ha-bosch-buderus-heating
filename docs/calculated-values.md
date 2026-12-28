@@ -601,10 +601,10 @@ untested on a real installation.
   with more flow in PC0 the supply mixes into the return through the buffer.
   The attribute `return_is_circuit_return` says which case applies (`null`
   without both flows); `primary_flow` and `circuit_flow` show the flows.
-- **Brine spread:** brine inlet (`brineCircuit/collectorOutflowTemp`) minus
-  brine outlet (`brineCircuit/collectorInflowTemp`), while the brine pump
-  runs, without a brine pump reading while the compressor runs. Disabled by
-  default.
+- **Brine spread:** brine inlet (`brineCircuit/collectorInflowTemp`) minus
+  brine outlet (`brineCircuit/collectorOutflowTemp`), while the brine pump
+  runs, without a brine pump reading while the compressor runs; positive
+  while the heat pump takes heat from the ground. Disabled by default.
 
 ### Boiler efficiency (K30/K40)
 

@@ -652,10 +652,11 @@ echten Anlage getestet.
   Vorlauf über den Puffer in den Rücklauf. Das Attribut
   `return_is_circuit_return` sagt, welcher Fall vorliegt (`null` ohne beide
   Durchflüsse); `primary_flow` und `circuit_flow` zeigen die Durchflüsse.
-- **Spreizung Sole:** Soleeintritt (`brineCircuit/collectorOutflowTemp`)
-  minus Soleaustritt (`brineCircuit/collectorInflowTemp`), solange die
+- **Spreizung Sole:** Soleeintritt (`brineCircuit/collectorInflowTemp`)
+  minus Soleaustritt (`brineCircuit/collectorOutflowTemp`), solange die
   Solepumpe läuft, ohne Messwert der Solepumpe, solange der Verdichter
-  läuft. Standardmäßig deaktiviert.
+  läuft; positiv, solange die Wärmepumpe dem Erdreich Wärme entzieht.
+  Standardmäßig deaktiviert.
 
 ### Kesselwirkungsgrad (K30/K40)
 

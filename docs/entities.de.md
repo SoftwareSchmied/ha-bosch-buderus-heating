@@ -1417,8 +1417,8 @@ dokumentierten Typ und zur dokumentierten Einheit passt.
 | Aktuelle Leistung | Sensor | `/heatSources/{hs}/actualPower` | Nein | Nein | 60 s |
 | Aktuelle Leistung in Prozent | Sensor | `/heatSources/{hs}/powerPercentage` | Nein | Nein | 60 s |
 | Abtauvorgang | Binärsensor oder Statussensor | `/heatSources/{hs}/defrostActive` | Nein | Nein | 60 s |
-| Sole-Austrittstemperatur | Sensor | `/heatSources/{hs}/brineCircuit/collectorInflowTemp` | Nein | Nein | 60 s |
-| Sole-Eintrittstemperatur | Sensor | `/heatSources/{hs}/brineCircuit/collectorOutflowTemp` | Nein | Nein | 60 s |
+| Sole-Eintrittstemperatur | Sensor | `/heatSources/{hs}/brineCircuit/collectorInflowTemp` | Nein | Nein | 60 s |
+| Sole-Austrittstemperatur | Sensor | `/heatSources/{hs}/brineCircuit/collectorOutflowTemp` | Nein | Nein | 60 s |
 | Anzahl der Starts Gesamt | Diagnosesensor | `/heatSources/{hs}/numberOfStarts` → `total` | Nein | Nein | 15 min |
 | Anzahl der Starts Heizung | Diagnosesensor | `/heatSources/{hs}/numberOfStarts` → `ch` | Nein | Nein | 15 min |
 | Anzahl der Starts Kühlung | Diagnosesensor | `/heatSources/{hs}/numberOfStarts` → `cooling` | Nein | Nein | 15 min |
@@ -1455,9 +1455,10 @@ Wärmeerzeuger meldet: Sie zeigen dann dieselben Werte wie dessen Starts
 gesamt und Betriebszeit gesamt. Bei einer Kaskade oder einer Hybridanlage
 bleiben sie aktiviert. Bestehende Entitäten behalten ihre Einstellung.
 
-Die Sole-Namen folgen der Sicht der Heizungsanlage: `collectorInflowTemp` ist
-das Medium, das die Wärmepumpe zum Erdkollektor verlässt, während
-`collectorOutflowTemp` das Medium ist, das zur Wärmepumpe zurückkommt.
+Die Sole-Namen folgen den Apps: `collectorInflowTemp` ist die Sole, die vom
+Erdkollektor in die Wärmepumpe zurückkommt (Sole-Eintritt, beim Heizen die
+wärmere), während `collectorOutflowTemp` die Sole ist, die die Wärmepumpe
+zum Kollektor verlässt (Sole-Austritt).
 Pfade je Wärmeerzeuger werden nur für IDs abgefragt, die tatsächlich unter
 `/heatSources` gemeldet werden.
 
