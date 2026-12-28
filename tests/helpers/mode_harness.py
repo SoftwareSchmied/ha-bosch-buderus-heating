@@ -88,7 +88,7 @@ from typing import Any, Final
 from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import EVENT_STATE_CHANGED, STATE_UNAVAILABLE
+from homeassistant.const import EVENT_STATE_CHANGED, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_platform
@@ -388,6 +388,9 @@ class ClockedAsyncio:
         # The waits going on: a recordings run that waits here is not in
         # flight (ModeHarness.recordings_busy).
         self.waiting = 0
+        # The tasks waiting here: a local read that waits for a pause is not
+        # at work (ModeHarness.local_busy, RV-OA-T1d KL-6).
+        self.sleepers: weakref.WeakSet[asyncio.Task[Any]] = weakref.WeakSet()
 
     def __getattr__(self, name: str) -> Any:
         return getattr(asyncio, name)
@@ -402,17 +405,23 @@ class ClockedAsyncio:
                 due.set_result(None)
 
         timer = self._clock.call_later(delay, wake)
+        task = asyncio.current_task()
         self.waiting += 1
+        if task is not None:
+            self.sleepers.add(task)
         try:
             await due
         finally:
             self.waiting -= 1
+            if task is not None:
+                self.sleepers.discard(task)
             timer.cancel()
         return result
 
 
 def clocked_service_wait(
-    clock: SteadyClock, parked: weakref.WeakKeyDictionary[Any, int] | None = None
+    clock: SteadyClock,
+    parked: weakref.WeakKeyDictionary[Any, list[Callable[[], bool]]] | None = None,
 ) -> Callable[..., Any]:
     """LocalPollingService._wait on the test clock: the scheduler of the
     local reads works out its next wake on the test clock but waited for it
@@ -422,7 +431,11 @@ def clocked_service_wait(
     of the machine (OA-11a-S10 went through under load). Here it waits until
     the harness moves the test clock past it or the event comes; a wake due
     at once (the product's 0.01 s) still only yields to the loop. ``parked``
-    counts the waits on the clock per service (ModeHarness.local_busy)."""
+    holds the waits on the clock per service, each asked whether it still
+    sleeps (ModeHarness.local_busy): one the clock or the event woke counts
+    as at work at once. Counted off only when the loop ran again, a step
+    could end in between and its register missed what the loop published
+    then (a value that ages out at the end of a step, OA-T1d-N1)."""
 
     async def wait(service: Any, event: asyncio.Event, delay: float) -> None:
         if delay <= _AT_ONCE:
@@ -440,13 +453,20 @@ def clocked_service_wait(
 
         timer = clock.call_later(delay, wake)
         waiter = asyncio.ensure_future(event.wait())
-        if parked is not None:
-            parked[service] = parked.get(service, 0) + 1
+        waits = None if parked is None else parked.setdefault(service, [])
+
+        def asleep() -> bool:
+            # Woken by the clock or the event: at work at once, before the
+            # loop runs again (a step must not end in between).
+            return not due.done() and not event.is_set()
+
+        if waits is not None:
+            waits.append(asleep)
         try:
             await asyncio.wait((due, waiter), return_when=asyncio.FIRST_COMPLETED)
         finally:
-            if parked is not None:
-                parked[service] -= 1
+            if waits is not None:
+                waits.remove(asleep)
             timer.cancel()
             waiter.cancel()
             due.cancel()
@@ -459,7 +479,10 @@ def clocked_time_change(clock: SteadyClock) -> Callable[..., Callable[[], None]]
     and its date: the hourly run (at its minute of the hour, Home
     Assistant's time zone) fires when the harness moves the test clock past
     it. Home Assistant's own tracker plans the next run from the real date,
-    so on the test clock it never fired (OA-T1d task 11)."""
+    so on the test clock it never fired (OA-T1d task 11). The next run is
+    worked out in local time by wall-clock arithmetic: across a change of
+    daylight saving time it would lie an hour off (the test date, 25
+    December, has none; RV-OA-T1d KL-7)."""
 
     def track(
         hass: HomeAssistant,
@@ -538,7 +561,9 @@ class ModeHarness:
         # its own Home Assistant does not wait for; how many of them a step
         # made depended on the load (OA-T1d-N0, OA-11a-S10).
         self.local_services: weakref.WeakSet[Any] = weakref.WeakSet()
-        self.parked: weakref.WeakKeyDictionary[Any, int] = weakref.WeakKeyDictionary()
+        self.parked: weakref.WeakKeyDictionary[Any, list[Callable[[], bool]]] = (
+            weakref.WeakKeyDictionary()
+        )
         self.bridge = LoopBridge(
             hass,
             self.clock,
@@ -783,10 +808,12 @@ class ModeHarness:
         return service
 
     def local_busy(self) -> bool:
-        """The local scheduler is at work: a read of it runs, or one of its
-        two loops (reads, ageing of the values) is not parked on the test
-        clock (it waits only until the clock moves, so the bridge must not
-        wait for it)."""
+        """The local scheduler is at work: a read of it runs (one that waits
+        on the test clock, e.g. for a pause, does not), or one of its two
+        loops (reads, ageing of the values) is not parked on the test clock
+        (it waits only until the clock moves, so the bridge must not wait for
+        it; a loop that keeps setting wakes due at once is never parked, so
+        quiet() names this check when its patience is spent)."""
         for service in self.local_services:
             loops = [
                 task
@@ -798,9 +825,12 @@ class ModeHarness:
             ]
             if not loops:
                 continue
-            if any(not task.done() for task in service._workers.values()):
+            if any(
+                not task.done() and task not in self.clocked.sleepers
+                for task in service._workers.values()
+            ):
                 return True
-            if self.parked.get(service, 0) < len(loops):
+            if sum(asleep() for asleep in self.parked.get(service, ())) < len(loops):
                 return True
         return False
 
@@ -1076,6 +1106,7 @@ class ModeHarness:
         write: bool = False,
         restart: bool | Iterable[str] = True,
         hour_between: bool = True,
+        between_only: bool = False,
     ) -> TransitionEvidence:
         """Run the steps of a change and gather its evidence for P1-P11:
         the register before, between two steps and after, the requests per
@@ -1085,7 +1116,10 @@ class ModeHarness:
         a restart once the servers of the mode were asked again (P10;
         ``restart``: True for both, or the halves of RESTARTS to run;
         hour_between=False: a state between two steps only settles, it does
-        not run for an hour, for the checks of the end only)."""
+        not run for an hour, for the checks of the end only; between_only:
+        the steps but the last, each with its hour, for the checks of the
+        states between two steps only: the evidence holds them in
+        ``between``, its register before stands for the end)."""
         steps = tuple(steps)
         start = self.current_mode()
         read = len(self.local.reads)
@@ -1097,21 +1131,33 @@ class ModeHarness:
         between: list[TransitionEvidence] = []
         try:
             for index, step in enumerate(steps):
+                last = index == len(steps) - 1
+                if between_only and last:
+                    break
                 refreshed = len(self.refreshes)
                 await self.run_step(step)
-                last = index == len(steps) - 1
                 window = await self._window(hour=last or hour_between)
                 evidence = self._evidence(
                     before, self.register(), window, samples, caplog, first
                 )
+                # A state between two steps is judged against the register
+                # before the change, so against its mode too (P1, P5).
+                evidence.start = start
                 evidence.app_refreshes = len(self.refreshes) - refreshed
                 evidence.app_has_other_bindings = self._app_serves_more()
                 if index < len(steps) - 1:
                     between.append(evidence)
         finally:
             stop()
+        if between_only:
+            return TransitionEvidence(
+                mode=self.current_mode(),
+                before=before,
+                after=before,
+                start=start,
+                between=tuple(between),
+            )
         evidence.between = tuple(between)
-        evidence.start = start
         evidence.scanned = _paths(self.local.reads[read:]) - _paths(
             self.local.reads[:read]
         )
@@ -1692,7 +1738,65 @@ def p1(e: TransitionEvidence, named: Named) -> list[str]:
             if _local_path(key[1]) not in e.scanned
         ]
     found += [f"no object: {entity_id}" for entity_id in _placeholders(e.after)]
+    found += [f"lost its value: {entity_id}" for entity_id in lost_values(e)]
     return found
+
+
+# The app's own controls: no other access has them, so they lose their source
+# when the app leaves (plan 3.16; RV-OA-T1d W-4).
+APP_OWN_CONTROLS: Final = (
+    r"number\.heating_heating_circuit_\d+_boost_duration",
+    r"switch\.heating_heating_circuit_\d+_boost",
+)
+_CLOUDS: Final = frozenset({"A", "O"})
+
+
+def may_lose_source(e: TransitionEvidence, entity_id: str) -> bool:
+    """Whether an entity may turn from a real object with a value into a
+    stand-in without a source in the change (RV-OA-T1d W-4): the app's own
+    controls once the app leaves, every entity once the last cloud goes (the
+    entities of a removed cloud: their clean-up is OA-11b), and a local
+    single entity once the local access goes (its clean-up or hand-over is
+    OA-11b as well; whether it still showed a value at the change depended
+    on when the local scheduler last read it, OA-T1d-N1)."""
+    if _CLOUDS & set(e.start) and not _CLOUDS & set(e.mode):
+        return True
+    if "L" in e.start and "L" not in e.mode and _local_single(e, entity_id):
+        return True
+    return (
+        "A" in e.start
+        and "A" not in e.mode
+        and any(re.fullmatch(pattern, entity_id) for pattern in APP_OWN_CONTROLS)
+    )
+
+
+def _local_single(e: TransitionEvidence, entity_id: str) -> bool:
+    """Whether the row of an entity before the change is a local single
+    entity (its key names local_only)."""
+    return any(
+        ":local_only:" in str(key[1])
+        for key, row in e.before.entities.items()
+        if row["entity_id"] == entity_id
+    )
+
+
+def lost_values(e: TransitionEvidence) -> list[str]:
+    """The entities that showed a value before the change and are stand-ins
+    without a source after it (plan 3.16), but those that may lose their
+    source (may_lose_source): P1 counted only placeholders, so a value that
+    turned into such a stand-in went unseen (RV-OA-T1d W-4)."""
+    shown = {
+        entity_id
+        for entity_id, state in e.before.states.items()
+        if not state["restored"]
+        and not state.get("sourceless")
+        and state["state"] not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+    }
+    return sorted(
+        entity_id
+        for entity_id in shown & sourceless(e.after)
+        if not may_lose_source(e, entity_id)
+    )
 
 
 P2_FIELDS: Final = (

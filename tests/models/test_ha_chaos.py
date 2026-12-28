@@ -558,15 +558,17 @@ def _gap_id(gap: Gap) -> str:
 
 
 def _gap_params(deep: bool) -> list[Any]:
+    ids = [_gap_id(gap) for gap in MODEL_FOUND]
     return [
         pytest.param(
             gap,
-            id=_gap_id(gap),
+            # Two gaps of one witness: the second by its number.
+            id=ids[index] + (f"-{index}" if ids.index(ids[index]) != index else ""),
             marks=pytest.mark.xfail(
                 strict=True, raises=GapStillOpen, reason=f"{gap.owner}: {gap.why}"
             ),
         )
-        for gap in MODEL_FOUND
+        for index, gap in enumerate(MODEL_FOUND)
         if gap.deep is deep
     ]
 
@@ -1008,6 +1010,30 @@ def test_a_reading_back_late_is_judged_against_its_last_object(step) -> None:
         machine.verify(
             "AL", step, _evidence(placeholder, lost, "AL", "AL"), Named(), ("P3",)
         )
+
+
+def test_oa_t1d_s19_the_gaps_of_the_hand_over_cover_only_their_findings() -> None:
+    """OA-T1d-S19 (RV-OA-T1d K-1, W-1): the gaps of the hand-over when the
+    app joins (OA-11b) cover local single entities gone at add_app from L or
+    OL to AL (also by the cloud change back to the app, only in the stages
+    deep and chaos) and placeholders of the local sensors of the second
+    circuits, nothing else: no other placeholder, no other step or mode."""
+    gone = "gone: ('sensor', '000123:local_only:notifications')"
+    second = "no object: sensor.heating_heating_circuit_2_target_temperature"
+    cover = ha_chaos.known_cover
+    assert cover("L", "add_app", "AL", "P1", gone) is not None
+    assert cover("OL", "add_app", "AL", "P1", second) is not None
+    for text in (
+        "no object: sensor.heating_outdoor_temperature",
+        "gone: ('sensor', 'x')",
+    ):
+        assert cover("L", "add_app", "AL", "P1", text) is None, text
+    assert cover("A", "add_app", "AL", "P1", gone) is None
+    assert cover("L", "add_app", "A", "P1", gone) is None
+    assert cover("L", "reload", "L", "P1", second) is None
+    change = ("OL", "cloud_change_to_app", "AL", "P1", gone)
+    assert cover(*change) is None
+    assert cover(*change, deep=True) is not None
 
 
 def test_a_late_clean_up_is_known_only_without_a_local_access() -> None:

@@ -483,7 +483,6 @@ MAX_FALLBACK_PATHS = 5
 # Short, bounded recovery of controls temporarily absent in automatic mode.
 # Delays are incremental: at most three targeted reads per unavailability episode.
 MANUAL_SETPOINT_RETRY_DELAYS = (3.0, 10.0, 20.0)
-
 # D25: how long a write transaction may hold the polling/write lock once it
 # has it: the fresh reads, the one request and its read-back. A healthy
 # write needs a fraction of it (RRC read-back: 15 s of waits); a slow cloud

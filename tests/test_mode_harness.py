@@ -16,9 +16,12 @@ from __future__ import annotations
 
 import asyncio
 import itertools
+import logging
+import re
 import threading
 import weakref
-from dataclasses import replace
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, replace
 from datetime import datetime, time, timedelta
 from types import SimpleNamespace
 from typing import Any, Final
@@ -26,6 +29,9 @@ from unittest.mock import patch
 
 import aiohttp
 import pytest
+from homeassistant.core import callback
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating import (
@@ -39,9 +45,11 @@ from custom_components.bosch_buderus_heating.open_web_api.policy import BURST_QU
 from custom_components.bosch_buderus_heating.read_plan import OPEN_WEB_API_RECORDINGS
 from custom_components.bosch_buderus_heating.request_gate import Purpose
 from tests.helpers import legacy_loader
+from tests.helpers.fake_clock import LoopBridge, SteadyClock
 from tests.helpers.local_answers import ReadClient
 from tests.helpers.mode_harness import (
     CHECKS,
+    CHECKS_BETWEEN,
     CLOUD_OF,
     GATEWAY_ID,
     MODES,
@@ -62,7 +70,10 @@ from tests.helpers.mode_harness import (
     clocked_service_wait,
     derive_entry,
     local_scan,
+    lost_values,
+    may_lose_source,
     mode_harness,
+    p1,
     recordings_read,
     sourceless,
     surplus_requests,
@@ -765,6 +776,7 @@ async def _run_row(
     restart: bool | tuple[str, ...] = True,
     source_on: bool = False,
     hour_between: bool = True,
+    between_only: bool = False,
 ) -> TransitionEvidence:
     async with mode_harness(
         hass,
@@ -780,8 +792,10 @@ async def _run_row(
             write=write,
             restart=restart,
             hour_between=hour_between,
+            between_only=between_only,
         )
-    assert evidence.mode == t.end
+    if not between_only:
+        assert evidence.mode == t.end
     return evidence
 
 
@@ -912,45 +926,215 @@ def test_the_found_rows_name_real_checks_and_rows() -> None:
 # ------------------------------------- the matrix with the source switched on
 # RV-W5 W-2: the rows with the Open Web API at the start or the end run once
 # more with its source switched on as after OA-ON (managed_open_web_api.
-# source_offered, only in the harness). The checks a row fails then, with the
-# package that settles each (measured, OA-T1d); the others hold:
-# - OA-ON: P7 "The firmware update list could not be read (AttributeError)"
-#   (firmware_updates asks the client of the Open Web API for a path only the
-#   app has), "Optional PointT fault-resource discovery failed" and, after the
-#   cloud change back to the app, "16 previously known PointT resources are
-#   missing after discovery"; P1 the entities of the end the start lacked
-#   (local single entities of its paths, primary_flow_below_range, on the way
-#   back the app's holiday and defrost entities: the table of OA-ON); P5 the
-#   app's own controls without a source (boost, boost duration: "@app" in
-#   no_source with the narrowing of RV-OA-7 K4).
-# - OA-11b (INV-23): the load sensors of the removed local access go at once
-#   (P1) or with the reload (P10); local single entities the Open Web API fed
-#   go under the app without a local access (P1 of T14, E16/BA-1).
-# - OA-11c: a local reading without a unit loses the unit and classes of
-#   its cloud (P3, the unit rule of local single values).
+# source_offered, only in the harness). What a row fails then (measured,
+# OA-T1d), kind by kind with the package that settles it (RV-OA-T1d W-2, as
+# MATRIX_PATTERNS of the model): a finding of the check of no kind of the
+# row fails, so does a check of the row without kinds.
+@dataclass(frozen=True, slots=True)
+class Found:
+    """A kind of finding of one check with the source on: the package that
+    settles it, what it is and the pattern of its findings."""
+
+    owner: str
+    what: str
+    pattern: str
+
+    def of(self, texts: Iterable[str]) -> list[str]:
+        return [text for text in texts if re.search(self.pattern, text)]
+
+
+_ROWS_OF_A_CLOUD: Final = (
+    r"^new: \('\w+', '[^':]+:(?!local_only:|recordings:)"
+    r"(?![^']*:source_(cloud|local)')[^']*'\)$"
+)
+# OA-ON: what the Open Web API with its source still lacks (the table of
+# OA-ON) or logs.
+FAULT_DISCOVERY: Final = Found(
+    "OA-ON",
+    "the fault-resource discovery asks the Open Web API for a path only the app has",
+    r"^warning: Optional PointT fault-resource discovery failed; ",
+)
+FIRMWARE_LIST: Final = Found(
+    "OA-ON",
+    "the firmware update list asks the client of the Open Web API for a path "
+    "only the app has (AttributeError)",
+    r"^warning: The firmware update list could not be read \(AttributeError\); ",
+)
+MISSING_RESOURCES: Final = Found(
+    "OA-ON",
+    "after the cloud change back to the app 16 resources of the Open Web API "
+    "are missing",
+    r"^warning: 16 previously known PointT resources are missing after discovery \(",
+)
+APP_CONTROLS: Final = Found(
+    "OA-ON",
+    "the app's own controls (boost, boost duration) go unavailable without a "
+    'source ("@app" in no_source with the narrowing of RV-OA-7 K4)',
+    r"^(number\.heating_heating_circuit_1_boost_duration"
+    r"|switch\.heating_heating_circuit_1_boost): unavailable$",
+)
+LOCAL_SINGLE_NEW: Final = Found(
+    "OA-ON",
+    "local single entities of paths the Open Web API does not serve",
+    r"^new: \('sensor', '\d+:local_only:",
+)
+BELOW_RANGE: Final = Found(
+    "OA-ON",
+    "primary_flow_below_range of the Open Web API",
+    r"^new: \('binary_sensor', '\d+:[^']*primary_flow_below_range'\)$",
+)
+RECORDINGS_NEW: Final = Found(
+    "OA-ON",
+    "the recordings sensors of the Open Web API, made once the local recordings go",
+    r"^new: \('sensor', '\d+:recordings:",
+)
+SOURCE_PAIRS: Final = Found(
+    "OA-ON",
+    "the source pairs of the values a cloud and the local access both serve "
+    "(made without the Open Web API)",
+    r"^new: \('sensor', '\d+:[^']*:source_(cloud|local)'\)$",
+)
+APP_ROWS: Final = Found(
+    "OA-ON",
+    "the app's entities the Open Web API lacks (holiday, defrost, controls, readings)",
+    _ROWS_OF_A_CLOUD,
+)
+LOCAL_VIEW_ROWS: Final = Found(
+    "OA-ON",
+    "readings of the local plant view that OL with the Open Web API lacks",
+    _ROWS_OF_A_CLOUD,
+)
+HEAT_DEMAND_LOST: Final = Found(
+    "OA-ON",
+    "the heat demand shown before turns into a stand-in without a source",
+    r"^lost its value: sensor\.heating_heat_generator_current_heat_demand$",
+)
+HOT_GAS_LOST: Final = Found(
+    "OA-ON",
+    "the hot gas temperature shown before turns into a stand-in without a source",
+    r"^lost its value: sensor\.heating_heat_generator_1_hot_gas_temperature_tr6$",
+)
+# OA-11b (INV-23, E16): the clean-up of a removed local access and the local
+# single entities.
+LOAD_GONE: Final = Found(
+    "OA-11b",
+    "the load sensors of the removed local access go at once",
+    r"^gone: \('sensor', '\d+:local_(data_points|signals)_\w+'\)$",
+)
+LOAD_ROWS_GONE: Final = Found(
+    "OA-11b",
+    "the load sensors of the removed local access go with the reload or new start",
+    r"^(reload|restart): rows \[(\"\('sensor', '\d+:local_(data_points|signals)_"
+    r"\w+'\)\"(, )?)+\] \['gone'\]$",
+)
+LOCAL_SINGLE_GONE: Final = Found(
+    "OA-11b",
+    "a local single entity without an unambiguous successor goes when the app "
+    "joins (E16 rule 1/7, BA-3: it stays in use)",
+    r"^gone: \('sensor', '\d+:local_only:",
+)
+LOCAL_SINGLE_FED_GONE: Final = Found(
+    "OA-11b",
+    "local single entities the Open Web API fed go under the app without a "
+    "local access (E16, BA-1)",
+    r"^gone: \('sensor', '\d+:local_only:",
+)
+# OA-11c: the unit rule of local single values.
+LOCAL_SCHEMA_LOST: Final = Found(
+    "OA-11c",
+    "a local reading without a unit loses the unit and classes of its cloud",
+    r"^sensor\.\w+: (unit \S+|state_class \S+|device_class \S+) -> None$",
+)
+_LOGGED: Final = (FAULT_DISCOVERY, FIRMWARE_LIST)
 SOURCE_ON_ROWS: Final = tuple(t for t in TABLE + VARIANTS if "O" in t.start + t.end)
-FOUND_WITH_SOURCE: dict[str, dict[str, str]] = {
-    "T02": {"P7": "OA-ON"},
-    "T04": {"P1": "OA-11b", "P7": "OA-ON"},
-    "T06": {"P1": "OA-ON", "P5": "OA-ON", "P7": "OA-ON"},
-    "T08": {"P1": "OA-ON+OA-11b", "P5": "OA-ON", "P7": "OA-ON"},
-    "T09": {"P1": "OA-ON", "P3": "OA-11c"},
-    "T09b": {"P1": "OA-ON", "P3": "OA-11c"},
-    "T10": {"P1": "OA-ON", "P7": "OA-ON"},
-    "T11": {"P1": "OA-ON", "P7": "OA-ON", "P10": "OA-11b"},
-    "T12": {"P1": "OA-11b", "P7": "OA-ON"},
-    "T13": {"P1": "OA-ON", "P5": "OA-ON", "P7": "OA-ON"},
-    "T14": {"P1": "OA-ON+OA-11b", "P7": "OA-ON"},
-    "T17": {"P5": "OA-ON", "P7": "OA-ON"},
-    "T18": {"P7": "OA-ON"},
-    "T18b": {"P7": "OA-ON"},
-    "T19": {"P7": "OA-ON"},
-    "T20": {"P7": "OA-ON"},
+FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {
+    "T02": {"P1": (HEAT_DEMAND_LOST,), "P7": _LOGGED},
+    "T04": {"P1": (LOAD_GONE, HEAT_DEMAND_LOST), "P7": _LOGGED},
+    "T06": {
+        "P1": (LOCAL_SINGLE_NEW, BELOW_RANGE),
+        "P5": (APP_CONTROLS,),
+        "P7": _LOGGED,
+    },
+    "T08": {
+        "P1": (LOAD_GONE, LOCAL_SINGLE_NEW, BELOW_RANGE, RECORDINGS_NEW),
+        "P5": (APP_CONTROLS,),
+        "P7": _LOGGED,
+    },
+    "T09": {
+        "P1": (LOCAL_VIEW_ROWS, LOCAL_SINGLE_NEW, SOURCE_PAIRS),
+        "P3": (LOCAL_SCHEMA_LOST,),
+    },
+    "T09b": {
+        "P1": (LOCAL_VIEW_ROWS, LOCAL_SINGLE_NEW, SOURCE_PAIRS),
+        "P3": (LOCAL_SCHEMA_LOST,),
+    },
+    "T10": {
+        "P1": (APP_ROWS, SOURCE_PAIRS, LOCAL_SINGLE_GONE, HOT_GAS_LOST),
+        "P7": (MISSING_RESOURCES,),
+    },
+    "T11": {
+        "P1": (
+            APP_ROWS,
+            SOURCE_PAIRS,
+            LOCAL_SINGLE_NEW,
+            LOCAL_SINGLE_GONE,
+            HOT_GAS_LOST,
+        ),
+        "P7": (MISSING_RESOURCES,),
+        "P10": (LOAD_ROWS_GONE,),
+    },
+    "T12": {
+        "P1": (LOAD_GONE, RECORDINGS_NEW),
+        "P7": _LOGGED,
+    },
+    "T13": {
+        "P1": (LOCAL_SINGLE_NEW, BELOW_RANGE),
+        "P5": (APP_CONTROLS,),
+        "P7": _LOGGED,
+    },
+    "T14": {
+        "P1": (APP_ROWS, LOCAL_SINGLE_FED_GONE),
+        "P7": (MISSING_RESOURCES,),
+    },
+    "T17": {"P5": (APP_CONTROLS,), "P7": _LOGGED},
+    "T18": {"P7": _LOGGED},
+    "T18b": {"P7": _LOGGED},
+    "T19": {"P1": (HOT_GAS_LOST,), "P7": (*_LOGGED, MISSING_RESOURCES)},
+    "T20": {"P7": _LOGGED},
 }
+# The kinds a row shows only after the hour of its state between two steps
+# (the firmware update list is asked for in that hour; the local single
+# entities of T11 exist only in its state between): their strict xfail runs
+# the change with that hour (OA-T1d-S03).
+_HOUR_BETWEEN: Final = frozenset({"T11", "T18", "T18b", "T19"})
 
 
-def _found_on(t) -> frozenset[str]:
-    return frozenset(FOUND_WITH_SOURCE.get(t.row, {}))
+def _unknown_on(t, failed: Mapping[str, list[str]]) -> dict[str, list[str]]:
+    """The findings of no kind of the row (FOUND_WITH_SOURCE), by check."""
+    kinds = FOUND_WITH_SOURCE.get(t.row, {})
+    left = {
+        name: [
+            text
+            for text in texts
+            if not any(kind.of([text]) for kind in kinds.get(name.split(" ")[0], ()))
+        ]
+        for name, texts in failed.items()
+    }
+    return {name: texts for name, texts in left.items() if texts}
+
+
+def _why_on(t, checks: Iterable[str]) -> str:
+    """The reason of a strict xfail of OA-T1d-S03: package, check and kind."""
+    kinds = FOUND_WITH_SOURCE.get(t.row, {})
+    return "; ".join(
+        f"{kind.owner}: {check} {kind.what}"
+        for check in checks
+        for kind in kinds.get(check, ())
+    )
+
+
+def _two_steps(t) -> bool:
+    return len(t.steps) > 1
 
 
 @pytest.mark.parametrize("t", [pytest.param(t, id=_row_id(t)) for t in SOURCE_ON_ROWS])
@@ -959,19 +1143,62 @@ async def test_every_change_keeps_p1_to_p11_with_the_source_on(
 ) -> None:
     """OA-T1d-S01 (RV-W5): the change of a row with the Open Web API at
     its start or end, with the source of the Open Web API switched on as
-    after OA-ON: P1-P9 and P11 hold after it and P1-P8 between two steps but
-    for the checks the row fails today with the source on
-    (FOUND_WITH_SOURCE, strict xfails of OA-T1d-S03)."""
+    after OA-ON: P1-P9 and P11 hold after it but for the findings of the
+    kinds the row fails today with the source on (FOUND_WITH_SOURCE, strict
+    xfails of OA-T1d-S03). A state between two steps only settles here; its
+    hour and P1-P8 on it are OA-T1d-S17 (TL-20, RV-OA-T1d W-5)."""
     evidence = await _run_row(
-        hass, hass_storage, tmp_path, caplog, t, restart=False, source_on=True
+        hass,
+        hass_storage,
+        tmp_path,
+        caplog,
+        t,
+        restart=False,
+        source_on=True,
+        hour_between=False,
     )
-    found = _found_on(t)
     failed = {
-        name: text
-        for name, text in transition_failures(evidence, t.named, CHANGE_CHECKS).items()
-        if name.split(" ")[0] not in found
+        name: texts
+        for name, texts in transition_failures(evidence, t.named, CHANGE_CHECKS).items()
+        if "(between" not in name
     }
-    assert not failed, failed
+    unknown = _unknown_on(t, failed)
+    assert not unknown, unknown
+
+
+@pytest.mark.parametrize(
+    "t", [pytest.param(t, id=_row_id(t)) for t in SOURCE_ON_ROWS if _two_steps(t)]
+)
+async def test_every_state_between_two_steps_keeps_p1_to_p8_with_the_source_on(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, t
+) -> None:
+    """OA-T1d-S17 (RV-OA-T1d W-5): the state between the two steps of such a
+    row, with the source switched on, after its hour: P1-P8 hold against the
+    register before the change but for the findings of the kinds of
+    FOUND_WITH_SOURCE (the last step does not run: OA-T1d-S01 checks the
+    end)."""
+    evidence = await _run_row(
+        hass,
+        hass_storage,
+        tmp_path,
+        caplog,
+        t,
+        write=False,
+        restart=False,
+        source_on=True,
+        between_only=True,
+    )
+    assert len(evidence.between) == len(t.steps) - 1
+    assert evidence.mode != t.end, evidence.mode
+    failed = {
+        name: texts
+        for name, texts in transition_failures(
+            evidence, t.named, CHECKS_BETWEEN
+        ).items()
+        if "(between" in name
+    }
+    unknown = _unknown_on(t, failed)
+    assert not unknown, unknown
 
 
 @pytest.mark.parametrize(
@@ -987,11 +1214,14 @@ async def test_every_change_keeps_its_register_with_the_source_on(
 ) -> None:
     """OA-T1d-S02 (RV-W5): after the whole change of such a row with the
     source switched on, a reload or a new start keeps the register and adds
-    no row (P10, P10a; one half per test) but for the checks of
-    FOUND_WITH_SOURCE. A state between two steps only settles here."""
+    no row (P10, P10a; one half per test) but for the findings of the kinds
+    of FOUND_WITH_SOURCE. A state between two steps only settles here (120 s,
+    not an hour): rows its hour would add (the slow local scan) are not in
+    the register then, so whether they stay after a reload or new start is
+    checked with the source off only (OA-T1c-S09)."""
     # No service call and no hour in a state between two steps: P9 and the
-    # state between are checks of the change (OA-T1d-S01); with them the
-    # two-step rows took nearly the 20 s of TL-20 (OA-T1d-N0).
+    # state between are checks of OA-T1d-S01 and S17; with them the two-step
+    # rows took nearly the 20 s of TL-20 (OA-T1d-N0).
     evidence = await _run_row(
         hass,
         hass_storage,
@@ -1003,71 +1233,181 @@ async def test_every_change_keeps_its_register_with_the_source_on(
         source_on=True,
         hour_between=False,
     )
-    found = _found_on(t)
     failed = {
         name: texts
         for name, found_texts in transition_failures(
             evidence, t.named, RESTART_CHECKS
         ).items()
-        if name.split(" ")[0] not in found
-        and (texts := _of_half(name, found_texts, half))
+        if (texts := _of_half(name, found_texts, half))
     }
-    assert not failed, failed
+    unknown = _unknown_on(t, failed)
+    assert not unknown, unknown
+
+
+def _found_parts(t) -> list[tuple[tuple[str, ...], str | None]]:
+    """The runs of OA-T1d-S03 of a row: the checks of the change at once, and
+    those of a reload or new start per half."""
+    checks = sorted(FOUND_WITH_SOURCE.get(t.row, {}))
+    change = tuple(check for check in checks if check not in RESTART_CHECKS)
+    restart = tuple(check for check in checks if check in RESTART_CHECKS)
+    parts: list[tuple[tuple[str, ...], str | None]] = [(change, None)] if change else []
+    return parts + [(restart, half) for half in RESTARTS if restart]
 
 
 @pytest.mark.parametrize(
-    ("t", "check", "half"),
+    ("t", "checks", "half"),
     [
         pytest.param(
             t,
-            check,
+            checks,
             half,
-            id=f"{_row_id(t)}-{check}" + (f"-{half}" if half else ""),
+            id=f"{_row_id(t)}-{'-'.join(checks)}" + (f"-{half}" if half else ""),
             marks=pytest.mark.xfail(
-                strict=True, raises=AssertionError, reason=f"{package}: {check}"
+                strict=True, raises=AssertionError, reason=_why_on(t, checks)
             ),
         )
         for t in SOURCE_ON_ROWS
-        for check, package in sorted(FOUND_WITH_SOURCE.get(t.row, {}).items())
-        for half in (RESTARTS if check in RESTART_CHECKS else (None,))
+        for checks, half in _found_parts(t)
     ],
 )
 async def test_the_checks_found_with_the_source_on_still_fail(
-    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, t, check, half
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, t, checks, half
 ) -> None:
-    """OA-T1d-S03 (RV-W5): each check a row fails today with the source
-    switched on, in a strict xfail of its own naming the package that
-    settles it; it turns red as soon as that package makes the check hold."""
+    """OA-T1d-S03 (RV-W5, RV-OA-T1d W-2): what a row fails today with the
+    source switched on, in a strict xfail per row (the checks of a reload or
+    new start per half) naming each kind and the package that settles it:
+    every kind of FOUND_WITH_SOURCE of the row is still found (else it fails
+    outright, the kind is settled), and it turns red as soon as no finding of
+    any kind is left. One run per row (TL-20, RV-OA-T1d W-5), with the
+    service calls as in OA-T1d-S01; the state between two steps only
+    settles but where a kind needs its hour."""
     evidence = await _run_row(
         hass,
         hass_storage,
         tmp_path,
         caplog,
         t,
-        write=check == "P9",
         restart=(half,) if half else False,
         source_on=True,
+        hour_between=t.row in _HOUR_BETWEEN,
     )
-    failed = {
-        name: texts
-        for name, found_texts in transition_failures(evidence, t.named, [check]).items()
-        if name.split(" ")[0] == check and (texts := _of_half(name, found_texts, half))
+    texts: dict[str, list[str]] = {}
+    for name, found_texts in transition_failures(evidence, t.named, checks).items():
+        texts.setdefault(name.split(" ")[0], []).extend(
+            _of_half(name, found_texts, half)
+        )
+    kinds = FOUND_WITH_SOURCE[t.row]
+    settled = [
+        f"{check}: {kind.what}"
+        for check in checks
+        for kind in kinds[check]
+        if not kind.of(texts.get(check, []))
+    ]
+    if settled:
+        pytest.fail(f"no longer found (FOUND_WITH_SOURCE): {settled}")
+    found = {
+        check: [text for kind in kinds[check] for text in kind.of(texts[check])]
+        for check in checks
     }
-    assert not failed, failed
+    assert not any(found.values()), found
+
+
+def _shown(
+    entity_ids: Iterable[str], *, sourceless: bool = False, local: Iterable[str] = ()
+) -> Register:
+    """A register of sensors with a value, or of stand-ins without a source
+    (``local``: local single entities)."""
+    local = set(local)
+    return Register(
+        {
+            (
+                "sensor",
+                f"000123:local_only:{entity_id}" if entity_id in local else entity_id,
+            ): {"entity_id": entity_id, "disabled_by": None}
+            for entity_id in entity_ids
+        },
+        {
+            entity_id: {
+                "state": "unavailable" if sourceless else "21.5",
+                "restored": False,
+                "sourceless": sourceless,
+            }
+            for entity_id in entity_ids
+        },
+        {},
+    )
+
+
+def test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding() -> None:
+    """OA-T1d-S18 (RV-OA-T1d W-4): an entity that showed a value before a
+    change and is a stand-in without a source after it is a finding of P1
+    ("lost its value"), but the app's own controls once the app leaves,
+    every entity once the last cloud goes and a local single entity once the
+    local access goes (their clean-up is OA-11b)."""
+    boost = "switch.heating_heating_circuit_1_boost"
+    demand = "sensor.heating_heat_generator_current_heat_demand"
+    room = "sensor.heating_room_device_1_room_temperature"
+    shown = (boost, demand, room)
+    before = _shown(shown, local=(room,))
+    after = _shown(shown, sourceless=True, local=(room,))
+
+    def lost(start: str, mode: str) -> list[str]:
+        evidence = TransitionEvidence(
+            mode=mode, before=before, after=after, start=start
+        )
+        return [text for text in p1(evidence, Named()) if text.startswith("lost")]
+
+    assert lost("L", "OL") == [
+        f"lost its value: {demand}",
+        f"lost its value: {room}",
+        f"lost its value: {boost}",
+    ]
+    assert (
+        lost("AL", "OL")
+        == lost("A", "O")
+        == [
+            f"lost its value: {demand}",
+            f"lost its value: {room}",
+        ]
+    )
+    assert lost("OL", "O") == [f"lost its value: {demand}", f"lost its value: {boost}"]
+    assert lost("OL", "L") == lost("A", "L") == []
+    assert lost_values(TransitionEvidence(mode="OL", before=before, after=before)) == []
+    assert may_lose_source(
+        TransitionEvidence(mode="O", before=before, after=after, start="AL"), boost
+    )
 
 
 def test_the_rows_found_with_the_source_on_name_real_checks() -> None:
     """OA-T1d-S04: every entry of FOUND_WITH_SOURCE is a row with the Open
-    Web API at its start or end, its checks exist and each names a package
-    of the plan."""
-    rows = {t.row for t in SOURCE_ON_ROWS}
+    Web API at its start or end, its checks exist and each kind names a
+    package of the plan, what it is and a pattern; a finding of a check of
+    the row that is of no kind is reported (RV-OA-T1d W-2)."""
+    rows = {t.row: t for t in SOURCE_ON_ROWS}
     for row, found in FOUND_WITH_SOURCE.items():
         assert row in rows, row
         assert found and set(found) <= set(CHECKS), row
-        assert all(
-            set(package.split("+")) <= {"OA-ON", "OA-11b", "OA-11c"}
-            for package in found.values()
-        ), row
+        for kinds in found.values():
+            assert kinds, row
+            assert all(
+                kind.owner in {"OA-ON", "OA-11b", "OA-11c"} and kind.what
+                for kind in kinds
+            ), row
+            for kind in kinds:
+                re.compile(kind.pattern)
+    t = rows["T17"]
+    failed = {
+        "P7": ["warning: Optional PointT fault-resource discovery failed; x"],
+        "P5 (between, step 1)": [
+            "switch.heating_heating_circuit_1_boost: unavailable",
+            "climate.heating_heating_circuit_1: unavailable",
+        ],
+        "P1": ["new: ('sensor', '000123:recordings:x')"],
+    }
+    assert _unknown_on(t, failed) == {
+        "P5 (between, step 1)": ["climate.heating_heating_circuit_1: unavailable"],
+        "P1": ["new: ('sensor', '000123:recordings:x')"],
+    }
 
 
 # ------------------------------------------------------ OA-T-29 (INV-28)
@@ -1127,8 +1467,9 @@ async def test_oa_t_29_no_value_goes_unavailable_while_the_cloud_changes(
     """OA-T-29 (B-054), OA-T1c-S10: over all four cloud directions (also
     O to A) and the ways through a state between two steps, no entity that
     shows a value becomes unavailable while the cloud of the plant changes
-    (state listener over the whole change); an entity without a source
-    stays unavailable and is exempt (3.16)."""
+    (state listener over the whole change); exempt is only an entity that
+    may lose its source in the change and stays unavailable without one
+    (3.16: the app's own controls once the app leaves, RV-OA-T1d W-4)."""
     start, steps = CLOUD_WAYS[way]
     async with mode_harness(
         hass, start, hass_storage=hass_storage, tmp_path=tmp_path
@@ -1137,8 +1478,13 @@ async def test_oa_t_29_no_value_goes_unavailable_while_the_cloud_changes(
         evidence = await harness.change(steps, restart=False)
     # Never passed from an empty register (RV-OA-T1c W1).
     assert evidence.before.entities, "nothing to check"
-    # A control without a source stays unavailable (3.16, OA-T1d).
-    lost = evidence.unavailable - sourceless(evidence.after)
+    # A control without a source stays unavailable (3.16, OA-T1d), but only
+    # one that may lose it (RV-OA-T1d W-4).
+    lost = evidence.unavailable - {
+        entity_id
+        for entity_id in sourceless(evidence.after)
+        if may_lose_source(evidence, entity_id)
+    }
     assert not lost, sorted(lost)[:5]
 
 
@@ -1401,6 +1747,7 @@ async def test_a_reload_adds_no_entity_of_the_slow_local_reads(
     # start; settle waits until they are real again (measured 50 and 95 s),
     # within RESTART_LIMIT, so P10 holds.
     assert set(evidence.back) == set(RESTARTS), evidence.back
+    assert min(evidence.back.values()) > 0, evidence.back
     assert max(evidence.back.values()) <= RESTART_LIMIT, evidence.back
     assert not transition_failures(evidence, t.named, ("P10",))
 
@@ -1578,6 +1925,9 @@ async def test_oa_t1d_s11_the_recordings_run_on_the_test_clock_and_date(
         journal = harness.simulator.journal
         series = [e.resource for e in recordings_read(journal, first)]
         assert series, "the start read no recordings"
+        # The start day too stays within the reads of a day (RV-OA-T1d KL-4;
+        # the 30 of the plan needs a plant of more than 20 series).
+        assert len(series) <= min(plan.reads_per_day, len(set(series)) + 10)
         hourly = [
             run["reason"]
             for manager in harness.recordings_managers
@@ -1612,7 +1962,8 @@ async def test_oa_t1d_s09_after_the_change_to_the_app_every_value_is_back(
 ) -> None:
     """OA-T1d-S09 (task 10a d): with the source switched on, every entity
     that showed a value before O -> A shows one again once the change is
-    done (but those without a source, 3.16). The app plant of the harness
+    done (but those that may lose their source in the change, 3.16: none
+    here, RV-OA-T1d W-4). The app plant of the harness
     counted less than the simulator (working times 335 h against 12500 h,
     energy totals): a counter does not fall, and nine of them stayed
     unavailable for the whole hour. The simulator answers the app plant's
@@ -1634,8 +1985,129 @@ async def test_oa_t1d_s09_after_the_change_to_the_app_every_value_is_back(
         entity_id
         for entity_id in shown
         if register.states.get(entity_id, {}).get("state") == "unavailable"
-    } - sourceless(register)
+    } - {
+        entity_id
+        for entity_id in sourceless(register)
+        if may_lose_source(evidence, entity_id)
+    }
     assert not stuck, sorted(stuck)
+
+
+async def _fired_in(
+    hass: Any, step: float, *, ordered: bool
+) -> list[tuple[str, float]]:
+    """The loop timers of a 30 s limit and a 40 s end and an interval of
+    10 s, all set late in a run (at 3000 s), with the test time each fired
+    at over the next 60 s in steps of ``step``."""
+    bridge = LoopBridge(hass, SteadyClock(), ordered=ordered)
+    await bridge.advance(3000, step=1000)
+    fired: list[tuple[str, float]] = []
+
+    def note(name: str) -> Callable[..., None]:
+        # To a tenth: a timer is noted a few microseconds of real time after
+        # it was set.
+        return lambda *_: fired.append((name, round(bridge.elapsed, 1)))
+
+    loop = asyncio.get_running_loop()
+    timers = [loop.call_later(30, note("limit")), loop.call_later(40, note("end"))]
+    unsub = async_track_time_interval(
+        hass, callback(note("tick")), timedelta(seconds=10)
+    )
+    try:
+        await bridge.advance(60, step=step)
+    finally:
+        unsub()
+        for timer in timers:
+            timer.cancel()
+    return fired
+
+
+async def test_oa_t1d_s20_the_bridge_fires_each_timer_at_its_test_time(
+    hass: Any,
+) -> None:
+    """OA-T1d-S20 (task 8): with ``ordered`` the bridge fires
+    every timer due within a step at its own test time and in the order of
+    its due time, so steps of a minute and of 10 s give the same; a loop
+    timer set late in a run counts its delay from the test time it was set.
+    Without it a step fires every timer due by its end at once, and a timer
+    set late fires at the next step (the 30 s limit with the end of the
+    wait)."""
+    expected = [("tick", 3000.0 + 10 * n) for n in range(1, 7)]
+    expected += [("limit", 3030.0), ("end", 3040.0)]
+    for step in (60.0, 10.0):
+        fired = await _fired_in(hass, step, ordered=True)
+        assert sorted(fired, key=lambda item: (item[1], item[0])) == sorted(
+            expected, key=lambda item: (item[1], item[0])
+        ), (step, fired)
+        assert [name for name, _ in fired if name != "tick"] == ["limit", "end"]
+    jumped = await _fired_in(hass, 60.0, ordered=False)
+    assert ("limit", 3060.0) in jumped and ("end", 3060.0) in jumped, jumped
+
+
+async def test_oa_t1d_s22_a_coordinator_refreshes_on_the_whole_second_of_the_test_time(
+    hass: Any,
+) -> None:
+    """OA-T1d-S22: with ``ordered`` a coordinator of Home Assistant refreshes
+    at the whole second of the test time plus its own fraction, every
+    interval exactly, as on a running system: it counts from the whole second
+    of the loop's time, and on the real time that cut 0 to 1 s off each
+    interval at random (a bulk query every 900 or 960 s, 72 to 77 in six
+    hours)."""
+    bridge = LoopBridge(hass, SteadyClock(), ordered=True)
+    await bridge.advance(0.7)
+    refreshed: list[float] = []
+
+    async def update() -> None:
+        refreshed.append(bridge.elapsed)
+
+    coordinator = DataUpdateCoordinator(
+        hass,
+        logging.getLogger(__name__),
+        config_entry=None,
+        name="OA-T1d-S22",
+        update_method=update,
+        update_interval=timedelta(seconds=60),
+    )
+    unsub = coordinator.async_add_listener(lambda: None)
+    try:
+        await bridge.advance(130, step=10)
+    finally:
+        unsub()
+    fraction = coordinator._microsecond
+    assert refreshed == pytest.approx([60 + fraction, 120 + fraction], abs=1e-6)
+
+
+# Six hours of O with the source on and the bridge that fires each timer at
+# its test time (measured alike in steps of a minute and of 10 s, also under
+# load, nine runs each): a bulk query every 900 s and the recordings (14 of
+# the start).
+SIX_HOURS_OF_O: Final = {"/gateway/query": 72, "/recordings": 14}
+
+
+@pytest.mark.parametrize("step", [60.0, 10.0])
+async def test_oa_t1d_s21_six_hours_read_the_same_in_any_step(
+    hass: Any, enable_custom_integrations: Any, hass_storage: Any, tmp_path: Any, step
+) -> None:
+    """OA-T1d-S21 (task 8): six hours of O with the source on,
+    with the bridge that fires each timer at its test time, read the same
+    in steps of a minute and of 10 s (before, the readings in steps of a
+    minute depended on the real time: 55, 66 or 67 against always 67 in
+    steps of 10 s; and a coordinator's refresh lost up to a second per
+    interval to the real time, OA-T1d-S22)."""
+    harness = mode_harness(
+        hass, "O", hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
+    )
+    # From the start on: the set-up steps in the same way.
+    harness.bridge.ordered = True
+    async with harness:
+        mark = len(harness.simulator.journal)
+        await harness.advance(6 * 3600, step=step)
+        kinds: dict[str, int] = {}
+        for entry in harness.simulator.journal[mark:]:
+            path = entry.template or entry.resource or entry.path
+            kind = "/recordings" if path.startswith("/recordings/") else path
+            kinds[kind] = kinds.get(kind, 0) + 1
+    assert kinds == SIX_HOURS_OF_O, kinds
 
 
 class _Run:
@@ -1685,7 +2157,11 @@ async def test_the_local_scheduler_waits_on_the_test_clock(
     the local reads waits for its next wake on the test clock, not on the
     loop's real time, and a step of the bridge waits while it is at work (a
     read runs, or a loop is not parked on the clock); a wake due at once
-    only yields, an event ends a wait at once."""
+    only yields, an event ends a wait at once; a read that waits on the test
+    clock (for a pause) is not at work (RV-OA-T1d KL-6); a loop the clock or
+    the event woke is at work at once, before it runs again (else the step
+    ended in between, and a value that aged out at its end showed its old
+    state in the register at random)."""
     async with mode_harness(
         hass, "L", hass_storage=hass_storage, tmp_path=tmp_path
     ) as harness:
@@ -1697,7 +2173,9 @@ async def test_the_local_scheduler_waits_on_the_test_clock(
         )
         assert harness.local_busy in harness.bridge.busy
         assert not harness.local_busy()  # the running access is parked
-    parked: weakref.WeakKeyDictionary[Any, int] = weakref.WeakKeyDictionary()
+    parked: weakref.WeakKeyDictionary[Any, list[Callable[[], bool]]] = (
+        weakref.WeakKeyDictionary()
+    )
     clock = ModeHarness(hass, "L").clock
     wait = clocked_service_wait(clock, parked)
     forever = asyncio.ensure_future(asyncio.Event().wait())
@@ -1705,23 +2183,34 @@ async def test_the_local_scheduler_waits_on_the_test_clock(
     event = asyncio.Event()
     waiting = asyncio.ensure_future(wait(scheduler, event, 5.0))
     await asyncio.sleep(0)
-    assert parked[scheduler] == 1
+    assert [asleep() for asleep in parked[scheduler]] == [True]
     await asyncio.sleep(0.02)  # real time passes: the wait goes on
     assert not waiting.done()
     clock.advance(5)
+    # Woken: at work at once, before the loop runs again.
+    assert [asleep() for asleep in parked[scheduler]] == [False]
     await asyncio.wait((waiting,), timeout=1)
     assert waiting.done(), "the wait did not end when the test clock moved"
-    assert parked[scheduler] == 0
+    assert parked[scheduler] == []
     waiting = asyncio.ensure_future(wait(scheduler, event, 60.0))
     await asyncio.sleep(0)
     event.set()
+    assert [asleep() for asleep in parked[scheduler]] == [False]
     await asyncio.wait_for(waiting, 1)
     await asyncio.wait_for(wait(scheduler, asyncio.Event(), 0.0), 1)
     harness = ModeHarness(hass, "L")
     harness.local_services.add(scheduler)
     assert harness.local_busy()  # neither loop parked
-    harness.parked[scheduler] = 2
+    harness.parked[scheduler] = [lambda: True, lambda: False]
+    assert harness.local_busy()  # a loop woken that has not run again
+    harness.parked[scheduler] = [lambda: True, lambda: True]
     assert not harness.local_busy()
+    sleeper = asyncio.ensure_future(harness.clocked.sleep(30))
+    scheduler._workers["/y"] = sleeper
+    await asyncio.sleep(0)
+    assert not harness.local_busy()  # a read waits on the test clock
+    harness.clock.advance(30)
+    await asyncio.wait_for(sleeper, 1)
     scheduler._workers["/x"] = asyncio.ensure_future(asyncio.Event().wait())
     assert harness.local_busy()  # a read runs
     scheduler._workers["/x"].cancel()

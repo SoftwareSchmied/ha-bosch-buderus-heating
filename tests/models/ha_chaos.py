@@ -429,6 +429,12 @@ def _entity_of(text: str) -> str:
 
 
 _O_MODES: Final = frozenset({"O", "OL"})
+# A long run of the local plant view with reloads before the app joins (the
+# witness of the gaps of the hand-over at add_app, OA-11b).
+_LONG_LOCAL_VIEW: Final = (
+    "OL",
+    ("reload", "off_open_web_api", "reload", "remove_open_web_api", "add_app"),
+)
 # Checks this model finds today beyond the matrix, with the package that
 # settles each (the source of the Open Web API stays dark until OA-ON; the
 # unit rule of local single values is OA-11c; the clean-up of the sensors of
@@ -542,29 +548,71 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
     ),
     # Since OA-T1d P1, P2 and P3 of the harness follow a local single entity
     # handed over to the app's sensor with its entity ID (8C-c, handed_over;
-    # the direct L -> AL of T05 holds). This sequence hands nothing over: the
-    # rows are removed and the app's sensors get new entity IDs, and local
-    # sensors of the second circuits stay placeholders (measured: still after
-    # 3600 s).
+    # the direct L -> AL of T05 holds). After a long sequence in the local
+    # plant view nothing is handed over when the app joins (measured as well
+    # before OA-11a): the rows are removed, and local sensors of the second
+    # circuits stay placeholders (still after 3600 s). Long enough in the
+    # local plant view that its scan has made the single entities before the
+    # app joins.
     Gap(
         "P1",
         "OA-11b",
-        "local single entities of paths the app offers are removed when it "
-        "joins after the local plant view ran with reloads, and the app's "
-        "sensors get new entity IDs: the hand-over of 8C-c (entity ID, name, "
-        "history to an unambiguous successor) does not happen, so the "
-        "entities get new entity IDs; local sensors of the second circuits "
-        "(target temperature, hot water temperature) stay restored "
-        "placeholders for the whole hour after the join (to be fixed before "
-        "the beta)",
-        # Long enough in the local plant view that its scan has made the
-        # single entities before the app joins.
-        (
-            "OL",
-            ("reload", "off_open_web_api", "reload", "remove_open_web_api", "add_app"),
-        ),
+        "local single entities are removed when the app joins after the local "
+        "plant view ran with reloads: the hand-over of 8C-c (entity ID, name, "
+        "history to an unambiguous successor) does not happen, so "
+        "heatSources:numberOfStarts gets a new entity ID "
+        "(sensor.heating_heat_pump_number_of_starts instead of "
+        "sensor.heating_heat_generator_number_of_starts), and entries without "
+        "an unambiguous successor (notifications, zones:configuration, "
+        "hs1:numberOfStarts) go though they must stay in use as objects (E16 "
+        "rule 1/7, BA-3, 8C-c); to be fixed before the beta",
+        _LONG_LOCAL_VIEW,
+        starts=frozenset({"L", "OL"}),
         steps=frozenset({"add_app"}),
-        pattern=r"^(gone: .*:local_only:|no object: )",
+        ends=frozenset({"AL"}),
+        pattern=r"^gone: .*:local_only:",
+    ),
+    Gap(
+        "P1",
+        "OA-11b",
+        "local sensors of the second circuits (target temperatures of the "
+        "heating circuits 2 to 4, temperature and setpoint of hot water 2) "
+        "stay restored placeholders for the whole hour after the app joined "
+        "the local plant view that ran with reloads; to be fixed before the "
+        "beta",
+        _LONG_LOCAL_VIEW,
+        starts=frozenset({"L", "OL"}),
+        steps=frozenset({"add_app"}),
+        ends=frozenset({"AL"}),
+        pattern=r"^no object: sensor\.heating_(heating_circuit_[2-4]|hot_water_2)_",
+    ),
+    # The same family through the cloud change back to the app (deep[6] of
+    # MOD-04 since the local scheduler waits on the test clock, OA-T1d-N0):
+    # the local single entities without an unambiguous successor go.
+    Gap(
+        "P1",
+        "OA-11b",
+        "local single entities without an unambiguous successor "
+        "(notifications, zones:configuration) go when the app joins after a "
+        "long sequence, also by the cloud change back to the app; they must "
+        "stay in use as objects (E16 rule 1/7, BA-3: after OA-11b P1 holds)",
+        (
+            "L",
+            (
+                "add_app",
+                "reload",
+                "reload",
+                "remove_app",
+                "add_open_web_api",
+                "reload",
+                "cloud_change_to_app",
+            ),
+        ),
+        starts=frozenset({"L", "OL"}),
+        steps=frozenset({"add_app", "cloud_change_to_app"}),
+        ends=frozenset({"AL"}),
+        pattern=r"^gone: .*:local_only:",
+        deep=True,
     ),
     # OA-11a (rule of existence) settled the gaps of placeholders after a
     # reload or new start of the local plant view (P10 "no object", P1 "no
