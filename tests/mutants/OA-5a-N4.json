@@ -1,6 +1,6 @@
 {
   "package": "OA-5a",
-  "note": "Killer mutants of package OA-5a-N4 (G-W5 decisions after OA-LL and RV-OA-5a-N3): B2 the OL plan leaves out only the paired readings the local access offers by its inventory and the cloud skips, a change of them starts a new plan after 24 h; K3 the reserve of O is 0.045; the search for missing parts after an outage of an O gateway (X148) and the two info lines of the app cloud at its return (decided: stays, a mutant of coordinator.py); OA-P-13 an explicit refresh leaves out the groups the plan read within the spacing of the gate; follow-up 1 (RV-OA-5a-N4): W-1 the local access offers only what it reads in time, the first look after a start, W-2 only a bulk query with an answer counts as a reading; round N2 of the long runs: a reading of the discovery counts at its answer; follow-up 2 (RV-OA-5a-N4 round 2): K-1 the first look comes at a deadline of the main readings and the start reads of the new source take the place of that cycle, K-2 in a partial answer only complete groups count as read, K-3 one look per access and binding. The package of the rows is OA-5a (its follow-up), the IDs go on from M-OA-5a-91. Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "note": "Killer mutants of package OA-5a-N4 (G-W5 decisions after OA-LL and RV-OA-5a-N3): B2 the OL plan leaves out only the paired readings the local access offers by its inventory and the cloud skips, a change of them starts a new plan after 24 h; K3 the reserve of O is 0.045; the search for missing parts after an outage of an O gateway (X148) and the two info lines of the app cloud at its return (decided: stays, a mutant of coordinator.py); OA-P-13 an explicit refresh leaves out the groups the plan read within the spacing of the gate; follow-up 1 (RV-OA-5a-N4): W-1 the local access offers only what it reads in time, the first look after a start, W-2 only a bulk query with an answer counts as a reading; round N2 of the long runs: a reading of the discovery counts at its answer; follow-up 2 (RV-OA-5a-N4 round 2): K-1 the first look comes at a deadline of the main readings and the start reads of the new source take the place of that cycle, K-2 in a partial answer only complete groups count as read, K-3 one look per access and binding; follow-up 3 (round 3): W-3 only the first error of a run of errors of a path takes its group back, K-5 no look after a failed cycle. The package of the rows is OA-5a (its follow-up), the IDs go on from M-OA-5a-91. Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
   "mutants": [
     {
       "id": "M-OA-5a-92",
@@ -385,7 +385,7 @@
       "id": "M-OA-5a-129",
       "description": "K-2: a path without an answer does not take back an earlier reading of its group",
       "file": "custom_components/bosch_buderus_heating/read_cycle.py",
-      "search": "                self._read_at.pop(group, None)\n",
+      "search": "                    self._read_at.pop(group, None)\n",
       "replace": "",
       "killers": [
         "tests/test_read_cycle.py::test_oa_5a_n4_s15_a_partial_answer_reads_only_complete_groups"
@@ -420,6 +420,38 @@
       "replace": "",
       "killers": [
         "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s09_a_plan_built_before_the_local_inventory_looks_once"
+      ]
+    },
+    {
+      "id": "M-OA-5a-133",
+      "description": "W-3: a path that keeps failing takes its group back in every cycle (read again after every cycle)",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "            elif path in self._failing:\n                continue\n",
+      "replace": "",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_5a_n4_s15_a_partial_answer_reads_only_complete_groups",
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_n4_s16_a_refresh_reads_what_a_partial_answer_missed"
+      ]
+    },
+    {
+      "id": "M-OA-5a-134",
+      "description": "W-3: a path that answered again keeps its run of errors (a new fault is not read again at once)",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "            if path in settled:\n                self._failing.discard(path)\n",
+      "replace": "            if path in settled:\n                pass\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_5a_n4_s15_a_partial_answer_reads_only_complete_groups"
+      ]
+    },
+    {
+      "id": "M-OA-5a-135",
+      "description": "K-5: the look also comes after a failed cycle (in an outage of the cloud)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if not self.last_update_success:\n            # K-5:",
+      "replace": "        if False:\n            # K-5:",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s09_a_plan_built_before_the_local_inventory_looks_once",
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s19_no_look_in_an_outage_of_the_cloud"
       ]
     }
   ]

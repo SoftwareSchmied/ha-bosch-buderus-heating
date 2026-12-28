@@ -100,8 +100,10 @@ class ReadCycle:
         # reading, and the time of the running cycle.
         self._read_at: dict[PollGroup, float] = {}
         self._now = 0.0
-        # K-2: the groups of the running cycle with a path without an answer.
+        # K-2: the groups of the running cycle with a path without an answer;
+        # W-3: the paths whose run of errors already took back their group.
         self._unread: set[PollGroup] = set()
+        self._failing: set[str] = set()
         # Due times of the probes left after a failed main cycle, the paths
         # they read, and the paths the probe of the running cycle reads.
         self._probes: list[float] = []
@@ -191,7 +193,10 @@ class ReadCycle:
         item error of the cloud or the gateway, no item) leaves its group
         unread for the whole cycle, so an explicit refresh reads it again
         and the missing value does not wait for the next deadline; a path
-        the plant does not have does not make every refresh read its group."""
+        the plant does not have does not make every refresh read its group.
+        W-3 (round 3): only the first error of a run of errors of a path does
+        so (one read again at once per fault); while the path keeps failing
+        it counts as done, until it answers again (``_failing``)."""
         if not any(item.resource is not None for item in results):
             return results
         settled = {
@@ -200,9 +205,15 @@ class ReadCycle:
             if item.resource is not None or item.status in SETTLED_STATUSES
         }
         for path, group in zip(chunk, groups, strict=False):
-            if group is not None and path not in settled:
-                self._unread.add(group)
-                self._read_at.pop(group, None)
+            if path in settled:
+                self._failing.discard(path)
+            elif path in self._failing:
+                continue
+            else:
+                self._failing.add(path)
+                if group is not None:
+                    self._unread.add(group)
+                    self._read_at.pop(group, None)
         for group in groups:
             if group is not None and group not in self._unread:
                 self._read_at[group] = self._now

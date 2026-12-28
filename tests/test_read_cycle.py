@@ -318,7 +318,10 @@ def test_oa_5a_n4_s15_a_partial_answer_reads_only_complete_groups() -> None:
     answer (an item error such as 500 or 504, or no item at all) leaves its
     group unread for the whole cycle, also when another bulk query of the
     cycle answers its other paths, and takes back a reading of it from an
-    earlier cycle: an explicit refresh then reads the group again."""
+    earlier cycle: an explicit refresh then reads the group again. Only the
+    first error of a run of errors of a path does so (W-3, round 3): one
+    read again at once per fault, then the path counts as done until it
+    answers."""
     assert {403, 404} == SETTLED_STATUSES
     cycle = ReadCycle(O_PLAN)
     fast, control, slow = PollGroup.FAST, PollGroup.CONTROL, PollGroup.SLOW
@@ -349,6 +352,20 @@ def test_oa_5a_n4_s15_a_partial_answer_reads_only_complete_groups() -> None:
     )
     assert not cycle.read_lately(fast, 1201.0)
     assert cycle.read_lately(control, 1201.0)
+    # W-3: the path keeps failing: it took its group back once in this run
+    # of errors (the refresh read it again), now it counts as done until
+    # it answers; a new run of errors takes the group back once more.
+    cycle.begin(now=1260.0)
+    cycle._answered(("/f1", "/f2"), (fast, fast), (_item("/f1"), _item("/f2", 504)))
+    assert cycle.read_lately(fast, 1261.0)
+    cycle.begin(now=1300.0)
+    cycle._answered(("/f1", "/f2"), (fast, fast), (_item("/f1"), _item("/f2", 500)))
+    assert cycle.read_lately(fast, 1301.0)
+    cycle.begin(now=1400.0)
+    cycle._answered(("/f1", "/f2"), (fast, fast), (_item("/f1"), _item("/f2")))
+    cycle.begin(now=1500.0)
+    cycle._answered(("/f1", "/f2"), (fast, fast), (_item("/f1"), _item("/f2", 500)))
+    assert not cycle.read_lately(fast, 1501.0)
 
 
 def test_oa_5a_s22_only_settings_ask_again_when_the_level_holds_them_back() -> None:

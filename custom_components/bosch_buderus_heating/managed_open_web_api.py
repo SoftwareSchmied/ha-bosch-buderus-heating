@@ -1307,9 +1307,14 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         other paired readings than built the new source starts at once and
         True is returned: the cycle reads nothing, the start reads of the new
         source take its place, so the look costs no main reading twice (a new
-        source has no values and reads every group at its start)."""
+        source has no values and reads every group at its start). K-5: only
+        after a cycle that succeeded, else at a later deadline."""
         now = _plant_clock.monotonic() if now is None else now
         if not self._local_pending or self._local_known_since is None:
+            return False
+        if not self.last_update_success:
+            # K-5: not in an outage of the cloud (the cycle would show the
+            # plant as available until the new start); the next deadline.
             return False
         if not self._owa_source.local_published():
             self._local_known_since = None

@@ -580,7 +580,8 @@ async def test_oa_5a_n4_s16_a_refresh_reads_what_a_partial_answer_missed(
     on its own GET); its group moves on as planned. An explicit refresh a
     minute later reads the main readings again, so the missing value does
     not wait for the next deadline. A main reading the plant does not have
-    (404) makes no refresh read its group again."""
+    (404) makes no refresh read its group again, and one that keeps failing
+    only once (W-3)."""
     clock = Clock()
     with owa_plant(hass, clock, gated=True) as (coordinator, cloud, sent):
         await _minutes(coordinator, clock, 30)
@@ -608,6 +609,32 @@ async def test_oa_5a_n4_s16_a_refresh_reads_what_a_partial_answer_missed(
         await coordinator.async_request_refresh()
         read = {path for _at, _p, paths in sent[before:] for path in paths}
         assert not fast & read, read
+        # W-3 (round 3): a main reading that keeps failing (500, its own GET
+        # 503) for three hours, with an explicit refresh every minute: after
+        # the one read again at once of its first error the main readings
+        # come at most once per main interval, as with a 404.
+        main = O_PLAN.intervals[PollGroup.FAST].total_seconds()
+        clock.now = coordinator._next_update[PollGroup.FAST] - MINUTE
+        cloud.failing[missing] = 500
+        cloud.get_status = 503
+        start = len(sent)
+        for _minute in range(180):
+            clock.now += MINUTE
+            await _refresh(coordinator)
+            await coordinator.async_request_refresh()
+        # A reading of the main readings: its bulk queries in a row, of one
+        # purpose (a refresh right after the plan's reading is one more).
+        readings: list[float] = []
+        last: tuple[float, Purpose] | None = None
+        for at, purpose, paths in sent[start:]:
+            if not fast & set(paths):
+                continue
+            if last is None or purpose is not last[1] or at - last[0] > 30:
+                readings.append(at)
+            last = (at, purpose)
+        assert len(readings) >= 3 * 3600 / main - 1, readings
+        gaps = [later - earlier for earlier, later in itertools.pairwise(readings[1:])]
+        assert all(gap >= 0.9 * main for gap in gaps), (readings, gaps)
         await coordinator.async_shutdown()
 
 
