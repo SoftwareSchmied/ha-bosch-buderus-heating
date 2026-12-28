@@ -97,8 +97,8 @@
       "id": "M-OA-5a-82",
       "description": "I-1: P7 lets every outage line of #60 pass, not only the first of an outage: a second ERROR line of the same outage is no finding",
       "file": "tests/models/ha_chaos.py",
-      "search": "        down, left = outage_line(down, 1)\n",
-      "replace": "        down, left = outage_line(down, 10**6)\n",
+      "search": "        down, left = outage_line(down, 1, earliest)\n",
+      "replace": "        down, left = outage_line(down, 10**6, earliest)\n",
       "killers": [
         "tests/models/test_ha_chaos.py::test_oa_5a_n3_s09_an_outage_may_log_its_error_line_once"
       ]
@@ -107,8 +107,8 @@
       "id": "M-OA-5a-83",
       "description": "I-1: P7 lets no outage line pass: the one ERROR line #60 plans for an outage on the test clock is a finding (and hides the P1 finding of a lost entity)",
       "file": "tests/models/ha_chaos.py",
-      "search": "        down, left = outage_line(down, 1)\n",
-      "replace": "        down, left = outage_line(down, 0)\n",
+      "search": "        down, left = outage_line(down, 1, earliest)\n",
+      "replace": "        down, left = outage_line(down, 0, earliest)\n",
       "killers": [
         "tests/models/test_ha_chaos.py::test_oa_5a_n3_s09_an_outage_may_log_its_error_line_once",
         "tests/models/test_ha_chaos.py::test_an_outage_that_loses_an_entity_fails_p1"
