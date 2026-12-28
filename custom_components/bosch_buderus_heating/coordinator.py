@@ -3884,7 +3884,7 @@ class BoschBuderusDataUpdateCoordinator(
             self.faults.mark_unavailable(hold=isinstance(err, UpdateFailed))
             self._fault_reread_due = True
             if isinstance(err, UpdateFailed):
-                self._refresh_outage.failed(err)
+                self._refresh_outage.failed(err, monotonic())
                 self.cloud_hold.failed(monotonic())
                 # #60: Home Assistant logs a failed refresh as an error only
                 # while the coordinator still counts as successful; marked

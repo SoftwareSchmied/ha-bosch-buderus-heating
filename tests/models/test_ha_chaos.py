@@ -1,5 +1,6 @@
 """MOD-04 HA-Chaos in the stages ci, deep and chaos (plan 8.4, AK-12;
-package OA-MOD4) and the self-tests of the model (OA-MOD4-S01 to S21).
+package OA-MOD4) and the self-tests of the model (OA-MOD4-S01 to S21,
+OA-5a-N3-S08 and S09).
 
 The model is tests/models/ha_chaos.py. Every test of an example runs the
 start and its steps (hypothesis counts the start as a step), P1-P11 after
@@ -21,7 +22,9 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import inspect
+import logging
 import os
+import re
 import textwrap
 from typing import Any, Final
 
@@ -118,10 +121,14 @@ def example_settings(steps: int) -> settings:
         model_settings("MOD-04", "ci"),
         max_examples=1,
         stateful_step_count=steps,
-        # No explain phase: it runs a failing example again and again (each
-        # some 20 s) beyond the time limit of the test; the first failure is
-        # printed at once anyway.
-        phases=(Phase.generate, Phase.shrink),
+        # Neither shrink nor explain phase (OA-5a-N3-N1, RV-OA-5a-N3 I-1): each
+        # runs a failing example again and again (each some 20 s) beyond the
+        # time limit of the test, which then ends the run in the middle of a
+        # step (a task of the step left on the loop). A finding ends the
+        # example at once: hypothesis runs it once more to report it, with the
+        # seed and every step (also printed at once). The profile chaos keeps
+        # shrinking (test_mod_04_long_run, OA-MOD4-S10).
+        phases=(Phase.generate,),
     )
 
 
@@ -139,8 +146,8 @@ async def test_mod_04_keeps_p1_to_p11_through_random_steps(
     failing but the named gaps (FOUND_TODAY of the matrix with the kinds of
     MATRIX_PATTERNS, MODEL_FOUND but the gaps of long sequences); at the end
     an hour of the end state with P1-P8. A failure shows the seed, the
-    check, the findings and the named steps; hypothesis then shrinks the
-    example to the shortest sequence that still fails."""
+    check, the findings and the named steps and ends the example at once
+    (no shrinking: example_settings)."""
     await _run_example(hass, hass_storage, tmp_path, caplog, number, CI_STEPS)
 
 
@@ -703,6 +710,102 @@ async def test_an_outage_that_loses_an_entity_fails_p1(
     text = str(caught.value)
     assert text.startswith("MOD-04 P1 ") and "gone: " in text, text
     assert ("outage_app (down):" in text) == (phase == "down"), text
+
+
+# The line of #60 that an outage past outage_error_after logs (OUTAGE_ERROR).
+OUTAGE_LINE: Final = (
+    "Error fetching bosch_buderus_heating-0123 data: copy. No usable cloud data"
+    " for 5 minutes (6 failed refreshes in a row); further failures of this"
+    " outage are logged at debug level"
+)
+COORDINATOR_LOGGER: Final = "custom_components.bosch_buderus_heating.coordinator"
+
+
+@pytest.mark.parametrize("phase", ["none", "down", "back"])
+async def test_oa_5a_n3_s09_an_outage_may_log_its_error_line_once(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, monkeypatch, phase
+) -> None:
+    """OA-5a-N3-S09 (RV-OA-5a-N3 I-1, #60/AK-63): an outage of the app cloud
+    past outage_error_after logs its one ERROR line on the test clock, and
+    P7 lets exactly that line pass (none); a second such line while the
+    server is down or with its return is a finding of P7 in that phase."""
+    original = ChaosHarness.outage
+
+    def doubled(self, server, down):
+        original(self, server, down)
+        if phase != "none" and down == (phase == "down"):
+            logging.getLogger(COORDINATOR_LOGGER).error(OUTAGE_LINE)
+
+    monkeypatch.setattr(ChaosHarness, "outage", doubled)
+    runner = _setup(hass, hass_storage, tmp_path, caplog)
+    first = len(caplog.records)
+    try:
+        if phase == "none":
+            await run_in_thread(runner, lambda: HaChaos().replay("A", ("outage_app",)))
+        else:
+            with pytest.raises(InvariantBroken) as caught:
+                await run_in_thread(
+                    runner, lambda: HaChaos().replay("A", ("outage_app",))
+                )
+    finally:
+        _clear()
+    lines = [
+        record
+        for record in caplog.records[first:]
+        if re.search(ha_chaos.OUTAGE_ERROR, record.getMessage())
+    ]
+    assert [record.levelno for record in lines] == [logging.ERROR] * (
+        1 if phase == "none" else 2
+    )
+    if phase != "none":
+        text = str(caught.value)
+        assert text.startswith("MOD-04 P7 ") and "Error fetching" in text, text
+        assert ("outage_app (down):" in text) == (phase == "down"), text
+
+
+async def test_oa_5a_n3_s08_a_finding_ends_the_example_at_once(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, monkeypatch
+) -> None:
+    """OA-5a-N3-S08 (RV-OA-5a-N3 I-1): a finding of a step (here an ERROR line
+    the step logs: P7) ends an example of the stage ci at once: hypothesis
+    runs the failing example once more to report it and shrinks nothing, so
+    the test does not run into its time limit with a step still on the loop
+    (no lingering task: the cleanup of the test fixture)."""
+    original = ChaosHarness.observe
+
+    async def noisy(self, action, **kwargs):
+        async def loud() -> None:
+            await action()
+            logging.getLogger(COORDINATOR_LOGGER).error("OA-5a-N3-S08 finding")
+
+        return await original(self, loud, **kwargs)
+
+    monkeypatch.setattr(ChaosHarness, "observe", noisy)
+    machine = type(
+        "FindingChaos",
+        (HaChaos,),
+        {
+            "seed": ha_chaos.CI_SEED,
+            "start_mode": "A",
+            "stage": ha_chaos.CI_STAGE,
+            "examples": 0,
+        },
+    )
+    machine = seed(ha_chaos.CI_SEED)(machine)
+    runner = _setup(hass, hass_storage, tmp_path, caplog)
+    try:
+        with pytest.raises(InvariantBroken) as caught:
+            await run_in_thread(
+                runner,
+                lambda: run_state_machine_as_test(
+                    machine, settings=example_settings(CI_STEPS)
+                ),
+            )
+    finally:
+        _clear()
+    text = str(caught.value)
+    assert text.startswith("MOD-04 P7 ") and "OA-5a-N3-S08 finding" in text, text
+    assert machine.examples == 2, machine.examples  # the example and its report
 
 
 def test_a_gap_of_placeholders_holds_only_while_they_come_back(

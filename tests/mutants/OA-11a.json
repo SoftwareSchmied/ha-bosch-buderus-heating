@@ -6,8 +6,8 @@
       "id": "M-13",
       "description": "the source of the Open Web API names its entities with the access kind (unique_id with the access)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        return OpenWebApiCoordinator(self, client, gateway)\n",
-      "replace": "        return OpenWebApiCoordinator(\n            self,\n            client,\n            Gateway(f\"open_web_api:{gateway.gateway_id}\", device_type=gateway.device_type),\n        )\n",
+      "search": "        coordinator = OpenWebApiCoordinator(self, client, gateway)\n",
+      "replace": "        coordinator = OpenWebApiCoordinator(\n            self,\n            client,\n            Gateway(f\"open_web_api:{gateway.gateway_id}\", device_type=gateway.device_type),\n        )\n",
       "killers": [
         "tests/test_entity_scheme.py::test_oa_i_17_the_web_source_feeds_the_known_unique_ids"
       ]
