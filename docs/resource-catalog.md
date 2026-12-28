@@ -252,9 +252,9 @@ PointT codes and app display names for operation mode:
 | `/heatSources/{hs}/workingTime` | Operating time by operation | R | Multipart cumulative counter |
 | `/heatSources/info` | Heat-source information | R | Internal/diagnostic structured object |
 | `/heatSources/numberOfStarts` | Number of starts | R | Independent `floatValue` cumulative diagnostic counter, enabled by default; 15-minute or 30-minute polling according to the selected profile |
-| `/heatSources/passiveCooling/inflowTemp` | Passive-cooling inlet temperature | R | Optional temperature sensor |
+| `/heatSources/passiveCooling/inflowTemp` | Cooling frost protection temperature | R | Optional temperature; as in the app a minimum temperature against frost (measured value or setpoint not confirmed) |
 | `/heatSources/pvContactState` | PV contact status | R | Optional operating state |
-| `/heatSources/returnTemperature` | Return temperature | R | Temperature sensor |
+| `/heatSources/returnTemperature` | Return to the heat source | R | Temperature sensor |
 | `/heatSources/smartFunction/active` | Smart Function active | R | Optional operating state |
 | `/heatSources/smartFunction/enabled` | Smart Function enabled | R | Read-only diagnostic initially |
 | `/heatSources/standbyMode` | Standby mode | R | Optional operating state |

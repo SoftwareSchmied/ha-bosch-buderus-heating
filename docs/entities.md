@@ -259,8 +259,8 @@ Default activation is defined explicitly:
   you disable afterwards stays disabled.
 - **Disabled depending on the system:** entities that only
   repeat another one on this system. With exactly one heat source, the
-  total starts (`/heatSources/numberOfStarts`) and the total system run time
-  (`/heatSources/workingTime/totalSystem`) are the counters of that heat
+  total starts (`/heatSources/numberOfStarts`) and the heat source total
+  operating time (`/heatSources/workingTime/totalSystem`) are the counters of that heat
   source, which stay enabled. On a heat pump (it reports a heat pump type)
   without a second heat source or a hybrid manager, the burner status
   (`/heatSources/flameStatus`) follows the compressor. With a second heat
@@ -587,7 +587,7 @@ counters—not holiday dates, names, or raw configuration data.
 | Firmware | Update entity | firmware update list (`firmwareUpdates`, no resource path) | No | No | 10 min after start, then 6 h |
 | Hardware version | Diagnostic sensor | `/gateway/versionHardware` | No | No | startup only |
 | Current heat demand | Sensor | `/heatSources/actualHeatDemand` | No | No | 60 s |
-| Current modulation | Sensor | `/heatSources/actualModulation` | No | No | 60 s |
+| Current modulation (on some boilers above 100 %; on a heat pump the app calls it *Compressor power*) | Sensor | `/heatSources/actualModulation` | No | No | 60 s |
 | Central heating status | Diagnostic sensor | `/heatSources/chStatus` | No | No | 60 s |
 | Compressor status (with a local access also from the refrigerant circuit status, see [observation pairs](observation-pairs.md#verified-pair-catalog)) | Sensor | `/heatSources/compressor/status` | No | No | 60 s |
 | Compressor electric power (only where the cloud answers it; with a local access the existing local entity of the same name stays, and cloud and local reading are a [pair](observation-pairs.md#verified-pair-catalog): **Use local values for existing entities** decides which one it shows) | Sensor, W | `/heatSources/compressor/powerElecActual` | No | No | 60 s |
@@ -614,7 +614,7 @@ counters—not holiday dates, names, or raw configuration data.
 | Energy management status | Sensor | `/heatSources/emStatus` | No | No | 60 s |
 | Heat source active (also exists on boilers) | Sensor; on a heat pump created disabled (see [default activation](#maturity-and-default-activation)) | `/heatSources/flameStatus` | No | No | 60 s |
 | Return to the heat source | Sensor | `/heatSources/returnTemperature` | No | No | 60 s |
-| Passive cooling inlet temperature | Sensor | `/heatSources/passiveCooling/inflowTemp` | No | No | 60 s |
+| Cooling frost protection temperature (as in the app: a minimum temperature against frost on the heat pump's components; whether it is a measured value or a setpoint is not confirmed) | Sensor | `/heatSources/passiveCooling/inflowTemp` | No | No | 60 s |
 | PV contact status | Sensor | `/heatSources/pvContactState` | No | No | 60 s |
 | Smart Function active | Sensor or binary sensor | `/heatSources/smartFunction/active` | No | No | 60 s |
 | Smart Function enabled (disabled); switch **Automatic absence** (configuration; enabled by default) | Diagnostic sensor or binary sensor, and switch | `/heatSources/smartFunction/enabled` | Capability-dependent | Yes, only as text `on`/`off` with write permission (expected, untested) | 5 min; read back after change |
@@ -1036,7 +1036,7 @@ no entity; a configured name is added dynamically.
 | Time program B release | Select (configuration, disabled) | `/heatingCircuits/{hc}/switchPrograms/enableB` | Yes | Yes, the advertised values (expected, untested); the active schedule is read again afterwards | 5 min; read back after change |
 | Control type | Sensor and select (disabled), not on room controllers | `/heatingCircuits/{hc}/controlType` | Yes | Yes, the advertised values except `ISRC` (expected, untested); see [heating controls](heating-controls.md#heating-curve-room-influence-and-control-type-of-a-circuit) | 5 min; read back after change |
 | Target temperature | Sensor | `/heatingCircuits/{hc}/currentRoomSetpoint` | No | No | 60 s |
-| Summer/winter mode | Sensor | `/heatingCircuits/{hc}/currentSuWiMode` | No | No | 60 s |
+| Current heating/cooling status | Sensor | `/heatingCircuits/{hc}/currentSuWiMode` | No | No | 60 s |
 | Heating/cooling mode | Sensor | `/heatingCircuits/{hc}/heatCoolMode` | No | No | 60 s |
 | Heating system | Diagnostic sensor | `/heatingCircuits/{hc}/heatingType` | No | No | startup only |
 | Dew point (calculated) | Derived temperature sensor | `roomtemperature` + `actualHumidity` | No | No | with both 60 s inputs |
@@ -1302,10 +1302,12 @@ services → Entities**, filtered by this integration. The value stays unknown
 until the gateway supplies `pool`. It uses the existing 15-minute request,
 with no additional polling.
 
-The total starts and the total system run time of all heat sources
+The total starts and the heat source total operating time of all heat sources
 (`/heatSources/numberOfStarts`, `/heatSources/workingTime/totalSystem`) are
 created disabled when the system reports exactly one heat source:
 they then show the same values as its total starts and total operating time.
+On a heat pump the total operating time is the run time of the compressor
+(the app: "Compressor operating hours total").
 With a cascade or a hybrid system they stay enabled. Existing entities keep
 their setting.
 
@@ -1605,7 +1607,7 @@ manufacturer's manuals; I saw them in diagnostics of other installations, not
 on my own.
 
 Documented readings that had a name made from their path have names from the
-specification: *Mixer position* (enabled), *Collector air temperature (TL1)*,
+specification: *Mixer position* (enabled), *Evaporator air temperature (TL1)*,
 *Brine pressure* (bar), *Brine flow rate*, *Safety board status* and
 *Fallback operation* (a text) are enabled; *Cylinder temperature top* and
 *Heat source return temperature* are disabled, as they very likely show the
@@ -1821,7 +1823,7 @@ yourself stays.
 | Code | Reading | Name (English) |
 | --- | --- | --- |
 | T0 | System supply, behind a buffer cylinder the heating side's flow (`/heatSources/actualSupplyTemperature`); only in a plant with a heat pump | System supply temperature (T0) |
-| TC1 | Flow of the heat pump itself | Primary supply temperature (TC1) |
+| TC1 | Flow after the auxiliary heater | Primary supply temperature (TC1) |
 | TC3 | Condenser outlet | Condenser outlet temperature (TC3) |
 | TL2 | Air intake | Air intake temperature (TL2) |
 | TW1 | Hot water cylinder sensor (local reading and its signal) | Cylinder temperature (TW1), Cylinder temperature (TW1, signal) |
@@ -1864,7 +1866,7 @@ only a local access it is untested on a real installation.
 
 - The preset maps by unique ID, so changed display names do not affect it.
 - On a new installation with a single heat pump, the total starts
-  (`heatSources:numberOfStarts`) and the total system run time
+  (`heatSources:numberOfStarts`) and the heat source total operating time
   (`heatSources:workingTime:totalSystem`) are created disabled, so the
   preset no longer lists them under the additional values. The starts and
   run time tiles use the heat source's own counters

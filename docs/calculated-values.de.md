@@ -645,8 +645,8 @@ echten Anlage getestet.
   zählt die Kopie von TC3 aus der Cloud (alle 15 Minuten gelesen, solange der
   lokale Wert angezeigt wird), bis die Cloud ihn erneut gelesen hat, etwa einen
   Zyklus. Die Spreizung gibt es nur, wo TC1 angeboten wird; TC3 allein erzeugt
-  keine. Während einer Abtauung ist die Spreizung negativ: Wärme
-  fließt in die Wärmepumpe zurück. TC0 ist nur dann der Rücklauf des
+  keine. Während einer Abtauung ist die Spreizung negativ (Wärme fließt in
+  die Wärmepumpe zurück), ebenso beim Kühlen. TC0 ist nur dann der Rücklauf des
   Heizkreises, wenn die Heizkreispumpe PC1 mindestens so viel Wasser fördert
   wie die Primärpumpe PC0; bei mehr Durchfluss in PC0 mischt sich der
   Vorlauf über den Puffer in den Rücklauf. Das Attribut
@@ -677,8 +677,10 @@ aktueller Monat (berechnet)“.
   und der Hilfsstrom ihr Teil `electricity`. Solarwärme zählt nur gesamt und
   nur, wo die Anlage sie meldet (der Teil `solar` der Gesamtsammlung, die
   Aufzeichnung `/recordings/heatSources/emon/total/solar`); ohne sie wird
-  nichts addiert. Das Attribut `efficiency_without_solar_percent` zeigt den
-  Wert ohne die Solarwärme, ebenso begrenzt.
+  nichts addiert. Wie in der App ist die Solarwärme enthalten, der Wert kann
+  daher über 100 % liegen (bis zur Grenze von 150 %). Das Attribut
+  `efficiency_without_solar_percent` zeigt den Wert ohne die Solarwärme,
+  ebenso begrenzt.
 - Mit weniger als 0,1 kWh Brennstoff im Zeitraum ist der Wert unbekannt
   (`reason: too_little_fuel`). Ohne den Strom des Kessels zählt er als 0,
   und `auxiliary_electricity_included` ist `false`.
@@ -748,8 +750,11 @@ Name endet auf „(berechnet)“.
   Historien-Imports: Wärme der Wärmepumpe minus ihr Strom für Heizen,
   Warmwasser, Kühlen und gesamt. Anders als bei der Umweltenergie anderer
   Anlagen oben ist das Kühlen enthalten, und ein Tag, an dem der Strom die
-  Wärme übersteigt, zählt negativ, die Summe kann also sinken. Das Attribut
-  `environmental_energy_kwh` der Leistungszahl verwendet denselben Wert.
+  Wärme übersteigt, zählt negativ, die Summe kann also sinken. Beim Kühlen
+  ist dieser Teil wie in der App die Kühlenergie minus der Strom; physikalisch
+  ist das keine Umweltenergie (beim Kühlen gibt die Wärmepumpe Wärme an die
+  Umgebung ab). Das Attribut `environmental_energy_kwh` der Leistungszahl
+  verwendet denselben Wert.
 - Bis der Recorder nach einem Start gelesen ist, sind die Werte unbekannt
   mit `reason: history_loading`. Sie werden nach jedem Import-Lauf und kurz
   nach Mitternacht erneut gelesen. `days` und `missing_days` zählen die Tage,

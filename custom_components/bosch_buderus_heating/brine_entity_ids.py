@@ -16,7 +16,14 @@ name, area) and the same number. The names are looked for in every language
 language of Home Assistant may have changed since. This also holds for
 entries registered with the names of now: removed under a version from before
 and added again, Home Assistant gives them back their entity IDs of before.
-A pair registered with names of no version gets the marker ``kept_not_given``.
+A pair registered with names of no version gets the marker ``kept_not_given``,
+a pair that is already as now (the names of now and the entity IDs Home
+Assistant gave to them) the marker ``current``: at a start, and for a new
+installation already while Home Assistant registers its entries
+(``_watch_new_entries``), so entity IDs set the other way round by hand are
+never swapped back. An entry Home Assistant gives back its entity ID of
+before (removed and added again) is not as now and keeps no marker, so the
+next start swaps it.
 
 The swap goes over a free entity ID in between, so no entity ID is ever
 taken twice. Otherwise nothing changes: an entity ID set in Home Assistant
@@ -44,7 +51,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.const import ATTR_RESTORED, Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 
 from .const import DOMAIN
@@ -72,6 +79,10 @@ MOVED: Final = "moved"
 KEPT_NOT_GIVEN: Final = "kept_not_given"
 # The entity ID it would get is taken (another entity, or a state shown).
 KEPT_TAKEN: Final = "kept_taken"
+# Already as now at the first look: the names of now and the entity IDs Home
+# Assistant gave to them (a new installation). Marked too, so that entity IDs
+# set the other way round by hand later are never swapped back.
+CURRENT: Final = "current"
 # A brine temperature after "<gateway>:": local-only or not, the heat
 # source, which of the two, the source of a paired reading.
 BRINE_KEY: Final = re.compile(
@@ -79,6 +90,8 @@ BRINE_KEY: Final = re.compile(
     rf"(?P<leaf>{INFLOW}|{OUTFLOW})(?P<suffix>:source_[^:]+)?"
 )
 _SWAP_ID: Final = f"{DOMAIN}_brine_swap"
+# The key in hass.data while new brine entries are watched (once per run).
+_WATCH: Final = f"{DOMAIN}.brine_names_watch"
 
 
 @dataclass(frozen=True, slots=True)
@@ -165,6 +178,25 @@ def _known(item: er.RegistryEntry, variants: list[tuple[_Names, ...]]) -> bool:
         for name in _registered_names(item)
         for names in (names for language in variants for names in language)
         for text in (names.inlet, names.outlet)
+    )
+
+
+def _given_now(
+    hass: HomeAssistant,
+    registry: er.EntityRegistry,
+    item: er.RegistryEntry,
+    leaf: str,
+    variants: list[tuple[_Names, ...]],
+) -> bool:
+    """Registered with its name of now and with the entity ID Home Assistant
+    gave to that name, in some language."""
+    return any(
+        names.now(leaf) in name
+        and names.before(leaf) not in name
+        and given_parts(hass, registry, item, name) is not None
+        for name in _registered_names(item)
+        for language in variants
+        for names in language[:1]
     )
 
 
@@ -301,7 +333,9 @@ def _settle_in_any_language(
 ) -> str | None:
     """The first outcome that changes or finds the pair taken, in the order
     of the languages; else kept_not_given when a language found the pair as
-    not given or it was registered with names of no version; else None."""
+    not given or it was registered with names of no version; else current
+    when the pair is as now; else None (the names of now with entity IDs set
+    in Home Assistant: nothing to look at)."""
     kept = False
     for language in variants:
         outcome = _settle(hass, registry, pair, language)
@@ -311,6 +345,10 @@ def _settle_in_any_language(
             return outcome
     if kept or not all(_known(item, variants) for item in pair.values()):
         return KEPT_NOT_GIVEN
+    if all(
+        _given_now(hass, registry, item, leaf, variants) for leaf, item in pair.items()
+    ):
+        return CURRENT
     return None
 
 
@@ -345,11 +383,71 @@ def swap_for_gateway(hass: HomeAssistant, gateway_id: str) -> dict[str, str]:
     return outcomes
 
 
+def mark_current(hass: HomeAssistant, owner: str) -> None:
+    """Mark the pairs of the gateway (``owner``: its ID and ":") that are as
+    now and have no marker yet (or only ``current`` on the other entry), and
+    nothing else: no entity ID changes here."""
+    variants = _languages(hass.config.language)
+    registry = er.async_get(hass)
+    for pair in _pairs(registry, owner).values():
+        outcomes = {
+            marker.get("outcome")
+            for item in pair.values()
+            if isinstance(marker := item.options.get(MARKER), Mapping)
+        }
+        if outcomes - {CURRENT}:
+            continue
+        # Alone or with both as now; next to a pair marked as now, each one
+        # as now on its own (the other one was registered first).
+        as_now = {
+            leaf: MARKER not in item.options
+            and _given_now(hass, registry, item, leaf, variants)
+            for leaf, item in pair.items()
+        }
+        if not outcomes and not all(as_now.values()):
+            continue
+        for leaf, item in pair.items():
+            if as_now[leaf]:
+                registry.async_update_entity_options(
+                    item.entity_id, MARKER, {"outcome": CURRENT}
+                )
+
+
+def _watch_new_entries(hass: HomeAssistant) -> None:
+    """Mark a brine temperature registered as now (a new installation) while
+    Home Assistant registers it, once per run of Home Assistant."""
+    if hass.data.get(_WATCH):
+        return
+    hass.data[_WATCH] = True
+
+    @callback
+    def created(event: Event[er.EventEntityRegistryUpdatedData]) -> None:
+        if event.data["action"] != "create":
+            return
+        item = er.async_get(hass).async_get(event.data["entity_id"])
+        if item is None or item.platform != DOMAIN or item.domain != Platform.SENSOR:
+            return
+        if (found := BRINE_KEY.search(item.unique_id)) is None:
+            return
+        try:
+            mark_current(hass, item.unique_id[: found.start()])
+        except Exception as err:  # never in the way of adding entities
+            log_failure(
+                _LOGGER,
+                logging.WARNING,
+                "A new brine temperature could not be marked",
+                error=err,
+            )
+
+    hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, created)
+
+
 def swap_brine_entity_ids(coordinator: BoschBuderusDataUpdateCoordinator) -> None:
     """Swap the entity IDs of the brine temperatures of this gateway once,
-    before its entities are added; an unexpected failure is logged and never
-    keeps the entities from being added."""
+    before its entities are added, and watch for new ones; an unexpected
+    failure is logged and never keeps the entities from being added."""
     try:
+        _watch_new_entries(coordinator.hass)
         swap_for_gateway(coordinator.hass, coordinator.gateway.gateway_id)
     except Exception as err:
         log_failure(

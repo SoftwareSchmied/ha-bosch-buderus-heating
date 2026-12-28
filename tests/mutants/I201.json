@@ -1,6 +1,6 @@
 {
   "package": "I201",
-  "note": "Mutants of I201 (#201): the brine inlet and outlet temperatures were named the other way round. 1-2 the names (English, German), 3 the inlet and outlet of the brine spread, 11 the spread only with both temperatures, 4-7 and 10 the one swap of the entity IDs (pair as given, marker, no attempt at a shown state, the entity ID in between, nothing on a new installation), 8 the round of 0.9.3 leaves the brine temperatures, 9 the diagnostics; follow-up round 1 (RV-I201): 12 removed and added again under a version from before, 13-15 the old names in every language, the earlier Swedish names and names of no version, 16-17 the parts in front and the mixed pair (review mutants O-1, O-3). Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
+  "note": "Mutants of I201 (#201): the brine inlet and outlet temperatures were named the other way round. 1-2 the names (English, German), 3 the inlet and outlet of the brine spread, 11 the spread only with both temperatures, 4-7 and 10 the one swap of the entity IDs (pair as given, marker, no attempt at a shown state, the entity ID in between, nothing on a new installation), 8 the round of 0.9.3 leaves the brine temperatures, 9 the diagnostics; follow-up round 1 (RV-I201): 12 removed and added again under a version from before, 13-15 the old names in every language, the earlier Swedish names and names of no version, 16-17 the parts in front and the mixed pair (review mutants O-1, O-3). Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run Follow-up round 2: 18-19 the marker current at a start and while a new installation registers its entries, 20 the old names with entity IDs set by hand. 21-23 the names of TB-1 and the round of 0.9.3.",
   "mutants": [
     {
       "id": "M-I201-1",
@@ -98,9 +98,9 @@
       "search": "    if not any(\n        given[leaf] is not None or _named_before(item, leaf, variants)\n        for leaf, item in pair.items()\n    ):\n        return None\n",
       "replace": "",
       "killers": [
-        "tests/test_i201_brine_names.py::test_a_new_installation_is_left_alone"
+        "tests/test_i201_brine_names.py::test_a_new_installation_is_marked_as_now"
       ],
-      "description": "a new installation (names of now) is looked at and marked"
+      "description": "a new installation (names and entity IDs of now) is looked at as not given (kept_not_given instead of current)"
     },
     {
       "id": "M-I201-11",
@@ -171,6 +171,66 @@
         "tests/test_i201_brine_names.py::test_a_mixed_pair_keeps_both"
       ],
       "description": "a mixed pair (one with its old name, one with its new one) is not looked at: no marker (review RV-I201 O-3)"
+    },
+    {
+      "id": "M-I201-18",
+      "file": "custom_components/bosch_buderus_heating/brine_entity_ids.py",
+      "search": "        return CURRENT\n    return None\n",
+      "replace": "        return None\n    return None\n",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_a_new_installation_is_marked_as_now"
+      ],
+      "description": "a pair already as now gets no marker at a start: entity IDs set the other way round by hand later are swapped back (review RV-I201 round 2, R2-K1)"
+    },
+    {
+      "id": "M-I201-19",
+      "file": "custom_components/bosch_buderus_heating/brine_entity_ids.py",
+      "search": "        _watch_new_entries(coordinator.hass)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_set_the_other_way_round_by_hand_after_a_new_installation"
+      ],
+      "description": "a new installation is not marked while its entries are registered: set the other way round by hand before the next start, they are swapped back (R2-K1)"
+    },
+    {
+      "id": "M-I201-20",
+      "file": "custom_components/bosch_buderus_heating/brine_entity_ids.py",
+      "search": "        given[leaf] is not None or _named_before(item, leaf, variants)\n",
+      "replace": "        given[leaf] is not None\n",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_both_set_by_hand_with_the_old_names_get_the_marker"
+      ],
+      "description": "a pair registered with the old names but entity IDs set by hand is not looked at: no marker, no diagnostics (review RV-I201 round 2, R2-K2)"
+    },
+    {
+      "id": "M-I201-21",
+      "file": "custom_components/bosch_buderus_heating/resource_catalog.py",
+      "search": "    \"totalSystem\": \"Heat source total operating time\",\n",
+      "replace": "    \"totalSystem\": \"Total system runtime\",\n",
+      "killers": [
+        "tests/test_i201_tb1_names.py::test_the_readings_are_named_as_the_apps_in_every_language"
+      ],
+      "description": "TB-1: the total operating time of the heat source keeps its name of before"
+    },
+    {
+      "id": "M-I201-22",
+      "file": "custom_components/bosch_buderus_heating/entity_id_names.py",
+      "search": "    \"/heatingCircuits/*/currentSuWiMode\",\n",
+      "replace": "",
+      "killers": [
+        "tests/test_i201_tb1_names.py::test_the_round_of_0_9_3_leaves_the_renamed_readings"
+      ],
+      "description": "TB-1: the round of the names of 0.9.3 moves the entity ID of a renamed reading"
+    },
+    {
+      "id": "M-I201-23",
+      "file": "custom_components/bosch_buderus_heating/local_only.py",
+      "search": "(\"Lufttemperatur Verdampfer (TL1)\", \"Evaporator air temperature (TL1)\")",
+      "replace": "(\"Lufttemperatur Kollektor (TL1)\", \"Collector air temperature (TL1)\")",
+      "killers": [
+        "tests/test_i201_tb1_names.py::test_the_readings_are_named_as_the_apps_in_every_language"
+      ],
+      "description": "TB-1: the air temperature at the evaporator (TL1) is called collector again"
     }
   ]
 }

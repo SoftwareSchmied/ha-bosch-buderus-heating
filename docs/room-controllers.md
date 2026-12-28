@@ -776,7 +776,10 @@ and hot water and the daily mean outdoor temperature.
   electricity, for heating, hot water, cooling and in total
   ("Environmental energy … (calculated, kWh expected)"). Cooling is
   included, and a day on which the electricity exceeds the heat counts
-  negative, so these sums can go down.
+  negative, so these sums can go down. For cooling this part is the cooling
+  energy less the electricity, as in the app; physically it is no
+  environmental energy (while cooling, the heat pump gives heat off to its
+  surroundings).
 - Every run reads again from the last day already read, so a day that was
   still running when it was read is completed later. Controllers from
   firmware 5.3.0 are asked by date (the first time without a date), older

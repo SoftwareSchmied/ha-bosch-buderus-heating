@@ -3538,6 +3538,93 @@ NAMED_EXCEPTIONS += (
     ),
 )
 
+# I201 (TB-1): two readings named as the apps (only the name; an existing
+# installation keeps its entity IDs, these plants are new installations).
+_TB1_TOTAL = r"[^:]+:heatSources:workingTime:totalSystem"
+_TB1_SEASON = r"[^:]+:heatingCircuits:hc\d+:currentSuWiMode(?::source_[a-z]+)?"
+
+
+def _tb1_renamed(old: str, new: str, *, slug: bool) -> Any:
+    """The old and the new value differ only by the name (or its slug)."""
+    if slug:
+        old, new = slugify(old), slugify(new)
+    return lambda before, after: (
+        isinstance(before, str) and old in before and before.replace(old, new) == after
+    )
+
+
+def _tb1_rules(pattern: str, old: str, new: str, *, shown: bool) -> tuple[Allow, ...]:
+    rules = (
+        Allow(
+            "changed_entity",
+            pattern,
+            "original_name",
+            lambda value: isinstance(value, str),
+            lambda value: isinstance(value, str),
+            platform="sensor",
+            pair=_tb1_renamed(old, new, slug=False),
+        ),
+        Allow(
+            "changed_entity",
+            pattern,
+            "entity_id",
+            lambda value: isinstance(value, str),
+            lambda value: isinstance(value, str),
+            platform="sensor",
+            pair=_tb1_renamed(old, new, slug=True),
+        ),
+    )
+    if not shown:
+        return rules
+    return (
+        *rules,
+        Allow(
+            "changed_attribute",
+            pattern,
+            "friendly_name",
+            lambda value: isinstance(value, str),
+            lambda value: isinstance(value, str),
+            platform="sensor",
+            pair=_tb1_renamed(old, new, slug=False),
+        ),
+    )
+
+
+_TB1_TOTAL_RULES = _tb1_rules(
+    _TB1_TOTAL, "Total system runtime", "Heat source total operating time", shown=False
+)
+_TB1_SEASON_RULES = _tb1_rules(
+    _TB1_SEASON, "Summer/winter mode", "Current heating/cooling status", shown=True
+)
+_TB1_WHY = "The readings are named as the apps name them (TB-1)."
+NAMED_EXCEPTIONS += (
+    GoldenException(
+        "I201", frozenset({"connectkey_readings"}), _TB1_TOTAL_RULES, _TB1_WHY
+    ),
+    GoldenException(
+        "I201",
+        frozenset({"connectkey_zone_climate", "icom_season_circuit"}),
+        _TB1_SEASON_RULES,
+        _TB1_WHY,
+    ),
+    GoldenException(
+        "I201",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_code_16",
+                "icom_gateway_hmi800_hp_light",
+                "k40_cloud",
+                "k40_cloud_local",
+                "k40_local_view",
+                "k40_own_cloud",
+            }
+        ),
+        (*_TB1_TOTAL_RULES, *_TB1_SEASON_RULES),
+        _TB1_WHY,
+    ),
+)
+
 
 def test_the_fx6_exception_allows_only_the_operation_mode_name() -> None:
     dash = _DASH

@@ -26,6 +26,7 @@ from homeassistant.helpers import entity_registry as er
 
 from custom_components.bosch_buderus_heating import entity_id_names
 from custom_components.bosch_buderus_heating.brine_entity_ids import (
+    CURRENT,
     KEPT_NOT_GIVEN,
     KEPT_TAKEN,
     MARKER,
@@ -220,9 +221,19 @@ def _set(hass: HomeAssistant, rows: dict[str, tuple[str, str | None]]) -> None:
             _name(registry, unique_id, name)
 
 
+def _without_markers(hass: HomeAssistant, keys: Any) -> None:
+    """No marker, as a version from before left the entries (the start of the
+    new installation the state is made from marked them as now)."""
+    registry = er.async_get(hass)
+    for key in keys:
+        registry.async_update_entity_options(
+            _registry_entry(hass, key).entity_id, MARKER, None
+        )
+
+
 def _as_before(hass: HomeAssistant, *sources: str) -> None:
     """The entity IDs and names of 0.9.6-beta.1: each brine temperature with
-    the entity ID and the name the other one has now."""
+    the entity ID and the name the other one has now, without a marker."""
     rows: dict[str, tuple[str, str | None]] = {}
     for source in sources:
         inflow = _registry_entry(hass, _key(INFLOW, source))
@@ -230,6 +241,7 @@ def _as_before(hass: HomeAssistant, *sources: str) -> None:
         rows[inflow.unique_id] = (outflow.entity_id, outflow.original_name)
         rows[outflow.unique_id] = (inflow.entity_id, inflow.original_name)
     _set(hass, rows)
+    _without_markers(hass, rows)
 
 
 def _kept(hass: HomeAssistant, keys: Any) -> dict[str, tuple[Any, ...]]:
@@ -288,9 +300,10 @@ def test_the_brine_names_follow_the_apps_in_every_language():
 @pytest.mark.usefixtures("enable_custom_integrations")
 @pytest.mark.parametrize("language", ["en", "de"])
 async def test_the_entity_ids_of_the_old_names_swap_once(hass, freezer, language):
-    """I201-03: a new installation gets the entity IDs of the names of now,
-    without a marker. An installation from before (entity IDs and names of
-    0.9.6-beta.1) gets them swapped once at the next start, over a free
+    """I201-03: a new installation gets the entity IDs of the names of now
+    and the marker "current" (I201-18). An installation from before (entity
+    IDs and names of 0.9.6-beta.1) gets them swapped once at the next start,
+    over a free
     entity ID in between; the registry entries stay (registry ID, unique ID,
     state class and unit), the names are the ones of now, both carry the
     marker and the diagnostics say "swapped". The start after changes
@@ -300,7 +313,10 @@ async def test_the_entity_ids_of_the_old_names_swap_once(hass, freezer, language
     entry = _entry(hass, freezer)
     ids, changed, _ = await _start(hass, entry)
     assert (ids[_key(INFLOW)], ids[_key(OUTFLOW)], changed) == (inlet, outlet, [])
-    assert _outcomes(hass, entry) == {_key(INFLOW): None, _key(OUTFLOW): None}
+    assert _outcomes(hass, entry) == {
+        _key(INFLOW): {"outcome": CURRENT},
+        _key(OUTFLOW): {"outcome": CURRENT},
+    }
     names = {key: _registry_entry(hass, key).original_name for key in ids}
     _as_before(hass, "hs1")
     assert _ids(hass, entry) == {_key(INFLOW): outlet, _key(OUTFLOW): inlet}
@@ -390,6 +406,7 @@ async def test_alone_it_moves_to_the_entity_id_of_its_new_name(hass, freezer, ta
     assert ids == {_key(INFLOW): inlet}
     old = resource_name(_path(OUTFLOW), language="en")
     _set(hass, {_key(INFLOW): (outlet, f"Heat generator 1 \N{EN DASH} {old}")})
+    _without_markers(hass, [_key(INFLOW)])
     if taken:
         er.async_get(hass).async_get_or_create(
             "sensor", "other", "x", suggested_object_id=inlet.split(".", 1)[1]
@@ -438,6 +455,27 @@ async def test_removed_and_added_again_under_the_old_code_swaps_once(hass, freez
     assert _gateway_report(report).get("brine_entity_ids") == {"hs1": SWAPPED}
     again, changed, _ = await _start(hass, entry)
     assert (again, changed) == (ids, [])
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_set_the_other_way_round_by_hand_after_a_new_installation(hass, freezer):
+    """I201-18: a new installation marks its brine temperatures as now while
+    Home Assistant registers them, already at the first start. The user then
+    sets the two entity IDs the other way round (to keep old dashboards):
+    the next starts leave them so, and the diagnostics say "current"."""
+    inlet, outlet = IDS["en"][INFLOW, "hs1"], IDS["en"][OUTFLOW, "hs1"]
+    entry = _entry(hass, freezer)
+    ids, _, _ = await _start(hass, entry)
+    assert ids == {_key(INFLOW): inlet, _key(OUTFLOW): outlet}
+    assert _outcomes(hass, entry) == {
+        _key(INFLOW): {"outcome": CURRENT},
+        _key(OUTFLOW): {"outcome": CURRENT},
+    }
+    _set(hass, {_key(INFLOW): (outlet, None), _key(OUTFLOW): (inlet, None)})
+    for _ in range(2):
+        ids, changed, report = await _start(hass, entry, diagnostics=True)
+        assert (ids, changed) == ({_key(INFLOW): outlet, _key(OUTFLOW): inlet}, [])
+        assert _gateway_report(report).get("brine_entity_ids") == {"hs1": CURRENT}
 
 
 # --- the swap itself (registry only) ---------------------------------------------
@@ -589,9 +627,12 @@ async def test_only_once_also_after_a_downgrade(hass):
     assert _entity_ids(hass) == {_key(INFLOW): OLD_OUT, _key(OUTFLOW): OLD_IN}
 
 
-async def test_a_new_installation_is_left_alone(hass):
-    """I201-08: registered with the names of now: nothing to look at, no
-    marker."""
+async def test_a_new_installation_is_marked_as_now(hass):
+    """I201-18: registered with the names of now and the entity IDs Home
+    Assistant gave to them: nothing moves, both get the marker "current";
+    entity IDs set the other way round by hand later are never swapped back.
+    With entity IDs set in Home Assistant there is nothing to look at (no
+    marker)."""
     entry, device = _plain_entry(hass)
     _register(
         hass,
@@ -609,10 +650,54 @@ async def test_a_new_installation_is_left_alone(hass):
         OLD_OUT,
         "Heat generator 1 \N{EN DASH} Brine outlet temperature",
     )
+    assert swap_for_gateway(hass, GW) == {"hs1": CURRENT}
+    assert _markers(hass) == {
+        _key(INFLOW): {"outcome": CURRENT},
+        _key(OUTFLOW): {"outcome": CURRENT},
+    }
+    assert _report(hass) == {"hs1": CURRENT}
+    registry = er.async_get(hass)
+    registry.async_update_entity(OLD_IN, new_entity_id="sensor.moving")
+    registry.async_update_entity(OLD_OUT, new_entity_id=OLD_IN)
+    registry.async_update_entity("sensor.moving", new_entity_id=OLD_OUT)
+    assert swap_for_gateway(hass, GW) == {}
+    assert _entity_ids(hass) == {_key(INFLOW): OLD_OUT, _key(OUTFLOW): OLD_IN}
+
+
+async def test_the_names_of_now_with_entity_ids_set_by_hand_get_no_marker(hass):
+    """I201-18: the names of now, the entity IDs set in Home Assistant:
+    nothing to look at, no marker."""
+    entry, device = _plain_entry(hass)
+    for leaf, name in ((INFLOW, "inlet"), (OUTFLOW, "outlet")):
+        _register(
+            hass,
+            entry,
+            device,
+            leaf,
+            f"sensor.my_brine_{name}",
+            f"Heat generator 1 \N{EN DASH} Brine {name} temperature",
+        )
     assert swap_for_gateway(hass, GW) == {}
     assert all(
         MARKER not in item.options for item in er.async_get(hass).entities.values()
     )
+
+
+async def test_both_set_by_hand_with_the_old_names_get_the_marker(hass):
+    """I201-19: both entity IDs set in Home Assistant, registered with the old
+    names (by a version from before): nothing moves; both get the marker
+    kept_not_given and the diagnostics say so."""
+    _before(hass, inflow="sensor.my_brine_a", outflow="sensor.my_brine_b")
+    assert swap_for_gateway(hass, GW) == {"hs1": KEPT_NOT_GIVEN}
+    assert _entity_ids(hass) == {
+        _key(INFLOW): "sensor.my_brine_a",
+        _key(OUTFLOW): "sensor.my_brine_b",
+    }
+    assert _markers(hass) == {
+        _key(INFLOW): {"outcome": KEPT_NOT_GIVEN},
+        _key(OUTFLOW): {"outcome": KEPT_NOT_GIVEN},
+    }
+    assert _report(hass) == {"hs1": KEPT_NOT_GIVEN}
 
 
 async def test_each_source_of_a_pair_and_the_local_readings_swap_too(hass):

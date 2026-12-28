@@ -177,6 +177,12 @@ NAMED_AFTER_094: Final = (
     # I194: the temperature levels of a heating circuit on an EMS1 or CAN bus,
     # named after 0.9.6-beta.1 ("High", "Low", "Frost", "Day" ... before).
     *(f"/heatingCircuits/*/temperatureLevels/{level}" for level in HC_LEVEL_NAMES),
+    # TB-1 (I201): named as the apps after 0.9.6-beta.1 ("Passive cooling
+    # inlet temperature", "Total system runtime", "Summer/winter mode"
+    # before); only the name changes, the entity ID stays.
+    "/heatSources/passiveCooling/inflowTemp",
+    "/heatSources/workingTime/totalSystem",
+    "/heatingCircuits/*/currentSuWiMode",
 )
 _NAMED_READINGS: Final = re.compile(
     r"^.+?:(?:"
