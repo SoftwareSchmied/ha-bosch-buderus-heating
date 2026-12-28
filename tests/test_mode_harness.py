@@ -1006,22 +1006,21 @@ LOCAL_VIEW_ROWS: Final = Found(
 )
 HEAT_DEMAND_LOST: Final = Found(
     "OA-ON",
-    "the heat demand shown before turns into a stand-in without a source",
+    "the heat demand shown before turns into a stand-in without a source "
+    "although the local access still reads it (L -> OL) or the Open Web API "
+    "is asked for it in its bulk query (L -> O): the source of the Open Web "
+    "API does not publish it (product); to be fixed before the beta",
     r"^lost its value: sensor\.heating_heat_generator_current_heat_demand$",
 )
 HOT_GAS_LOST: Final = Found(
-    "OA-ON",
-    "the hot gas temperature shown before turns into a stand-in without a source",
+    "OA-11b",
+    "test plant: the hot gas temperature of hs1 (a local_only row) is fed in "
+    "O/OL only by the source of the Open Web API; neither the local plant "
+    "(hs2 only) nor the app plant of the harness offers the path, so after "
+    "the Open Web API leaves it is the stand-in 3.16 asks for; whether a "
+    "local access or the app that offers the path takes it over (8C-c) is "
+    "for OA-11b with such a plant",
     r"^lost its value: sensor\.heating_heat_generator_1_hot_gas_temperature_tr6$",
-)
-# The same entity on the change to L (OA-T1d-N2: seen once the rule of the
-# last cloud no longer covered a row with a local key).
-HOT_GAS_LOST_TO_L: Final = Found(
-    "OA-ON",
-    "a local_only entity the source of the Open Web API feeds in O/OL (the "
-    "hot gas temperature) loses its value on the change to L; to be fixed "
-    "before the beta",
-    HOT_GAS_LOST.pattern,
 )
 # OA-11b (INV-23, E16): the clean-up of a removed local access and the local
 # single entities.
@@ -1070,11 +1069,11 @@ FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {
         "P7": _LOGGED,
     },
     "T09": {
-        "P1": (LOCAL_VIEW_ROWS, LOCAL_SINGLE_NEW, SOURCE_PAIRS, HOT_GAS_LOST_TO_L),
+        "P1": (LOCAL_VIEW_ROWS, LOCAL_SINGLE_NEW, SOURCE_PAIRS),
         "P3": (LOCAL_SCHEMA_LOST,),
     },
     "T09b": {
-        "P1": (LOCAL_VIEW_ROWS, LOCAL_SINGLE_NEW, SOURCE_PAIRS, HOT_GAS_LOST_TO_L),
+        "P1": (LOCAL_VIEW_ROWS, LOCAL_SINGLE_NEW, SOURCE_PAIRS),
         "P3": (LOCAL_SCHEMA_LOST,),
     },
     "T10": {
@@ -1106,8 +1105,8 @@ FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {
         "P7": (MISSING_RESOURCES,),
     },
     "T17": {"P5": (APP_CONTROLS,), "P7": _LOGGED},
-    "T18": {"P1": (HOT_GAS_LOST_TO_L,), "P7": _LOGGED},
-    "T18b": {"P1": (HOT_GAS_LOST_TO_L,), "P7": _LOGGED},
+    "T18": {"P7": _LOGGED},
+    "T18b": {"P7": _LOGGED},
     "T19": {"P1": (HOT_GAS_LOST,), "P7": (*_LOGGED, MISSING_RESOURCES)},
     "T20": {"P7": _LOGGED},
 }
@@ -1358,13 +1357,15 @@ def _shown(
 
 
 def test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding() -> None:
-    """OA-T1d-S18 (RV-OA-T1d W-4 and round 2): an entity that showed a value
-    before a change and is a stand-in without a source after it is a
+    """OA-T1d-S18 (RV-OA-T1d W-4, rounds 2 and 3): an entity that showed a
+    value before a change and is a stand-in without a source after it is a
     finding of P1 ("lost its value"), but the app's own controls once the
-    app leaves, every entity of a cloud once the last cloud goes and a local
-    single entity once the local access goes (their clean-up is OA-11b). A
-    row the local access that stays feeds (a local single entity, a pair
-    with the local source) keeps its value when the last cloud goes."""
+    app leaves, every entity once the last cloud goes and a local single
+    entity once the local access goes (their clean-up is OA-11b). A row the
+    local access of the end mode feeds (a local single entity, a pair with
+    the local source, its path read while the change ran) keeps its value
+    when the last cloud goes; one whose path the local plant does not offer
+    may lose it (3.16)."""
     boost = "switch.heating_heating_circuit_1_boost"
     demand = "sensor.heating_heat_generator_current_heat_demand"
     pair = "sensor.heating_outdoor_temperature"
@@ -1372,10 +1373,15 @@ def test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding() -> None:
     shown = (boost, demand, pair, room)
     before = _shown(shown, local=(room,), source_local=(pair,))
     after = _shown(shown, sourceless=True, local=(room,), source_local=(pair,))
+    read = frozenset({f"/{pair}", f"/{room}"})
 
-    def lost(start: str, mode: str) -> list[str]:
+    def lost(start: str, mode: str, read_locally: frozenset[str] = read) -> list[str]:
         evidence = TransitionEvidence(
-            mode=mode, before=before, after=after, start=start
+            mode=mode,
+            before=before,
+            after=after,
+            start=start,
+            read_locally=read_locally,
         )
         return [text for text in p1(evidence, Named()) if text.startswith("lost")]
 
@@ -1385,7 +1391,11 @@ def test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding() -> None:
     assert lost("L", "OL") == texts(demand, pair, room, boost)
     assert lost("AL", "OL") == lost("A", "O") == texts(demand, pair, room)
     assert lost("OL", "O") == texts(demand, pair, boost)
+    # Read by the local access that stays: they keep their value.
     assert lost("OL", "L") == lost("AL", "L") == texts(pair, room)
+    # Paths the local plant does not offer: no source left (3.16).
+    assert lost("OL", "L", frozenset()) == lost("AL", "L", frozenset()) == []
+    assert lost("OL", "L", frozenset({f"/{room}"})) == texts(room)
     assert lost_values(TransitionEvidence(mode="OL", before=before, after=before)) == []
     assert may_lose_source(
         TransitionEvidence(mode="O", before=before, after=after, start="AL"), boost
@@ -1422,6 +1432,28 @@ def test_the_rows_found_with_the_source_on_name_real_checks() -> None:
         "P5 (between, step 1)": ["climate.heating_heating_circuit_1: unavailable"],
         "P1": ["new: ('sensor', '000123:recordings:x')"],
     }
+    # The kinds of a lost value cover their entity in their rows only
+    # (RV-OA-T1d round 3): another entity in their row and their entity in
+    # another row stay findings.
+    other = "lost its value: sensor.heating_room_device_1_room_temperature"
+    for kind, own in (
+        (
+            HEAT_DEMAND_LOST,
+            "lost its value: sensor.heating_heat_generator_current_heat_demand",
+        ),
+        (
+            HOT_GAS_LOST,
+            "lost its value: sensor.heating_heat_generator_1_hot_gas_temperature_tr6",
+        ),
+    ):
+        mine = {
+            r for r, found in FOUND_WITH_SOURCE.items() if kind in found.get("P1", ())
+        }
+        assert mine, kind
+        for row in FOUND_WITH_SOURCE:
+            failed = {"P1": [own, other]}
+            known = [] if row in mine else [own]
+            assert _unknown_on(rows[row], failed) == {"P1": [*known, other]}, row
 
 
 # ------------------------------------------------------ OA-T-29 (INV-28)

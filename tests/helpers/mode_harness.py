@@ -1168,9 +1168,8 @@ class ModeHarness:
                 between=tuple(between),
             )
         evidence.between = tuple(between)
-        evidence.scanned = _paths(self.local.reads[read:]) - _paths(
-            self.local.reads[:read]
-        )
+        evidence.read_locally = _paths(self.local.reads[read:])
+        evidence.scanned = evidence.read_locally - _paths(self.local.reads[:read])
         evidence.unavailable = frozenset(self._unavailable)
         if write:
             end_control = self.control_write()
@@ -1666,6 +1665,9 @@ class TransitionEvidence:
     # Paths the local access read first while the change ran (from its first
     # step to the end of its last window): its slow scan (P1).
     scanned: frozenset[str] = frozenset()
+    # Every path the local access read while the change ran: what the local
+    # access of the end mode feeds (may_lose_source).
+    read_locally: frozenset[str] = frozenset()
     # Per half of P10: the seconds the entry waited for the objects of its
     # entities once the servers of the mode had answered (LO-3: at most the
     # first update pass, one step).
@@ -1764,23 +1766,26 @@ _CLOUDS: Final = frozenset({"A", "O"})
 def may_lose_source(e: TransitionEvidence, entity_id: str) -> bool:
     """Whether an entity may turn from a real object with a value into a
     stand-in without a source in the change (RV-OA-T1d W-4): the app's own
-    controls once the app leaves, every entity of a cloud once the last
-    cloud goes (the entities of a removed cloud: their clean-up is OA-11b;
-    not a row the local access feeds, a local single entity or a pair with
-    the local source: it stays with the local access, RV-OA-T1d round 2),
-    and a local single entity once the local access goes (its clean-up or
+    controls once the app leaves, every entity once the last cloud goes
+    (the entities of a removed cloud: their clean-up is OA-11b) but a row the
+    local access of the end mode feeds (a local single entity or a pair with
+    the local source whose path it read while the change ran: it stays with
+    the local access; a path the local plant does not offer has no source
+    left, and its stand-in is what 3.16 asks; RV-OA-T1d rounds 2 and 3), and
+    a local single entity once the local access goes (its clean-up or
     hand-over is OA-11b as well). Whether such an entity still showed a
-    value at the change depends on when the local scheduler last read it,
-    and in the harness that slides: a scheduler that finds its track busy
-    waits BUSY_WAIT (0.25 s) or the budget's start wait on the test clock,
-    and with the bridge that fires every timer at the end of its step
-    (LoopBridge, ordered=False) that wait ends only with the next step, so
-    the read comes a step later (device1 re-read at 136 s instead of 77 s
-    in 2 of 9 runs, OA-T1d-N1). On a running system it is 0.25 s."""
+    value at the change depends on when the local scheduler last read it:
+    device1 was read again at 136 s instead of 77 s in 2 of 9 runs
+    (OA-T1d-N1, measured). Why (derived from the code, not measured): a
+    scheduler that finds its track busy waits BUSY_WAIT (0.25 s) or the
+    budget's start wait on the test clock, and with the bridge that fires
+    every timer at the end of its step (LoopBridge, ordered=False) that wait
+    ends only with the next step, so the read comes a step later. On a
+    running system it is 0.25 s."""
     if (
         _CLOUDS & set(e.start)
         and not _CLOUDS & set(e.mode)
-        and not _local_key(e, entity_id)
+        and not _fed_locally(e, entity_id)
     ):
         return True
     if "L" in e.start and "L" not in e.mode and _local_single(e, entity_id):
@@ -1792,14 +1797,26 @@ def may_lose_source(e: TransitionEvidence, entity_id: str) -> bool:
     )
 
 
-def _local_key(e: TransitionEvidence, entity_id: str) -> bool:
+def _fed_locally(e: TransitionEvidence, entity_id: str) -> bool:
     """Whether the row of an entity before the change is one the local
-    access feeds: a local single entity or a pair with the local source."""
+    access of the end mode feeds: a local single entity or a pair with the
+    local source, whose path the local access read while the change ran."""
     return any(
-        ":local_only:" in str(key[1]) or str(key[1]).endswith(":source_local")
+        path in e.read_locally
         for key, row in e.before.entities.items()
-        if row["entity_id"] == entity_id
+        if row["entity_id"] == entity_id and (path := _row_path(str(key[1])))
     )
+
+
+def _row_path(unique_id: str) -> str | None:
+    """The path of a row with a local key: a local single entity or a pair
+    with the local source (None: another row)."""
+    if path := _local_path(unique_id):
+        return path
+    _gateway, colon, rest = unique_id.partition(":")
+    if colon and rest.endswith(":source_local"):
+        return "/" + rest.removesuffix(":source_local").replace(":", "/")
+    return None
 
 
 def _local_single(e: TransitionEvidence, entity_id: str) -> bool:
