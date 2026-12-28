@@ -144,6 +144,9 @@ class LoopBridge:
         # up the steps from where it started.
         self.start = dt_util.utcnow()
         self.elapsed = 0.0
+        # The clock when the bridge started: what it moved since without the
+        # bridge (SteadyClock.sleep) is carried over by ``follow``.
+        self.origin = clock.monotonic()
 
     async def advance(self, seconds: float, *, step: float | None = None) -> None:
         """Advance in steps (default: one); before each step the requests in
@@ -164,6 +167,23 @@ class LoopBridge:
             )
             await self.hass.async_block_till_done()
         await self.quiet()
+
+    async def follow(self) -> None:
+        """Carry a move of the clock made without the bridge into Home
+        Assistant's time: a wait that passes at once (SteadyClock.sleep, the
+        read-back of a change: 3 s, unconfirmed 10 s more) moved the test
+        clock, Home Assistant's time stayed, and the gap grew with every
+        change (RV-OA-5a-N3 K-d). Fires the timers due by then."""
+        from tests.ha_test_helpers import async_fire_time_changed
+
+        moved = self.clock.monotonic() - self.origin - self.elapsed
+        if moved <= 1e-9:
+            return
+        self.elapsed += moved
+        async_fire_time_changed(
+            self.hass, self.start + timedelta(seconds=self.elapsed) + _SLACK
+        )
+        await self.hass.async_block_till_done()
 
     async def quiet(self) -> None:
         """Wait until no busy check reports a request in flight and Home

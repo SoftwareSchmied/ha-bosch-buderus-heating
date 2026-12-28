@@ -58,15 +58,14 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import logging
 import random
 import re
 import sys
 import threading
-import types
-from collections.abc import Awaitable, Callable, Coroutine, Iterable, Iterator
+from collections.abc import Awaitable, Callable, Coroutine
 from dataclasses import dataclass, field, replace
 from typing import Any, ClassVar, Final, TypeVar
-from unittest import mock
 
 from homeassistant.helpers import entity_registry as er
 from hypothesis import note
@@ -74,12 +73,6 @@ from hypothesis import strategies as st
 from hypothesis.errors import InvalidArgument
 from hypothesis.stateful import initialize, rule
 
-from custom_components.bosch_buderus_heating import coordinator as coordinator_module
-from custom_components.bosch_buderus_heating import managed_local
-from custom_components.bosch_buderus_heating.local_budget import (
-    BUDGET_KEY,
-    local_budget_manager,
-)
 from custom_components.bosch_buderus_heating.local_read import ReadResult, ReadState
 from custom_components.bosch_buderus_heating.local_transport import (
     LocalTransportError,
@@ -88,9 +81,7 @@ from custom_components.bosch_buderus_heating.local_transport import (
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
     ServiceUnavailable,
 )
-from custom_components.bosch_buderus_heating.recordings import (
-    manager as recordings_manager,
-)
+from custom_components.bosch_buderus_heating.read_plan import APP_READ_PLAN
 from tests.helpers.fake_clock import SteadyClock
 from tests.helpers.local_answers import ReadClient
 from tests.helpers.mode_harness import (
@@ -100,6 +91,7 @@ from tests.helpers.mode_harness import (
     LOCAL_KIND,
     MODES,
     SETTLE_SECONDS,
+    SLOW_LOCAL_ROWS,
     STEPS,
     WEB_KIND,
     LocalServer,
@@ -338,7 +330,7 @@ _LOST_SCHEMA: Final = r": (unit \S+|state_class \S+|device_class \S+) -> None$"
 _HALVES: Final = r"^(reload|restart): (no object |rows )"
 MATRIX_PATTERNS: Final[dict[str, dict[str, str]]] = {
     "T02": {"P9": _NO_CALL, "P10": _HALVES},
-    "T05": {"P1": _NO_OBJECT, "P3": _LOST_SCHEMA, "P10": _HALVES},
+    "T05": {"P3": _LOST_SCHEMA, "P10": _HALVES},
     "T06": {
         "P1": _NO_OBJECT,
         "P3": _LOST_CLASS,
@@ -440,8 +432,8 @@ _O_MODES: Final = frozenset({"O", "OL"})
 # Checks this model finds today beyond the matrix, with the package that
 # settles each (the source of the Open Web API stays dark until OA-ON; the
 # unit rule of local single values is OA-11c; the clean-up of the sensors of
-# a removed access is OA-11b; the check of a hand-over of local single
-# entities to the app's sensors is OA-T1d).
+# a removed access and the hand-over of local single entities in a long
+# sequence are OA-11b).
 MODEL_FOUND: Final[tuple[Gap, ...]] = (
     Gap(
         "register",
@@ -548,13 +540,21 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         ends=frozenset({"L", "OL"}),
         pattern=_LOST_SCHEMA,
     ),
+    # Since OA-T1d P1, P2 and P3 of the harness follow a local single entity
+    # handed over to the app's sensor with its entity ID (8C-c, handed_over;
+    # the direct L -> AL of T05 holds). This sequence hands nothing over: the
+    # rows are removed and the app's sensors get new entity IDs, and local
+    # sensors of the second circuits stay placeholders (measured: still after
+    # 3600 s).
     Gap(
         "P1",
-        "OA-T1d",
-        "local single entities of paths the app offers go to the app's sensors "
-        "when it joins (8C-c: handed over with entity ID, name and history, "
-        "removed only without an unambiguous successor); P1 of the harness "
-        "counts the old unique ID as gone",
+        "OA-11b",
+        "local single entities of paths the app offers are removed when it "
+        "joins after the local plant view ran with reloads, and the app's "
+        "sensors get new entity IDs: the hand-over of 8C-c (entity ID, name, "
+        "history to an unambiguous successor) does not happen; local sensors "
+        "of the second circuits (target temperature, hot water temperature) "
+        "stay restored placeholders for the whole hour after the join",
         # Long enough in the local plant view that its scan has made the
         # single entities before the app joins.
         (
@@ -562,7 +562,7 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
             ("reload", "off_open_web_api", "reload", "remove_open_web_api", "add_app"),
         ),
         steps=frozenset({"add_app"}),
-        pattern=r"^gone: .*:local_only:",
+        pattern=r"^(gone: .*:local_only:|no object: )",
     ),
     # OA-11a (rule of existence) settled the gaps of placeholders after a
     # reload or new start of the local plant view (P10 "no object", P1 "no
@@ -669,76 +669,25 @@ class OutageLocal(LocalServer):
         return type("OutageReadClient", (base,), {"read": read})
 
 
-class ClockedAsyncio:
-    """asyncio for a module of the integration whose waits pass on the test
-    clock: the direct read of the recordings waits for its turn behind the
-    regular local reads (managed_local.read_explicit) and the recordings ask
-    a busy local access again after 15 s (recordings/manager.py), both with
-    asyncio.sleep in real time. While the local interface is down or its
-    reads pause they wait so, in the main thread: RealWaitError (TL-20), as
-    the request gate before FIX-TH. Here a wait ends when the harness moves
-    the test clock past it (a timer of the clock): it waits in test time and
-    moves no clock itself (RV-OA-MOD4 K-1). A wait of 0 s only yields, as
-    asyncio. Everything else is asyncio itself."""
+# The logger of the integration: the harness stamps its records with the
+# test time (outage_line).
+INTEGRATION_LOGGER: Final = "custom_components.bosch_buderus_heating"
+# #60: the outage line comes once an outage lasted this long (the read plan of
+# the app cloud, whose coordinator logs it).
+OUTAGE_ERROR_AFTER: Final = APP_READ_PLAN.outage_error_after.total_seconds()
+
+
+class RecordTimes(logging.Handler):
+    """Stamps each record of the integration with the test time it was
+    logged at (``test_time``): P7 tells an outage line before
+    outage_error_after from one after it (outage_line)."""
 
     def __init__(self, clock: SteadyClock) -> None:
-        self._clock = clock
+        super().__init__()
+        self.clock = clock
 
-    def __getattr__(self, name: str) -> Any:
-        return getattr(asyncio, name)
-
-    async def sleep(self, delay: float, result: Any = None) -> Any:
-        if delay <= 0:
-            return await asyncio.sleep(0, result)
-        due: asyncio.Future[None] = asyncio.get_running_loop().create_future()
-
-        def wake() -> None:
-            if not due.done():
-                due.set_result(None)
-
-        timer = self._clock.call_later(delay, wake)
-        try:
-            await due
-        finally:
-            timer.cancel()
-        return result
-
-
-RECOVERING_COORDINATOR: Final = coordinator_module.BoschBuderusDataUpdateCoordinator
-
-
-def waits_with_asyncio_sleep(function: Callable[..., Any]) -> None:
-    """Guard of the copy (``clocked_recovery``, RV-OA-MOD4 R2-2): the method
-    must still wait with asyncio.sleep; else the copy no longer takes its
-    waits onto the test clock, and the model must follow the product."""
-    names = set(function.__code__.co_names)
-    assert {"asyncio", "sleep"} <= names, (
-        f"{function.__qualname__} waits no longer with asyncio.sleep: "
-        "adapt clocked_recovery (tests/models/ha_chaos.py)"
-    )
-
-
-def clocked_recovery(clocked: ClockedAsyncio) -> Callable[..., Any]:
-    """The new read of a missing manual setpoint of the coordinator
-    (_async_recover_manual_setpoint: asyncio.sleep of 3, 10 and 20 s, or
-    of LOOKUP_DELAYS, in real time; e.g. while the app is down) with its
-    waits on the test clock: the same code, seeing ``clocked`` as asyncio
-    and the other names of the module as they are when the harness starts
-    (with its patches). Nothing else of the coordinator changes, the
-    product code neither."""
-    function = RECOVERING_COORDINATOR._async_recover_manual_setpoint
-    waits_with_asyncio_sleep(function)
-    names = {**function.__globals__, "asyncio": clocked}
-    copy = types.FunctionType(
-        function.__code__,
-        names,
-        function.__name__,
-        function.__defaults__,
-        function.__closure__,
-    )
-    copy.__kwdefaults__ = function.__kwdefaults__
-    copy.__qualname__ = function.__qualname__
-    return copy
+    def emit(self, record: logging.LogRecord) -> None:
+        record.test_time = self.clock.monotonic()
 
 
 class ChaosHarness(ModeHarness):
@@ -751,59 +700,20 @@ class ChaosHarness(ModeHarness):
         # Monotonic test time when the action of the last step ended (a
         # reload or new start: settled, ModeHarness.settle).
         self.acted_at = 0.0
+        # Monotonic test time when the last outage began.
+        self.outage_began = 0.0
+        self._stamps = RecordTimes(self.clock)
 
     async def __aenter__(self) -> ChaosHarness:
-        """The harness with the pauses of the local access (one manager for
-        all of Home Assistant) in the example's directory and on the test
-        clock: an outage of the local interface pauses its reads, and that
-        pause ends in test time and stays in this example (in the shared
-        configuration directory it would reach the next example and other
-        tests)."""
-        self._isolate_budget()
+        logging.getLogger(INTEGRATION_LOGGER).addHandler(self._stamps)
         await super().__aenter__()
         return self
 
-    def _isolate_budget(self) -> None:
-        """The manager of the local pauses of Home Assistant (built here if
-        missing) with its store in the example's directory, on the test
-        clock. Private attributes of local_budget (_path, _clock): renamed
-        there, this breaks (risk named in the report OA-MOD4)."""
-        manager = local_budget_manager(self.hass)
-        manager._path = self.tmp_path / BUDGET_KEY
-        manager._clock = self.clock.monotonic
-
-    async def _fresh_budget(self) -> None:
-        """A new start of Home Assistant builds the manager of the local
-        pauses anew: the old one goes (closed, its pauses saved in its
-        store) and the new one restores them from the store (RV-OA-MOD4
-        K-2; a reload keeps the manager, as Home Assistant does)."""
-        manager = self.hass.data.pop(BUDGET_KEY, None)
-        if manager is not None:
-            await manager.close()
-        self._isolate_budget()
-
-    async def reload_and_restart(
-        self, halves: Iterable[str] = RESTARTS
-    ) -> tuple[Register | None, Register | None]:
-        """ModeHarness.reload_and_restart with a new manager of the local
-        pauses in the new start (between unload and set-up, _fresh_budget)."""
-        assert self.entry is not None
-        halves = tuple(halves)
-        reloaded = restarted = None
-        if "reload" in halves:
-            mark = self.counts()
-            await self.hass.config_entries.async_reload(self.entry.entry_id)
-            await self.settle(mark)
-            reloaded = self.register()
-        if "restart" in halves:
-            await self.hass.config_entries.async_unload(self.entry.entry_id)
-            await self.hass.async_block_till_done()
-            await self._fresh_budget()
-            mark = self.counts()
-            await self.hass.config_entries.async_setup(self.entry.entry_id)
-            await self.settle(mark)
-            restarted = self.register()
-        return reloaded, restarted
+    async def __aexit__(self, *exc: object) -> None:
+        try:
+            await super().__aexit__(*exc)
+        finally:
+            logging.getLogger(INTEGRATION_LOGGER).removeHandler(self._stamps)
 
     async def recovered(self, inherited: set[str], until: float) -> list[str]:
         """Let the entry run until no entity is a placeholder but those of
@@ -814,33 +724,6 @@ class ChaosHarness(ModeHarness):
             if not left or self.clock.monotonic() >= until:
                 return left
             await self.advance(WINDOW_STEP, step=WINDOW_STEP)
-
-    @contextlib.contextmanager
-    def _patches(self) -> Iterator[None]:
-        """The patches of the mode harness and the waits of the local reads
-        and the recordings on the test clock (ClockedAsyncio); of the
-        coordinator only the waits of the new read of a missing manual
-        setpoint (``clocked_recovery``)."""
-        clocked = ClockedAsyncio(self.clock)
-        with super()._patches(), contextlib.ExitStack() as stack:
-            for module in (managed_local, recordings_manager):
-                stack.enter_context(mock.patch.object(module, "asyncio", clocked))
-            stack.enter_context(
-                mock.patch.object(
-                    RECOVERING_COORDINATOR,
-                    "_async_recover_manual_setpoint",
-                    clocked_recovery(clocked),
-                )
-            )
-            yield
-
-    async def __aexit__(self, *exc: object) -> None:
-        try:
-            await super().__aexit__(*exc)
-        finally:
-            manager = self.hass.data.pop(BUDGET_KEY, None)
-            if manager is not None:
-                await manager.close()
 
     def outage(self, server: str, down: bool) -> None:
         """Let a server fail (down) or answer again."""
@@ -982,17 +865,6 @@ def _strip(register: Register | None, entity_ids: set[str]) -> Register | None:
     )
 
 
-# Rows the slow local reads add late (about an hour into the local plant
-# view) that local_scan of the mode harness does not name: the model takes
-# them as rows of the slow local reads too (report OA-MOD4).
-SLOW_LOCAL_ROWS: Final = (":heatSources:actualHeatDemand:values",)
-
-
-def slow_local(key: tuple[str, str], added: set[tuple[str, str]]) -> bool:
-    """A row the slow local reads add (local_scan or SLOW_LOCAL_ROWS)."""
-    return local_scan(key, added) or key[1].endswith(SLOW_LOCAL_ROWS)
-
-
 def _late(register: Register | None, before: Register) -> set[str]:
     """The entities of SLOW_LOCAL_ROWS in a register that ``before`` lacks."""
     if register is None:
@@ -1014,7 +886,8 @@ def judged(
       not found again at every later step (``rejudge``: judged again, the
       final hour with the app cloud);
     - with a local access at the end, the rows the slow local reads add one
-      by one (``slow_local``) are left out of the register after the step,
+      by one (``local_scan`` of the mode harness, SLOW_LOCAL_ROWS among
+      them) are left out of the register after the step,
       as P10a leaves them out (the strict xfail OA-T1c-S25 keeps that gap
       open: OA-11), and those of SLOW_LOCAL_ROWS a reload or new start
       reads at once out of its register;
@@ -1026,7 +899,7 @@ def judged(
     if "L" in evidence.mode:
         added = set(after.entities.keys() - evidence.before.entities.keys())
         scan = {
-            after.entities[key]["entity_id"] for key in added if slow_local(key, added)
+            after.entities[key]["entity_id"] for key in added if local_scan(key, added)
         }
         after = _strip(after, scan) or after
         # A reload or new start reads them at once (as P10a leaves out).
@@ -1050,19 +923,24 @@ def judged(
 
 
 def outage_line(
-    evidence: TransitionEvidence, allowed: int
+    evidence: TransitionEvidence, allowed: int, earliest: float | None = None
 ) -> tuple[TransitionEvidence, int]:
     """The evidence of a phase of an outage less the outage line of #60
     (OUTAGE_ERROR) while the outage still has one (``allowed``), and how
     many are left for its other phase: a second line stays in the warnings
-    (a finding of P7)."""
+    (a finding of P7), and so does a line logged before ``earliest`` (test
+    time: the start of the outage plus outage_error_after; a line before it
+    is premature, RV-OA-5a-N3 round 2 item 3)."""
     kept: list[str] = []
-    for text in evidence.warnings:
+    times = evidence.warning_times or (None,) * len(evidence.warnings)
+    for text, logged in zip(evidence.warnings, times, strict=True):
         if allowed and re.search(OUTAGE_ERROR, text):
-            allowed -= 1
-            continue
+            if earliest is None or (logged is not None and logged >= earliest):
+                allowed -= 1
+                continue
+            text = f"{text} (premature: at {logged}, not before {earliest:g})"
         kept.append(text)
-    return replace(evidence, warnings=tuple(kept)), allowed
+    return replace(evidence, warnings=tuple(kept), warning_times=()), allowed
 
 
 # ------------------------------------------------------------- the model
@@ -1362,12 +1240,14 @@ class HaChaos(ModelMachine):
         caplog = self._setup.caplog
 
         async def fail() -> None:
+            harness.outage_began = harness.clock.monotonic()
             harness.outage(server, True)
             await harness.advance(OUTAGE_SECONDS, step=WINDOW_STEP)
 
         named = Named(warnings=OUTAGE_WARNINGS[server])
         down = self._run(lambda: harness.observe(fail, caplog=caplog, write=False))
-        down, left = outage_line(down, 1)
+        earliest = harness.outage_began + OUTAGE_ERROR_AFTER
+        down, left = outage_line(down, 1, earliest)
         self.verify(state.mode, f"{step} (down)", down, named, DOWN_CHECKS)
 
         async def back() -> None:
@@ -1375,7 +1255,7 @@ class HaChaos(ModelMachine):
 
         returned = self._run(lambda: harness.observe(back, caplog=caplog))
         evidence = replace(returned, before=down.before, start=state.mode)
-        evidence, _left = outage_line(evidence, left)
+        evidence, _left = outage_line(evidence, left, earliest)
         self.check("mode", evidence.mode == state.mode, f"{evidence.mode} after {step}")
         self.verify(state.mode, step, evidence, named, CHANGE_CHECKS)
 

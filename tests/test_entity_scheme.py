@@ -11,6 +11,7 @@ identities are synthetic.
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from typing import Any
 from unittest.mock import patch
 
@@ -700,11 +701,12 @@ async def test_oa_i_22_the_device_facts_stay_on_the_way_to_and_from_the_web(
 async def test_oa_11a_s09_the_new_rows_of_t05_come_from_the_local_scan(
     hass, enable_custom_integrations, hass_storage, tmp_path, caplog
 ) -> None:
-    """OA-11a-S09 (the reason of the strict xfail T05 P1, owner OA-T1d): the
-    rows P1 finds new after AL -> L (OA-T-05) are local single entities of
-    paths the local access had not read when the change began: its
-    candidate scan reads on after the 300 s the start of the harness runs,
-    and each row comes with the first reading of its path."""
+    """OA-11a-S09 (why P1 of the harness takes the rows of the local scan
+    since OA-T1d): the rows P1 found new after AL -> L (OA-T-05) are local
+    single entities of paths the local access had not read when the change
+    began: its candidate scan reads on after the 300 s the start of the
+    harness runs, and each row comes with the first reading of its path; P1
+    with the paths read while the change ran (``scanned``) holds."""
     t = ROWS["T05"]
     async with mode_harness(
         hass, t.start, hass_storage=hass_storage, tmp_path=tmp_path
@@ -713,7 +715,9 @@ async def test_oa_11a_s09_the_new_rows_of_t05_come_from_the_local_scan(
         read_before = _read_paths(harness)
         evidence = await harness.change(t.steps, caplog=caplog, restart=False)
         read_after = _read_paths(harness)
-    found = transition_failures(evidence, t.named, ("P1",)).get("P1", [])
+    assert transition_failures(evidence, t.named, ("P1",)) == {}
+    unscanned = replace(evidence, scanned=frozenset())
+    found = transition_failures(unscanned, t.named, ("P1",)).get("P1", [])
     new = [match.group(1) for text in found if (match := NEW_ROW.fullmatch(text))]
     assert found and len(new) == len(found), found
     assert read_before, "the local access read nothing in the start"

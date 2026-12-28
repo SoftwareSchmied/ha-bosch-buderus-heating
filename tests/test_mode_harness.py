@@ -18,24 +18,33 @@ import asyncio
 import itertools
 import threading
 from dataclasses import replace
+from datetime import datetime, time, timedelta
+from types import SimpleNamespace
 from typing import Any, Final
+from unittest.mock import patch
 
 import aiohttp
 import pytest
+from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating import (
     access_commands,
     managed_open_web_api,
+    writes,
 )
 from custom_components.bosch_buderus_heating.configuration import ConfigurationError
+from custom_components.bosch_buderus_heating.local_api.catalog import request_for_path
 from custom_components.bosch_buderus_heating.open_web_api.policy import BURST_QUOTA
+from custom_components.bosch_buderus_heating.read_plan import OPEN_WEB_API_RECORDINGS
 from custom_components.bosch_buderus_heating.request_gate import Purpose
 from tests.helpers import legacy_loader
+from tests.helpers.local_answers import ReadClient
 from tests.helpers.mode_harness import (
     CHECKS,
     CLOUD_OF,
     GATEWAY_ID,
     MODES,
+    RESTART_LIMIT,
     RESTART_STEP,
     RESTARTS,
     STEPS,
@@ -50,7 +59,10 @@ from tests.helpers.mode_harness import (
     added_rows,
     base_case,
     derive_entry,
+    local_scan,
     mode_harness,
+    recordings_read,
+    sourceless,
     surplus_requests,
     transition_failures,
     transition_table,
@@ -60,10 +72,13 @@ from tests.helpers.open_web_api_server import (
     BASIC_INFO,
     DEFAULT_KEY,
     QUERY,
+    JournalEntry,
     SimulatedOpenWebApi,
     default_gateway,
 )
+from tests.helpers.runtime_rule import RealWaitError
 from tests.models.configuration_model import KEY
+from tests.test_local_api import CONTEXT as LOCAL_CONTEXT
 from tests.test_request_gate import exchange, rate
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
@@ -79,16 +94,17 @@ FOUND_TODAY: dict[str, dict[str, str]] = {
     # OA-11a settled P1 "no object" and P10 (rule of existence: every
     # registered entity is an object, 3.16); with them the rows a reload
     # "added" (P10a, OA-T1c-S25): the harness waited for the placeholders
-    # while the local scan went on. Left: P1 of T05 lists local single
-    # entities of paths the local access reads only after the 300 s the
-    # start runs (its candidate scan, slices of 600 s with pauses of 300 s;
-    # shown by OA-11a-S09): a matter of the harness start (OA-T1d). P3: a
+    # while the local scan went on. P1 of T05 listed local single entities
+    # of paths the local access reads only after the 300 s the start runs
+    # (its candidate scan, slices of 600 s with pauses of 300 s; shown by
+    # OA-11a-S09): since OA-T1d P1 takes a local single entity of a path
+    # first read while the change ran as a row of the scan (OA-T1d-S07). P3: a
     # local reading without type and unit (the synthetic answers of
     # tests/helpers/local_answers.py send {"id", "value": 21}) loses the unit
     # and state class the entity had; plan 3.16 "Einheiten" wants the stored
     # unit kept, class and state class unchanged: the unit rule of local
     # single values, OA-11c. The app's token is counted since OA-7 (P6 holds).
-    "T05": {"P1": "OA-T1d", "P3": "OA-11c"},
+    "T05": {"P3": "OA-11c"},
     "T15": {"P3": "OA-11c"},
     # The statistics sensors of the removed local access stay until a reload
     # removes them (P10; local_load_sensors: "a reload cleans up"): a change
@@ -745,9 +761,14 @@ async def _run_row(
     *,
     write: bool = True,
     restart: bool | tuple[str, ...] = True,
+    source_on: bool = False,
 ) -> TransitionEvidence:
     async with mode_harness(
-        hass, t.start, hass_storage=hass_storage, tmp_path=tmp_path
+        hass,
+        t.start,
+        hass_storage=hass_storage,
+        tmp_path=tmp_path,
+        source_on=source_on,
     ) as harness:
         await harness.advance(300, step=60)
         evidence = await harness.change(
@@ -881,6 +902,156 @@ def test_the_found_rows_name_real_checks_and_rows() -> None:
         assert all(package.startswith("OA-") for package in found.values()), row
 
 
+# ------------------------------------- the matrix with the source switched on
+# RV-W5 W-2: the rows with the Open Web API at the start or the end run once
+# more with its source switched on as after OA-ON (managed_open_web_api.
+# source_offered, only in the harness). The checks a row fails then, with the
+# package that settles each (measured, OA-T1d); the others hold:
+# - OA-ON: P7 "The firmware update list could not be read (AttributeError)"
+#   (firmware_updates asks the client of the Open Web API for a path only the
+#   app has), "Optional PointT fault-resource discovery failed" and, after the
+#   cloud change back to the app, "16 previously known PointT resources are
+#   missing after discovery"; P1 the entities of the end the start lacked
+#   (local single entities of its paths, primary_flow_below_range, on the way
+#   back the app's holiday and defrost entities: the table of OA-ON); P5 the
+#   app's own controls without a source (boost, boost duration: "@app" in
+#   no_source with the narrowing of RV-OA-7 K4).
+# - OA-11b (INV-23): the load sensors of the removed local access go at once
+#   (P1) or with the reload (P10); local single entities the Open Web API fed
+#   go under the app without a local access (P1 of T14, E16/BA-1).
+# - OA-11c: a local reading without a unit loses the unit and classes of
+#   its cloud (P3, the unit rule of local single values).
+SOURCE_ON_ROWS: Final = tuple(t for t in TABLE + VARIANTS if "O" in t.start + t.end)
+FOUND_WITH_SOURCE: dict[str, dict[str, str]] = {
+    "T02": {"P7": "OA-ON"},
+    "T04": {"P1": "OA-11b", "P7": "OA-ON"},
+    "T06": {"P1": "OA-ON", "P5": "OA-ON", "P7": "OA-ON"},
+    "T08": {"P1": "OA-ON+OA-11b", "P5": "OA-ON", "P7": "OA-ON"},
+    "T09": {"P1": "OA-ON", "P3": "OA-11c"},
+    "T09b": {"P1": "OA-ON", "P3": "OA-11c"},
+    "T10": {"P1": "OA-ON", "P7": "OA-ON"},
+    "T11": {"P1": "OA-ON", "P7": "OA-ON", "P10": "OA-11b"},
+    "T12": {"P1": "OA-11b", "P7": "OA-ON"},
+    "T13": {"P1": "OA-ON", "P5": "OA-ON", "P7": "OA-ON"},
+    "T14": {"P1": "OA-ON+OA-11b", "P7": "OA-ON"},
+    "T17": {"P5": "OA-ON", "P7": "OA-ON"},
+    "T18": {"P7": "OA-ON"},
+    "T18b": {"P7": "OA-ON"},
+    "T19": {"P7": "OA-ON"},
+    "T20": {"P7": "OA-ON"},
+}
+
+
+def _found_on(t) -> frozenset[str]:
+    return frozenset(FOUND_WITH_SOURCE.get(t.row, {}))
+
+
+@pytest.mark.parametrize("t", [pytest.param(t, id=_row_id(t)) for t in SOURCE_ON_ROWS])
+async def test_every_change_keeps_p1_to_p11_with_the_source_on(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, t
+) -> None:
+    """OA-T1d-S01 (RV-W5): the change of a row with the Open Web API at
+    its start or end, with the source of the Open Web API switched on as
+    after OA-ON: P1-P9 and P11 hold after it and P1-P8 between two steps but
+    for the checks the row fails today with the source on
+    (FOUND_WITH_SOURCE, strict xfails of OA-T1d-S03)."""
+    evidence = await _run_row(
+        hass, hass_storage, tmp_path, caplog, t, restart=False, source_on=True
+    )
+    found = _found_on(t)
+    failed = {
+        name: text
+        for name, text in transition_failures(evidence, t.named, CHANGE_CHECKS).items()
+        if name.split(" ")[0] not in found
+    }
+    assert not failed, failed
+
+
+@pytest.mark.parametrize(
+    ("t", "half"),
+    [
+        pytest.param(t, half, id=f"{_row_id(t)}-{half}")
+        for t in SOURCE_ON_ROWS
+        for half in RESTARTS
+    ],
+)
+async def test_every_change_keeps_its_register_with_the_source_on(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, t, half
+) -> None:
+    """OA-T1d-S02 (RV-W5): after the whole change of such a row with the
+    source switched on, a reload or a new start keeps the register and adds
+    no row (P10, P10a; one half per test) but for the checks of
+    FOUND_WITH_SOURCE."""
+    evidence = await _run_row(
+        hass, hass_storage, tmp_path, caplog, t, restart=(half,), source_on=True
+    )
+    found = _found_on(t)
+    failed = {
+        name: texts
+        for name, found_texts in transition_failures(
+            evidence, t.named, RESTART_CHECKS
+        ).items()
+        if name.split(" ")[0] not in found
+        and (texts := _of_half(name, found_texts, half))
+    }
+    assert not failed, failed
+
+
+@pytest.mark.parametrize(
+    ("t", "check", "half"),
+    [
+        pytest.param(
+            t,
+            check,
+            half,
+            id=f"{_row_id(t)}-{check}" + (f"-{half}" if half else ""),
+            marks=pytest.mark.xfail(
+                strict=True, raises=AssertionError, reason=f"{package}: {check}"
+            ),
+        )
+        for t in SOURCE_ON_ROWS
+        for check, package in sorted(FOUND_WITH_SOURCE.get(t.row, {}).items())
+        for half in (RESTARTS if check in RESTART_CHECKS else (None,))
+    ],
+)
+async def test_the_checks_found_with_the_source_on_still_fail(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, t, check, half
+) -> None:
+    """OA-T1d-S03 (RV-W5): each check a row fails today with the source
+    switched on, in a strict xfail of its own naming the package that
+    settles it; it turns red as soon as that package makes the check hold."""
+    evidence = await _run_row(
+        hass,
+        hass_storage,
+        tmp_path,
+        caplog,
+        t,
+        write=check == "P9",
+        restart=(half,) if half else False,
+        source_on=True,
+    )
+    failed = {
+        name: texts
+        for name, found_texts in transition_failures(evidence, t.named, [check]).items()
+        if name.split(" ")[0] == check and (texts := _of_half(name, found_texts, half))
+    }
+    assert not failed, failed
+
+
+def test_the_rows_found_with_the_source_on_name_real_checks() -> None:
+    """OA-T1d-S04: every entry of FOUND_WITH_SOURCE is a row with the Open
+    Web API at its start or end, its checks exist and each names a package
+    of the plan."""
+    rows = {t.row for t in SOURCE_ON_ROWS}
+    for row, found in FOUND_WITH_SOURCE.items():
+        assert row in rows, row
+        assert found and set(found) <= set(CHECKS), row
+        assert all(
+            set(package.split("+")) <= {"OA-ON", "OA-11b", "OA-11c"}
+            for package in found.values()
+        ), row
+
+
 # ------------------------------------------------------ OA-T-29 (INV-28)
 CLOUD_WAYS = {
     "AL-OL": ("AL", ("cloud_change_to_open_web_api",)),
@@ -898,44 +1069,22 @@ CLOUD_WAYS = {
 # OA-T-29 ways that cannot hold yet: the entities of the plant go with the
 # app source while the dark source of the Open Web API publishes nothing, and
 # O/OL start without any entity (OA-ON). Measured with the source switched on
-# (only in a copy, OA-11a-N2), every way stays red for more reasons:
-# - OA-ON (INV-28, the hand-over): the old source's objects leave before the
-#   new source's come. Towards the Open Web API 88 to 90 entities (gateway
-#   reachable, system fault, climate, notifications, controls, sensors) stay
-#   unavailable until its first reads: 6 to 8 at once, about 30 for 14 s,
-#   about 50 for 90 s of test time; towards the app 25 to 46 for a moment
-#   (the same test time, at most 0.9 s in O-AL).
-# - OA-T1d (the check): the app's own controls without a source under the
-#   Open Web API (boost duration and boost) are objects since OA-11a and stay
-#   unavailable (no_source, as 3.16 wants): the check needs their exemption.
-#   Towards the app, nine counters (working times, energy totals; in OL also
-#   two local single values) stay unavailable for the whole hour: the app
-#   plant of the harness counts less than the simulator of the Open Web API
-#   (304 h against 10000 h) and a counter does not fall.
-_TO_WEB = ("AL-OL", "A-O", "AL-O", "A-OL")
-_TO_APP_HELD = ("OL-AL", "O-A", "OL-A")
-CLOUD_WAYS_FOUND: dict[str, str] = {
-    **dict.fromkeys(_TO_WEB + _TO_APP_HELD, "OA-ON+OA-T1d"),
-    "O-AL": "OA-ON",
-}
+# (OA-T1d), every way stays red for the hand-over alone (OA-ON, INV-28): the
+# old source's objects leave before the new source's come. Towards the Open
+# Web API 88 entities (gateway reachable, system fault, climate,
+# notifications, controls, sensors) stay unavailable until its first reads,
+# towards the app 34 to 46 for a moment. What the check itself lacked is
+# settled: the app's own controls without a source under the Open Web API
+# (boost duration, boost) stay unavailable as 3.16 wants and are exempt
+# (sourceless), and the simulator answers the app plant's counters
+# (align_open_web_api, OA-T1d-S09: after O -> A no counter stays unavailable).
+CLOUD_WAYS_FOUND: dict[str, str] = dict.fromkeys(CLOUD_WAYS, "OA-ON")
 _HAND_OVER = (
-    "OA-ON: the Open Web API serves no entity; switched on, values go"
-    " unavailable during the hand-over (INV-28; to the Open Web API until its"
-    " first reads, up to 90 s, to the app for a moment)"
+    "the Open Web API serves no entity; switched on, values go unavailable"
+    " during the hand-over (INV-28; to the Open Web API until its first reads,"
+    " to the app for a moment)"
 )
-CLOUD_WAYS_REASON: dict[str, str] = {
-    **dict.fromkeys(
-        _TO_WEB,
-        f"{_HAND_OVER}; OA-T1d: the app's own controls without a source stay"
-        " unavailable under the Open Web API and need their exemption",
-    ),
-    **dict.fromkeys(
-        _TO_APP_HELD,
-        f"{_HAND_OVER}; OA-T1d: the app plant of the harness counts less than"
-        " the simulator, its counters stay unavailable",
-    ),
-    "O-AL": _HAND_OVER,
-}
+CLOUD_WAYS_REASON: dict[str, str] = dict.fromkeys(CLOUD_WAYS, _HAND_OVER)
 
 
 @pytest.mark.parametrize(
@@ -960,7 +1109,8 @@ async def test_oa_t_29_no_value_goes_unavailable_while_the_cloud_changes(
     """OA-T-29 (B-054), OA-T1c-S10: over all four cloud directions (also
     O to A) and the ways through a state between two steps, no entity that
     shows a value becomes unavailable while the cloud of the plant changes
-    (state listener over the whole change)."""
+    (state listener over the whole change); an entity without a source
+    stays unavailable and is exempt (3.16)."""
     start, steps = CLOUD_WAYS[way]
     async with mode_harness(
         hass, start, hass_storage=hass_storage, tmp_path=tmp_path
@@ -969,7 +1119,9 @@ async def test_oa_t_29_no_value_goes_unavailable_while_the_cloud_changes(
         evidence = await harness.change(steps, restart=False)
     # Never passed from an empty register (RV-OA-T1c W1).
     assert evidence.before.entities, "nothing to check"
-    assert not evidence.unavailable, sorted(evidence.unavailable)[:5]
+    # A control without a source stays unavailable (3.16, OA-T1d).
+    lost = evidence.unavailable - sourceless(evidence.after)
+    assert not lost, sorted(lost)[:5]
 
 
 async def test_the_state_listener_sees_a_value_going_unavailable(
@@ -1218,8 +1370,282 @@ async def test_a_reload_adds_no_entity_of_the_slow_local_reads(
     update passes on the test clock; a path the local access reads first
     while the reload settles is read by the live entry as well, and neither
     half waits more than one step for objects once the servers answered
-    (LO-3; undone, the reload waited 50 s and the restart 95 s)."""
+    (LO-3; undone, the reload waited 50 s and the restart 95 s). OA-T1d:
+    settle waits, within RESTART_LIMIT, until the stand-ins without a source
+    of entities that were real before are real again (measured apart from
+    the wait for objects), so P10 holds after both halves."""
     t = next(row for row in TABLE if row.row == "T01")
     evidence = await _run_row(hass, hass_storage, tmp_path, caplog, t)
     assert max(evidence.held.values()) <= RESTART_STEP, evidence.held
     assert not added_rows(evidence, scan=True), added_rows(evidence, scan=True)
+    # OA-T1d (RV-OA-11a W-1): the readings of the local plant view are
+    # stand-ins without a source for a while after the reload and the new
+    # start; settle waits until they are real again (measured 50 and 95 s),
+    # within RESTART_LIMIT, so P10 holds.
+    assert set(evidence.back) == set(RESTARTS), evidence.back
+    assert max(evidence.back.values()) <= RESTART_LIMIT, evidence.back
+    assert not transition_failures(evidence, t.named, ("P10",))
+
+
+# ------------------------------------------------- harness follow-up OA-T1d
+def _stand_in(register: Register, entity_id: str) -> Register:
+    """The register with the entity as a stand-in without a source (3.16)."""
+    states = {**register.states}
+    states[entity_id] = {
+        **states[entity_id],
+        "state": "unavailable",
+        "sourceless": True,
+    }
+    return replace(register, states=states)
+
+
+def test_a_stand_in_of_a_real_entity_is_not_back_after_a_restart() -> None:
+    """OA-T1d-S05 (RV-OA-11a): after a reload or a new start a stand-in
+    without a source (plan 3.16) of an entity that was a real object right
+    before is not there yet: P10 names it as an entity without an object
+    (settle waits for it, at most RESTART_LIMIT); a stand-in that already was
+    one before (a control that lost its source in the change) is no finding,
+    and neither is an entity that is real again."""
+    e = _clean()
+    e.restarted = _stand_in(e.after, "sensor.heating_outdoor")
+    assert transition_failures(e, checks=("P10",)) == {
+        "P10": ["restart: no object ['sensor.heating_outdoor']"]
+    }
+    # Judged against the live entry right before the reload, if there is one.
+    e.live = _stand_in(e.after, "sensor.heating_outdoor")
+    assert transition_failures(e, checks=("P10",)) == {}
+    e.live = None
+    e.after = e.reloaded = e.restarted
+    assert transition_failures(e, checks=("P10",)) == {}
+    assert sourceless(e.after) == {"sensor.heating_outdoor"}
+    assert sourceless(_register()) == frozenset()
+
+
+def _with_row(register: Register, key: tuple[str, str], entity_id: str) -> Register:
+    row = {**register.entities[ROW], "entity_id": entity_id}
+    state = {**register.states["sensor.heating_outdoor"]}
+    return replace(
+        register,
+        entities={**register.entities, key: row},
+        states={**register.states, entity_id: state},
+    )
+
+
+def test_a_local_single_entity_handed_over_keeps_its_row() -> None:
+    """OA-T1d-S06 (RV-OA-11a round 2, plan 8C-c): a local single entity
+    handed over to the app's sensor of its path keeps entity ID, name and
+    history; the registry row gets the unique ID of the successor. P1 counts
+    it neither as gone nor as new, P2 and P3 compare it with its successor
+    (a moved area is found); with another entity ID, or for a row that is no
+    local single entity, the old unique ID is gone and the new one new."""
+    old = ("sensor", "000123:local_only:heatSources:hs1:flowTemperature")
+    new = ("sensor", "000123:heatSources:hs1:flowTemperature")
+    e = _clean()
+    e.before = _with_row(_register(), old, "sensor.heating_flow")
+    e.after = _with_row(_register(), new, "sensor.heating_flow")
+    e.reloaded = e.restarted = e.after
+    assert transition_failures(e, checks=("P1", "P2", "P3")) == {}
+    moved = dict(e.after.entities)
+    moved[new] = {**moved[new], "area_id": "cellar"}
+    e.after = replace(e.after, entities=moved)
+    assert transition_failures(e, checks=("P1", "P2")) == {"P2": [f"{old}: area_id"]}
+    e.after = _with_row(_register(), new, "sensor.heating_flow_2")
+    assert transition_failures(e, checks=("P1",)) == {
+        "P1": [f"gone: {old}", f"new: {new}"]
+    }
+    cloud = ("sensor", "000123:heatSources:hs1:returnTemperature")
+    e.before = _with_row(_register(), cloud, "sensor.heating_flow")
+    e.after = _with_row(_register(), new, "sensor.heating_flow")
+    assert transition_failures(e, checks=("P1",)) == {
+        "P1": [f"gone: {cloud}", f"new: {new}"]
+    }
+
+
+def test_a_local_single_entity_of_the_slow_scan_is_no_new_row() -> None:
+    """OA-T1d-S07 (RV-OA-11a round 2, T05 P1): a local single entity of a
+    path the local access first read while the change ran is a row of its
+    slow candidate scan (the live entry makes it without any change; the
+    scan goes on after the 300 s start of the harness, OA-11a-S09): no new
+    row of P1. A local single entity of a path read before the change, and
+    any other new row, stays a finding."""
+    key = ("sensor", "000123:local_only:system:x")
+    e = _clean("L")
+    e.after = _with_row(_register(), key, "sensor.heating_x")
+    assert transition_failures(e, checks=("P1",)) == {"P1": [f"new: {key}"]}
+    e.scanned = frozenset({"/system/x"})
+    assert transition_failures(e, checks=("P1",)) == {}
+    other = ("sensor", "000123:system:x")
+    e.after = _with_row(_register(), other, "sensor.heating_x")
+    assert transition_failures(e, checks=("P1",)) == {"P1": [f"new: {other}"]}
+
+
+async def test_a_write_waits_in_test_time_and_home_assistant_follows(
+    hass, enable_custom_integrations, hass_storage, tmp_path
+) -> None:
+    """OA-T1d-S08 (RV-OA-5a-N3, the read-back wait and the offset of the
+    test clock): a service call through the write way of the app cloud
+    (writes.WriteService) waits before its read-backs on the test clock,
+    not in real time (a real wait over 0.1 s fails this test); Home
+    Assistant's time follows the moved clock (LoopBridge.elapsed, no growing
+    gap per change); a wait in real time in a service call fails the test
+    (RealWaitError) and is no refused call."""
+    async with mode_harness(
+        hass, "A", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        await harness.advance(300, step=60)
+        call = harness.control_write()
+        assert call is not None
+        start, elapsed = harness.clock.monotonic(), harness.bridge.elapsed
+        assert await harness.write(*call) == ("app", None)
+        moved = harness.clock.monotonic() - start
+        assert moved > 60, moved  # the read-back waited on the test clock
+        assert harness.bridge.elapsed - elapsed == pytest.approx(moved)
+        assert harness.clock.monotonic() - harness.bridge.origin == pytest.approx(
+            harness.bridge.elapsed
+        )
+
+        async def in_real_time(seconds: float) -> None:
+            raise RealWaitError(f"asyncio.sleep({seconds}) in real time")
+
+        again = harness.control_write()  # one step from the value it shows now
+        assert again is not None
+        with (
+            patch.object(writes, "_read_back_wait", in_real_time),
+            pytest.raises(RealWaitError),
+        ):
+            await harness.write(*again)
+
+
+async def test_the_heat_demand_answers_as_a_list_of_texts() -> None:
+    """OA-T1d-S12 (task 4): the stub of the local interface answers the heat
+    demand typed, as the plant does (arrayData with its allowed values), and
+    every other path with its number; local_scan names the row of the heat
+    demand the slow local reads add about an hour into the local plant view."""
+    client = ReadClient.counting([], lambda: 10.0)(
+        SimpleNamespace(identity=LOCAL_CONTEXT), None, None
+    )
+    demand = await client.read(request_for_path("/heatSources/actualHeatDemand"))
+    assert demand.observation.type == "arrayData", demand.observation
+    assert list(demand.observation.document["values"]) == ["ch"]
+    other = await client.read(request_for_path("/heatSources/actualModulation"))
+    assert other.observation.type == "floatValue"
+    assert local_scan(("sensor", "000123:heatSources:actualHeatDemand:values"), set())
+    assert not local_scan(("sensor", "000123:heatSources:actualModulation"), set())
+
+
+def _local(entry: JournalEntry) -> datetime:
+    return dt_util.as_local(dt_util.utc_from_timestamp(entry.wall))
+
+
+async def test_oa_t1d_s11_the_recordings_run_on_the_test_clock_and_date(
+    hass: Any, enable_custom_integrations: Any, hass_storage: Any, tmp_path: Any
+) -> None:
+    """OA-T1d-S11 (task 11): the recordings manager runs on the test clock
+    and its date. Its hourly run fires as the clock passes the minute; with
+    the web source the day's run at the access's hour and minute reads each
+    series of the start once, for the day before, within the plan's reads
+    per day, and nothing else that day; the next day the same again. A run
+    started inside a step of the harness ended its request with a timeout of
+    the loop: the bridge waits for it as for a request to the simulator."""
+    plan = OPEN_WEB_API_RECORDINGS
+    async with mode_harness(
+        hass, "O", hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
+    ) as harness:
+        start = dt_util.as_local(harness.clock.now())
+        first = start.date()
+        until = datetime.combine(first + timedelta(days=1), time(2), start.tzinfo)
+        # Steps of ten minutes: a run starts at the end of the step its
+        # minute falls in.
+        await harness.advance((until - start).total_seconds(), step=600)
+        journal = harness.simulator.journal
+        series = [e.resource for e in recordings_read(journal, first)]
+        assert series, "the start read no recordings"
+        hourly = [
+            run["reason"]
+            for manager in harness.recordings_managers
+            for run in manager.runs
+            if run["reason"] == "hourly"
+        ]
+        assert len(hourly) >= 8, hourly
+        for day in (first + timedelta(days=1), first + timedelta(days=2)):
+            if day > until.date():
+                await harness.advance(24 * 3600, step=600)
+            reads = recordings_read(journal, day)
+            assert sorted(e.resource for e in reads) == sorted(set(series)), reads
+            assert len(reads) <= plan.reads_per_day
+            assert {(_local(e).hour, _local(e).minute) for e in reads} == {
+                (plan.run_hour, plan.run_minute)
+            }
+            # Up to the day before (the span may begin earlier: a day the
+            # stored series lacks hours of).
+            before = str(day - timedelta(days=1))
+            spans = {
+                (dict(e.query)["startDate"], dict(e.query)["endDate"]) for e in reads
+            }
+            assert {end for _, end in spans} == {before}, spans
+            assert all(begin <= end for begin, end in spans), spans
+        assert len(recordings_read(journal, first + timedelta(days=1))) == len(
+            set(series)
+        )
+
+
+async def test_oa_t1d_s09_after_the_change_to_the_app_every_value_is_back(
+    hass: Any, enable_custom_integrations: Any, hass_storage: Any, tmp_path: Any
+) -> None:
+    """OA-T1d-S09 (task 10a d): with the source switched on, every entity
+    that showed a value before O -> A shows one again once the change is
+    done (but those without a source, 3.16). The app plant of the harness
+    counted less than the simulator (working times 335 h against 12500 h,
+    energy totals): a counter does not fall, and nine of them stayed
+    unavailable for the whole hour. The simulator answers the app plant's
+    numbers since (align_open_web_api, also the parts of a list)."""
+    async with mode_harness(
+        hass, "O", hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
+    ) as harness:
+        await harness.advance(300, step=60)
+        evidence = await harness.change(("cloud_change_to_app",), restart=False)
+        await harness.advance(300, step=60)
+        register = harness.register()
+    shown = {
+        entity_id
+        for entity_id, state in evidence.before.states.items()
+        if state.get("state") not in (None, "unavailable", "unknown")
+    }
+    assert any("operating_time" in entity_id for entity_id in shown), shown
+    stuck = {
+        entity_id
+        for entity_id in shown
+        if register.states.get(entity_id, {}).get("state") == "unavailable"
+    } - sourceless(register)
+    assert not stuck, sorted(stuck)
+
+
+class _Run:
+    """A recordings manager as recordings_busy sees it."""
+
+    def __init__(self, running: bool) -> None:
+        self.running = running
+
+
+async def test_a_step_waits_for_a_recordings_run_in_flight(hass) -> None:
+    """OA-T1d-S15 (task 11): a run of the recordings is a background task
+    Home Assistant does not wait for; the bridge waits for it before the
+    next step (its request would otherwise end with a timeout of the loop
+    that step's time change fires), but not for a run that waits on the
+    test clock (that wait ends only when the clock moves)."""
+    harness = ModeHarness(hass, "O")
+    assert harness.recordings_busy in harness.bridge.busy
+    assert not harness.recordings_busy()
+    run = _Run(running=True)
+    harness.recordings_managers.add(run)
+    assert harness.recordings_busy()
+    sleeping = asyncio.ensure_future(harness.clocked.sleep(15))
+    await asyncio.sleep(0)
+    assert harness.clocked.waiting == 1
+    assert not harness.recordings_busy()
+    harness.clock.advance(15)
+    await sleeping
+    assert harness.clocked.waiting == 0
+    assert harness.recordings_busy()
+    run.running = False
+    assert not harness.recordings_busy()
