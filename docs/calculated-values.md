@@ -604,7 +604,8 @@ untested on a real installation.
 - **Brine spread:** brine inlet (`brineCircuit/collectorInflowTemp`) minus
   brine outlet (`brineCircuit/collectorOutflowTemp`), while the brine pump
   runs, without a brine pump reading while the compressor runs; positive
-  while the heat pump takes heat from the ground. Disabled by default.
+  while the heat pump takes heat from the ground, negative while it cools
+  (passive or active cooling gives heat to the ground). Disabled by default.
 
 ### Boiler efficiency (K30/K40)
 

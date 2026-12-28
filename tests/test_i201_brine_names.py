@@ -31,6 +31,7 @@ from custom_components.bosch_buderus_heating.brine_entity_ids import (
     MARKER,
     MOVED,
     SWAPPED,
+    brine_entity_id_diagnostics,
     swap_for_gateway,
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
@@ -402,6 +403,43 @@ async def test_alone_it_moves_to_the_entity_id_of_its_new_name(hass, freezer, ta
         assert _outcomes(hass, entry) == {_key(INFLOW): {"outcome": MOVED}}
 
 
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_removed_and_added_again_under_the_old_code_swaps_once(hass, freezer):
+    """I201-12: the two entries of an installation from before were removed
+    (under a version from before: no marker). The next start adds them
+    again: Home Assistant gives back the entity IDs of before (and their
+    options), now with the names of now, so the swap has nothing to look at
+    in that start. The start after swaps them exactly once, over the entity
+    ID in between, with the marker and the diagnostics; then nothing more."""
+    inlet, outlet = IDS["en"][INFLOW, "hs1"], IDS["en"][OUTFLOW, "hs1"]
+    entry = _entry(hass, freezer)
+    await _start(hass, entry)
+    _as_before(hass, "hs1")
+    registry = er.async_get(hass)
+    for key in (_key(INFLOW), _key(OUTFLOW)):
+        registry.async_remove(_registry_entry(hass, key).entity_id)
+    ids, changed, _ = await _start(hass, entry)
+    assert (ids, changed) == ({_key(INFLOW): outlet, _key(OUTFLOW): inlet}, [])
+    assert _registry_entry(hass, _key(INFLOW)).original_name.endswith(
+        "Brine inlet temperature"
+    )
+    assert _outcomes(hass, entry) == {_key(INFLOW): None, _key(OUTFLOW): None}
+    ids, changed, report = await _start(hass, entry, diagnostics=True)
+    assert ids == {_key(INFLOW): inlet, _key(OUTFLOW): outlet}
+    assert changed == [
+        f"{outlet} -> {SWAP}",
+        f"{inlet} -> {outlet}",
+        f"{SWAP} -> {inlet}",
+    ]
+    assert _outcomes(hass, entry) == {
+        _key(INFLOW): {"outcome": SWAPPED},
+        _key(OUTFLOW): {"outcome": SWAPPED},
+    }
+    assert _gateway_report(report).get("brine_entity_ids") == {"hs1": SWAPPED}
+    again, changed, _ = await _start(hass, entry)
+    assert (again, changed) == (ids, [])
+
+
 # --- the swap itself (registry only) ---------------------------------------------
 
 GW = "gateway-one"
@@ -612,6 +650,130 @@ async def test_each_source_of_a_pair_and_the_local_readings_swap_too(hass):
         )
         == OLD_IN
     )
+
+
+def _report(hass: HomeAssistant) -> dict[str, str]:
+    coordinator = SimpleNamespace(hass=hass, gateway=SimpleNamespace(gateway_id=GW))
+    return brine_entity_id_diagnostics(coordinator)  # type: ignore[arg-type]
+
+
+def _markers(hass: HomeAssistant) -> dict[str, Any]:
+    registry = er.async_get(hass)
+    return {
+        key: _registry_entry(hass, key).options.get(MARKER)
+        for key in (_key(INFLOW), _key(OUTFLOW))
+        if registry.async_get_entity_id("sensor", DOMAIN, key)
+    }
+
+
+async def test_a_device_renamed_with_one_entity_id_keeps_both(hass):
+    """I201-14: the device was renamed in Home Assistant and only the entity
+    ID of the inlet was renamed with it: both are entity IDs Home Assistant
+    gave, with the same number but other parts in front, so not a pair as it
+    gave them; both stay, with the marker and the diagnostics."""
+    _, device = _before(hass)
+    dr.async_get(hass).async_update_device(device.id, name_by_user="Ground source")
+    renamed = "sensor.ground_source_heat_generator_1_brine_outlet_temperature"
+    er.async_get(hass).async_update_entity(OLD_OUT, new_entity_id=renamed)
+    assert swap_for_gateway(hass, GW) == {"hs1": KEPT_NOT_GIVEN}
+    assert _entity_ids(hass) == {_key(INFLOW): renamed, _key(OUTFLOW): OLD_IN}
+    assert _markers(hass) == {
+        _key(INFLOW): {"outcome": KEPT_NOT_GIVEN},
+        _key(OUTFLOW): {"outcome": KEPT_NOT_GIVEN},
+    }
+    assert _report(hass) == {"hs1": KEPT_NOT_GIVEN}
+
+
+async def test_a_mixed_pair_keeps_both(hass):
+    """I201-14: the inlet registered with its old name and the entity ID of
+    it, the outlet already with its new name and the entity ID Home
+    Assistant gave to that (numbered, the inlet had it): both stay, with the
+    marker and the diagnostics."""
+    entry, device = _plain_entry(hass)
+    _register(
+        hass,
+        entry,
+        device,
+        INFLOW,
+        OLD_OUT,
+        "Heat generator 1 \N{EN DASH} Brine outlet temperature",
+    )
+    _register(
+        hass,
+        entry,
+        device,
+        OUTFLOW,
+        OLD_OUT + "_2",
+        "Heat generator 1 \N{EN DASH} Brine outlet temperature",
+    )
+    assert swap_for_gateway(hass, GW) == {"hs1": KEPT_NOT_GIVEN}
+    assert _entity_ids(hass) == {_key(INFLOW): OLD_OUT, _key(OUTFLOW): OLD_OUT + "_2"}
+    assert _markers(hass) == {
+        _key(INFLOW): {"outcome": KEPT_NOT_GIVEN},
+        _key(OUTFLOW): {"outcome": KEPT_NOT_GIVEN},
+    }
+    assert _report(hass) == {"hs1": KEPT_NOT_GIVEN}
+
+
+async def test_the_old_names_of_another_language_swap_too(hass):
+    """I201-13: the version from before ran with English, Home Assistant is
+    on German now: the old names are found in every language, so the pair
+    swaps (the entity IDs stay English)."""
+    hass.config.language = "de"
+    _before(hass)
+    assert swap_for_gateway(hass, GW) == {"hs1": SWAPPED}
+    assert _entity_ids(hass) == {_key(INFLOW): OLD_IN, _key(OUTFLOW): OLD_OUT}
+    assert _report(hass) == {"hs1": SWAPPED}
+
+
+@pytest.mark.parametrize("registered", ["earlier", "later"])
+async def test_the_earlier_swedish_names_swap_too(hass, registered):
+    """I201-13: Swedish had other names up to 0.9.3-beta.6; their entity IDs
+    swap as well, registered still with those names (an update straight
+    from then) or with the names of a later version (the entity IDs of the
+    earlier ones stay)."""
+    hass.config.language = "sv"
+    inlet, outlet = "Köldbärare inloppstemperatur", "Köldbärare utloppstemperatur"
+    later = {
+        INFLOW: localize("sv", "", "Brine outlet temperature"),
+        OUTFLOW: localize("sv", "", "Brine inlet temperature"),
+    }
+    assert later == {
+        INFLOW: "Utloppstemperatur köldbärare",
+        OUTFLOW: "Inloppstemperatur köldbärare",
+    }
+    entry, device = _plain_entry(hass)
+    ids = {
+        INFLOW: "sensor.heating_varmekalla_1_koldbarare_utloppstemperatur",
+        OUTFLOW: "sensor.heating_varmekalla_1_koldbarare_inloppstemperatur",
+    }
+    for leaf, earlier in ((INFLOW, outlet), (OUTFLOW, inlet)):
+        name = earlier if registered == "earlier" else later[leaf]
+        _register(hass, entry, device, leaf, ids[leaf], f"Värmekälla 1 {name}")
+    assert swap_for_gateway(hass, GW) == {"hs1": SWAPPED}
+    assert _entity_ids(hass) == {_key(INFLOW): ids[OUTFLOW], _key(OUTFLOW): ids[INFLOW]}
+
+
+async def test_names_of_no_version_keep_both_with_the_marker(hass):
+    """I201-13: registered with names no version had (in no language): not
+    looked at as old or new names; both stay, with the marker and the
+    diagnostics."""
+    entry, device = _plain_entry(hass)
+    for leaf, word in ((INFLOW, "A"), (OUTFLOW, "B")):
+        _register(
+            hass,
+            entry,
+            device,
+            leaf,
+            f"sensor.heating_brine_temperature_{word.lower()}",
+            f"Brine temperature {word}",
+        )
+    assert swap_for_gateway(hass, GW) == {"hs1": KEPT_NOT_GIVEN}
+    assert _markers(hass) == {
+        _key(INFLOW): {"outcome": KEPT_NOT_GIVEN},
+        _key(OUTFLOW): {"outcome": KEPT_NOT_GIVEN},
+    }
+    assert _report(hass) == {"hs1": KEPT_NOT_GIVEN}
 
 
 def test_the_round_of_the_names_of_0_9_3_leaves_the_brine_temperatures():

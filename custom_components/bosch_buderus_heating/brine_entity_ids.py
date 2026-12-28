@@ -9,12 +9,14 @@ Assistant keeps the entity ID it made of the old name, so on an installation
 from before ``..._brine_inlet_temperature`` would go on showing the outlet.
 
 Once, before the entities are added, the two entity IDs of each heat source
-swap (``swap_brine_entity_ids``), when
-
-- both registry entries were registered with the old names (by a version
-  from before), and
-- both entity IDs are exactly the ones Home Assistant gave to these names,
-  with the same parts in front (device name, area) and the same number.
+swap (``swap_brine_entity_ids``), when both entity IDs are exactly the ones
+Home Assistant gave to the old names, with the same parts in front (device
+name, area) and the same number. The names are looked for in every language
+(Home Assistant's first), with the earlier names of a language too, since the
+language of Home Assistant may have changed since. This also holds for
+entries registered with the names of now: removed under a version from before
+and added again, Home Assistant gives them back their entity IDs of before.
+A pair registered with names of no version gets the marker ``kept_not_given``.
 
 The swap goes over a free entity ID in between, so no entity ID is ever
 taken twice. Otherwise nothing changes: an entity ID set in Home Assistant
@@ -37,7 +39,7 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
@@ -47,6 +49,7 @@ from homeassistant.helpers import entity_registry as er
 
 from .const import DOMAIN
 from .given_entity_ids import given_full_name, given_parts, numbered_entity_id
+from .i18n import LANGUAGES, language_code
 from .log_helpers import log_failure
 from .resource_catalog import resource_name
 
@@ -64,7 +67,8 @@ MARKER: Final = f"{DOMAIN}.brine_names"
 SWAPPED: Final = "swapped"
 MOVED: Final = "moved"
 # Not both as Home Assistant gave them to the old names (set in Home
-# Assistant, or one of them registered with its new name already).
+# Assistant, one of them with the entity ID of its new name already, or
+# registered with names of no version).
 KEPT_NOT_GIVEN: Final = "kept_not_given"
 # The entity ID it would get is taken (another entity, or a state shown).
 KEPT_TAKEN: Final = "kept_taken"
@@ -79,7 +83,9 @@ _SWAP_ID: Final = f"{DOMAIN}_brine_swap"
 
 @dataclass(frozen=True, slots=True)
 class _Names:
-    """The names of now in the language of Home Assistant: inlet and outlet."""
+    """The names of now in one language (or names a version had before in
+    it): inlet and outlet. Before, each brine temperature had the other one's
+    name."""
 
     inlet: str
     outlet: str
@@ -91,15 +97,26 @@ class _Names:
         return self.outlet if leaf == INFLOW else self.inlet
 
 
+# Names that a language had before, by its names now (data, not a branch
+# for a language): Swedish up to 0.9.3-beta.6.
+_EARLIER: Final[Mapping[_Names, tuple[_Names, ...]]] = {
+    _Names("Inloppstemperatur köldbärare", "Utloppstemperatur köldbärare"): (
+        _Names("Köldbärare inloppstemperatur", "Köldbärare utloppstemperatur"),
+    ),
+}
+
+
 @dataclass(frozen=True, slots=True)
 class _Given:
     """How Home Assistant made an entity ID of an old name: the name it was
-    made of (``object_id_base`` or ``original_name``), the parts in front
-    and its number."""
+    made of (the registered name, ``object_id_base`` or ``original_name``,
+    with the old name in it), the parts in front, its number and the names it
+    was made with."""
 
     name: str
     words: tuple[str | None, ...]
     number: int
+    names: _Names
 
 
 def _names(language: str) -> _Names | None:
@@ -113,15 +130,56 @@ def _names(language: str) -> _Names | None:
     return _Names(inlet, outlet)
 
 
+def _languages(language: str) -> list[tuple[_Names, ...]]:
+    """The names of every language (Home Assistant's first), each with the
+    names it had before; a language whose names cannot be told apart is left
+    out."""
+    first = language_code(language)
+    variants: list[tuple[_Names, ...]] = []
+    for code in dict.fromkeys((first, *LANGUAGES)):
+        if (names := _names(code)) is not None:
+            variants.append((names, *_EARLIER.get(names, ())))
+    return variants
+
+
 def _registered_names(item: er.RegistryEntry) -> list[str]:
     base: str | None = getattr(item, "object_id_base", None)
     return [name for name in dict.fromkeys((base, item.original_name)) if name]
 
 
-def _named_before(item: er.RegistryEntry, leaf: str, names: _Names) -> bool:
-    """Registered with its old name (by a version from before)."""
-    before, now = names.before(leaf), names.now(leaf)
-    return any(before in name and now not in name for name in _registered_names(item))
+def _named_before(
+    item: er.RegistryEntry, leaf: str, variants: tuple[_Names, ...]
+) -> bool:
+    """Registered with an old name (by a version from before)."""
+    return any(
+        names.before(leaf) in name and names.now(leaf) not in name
+        for name in _registered_names(item)
+        for names in variants
+    )
+
+
+def _known(item: er.RegistryEntry, variants: list[tuple[_Names, ...]]) -> bool:
+    """Registered with a name of a version, old or now, in any language."""
+    return any(
+        text in name
+        for name in _registered_names(item)
+        for names in (names for language in variants for names in language)
+        for text in (names.inlet, names.outlet)
+    )
+
+
+def _candidates(
+    item: er.RegistryEntry, leaf: str, variants: tuple[_Names, ...]
+) -> Iterator[tuple[str, _Names]]:
+    """The registered names with an old name of the language in them instead
+    of the one they have (old or now), each with the names it is made with."""
+    for name in _registered_names(item):
+        for found in variants:
+            for text in (found.before(leaf), found.now(leaf)):
+                if text not in name:
+                    continue
+                for names in variants:
+                    yield name.replace(text, names.before(leaf)), names
 
 
 def _given_before(
@@ -129,15 +187,12 @@ def _given_before(
     registry: er.EntityRegistry,
     item: er.RegistryEntry,
     leaf: str,
-    names: _Names,
+    variants: tuple[_Names, ...],
 ) -> _Given | None:
-    """How Home Assistant made the entity ID of the old name, else None."""
-    before, now = names.before(leaf), names.now(leaf)
-    for name in _registered_names(item):
-        if before not in name or now in name:
-            continue
+    """How Home Assistant made the entity ID of an old name, else None."""
+    for name, names in _candidates(item, leaf, variants):
         if (parts := given_parts(hass, registry, item, name)) is not None:
-            return _Given(name, *parts)
+            return _Given(name, *parts, names)
     return None
 
 
@@ -196,21 +251,25 @@ def _settle(
     hass: HomeAssistant,
     registry: er.EntityRegistry,
     pair: Mapping[str, er.RegistryEntry],
-    names: _Names,
+    variants: tuple[_Names, ...],
 ) -> str | None:
-    """Swap or move the entity IDs of one pair; the outcome, None when there
-    is nothing to look at (registered with the names of now)."""
-    if not any(_named_before(item, leaf, names) for leaf, item in pair.items()):
-        return None
+    """Swap or move the entity IDs of one pair by the names of one language;
+    the outcome, None when there is nothing to look at (neither registered
+    with an old name nor with the entity ID of one)."""
     given = {
-        leaf: _given_before(hass, registry, item, leaf, names)
+        leaf: _given_before(hass, registry, item, leaf, variants)
         for leaf, item in pair.items()
     }
+    if not any(
+        given[leaf] is not None or _named_before(item, leaf, variants)
+        for leaf, item in pair.items()
+    ):
+        return None
     if len(pair) == 1:
         ((leaf, item),) = pair.items()
         if (found := given[leaf]) is None:
             return KEPT_NOT_GIVEN
-        name = found.name.replace(names.before(leaf), names.now(leaf))
+        name = found.name.replace(found.names.before(leaf), variants[0].now(leaf))
         target = numbered_entity_id(
             item.domain, given_full_name(found.words, name), found.number
         )
@@ -223,7 +282,8 @@ def _settle(
         inflow is None
         or outflow is None
         or (inflow.words, inflow.number) != (outflow.words, outflow.number)
-        or inflow.name.replace(names.outlet, names.inlet) != outflow.name
+        or inflow.names != outflow.names
+        or inflow.name.replace(inflow.names.outlet, inflow.names.inlet) != outflow.name
     ):
         return KEPT_NOT_GIVEN
     first, second = pair[INFLOW].entity_id, pair[OUTFLOW].entity_id
@@ -233,19 +293,38 @@ def _settle(
     return SWAPPED
 
 
+def _settle_in_any_language(
+    hass: HomeAssistant,
+    registry: er.EntityRegistry,
+    pair: Mapping[str, er.RegistryEntry],
+    variants: list[tuple[_Names, ...]],
+) -> str | None:
+    """The first outcome that changes or finds the pair taken, in the order
+    of the languages; else kept_not_given when a language found the pair as
+    not given or it was registered with names of no version; else None."""
+    kept = False
+    for language in variants:
+        outcome = _settle(hass, registry, pair, language)
+        if outcome == KEPT_NOT_GIVEN:
+            kept = True
+        elif outcome is not None:
+            return outcome
+    if kept or not all(_known(item, variants) for item in pair.values()):
+        return KEPT_NOT_GIVEN
+    return None
+
+
 def swap_for_gateway(hass: HomeAssistant, gateway_id: str) -> dict[str, str]:
     """Look at every pair of the gateway that has no marker yet; the outcome
     per pair that was looked at."""
-    names = _names(hass.config.language)
-    if names is None:
-        return {}
+    variants = _languages(hass.config.language)
     registry = er.async_get(hass)
     outcomes: dict[str, str] = {}
     for label, pair in sorted(_pairs(registry, f"{gateway_id}:").items()):
         if any(MARKER in item.options for item in pair.values()):
             continue  # looked at before: never again
         try:
-            outcome = _settle(hass, registry, pair, names)
+            outcome = _settle_in_any_language(hass, registry, pair, variants)
         except ValueError as err:
             log_failure(
                 _LOGGER,

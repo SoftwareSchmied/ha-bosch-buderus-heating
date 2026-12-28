@@ -655,8 +655,9 @@ echten Anlage getestet.
 - **Spreizung Sole:** Soleeintritt (`brineCircuit/collectorInflowTemp`)
   minus Soleaustritt (`brineCircuit/collectorOutflowTemp`), solange die
   Solepumpe läuft, ohne Messwert der Solepumpe, solange der Verdichter
-  läuft; positiv, solange die Wärmepumpe dem Erdreich Wärme entzieht.
-  Standardmäßig deaktiviert.
+  läuft; positiv, solange die Wärmepumpe dem Erdreich Wärme entzieht,
+  negativ beim Kühlen (passive oder aktive Kühlung gibt Wärme an das Erdreich
+  ab). Standardmäßig deaktiviert.
 
 ### Kesselwirkungsgrad (K30/K40)
 
