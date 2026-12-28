@@ -595,16 +595,17 @@ untested on a real installation.
   TC3 while it still reads the return, the cloud's copy of TC3 (read every 15
   minutes while the local value is shown) counts until the cloud has read it
   again, about one cycle. The spread exists only where TC1 is offered; TC3
-  alone creates none. During a defrost the spread is negative: heat flows back
-  into the heat pump. TC0 is the return of the heating circuit only while the
+  alone creates none. During a defrost the spread is negative (heat flows back
+  into the heat pump), and so it is while the heat pump cools. TC0 is the return of the heating circuit only while the
   circuit pump PC1 moves at least as much water as the primary pump PC0;
   with more flow in PC0 the supply mixes into the return through the buffer.
   The attribute `return_is_circuit_return` says which case applies (`null`
   without both flows); `primary_flow` and `circuit_flow` show the flows.
-- **Brine spread:** brine inlet (`brineCircuit/collectorOutflowTemp`) minus
-  brine outlet (`brineCircuit/collectorInflowTemp`), while the brine pump
-  runs, without a brine pump reading while the compressor runs. Disabled by
-  default.
+- **Brine spread:** brine inlet (`brineCircuit/collectorInflowTemp`) minus
+  brine outlet (`brineCircuit/collectorOutflowTemp`), while the brine pump
+  runs, without a brine pump reading while the compressor runs; positive
+  while the heat pump takes heat from the ground, negative while it cools
+  (passive or active cooling gives heat to the ground). Disabled by default.
 
 ### Boiler efficiency (K30/K40)
 
@@ -623,7 +624,8 @@ hot water are disabled. Every name ends with "(calculated)", for example
   auxiliary electricity its `electricity` part. Solar heat counts in the
   total only and only where the plant reports it (the `solar` part of the
   total collection, the recording `/recordings/heatSources/emon/total/solar`);
-  without it nothing is added. The attribute
+  without it nothing is added. As in the app the solar heat is included, so
+  the value can lie above 100 % (up to the limit of 150 %). The attribute
   `efficiency_without_solar_percent` shows the value without the solar heat,
   limited the same way.
 - With less than 0.1 kWh of fuel in the period the value is unknown
@@ -690,7 +692,10 @@ only, so there is no value for today. Every name ends with "(calculated)".
   import: heat of the heat pump less its electricity for heating, hot water,
   cooling and in total. Unlike the environmental energy of other systems
   above, cooling is included and a day on which the electricity exceeds the
-  heat counts negative, so the sum can go down. The attribute
+  heat counts negative, so the sum can go down. For cooling this part is the
+  cooling energy less the electricity, as in the app; physically it is no
+  environmental energy (while cooling, the heat pump gives heat off to its
+  surroundings). The attribute
   `environmental_energy_kwh` of the COP uses the same value.
 - Until the recorder has been read after a start, the values are unknown
   with `reason: history_loading`. They are read again after every import

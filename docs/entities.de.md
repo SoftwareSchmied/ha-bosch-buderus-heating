@@ -298,8 +298,8 @@ Die Standardaktivierung ist ausdrücklich festgelegt:
   Bedienelement, das du danach deaktivierst, bleibt deaktiviert.
 - *Deaktiviert je nach Anlage:* Entitäten, die auf dieser Anlage nur
   eine andere wiederholen. Mit genau einem Wärmeerzeuger sind die Starts
-  gesamt (`/heatSources/numberOfStarts`) und die Gesamtlaufzeit der Anlage
-  (`/heatSources/workingTime/totalSystem`) die Zähler dieses Wärmeerzeugers,
+  gesamt (`/heatSources/numberOfStarts`) und die Betriebszeit Wärmeerzeuger
+  gesamt (`/heatSources/workingTime/totalSystem`) die Zähler dieses Wärmeerzeugers,
   die aktiviert bleiben. Bei einer Wärmepumpe (sie meldet einen
   Wärmepumpentyp) ohne zweiten Wärmeerzeuger oder Hybridmanager folgt der
   Brennerstatus (`/heatSources/flameStatus`) dem Verdichter. Mit einem
@@ -669,7 +669,7 @@ rohen Konfigurationsdaten.
 | Firmware | Update-Entität | Liste der Firmware-Updates (`firmwareUpdates`, kein Ressourcenpfad) | Nein | Nein | 10 min nach dem Start, dann 6 h |
 | Hardwareversion | Diagnosesensor | `/gateway/versionHardware` | Nein | Nein | nur beim Start |
 | Aktuelle Wärmeanforderung | Sensor | `/heatSources/actualHeatDemand` | Nein | Nein | 60 s |
-| Aktuelle Modulation | Sensor | `/heatSources/actualModulation` | Nein | Nein | 60 s |
+| Aktuelle Modulation (bei manchen Kesseln über 100 %; bei einer Wärmepumpe nennt die App sie *Compressor power*) | Sensor | `/heatSources/actualModulation` | Nein | Nein | 60 s |
 | Heizbetrieb | Diagnosesensor | `/heatSources/chStatus` | Nein | Nein | 60 s |
 | Status Kompressor (mit einem lokalen Zugang auch aus dem Status des Kältekreises, siehe [Beobachtungspaare](observation-pairs.md#verified-pair-catalog)) | Sensor | `/heatSources/compressor/status` | Nein | Nein | 60 s |
 | Elektrische Leistung Kompressor (nur wo die Cloud sie beantwortet; mit einem lokalen Zugang bleibt die bestehende lokale Entität gleichen Namens, und Cloud- und lokaler Wert sind ein [Paar](observation-pairs.md#verified-pair-catalog): **Lokale Werte für vorhandene Entitäten** entscheidet, welchen sie zeigt) | Sensor, W | `/heatSources/compressor/powerElecActual` | Nein | Nein | 60 s |
@@ -696,7 +696,7 @@ rohen Konfigurationsdaten.
 | Energiemanagement-Status | Sensor | `/heatSources/emStatus` | Nein | Nein | 60 s |
 | Wärmeerzeuger aktiv (gibt es auch bei Kesseln) | Sensor; bei einer Wärmepumpe deaktiviert angelegt (siehe [Standardaktivierung](#maturity-and-default-activation)) | `/heatSources/flameStatus` | Nein | Nein | 60 s |
 | Rücklauf zum Wärmeerzeuger | Sensor | `/heatSources/returnTemperature` | Nein | Nein | 60 s |
-| Eintrittstemperatur passive Kühlung | Sensor | `/heatSources/passiveCooling/inflowTemp` | Nein | Nein | 60 s |
+| Frostschutztemperatur Kühlung (laut App eine Mindesttemperatur gegen Frost an Bauteilen der Wärmepumpe; ob Mess- oder Sollwert, ist nicht belegt) | Sensor | `/heatSources/passiveCooling/inflowTemp` | Nein | Nein | 60 s |
 | PV-Kontaktstatus | Sensor | `/heatSources/pvContactState` | Nein | Nein | 60 s |
 | Smart Function aktiv | Sensor oder Binärsensor | `/heatSources/smartFunction/active` | Nein | Nein | 60 s |
 | Smart Function aktiviert (deaktiviert); Schalter **Automatische Abwesenheit** (Konfiguration; standardmäßig aktiviert) | Diagnosesensor oder Binärsensor und Schalter | `/heatSources/smartFunction/enabled` | Abhängig von den Fähigkeiten | Ja, nur als Text `on`/`off` mit Schreibberechtigung (erwartet, ungetestet) | 5 min; Rücklesen nach einer Änderung |
@@ -1158,7 +1158,7 @@ hinzugefügt.
 | Freigabe Zeitprogramm B | Auswahl (Konfiguration, deaktiviert) | `/heatingCircuits/{hc}/switchPrograms/enableB` | Ja | Ja, die angebotenen Werte (erwartet, ungetestet); danach wird das aktive Zeitprogramm erneut gelesen | 5 min; Rücklesen nach einer Änderung |
 | Regelungsart | Sensor und Auswahl (deaktiviert), nicht bei Raumreglern | `/heatingCircuits/{hc}/controlType` | Ja | Ja, die angebotenen Werte außer `ISRC` (erwartet, ungetestet); siehe [Heizungsbedienung](heating-controls.md#heizkurve-raumeinfluss-und-regelungsart-eines-kreises) | 5 min; Rücklesen nach einer Änderung |
 | Wunschtemperatur | Sensor | `/heatingCircuits/{hc}/currentRoomSetpoint` | Nein | Nein | 60 s |
-| Sommer-/Winterbetrieb | Sensor | `/heatingCircuits/{hc}/currentSuWiMode` | Nein | Nein | 60 s |
+| Aktueller Heiz-/Kühlstatus | Sensor | `/heatingCircuits/{hc}/currentSuWiMode` | Nein | Nein | 60 s |
 | Heiz-/Kühlbetrieb | Sensor | `/heatingCircuits/{hc}/heatCoolMode` | Nein | Nein | 60 s |
 | Heizsystem | Diagnosesensor | `/heatingCircuits/{hc}/heatingType` | Nein | Nein | nur beim Start |
 | Taupunkt (berechnet) | Abgeleiteter Temperatursensor | `roomtemperature` + `actualHumidity` | Nein | Nein | mit beiden 60-s-Eingängen |
@@ -1417,8 +1417,8 @@ dokumentierten Typ und zur dokumentierten Einheit passt.
 | Aktuelle Leistung | Sensor | `/heatSources/{hs}/actualPower` | Nein | Nein | 60 s |
 | Aktuelle Leistung in Prozent | Sensor | `/heatSources/{hs}/powerPercentage` | Nein | Nein | 60 s |
 | Abtauvorgang | Binärsensor oder Statussensor | `/heatSources/{hs}/defrostActive` | Nein | Nein | 60 s |
-| Sole-Austrittstemperatur | Sensor | `/heatSources/{hs}/brineCircuit/collectorInflowTemp` | Nein | Nein | 60 s |
-| Sole-Eintrittstemperatur | Sensor | `/heatSources/{hs}/brineCircuit/collectorOutflowTemp` | Nein | Nein | 60 s |
+| Sole-Eintrittstemperatur | Sensor | `/heatSources/{hs}/brineCircuit/collectorInflowTemp` | Nein | Nein | 60 s |
+| Sole-Austrittstemperatur | Sensor | `/heatSources/{hs}/brineCircuit/collectorOutflowTemp` | Nein | Nein | 60 s |
 | Anzahl der Starts Gesamt | Diagnosesensor | `/heatSources/{hs}/numberOfStarts` → `total` | Nein | Nein | 15 min |
 | Anzahl der Starts Heizung | Diagnosesensor | `/heatSources/{hs}/numberOfStarts` → `ch` | Nein | Nein | 15 min |
 | Anzahl der Starts Kühlung | Diagnosesensor | `/heatSources/{hs}/numberOfStarts` → `cooling` | Nein | Nein | 15 min |
@@ -1448,16 +1448,19 @@ nach dieser Integration. Der Wert bleibt unbekannt, bis das Gateway `pool`
 liefert. Er nutzt die bestehende 15-Minuten-Anfrage, ohne zusätzliche
 Abfrage.
 
-Die Starts gesamt und die Gesamtlaufzeit der Anlage über alle Wärmeerzeuger
-(`/heatSources/numberOfStarts`, `/heatSources/workingTime/totalSystem`)
-werden deaktiviert angelegt, wenn die Anlage genau einen
-Wärmeerzeuger meldet: Sie zeigen dann dieselben Werte wie dessen Starts
-gesamt und Betriebszeit gesamt. Bei einer Kaskade oder einer Hybridanlage
+Die Starts gesamt und die Betriebszeit Wärmeerzeuger gesamt über alle
+Wärmeerzeuger (`/heatSources/numberOfStarts`,
+`/heatSources/workingTime/totalSystem`) werden deaktiviert angelegt, wenn
+die Anlage genau einen Wärmeerzeuger meldet: Sie zeigen dann dieselben Werte
+wie dessen Starts gesamt und Betriebszeit gesamt. Bei einer Wärmepumpe ist
+die Betriebszeit gesamt die Laufzeit des Verdichters (in der App „Compressor
+operating hours total“). Bei einer Kaskade oder einer Hybridanlage
 bleiben sie aktiviert. Bestehende Entitäten behalten ihre Einstellung.
 
-Die Sole-Namen folgen der Sicht der Heizungsanlage: `collectorInflowTemp` ist
-das Medium, das die Wärmepumpe zum Erdkollektor verlässt, während
-`collectorOutflowTemp` das Medium ist, das zur Wärmepumpe zurückkommt.
+Die Sole-Namen folgen den Apps: `collectorInflowTemp` ist die Sole, die vom
+Erdkollektor in die Wärmepumpe zurückkommt (Sole-Eintritt, beim Heizen die
+wärmere), während `collectorOutflowTemp` die Sole ist, die die Wärmepumpe
+zum Kollektor verlässt (Sole-Austritt).
 Pfade je Wärmeerzeuger werden nur für IDs abgefragt, die tatsächlich unter
 `/heatSources` gemeldet werden.
 
@@ -1787,7 +1790,7 @@ anderer Anlagen gesehen, nicht an meiner eigenen.
 
 Dokumentierte Werte, deren Name bisher aus dem Pfad gebildet wurde, haben
 Namen aus der Spezifikation: *Mischerstellung* (aktiviert),
-*Lufttemperatur Kollektor (TL1)*, *Soledruck* (bar), *Volumenstrom Sole*,
+*Lufttemperatur Verdampfer (TL1)*, *Soledruck* (bar), *Volumenstrom Sole*,
 *Status Sicherheitsplatine* und *Ersatzbetrieb* (ein Text) sind aktiviert;
 *Speichertemperatur oben* und *Rücklauftemperatur Wärmeerzeuger* sind
 deaktiviert, weil sie sehr wahrscheinlich die Warmwassertemperatur und die
@@ -2019,7 +2022,7 @@ Ein selbst gesetzter Name bleibt.
 | Code | Wert | Name (Deutsch) |
 | --- | --- | --- |
 | T0 | Vorlauf der Anlage, hinter einem Pufferspeicher der Vorlauf der Heizungsseite (`/heatSources/actualSupplyTemperature`); nur in einer Anlage mit Wärmepumpe | Vorlauftemperatur Anlage (T0) |
-| TC1 | Vorlauf der Wärmepumpe selbst | Vorlauftemperatur primär (TC1) |
+| TC1 | Vorlauf nach dem Zuheizer | Vorlauftemperatur primär (TC1) |
 | TC3 | Kondensatoraustritt | Austrittstemperatur Kondensator (TC3) |
 | TL2 | Luftansaugung | Luftansaugtemperatur (TL2) |
 | TW1 | Fühler des Warmwasserspeichers (lokaler Wert und sein Signal) | Speichertemperatur (TW1), Speichertemperatur (TW1, Signal) |
@@ -2071,8 +2074,8 @@ ungetestet.
 - Die Voreinstellung ordnet über die eindeutige ID zu, geänderte Anzeigenamen
   betreffen sie also nicht.
 - Bei einer neuen Installation mit einer einzigen Wärmepumpe werden die
-  Starts gesamt (`heatSources:numberOfStarts`) und die Gesamtlaufzeit der
-  Anlage (`heatSources:workingTime:totalSystem`) deaktiviert angelegt, die
+  Starts gesamt (`heatSources:numberOfStarts`) und die Betriebszeit
+  Wärmeerzeuger gesamt (`heatSources:workingTime:totalSystem`) deaktiviert angelegt, die
   Voreinstellung führt sie daher nicht mehr unter den zusätzlichen Werten.
   Die Kacheln für Starts und Laufzeit verwenden die eigenen Zähler des
   Wärmeerzeugers (`heatSources:hs1:numberOfStarts:total`,
