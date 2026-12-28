@@ -349,7 +349,9 @@ jobs:
         env:
           BBH_REQUIRE_OLD_CODE: "1"
           BBH_OLD_CODE_DIR: ${{ runner.temp }}/old-code
-        run: pytest -n auto --no-cov tests/test_open_web_api_legacy.py
+        run: >-
+          pytest -n auto --no-cov tests/test_open_web_api_legacy.py
+          tests/test_open_web_api_downgrade.py
 
   quality:
     needs: [changes, quality-static, quality-tests, quality-coverage, quality-docs, quality-old-code]

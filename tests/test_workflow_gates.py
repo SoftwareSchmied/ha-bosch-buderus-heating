@@ -59,6 +59,22 @@ def test_ci_runs_on_every_push_of_a_work_branch() -> None:
     assert "workflow_dispatch" in triggers
 
 
+def test_the_old_code_job_runs_the_downgrade_and_the_legacy_copy() -> None:
+    """OA-T1d-S14 (RV-OA-11a round 2, OA-M-05/06): the job with the release
+    tags runs the downgrade into the released code as well as the legacy
+    copy; the other test jobs check out without tags and skip them."""
+    (run,) = [
+        step["run"]
+        for step in _jobs("ci.yml")["quality-old-code"]["steps"]
+        if "pytest" in step.get("run", "")
+    ]
+    files = set(run.split())
+    assert {
+        "tests/test_open_web_api_legacy.py",
+        "tests/test_open_web_api_downgrade.py",
+    } <= files, run
+
+
 def test_ci_runs_every_home_assistant_browser_test() -> None:
     files = {path.relative_to(ROOT).as_posix() for path in FRONTEND.glob("ha_*.py")}
     assert files >= {
