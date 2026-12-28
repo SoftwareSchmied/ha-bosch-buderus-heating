@@ -120,8 +120,9 @@ def test_oa_u16_the_plans_of_the_open_web_api_follow_the_table() -> None:
     reference = plant(1, 1)
     assert apply_read_plan(STANDARD_O, reference, Q) is STANDARD_O
     assert _day(STANDARD_O, reference) <= 0.6 * Q
-    # The planning values of plan 3.9 for the timed groups (q = 1000).
-    assert polling_target(STANDARD_O, Q) == pytest.approx(565)
+    # The planning values for the timed groups (q = 1000): O with the
+    # reserve the budget runs measured (OA-5a-N4), OL as in plan 3.9.
+    assert polling_target(STANDARD_O, Q) == pytest.approx(525)
     assert polling_target(STANDARD_OL, Q) == pytest.approx(175)
 
 
@@ -137,7 +138,9 @@ def test_oa_u35_every_plant_stays_within_its_share(
     the earlier ones shortened again while the target holds: no stretched
     class could be read five minutes more often within the target, the main
     readings only once the others are at their longest; q halved builds a
-    plan with intervals at least as long."""
+    plan with main readings at least as far apart and no more requests (an
+    earlier class may come back shorter once the main readings are
+    stretched, step 2 of ADR 0007)."""
     counts = plant(circuits, water, zones=zones)
     plan = apply_read_plan(STANDARD_O, counts, Q)
     target = polling_target(STANDARD_O, Q)
@@ -161,29 +164,51 @@ def test_oa_u35_every_plant_stays_within_its_share(
     assert plan.hold_max == plan.intervals[PollGroup.FAST] * 3 - plan.wake_interval
     assert plan.active_fault_interval == plan.intervals[PollGroup.NOTIFICATIONS]
     halved = apply_read_plan(STANDARD_O, counts, Q // 2)
-    assert all(
-        halved.intervals[group] >= plan.intervals[group] for group in plan.intervals
-    )
+    assert halved.intervals[PollGroup.FAST] >= plan.intervals[PollGroup.FAST]
+    assert _load(halved, counts) <= _load(plan, counts)
     if _load(plan, counts) > 0.6 * Q / 2:
         assert halved.intervals != plan.intervals
+
+
+# OA-LL (follow-up round, plant at the limit, q = 1000): the requests of a
+# day the plan does not count (the discovery day, the read-backs of writes,
+# the window with the start), measured with the reserve 0.045: at most 562
+# in 24 h for a plan of 524.
+MEASURED_EXTRAS = 562 - 524
+
+
+@pytest.mark.parametrize("circuits", [1, 2, 3, 4])
+@pytest.mark.parametrize("water", [0, 1, 2])
+@pytest.mark.parametrize("zones", [0, 2])
+def test_oa_5a_n4_s05_the_reserve_of_o_holds_what_the_budget_runs_measured(
+    circuits: int, water: int, zones: int
+) -> None:
+    """OA-5a-N4-S05 (K3 of RV-OA-5a-N3 round 2, the long runs): the reserve
+    of O is at least the extras the budget runs measured beyond the plan, so
+    for every plant of the table the planned day, the recordings and those
+    extras stay at or below 0.6 q (with the reserve 0.005 a plant at the
+    target reached 654)."""
+    assert O_RESERVE * Q >= MEASURED_EXTRAS
+    counts = plant(circuits, water, zones=zones)
+    plan = apply_read_plan(STANDARD_O, counts, Q)
+    assert _load(plan, counts) + recordings_per_day(plan) + MEASURED_EXTRAS <= 0.6 * Q
 
 
 def test_oa_u35_the_largest_plant_reads_its_main_readings_every_20_minutes() -> None:
     """OA-U-35 (plan 3.9, table "Erwarteter Verbrauch"; RV-OA-5a K6): 4
     circuits + hot water with 51 main readings is above the target at 15
-    minutes and runs at 20; the slow readings are shortened back to their
-    hour once the main readings were stretched."""
+    minutes and runs at 20; the slow readings and the containers are
+    shortened back below their longest once the main readings were
+    stretched."""
     counts = plant(4, 1)
     assert counts[PollGroup.FAST] + counts[PollGroup.CONTROL] + 1 == 51
     assert _load(STANDARD_O, counts) > polling_target(STANDARD_O, Q)
     plan = apply_read_plan(STANDARD_O, counts, Q)
     assert plan.intervals[PollGroup.FAST] == timedelta(minutes=20)
     assert _day(plan, counts) <= 0.6 * Q
-    for group in SLOW_GROUPS:
-        assert plan.intervals[group] == STANDARD_O.intervals[group]
     assert all(
         plan.intervals[group] < STANDARD_O.intervals[group] * 4
-        for group in EXTRA_GROUPS
+        for group in (*SLOW_GROUPS, *EXTRA_GROUPS)
     )
 
 

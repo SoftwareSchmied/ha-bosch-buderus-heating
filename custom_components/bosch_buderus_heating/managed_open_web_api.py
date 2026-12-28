@@ -66,7 +66,11 @@ from .configuration import (
 from .configuration_management import section
 from .connection_runtime import ConnectionPhase, SourceDriver, SourceFailure
 from .const import DOMAIN, PollingProfile, polling_profile_from_options
-from .coordinator import POLL_DUE_TOLERANCE_SECONDS, IdleAfterFailure
+from .coordinator import (
+    _CLOUD_COPY_IN_USE,
+    POLL_DUE_TOLERANCE_SECONDS,
+    IdleAfterFailure,
+)
 from .discovery_inventory import ORIGIN_OPEN_WEB_API, DiscoveryInventory
 from .entity_keys import LEGACY_KEYS, semantic_key
 from .local_selection import LocalSelection, eligible_path
@@ -168,6 +172,10 @@ REBUILD_DISCOVERY: Final = "discovery"
 REBUILD_QUOTA: Final = "quota"
 REBUILD_LOCAL_READINGS: Final = "local_readings"
 QUOTA_REBUILD_SECONDS: Final = 86400.0
+# B2 (OA-5a-N4): the paired readings the local access gives by its
+# inventory differ from the plan's this long before the plan is computed
+# anew (a local outage or a short change starts nothing; as q, 24 h).
+LOCAL_REBUILD_SECONDS: Final = QUOTA_REBUILD_SECONDS
 
 
 # A held 401 whose confirmation could not be sent is tried again after this.
@@ -723,27 +731,57 @@ class OpenWebApiSource(ManagedCloudSource):
         has_local = self.has_local_access
         return open_web_api_read_plan(profile, local=has_local), has_local
 
+    def _resources(
+        self, gateway: Gateway, resources: Mapping[str, Resource] | None
+    ) -> Mapping[str, Resource]:
+        if resources is not None:
+            return resources
+        if self._inventory is None:
+            return {}
+        return self._inventory.resources(gateway.gateway_id)
+
     def plan_counts(
         self, gateway: Gateway, resources: Mapping[str, Resource] | None = None
     ) -> Counter[PollGroup]:
         """The paths per group the plan counts: of the stored inventory (or
         ``resources``) the ones the access offers; in OL without the paired
-        readings, which the cloud does not read while their local value is
-        valid (RV-OA-5a W2)."""
-        if resources is None:
-            resources = (
-                self._inventory.resources(gateway.gateway_id)
-                if self._inventory is not None
-                else {}
-            )
+        readings the cloud does not read while their local value is valid
+        (RV-OA-5a W2; which ones: ``local_skipped``)."""
+        resources = self._resources(gateway, resources)
         catalog = self.connection.catalog(gateway)
-        plan, has_local = self._base_plan()
-        paired = has_local and plan.paired_reads is PairedReads.SKIP_WHILE_LOCAL
+        skipped = self.local_skipped(gateway, resources)
         return Counter(
             poll_group(resource)
             for path, resource in resources.items()
-            if (catalog is None or catalog.allows("GET", path))
-            and not (paired and eligible_path(path))
+            if (catalog is None or catalog.allows("GET", path)) and path not in skipped
+        )
+
+    def local_skipped(
+        self, gateway: Gateway, resources: Mapping[str, Resource] | None = None
+    ) -> frozenset[str]:
+        """B2 (plan 3.9, OA-5a-N4): the paths of the inventory (or
+        ``resources``) the cloud skips in OL, as the coordinator does
+        (``_served_period``): paired readings that are no counter, cannot be
+        adjusted through the cloud and are no cloud copy a control or a
+        calculation reads (``_CLOUD_COPY_IN_USE``), and only those the local
+        access gives by its inventory (``LocalSelection.offered_paths``).
+        Empty in O and while the local access has published no inventory:
+        then every paired reading counts (the plan reads less, never more)."""
+        plan, has_local = self._base_plan()
+        if not has_local or plan.paired_reads is not PairedReads.SKIP_WHILE_LOCAL:
+            return frozenset()
+        offered = LocalSelection(
+            self.connection.runtime, self.binding.target_id
+        ).offered_paths()
+        if not offered:
+            return frozenset()
+        return frozenset(
+            path
+            for path, resource in self._resources(gateway, resources).items()
+            if path in offered
+            and eligible_path(path)
+            and not resource.metadata.writable
+            and _CLOUD_COPY_IN_USE.match(path) is None
         )
 
     def read_plan(
@@ -769,6 +807,10 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
     inventory_origin = ORIGIN_OPEN_WEB_API
 
     def __init__(self, source: OpenWebApiSource, client: Any, gateway: Gateway) -> None:
+        # B2 (OA-5a-N4): the paired readings the plan leaves to the local
+        # access, and since when the local inventory gives others.
+        self._built_skipped = source.local_skipped(gateway)
+        self._local_since: float | None = None
         self._built_counts = source.plan_counts(gateway)
         self._plan = source.read_plan(gateway, self._built_counts)
         self._plan_quota = source.connection.quota(gateway.gateway_id)
@@ -822,7 +864,8 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         line of the breaker ("circuit breaker closed") is a debug message
         here. Otherwise the recovery of the plant coordinator as it is: the
         new search of parts after an outage (X148) under the same condition.
-        The app cloud, the local and the iCom access keep both lines."""
+        The app cloud, the local and the iCom access keep both lines
+        (decided: stays, OA-5a-N4-S06)."""
         since, self._circuit_outage_since = self._circuit_outage_since, None
         super()._record_gateway_recovery(now_monotonic)
         if since is not None:
@@ -1179,7 +1222,9 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
     def _follow_plan(self, now: float | None = None) -> str | None:
         """RV-OA-5a W5: after a cycle, whether the plan is computed anew (the
         first complete discovery found other paths, or q of the gateway has
-        differed from the plan's for 24 h); the source starts anew once."""
+        differed from the plan's for 24 h; B2: the local access has given
+        other paired readings by its inventory for 24 h); the source starts
+        anew once."""
         now = time.monotonic() if now is None else now
         reason = self._rebuild_reason
         quota = self._owa_source.connection.quota(self.gateway.gateway_id)
@@ -1189,6 +1234,12 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             self._quota_since = now
         elif now - self._quota_since >= QUOTA_REBUILD_SECONDS:
             reason = reason or REBUILD_QUOTA
+        if self._owa_source.local_skipped(self.gateway) == self._built_skipped:
+            self._local_since = None
+        elif self._local_since is None:
+            self._local_since = now
+        elif now - self._local_since >= LOCAL_REBUILD_SECONDS:
+            reason = reason or REBUILD_LOCAL_READINGS
         if reason is None or self._rebuild_asked:
             return None
         self._rebuild_asked = self._owa_source.rebuild_read_plan(reason)

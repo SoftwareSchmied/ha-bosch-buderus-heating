@@ -24,9 +24,15 @@ The plans of the Open Web API carry these values:
   (OL).
 - `quota_reserve`: the share of `q` kept free beyond the timed readings and
   the recordings, for the start readings, the probes and the fault candidates
-  (plan 3.9): 0.005 (O) and 0.045 (OL). An explicit refresh replaces a cycle
-  and costs nothing extra; writes have a budget of their own. With `q = 1000`
-  and at most 30 recording requests a day the timed readings may use 565
+  (plan 3.9): 0.045 (O) and 0.045 (OL); for O as measured by the budget runs
+  of a plant at the limit (0.005 left a day at up to 654 requests, above
+  0.6 q). An explicit refresh takes the place of a cycle: it reads only
+  the groups the plan did not read within the spacing of the gate (main
+  interval less half a wake-up), so no path is read twice within it; with a
+  refresh every minute the slow groups are read once per main interval
+  instead of their own interval, and the day stays within 0.6 q; writes
+  have a budget of their own. With `q = 1000`
+  and at most 30 recording requests a day the timed readings may use 525
   requests a day (O) and 175 (OL). OL counts the 30 recording requests as
   well, although with a local access the recordings do not go through the
   Open Web API: the conservative side.
@@ -43,7 +49,10 @@ the recording requests of a day (`polling_target`). `apply_read_plan`
 computes the intervals once, when the coordinator is built, from `q` and the
 number of paths per poll group (the stored paths the access offers; in OL
 without the paired readings the cloud does not read while their local value
-is valid):
+is valid: those the local access gives by its inventory, that cannot be
+adjusted through the cloud and that no control or calculation reads from the
+cloud; while the local access has published no inventory every paired
+reading counts):
 
 1. Above the target the classes are stretched in steps of five minutes: the
    hourly containers first, then the slow readings, then the main readings,
@@ -59,7 +68,9 @@ A new plan is computed only by a new start of the source of the binding (its
 new coordinator computes the plan): after the first complete discovery when
 the paths per group or the circuits differ from those the plan was built
 with, when `q` of the gateway has differed from the plan's `q` for 24 hours,
-and when the plant changes between O and OL. A running coordinator never
+when the paired readings the local access gives by its inventory have
+differed from the plan's for 24 hours (a local outage keeps the inventory and
+starts nothing), and when the plant changes between O and OL. A running coordinator never
 changes its plan.
 
 ## Consequences

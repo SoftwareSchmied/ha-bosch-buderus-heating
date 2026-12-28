@@ -225,6 +225,35 @@ class LocalSelection:
         """An enabled local binding exists for this target."""
         return bool(self._local_bindings())
 
+    def offered_paths(self) -> frozenset[str] | None:
+        """B2 (plan 3.9, OA-5a-N4): the paired readings the local access of
+        this target can give by its inventory, not by what it shows now: every
+        reading its source knows (also restored from its stored schedule and
+        during an outage), less those the gateway answered as missing and
+        never gave; a stand-in counts for its cloud path (X41). None while no
+        local source of the target has published its inventory."""
+        from .local_polling.inventory import NOT_FOUND_PROBLEMS
+
+        known: set[str] = set()
+        published = False
+        for binding_id in self._local_bindings():
+            state = self._runtime.local_state(binding_id)
+            if state is None or not state.resources:
+                continue  # nothing known yet (before the first schedule)
+            published = True
+            known.update(
+                view.request.path
+                for view in state.resources
+                if view.observation is not None
+                or view.problem not in NOT_FOUND_PROBLEMS
+            )
+        if not published:
+            return None
+        known.update(
+            cloud for cloud, local in LOCAL_STAND_INS.items() if local in known
+        )
+        return frozenset(path for path in known if eligible_path(path))
+
     def local_only(self, path: str, cloud: ResourceSnapshot) -> ResourceSnapshot | None:
         """The current local reading alone, independent of the option.
 

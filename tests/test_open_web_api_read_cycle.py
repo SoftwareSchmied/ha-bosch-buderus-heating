@@ -463,8 +463,9 @@ async def test_oa_5a_s20_an_explicit_refresh_in_level_low_reads_only_settings(
 ) -> None:
     """OA-5a-S20 (RV-OA-5a W5/K3): in level low the gate admits an explicit
     refresh only for settings: the settings of the cycle form requests of their own and
-    ask again with the subset settings, the main readings are not sent and
-    keep their deadline (no extra cycle). In level normal no request asks
+    ask again with the subset settings, the main readings and the groups of
+    a longer interval it made due are not sent and keep their deadline (no
+    extra cycle). In level normal no request asks
     with the subset settings (the spacing of the full readings holds). The
     refresh becomes the cycle only under the lock (begin)."""
     clock = Clock()
@@ -474,10 +475,20 @@ async def test_oa_5a_s20_an_explicit_refresh_in_level_low_reads_only_settings(
         assert all(subset is Subset.ALL for _p, subset, _paths in cloud.subsets)
         assert not coordinator.read_cycle.explicit
         assert not coordinator.read_cycle.explicit_pending
-        clock.now += 5 * MINUTE
+        # One main interval later: a refresh within the spacing of the gate
+        # reads no group a cycle just read (OA-5a-N4-S07).
+        clock.now += O_PLAN.intervals[PollGroup.FAST].total_seconds()
         known(cloud.gate, 220, "gateway-1")
         assert cloud.gate.level("gateway-1") is Level.LOW
         fast_due = coordinator._next_update[PollGroup.FAST]
+        # Groups of a longer interval, not read lately: the refresh makes
+        # them due, the level holds them back, they get their deadline back.
+        slow_due = {
+            group: coordinator._next_update[group]
+            for group in (PollGroup.ENERGY, PollGroup.SLOW, PollGroup.HOURLY)
+            if group in coordinator._next_update
+        }
+        assert slow_due and all(due > clock.now + MINUTE for due in slow_due.values())
         before = len(sent)
         await coordinator.async_request_refresh()
         read = [path for _at, _p, paths in sent[before:] for path in paths]
@@ -491,7 +502,46 @@ async def test_oa_5a_s20_an_explicit_refresh_in_level_low_reads_only_settings(
         ]
         assert settings and {path for paths in settings for path in paths} == set(read)
         assert coordinator._next_update[PollGroup.FAST] == fast_due
+        assert {group: coordinator._next_update[group] for group in slow_due} == (
+            slow_due
+        )
         assert not coordinator.read_cycle.explicit
+        await coordinator.async_shutdown()
+
+
+async def test_oa_5a_n4_s08_an_explicit_refresh_after_a_cycle_reads_no_path_twice(
+    hass: HomeAssistant,
+) -> None:
+    """OA-5a-N4-S08 (OA-P-13, AK-22; RV-OA-LL round 2): an explicit refresh
+    every minute right after the cycle of the plan, for two hours: no path
+    is read twice within the spacing of the gate (main interval less half a
+    wake-up). The refresh reads only the groups the plan did not read
+    lately, in place of a cycle and not as a full reading beside it."""
+    clock = Clock()
+    with owa_plant(hass, clock, gated=True) as (coordinator, _cloud, sent):
+        await _minutes(coordinator, clock, 30)
+        start = len(sent)
+        for _ in range(120):
+            clock.now += MINUTE
+            await _refresh(coordinator)
+            await coordinator.async_request_refresh()
+        main = O_PLAN.intervals[PollGroup.FAST].total_seconds()
+        spacing = main - O_PLAN.wake_interval.total_seconds() / 2
+        times: dict[str, list[float]] = {}
+        for at, _purpose, paths in sent[start:]:
+            for path in paths:
+                times.setdefault(path, []).append(at)
+        too_soon = {
+            path: later - earlier
+            for path, moments in times.items()
+            for earlier, later in itertools.pairwise(moments)
+            if later - earlier < spacing
+        }
+        assert not too_soon, too_soon
+        purposes = {purpose for _at, purpose, _paths in sent[start:]}
+        assert {Purpose.EXPLICIT, Purpose.POLL_CORE} <= purposes, purposes
+        fast = _groups(coordinator)[PollGroup.FAST]
+        assert all(len(times[path]) <= 120 * MINUTE / main + 1 for path in fast)
         await coordinator.async_shutdown()
 
 

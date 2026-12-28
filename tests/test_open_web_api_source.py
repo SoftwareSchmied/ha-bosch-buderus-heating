@@ -87,6 +87,16 @@ from tests.test_request_gate import exchange, rate
 # At most this many requests to the Open Web API when the entry starts
 # (OA-M-15, AK-38).
 START_REQUESTS = 10
+# Paired readings a control or a calculation reads from the cloud: the cloud
+# reads them in OL too (coordinator._CLOUD_COPY_IN_USE), so the plan counts
+# them (OA-5a-N4).
+_READ_FROM_THE_CLOUD = frozenset(
+    {
+        "/dhwCircuits/dhw1/currentSetpoint",
+        "/heatingCircuits/hc1/currentSuWiMode",
+        "/heatSources/systemPressure",
+    }
+)
 
 
 def _entry(hass: HomeAssistant, constellation: str = "O") -> tuple[Any, str, str]:
@@ -519,12 +529,20 @@ async def test_oa_5a_s10_the_source_is_dark_and_computes_its_plan_when_built(
         halved = source.read_plan(gateway)
     assert halved.intervals[PollGroup.HOURLY] > full.intervals[PollGroup.HOURLY]
     assert all(halved.intervals[key] >= full.intervals[key] for key in full.intervals)
+    paired = [path for path in offered if eligible_path(path)]
     with patch.object(managed_open_web_api, "LocalSelection") as local:
         local.return_value.has_local_access = True
+        # The local inventory gives every paired reading (OA-5a-N4: only
+        # those count off that the cloud skips, local_skipped).
+        local.return_value.offered_paths.return_value = frozenset(paired)
         local_counts = source.plan_counts(gateway)
         ol = source.read_plan(gateway)
-    paired = [path for path in offered if eligible_path(path)]
-    assert paired and sum(local_counts.values()) == len(offered) - len(paired)
+    skipped = [
+        path
+        for path in paired
+        if not stored[path].metadata.writable and path not in _READ_FROM_THE_CLOUD
+    ]
+    assert skipped and sum(local_counts.values()) == len(offered) - len(skipped)
     assert ol.paired_reads is PairedReads.SKIP_WHILE_LOCAL
     day = (
         daily_requests(ol.intervals, local_counts, ol.max_batch)

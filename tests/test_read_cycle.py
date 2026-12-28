@@ -205,17 +205,19 @@ async def test_oa_5a_s06_the_provider_hands_the_mark_of_the_cycle_to_the_gate(
 def test_oa_5a_s21_an_explicit_refresh_becomes_a_cycle_only_when_it_begins() -> None:
     """OA-5a-S21 (RV-OA-5a K3): an explicit refresh asked for is pending
     until a cycle begins under the lock; then every group is due at once and the refresh
-    asks with the purpose explicit. When the cycle ends, groups it did not
-    read get their deadlines back; read ones keep their new deadline."""
+    asks with the purpose explicit (here both groups were read longer ago
+    than the spacing of the gate, OA-5a-N4-S07). When the cycle ends, groups
+    it did not read get their deadlines back; read ones keep their new
+    deadline."""
     cycle = ReadCycle(O_PLAN)
-    deadlines = {PollGroup.FAST: 900.0, PollGroup.CONTROL: 1800.0}
+    deadlines = {PollGroup.FAST: 900.0, PollGroup.CONTROL: 950.0}
     cycle.explicit_pending = True
     assert not cycle.explicit
     cycle.begin()  # a cycle without its deadlines takes nothing up
     assert cycle.explicit_pending and not cycle.explicit
-    cycle.begin(deadlines, deadlines, 100.0)
+    cycle.begin(deadlines, deadlines, 1000.0)
     assert cycle.explicit and not cycle.explicit_pending
-    assert deadlines == {PollGroup.FAST: 100.0, PollGroup.CONTROL: 100.0}
+    assert deadlines == {PollGroup.FAST: 1000.0, PollGroup.CONTROL: 1000.0}
     with cycle.request([PollGroup.FAST], ["/a"]):
         assert current_purpose() is Purpose.EXPLICIT
     deadlines[PollGroup.CONTROL] = 1900.0  # read by the cycle
@@ -224,6 +226,42 @@ def test_oa_5a_s21_an_explicit_refresh_becomes_a_cycle_only_when_it_begins() -> 
     assert not cycle.explicit
     cycle.end(deadlines)
     assert deadlines == {PollGroup.FAST: 900.0, PollGroup.CONTROL: 1900.0}
+
+
+def test_oa_5a_n4_s07_an_explicit_refresh_leaves_out_a_group_the_plan_just_read() -> (
+    None
+):
+    """OA-5a-N4-S07 (OA-P-13, AK-22): an explicit refresh becomes the cycle
+    of the groups the plan read at least the spacing of the gate ago (main
+    interval less half a wake-up, also a slow group) and of a group without
+    a deadline; a group read later keeps its deadline and gets none back at
+    the end, so the refresh never reads it a second time beside the plan."""
+    cycle = ReadCycle(O_PLAN)
+    main = O_PLAN.intervals[PollGroup.FAST].total_seconds()
+    slow = O_PLAN.intervals[PollGroup.SLOW].total_seconds()
+    spacing = main - O_PLAN.wake_interval.total_seconds() / 2
+    now = 10_000.0
+    deadlines = {
+        PollGroup.FAST: now - spacing + main,  # read one spacing ago
+        PollGroup.CONTROL: now - spacing + main + 1.0,  # one second later
+        PollGroup.SLOW: now - main + slow,  # read one main interval ago
+    }
+    before = dict(deadlines)
+    assert not cycle.read_lately(PollGroup.FAST, deadlines[PollGroup.FAST], now)
+    assert cycle.read_lately(PollGroup.CONTROL, deadlines[PollGroup.CONTROL], now)
+    assert not cycle.read_lately(PollGroup.ENERGY, None, now)
+    cycle.explicit_pending = True
+    groups = (PollGroup.FAST, PollGroup.CONTROL, PollGroup.SLOW, PollGroup.ENERGY)
+    cycle.begin(deadlines, groups, now)
+    assert cycle.explicit
+    assert deadlines == {
+        PollGroup.FAST: now,
+        PollGroup.CONTROL: before[PollGroup.CONTROL],
+        PollGroup.SLOW: now,
+        PollGroup.ENERGY: now,
+    }
+    cycle.end(deadlines)  # nothing read: the deadlines it moved come back
+    assert deadlines == {**before, PollGroup.ENERGY: now}
 
 
 def test_oa_5a_s22_only_settings_ask_again_when_the_level_holds_them_back() -> None:

@@ -130,14 +130,21 @@ class ReadCycle:
         """A new cycle: a new mark; no probe is running yet. An explicit
         refresh asked for becomes this cycle: every group in ``groups`` is
         due ``now`` in ``deadlines`` (RV-OA-5a K3: only here, under the lock
-        of the coordinator)."""
+        of the coordinator), except a group the plan read less than the
+        spacing of the gate ago (``read_lately``, OA-5a-N4 OA-P-13): the
+        explicit refresh takes the place of a cycle and never reads a group
+        a cycle just read again."""
         self._number += 1
         self.mark = ReadingMark(self._owner, self._number)
         self._probing = frozenset()
         if self.explicit_pending and deadlines is not None:
             self.explicit_pending = False
             self.explicit = True
-            groups = tuple(groups)
+            groups = tuple(
+                group
+                for group in groups
+                if not self.read_lately(group, deadlines.get(group), now)
+            )
             self._explicit_moved = (
                 now,
                 {group: deadlines.get(group) for group in groups},
@@ -145,6 +152,21 @@ class ReadCycle:
             for group in groups:
                 deadlines[group] = now
         return self.mark
+
+    def read_lately(self, group: PollGroup, due: float | None, now: float) -> bool:
+        """OA-5a-N4 (OA-P-13, AK-22): whether the plan read this group less
+        than the spacing of the gate ago (its main interval less half a
+        wake-up, as ``RequestGate`` spaces the readings of one purpose): its
+        deadline less its interval. An explicit refresh every minute then
+        reads a group at most once per main interval together with the
+        cycles of the plan, instead of a full reading of its own beside them;
+        a group never read (no deadline) or one moved forward (a change of
+        the faults) counts as not read lately."""
+        interval = self.plan.intervals.get(group)
+        if due is None or interval is None:
+            return False
+        spacing = self._main_seconds() - self.plan.wake_interval.total_seconds() / 2
+        return now - (due - interval.total_seconds()) < spacing
 
     def end(self, deadlines: MutableMapping[PollGroup, float]) -> None:
         """The cycle ended. Groups an explicit refresh did not read (the gate
