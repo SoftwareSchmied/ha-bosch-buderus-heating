@@ -174,6 +174,7 @@ async def test_an_installation_from_before_keeps_its_entity_ids(
         )
         before[path] = (old_id, item.id)
     again = await _start(hass, entry)
+    assert set(again) == set(RENAMED)
     for path, item in again.items():
         now = RENAMED[path][0][index]
         assert (item.entity_id, item.id) == before[path], path

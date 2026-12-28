@@ -33,6 +33,7 @@ from custom_components.bosch_buderus_heating.brine_entity_ids import (
     MOVED,
     SWAPPED,
     brine_entity_id_diagnostics,
+    mark_current,
     swap_for_gateway,
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
@@ -662,6 +663,34 @@ async def test_a_new_installation_is_marked_as_now(hass):
     registry.async_update_entity("sensor.moving", new_entity_id=OLD_OUT)
     assert swap_for_gateway(hass, GW) == {}
     assert _entity_ids(hass) == {_key(INFLOW): OLD_OUT, _key(OUTFLOW): OLD_IN}
+
+
+async def test_a_new_entry_next_to_a_crossed_partner_is_not_marked(hass):
+    """I201-23: the inlet came back with its crossed entity ID of before
+    (removed and added again under a version from before) and no marker; the
+    outlet is registered new, with its name of now and the entity ID Home
+    Assistant gives to it (numbered, the inlet has the plain one). Marking
+    new entries as now leaves both, so the pair is still looked at."""
+    entry, device = _plain_entry(hass)
+    _register(
+        hass,
+        entry,
+        device,
+        INFLOW,
+        OLD_OUT,
+        "Heat generator 1 \N{EN DASH} Brine inlet temperature",
+    )
+    _register(
+        hass,
+        entry,
+        device,
+        OUTFLOW,
+        OLD_OUT + "_2",
+        "Heat generator 1 \N{EN DASH} Brine outlet temperature",
+    )
+    mark_current(hass, f"{GW}:")
+    assert _markers(hass) == {_key(INFLOW): None, _key(OUTFLOW): None}
+    assert swap_for_gateway(hass, GW) == {"hs1": KEPT_NOT_GIVEN}
 
 
 async def test_the_names_of_now_with_entity_ids_set_by_hand_get_no_marker(hass):

@@ -1,6 +1,6 @@
 {
   "package": "I201",
-  "note": "Mutants of I201 (#201): the brine inlet and outlet temperatures were named the other way round. 1-2 the names (English, German), 3 the inlet and outlet of the brine spread, 11 the spread only with both temperatures, 4-7 and 10 the one swap of the entity IDs (pair as given, marker, no attempt at a shown state, the entity ID in between, nothing on a new installation), 8 the round of 0.9.3 leaves the brine temperatures, 9 the diagnostics; follow-up round 1 (RV-I201): 12 removed and added again under a version from before, 13-15 the old names in every language, the earlier Swedish names and names of no version, 16-17 the parts in front and the mixed pair (review mutants O-1, O-3). Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run Follow-up round 2: 18-19 the marker current at a start and while a new installation registers its entries, 20 the old names with entity IDs set by hand. 21-23 the names of TB-1 and the round of 0.9.3.",
+  "note": "Mutants of I201 (#201): the brine inlet and outlet temperatures were named the other way round. 1-2 the names (English, German), 3 the inlet and outlet of the brine spread, 11 the spread only with both temperatures, 4-7 and 10 the one swap of the entity IDs (pair as given, marker, no attempt at a shown state, the entity ID in between, nothing on a new installation), 8 the round of 0.9.3 leaves the brine temperatures, 9 the diagnostics; follow-up round 1 (RV-I201): 12 removed and added again under a version from before, 13-15 the old names in every language, the earlier Swedish names and names of no version, 16-17 the parts in front and the mixed pair (review mutants O-1, O-3). Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run Follow-up round 2: 18-19 the marker current at a start and while a new installation registers its entries, 20 the old names with entity IDs set by hand. 21-23 the names of TB-1 and the round of 0.9.3. Follow-up round 3: 24 no marker next to a crossed partner.",
   "mutants": [
     {
       "id": "M-I201-1",
@@ -231,6 +231,16 @@
         "tests/test_i201_tb1_names.py::test_the_readings_are_named_as_the_apps_in_every_language"
       ],
       "description": "TB-1: the air temperature at the evaporator (TL1) is called collector again"
+    },
+    {
+      "id": "M-I201-24",
+      "file": "custom_components/bosch_buderus_heating/brine_entity_ids.py",
+      "search": "        if not outcomes and not all(as_now.values()):\n            continue\n",
+      "replace": "",
+      "killers": [
+        "tests/test_i201_brine_names.py::test_a_new_entry_next_to_a_crossed_partner_is_not_marked"
+      ],
+      "description": "a new entry as now is marked next to a partner without a marker that is not as now (crossed): the pair would never be swapped (review RV-I201 round 3, R3-K1)"
     }
   ]
 }
