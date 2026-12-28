@@ -619,7 +619,13 @@ async def test_adding_the_cloud_again_takes_over_the_same_entities(
         assert view.faults._handed_over  # the cloud continues its baseline
         await eventually(lambda: native(owner, "sensor", SENSOR) is not None)
         assert native(owner, "sensor", SENSOR).entity_id == entity_id
-        await eventually(lambda: native(owner, "sensor", SENSOR).coordinator is current)
+        # A stand-in without a source (OA-11a) may hold the entity while
+        # the cloud builds it: it has no coordinator yet.
+        await eventually(
+            lambda: (
+                getattr(native(owner, "sensor", SENSOR), "coordinator", None) is current
+            )
+        )
         assert owner.inventory.healthy
     assert "inventory_identity_conflict" not in caplog.text
 
