@@ -338,10 +338,10 @@ def test_a_failing_check_names_the_model_the_check_and_the_steps() -> None:
     text = str(caught.value)
     assert text.startswith("MOD-04 P1 ") and "gone: ('sensor', '000123:b')" in text
     assert "AL: remove_local" in text
-    # A known gap of the matrix: T05 (AL -> L by remove_app) P1 is OA-T1c
+    # A known gap of the matrix: T05 (AL -> L by remove_app) P1 is OA-T1d
     # (rows of the local scan after the start, OA-11a-S09), for the kind of
     # finding the matrix finds today only.
-    assert MATRIX_FOUND[("AL", "remove_app")]["P1"] == "OA-T1c"
+    assert MATRIX_FOUND[("AL", "remove_app")]["P1"] == "OA-T1d"
     restored = _register(
         {"000123:a": "sensor.a", "000123:b": "sensor.b"}, placeholders=("sensor.b",)
     )
