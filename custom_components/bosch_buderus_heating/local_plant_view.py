@@ -64,11 +64,10 @@ from .local_only import (
     definition_for,
     for_reading,
     identifier_name,
-    named_spec,
     state_class,
     unit_and_class,
 )
-from .local_only_sensor import NUMBER_TYPES, local_only_suffix
+from .local_only_sensor import NUMBER_TYPES, extended_definition, local_only_suffix
 from .observations import (
     Observation,
     ValueStatus,
@@ -82,11 +81,9 @@ from .pointt.parsers import parse_resource
 from .pointt.redaction import diagnostic_resource_path
 from .resource_catalog import (
     cloud_named_reading,
-    entity_enabled_by_default,
     is_private_resource,
     is_refused_container_leaf,
     private_free_text,
-    resource_name,
 )
 
 if TYPE_CHECKING:
@@ -287,24 +284,6 @@ def local_reading(observation: LocalObservation) -> Observation:
         # measurement; states and on/off forms use its name.
         return replace(reading, status=ValueStatus.STATE_MARKER, value=None)
     return reading
-
-
-def extended_definition(
-    path: str, kind: str, options: tuple[str, ...] = ()
-) -> LocalOnlyDefinition:
-    """A documented reading without a reviewed P45 entry; G2: named after the
-    specification where its meaning is documented."""
-    if (named := named_spec(path)) is not None:
-        return named
-    return LocalOnlyDefinition(
-        re.compile(re.escape(path)),
-        "spec",
-        kind,
-        entity_enabled_by_default(path),
-        (resource_name(path, language="de"), resource_name(path, language="en")),
-        None,
-        options,
-    )
 
 
 def local_sensor(

@@ -16,6 +16,7 @@ from .configuration import ConfigurationError
 from .configuration_access import EntryConfiguration
 from .const import CONF_BRAND, DEFAULT_MANUFACTURER, DOMAIN
 from .coordinator import BoschBuderusDataUpdateCoordinator
+from .entity_scheme import cloud_kind
 from .ha_compat import device_by_identifier, via_device
 from .i18n import localize
 from .name_match import same_name
@@ -54,6 +55,12 @@ class DeviceFacts:
     view) never clears model, firmware, hardware version or serial number.
     ``model_read`` is false while ``/system/info`` was not read (a start
     from the stored inventory, D34): a known device keeps its model then.
+    ``origin`` names the source of the facts (plan 3.16): the access kind of
+    the cloud whose identity readings they are (the app cloud: ``/system/info``
+    and the gateway readings; the Open Web API: ``/system/basicInfo``), None
+    for a source without a cloud. It is never sent to the device registry; it
+    tells a difference in the device data apart from a loss (golden rule
+    class "device data origin", 8.10).
     """
 
     model: str | None = None
@@ -62,6 +69,7 @@ class DeviceFacts:
     hw_version: str | None = None
     serial_number: str | None = None
     model_read: bool = True
+    origin: str | None = None
 
     def fields(self, *, known: bool) -> dict[str, Any]:
         """The device fields to send: for a new device every field, for a
@@ -156,6 +164,7 @@ def device_fields_for_resource(
         hw_version=hw_version,
         serial_number=serial_number or None,
         model_read=not (known and _system_info_unread(coordinator, system_info)),
+        origin=cloud_kind(coordinator),
     )
     fields: dict[str, Any] = {
         "identifiers": identifiers,

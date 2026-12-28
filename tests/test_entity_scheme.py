@@ -15,18 +15,23 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
+from homeassistant.const import Platform
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import async_get_platforms
 
 from custom_components.bosch_buderus_heating import (
     derived_activity,
+    entity_scheme,
     managed_open_web_api,
+    managed_platforms,
 )
 from custom_components.bosch_buderus_heating.access_types import ACCESS_TYPES
 from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.derived_activity import circuit_activity
 from custom_components.bosch_buderus_heating.device import DeviceFacts
 from custom_components.bosch_buderus_heating.entity_scheme import (
+    APP_REFUSED_PATHS,
     LOCAL_ONLY_PART,
     NO_SOURCE,
     Scheme,
@@ -36,21 +41,38 @@ from custom_components.bosch_buderus_heating.entity_scheme import (
     scheme,
     sourceless_entities,
 )
+from custom_components.bosch_buderus_heating.local_only import (
+    definition_for as local_definition_for,
+)
 from custom_components.bosch_buderus_heating.open_web_api._spec_catalog import (
+    K30_WEB,
     K40_WEB,
     OPEN_WEB_API,
     load_web_catalog,
     local_only_under,
 )
+from custom_components.bosch_buderus_heating.resource_catalog import (
+    REFUSED_CONTAINER_LEAVES,
+)
 from tests.helpers import legacy_loader
 from tests.helpers.mode_harness import (
     GATEWAY_ID,
+    RESTART_LIMIT,
     RESTART_STEP,
     _placeholders,
     mode_harness,
     transition_failures,
     transition_table,
     transition_variants,
+)
+from tests.test_derived_values import (
+    MODE,
+    PUMP,
+    PUMP_TYPE,
+    REFRIGERANT,
+    ROOT,
+    SUWI,
+    Plant,
 )
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
@@ -70,11 +92,8 @@ INVENTORY_FIELDS = {
 WEB_ADAPTER = "open_web_api"
 # The sensors of the local access go with it (INV-23, OA-11b).
 LOCAL_LOAD = re.compile(rf"{GATEWAY_ID}:local_(data_points|signals)_\w+")
-# Befund 1 of the model check: how long a restarted entry in L may take until
-# every reading shown before shows a value again from a real entity (the
-# local reads after a start, one path after the other: about 3 min in the
-# simulator); the objects themselves exist at once.
-VALUES_LIMIT = 600.0
+# OA-11a-S09: a row P1 names new ("new: (platform, unique ID)").
+NEW_ROW = re.compile(r"new: (\(.+\))")
 
 
 @pytest.fixture
@@ -126,33 +145,134 @@ def _resource_of_local_only(unique_id: str) -> bool:
     )
 
 
+def _read_paths(harness: Any) -> set[str]:
+    """The paths the local access of the plant has a reading of."""
+    connections = harness.entry.runtime_data.connections
+    found: set[str] = set()
+    for key in connections.snapshot.bindings:
+        service = getattr(connections.source_driver(key), "service", None)
+        if service is not None:
+            found |= {
+                record.request.path
+                for record in service.inventory.records.values()
+                if record.observation is not None
+            }
+    return found
+
+
 def _rows(harness: Any) -> dict[tuple[str, str], str]:
     return harness.register().entity_ids()
 
 
 def test_oa_11a_s01_the_resolver_keeps_the_scheme_of_a_path() -> None:
-    """OA-11a-S01 (LO-1, LO-5, INV-01): a registered entity keeps its scheme;
-    with both registered the healing rule decides; else the table (a path
-    the app cloud does not deliver is a local single entity), whichever
-    access delivers the path."""
-    # (local registered, resource registered, app local only, heals) -> scheme
+    """OA-11a-S01 (LO-1, INV-01): a registered entity keeps its scheme; with
+    both registered the local single entity is the entity of the reading;
+    else the table (a path the app cloud does not deliver is a local single
+    entity), whichever access delivers the path. The heal of a registered
+    resource entry (LO-5) is local_only_heal's, not the resolver's."""
+    # (local registered, resource registered, app local only) -> scheme
     table = {
-        (True, False, False, False): Scheme.LOCAL_ONLY,
-        (True, True, False, False): Scheme.LOCAL_ONLY,
-        (False, True, True, False): Scheme.RESOURCE,
-        (False, True, True, True): Scheme.LOCAL_ONLY,
-        (False, False, True, False): Scheme.LOCAL_ONLY,
-        (False, False, False, False): Scheme.RESOURCE,
-        (False, False, False, True): Scheme.LOCAL_ONLY,
+        (True, False, False): Scheme.LOCAL_ONLY,
+        (True, True, False): Scheme.LOCAL_ONLY,
+        (True, False, True): Scheme.LOCAL_ONLY,
+        (False, True, True): Scheme.RESOURCE,
+        (False, True, False): Scheme.RESOURCE,
+        (False, False, True): Scheme.LOCAL_ONLY,
+        (False, False, False): Scheme.RESOURCE,
     }
-    for (local, resource, table_only, heals), expected in table.items():
+    for (local, resource, table_only), expected in table.items():
         found = scheme(
             local_registered=local,
             resource_registered=resource,
             app_local_only=table_only,
-            heals=heals,
         )
-        assert found is expected, (local, resource, table_only, heals)
+        assert found is expected, (local, resource, table_only)
+
+
+def test_oa_11a_s12_the_list_of_paths_the_app_refuses_is_reconciled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-11a-S12 (LO-1 step 3): the maintained list of the paths the app
+    cloud refuses (APP_REFUSED_PATHS) holds only paths another access
+    delivers (a read path of an Open Web API catalog) that are no reviewed
+    local single entity already; it is empty because the app cloud delivers
+    every known path (local_only_under) and the readings behind a directory
+    it refuses to list it delivers asked one by one (they keep the resource
+    form). A path on the list is a local single entity whichever access
+    delivers it."""
+    catalogs = [load_web_catalog(K40_WEB), load_web_catalog(K30_WEB)]
+    delivered = set().union(*(catalog.read_paths for catalog in catalogs))
+    for path in APP_REFUSED_PATHS:
+        assert path.startswith("/") and path in delivered, path
+        assert local_definition_for(path) is None, path
+    assert frozenset() == APP_REFUSED_PATHS
+    assert local_only_under("singlekey_cloud") == frozenset()
+    for leaf in REFUSED_CONTAINER_LEAVES:
+        assert leaf.path not in APP_REFUSED_PATHS
+        assert app_local_only(leaf.path) is (
+            local_definition_for(leaf.path) is not None
+        ), leaf.path
+    # The list feeds the static table.
+    refused = "/heatSources/hs1/synthetic/refusedReading"
+    assert app_local_only(refused) is False
+    monkeypatch.setattr(entity_scheme, "APP_REFUSED_PATHS", frozenset({refused}))
+    app_local_only.cache_clear()
+    try:
+        assert app_local_only(refused) is True
+    finally:
+        app_local_only.cache_clear()
+
+
+async def test_oa_11a_s13_the_derived_activity_under_the_open_web_api(
+    hass: Any, freezer: Any
+) -> None:
+    """OA-11a-S13 (B-043, plan 3.16): under the Open Web API alone (O, no
+    local access) the activity of a heating circuit comes only from the paths
+    it delivers (operation mode, season, refrigerant circuit status), never
+    from a path it does not deliver (the controller signals, the compressor
+    and central heating status, the circuit pump). k40-web delivers no
+    circuit pump reading: off, defrosting and idle are told, heating is not
+    (no guess), and the plant offers no activity of the circuit (the
+    diagnostics name the pump as missing input). Without the refrigerant
+    circuit status the defrost of an air heat pump is not readable and the
+    activity stays unknown. With a local access (OL) its pump reading comes
+    first and the circuit heats again."""
+    catalog = load_web_catalog(K40_WEB)
+    plant = Plant(hass, freezer)
+    selection = plant.coordinator.local_selection
+    plant.coordinator.local_selection = None
+    plant.cloud(MODE, "manual").cloud(SUWI, "forced").cloud(PUMP_TYPE, "air_water")
+    plant.cloud(REFRIGERANT, "dhw")
+    coordinator = plant.coordinator
+    try:
+        idle = circuit_activity(coordinator, ROOT)
+        assert idle.value == "idle", idle
+        assert idle.derived_from and all(
+            origin == "cloud" and path in catalog.read_paths
+            for path, origin in idle.derived_from.items()
+        ), idle.derived_from
+        plant.cloud(REFRIGERANT, "defrost")
+        assert circuit_activity(coordinator, ROOT).value == "defrosting"
+        plant.cloud(REFRIGERANT, "heating")
+        heating = circuit_activity(coordinator, ROOT)
+        assert heating.value is None and heating.derived_from == {}
+        assert PUMP not in catalog.read_paths
+        assert not derived_activity.circuit_has_pump(coordinator, ROOT)
+        assert derived_activity.activity_inputs_missing(coordinator) == {
+            "hc1": ["pump"]
+        }
+        del coordinator.data[REFRIGERANT], coordinator.resources[REFRIGERANT]
+        assert circuit_activity(coordinator, ROOT).value is None
+        plant.cloud(MODE, "off")
+        assert circuit_activity(coordinator, ROOT).value == "off"
+        # OL: the local access's pump reading comes first.
+        coordinator.local_selection = selection
+        plant.cloud(MODE, "manual").cloud(REFRIGERANT, "heating").local(PUMP, "on")
+        with_local = circuit_activity(coordinator, ROOT)
+        assert with_local.value == "heating", with_local
+        assert with_local.derived_from[PUMP] == "local"
+    finally:
+        await coordinator.async_shutdown()
 
 
 def test_oa_11a_s02_the_way_moves_entries_not_the_kind() -> None:
@@ -216,6 +336,11 @@ def test_oa_11a_s07_device_facts_keep_what_a_source_does_not_read() -> None:
             "serial_number": "SN-SYNTH-1",
         }
     )
+    # The origin of the facts (3.16) is never sent to the device registry.
+    web = DeviceFacts("WLW176i", "K40", origin="open_web_api")
+    assert web.origin == "open_web_api"
+    assert "origin" not in web.fields(known=False)
+    assert DeviceFacts().origin is None
     lacking = DeviceFacts("Heating system", None, model_read=False)
     assert lacking.fields(known=True) == {}
     assert lacking.fields(known=False) == {
@@ -292,6 +417,120 @@ async def test_oa_11a_s04_a_stand_in_keeps_the_registry_entry(hass) -> None:
     assert (stand_in.name, stand_in.device_class) == ("Hot gas", "temperature")
     assert stand_in.unit_of_measurement == "°C"
     assert stand_in.capability_attributes == {"state_class": "measurement"}
+
+
+async def test_oa_11a_s14_a_stand_in_keeps_a_device_without_identifiers(hass) -> None:
+    """OA-11a-S14 (KL-4 of RV-OA-11a): the stand-in of an entity on a device
+    the registry knows only by its connections names those connections, so
+    the device stays assigned; without a device it names none (the registry
+    entry keeps its device anyway)."""
+    from tests.ha_test_helpers import MockConfigEntry
+
+    entry = MockConfigEntry(domain=DOMAIN, entry_id="entry-oa11a-s14")
+    entry.add_to_hass(hass)
+    devices = dr.async_get(hass)
+    device = devices.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        connections={(dr.CONNECTION_NETWORK_MAC, "02:00:00:00:00:01")},
+    )
+    assert not device.identifiers
+    registry = er.async_get(hass)
+    registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        "000123:local_only:connected",
+        config_entry=entry,
+        device_id=device.id,
+    )
+    registry.async_get_or_create(
+        "sensor", DOMAIN, "000123:local_only:loose", config_entry=entry
+    )
+    found = {
+        item.unique_id: item
+        for item in sourceless_entities(
+            hass, entry.entry_id, "sensor", "000123:local_only:", ()
+        )
+    }
+    info = found["000123:local_only:connected"].device_info
+    assert info is not None
+    connections = info["connections"] if isinstance(info, dict) else info.connections
+    assert connections == {(dr.CONNECTION_NETWORK_MAC, "02:00:00:00:00:01")}
+    assert found["000123:local_only:loose"].device_info is None
+
+
+async def test_oa_11a_s15_a_way_that_moves_no_entry_hands_nothing_over(
+    hass, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OA-11a-S15 (LO-2, KL-7 of RV-OA-11a): while running, a cloud whose
+    way moves no entry (the Open Web API) never hands a registered local
+    single entity over to its sensor (8C-c), also for a path the rule of the
+    kept entities would not keep; under a way that moves entries the same
+    entry is handed over."""
+    from types import SimpleNamespace
+
+    from custom_components.bosch_buderus_heating import local_only_sensor
+    from tests.ha_test_helpers import MockConfigEntry
+
+    entry = MockConfigEntry(domain=DOMAIN, entry_id="entry-oa11a-s15")
+    entry.add_to_hass(hass)
+    path = "/heatSources/hs1/synthetic/reading"
+    unique_id = local_only_sensor.local_only_unique_id(GATEWAY_ID, path)
+    registry = er.async_get(hass)
+    kept = registry.async_get_or_create("sensor", DOMAIN, unique_id, config_entry=entry)
+    coordinator = SimpleNamespace(
+        config_entry=entry, hass=hass, gateway=SimpleNamespace(gateway_id=GATEWAY_ID)
+    )
+    handed: list[frozenset[str]] = []
+
+    async def hand_over(_coordinator: Any, paths: frozenset[str]) -> None:
+        handed.append(paths)
+
+    monkeypatch.setattr(local_only_sensor, "keeps_local_entity", lambda *_: False)
+    monkeypatch.setattr(local_only_sensor, "_pending_adds", lambda *_: frozenset())
+    monkeypatch.setattr(local_only_sensor, "_async_hand_over", hand_over)
+    monkeypatch.setattr(local_only_sensor, "moves_entries", lambda _: False)
+    assert local_only_sensor.hand_over_while_running(coordinator, [path]) is None
+    await hass.async_block_till_done()
+    assert handed == []
+    assert registry.async_get_entity_id("sensor", DOMAIN, unique_id) == kept.entity_id
+    monkeypatch.setattr(local_only_sensor, "moves_entries", lambda _: True)
+    found = local_only_sensor.hand_over_while_running(coordinator, [path])
+    assert found is not None and found[0] == frozenset({path})
+    await found[1]
+    assert handed == [frozenset({path})]
+
+
+async def test_oa_11a_s16_a_view_builds_only_what_it_offers(
+    hass, enable_custom_integrations, hass_storage, tmp_path, monkeypatch
+) -> None:
+    """OA-11a-S16 (plan 3.16, the flag builds, KL-7 of RV-OA-11a): the local
+    plant view (readings alone, no controls) builds nothing on a control
+    platform; there it only stands in for the registered entities, and it
+    builds on the reading platforms."""
+    built: dict[str, set[bool]] = {}
+    register = managed_platforms.ManagedPlatforms.register
+
+    def spying(self: Any, name: Any, build: Any) -> None:
+        def spy(scope: Any, add: Any) -> Any:
+            views = {
+                getattr(item, "read_only_view", False) is True
+                for item in scope.coordinators
+            }
+            built.setdefault(str(name), set()).update(views)
+            return build(scope, add)
+
+        register(self, name, spy)
+
+    monkeypatch.setattr(managed_platforms.ManagedPlatforms, "register", spying)
+    async with mode_harness(
+        hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        await harness.advance(300, step=60)
+        await harness.run_step("remove_app")
+        await harness.advance(300, step=60)
+    assert True in built.get("sensor", set())
+    for name in ("number", "select", "switch", "climate", "water_heater"):
+        assert True not in built.get(name, set()), name
 
 
 async def test_oa_u_19_the_inventory_writes_the_family_and_todays_fields(
@@ -458,6 +697,32 @@ async def test_oa_i_22_the_device_facts_stay_on_the_way_to_and_from_the_web(
     assert transition_failures(evidence, t.named, ("P11",)) == {}, row
 
 
+async def test_oa_11a_s09_the_new_rows_of_t05_come_from_the_local_scan(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog
+) -> None:
+    """OA-11a-S09 (the reason of the strict xfail T05 P1, owner OA-T1c): the
+    rows P1 finds new after AL -> L (OA-T-05) are local single entities of
+    paths the local access had not read when the change began: its
+    candidate scan reads on after the 300 s the start of the harness runs,
+    and each row comes with the first reading of its path."""
+    t = ROWS["T05"]
+    async with mode_harness(
+        hass, t.start, hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        await harness.advance(300, step=60)
+        read_before = _read_paths(harness)
+        evidence = await harness.change(t.steps, caplog=caplog, restart=False)
+        read_after = _read_paths(harness)
+    found = transition_failures(evidence, t.named, ("P1",)).get("P1", [])
+    new = [match.group(1) for text in found if (match := NEW_ROW.fullmatch(text))]
+    assert found and len(new) == len(found), found
+    assert read_before, "the local access read nothing in the start"
+    for row in new:
+        assert ":local_only:" in row, row
+        path = "/" + row.split(":local_only:")[1].rstrip("')").replace(":", "/")
+        assert path not in read_before and path in read_after, (row, path)
+
+
 async def test_ar_08_registered_entities_are_real_objects(
     hass, enable_custom_integrations, hass_storage, tmp_path, caplog, web_source_on
 ) -> None:
@@ -590,10 +855,11 @@ async def test_oa_11a_s06_a_restart_in_l_shows_objects_at_once(
     Assistant, rule of existence): AL -> L (the app
     goes, OA-T-05), an hour in L, then a new start: every entity that was a
     real object before is a real object at once (no time passed, none a
-    placeholder Home Assistant restored), and within VALUES_LIMIT every
-    reading shown before shows a value again and every entity that was a
-    real one before is a real one again: its stand-in gave way (the local
-    reads after a start, one path after the other)."""
+    placeholder Home Assistant restored), and within RESTART_LIMIT (the
+    time the harness gives a new start) every reading shown before shows a
+    value again and every entity that was a real one before is a real one
+    again: its stand-in gave way (the local reads after a start, one path
+    after the other)."""
     async with mode_harness(
         hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path
     ) as harness:
@@ -611,27 +877,145 @@ async def test_oa_11a_s06_a_restart_in_l_shows_objects_at_once(
         assert shown
         real = {entity_id for entity_id, built in _built(hass).items() if built}
         assert shown <= real
-        entry_id = harness.entry.entry_id
-        await hass.config_entries.async_unload(entry_id)
-        await hass.async_block_till_done()
-        await hass.config_entries.async_setup(entry_id)
-        await hass.async_block_till_done()
-        await harness.sources_started()
+        await _restart(hass, harness)
         restarted = harness.register()
         assert set(restarted.entities) == set(before.entities)
         assert _placeholders(restarted) == []
-        waited = 0.0
-        missing = shown
-        while waited < VALUES_LIMIT:
-            states = harness.register().states
-            built = _built(hass)
-            missing = {
-                entity_id
-                for entity_id in shown
-                if states.get(entity_id, {}).get("state") in (None, "unavailable")
-            } | {entity_id for entity_id in real if not built.get(entity_id)}
-            if not missing:
-                break
-            await harness.advance(RESTART_STEP * 3, step=RESTART_STEP * 3)
-            waited += RESTART_STEP * 3
+        waited, missing = await _values_back(hass, harness, shown, real)
     assert not missing, (waited, sorted(missing)[:5])
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason=(
+        "OA-11b: after a long sequence the readings come back in about 345 s, "
+        "beyond RESTART_LIMIT: the confirmed paths are due at once after a "
+        "start but are read one after the other at the pace of the local "
+        "reads (#186); reading the paths of registered entities first needs "
+        "the read order of the local plant view"
+    ),
+)
+async def test_oa_11a_s10_readings_come_back_after_a_reload_and_a_restart(
+    hass, enable_custom_integrations, hass_storage, tmp_path
+) -> None:
+    """OA-11a-S10 (W-1 of RV-OA-11a, a longer sequence of Befund 1): AL ->
+    L (remove_app), an hour, a reload, another hour with more local single
+    entities, then a new start: within RESTART_LIMIT every reading shown
+    before has a value again and every entity real before is real again
+    (the confirmed paths are due at once after a start, local_polling
+    storage; they are read one after the other)."""
+    async with mode_harness(
+        hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        await harness.advance(300, step=60)
+        await harness.run_step("remove_app")
+        await harness.advance(3600, step=60)
+        await _restart(hass, harness)
+        await harness.advance(3600, step=60)
+        shown, real = _shown(hass, harness.register())
+        assert shown and shown <= real
+        await _restart(hass, harness)
+        assert _placeholders(harness.register()) == []
+        waited, missing = await _values_back(hass, harness, shown, real)
+    assert not missing, (waited, sorted(missing)[:5])
+
+
+async def test_oa_11a_s11_a_stand_in_crosses_bindings(
+    hass, enable_custom_integrations, hass_storage, tmp_path
+) -> None:
+    """OA-11a-S11 (KL-1 of RV-OA-11a, plan 3.16): a source change across
+    bindings keeps every registered entity an object. An entity a replaced
+    attachment removed and its successor does not build (here: the key is
+    gone) becomes a stand-in of another active attachment of the same
+    gateway; the real entity of a third attachment takes its place (give-way
+    across bindings) and leaves the registry entry, so the entity ID, as it
+    was; a new attachment counts that stand-in as present (no second one)."""
+    async with mode_harness(
+        hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        await harness.advance(300, step=60)
+        platform = harness.entry.runtime_data.platforms._platforms[Platform.SENSOR]
+        holders = list(platform._active.values())
+        assert len(holders) >= 2
+        app, real = next(
+            (holder, item)
+            for holder in holders
+            for item in holder.entities
+            if not getattr(item, "sourceless", False)
+            and item.unique_id
+            and item.unique_id.startswith(f"{GATEWAY_ID}:")
+        )
+        unique_id, entity_id = real.unique_id, real.entity_id
+        app.entities.remove(real)
+        await real.async_remove()
+        assert platform.platform.entities.get(entity_id) is None
+        await platform._stand_in_for("gone", frozenset({unique_id}))
+        stand_in = platform.platform.entities.get(entity_id)
+        assert stand_in is not None and stand_in.sourceless is True
+        (holder,) = [
+            item for item in platform._active.values() if unique_id in item.stand_ins
+        ]
+        assert stand_in in holder.entities
+        # A new attachment of the plant works out its stand-ins: the one held
+        # by another attachment is present, no second object of the entry.
+        fresh = managed_platforms._Attachment(holder.source)
+        assert all(
+            item.unique_id != unique_id for item in platform._stand_ins(fresh, [])
+        )
+        # The real entity of another attachment takes the place of the
+        # stand-in, whichever attachment holds it.
+        other = next(item for item in platform._active.values() if item is not holder)
+        newcomer = type("Real", (), {"unique_id": unique_id, "sourceless": False})()
+        await platform._give_way(other, [newcomer])
+        assert all(
+            unique_id not in item.stand_ins for item in platform._active.values()
+        )
+        assert stand_in not in holder.entities
+        assert platform.platform.entities.get(entity_id) is None
+        assert er.async_get(hass).async_get_entity_id("sensor", DOMAIN, unique_id) == (
+            entity_id
+        )
+
+
+async def _restart(hass: Any, harness: Any) -> None:
+    entry_id = harness.entry.entry_id
+    await hass.config_entries.async_unload(entry_id)
+    await hass.async_block_till_done()
+    await hass.config_entries.async_setup(entry_id)
+    await hass.async_block_till_done()
+    await harness.sources_started()
+
+
+def _shown(hass: Any, register: Any) -> tuple[set[str], set[str]]:
+    """The readings with a value and the real entities of the entry."""
+    shown = {
+        entity_id
+        for entity_id, state in register.states.items()
+        if state["state"] not in ("unavailable", "unknown")
+    }
+    real = {entity_id for entity_id, built in _built(hass).items() if built}
+    return shown, real
+
+
+async def _values_back(
+    hass: Any, harness: Any, shown: set[str], real: set[str]
+) -> tuple[float, set[str]]:
+    """Run until every reading shown before has a value again and every
+    entity real before is real again, at most RESTART_LIMIT: (the time it
+    took, what is still missing)."""
+    waited = 0.0
+    missing = shown | real
+    while waited <= RESTART_LIMIT:
+        states = harness.register().states
+        built = _built(hass)
+        missing = {
+            entity_id
+            for entity_id in shown
+            if states.get(entity_id, {}).get("state") in (None, "unavailable")
+        } | {entity_id for entity_id in real if not built.get(entity_id)}
+        if not missing:
+            break
+        await harness.advance(RESTART_STEP * 3, step=RESTART_STEP * 3)
+        waited += RESTART_STEP * 3
+    return waited, missing

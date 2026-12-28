@@ -78,19 +78,17 @@ FOUND_TODAY: dict[str, dict[str, str]] = {
     # OA-11a settled P1 "no object" and P10 (rule of existence: every
     # registered entity is an object, 3.16); with them the rows a reload
     # "added" (P10a, OA-T1c-S25): the harness waited for the placeholders
-    # while the local scan went on. Left, both from the harness, not the product
-    # (OA-11a report): P1 of T05 lists local single entities that the local
-    # candidate scan (slices of 600 s with pauses of 300 s, local_polling
-    # policy) reads only after the 300 s the start runs; AL alone adds the
-    # same rows within an hour. P3: the synthetic local answers
-    # (tests/helpers/local_answers.py) send every path as {"id", "value":
-    # 21} without type and unit, and the local plant view shows them so; with
-    # the type and unit of their own observation the temperatures keep °C
-    # (only /heatSources/actualHeatDemand, an arrayData of the app, still
-    # differs). Owner: the harness helpers of OA-T1c. The app's token is
-    # counted since OA-7 (P6 holds).
-    "T05": {"P1": "OA-T1c", "P3": "OA-T1c"},
-    "T15": {"P3": "OA-T1c"},
+    # while the local scan went on. Left: P1 of T05 lists local single
+    # entities of paths the local access reads only after the 300 s the
+    # start runs (its candidate scan, slices of 600 s with pauses of 300 s;
+    # shown by OA-11a-S09): a matter of the harness start (OA-T1c). P3: a
+    # local reading without type and unit (the synthetic answers of
+    # tests/helpers/local_answers.py send {"id", "value": 21}) loses the unit
+    # and state class the entity had; plan 3.16 "Einheiten" wants the stored
+    # unit kept, class and state class unchanged: the unit rule of local
+    # single values, OA-11c. The app's token is counted since OA-7 (P6 holds).
+    "T05": {"P1": "OA-T1c", "P3": "OA-11c"},
+    "T15": {"P3": "OA-11c"},
     # The statistics sensors of the removed local access stay until a reload
     # removes them (P10; local_load_sensors: "a reload cleans up"): a change
     # of today's behaviour, only in OA-11b (INV-23).
@@ -898,10 +896,15 @@ CLOUD_WAYS = {
 
 # OA-T-29 ways that cannot hold yet: the entities of the plant go with the
 # app source while the dark source of the Open Web API publishes nothing, and
-# O/OL start without any entity (OA-ON); with the source switched on every
-# way stays red (RV-OA-7 W4): the app's own controls lose their object
-# (rule of existence, OA-11a).
-CLOUD_WAYS_FOUND: dict[str, str] = dict.fromkeys(CLOUD_WAYS, "OA-ON+OA-11a")
+# O/OL start without any entity (OA-ON). With the source switched on (only in
+# a copy, OA-11a-N1) every way stays red for another reason: while the source
+# changes, the entities of the plant (gateway reachable, system fault,
+# climate, notifications, controls) are unavailable for a moment, the old
+# source's objects leave before the new source's come (the hand-over of
+# INV-28, plan rows R7/OA-7); the app's own controls without a source under
+# the Open Web API are objects since OA-11a (no_source, as 3.16 wants) and
+# need their exemption in the check.
+CLOUD_WAYS_FOUND: dict[str, str] = dict.fromkeys(CLOUD_WAYS, "OA-ON+OA-7")
 
 
 @pytest.mark.parametrize(
@@ -912,7 +915,8 @@ CLOUD_WAYS_FOUND: dict[str, str] = dict.fromkeys(CLOUD_WAYS, "OA-ON+OA-11a")
             marks=pytest.mark.xfail(
                 strict=True,
                 raises=AssertionError,
-                reason=f"{CLOUD_WAYS_FOUND[way]}: the Open Web API serves no entity",
+                reason=f"{CLOUD_WAYS_FOUND[way]}: the Open Web API serves no entity;"
+                " switched on, values go unavailable during the hand-over",
             ),
         )
         if way in CLOUD_WAYS_FOUND
@@ -1035,9 +1039,12 @@ async def test_the_join_compares_the_modules_of_the_gateway(
     strict=True,
     raises=AssertionError,
     reason=(
-        "OA-ON+OA-11a: in OL between the steps P1/P3/P5 as T06; at the end P9"
-        " (OA-ON) and the local_only sensors of the OL view stay (P1, rule of"
-        " existence)"
+        "OA-ON: switched on, in OL between the steps P1 (new entities of the"
+        " Open Web API: local single entities of its paths and"
+        " primary_flow_below_range, table of OA-ON), P5 (boost controls"
+        " without a source, @app in no_source) and P7 (the firmware update"
+        " list is read through the client of the Open Web API:"
+        " AttributeError); at the end P1 (the rows of OL stay, INV-01) and P9"
     ),
 )
 async def test_oa_t_22_al_ol_al_on_one_day(

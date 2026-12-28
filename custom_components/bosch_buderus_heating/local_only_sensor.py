@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from datetime import date
@@ -60,6 +61,7 @@ from .local_only import (
     entity_name,
     group_path_for,
     heat_pump_number,
+    named_spec,
     native_value,
     state_class,
     state_options,
@@ -68,6 +70,7 @@ from .local_only import (
 )
 from .local_only_pair import fixed_definition, paired_reading, reviewed_definition
 from .observations import ValueStatus
+from .resource_catalog import entity_enabled_by_default, resource_name
 from .state_twins import StateTwinName
 from .update_gate import untouched
 
@@ -716,9 +719,25 @@ def _cloud_definition(
         or resource.metadata.resource_type not in NUMBER_TYPES
     ):
         return None
-    from .local_plant_view import extended_definition
-
     return extended_definition(path, GENERIC)
+
+
+def extended_definition(
+    path: str, kind: str, options: tuple[str, ...] = ()
+) -> LocalOnlyDefinition:
+    """A documented reading without a reviewed P45 entry; G2: named after the
+    specification where its meaning is documented."""
+    if (named := named_spec(path)) is not None:
+        return named
+    return LocalOnlyDefinition(
+        re.compile(re.escape(path)),
+        "spec",
+        kind,
+        entity_enabled_by_default(path),
+        (resource_name(path, language="de"), resource_name(path, language="en")),
+        None,
+        options,
+    )
 
 
 def _track_plant_sensors(

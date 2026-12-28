@@ -11,16 +11,18 @@ Today's rules become rules of this module:
 - LO-1: a registered form stays; with both forms registered the local single
   entity is the entity of the reading (today's heal rules); otherwise the
   static table (``app_local_only``: the reviewed local single entities of
-  local_only.CATALOG, which the app cloud does not deliver; the list of
-  further paths the app cloud refuses is empty so far);
+  local_only.CATALOG, which the app cloud does not deliver, and the
+  maintained list ``APP_REFUSED_PATHS`` of further paths it refuses);
 - LO-2: whether an entry moves between the forms (the hand-over 8C-c to a
   cloud sensor, local_only_sensor, and the heal back, local_only_heal)
   depends on the way, the registry field ``local_handover`` of the kind of
   the plant's active cloud (``moves_entries``), never on the kind's name; a
   kind without it feeds an existing local single entity as its second
   source;
-- LO-5: the heal applies where the scheme is the local single entity and a
-  resource entry is registered, whichever access created it;
+- LO-5: the heal (local_only_heal) applies where the static table names the
+  local single entity and a resource entry is registered, whichever access
+  created it, under a way that moves entries; ``scheme`` gives the form
+  before it;
 - BA-2: local single entities are created and fed when any active source of
   the plant delivers the path (``cloud_feeds_local_only``), not only with a
   configured local access.
@@ -52,12 +54,19 @@ from .local_only import definition_for
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers.device_registry import DeviceInfo
 
 # Plan 3.16: the reason an entity object without a source is unavailable.
 NO_SOURCE: Final = "no_source"
 # The unique ID of a local single entity after ``<gateway>:`` starts so.
 LOCAL_ONLY_PART: Final = "local_only:"
+# LO-1 (3): the paths the app cloud refuses although another access delivers
+# them; their entity is a local single entity whichever access delivers it.
+# Empty: the app cloud delivers every known path (local_only_under), and a
+# reading behind a directory it refuses to list it still delivers when asked
+# by its path (resource_catalog.REFUSED_CONTAINER_LEAVES, read one by one by
+# discovery_containers). A path joins this list only with a recorded refusal
+# of the app cloud; OA-11a-S12 reconciles it.
+APP_REFUSED_PATHS: Final[frozenset[str]] = frozenset()
 
 
 class Scheme(StrEnum):
@@ -72,7 +81,6 @@ def scheme(
     local_registered: bool,
     resource_registered: bool,
     app_local_only: bool,
-    heals: bool = False,
 ) -> Scheme:
     """LO-1: the form of the entity of a path.
 
@@ -81,15 +89,16 @@ def scheme(
     reading (today's heal rules remove or keep the other); (3) otherwise the
     static table: a path the app cloud does not deliver (``app_local_only``,
     also when only the local access or another cloud delivers it, (4)) is a
-    local single entity, any other path a resource entity. ``heals`` (LO-5):
-    a reviewed reading the local access takes back from a registered
-    resource entry under a way that may move entries (``moves_entries``).
+    local single entity, any other path a resource entity. The heal of a
+    registered resource entry (LO-5) is local_only_heal's: under a way that
+    moves entries (``moves_entries``) it turns that entry into the local
+    single entity, which then is registered.
     """
     if local_registered:
         return Scheme.LOCAL_ONLY
     if resource_registered:
-        return Scheme.LOCAL_ONLY if heals else Scheme.RESOURCE
-    return Scheme.LOCAL_ONLY if app_local_only or heals else Scheme.RESOURCE
+        return Scheme.RESOURCE
+    return Scheme.LOCAL_ONLY if app_local_only else Scheme.RESOURCE
 
 
 def resource_unique_id(gateway_id: str, path: str) -> str:
@@ -101,9 +110,10 @@ def resource_unique_id(gateway_id: str, path: str) -> str:
 def app_local_only(path: str) -> bool:
     """LO-1 (3), INV-01: the static table: a path whose entity is a local
     single entity whichever access delivers it, a reviewed local reading the
-    app cloud does not deliver (local_only.CATALOG). A path outside it that
-    a cloud delivers keeps the resource form the app would give it."""
-    return definition_for(path) is not None
+    app cloud does not deliver (local_only.CATALOG) or a path it refuses
+    (``APP_REFUSED_PATHS``). A path outside both that a cloud delivers
+    keeps the resource form the app would give it."""
+    return path in APP_REFUSED_PATHS or definition_for(path) is not None
 
 
 def kind_moves_entries(kind: str | None) -> bool:
@@ -161,7 +171,7 @@ class SourcelessEntity(Entity):
     _attr_available = False
     sourceless = True
 
-    def __init__(self, entry: er.RegistryEntry, device: DeviceInfo | None) -> None:
+    def __init__(self, entry: er.RegistryEntry, device: dr.DeviceInfo | None) -> None:
         self._entry = entry
         self._attr_unique_id = entry.unique_id
         self._attr_has_entity_name = entry.has_entity_name
@@ -186,14 +196,18 @@ class SourcelessEntity(Entity):
 
 def _device_info(
     devices: dr.DeviceRegistry, device_id: str | None
-) -> DeviceInfo | None:
-    """The registered device by its identifiers, so it stays assigned."""
+) -> dr.DeviceInfo | None:
+    """The registered device, so the stand-in stays assigned to it: by its
+    identifiers, or by its connections for a device without identifiers;
+    None without a device (the registry entry keeps its device anyway)."""
     device = devices.async_get(device_id) if device_id else None
-    if device is None or not device.identifiers:
+    if device is None:
         return None
-    from homeassistant.helpers.device_registry import DeviceInfo
-
-    return DeviceInfo(identifiers=set(device.identifiers))
+    if device.identifiers:
+        return dr.DeviceInfo(identifiers=set(device.identifiers))
+    if connections := getattr(device, "connections", None):
+        return dr.DeviceInfo(connections=set(connections))
+    return None
 
 
 def sourceless_entities(

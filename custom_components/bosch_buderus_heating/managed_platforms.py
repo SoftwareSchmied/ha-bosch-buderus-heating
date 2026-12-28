@@ -445,7 +445,8 @@ class _Platform:
                 self._active.pop(key, None)
             raise
 
-    async def _remove(self, attached: _Attachment) -> None:
+    async def _remove(self, attached: _Attachment) -> frozenset[str]:
+        """Remove the attachment's entities; the unique IDs it removed."""
         attached.invalidate()
         entities = [
             item
@@ -454,6 +455,59 @@ class _Platform:
         ]
         await asyncio.gather(*(item.async_remove() for item in entities))
         attached.entities.clear()
+        attached.stand_ins.clear()
+        return frozenset(item.unique_id for item in entities if item.unique_id)
+
+    async def _stand_in_for(self, key: str, removed: frozenset[str]) -> None:
+        """Rule of existence across sources (plan 3.16, OA-11a-N1 KL-1): an
+        entity a replaced attachment removed that its successor under the same
+        key does not build (outside its unique-ID prefix; the key gone) stays
+        an object: a stand-in of another active attachment whose prefix covers
+        it, until a real entity of any attachment takes its unique ID
+        (``_give_way``). Example: the local plant view of a plant leaves when
+        the app access joins, and the app reads a circuit only later."""
+        if self._suspended or self._closed or not removed:
+            return
+        desired = self._sources().get(key)
+        left = {
+            unique_id
+            for unique_id in removed
+            if desired is None or not unique_id.startswith(desired.prefix)
+        }
+        present = {
+            entity.unique_id
+            for entity in self.platform.entities.values()
+            if entity.unique_id
+        }
+        for attached in tuple(self._active.values()):
+            if not left:
+                return
+            if not attached.active or not attached.source.scope.current():
+                continue
+            prefix = attached.source.prefix
+            covered = {unique_id for unique_id in left if unique_id.startswith(prefix)}
+            if not covered:
+                continue
+            found = [
+                entity
+                for entity in sourceless_entities(
+                    self.owner.hass,
+                    self.owner.entry.entry_id,
+                    self.name,
+                    prefix,
+                    present,
+                )
+                if entity.unique_id in covered
+            ]
+            left -= covered
+            if not found:
+                continue
+            for entity in found:
+                assert entity.unique_id is not None
+                attached.stand_ins[entity.unique_id] = entity
+                present.add(entity.unique_id)
+            attached.entities.extend(found)
+            await self.platform.async_add_entities(found)
 
     async def _reconcile(self, key: str) -> None:
         while True:
@@ -466,8 +520,9 @@ class _Platform:
                 or desired is None
                 or attached.source.value is not desired.value
             ):
-                await self._remove(attached)
+                removed = await self._remove(attached)
                 self._active.pop(key, None)
+                await self._stand_in_for(key, removed)
                 # Removing entity listeners can yield; re-read current ownership.
                 continue
             if desired is None:
@@ -552,6 +607,14 @@ class _Platform:
             for entity in (*self.platform.entities.values(), *entities)
             if entity.unique_id
         } | attached.seen
+        # KL-1: a stand-in another attachment holds (``_stand_in_for``) counts as
+        # present, also while it is still being added.
+        held = {
+            unique_id
+            for other in self._active.values()
+            for unique_id in other.stand_ins
+        }
+        present |= held
         found = sourceless_entities(
             self.owner.hass,
             self.owner.entry.entry_id,
@@ -561,21 +624,32 @@ class _Platform:
         )
         for entity in found:
             assert entity.unique_id is not None
+            # One stand-in per unique ID across the attachments (KL-1).
+            assert entity.unique_id not in held, entity.unique_id
             attached.stand_ins[entity.unique_id] = entity
         return list(found)
 
     async def _give_way(self, attached: _Attachment, entities: list[Entity]) -> None:
         """A stand-in leaves before the real entity of its unique ID is added
-        (the registry entry, so the entity ID and history, stays)."""
-        leaving = [
-            stand_in
-            for entity in entities
-            if not getattr(entity, "sourceless", False)
-            and (stand_in := attached.stand_ins.pop(entity.unique_id or "", None))
-        ]
-        for stand_in in leaving:
-            if stand_in in attached.entities:
-                attached.entities.remove(stand_in)
+        (the registry entry, so the entity ID and history, stays), whichever
+        attachment holds it (``_stand_in_for``)."""
+        holders = (
+            attached,
+            *(item for item in self._active.values() if item is not attached),
+        )
+        leaving: list[tuple[_Attachment, Entity]] = []
+        for entity in entities:
+            if getattr(entity, "sourceless", False) or not entity.unique_id:
+                continue
+            for holder in holders:
+                if (
+                    stand_in := holder.stand_ins.pop(entity.unique_id, None)
+                ) is not None:
+                    leaving.append((holder, stand_in))
+                    break
+        for holder, stand_in in leaving:
+            if stand_in in holder.entities:
+                holder.entities.remove(stand_in)
             if (
                 stand_in.entity_id
                 and self.platform.entities.get(stand_in.entity_id) is stand_in

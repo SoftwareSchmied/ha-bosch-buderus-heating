@@ -46,7 +46,7 @@
       "id": "M-42",
       "description": "a registered entity no source builds stays only a registry entry (no stand-in object)",
       "file": "custom_components/bosch_buderus_heating/managed_platforms.py",
-      "search": "        for entity in found:\n            assert entity.unique_id is not None\n            attached.stand_ins[entity.unique_id] = entity\n        return list(found)\n",
+      "search": "            # One stand-in per unique ID across the attachments (KL-1).\n            assert entity.unique_id not in held, entity.unique_id\n            attached.stand_ins[entity.unique_id] = entity\n        return list(found)\n",
       "replace": "        return []\n",
       "killers": [
         "tests/test_entity_scheme.py::test_ar_08_registered_entities_are_real_objects"
@@ -120,6 +120,136 @@
       "replace": "        if True:\n",
       "killers": [
         "tests/test_entity_scheme.py::test_oa_11a_s07_device_facts_keep_what_a_source_does_not_read"
+      ]
+    },
+    {
+      "id": "M-OA-11a-7",
+      "description": "LO-2 guard of the setup clean-up: under a way that moves no entry the registered local single entities are healed, handed over or removed anyway",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "    if selection is not None and not moves_entries(coordinator):\n",
+      "replace": "    if False:\n",
+      "killers": [
+        "tests/test_entity_scheme.py::test_oa_t_28_local_single_entities_stay_when_the_local_access_goes"
+      ]
+    },
+    {
+      "id": "M-OA-11a-8",
+      "description": "LO-2 guard of the kept local single entities: under a way that moves no entry a path without a reviewed definition does not keep its local single entity by its form",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "    if not moves_entries(coordinator):\n        # LO-1, LO-2 (INV-01): under a way that moves no entry the form of the\n",
+      "replace": "    if False:\n        # LO-1, LO-2 (INV-01): under a way that moves no entry the form of the\n",
+      "killers": [
+        "tests/test_entity_scheme.py::test_oa_11a_s05_the_web_feeds_local_single_entities_without_local_access"
+      ]
+    },
+    {
+      "id": "M-OA-11a-9",
+      "description": "LO-2 guard of the hand-over while running: a way that moves no entry hands a local single entity over to the cloud sensor (8C-c)",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "    if not moves_entries(coordinator):\n        return None  # LO-2: this way never hands an entry over (8C-c)\n",
+      "replace": "    if False:\n        return None  # LO-2: this way never hands an entry over (8C-c)\n",
+      "killers": [
+        "tests/test_entity_scheme.py::test_oa_11a_s15_a_way_that_moves_no_entry_hands_nothing_over"
+      ]
+    },
+    {
+      "id": "M-OA-11a-10",
+      "description": "scheme(): the registered resource entry wins over the registered local single entity (order of the steps of LO-1)",
+      "file": "custom_components/bosch_buderus_heating/entity_scheme.py",
+      "search": "    if local_registered:\n        return Scheme.LOCAL_ONLY\n    if resource_registered:\n        return Scheme.RESOURCE\n",
+      "replace": "    if resource_registered:\n        return Scheme.RESOURCE\n    if local_registered:\n        return Scheme.LOCAL_ONLY\n",
+      "killers": [
+        "tests/test_entity_scheme.py::test_oa_11a_s01_the_resolver_keeps_the_scheme_of_a_path"
+      ]
+    },
+    {
+      "id": "M-OA-11a-11",
+      "description": "DeviceFacts sends the model of a known device although /system/info was not read (model_read ignored)",
+      "file": "custom_components/bosch_buderus_heating/device.py",
+      "search": "        if self.model_read or not known:\n",
+      "replace": "        if True:\n",
+      "killers": [
+        "tests/test_entity_scheme.py::test_oa_11a_s07_device_facts_keep_what_a_source_does_not_read"
+      ]
+    },
+    {
+      "id": "M-OA-11a-12",
+      "description": "DeviceFacts sends an unread hardware version for a known device (the registry loses it)",
+      "file": "custom_components/bosch_buderus_heating/device.py",
+      "search": "        if self.hw_version is not None or not known:\n",
+      "replace": "        if True:\n",
+      "killers": [
+        "tests/test_entity_scheme.py::test_oa_11a_s07_device_facts_keep_what_a_source_does_not_read"
+      ]
+    },
+    {
+      "id": "M-OA-11a-13",
+      "description": "DeviceFacts sends an empty serial number (the registry loses it)",
+      "file": "custom_components/bosch_buderus_heating/device.py",
+      "search": "        if self.serial_number:\n",
+      "replace": "        if True:\n",
+      "killers": [
+        "tests/test_entity_scheme.py::test_oa_11a_s07_device_facts_keep_what_a_source_does_not_read"
+      ]
+    },
+    {
+      "id": "M-OA-11a-14",
+      "description": "the builds flag ignored: a view builds entities also on a platform it offers nothing for (instead of stand-ins only)",
+      "file": "custom_components/bosch_buderus_heating/managed_platforms.py",
+      "search": "                    if desired.builds:\n",
+      "replace": "                    if True:\n",
+      "killers": [
+        "tests/test_entity_scheme.py::test_oa_11a_s16_a_view_builds_only_what_it_offers"
+      ]
+    },
+    {
+      "id": "M-OA-11a-15",
+      "description": "sourceless_entities also stands in for a switched-off registry entry",
+      "file": "custom_components/bosch_buderus_heating/entity_scheme.py",
+      "search": "            or item.disabled_by is not None\n",
+      "replace": "",
+      "killers": [
+        "tests/test_entity_scheme.py::test_oa_11a_s04_a_stand_in_keeps_the_registry_entry"
+      ]
+    },
+    {
+      "id": "M-OA-11a-16",
+      "description": "sourceless_entities stands in for entries of another unique-ID prefix (another gateway or form)",
+      "file": "custom_components/bosch_buderus_heating/entity_scheme.py",
+      "search": "            or not item.unique_id.startswith(prefix)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_entity_scheme.py::test_oa_11a_s04_a_stand_in_keeps_the_registry_entry"
+      ]
+    },
+    {
+      "id": "M-OA-11a-17",
+      "description": "sourceless_entities stands in for entries of another config entry",
+      "file": "custom_components/bosch_buderus_heating/entity_scheme.py",
+      "search": "    for item in er.async_entries_for_config_entry(registry, entry_id):\n",
+      "replace": "    for item in registry.entities.values():\n",
+      "killers": [
+        "tests/test_entity_scheme.py::test_oa_11a_s04_a_stand_in_keeps_the_registry_entry"
+      ]
+    },
+    {
+      "id": "M-OA-11a-18",
+      "description": "give-way only within the same attachment: a stand-in another attachment holds blocks the real entity",
+      "file": "custom_components/bosch_buderus_heating/managed_platforms.py",
+      "search": "        holders = (\n            attached,\n            *(item for item in self._active.values() if item is not attached),\n        )\n",
+      "replace": "        holders = (attached,)\n",
+      "killers": [
+        "tests/test_entity_scheme.py::test_oa_11a_s11_a_stand_in_crosses_bindings"
+      ]
+    },
+    {
+      "id": "M-OA-11a-19",
+      "description": "no stand-in across bindings: an entity a replaced attachment removed stays without an object until its new source reads it",
+      "file": "custom_components/bosch_buderus_heating/managed_platforms.py",
+      "search": "        if self._suspended or self._closed or not removed:\n            return\n",
+      "replace": "        return\n",
+      "killers": [
+        "tests/test_entity_scheme.py::test_oa_11a_s11_a_stand_in_crosses_bindings"
       ]
     }
   ]
