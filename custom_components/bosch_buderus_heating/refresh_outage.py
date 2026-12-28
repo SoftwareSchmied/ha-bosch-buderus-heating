@@ -45,7 +45,9 @@ class RefreshOutageLog:
         self.reported = False
 
     def failed(self, error: Exception, now: float | None = None) -> None:
-        """Count one failed refresh; log the error once the outage lasts."""
+        """Count one failed refresh; log the error once the outage lasts.
+        ``now`` is the clock of the caller's cycles (one clock with the hold
+        of the coordinator, OA-5a-N3); without it the clock of this module."""
         now = monotonic() if now is None else now
         if self.since is None:
             self.since = now

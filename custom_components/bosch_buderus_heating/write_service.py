@@ -226,6 +226,13 @@ def write_ways(
 
 
 # ---------------------------------------------------------------- service
+async def _read_back_wait(seconds: float) -> None:
+    """The wait before a read-back: ``asyncio.sleep`` looked up when it runs
+    (OA-5a-N3), not bound once at import as a default value, so a sleep put
+    in its place later (a test clock) is the one that waits."""
+    await asyncio.sleep(seconds)
+
+
 class WayWriteService(WriteService):
     """The write service of a coordinator with a list of ways (Plan 3.10):
     the first way that is ready takes the change; a second way is hooked in
@@ -247,7 +254,7 @@ class WayWriteService(WriteService):
         plan: WritePlan = OPEN_WEB_API_WRITE_PLAN,
         generation: Callable[[], object] = lambda: None,
         above_target: Callable[[], bool] = lambda: False,
-        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+        sleep: Callable[[float], Awaitable[None]] | None = None,
         bundle: Callable[[], Sequence[str]] = tuple,
         bundled: Callable[[Mapping[str, Resource]], None] = lambda _found: None,
         forget: Callable[[Sequence[str]], None] = lambda _paths: None,
@@ -264,7 +271,11 @@ class WayWriteService(WriteService):
         self._way: WriteWay = self.ways[0]
         # The base service reads and writes only single paths of its client.
         client = cast("ResourceClient", _WayClient(self))
-        super().__init__(client, sleep=sleep, read_back_schedule=plan.read_back_delays)
+        super().__init__(
+            client,
+            sleep=_read_back_wait if sleep is None else sleep,
+            read_back_schedule=plan.read_back_delays,
+        )
 
     def way(self) -> WriteWay:
         """The first way that can take a change now."""
