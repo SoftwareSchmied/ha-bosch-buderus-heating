@@ -540,7 +540,12 @@ def draining(
     service starts the next one with a timer of its own, which a step of the
     bridge fires only once; the clock stands still within the step, so the
     reads due in it would otherwise wait for the next step (one per track
-    and step, far below the reads a minute allows)."""
+    and step, far below the reads a minute allows). Before each round the
+    requests to the simulator in flight end (LoopBridge.quiet, as before a
+    step of the bridge): the time change fires every timer that is due
+    within the test time, also the time-out of a request in flight. The
+    local interface answers in the loop without a socket (PairedLocal), so
+    nothing of it is in flight between two rounds."""
     advance = harness.advance
     bridge = harness.bridge
 
@@ -553,12 +558,13 @@ def draining(
             remaining -= part
             for _ in range(DRAIN_ROUNDS):
                 before = len(local.reads)
+                await bridge.quiet()
                 async_fire_time_changed(
                     harness.hass,
                     bridge.start + timedelta(seconds=bridge.elapsed) + DRAIN_SLACK,
                 )
                 await harness.hass.async_block_till_done()
-                await harness.hass.async_block_till_done()
+                await bridge.quiet()
                 if len(local.reads) == before:
                     break
 

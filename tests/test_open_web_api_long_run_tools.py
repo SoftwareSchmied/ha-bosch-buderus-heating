@@ -168,7 +168,7 @@ async def test_oa_ll_s06_a_callback_that_holds_the_loop_is_found() -> None:
     that runs the slow one inline (as a time change runs due timers) is not
     counted twice, and the steps of the calling task (the test) do not
     count; the measure ends with the block. CPU time: a loaded machine
-    stretches the wall time, never the computation (RV-OA-LL W-5)."""
+    stretches the wall time, never the computation (review W-5)."""
     loop = asyncio.get_running_loop()
 
     def busy() -> None:

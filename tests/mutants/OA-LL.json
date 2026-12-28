@@ -1,6 +1,6 @@
 {
   "package": "OA-LL",
-  "note": "Killer mutants of package OA-LL (budget runs of the coordinator of the Open Web API on the test clock, plan 8.1, gate G-W5). M-04-1, M-63-1, M-03-1, M-36-1 and M-62-2 repeat catalog mutants of OA-2a, OA-2b, OA-5a and OA-1b with the long runs as killers; M-OA-LL-1 breaks the O plan, M-OA-LL-9 and -10 the outage log, M-OA-LL-11 the paired readings of OL; M-OA-LL-2 to -8 and -12 break the tools of the runs (killed by their self-tests). M-OA-LL-9 waits for OA-5a-N3 (B1 and the clock of the outage log). Applied only to a private copy, never to the repository; the long-run killers need BBH_MULTIDAY=1.",
+  "note": "Killer mutants of package OA-LL (budget runs of the coordinator of the Open Web API on the test clock, plan 8.1, gate G-W5). M-04-1, M-63-1, M-03-1, M-23-1, M-36-1 and M-62-2 repeat catalog mutants of OA-2a, OA-2b, OA-5a and OA-1b with the long runs as killers; M-OA-LL-1 breaks the O plan, M-OA-LL-9 and -10 the outage log, M-OA-LL-11 the paired readings of OL; M-OA-LL-2 to -8 and -12 break the tools of the runs (killed by their self-tests). Applied only to a private copy, never to the repository; the long-run killers need BBH_MULTIDAY=1.",
   "mutants": [
     {
       "id": "M-04-1",
@@ -32,6 +32,16 @@
       "replace": "pass",
       "killers": [
         "tests/test_open_web_api_long_runs.py::test_oa_p05_a_week_with_restarts_and_writes"
+      ]
+    },
+    {
+      "id": "M-23-1",
+      "description": "as M-23 (OA-2a): the a of an answer of a known scope is ignored, the estimate of the gate follows only its own book (OA-P-04)",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "        else:\n            state.mirror.observe(now, budget.available)\n",
+      "replace": "        else:\n            pass\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p04_foreign_use_of_0_3_q_changes_nothing"
       ]
     },
     {
@@ -136,7 +146,7 @@
     },
     {
       "id": "M-OA-LL-9",
-      "description": "the outage log reports every failure after its error at ERROR again (the reported branch skipped); killed by OA-F-38 once OA-5a-N3 has fixed B1 and the clock of the outage log (waits for OA-5a-N3: until then the outage log never reaches its error on the test clock)",
+      "description": "the outage log reports every failure after its error at ERROR again (the reported branch skipped); killed by OA-F-38 (a second ERROR line in the outage)",
       "file": "custom_components/bosch_buderus_heating/refresh_outage.py",
       "search": "        if self.reported:\n            self._logger.debug(",
       "replace": "        if False:\n            self._logger.debug(",
