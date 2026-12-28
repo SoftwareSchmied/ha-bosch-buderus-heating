@@ -2171,6 +2171,26 @@
       "title": "Enheder leveres ikke længere",
       "description": "{count} cloud-enheder leveres ikke længere, fordi en anden enhed i denne integration viser den samme værdi via den lokale adgang (gammel → ny): {entities}. Automatiseringer, scripts og dashboards, der bruger den gamle enhed, bør bruge den nye. Fjern den gamle enhed, når du ikke længere har brug for den; dens historik bevares indtil da. Du kan ignorere denne meddelelse; den vises igen ved næste genstart, så længe den gamle enhed findes."
     },
+    "entities_without_source": {
+      "title": "Enheder uden kilde kan fjernes",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Fjern enheder uden kilde",
+            "description": "{count} enheder i dette anlæg har ikke længere en kilde: ingen konfigureret adgang til anlægget kan levere deres værdier. Den første liste viser enheder, som integrationen har deaktiveret, og som ingen bruger (intet navn, område, etiket, automatisering eller script); de er markeret. Den anden liste viser enheder, der ikke længere får en værdi, fordi en cloud-sensor med en anden enhed nu viser deres værdi; markér kun en, hvis du ikke længere har brug for den.\n\nVælg **Send** for at fjerne de markerede enheder. Kommer en værdi tilbage senere, gendanner Home Assistant enheden med dens entitets-ID og indstillinger i en begrænset periode. Vælg **Ignorer** for at beholde dem alle.",
+            "data": {
+              "remove": "Deaktiverede enheder uden kilde",
+              "remove_unit_mismatch": "Enheder erstattet af en cloud-sensor med en anden enhed"
+            }
+          }
+        },
+        "abort": {
+          "entry_not_found": "Den berørte post for Bosch/Buderus Home Comfort findes ikke længere.",
+          "entities_without_source_gone": "Der er ingen enheder uden kilde tilbage. Intet blev fjernet.",
+          "entities_without_source_unknown": "Anlægget kører ikke lige nu eller er ikke klar endnu. Prøv igen senere; intet blev fjernet."
+        }
+      }
+    },
     "sign_in_answer_lost": {
       "title": "Log ind igen: et svar fra SingleKey ID gik tabt",
       "description": "Mens integrationen fornyede sit login, svarede SingleKey ID ikke i tide, eller forbindelsen blev afbrudt, efter at anmodningen var sendt. Derefter accepterede SingleKey ID ikke længere det gemte login: Det var højst sandsynligt allerede blevet erstattet i det svar, der aldrig nåede frem. Det skyldes hverken dine indstillinger eller gatewayen, og integrationen kan ikke selv genoprette login. Log venligst ind igen én gang: Vælg **Genkonfigurer** for denne integration under Indstillinger → Enheder og tjenester. Enhederne og valget af gateways bevares. Denne meddelelse forsvinder efter det nye login."

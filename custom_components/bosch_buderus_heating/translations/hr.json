@@ -2171,6 +2171,26 @@
       "title": "Entiteti se više ne pružaju",
       "description": "{count} entiteta iz oblaka više se ne pruža jer drugi entitet ove integracije prikazuje istu vrijednost putem lokalnog pristupa (stari → novi): {entities}. Automatizacije, skripte i nadzorne ploče koje koriste stari entitet trebale bi koristiti novi. Uklonite stari entitet kada vam više ne treba; njegova povijest ostaje do tada. Ovu obavijest možete zanemariti; ponovno se pojavljuje pri sljedećem ponovnom pokretanju dok stari entitet postoji."
     },
+    "entities_without_source": {
+      "title": "Entiteti bez izvora mogu se ukloniti",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Ukloni entitete bez izvora",
+            "description": "{count} entiteta ovog sustava više nema izvor: nijedan postavljeni pristup sustava ne može isporučiti njihove vrijednosti. Prvi popis prikazuje entitete koje je integracija onemogućila i koje nitko ne koristi (bez naziva, područja, oznake, automatizacije ili skripte); označeni su. Drugi popis prikazuje entitete koji više ne dobivaju vrijednost jer njihovu vrijednost sada prikazuje senzor u oblaku s drugom jedinicom; označite neki samo ako vam više nije potreban.\n\nOdaberite **Podnijeti** da uklonite označene entitete. Ako se vrijednost kasnije vrati, Home Assistant ograničeno vrijeme vraća entitet s njegovim ID-om entiteta i postavkama. Da ih zadržite sve, odaberite **Zanemari**.",
+            "data": {
+              "remove": "Onemogućeni entiteti bez izvora",
+              "remove_unit_mismatch": "Entiteti zamijenjeni senzorom u oblaku s drugom jedinicom"
+            }
+          }
+        },
+        "abort": {
+          "entry_not_found": "Zahvaćeni unos Bosch/Buderus Home Comfort više ne postoji.",
+          "entities_without_source_gone": "Nije preostao nijedan entitet bez izvora. Ništa nije uklonjeno.",
+          "entities_without_source_unknown": "Sustav trenutačno ne radi ili još nije spreman. Pokušajte kasnije; ništa nije uklonjeno."
+        }
+      }
+    },
     "sign_in_answer_lost": {
       "title": "Ponovno se prijavite: odgovor SingleKey ID-a je izgubljen",
       "description": "Dok je integracija obnavljala prijavu, SingleKey ID nije odgovorio na vrijeme ili je veza prekinuta nakon slanja zahtjeva. Nakon toga SingleKey ID više nije prihvatio spremljenu prijavu: najvjerojatnije ju je već zamijenio u odgovoru koji nikad nije stigao. Uzrok nisu Vaše postavke ni pristupnik, a integracija ne može sama vratiti prijavu. Ponovno se prijavite jednom: za ovu integraciju odaberite **Ponovno konfiguriraj** u Postavke → Uređaji i usluge. Uređaji i odabir pristupnika ostaju sačuvani. Ova obavijest nestaje nakon nove prijave."

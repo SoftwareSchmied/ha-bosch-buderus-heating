@@ -2171,6 +2171,26 @@
       "title": "Encje nie są już udostępniane",
       "description": "{count} encji z chmury nie jest już udostępnianych, ponieważ inna encja tej integracji pokazuje tę samą wartość przez dostęp lokalny (stara → nowa): {entities}. Automatyzacje, skrypty i pulpity, które używają starej encji, powinny używać nowej. Usuń starą encję, gdy nie będzie już potrzebna; jej historia pozostaje do tego czasu. Możesz zignorować to powiadomienie; pojawi się ponownie przy następnym ponownym uruchomieniu, dopóki stara encja istnieje."
     },
+    "entities_without_source": {
+      "title": "Encje bez źródła można usunąć",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Usuń encje bez źródła",
+            "description": "{count} encji tej instalacji nie ma już źródła: żaden skonfigurowany dostęp instalacji nie może dostarczyć ich wartości. Pierwsza lista pokazuje encje, które integracja wyłączyła i których nikt nie używa (bez nazwy, obszaru, etykiety, automatyzacji ani skryptu); są zaznaczone. Druga lista pokazuje encje, które nie otrzymują już wartości, ponieważ teraz ich wartość pokazuje czujnik w chmurze z inną jednostką; zaznacz którąś tylko wtedy, gdy już jej nie potrzebujesz.\n\nWybierz **Prześlij**, aby usunąć zaznaczone encje. Jeśli wartość wróci później, Home Assistant przez ograniczony czas przywraca encję z jej identyfikatorem encji i ustawieniami. Aby zachować wszystkie, wybierz **Ignoruj**.",
+            "data": {
+              "remove": "Wyłączone encje bez źródła",
+              "remove_unit_mismatch": "Encje zastąpione czujnikiem w chmurze z inną jednostką"
+            }
+          }
+        },
+        "abort": {
+          "entry_not_found": "Dotyczący wpis Bosch/Buderus Home Comfort już nie istnieje.",
+          "entities_without_source_gone": "Nie została żadna encja bez źródła. Niczego nie usunięto.",
+          "entities_without_source_unknown": "Instalacja w tej chwili nie działa lub nie jest jeszcze gotowa. Spróbuj ponownie później; niczego nie usunięto."
+        }
+      }
+    },
     "sign_in_answer_lost": {
       "title": "Zaloguj się ponownie: odpowiedź SingleKey ID została utracona",
       "description": "Podczas odnawiania logowania przez integrację SingleKey ID nie odpowiedział na czas albo połączenie zostało przerwane po wysłaniu żądania. Potem SingleKey ID nie zaakceptował już zapisanego logowania: najprawdopodobniej zastąpił je już w odpowiedzi, która nigdy nie dotarła. Przyczyną nie są Twoje ustawienia ani brama, a integracja nie może sama przywrócić logowania. Zaloguj się ponownie jeden raz: wybierz **Skonfiguruj ponownie** dla tej integracji w Ustawienia → Urządzenia i usługi. Urządzenia i wybór bram zostaną zachowane. To powiadomienie zniknie po nowym zalogowaniu."

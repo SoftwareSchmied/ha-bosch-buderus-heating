@@ -801,10 +801,13 @@ async def test_sensors_are_added_once_a_local_access_runs(hass):
 
 
 async def test_the_sensors_of_a_removed_local_access_are_removed(hass):
-    """RV095B2 ENTITIES N1: at setup without a configured local access (it
-    was removed) the six registry entries go, so the sensors do not stay
-    unavailable for good; other entities of the entry stay. A configured
-    access that does not run (switched off) keeps them."""
+    """RV095B2 ENTITIES N1, changed by BA-1 (OA-11b, plan 3.16 rule 7, LO-6):
+    at setup without a configured local access (it was removed) the six
+    registry entries stay and their sensors are added, unavailable; they are
+    never removed automatically any more, only with the button of the repair
+    notice of entities without a source (local_only_cleanup). Other entities
+    of the entry stay. A configured access that does not run (switched off)
+    keeps them as before."""
     from homeassistant.helpers import entity_registry as er
 
     from custom_components.bosch_buderus_heating.const import DOMAIN
@@ -839,18 +842,16 @@ async def test_the_sensors_of_a_removed_local_access_are_removed(hass):
     assert len(kept) == 6
     assert all(registry.async_get(entity_id) for entity_id in own)
 
-    # Removed: the six entries go, nothing is added, the others stay.
+    # Removed (BA-1): the six entries stay and are added (unavailable),
+    # the others stay too.
     removed = FakeSelection(None, configured=False)
     coordinator = _coordinator(hass, removed)
     added = []
     sensors.track_local_load_sensors(entry, coordinator, added.extend)
-    assert not added
-    assert not any(registry.async_get(entity_id) for entity_id in own)
-    assert all(registry.async_get(entity_id) for entity_id in others)
-    # Set up again later, the sensors come back once it runs.
-    removed.load = _load()
-    coordinator.listeners[0]()
     assert len(added) == 6
+    assert not any(sensor.available for sensor in added)
+    assert all(registry.async_get(entity_id) for entity_id in own)
+    assert all(registry.async_get(entity_id) for entity_id in others)
 
 
 def test_names_and_icons_in_every_language():

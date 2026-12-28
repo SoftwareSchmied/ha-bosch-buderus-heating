@@ -66,7 +66,7 @@
       "id": "M-OA-11a-1",
       "description": "BA-2 undone: local single entities only with a configured local access",
       "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
-      "search": "        if not local and not cloud_feeds_local_only(coordinator):\n",
+      "search": "        if not local and not cloud_feeds_local_only(coordinator) and not kept:\n",
       "replace": "        if not local:\n",
       "killers": [
         "tests/test_entity_scheme.py::test_oa_11a_s05_the_web_feeds_local_single_entities_without_local_access"
@@ -126,10 +126,11 @@
       "id": "M-OA-11a-7",
       "description": "LO-2 guard of the setup clean-up: under a way that moves no entry the registered local single entities are healed, handed over or removed anyway",
       "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
-      "search": "    if selection is not None and not moves_entries(coordinator):\n",
-      "replace": "    if False:\n",
+      "search": "        if selection is not None and moves_entries(coordinator):\n",
+      "replace": "        if selection is not None:\n",
       "killers": [
-        "tests/test_entity_scheme.py::test_oa_t_28_local_single_entities_stay_when_the_local_access_goes"
+        "tests/test_entity_scheme.py::test_oa_t_28_local_single_entities_stay_when_the_local_access_goes",
+        "tests/test_local_only_cleanup.py::test_only_a_way_that_moves_entries_hands_over_at_setup"
       ]
     },
     {

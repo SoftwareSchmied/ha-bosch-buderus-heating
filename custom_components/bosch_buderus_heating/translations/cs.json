@@ -2171,6 +2171,26 @@
       "title": "Entity už nejsou poskytovány",
       "description": "{count} cloudových entit už není poskytováno, protože jiná entita této integrace zobrazuje stejnou hodnotu přes místní přístup (stará → nová): {entities}. Automatizace, skripty a dashboardy, které používají starou entitu, by měly používat novou. Starou entitu odstraňte, až ji nebudete potřebovat; její historie do té doby zůstává. Toto upozornění můžete ignorovat; při příštím restartu se objeví znovu, dokud stará entita existuje."
     },
+    "entities_without_source": {
+      "title": "Entity bez zdroje lze odstranit",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Odstranit entity bez zdroje",
+            "description": "{count} entit tohoto systému už nemá zdroj: žádný nastavený přístup systému nemůže dodat jejich hodnoty. První seznam ukazuje entity, které integrace deaktivovala a které nikdo nepoužívá (bez názvu, oblasti, štítku, automatizace či skriptu); jsou zaškrtnuté. Druhý seznam ukazuje entity, které už nedostávají hodnotu, protože jejich hodnotu nyní ukazuje cloudový senzor s jinou jednotkou; zaškrtněte některou jen tehdy, když ji už nepotřebujete.\n\nZvolte **Odeslat**, chcete-li zaškrtnuté entity odstranit. Pokud se hodnota později vrátí, Home Assistant entitu po omezenou dobu obnoví s jejím ID entity a nastavením. Chcete-li je ponechat všechny, zvolte **Ignorovat**.",
+            "data": {
+              "remove": "Deaktivované entity bez zdroje",
+              "remove_unit_mismatch": "Entity nahrazené cloudovým senzorem s jinou jednotkou"
+            }
+          }
+        },
+        "abort": {
+          "entry_not_found": "Dotčená položka Bosch/Buderus Home Comfort již neexistuje.",
+          "entities_without_source_gone": "Žádná entita bez zdroje už nezbývá. Nic nebylo odstraněno.",
+          "entities_without_source_unknown": "Systém právě neběží nebo ještě není připraven. Zkuste to později; nic nebylo odstraněno."
+        }
+      }
+    },
     "sign_in_answer_lost": {
       "title": "Přihlaste se znovu: odpověď SingleKey ID se ztratila",
       "description": "Když integrace obnovovala přihlášení, SingleKey ID neodpověděl včas, nebo se spojení přerušilo až po odeslání požadavku. Poté SingleKey ID uložené přihlášení již nepřijal: s velkou pravděpodobností ho nahradil už v odpovědi, která nikdy nedorazila. Nezpůsobilo to vaše nastavení ani brána a integrace nemůže přihlášení obnovit sama. Přihlaste se prosím jednou znovu: u této integrace vyberte v Nastavení → Zařízení a služby možnost **Překonfigurovat**. Zařízení a výběr bran zůstanou zachovány. Toto upozornění po novém přihlášení zmizí."

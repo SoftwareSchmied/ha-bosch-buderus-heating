@@ -2171,6 +2171,26 @@
       "title": "Entiteiten worden niet meer geleverd",
       "description": "{count} cloudentiteiten worden niet meer geleverd omdat een andere entiteit van deze integratie dezelfde waarde via de lokale toegang toont (oud → nieuw): {entities}. Automatiseringen, scripts en dashboards die de oude entiteit gebruiken, moeten de nieuwe gebruiken. Verwijder de oude entiteit wanneer je haar niet meer nodig hebt; haar geschiedenis blijft tot dan behouden. Je kunt deze melding negeren; ze verschijnt bij de volgende herstart opnieuw zolang de oude entiteit bestaat."
     },
+    "entities_without_source": {
+      "title": "Entiteiten zonder bron kunnen worden verwijderd",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Entiteiten zonder bron verwijderen",
+            "description": "{count} entiteiten van deze installatie hebben geen bron meer: geen enkele ingestelde toegang van de installatie kan hun waarden leveren. De eerste lijst toont entiteiten die de integratie heeft uitgeschakeld en die niemand gebruikt (geen naam, ruimte, label, automatisering of script); ze zijn aangevinkt. De tweede lijst toont entiteiten die geen waarde meer krijgen, omdat nu een cloudsensor met een andere eenheid hun waarde toont; vink er een alleen aan als je die niet meer nodig hebt.\n\nKies **Verzenden** om de aangevinkte entiteiten te verwijderen. Komt een waarde later terug, dan herstelt Home Assistant de entiteit met haar entiteits-ID en instellingen, voor een beperkte tijd. Kies **Negeren** om ze allemaal te bewaren.",
+            "data": {
+              "remove": "Uitgeschakelde entiteiten zonder bron",
+              "remove_unit_mismatch": "Entiteiten vervangen door een cloudsensor met een andere eenheid"
+            }
+          }
+        },
+        "abort": {
+          "entry_not_found": "De betreffende Bosch/Buderus Home Comfort-invoer bestaat niet meer.",
+          "entities_without_source_gone": "Er is geen entiteit zonder bron meer over. Er is niets verwijderd.",
+          "entities_without_source_unknown": "De installatie draait op dit moment niet of is nog niet klaar. Probeer het later opnieuw; er is niets verwijderd."
+        }
+      }
+    },
     "sign_in_answer_lost": {
       "title": "Opnieuw aanmelden: een antwoord van SingleKey ID is verloren gegaan",
       "description": "Terwijl de integratie haar aanmelding vernieuwde, antwoordde SingleKey ID niet op tijd, of werd de verbinding verbroken nadat het verzoek was verzonden. Daarna accepteerde SingleKey ID de opgeslagen aanmelding niet meer: die was hoogstwaarschijnlijk al vervangen in het antwoord dat nooit is aangekomen. Dit ligt niet aan je instellingen of aan de gateway, en de integratie kan de aanmelding niet zelf herstellen. Meld je één keer opnieuw aan: selecteer **Opnieuw configureren** voor deze integratie onder Instellingen → Apparaten en services. De apparaten en de selectie van gateways blijven behouden. Deze melding verdwijnt na de nieuwe aanmelding."

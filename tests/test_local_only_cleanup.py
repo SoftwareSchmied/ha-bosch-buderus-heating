@@ -1,0 +1,722 @@
+"""OA-11b (plan 3.16, E16): the one cleanup path of local single entities.
+
+Rules 1 to 7 on a plant of a managed entry whose running cloud view is a
+stand-in: what counts as in use, which binding counts as a possible source,
+the healthy state, the marker of the plant over time and the button of the
+repair notice ``entities_without_source``. The managed setup with its real
+platforms keeps the entries of a removed local access in
+test_local_plant_removal, test_lat01b_tracks and test_c7_signals; the
+hand-over 8C-c with its real sensors is in test_local_first_merge.
+"""
+
+from __future__ import annotations
+
+import logging
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import pytest
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import label_registry as lr
+
+from custom_components.bosch_buderus_heating import local_only_cleanup as cleanup
+from custom_components.bosch_buderus_heating import local_only_heal, local_only_sensor
+from custom_components.bosch_buderus_heating.configuration import (
+    CLOUD_KIND,
+    LOCAL_KIND,
+)
+from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.local_load_sensors import (
+    translation_keys,
+)
+from custom_components.bosch_buderus_heating.local_only_sensor import (
+    installation_date_unique_id,
+    local_only_unique_id,
+)
+from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
+from custom_components.bosch_buderus_heating.repairs import (
+    EntitiesWithoutSourceRepairFlow,
+    async_create_fix_flow,
+)
+from custom_components.bosch_buderus_heating.request_gate_store import (
+    STORAGE_KEY,
+    CleanupMarker,
+    gate_store,
+)
+from tests.ha_test_helpers import MockConfigEntry, async_fire_time_changed
+from tests.test_managed_local_plant import ROOM
+
+ENTRY = "e16entry"
+TARGET = "e16target"
+GATEWAY = "e16-gateway"
+WEB_KIND = "open_web_api"
+UNKNOWN_KIND = "future_access"
+# A path the app cloud never delivers (static table) and one it delivers.
+APP_ONLY = "/heatSources/compressor/powerElecActual"
+APP_PATH = "/heatingCircuits/hc2/mixerPosition"
+HEALTH = "/system/healthStatus"
+DAY = 24 * 3600.0
+
+
+class Plant:
+    """A plant of a managed entry as the check sees it (version 4)."""
+
+    def __init__(self, hass, kinds) -> None:
+        self.hass = hass
+        self.entry = MockConfigEntry(domain=DOMAIN, entry_id=ENTRY, version=4)
+        self.entry.add_to_hass(hass)
+        self.listeners: list = []
+        self.coordinator = SimpleNamespace(
+            hass=hass,
+            config_entry=self.entry,
+            gateway=SimpleNamespace(gateway_id=GATEWAY),
+            plant_model=SimpleNamespace(key=SimpleNamespace(target_id=TARGET)),
+            resources={HEALTH: object()},
+            last_update_success=True,
+            _cloud_backoff_until=0.0,
+            local_selection=None,
+            async_add_listener=self._listen,
+        )
+        self.configure(kinds)
+
+    def _listen(self, update):
+        self.listeners.append(update)
+        return lambda: self.listeners.remove(update)
+
+    def configure(self, kinds, *, running=True) -> None:
+        """The bindings as the entry stores them and, when ``running``, as
+        the running snapshot has them."""
+        snapshot = SimpleNamespace(
+            connections={f"c-{kind}": SimpleNamespace(kind=kind) for kind in kinds},
+            bindings={
+                f"b-{kind}": SimpleNamespace(
+                    target_id=TARGET, connection_id=f"c-{kind}"
+                )
+                for kind in kinds
+            },
+        )
+        self.stored = snapshot
+        if running:
+            self.entry.runtime_data = SimpleNamespace(
+                connections=SimpleNamespace(
+                    snapshot=snapshot, pending_reauthentication=()
+                )
+            )
+
+    def register(self, unique_id, use="untouched") -> str:
+        """A local single entry: untouched (disabled by the integration),
+        active, renamed or disabled by the user."""
+        registry = er.async_get(self.hass)
+        disabled = {
+            "untouched": er.RegistryEntryDisabler.INTEGRATION,
+            "renamed": er.RegistryEntryDisabler.INTEGRATION,
+            "user": er.RegistryEntryDisabler.USER,
+        }.get(use)
+        entity_id = registry.async_get_or_create(
+            "sensor",
+            DOMAIN,
+            unique_id,
+            config_entry=self.entry,
+            disabled_by=disabled,
+        ).entity_id
+        if use == "renamed":
+            registry.async_update_entity(entity_id, name="My reading")
+        return entity_id
+
+    @property
+    def marker(self) -> CleanupMarker | None:
+        return gate_store(self.hass).cleanup_marker(ENTRY, TARGET)
+
+    @property
+    def issue(self):
+        return ir.async_get(self.hass).async_get_issue(
+            DOMAIN, cleanup.issue_id(ENTRY, TARGET)
+        )
+
+    async def start(self):
+        """A start of the cloud view: the check begins before and ends after
+        the integration's own registry changes."""
+        cleanup.finish_check(cleanup.begin_check(self.coordinator))
+        await self.hass.async_block_till_done()
+        return cleanup.tracker(self.hass, ENTRY, TARGET)
+
+    async def reload(self):
+        """The entry is reloaded (no stop of Home Assistant)."""
+        cleanup.tracker(self.hass, ENTRY, TARGET).close()
+        return await self.start()
+
+    async def restart(self):
+        """Home Assistant stops and starts again with the same registry."""
+        self.hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+        await self.hass.async_block_till_done()
+        cleanup.tracker(self.hass, ENTRY, TARGET).close()
+        return await self.start()
+
+
+@pytest.fixture
+def plant(hass):
+    made: list[Plant] = []
+
+    def make(kinds=(CLOUD_KIND,)) -> Plant:
+        made.append(Plant(hass, kinds))
+        return made[-1]
+
+    def stored(*_args, **_kwargs):
+        return made[-1].stored
+
+    with patch.object(cleanup, "load_configuration", side_effect=stored):
+        yield make
+    for item in made:
+        if (found := cleanup.tracker(hass, item.entry.entry_id, TARGET)) is not None:
+            found.close()
+
+
+async def later(hass, freezer, seconds: float) -> None:
+    """Move the wall clock and run the timers that are due."""
+    freezer.tick(seconds)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+
+def single(path: str) -> str:
+    return local_only_unique_id(GATEWAY, path)
+
+
+# ------------------------------------------------------------- rule 1
+
+
+@pytest.mark.parametrize(
+    ("use", "expected"),
+    [
+        ("untouched", False),
+        ("active", True),
+        ("user", True),
+        ("hidden", True),
+        ("renamed", True),
+        ("icon", True),
+        ("area", True),
+        ("labelled", True),
+        ("automation", True),
+        ("script", True),
+        ("lookup_fails", True),
+    ],
+)
+async def test_an_entry_is_in_use_when_anybody_touched_it(
+    hass, plant, use, expected
+) -> None:
+    """OA-U-34, OA-11b-S01 (rule 1): enabled, disabled or hidden by the user,
+    customised, or used by an automation or a script; only an entry the
+    integration disabled that nobody touched is not in use. Home Assistant
+    tells nothing about dashboards, so they cannot count (documented)."""
+    item = plant()
+    stored = use if use in {"active", "renamed", "user"} else "untouched"
+    entity_id = item.register(single(APP_ONLY), stored)
+    registry = er.async_get(hass)
+    changes = {
+        "hidden": {"hidden_by": er.RegistryEntryHider.USER},
+        "icon": {"icon": "mdi:flash"},
+    }
+    if use == "area":
+        changes[use] = {"area_id": ar.async_get(hass).async_create("Cellar").id}
+    if use == "labelled":
+        label = lr.async_get(hass).async_create("Heating").label_id
+        changes[use] = {"labels": {label}}
+    if use in changes:
+        registry.async_update_entity(entity_id, **changes[use])
+    lookups = {"automation": "automations_with_entity", "script": "scripts_with_entity"}
+    used = []
+    if use in lookups:
+        hass.config.components.add(use)
+        target = f"homeassistant.components.{use}.{lookups[use]}"
+        used = [patch(target, return_value=[f"{use}.heating"])]
+    if use == "lookup_fails":  # in doubt the entity is in use
+        hass.config.components.add("automation")
+        used = [
+            patch(
+                "homeassistant.components.automation.automations_with_entity",
+                side_effect=RuntimeError,
+            )
+        ]
+    for item_patch in used:
+        item_patch.start()
+    try:
+        assert cleanup.entity_in_use(hass, registry.async_get(entity_id)) is expected
+    finally:
+        for item_patch in used:
+            item_patch.stop()
+
+
+# ------------------------------------------------------------- rule 3
+
+
+@pytest.mark.parametrize(
+    ("kinds", "path", "offered"),
+    [
+        ((CLOUD_KIND,), APP_ONLY, True),  # the app never delivers it
+        ((CLOUD_KIND,), APP_PATH, False),  # the app may deliver it
+        ((LOCAL_KIND,), APP_ONLY, False),  # a local access delivers all
+        ((CLOUD_KIND, LOCAL_KIND), APP_ONLY, False),
+        ((UNKNOWN_KIND,), APP_ONLY, False),  # an unknown kind counts always
+        ((WEB_KIND,), APP_ONLY, False),  # on its positive list
+        ((WEB_KIND,), "/heatSources/eHeater/powerElecActual", True),
+        ((), APP_ONLY, True),  # no binding left
+    ],
+)
+async def test_a_possible_source_is_any_binding_that_could_deliver(
+    hass, plant, kinds, path, offered
+) -> None:
+    """OA-11b-S02 (rule 3, static): every configured binding of the plant
+    counts whose kind can deliver the path; a kind this version does not
+    know always; the Open Web API by the positive list of its variants."""
+    item = plant(kinds)
+    entity_id = item.register(single(path))
+    lists = SimpleNamespace(read_paths=frozenset({APP_ONLY}))
+    with patch.object(cleanup, "async_load_web_catalog", return_value=lists):
+        await item.start()
+        found = await cleanup.async_offered(hass, ENTRY, TARGET)
+    assert found is not None
+    assert (entity_id in found.no_source) is offered
+
+
+async def test_an_unreadable_positive_list_counts_as_a_source(hass, plant) -> None:
+    """OA-11b-S03 (rule 3): when the pinned lists cannot be loaded the Open
+    Web API binding counts as a possible source."""
+    item = plant((WEB_KIND,))
+    item.register(single(APP_ONLY))
+    with patch.object(cleanup, "async_load_web_catalog", side_effect=OSError):
+        await item.start()
+        found = await cleanup.async_offered(hass, ENTRY, TARGET)
+    assert found is not None and not found.count
+    assert item.marker is None
+
+
+# ------------------------------------------------------------- rule 4
+
+
+@pytest.mark.parametrize(
+    "state", ["healthy", "no_snapshot", "sign_in", "paused", "failed", "empty"]
+)
+async def test_only_a_healthy_plant_is_checked(hass, plant, freezer, state) -> None:
+    """OA-11b-S04 (rule 4): without the snapshot, with a pending sign-in,
+    while the cloud is paused, after a failed update or without inventory
+    nothing is counted or offered; the first healthy update checks."""
+    item = plant()
+    item.register(single(APP_ONLY))
+    runtime = item.entry.runtime_data
+    coordinator = item.coordinator
+    if state == "no_snapshot":
+        runtime.connections.snapshot = None
+    if state == "sign_in":
+        runtime.connections.pending_reauthentication = ("cloud",)
+    if state == "paused":
+        coordinator._cloud_backoff_until = float("inf")
+    if state == "failed":
+        coordinator.last_update_success = False
+    if state == "empty":
+        coordinator.resources = {}
+    await item.start()
+    assert (item.marker is not None) is (state == "healthy")
+    if state == "healthy":
+        return
+    assert await cleanup.async_offered(hass, ENTRY, TARGET) is None
+    assert item.listeners  # waits for a healthy update
+    item.configure((CLOUD_KIND,))
+    coordinator._cloud_backoff_until = 0.0
+    coordinator.last_update_success = True
+    coordinator.resources = {HEALTH: object()}
+    for update in list(item.listeners):
+        update()
+    await hass.async_block_till_done()
+    assert item.marker is not None and not item.listeners
+
+
+# ------------------------------------------------------------- rules 4, 5
+
+
+async def test_the_notice_comes_after_two_healthy_checks_a_day_apart(
+    hass, plant, freezer, caplog
+) -> None:
+    """OA-I-28, OA-11b-S05 (rule 5): the first finding writes the marker and
+    offers nothing; a check 23 h later neither; the check of the next day
+    offers the entry with its count, logs it once and counts it."""
+    caplog.set_level(logging.INFO, logger=cleanup.__name__)
+    item = plant()
+    item.register(single(APP_ONLY))
+    tracker = await item.start()
+    first = item.marker
+    assert first is not None and first.first_finding == first.last_seen
+    assert item.issue is None
+    freezer.tick(23 * 3600)
+    await tracker.async_check(None)
+    assert item.issue is None and item.marker.first_finding == first.first_finding
+    await later(hass, freezer, cleanup.CHECK_INTERVAL.total_seconds() - 23 * 3600)
+    issue = item.issue
+    assert issue is not None and issue.translation_placeholders == {"count": "1"}
+    assert issue.is_fixable and issue.severity is ir.IssueSeverity.WARNING
+    assert "1 entities without a possible source" in caplog.text
+    counts = cleanup.diagnostics(item.coordinator)
+    assert counts["offered"] == 1 and counts["no_source"] == 1
+    assert counts["checks"] == 3 and counts["restarted"] == 0
+
+
+async def test_ten_days_running_offer_it_and_a_restart_keeps_the_count(
+    hass, plant, freezer
+) -> None:
+    """OA-I-28, OA-11b-S06 (rule 4, 5): Home Assistant runs ten days without
+    a restart; the daily check offers the entry while running. A restart
+    right after keeps the count: the start offers it at once (counted from
+    the first finding, not from the last start or ``last_seen``)."""
+    item = plant()
+    item.register(single(APP_ONLY))
+    await item.start()
+    first = item.marker.first_finding
+    for _ in range(10):
+        await later(hass, freezer, cleanup.CHECK_INTERVAL.total_seconds())
+    assert item.issue is not None
+    freezer.tick(60)
+    await item.restart()
+    assert item.marker.first_finding == first
+    assert item.issue is not None
+    assert cleanup.diagnostics(item.coordinator)["restarted"] == 0
+
+
+@pytest.mark.parametrize(
+    "change",
+    ["valid", "version", "stale", "future", "fingerprint", "missing", "no_first"],
+)
+async def test_an_unexpected_marker_starts_the_count_again(
+    hass, plant, freezer, change
+) -> None:
+    """OA-I-28, OA-11b-S07 (rule 4): another version, ``last_seen`` older
+    than seven days or in the future, a fingerprint that does not fit the
+    registry (an older version removed entries in between, a backup was
+    restored) or a missing marker: the count starts again and nothing is
+    offered at that start. A fitting marker of two days offers at once."""
+    item = plant()
+    item.register(single(APP_ONLY))
+    store = gate_store(hass)
+    await store.async_initialize()
+    now = cleanup.wall_time()
+    tracker = cleanup.begin_check(item.coordinator).cleanup
+    fitting = CleanupMarker(
+        cleanup.integration_version(hass),
+        now - 3600,
+        tracker.current_fingerprint(),
+        now - 2 * DAY,
+    )
+    marker = {
+        "valid": fitting,
+        "version": CleanupMarker(
+            "0.0.1", fitting.last_seen, fitting.fingerprint, now - 2 * DAY
+        ),
+        "stale": CleanupMarker(
+            fitting.integration_version,
+            now - 8 * DAY,
+            fitting.fingerprint,
+            now - 9 * DAY,
+        ),
+        "future": CleanupMarker(
+            fitting.integration_version, now + 3600, fitting.fingerprint, now - 2 * DAY
+        ),
+        "fingerprint": CleanupMarker(
+            fitting.integration_version, fitting.last_seen, "0" * 32, now - 2 * DAY
+        ),
+        "missing": None,
+        "no_first": CleanupMarker(
+            fitting.integration_version, fitting.last_seen, fitting.fingerprint, None
+        ),
+    }[change]
+    store.set_cleanup_marker(ENTRY, TARGET, marker)
+    tracker.close()
+    await item.start()
+    assert (item.issue is not None) is (change == "valid")
+    expected_first = now - 2 * DAY if change == "valid" else now
+    assert item.marker.first_finding == expected_first
+    restarted = cleanup.diagnostics(item.coordinator)["restarted"]
+    assert restarted == (0 if change in {"valid", "missing"} else 1)
+
+
+@pytest.mark.parametrize("change", ["removed", "enabled"])
+async def test_an_older_version_removing_entries_in_between_starts_again(
+    hass, plant, freezer, change
+) -> None:
+    """OA-I-28, OA-11b-S08 (rule 4): an entry removed or enabled while this
+    version did not run (an older version, a restored backup) changes the
+    fingerprint: the next start counts again and offers nothing."""
+    item = plant()
+    item.register(single(APP_ONLY))
+    gone = item.register(single("/heatSources/eHeater/powerElecActual"))
+    await item.start()
+    await later(hass, freezer, DAY + 60)
+    await item.start()
+    assert item.issue is not None
+    cleanup.tracker(hass, ENTRY, TARGET).close()  # this version stops
+    registry = er.async_get(hass)  # another version runs
+    if change == "removed":
+        registry.async_remove(gone)
+    else:
+        registry.async_update_entity(gone, disabled_by=None)
+    freezer.tick(60)
+    await item.start()
+    assert item.issue is None
+    assert cleanup.diagnostics(item.coordinator)["restarted"] == 1
+
+
+async def test_own_registry_changes_keep_the_count(hass, plant, freezer) -> None:
+    """OA-I-28, OA-11b-S09 (rule 4): the integration's own registry changes
+    while it runs (a new local single entry, the button, a hand-over) and
+    the user's update the fingerprint; a restart afterwards keeps counting."""
+    item = plant()
+    item.register(single(APP_ONLY))
+    await item.start()
+    await later(hass, freezer, cleanup.CHECK_INTERVAL.total_seconds())
+    assert item.issue is not None
+    item.register(single("/heatSources/eHeater/powerElecActual"))
+    await later(hass, freezer, cleanup.FINGERPRINT_DELAY + 1)
+    await item.reload()
+    assert item.issue is not None
+    assert item.issue.translation_placeholders == {"count": "2"}
+
+
+async def test_removing_an_access_while_running_keeps_the_count(
+    hass, plant, freezer
+) -> None:
+    """OA-I-28, OA-11b-S10 (rule 4, rule 5, D14): the marker of the plant
+    survives a new epoch of an access and the removal of an access in the
+    integration's dialogs (its bindings count as the entry stores them)."""
+    item = plant((CLOUD_KIND, UNKNOWN_KIND))
+    item.register(single(APP_ONLY))
+    await item.start()
+    assert item.marker is None  # the unknown kind counts: no candidate
+    item.configure((CLOUD_KIND, WEB_KIND))
+    lists = SimpleNamespace(read_paths=frozenset())
+    with patch.object(cleanup, "async_load_web_catalog", return_value=lists):
+        await later(hass, freezer, cleanup.CHECK_INTERVAL.total_seconds())
+        first = item.marker.first_finding
+        store = gate_store(hass)
+        store.set_permission(ENTRY, f"c-{CLOUD_KIND}", 1, "read_only")
+        store.set_permission(ENTRY, f"c-{CLOUD_KIND}", 2, "read_write")  # new epoch
+        store.drop_access(ENTRY, f"c-{WEB_KIND}")
+        item.configure((CLOUD_KIND,), running=False)
+        hass.config_entries.async_update_entry(item.entry, options={"changed": 1})
+        await hass.async_block_till_done()
+        freezer.tick(DAY)
+        item.configure((CLOUD_KIND,))
+        await item.reload()
+    assert item.marker.first_finding == first
+    assert item.issue is not None
+
+
+async def test_without_a_candidate_there_is_no_marker_and_no_file(
+    hass, plant, freezer, hass_storage
+) -> None:
+    """OA-I-28, OA-11b-S11 (D14): without a candidate no marker and no store
+    file; when the last candidate goes, the marker and the notice go."""
+    item = plant((LOCAL_KIND,))
+    item.register(single(APP_ONLY))
+    await item.start()
+    await later(hass, freezer, 70)
+    assert item.marker is None and STORAGE_KEY not in hass_storage
+    item.configure((CLOUD_KIND,))
+    await later(hass, freezer, cleanup.CHECK_INTERVAL.total_seconds())
+    await later(hass, freezer, 1)  # a new marker is saved at once
+    assert item.marker is not None and STORAGE_KEY in hass_storage
+    item.configure((CLOUD_KIND, LOCAL_KIND))  # the local access is back
+    await later(hass, freezer, cleanup.CHECK_INTERVAL.total_seconds())
+    assert item.marker is None and item.issue is None
+
+
+# ------------------------------------------------------------- the paths
+
+
+@pytest.mark.parametrize("family", ["single", "installation_date", "load"])
+@pytest.mark.parametrize("use", ["untouched", "active", "renamed"])
+async def test_every_removal_path_waits_for_the_button(
+    hass, plant, freezer, family, use
+) -> None:
+    """OA-I-28, OA-11b-S12 (rule 6, LO-6, BA-1): the local single entities,
+    the installation date and the six load sensors of a removed local
+    access are never removed automatically (setup, start, daily check);
+    only an untouched one is offered, and the button removes it (the paths
+    of the installation date are local readings the app cloud does not
+    deliver)."""
+    item = plant()
+    unique_id = {
+        "single": single(APP_ONLY),
+        "installation_date": installation_date_unique_id(GATEWAY),
+        "load": f"{GATEWAY}:{sorted(translation_keys())[0]}",
+    }[family]
+    entity_id = item.register(unique_id, use)
+    local_only_sensor.clean_registered_local_only(item.coordinator)
+    await hass.async_block_till_done()
+    for _ in range(3):
+        await later(hass, freezer, cleanup.CHECK_INTERVAL.total_seconds())
+    registry = er.async_get(hass)
+    assert registry.async_get(entity_id) is not None
+    offered = use == "untouched"
+    assert (item.issue is not None) is offered
+    removed = await cleanup.async_remove_selected(hass, ENTRY, TARGET, [entity_id])
+    assert removed == int(offered)
+    assert (registry.async_get(entity_id) is None) is offered
+    if offered:
+        assert item.issue is None and item.marker is None
+        assert cleanup.diagnostics(item.coordinator)["removed"] == 1
+
+
+@pytest.mark.parametrize(
+    "before",
+    [(WEB_KIND,), (WEB_KIND, LOCAL_KIND), (LOCAL_KIND,), (CLOUD_KIND, LOCAL_KIND)],
+)
+async def test_three_entries_after_a_change_to_the_app(
+    hass, plant, freezer, before
+) -> None:
+    """OA-I-18, OA-11b-S13 (BA-1, changed expectation for L→A and AL→A):
+    after O→A, OL→A, L→A and AL→A an active, a renamed and an untouched
+    local single entry stay registered; only the untouched one is offered
+    and removed with the button. When the local access comes back (A→AL)
+    its entry returns under the same entity ID (Home Assistant keeps
+    deleted entries for a limited time)."""
+    item = plant(before)
+    lists = SimpleNamespace(read_paths=frozenset({APP_ONLY}))
+    active = item.register(single(APP_ONLY), "active")
+    renamed = item.register(single("/heatSources/eHeater/powerElecActual"), "renamed")
+    untouched = item.register(single("/heatSources/dhw/cylinderTemperature"))
+    with patch.object(cleanup, "async_load_web_catalog", return_value=lists):
+        await item.start()
+        assert item.marker is None or before == (WEB_KIND,)
+        item.configure((CLOUD_KIND,))
+        await later(hass, freezer, cleanup.CHECK_INTERVAL.total_seconds())
+        await later(hass, freezer, cleanup.CHECK_INTERVAL.total_seconds())
+        found = await cleanup.async_offered(hass, ENTRY, TARGET)
+        assert found.no_source == (untouched,)
+        assert item.issue.translation_placeholders == {"count": "1"}
+        await cleanup.async_remove_selected(hass, ENTRY, TARGET, [active, untouched])
+    registry = er.async_get(hass)
+    assert registry.async_get(active) and registry.async_get(renamed)
+    assert registry.async_get(untouched) is None
+    back = item.register(single("/heatSources/dhw/cylinderTemperature"))
+    assert back == untouched
+
+
+@pytest.mark.parametrize("kind", [CLOUD_KIND, WEB_KIND])
+async def test_only_a_way_that_moves_entries_hands_over_at_setup(hass, kind) -> None:
+    """OA-11b-S16 (LO-2, 8C-c, BA-1): at setup the entry of a path the cloud
+    offers with a unique successor is handed over only under a way that
+    moves entries (the app); under the Open Web API it stays the local
+    single entity, fed by that cloud. Since nothing is removed any more
+    (BA-1), this is what tells the LO-2 guard of the setup apart."""
+    entry = MockConfigEntry(domain=DOMAIN, entry_id="handover-entry")
+    entry.add_to_hass(hass)
+    snapshot = SimpleNamespace(connections={"cloud": SimpleNamespace(kind=kind)})
+    coordinator = SimpleNamespace(
+        hass=hass,
+        config_entry=entry,
+        gateway=SimpleNamespace(gateway_id=GATEWAY),
+        local_selection=SimpleNamespace(),
+        source=SimpleNamespace(
+            connection=SimpleNamespace(
+                connection_id="cloud", runtime=SimpleNamespace(snapshot=snapshot)
+            )
+        ),
+        resources={
+            ROOM: parse_resource(
+                {
+                    "id": ROOM,
+                    "type": "floatValue",
+                    "value": 21.0,
+                    "unitOfMeasure": "C",
+                    "writeable": False,
+                }
+            )
+        },
+    )
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        single(ROOM),
+        config_entry=entry,
+        capabilities={"state_class": "measurement"},
+    ).entity_id
+    registry.async_update_entity_options(entity_id, DOMAIN, {"native_unit": "°C"})
+    with patch.object(local_only_heal, "heal_registered"):  # has tests of its own
+        local_only_sensor.clean_registered_local_only(coordinator)
+    moved = registry.async_get(entity_id).unique_id != single(ROOM)
+    assert moved is (kind == CLOUD_KIND)
+
+
+# ------------------------------------------------------------- the button
+
+
+async def test_the_repair_lists_and_removes_only_what_is_selected(
+    hass, plant, freezer
+) -> None:
+    """OA-I-28, OA-11b-S14 (rule 6, rule 7): the list appears only in the
+    repair flow; the entries without a source are selected, the group
+    "unit does not fit" (8C-c) only when ticked; each is checked again
+    right before it is removed."""
+    room = ROOM
+    item = plant()
+    item.coordinator.resources = {
+        room: parse_resource(
+            {
+                "id": room,
+                "type": "floatValue",
+                "value": 21.0,
+                "unitOfMeasure": "C",
+                "writeable": False,
+            }
+        )
+    }
+    lone = item.register(single(APP_ONLY))
+    aside = item.register(single(room), "active")
+    er.async_get(hass).async_update_entity_options(aside, DOMAIN, {"native_unit": "K"})
+    await item.start()
+    await later(hass, freezer, cleanup.CHECK_INTERVAL.total_seconds())
+    issue = item.issue
+    assert issue is not None and issue.translation_placeholders == {"count": "2"}
+    flow = await async_create_fix_flow(hass, issue.issue_id, issue.data)
+    assert isinstance(flow, EntitiesWithoutSourceRepairFlow)
+    flow.hass = hass
+    form = await flow.async_step_init()
+    assert form["type"] is FlowResultType.FORM
+    defaults = {str(key): key.default() for key in form["data_schema"].schema}
+    assert defaults == {"remove": [lone], "remove_unit_mismatch": []}
+    done = await flow.async_step_confirm(
+        {"remove": [lone, "sensor.not_offered"], "remove_unit_mismatch": []}
+    )
+    assert done["type"] is FlowResultType.CREATE_ENTRY
+    registry = er.async_get(hass)
+    assert registry.async_get(lone) is None and registry.async_get(aside)
+    assert item.issue is not None  # the other group is left
+    flow = await async_create_fix_flow(hass, issue.issue_id, issue.data)
+    flow.hass = hass
+    await flow.async_step_confirm({"remove_unit_mismatch": [aside]})
+    assert registry.async_get(aside) is None
+    assert item.issue is None and item.marker is None
+
+
+async def test_the_repair_aborts_when_nothing_is_left_or_unknown(
+    hass, plant, freezer
+) -> None:
+    """OA-11b-S15 (rule 6): a plant that is not running or not healthy
+    offers nothing; once the entries are gone the notice goes."""
+    item = plant()
+    entity_id = item.register(single(APP_ONLY))
+    await item.start()
+    await later(hass, freezer, cleanup.CHECK_INTERVAL.total_seconds())
+    issue = item.issue
+    flow = await async_create_fix_flow(hass, issue.issue_id, issue.data)
+    flow.hass = hass
+    item.coordinator.last_update_success = False
+    assert (await flow.async_step_init())["reason"] == (
+        "entities_without_source_unknown"
+    )
+    item.coordinator.last_update_success = True
+    er.async_get(hass).async_remove(entity_id)
+    assert (await flow.async_step_init())["reason"] == "entities_without_source_gone"
+    assert item.issue is None

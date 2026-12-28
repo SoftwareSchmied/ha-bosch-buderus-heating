@@ -75,6 +75,7 @@ from .icom_profile import is_icom_gateway
 from .icom_supplements import display_with_code
 from .legacy_bus_controls import can_diagnostics, reported_levels
 from .local_only import hybrid_detected_from, hybrid_evidence, volume_flow_path
+from .local_only_cleanup import diagnostics as local_only_cleanup_diagnostics
 from .local_only_heal import diagnostics as local_only_heal_diagnostics
 from .local_probe import GatewayBrand
 from .local_setup_history import cloud_sign_in_history, local_setup_history
@@ -1032,6 +1033,8 @@ def _gateway_diagnostics(
         "calculated_values": calculated_diagnostics(coordinator),
         # Local-only entities taken back from the cloud at setup: counts only.
         "local_only_healed": local_only_heal_diagnostics(coordinator),
+        # E16: checks of local entities without a possible source: counts only.
+        "local_only_cleanup": local_only_cleanup_diagnostics(coordinator),
         # Heating circuit settings and the iCom tariff: counts and types only.
         "circuit_controls": circuit_control_diagnostics(coordinator),
         # Silent mode window, low-noise operation, pool: counts only.

@@ -2239,6 +2239,26 @@
       "title": "Entitäten werden nicht mehr bereitgestellt",
       "description": "{count} Cloud-Entitäten werden nicht mehr bereitgestellt, weil eine andere Entität dieser Integration denselben Wert über den lokalen Zugang zeigt (alt → neu): {entities}. Automationen, Skripte und Dashboards, die die alte Entität nutzen, sollten die neue verwenden. Entferne die alte Entität, wenn du sie nicht mehr brauchst; ihr Verlauf bleibt bis dahin erhalten. Du kannst diesen Hinweis ignorieren; er erscheint beim nächsten Neustart wieder, solange die alte Entität existiert."
     },
+    "entities_without_source": {
+      "title": "Entitäten ohne Quelle können entfernt werden",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Entitäten ohne Quelle entfernen",
+            "description": "{count} Entitäten dieser Anlage haben keine Quelle mehr: Kein eingerichteter Zugang der Anlage kann ihre Werte liefern. Die erste Liste zeigt Entitäten, die die Integration deaktiviert hat und die niemand nutzt (kein Name, Bereich, Label, keine Automation und kein Skript); sie sind angehakt. Die zweite Liste zeigt Entitäten, die keinen Wert mehr bekommen, weil jetzt ein Cloud-Sensor mit anderer Einheit ihren Wert zeigt; hake eine nur an, wenn du sie nicht mehr brauchst.\n\nWähle **OK**, um die angehakten Entitäten zu entfernen. Kommt ein Wert später zurück, stellt Home Assistant die Entität mit ihrer Entitäts-ID und ihren Einstellungen wieder her, für eine begrenzte Zeit. Um alle zu behalten, wähle **Ignorieren**.",
+            "data": {
+              "remove": "Deaktivierte Entitäten ohne Quelle",
+              "remove_unit_mismatch": "Durch einen Cloud-Sensor mit anderer Einheit ersetzte Entitäten"
+            }
+          }
+        },
+        "abort": {
+          "entry_not_found": "Der betroffene Eintrag existiert nicht mehr.",
+          "entities_without_source_gone": "Es gibt keine Entität ohne Quelle mehr. Es wurde nichts entfernt.",
+          "entities_without_source_unknown": "Die Anlage läuft gerade nicht oder ist noch nicht bereit. Versuche es später erneut; es wurde nichts entfernt."
+        }
+      }
+    },
     "sign_in_answer_lost": {
       "title": "Neu anmelden: Eine Antwort von SingleKey ID ging verloren",
       "description": "Beim Erneuern der Anmeldung hat SingleKey ID nicht rechtzeitig geantwortet, oder die Verbindung brach ab, nachdem die Anfrage gesendet war. Danach hat SingleKey ID die gespeicherte Anmeldung nicht mehr akzeptiert: Sie wurde sehr wahrscheinlich schon in der Antwort ersetzt, die nie angekommen ist. Das liegt weder an deinen Einstellungen noch am Gateway, und die Integration kann die Anmeldung nicht selbst wiederherstellen. Bitte melde dich einmal neu an: Wähle unter Einstellungen → Geräte & Dienste bei dieser Integration **Neu konfigurieren**. Die Geräte und die Auswahl der Gateways bleiben erhalten. Dieser Hinweis verschwindet nach der neuen Anmeldung."
