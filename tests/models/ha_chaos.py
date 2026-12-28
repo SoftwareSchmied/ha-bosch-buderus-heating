@@ -440,7 +440,8 @@ _O_MODES: Final = frozenset({"O", "OL"})
 # Checks this model finds today beyond the matrix, with the package that
 # settles each (the source of the Open Web API stays dark until OA-ON; the
 # unit rule of local single values is OA-11c; the clean-up of the sensors of
-# a removed access is OA-11b).
+# a removed access is OA-11b; the check of a hand-over of local single
+# entities to the app's sensors is OA-T1d).
 MODEL_FOUND: Final[tuple[Gap, ...]] = (
     Gap(
         "register",
@@ -549,7 +550,7 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
     ),
     Gap(
         "P1",
-        "OA-T1c",
+        "OA-T1d",
         "local single entities of paths the app offers go to the app's sensors "
         "when it joins (8C-c: handed over with entity ID, name and history, "
         "removed only without an unambiguous successor); P1 of the harness "

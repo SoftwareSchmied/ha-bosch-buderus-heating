@@ -36,6 +36,7 @@ from tests.helpers.mode_harness import (
     CLOUD_OF,
     GATEWAY_ID,
     MODES,
+    RESTART_STEP,
     RESTARTS,
     STEPS,
     Counts,
@@ -896,15 +897,45 @@ CLOUD_WAYS = {
 
 # OA-T-29 ways that cannot hold yet: the entities of the plant go with the
 # app source while the dark source of the Open Web API publishes nothing, and
-# O/OL start without any entity (OA-ON). With the source switched on (only in
-# a copy, OA-11a-N1) every way stays red for another reason: while the source
-# changes, the entities of the plant (gateway reachable, system fault,
-# climate, notifications, controls) are unavailable for a moment, the old
-# source's objects leave before the new source's come (the hand-over of
-# INV-28, plan rows R7/OA-7); the app's own controls without a source under
-# the Open Web API are objects since OA-11a (no_source, as 3.16 wants) and
-# need their exemption in the check.
-CLOUD_WAYS_FOUND: dict[str, str] = dict.fromkeys(CLOUD_WAYS, "OA-ON+OA-7")
+# O/OL start without any entity (OA-ON). Measured with the source switched on
+# (only in a copy, OA-11a-N2), every way stays red for more reasons:
+# - OA-ON (INV-28, the hand-over): the old source's objects leave before the
+#   new source's come. Towards the Open Web API 88 to 90 entities (gateway
+#   reachable, system fault, climate, notifications, controls, sensors) stay
+#   unavailable until its first reads: 6 to 8 at once, about 30 for 14 s,
+#   about 50 for 90 s of test time; towards the app 25 to 46 for a moment
+#   (the same test time, at most 0.9 s in O-AL).
+# - OA-T1d (the check): the app's own controls without a source under the
+#   Open Web API (boost duration and boost) are objects since OA-11a and stay
+#   unavailable (no_source, as 3.16 wants): the check needs their exemption.
+#   Towards the app, nine counters (working times, energy totals; in OL also
+#   two local single values) stay unavailable for the whole hour: the app
+#   plant of the harness counts less than the simulator of the Open Web API
+#   (304 h against 10000 h) and a counter does not fall.
+_TO_WEB = ("AL-OL", "A-O", "AL-O", "A-OL")
+_TO_APP_HELD = ("OL-AL", "O-A", "OL-A")
+CLOUD_WAYS_FOUND: dict[str, str] = {
+    **dict.fromkeys(_TO_WEB + _TO_APP_HELD, "OA-ON+OA-T1d"),
+    "O-AL": "OA-ON",
+}
+_HAND_OVER = (
+    "OA-ON: the Open Web API serves no entity; switched on, values go"
+    " unavailable during the hand-over (INV-28; to the Open Web API until its"
+    " first reads, up to 90 s, to the app for a moment)"
+)
+CLOUD_WAYS_REASON: dict[str, str] = {
+    **dict.fromkeys(
+        _TO_WEB,
+        f"{_HAND_OVER}; OA-T1d: the app's own controls without a source stay"
+        " unavailable under the Open Web API and need their exemption",
+    ),
+    **dict.fromkeys(
+        _TO_APP_HELD,
+        f"{_HAND_OVER}; OA-T1d: the app plant of the harness counts less than"
+        " the simulator, its counters stay unavailable",
+    ),
+    "O-AL": _HAND_OVER,
+}
 
 
 @pytest.mark.parametrize(
@@ -915,8 +946,7 @@ CLOUD_WAYS_FOUND: dict[str, str] = dict.fromkeys(CLOUD_WAYS, "OA-ON+OA-7")
             marks=pytest.mark.xfail(
                 strict=True,
                 raises=AssertionError,
-                reason=f"{CLOUD_WAYS_FOUND[way]}: the Open Web API serves no entity;"
-                " switched on, values go unavailable during the hand-over",
+                reason=f"{CLOUD_WAYS_FOUND[way]} ({CLOUD_WAYS_REASON[way]})",
             ),
         )
         if way in CLOUD_WAYS_FOUND
@@ -1182,7 +1212,14 @@ async def test_a_reload_adds_no_entity_of_the_slow_local_reads(
     the reload left registered local single entities as placeholders until
     the local access read them again, so the harness waited while the scan
     went on and counted the rows it added meanwhile as added by the reload;
-    since OA-11a (rule of existence, LO-3) each has an object at once."""
+    since OA-11a (rule of existence, LO-3) each has an object at once.
+    OA-11a-N2 (load-independent): compared with the live entry right before
+    the reload, its answered local readings shown and the spacing of its
+    update passes on the test clock; a path the local access reads first
+    while the reload settles is read by the live entry as well, and neither
+    half waits more than one step for objects once the servers answered
+    (LO-3; undone, the reload waited 50 s and the restart 95 s)."""
     t = next(row for row in TABLE if row.row == "T01")
     evidence = await _run_row(hass, hass_storage, tmp_path, caplog, t)
+    assert max(evidence.held.values()) <= RESTART_STEP, evidence.held
     assert not added_rows(evidence, scan=True), added_rows(evidence, scan=True)
