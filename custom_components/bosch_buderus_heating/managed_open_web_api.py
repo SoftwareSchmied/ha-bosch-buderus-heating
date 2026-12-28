@@ -787,6 +787,11 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         self._rebuild_reason: str | None = None
         self._quota_since: float | None = None
         self._rebuild_asked = False
+        # RV-OA-5a-N3 W-1: the type of the first unexpected error of the
+        # probe in the current or last outage (diagnostics), and whether the
+        # current outage logged it (once, as a warning with its traceback).
+        self._probe_error: str | None = None
+        self._probe_error_logged = False
 
     def plan_for(self, polling_profile: PollingProfile) -> ReadPlan:
         return self._plan
@@ -810,6 +815,29 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             wake_interval=plan.wake_interval.total_seconds(),
             local_readings=self._owa_source.has_local_access,
         )
+
+    def _record_gateway_recovery(self, now_monotonic: float) -> None:
+        """AK-63 (RV-OA-5a-N3 W-2): the return of the gateway after an outage
+        is one info line, Home Assistant's "Fetching ... data recovered"; the
+        line of the breaker ("circuit breaker closed") is a debug message
+        here. Otherwise the recovery of the plant coordinator as it is: the
+        new search of parts after an outage (X148) under the same condition.
+        The app cloud, the local and the iCom access keep both lines."""
+        since, self._circuit_outage_since = self._circuit_outage_since, None
+        super()._record_gateway_recovery(now_monotonic)
+        if since is not None:
+            _LOGGER.debug(
+                "The gateway answers again; the circuit breaker closed after "
+                "%.0f seconds",
+                max(0.0, now_monotonic - since),
+            )
+            self.discovery_recovery.restart(now_monotonic)
+
+    def diagnostics_summary(self) -> dict[str, object]:
+        """The summary of the plant coordinator and the type of the first
+        unexpected error of the probe in the current or last outage (no
+        message: RV-OA-5a-N3 W-1)."""
+        return {**super().diagnostics_summary(), "probe_error": self._probe_error}
 
     def _merge_startup_resources(self, snapshots: dict[str, ResourceSnapshot]) -> None:
         """The groups of the start-up readings hold only what a cycle may ask
@@ -1011,11 +1039,22 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
                 ) from err
         except Exception as err:
             # Any other error is one failed refresh for the outage log (one
-            # error line per outage), not a traceback in every main interval.
-            _LOGGER.debug("The probe of an unavailable gateway failed", exc_info=True)
+            # error line per outage), not a traceback in every main interval;
+            # the first of an outage is a warning with its traceback (a fault
+            # of the program stays visible, RV-OA-5a-N3 W-1), its type goes to
+            # the diagnostics.
+            name = type(err).__name__
+            level = logging.DEBUG if self._probe_error_logged else logging.WARNING
+            if not self._probe_error_logged:
+                self._probe_error_logged = True
+                self._probe_error = name
+            _LOGGER.log(
+                level, "The probe of an unavailable gateway failed", exc_info=True
+            )
             raise UpdateFailed(
-                f"The probe of an unavailable gateway failed ({type(err).__name__})"
+                f"The probe of an unavailable gateway failed ({name})"
             ) from err
+        self._probe_error_logged = False
         self.read_cycle.recovered()
 
     def _follow_permission(self) -> None:

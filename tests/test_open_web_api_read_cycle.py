@@ -158,6 +158,10 @@ def owa_plant(
             return Resource(path, has_value=True, value="answered")
 
         coordinator.client.get_resource.side_effect = get
+        # The state of the probe's unexpected errors (OpenWebApiCoordinator
+        # sets it in its __init__, RV-OA-5a-N3 W-1).
+        coordinator._probe_error = None
+        coordinator._probe_error_logged = False
         gate.set_cadence(
             "gateway-1",
             plan.intervals[PollGroup.FAST].total_seconds(),
@@ -284,11 +288,13 @@ async def _until_unavailable(coordinator: Any, cloud: Cloud, clock: Clock) -> fl
 async def test_oa_5a_n3_s05_an_unexpected_error_of_the_probe_is_one_failed_refresh(
     hass: HomeAssistant, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """OA-5a-N3-S05 (B1, AK-63): an error of the probe that is no error of
-    the client (a ValueError, as the refused bulk query raised) is one failed
-    refresh per main interval for the outage log: no traceback, no line
-    "Unexpected error", the state unavailable stays; the next answer of the
-    probe ends it."""
+    """OA-5a-N3-S05 (B1, AK-63, RV-OA-5a-N3 W-1): an error of the probe that
+    is no error of the client (a ValueError, as the refused bulk query
+    raised) is one failed refresh per main interval for the outage log: no
+    line "Unexpected error", the state unavailable stays; the first of each
+    outage is one warning with its traceback (later ones at debug level),
+    its type in the diagnostics. The next answer of the probe ends the
+    outage; the next outage warns again."""
     caplog.set_level(logging.DEBUG, logger=INTEGRATION)
     clock = Clock()
     with owa_plant(hass, clock) as (coordinator, cloud, _sent):
@@ -303,42 +309,73 @@ async def test_oa_5a_n3_s05_an_unexpected_error_of_the_probe_is_one_failed_refre
         assert coordinator._refresh_outage.failures >= failures + 2
         assert not coordinator.last_update_success
         assert coordinator.read_cycle.unavailable(clock.now)
-        noisy = [
-            record.getMessage()
+        assert _probe_warnings(caplog.records[first:]) == 1
+        assert not [
+            record
             for record in caplog.records[first:]
-            if (record.exc_info and record.levelno > logging.DEBUG)
-            or "Unexpected error" in record.getMessage()
+            if "Unexpected error" in record.getMessage()
+            or (record.exc_info and record.levelno > logging.WARNING)
         ]
-        assert noisy == []
+        assert coordinator._probe_error == "ValueError"
         coordinator.client.get_resource.side_effect = answer
         cloud.all_status = None
         back = clock.now
         while not coordinator.last_update_success:
             assert clock.now - back <= main, "no recovery"
             await _minutes(coordinator, clock, 1)
+        # A second outage with the same fault warns once again.
+        await _until_unavailable(coordinator, cloud, clock)
+        coordinator.client.get_resource.side_effect = TypeError("fault")
+        first = len(caplog.records)
+        end = clock.now + 2 * main
+        while clock.now < end:
+            await _minutes(coordinator, clock, 1)
+        assert _probe_warnings(caplog.records[first:]) == 1
+        assert coordinator._probe_error == "TypeError"
         await coordinator.async_shutdown()
 
 
-@pytest.mark.parametrize(("status", "recovers"), [(404, True), (0, False)])
+def _probe_warnings(records: list[logging.LogRecord]) -> int:
+    """The warnings with a traceback of a failed probe among ``records``."""
+    return sum(
+        record.levelno == logging.WARNING
+        and record.exc_info is not None
+        and "probe of an unavailable gateway failed" in record.getMessage()
+        for record in records
+    )
+
+
+@pytest.mark.parametrize(
+    ("status", "recovers"),
+    [(403, True), (404, True), (406, True), (0, False), (429, False)],
+)
 async def test_oa_5a_n3_s06_a_probe_refused_by_the_gateway_ends_the_state(
     hass: HomeAssistant, status: int, recovers: bool
 ) -> None:
-    """OA-5a-N3-S06 (B1, as with the bulk query before): a probe the
-    gateway answered, even with a refusal of the path (404), ends the state
-    unavailable; a refusal before anything was sent (status 0) is no answer
-    and the state stays."""
+    """OA-5a-N3-S06 (B1, as with the bulk query before; RV-OA-5a-N3 K-a,
+    K-b): a probe the gateway answered, even with a refusal of the path
+    (403, 404, 406: PROBE_ANSWERED), ends the state unavailable; a refusal
+    before anything was sent (status 0) is no answer and the state stays. A
+    rate limit (429) is no answer either: it is a rate limit event of the
+    plant (``_cloud_refusal``; the pause itself is the gate's, plan 3.12,
+    INV-33), the state stays."""
     clock = Clock()
     with owa_plant(hass, clock) as (coordinator, cloud, _sent):
         main = await _until_unavailable(coordinator, cloud, clock)
         cloud.all_status = None  # the bulk queries of the cycle would answer
-        coordinator.client.get_resource.side_effect = PathNotOffered(
-            "/system/basicInfo", status
+        coordinator.client.get_resource.side_effect = (
+            RateLimited(retry_after=900)
+            if status == 429
+            else PathNotOffered("/system/basicInfo", status)
         )
+        events = coordinator._rate_limit_events
         end = clock.now + main
         while clock.now < end and not coordinator.last_update_success:
             await _minutes(coordinator, clock, 1)
         assert coordinator.last_update_success is recovers
         assert coordinator.read_cycle.unavailable(clock.now) is not recovers
+        assert (coordinator._rate_limit_events > events) is (status == 429)
+        assert coordinator._cloud_backoff_until <= clock.now  # the gate's pause
         await coordinator.async_shutdown()
 
 

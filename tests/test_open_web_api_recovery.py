@@ -104,9 +104,14 @@ async def test_oa_5a_n3_s01_an_o_entry_recovers_after_an_outage_past_the_hold(
     intervals. The real client asks the simulator: past the hold limit one
     single GET of /system/basicInfo (purpose probe_recovery) per main
     interval, never a bulk query with it; once the gateway answers the entry
-    recovers within one main interval. The outage logs exactly one error
-    line of the integration (no traceback), its failures after it at debug
-    level and one info line when it ends."""
+    recovers within one main interval. Every line of the integration from
+    info up is counted (AK-63: "Keine Log-Flut: 24 h Ausfall ergibt genau
+    eine ERROR-Zeile, danach DEBUG, eine INFO bei Rückkehr"): the outage
+    logs exactly one error line (no traceback) and before it the two
+    warnings of the plant coordinator, once per outage (the failed batch
+    refresh O81, the opened breaker O80), after it only debug lines; its end
+    is one info line ("Fetching ... data recovered"). The gate books exactly
+    the probes of the window as probe_recovery (K-c)."""
     caplog.set_level(logging.DEBUG, logger=INTEGRATION)
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
     async with mode_harness(
@@ -125,8 +130,11 @@ async def test_oa_5a_n3_s01_an_o_entry_recovers_after_an_outage_past_the_hold(
         assert not coordinator.last_update_success
         assert coordinator.read_cycle.unavailable(harness.clock.monotonic())
         probing = len(simulator.journal)
+        booked = gate_book(hass).get(str(Purpose.PROBE_RECOVERY), 0)
         await run_for(harness, 2 * main)
         probes = simulator.journal[probing:]
+        spent = gate_book(hass).get(str(Purpose.PROBE_RECOVERY), 0) - booked
+        assert spent == len(probes)
         assert probes, "no probe while unavailable"
         assert [(entry.method, entry.resource) for entry in probes] == [
             ("GET", PROBE)
@@ -148,29 +156,95 @@ async def test_oa_5a_n3_s01_an_o_entry_recovers_after_an_outage_past_the_hold(
         ]
         assert asked, "the main readings were not read after the recovery"
         assert PROBE not in asked
-        assert gate_book(hass).get(str(Purpose.PROBE_RECOVERY), 0) >= len(probes)
+        assert coordinator.diagnostics_summary()["probe_error"] is None
         mine = [
             record
             for record in caplog.records[first:]
             if record.name.startswith(INTEGRATION)
         ]
-        errors = [record for record in mine if record.levelno >= logging.ERROR]
-        assert len(errors) == 1, [record.getMessage() for record in errors]
-        assert "Error fetching" in errors[0].getMessage()
         assert not [record for record in mine if record.exc_info]
-        assert any(
-            record.levelno == logging.DEBUG and record.created >= errors[0].created
+        shown = [
+            (record.levelname, record.getMessage())
             for record in mine
-            if record is not errors[0]
-        )
-        recovered = [
-            record
-            for record in caplog.records[back_at:]
-            if record.name.startswith(INTEGRATION)
-            and record.levelno == logging.INFO
-            and "recovered" in record.getMessage()
+            if record.levelno >= logging.INFO
         ]
-        assert len(recovered) == 1, [record.getMessage() for record in recovered]
+        levels = [level for level, _text in shown]
+        assert levels == ["WARNING", "WARNING", "ERROR", "INFO"], shown
+        assert sorted(text[:36] for _level, text in shown[:2]) == [
+            "PointT batch refresh failed (service",
+            "PointT gateway circuit breaker opene",
+        ], shown
+        assert shown[2][1].startswith("Error fetching"), shown
+        assert "data recovered" in shown[3][1], shown
+        # The warnings and the error fall in the outage, the info line after
+        # the gateway answers again.
+        returned = sum(
+            record.name.startswith(INTEGRATION)
+            for record in caplog.records[first:back_at]
+        )
+        info = next(record for record in mine if record.levelno == logging.INFO)
+        error = next(record for record in mine if record.levelno == logging.ERROR)
+        assert mine.index(error) < returned <= mine.index(info), shown
+        assert any(
+            record.levelno == logging.DEBUG for record in mine[mine.index(error) + 1 :]
+        )
+
+
+async def test_oa_5a_n3_s10_an_unexpected_error_of_the_probe_is_shown_once(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """OA-5a-N3-S10 (RV-OA-5a-N3 W-1): a fault of the program in the probe of
+    an unavailable O entry (a TypeError of the client call) is visible: one
+    warning with its traceback in the outage, the probes after it at debug
+    level, and its type in the diagnostics of the gateway; the entry still
+    recovers once the probe answers."""
+    caplog.set_level(logging.DEBUG, logger=INTEGRATION)
+    monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
+    async with mode_harness(
+        hass, "O", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        await run_for(harness, SETTLE)
+        coordinator = running(harness)
+        main = main_interval(coordinator)
+        hold = coordinator.read_plan.hold_max.total_seconds()
+        harness.simulator.gateway.online = False
+        await run_for(harness, hold + main)
+        assert coordinator.read_cycle.unavailable(harness.clock.monotonic())
+        client = coordinator.client
+        answer = client.get_resource
+
+        async def faulty(gateway: str, path: str, **options: Any) -> Any:
+            if path == PROBE:
+                raise TypeError("a fault of the program")
+            return await answer(gateway, path, **options)
+
+        monkeypatch.setattr(client, "get_resource", faulty)
+        first = len(caplog.records)
+        await run_for(harness, 3 * main)
+        failed = [
+            record
+            for record in caplog.records[first:]
+            if record.name.startswith(INTEGRATION)
+            and "probe of an unavailable gateway failed" in record.getMessage()
+        ]
+        assert len(failed) >= 2
+        assert [record.levelno for record in failed] == [logging.WARNING] + [
+            logging.DEBUG
+        ] * (len(failed) - 1)
+        assert failed[0].exc_info is not None
+        assert failed[0].exc_info[0] is TypeError
+        assert coordinator.diagnostics_summary()["probe_error"] == "TypeError"
+        monkeypatch.setattr(client, "get_resource", answer)
+        harness.simulator.gateway.online = True
+        back = harness.clock.monotonic()
+        while not coordinator.last_update_success:
+            assert harness.clock.monotonic() - back <= main, "no recovery"
+            await harness.advance(STEP, step=STEP)
 
 
 def gate_state(hass: HomeAssistant) -> Any:
