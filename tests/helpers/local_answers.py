@@ -13,8 +13,10 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from dataclasses import replace
-from typing import Any
+from datetime import UTC, datetime
+from typing import Any, Final
 
+from custom_components.bosch_buderus_heating.local_api.decoder import decode_resource
 from custom_components.bosch_buderus_heating.local_probe import ProbePath
 from custom_components.bosch_buderus_heating.local_read import ReadMetrics
 from custom_components.bosch_buderus_heating.local_transport import (
@@ -23,6 +25,20 @@ from custom_components.bosch_buderus_heating.local_transport import (
 from tests.test_local_identity import cloud_system
 from tests.test_local_polling import success
 from tests.test_local_probe import response
+
+# Answers in the typed form of the interface for paths whose value is no
+# number (OA-T1d task 4): the heat demand is a list of texts (arrayData) as
+# the plant sends it; answered as the number 21 it became a measurement
+# sensor the plant never has, a row of its own about an hour into the local
+# plant view.
+TYPED: Final[dict[str, dict[str, Any]]] = {
+    "/heatSources/actualHeatDemand": {
+        "type": "arrayData",
+        "writeable": 0,
+        "values": ["ch"],
+        "allowedValues": ["", "ch", "dhw", "frost"],
+    },
+}
 
 
 def probe_exchange(context: Any, gateway_id: str) -> LocalProbeExchange:
@@ -60,7 +76,19 @@ class ReadClient:
 
     async def read(self, request: Any, **_options: Any) -> Any:
         self.reads.append(request)
-        return success(request, self.monotonic(), context=self.context.identity)
+        now = self.monotonic()
+        result = success(request, now, context=self.context.identity)
+        typed = TYPED.get(request.path)
+        if typed is None:
+            return result
+        observation = decode_resource(
+            request,
+            json.dumps({"id": request.path, **typed}).encode(),
+            context=self.context.identity,
+            observed_at=datetime(2026, 11, 1, tzinfo=UTC),
+            observed_monotonic=now,
+        )
+        return replace(result, observation=observation)
 
     async def close(self) -> None:
         return None

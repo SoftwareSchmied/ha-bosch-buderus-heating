@@ -289,7 +289,7 @@
       "id": "M-OA-T1c-29",
       "description": "P10 does not look for placeholders after the reload",
       "file": "tests/helpers/mode_harness.py",
-      "search": "        if placeholders := _placeholders(register):\n",
+      "search": "        if placeholders := _placeholders(register) + _stood_in(register, reference):\n",
       "replace": "        if placeholders := []:\n",
       "killers": [
         "tests/test_mode_harness.py::test_the_rules_of_the_follow_up_find_their_faults"

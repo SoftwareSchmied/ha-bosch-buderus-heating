@@ -20,12 +20,10 @@ fixed seed and a fixed start mode.
 from __future__ import annotations
 
 import asyncio
-import hashlib
-import inspect
 import logging
 import os
 import re
-import textwrap
+from dataclasses import replace
 from typing import Any, Final
 
 import pytest
@@ -38,6 +36,10 @@ from custom_components.bosch_buderus_heating import managed_local
 from custom_components.bosch_buderus_heating.connection_runtime import (
     ConnectionPhase,
 )
+from custom_components.bosch_buderus_heating.coordinator import (
+    BoschBuderusDataUpdateCoordinator,
+)
+from custom_components.bosch_buderus_heating.local_budget import BUDGET_KEY
 from custom_components.bosch_buderus_heating.recordings import (
     manager as recordings_manager,
 )
@@ -88,11 +90,6 @@ DEEP_TESTS: Final = DEEP.max_examples
 DEEP_STEPS: Final = DEEP.stateful_step_count + 1
 CI_TESTS: Final = 2 * DEEP.max_examples
 CI_STEPS: Final = DEEP.stateful_step_count // 2 + 1
-# The SHA-256 of the source of coordinator._async_recover_manual_setpoint
-# the copy of the model was checked against (OA-MOD4-S19).
-RECOVERY_SOURCE: Final = (
-    "a855c24dd41578b274ec451804407eb2c6714625c82bf3345931a2c888680b13"
-)
 # The seed of hypothesis in the self-test of the shrinking (OA-MOD4-S10).
 SHRINK_SEED: Final = 4_040
 # A failing ci example shrinks in this test: up to this long.
@@ -338,20 +335,21 @@ def test_a_failing_check_names_the_model_the_check_and_the_steps() -> None:
     text = str(caught.value)
     assert text.startswith("MOD-04 P1 ") and "gone: ('sensor', '000123:b')" in text
     assert "AL: remove_local" in text
-    # A known gap of the matrix: T05 (AL -> L by remove_app) P1 is OA-T1d
-    # (rows of the local scan after the start, OA-11a-S09), for the kind of
-    # finding the matrix finds today only.
-    assert MATRIX_FOUND[("AL", "remove_app")]["P1"] == "OA-T1d"
+    # A known gap of the matrix: T06 (AL -> OL by the cloud change) P1 is
+    # OA-ON (no object while the source of the Open Web API is dark), for the
+    # kind of finding the matrix finds today only.
+    change = "cloud_change_to_open_web_api"
+    assert MATRIX_FOUND[("AL", change)]["P1"] == "OA-ON"
     restored = _register(
         {"000123:a": "sensor.a", "000123:b": "sensor.b"}, placeholders=("sensor.b",)
     )
     machine.verify(
-        "AL", "remove_app", _evidence(before, restored, "L", "AL"), Named(), ("P1",)
+        "AL", change, _evidence(before, restored, "OL", "AL"), Named(), ("P1",)
     )
-    assert ("AL", "remove_app", "P1") in type(machine).known_hits
+    assert ("AL", change, "P1") in type(machine).known_hits
     with pytest.raises(InvariantBroken, match="gone"):
         machine.verify(
-            "AL", "remove_app", _evidence(before, after, "L", "AL"), Named(), ("P1",)
+            "AL", change, _evidence(before, after, "OL", "AL"), Named(), ("P1",)
         )
     # A gap of the model covers its findings only.
     local = _register({"000123:local_data_points_load": "sensor.load"})
@@ -477,8 +475,8 @@ async def test_an_outage_reaches_the_entry_and_ends_with_the_return(
             assert all(_works(connections, key, server) for key in bindings)
             assert not ha_chaos._placeholders(harness.register())
     if server == "local":
-        assert (tmp_path / ha_chaos.BUDGET_KEY).exists()
-    assert ha_chaos.BUDGET_KEY not in hass.data
+        assert (tmp_path / BUDGET_KEY).exists()
+    assert BUDGET_KEY not in hass.data
 
 
 async def test_the_waits_of_the_recordings_pass_on_the_test_clock(
@@ -487,25 +485,25 @@ async def test_the_waits_of_the_recordings_pass_on_the_test_clock(
     """OA-MOD4-S11: in the model's harness the waits of the local reads of the
     recordings (the turn of a direct read, the retry of a busy access) and of
     the coordinator (only the new read of a missing manual setpoint,
-    coordinator._async_recover_manual_setpoint) wait
-    in test time, without a real wait (TL-20) and without moving the clock
-    themselves: they end once the harness moves the clock past them; outside
-    the harness the modules use asyncio again."""
+    coordinator._recovery_wait of _async_recover_manual_setpoint; the mode
+    harness puts them there since OA-T1d) wait in test time, without a real
+    wait (TL-20) and without moving the clock themselves: they end once the
+    harness moves the clock past them; outside the harness the modules use
+    asyncio again."""
     harness = ChaosHarness(hass, "L", hass_storage=hass_storage, tmp_path=tmp_path)
-    recover = ha_chaos.RECOVERING_COORDINATOR._async_recover_manual_setpoint
+    recover = coordinator_module._recovery_wait
     async with harness:
-        patched = ha_chaos.RECOVERING_COORDINATOR._async_recover_manual_setpoint
-        assert patched is not recover and patched.__code__ is recover.__code__
         # Of the coordinator only that wait: the module keeps asyncio.
         assert coordinator_module.asyncio is asyncio
+        assert coordinator_module._recovery_wait is not recover
         waits = (
-            patched.__globals__["asyncio"],
-            managed_local.asyncio,
-            recordings_manager.asyncio,
+            coordinator_module._recovery_wait,
+            managed_local.asyncio.sleep,
+            recordings_manager.asyncio.sleep,
         )
-        for clocked in waits:
+        for sleep in waits:
             start = harness.clock.monotonic()
-            waiting = asyncio.ensure_future(clocked.sleep(15.0, "slept"))
+            waiting = asyncio.ensure_future(sleep(15.0, "slept"))
             await asyncio.sleep(0)
             # The wait moves no clock and ends once the test time passes it.
             assert harness.clock.monotonic() == start and not waiting.done()
@@ -513,8 +511,8 @@ async def test_the_waits_of_the_recordings_pass_on_the_test_clock(
             assert not waiting.done()
             await harness.advance(10, step=10)
             assert await waiting == "slept"
-            assert await clocked.sleep(0, "yield") == "yield"
-    assert ha_chaos.RECOVERING_COORDINATOR._async_recover_manual_setpoint is recover
+            assert await sleep(0, "yield") == "yield"
+    assert coordinator_module._recovery_wait is recover
     assert managed_local.asyncio is asyncio
     assert recordings_manager.asyncio is asyncio
 
@@ -560,15 +558,17 @@ def _gap_id(gap: Gap) -> str:
 
 
 def _gap_params(deep: bool) -> list[Any]:
+    ids = [_gap_id(gap) for gap in MODEL_FOUND]
     return [
         pytest.param(
             gap,
-            id=_gap_id(gap),
+            # Two gaps of one witness: the second by its number.
+            id=ids[index] + (f"-{index}" if ids.index(ids[index]) != index else ""),
             marks=pytest.mark.xfail(
                 strict=True, raises=GapStillOpen, reason=f"{gap.owner}: {gap.why}"
             ),
         )
-        for gap in MODEL_FOUND
+        for index, gap in enumerate(MODEL_FOUND)
         if gap.deep is deep
     ]
 
@@ -763,6 +763,34 @@ async def test_oa_5a_n3_s09_an_outage_may_log_its_error_line_once(
         assert ("outage_app (down):" in text) == (phase == "down"), text
 
 
+_EMPTY: Final = Register({}, {}, {})
+
+
+def test_oa_t1d_s13_an_outage_line_before_its_time_is_a_finding() -> None:
+    """OA-T1d-S13 (RV-OA-5a-N3 round 2 item 3, #60/AK-63): P7 lets the one
+    outage line of an outage pass only once the outage lasted
+    outage_error_after (test time of the line, stamped by the harness); a
+    line logged earlier stays a finding, as does a line without a time."""
+    line = OUTAGE_LINE
+    evidence = TransitionEvidence(
+        mode="A",
+        before=_EMPTY,
+        after=_EMPTY,
+        warnings=(line,),
+        warning_times=(1300.0,),
+    )
+    kept, left = ha_chaos.outage_line(evidence, 1, 1300.0)
+    assert (kept.warnings, left) == ((), 0)
+    early, left = ha_chaos.outage_line(evidence, 1, 1300.5)
+    assert left == 1 and len(early.warnings) == 1
+    assert "premature" in early.warnings[0] and early.warnings[0].startswith(line)
+    unknown = replace(evidence, warning_times=(None,))
+    assert ha_chaos.outage_line(unknown, 1, 1300.0)[1] == 1
+    # Without a start of the outage (earliest None) only the count holds.
+    assert ha_chaos.outage_line(unknown, 1)[1] == 0
+    assert ha_chaos.OUTAGE_ERROR_AFTER == 300.0
+
+
 async def test_oa_5a_n3_s08_a_finding_ends_the_example_at_once(
     hass, enable_custom_integrations, hass_storage, tmp_path, caplog, monkeypatch
 ) -> None:
@@ -865,13 +893,13 @@ async def test_a_new_start_builds_the_manager_of_the_local_pauses_anew(
     harness = ChaosHarness(hass, "L", hass_storage=hass_storage, tmp_path=tmp_path)
     async with harness:
         await harness.advance(300, step=60)
-        first = hass.data[ha_chaos.BUDGET_KEY]
+        first = hass.data[BUDGET_KEY]
         await harness.reload_and_restart(("reload",))
-        assert hass.data[ha_chaos.BUDGET_KEY] is first
+        assert hass.data[BUDGET_KEY] is first
         await harness.reload_and_restart(("restart",))
-        fresh = hass.data[ha_chaos.BUDGET_KEY]
+        fresh = hass.data[BUDGET_KEY]
         assert fresh is not first and first._closed
-        assert fresh._path == tmp_path / ha_chaos.BUDGET_KEY
+        assert fresh._path == tmp_path / BUDGET_KEY
         assert fresh._clock() == harness.clock.monotonic()
 
 
@@ -984,6 +1012,30 @@ def test_a_reading_back_late_is_judged_against_its_last_object(step) -> None:
         )
 
 
+def test_oa_t1d_s19_the_gaps_of_the_hand_over_cover_only_their_findings() -> None:
+    """OA-T1d-S19 (RV-OA-T1d K-1, W-1): the gaps of the hand-over when the
+    app joins (OA-11b) cover local single entities gone at add_app from L or
+    OL to AL (also by the cloud change back to the app, only in the stages
+    deep and chaos) and placeholders of the local sensors of the second
+    circuits, nothing else: no other placeholder, no other step or mode."""
+    gone = "gone: ('sensor', '000123:local_only:notifications')"
+    second = "no object: sensor.heating_heating_circuit_2_target_temperature"
+    cover = ha_chaos.known_cover
+    assert cover("L", "add_app", "AL", "P1", gone) is not None
+    assert cover("OL", "add_app", "AL", "P1", second) is not None
+    for text in (
+        "no object: sensor.heating_outdoor_temperature",
+        "gone: ('sensor', 'x')",
+    ):
+        assert cover("L", "add_app", "AL", "P1", text) is None, text
+    assert cover("A", "add_app", "AL", "P1", gone) is None
+    assert cover("L", "add_app", "A", "P1", gone) is None
+    assert cover("L", "reload", "L", "P1", second) is None
+    change = ("OL", "cloud_change_to_app", "AL", "P1", gone)
+    assert cover(*change) is None
+    assert cover(*change, deep=True) is not None
+
+
 def test_a_late_clean_up_is_known_only_without_a_local_access() -> None:
     """OA-MOD4-S20: the gap of the late clean-up after remove_local (P1,
     OA-11b, the cloud change removes the local rows) holds only while no
@@ -1030,26 +1082,19 @@ def test_a_reading_back_without_its_schema_is_known_only_when_back() -> None:
     assert cover is not None and cover[0] == "OA-11c"
 
 
-def test_the_copy_of_the_recovery_follows_the_product() -> None:
-    """OA-MOD4-S19: the copy of coordinator._async_recover_manual_setpoint
-    with its waits on the test clock (ha_chaos.clocked_recovery) is guarded
-    (RV-OA-MOD4 round 2 item 2): it turns red once the product method changes (its
-    source is the one checked here) or waits without asyncio.sleep; then
-    the model must follow the product (open point of the report: the wait
-    of the product through a function of its module)."""
-    method = ha_chaos.RECOVERING_COORDINATOR._async_recover_manual_setpoint
-    source = textwrap.dedent(inspect.getsource(method))
-    assert hashlib.sha256(source.encode()).hexdigest() == RECOVERY_SOURCE, (
-        "coordinator._async_recover_manual_setpoint changed: check "
-        "ha_chaos.clocked_recovery, then take the new digest"
-    )
-    ha_chaos.waits_with_asyncio_sleep(method)
-
-    async def without_sleep() -> None:
-        return None
-
-    with pytest.raises(AssertionError, match=r"no longer with asyncio\.sleep"):
-        ha_chaos.waits_with_asyncio_sleep(without_sleep)
+def test_the_wait_of_the_recovery_is_the_one_the_harness_replaces() -> None:
+    """OA-MOD4-S19 (the review of the HA chaos model, round 2; the copy of
+    the method is gone with OA-T1d):
+    coordinator._async_recover_manual_setpoint waits only
+    through coordinator._recovery_wait, which looks asyncio.sleep up when it
+    runs; the mode harness replaces that function with a wait in test time.
+    A wait of the method that goes around it (asyncio.sleep directly) would
+    wait in real time in the harness again: this test turns red then."""
+    method = BoschBuderusDataUpdateCoordinator._async_recover_manual_setpoint
+    names = set(method.__code__.co_names)
+    assert "_recovery_wait" in names, names
+    assert "sleep" not in names, names
+    assert "sleep" in coordinator_module._recovery_wait.__code__.co_names
 
 
 class _Toy(HaChaos):

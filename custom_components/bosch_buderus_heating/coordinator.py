@@ -799,6 +799,12 @@ def write_read_back_schedule(
     return None
 
 
+async def _recovery_wait(seconds: float) -> None:
+    """A wait of the new read of a missing setpoint: asyncio.sleep looked up
+    when it runs, so a test clock put in its place is the one that waits."""
+    await asyncio.sleep(seconds)
+
+
 class BoschBuderusDataUpdateCoordinator(
     ViewFlags, DataUpdateCoordinator[dict[str, ResourceSnapshot]]
 ):
@@ -1578,7 +1584,7 @@ class BoschBuderusDataUpdateCoordinator(
         answered = False
         try:
             for delay in LOOKUP_DELAYS if temporary else MANUAL_SETPOINT_RETRY_DELAYS:
-                await asyncio.sleep(delay)
+                await _recovery_wait(delay)
                 async with self._update_lock:
                     snapshots = dict(self.data or {})
                     target = snapshots.get(setpoint_path)

@@ -77,7 +77,7 @@
       "id": "M-FIX-TH-8",
       "description": "a request that never ends lets the step go on silently",
       "file": "tests/helpers/fake_clock.py",
-      "search": "                    raise AssertionError(\n                        \"a request to a simulator was still in flight:\"\n                        f\" {patience.describe()}\"\n                    )\n",
+      "search": "                    raise AssertionError(\n                        f\"a request to a simulator was still in flight ({busy}):\"\n                        f\" {patience.describe()}\"\n                    )\n",
       "replace": "                    return\n",
       "killers": [
         "tests/test_open_web_api_infra.py::test_the_bridge_fails_on_a_request_that_never_ends"
