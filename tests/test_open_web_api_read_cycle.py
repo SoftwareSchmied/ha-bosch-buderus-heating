@@ -572,6 +572,45 @@ async def test_oa_5a_n4_s10_a_refresh_after_a_failed_cycle_reads_the_main_readin
         await coordinator.async_shutdown()
 
 
+async def test_oa_5a_n4_s16_a_refresh_reads_what_a_partial_answer_missed(
+    hass: HomeAssistant,
+) -> None:
+    """OA-5a-N4-S16 (RV-OA-5a-N4 K-2; OA-P-13): at the deadline of the main
+    readings one of them gets an item error beside the answered ones (also
+    on its own GET); its group moves on as planned. An explicit refresh a
+    minute later reads the main readings again, so the missing value does
+    not wait for the next deadline. A main reading the plant does not have
+    (404) makes no refresh read its group again."""
+    clock = Clock()
+    with owa_plant(hass, clock, gated=True) as (coordinator, cloud, sent):
+        await _minutes(coordinator, clock, 30)
+        fast = set(_groups(coordinator)[PollGroup.FAST])
+        missing = sorted(fast)[0]
+        clock.now = coordinator._next_update[PollGroup.FAST]
+        cloud.failing[missing] = 500
+        cloud.get_status = 503
+        await _refresh(coordinator)
+        del cloud.failing[missing]
+        cloud.get_status = None
+        assert coordinator._next_update[PollGroup.FAST] > clock.now + MINUTE
+        clock.now += MINUTE
+        before = len(sent)
+        await coordinator.async_request_refresh()
+        read = {path for _at, _p, paths in sent[before:] for path in paths}
+        assert fast <= read, read
+        assert {purpose for _at, purpose, _paths in sent[before:]} == {Purpose.EXPLICIT}
+        # A path the plant does not have: the group counts as read.
+        clock.now = coordinator._next_update[PollGroup.FAST]
+        cloud.failing[missing] = 404
+        await _refresh(coordinator)
+        clock.now += MINUTE
+        before = len(sent)
+        await coordinator.async_request_refresh()
+        read = {path for _at, _p, paths in sent[before:] for path in paths}
+        assert not fast & read, read
+        await coordinator.async_shutdown()
+
+
 async def test_oa_i31_every_group_without_a_value_is_read_at_once_after_a_start(
     hass: HomeAssistant,
 ) -> None:

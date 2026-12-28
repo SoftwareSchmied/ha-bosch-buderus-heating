@@ -58,6 +58,9 @@ from .resource_client import ResourceClient, SubsetResourceClient
 # The groups whose requests are main readings (``poll_core``); the others
 # (settings, the fault list, slow readings) are ``poll_settings``.
 CORE_GROUPS: Final = frozenset({PollGroup.FAST})
+# K-2: the item answers of a bulk query the plant gives for good (not found,
+# not allowed); a path with one of them counts as read.
+SETTLED_STATUSES: Final = frozenset({403, 404})
 
 _OWNERS = itertools.count(1)
 
@@ -97,6 +100,8 @@ class ReadCycle:
         # reading, and the time of the running cycle.
         self._read_at: dict[PollGroup, float] = {}
         self._now = 0.0
+        # K-2: the groups of the running cycle with a path without an answer.
+        self._unread: set[PollGroup] = set()
         # Due times of the probes left after a failed main cycle, the paths
         # they read, and the paths the probe of the running cycle reads.
         self._probes: list[float] = []
@@ -139,6 +144,7 @@ class ReadCycle:
         the explicit refresh takes the place of a cycle and never reads a
         group a cycle just read again."""
         self._now = now
+        self._unread = set()
         self._number += 1
         self.mark = ReadingMark(self._owner, self._number)
         self._probing = frozenset()
@@ -173,15 +179,33 @@ class ReadCycle:
 
     def _answered(
         self,
+        chunk: Sequence[str],
         groups: tuple[PollGroup | None, ...],
         results: tuple[BatchItemResult, ...],
     ) -> tuple[BatchItemResult, ...]:
         """W-2: the groups of a bulk query that gave at least one reading
-        were read now (the time of the running cycle)."""
-        if any(item.resource is not None for item in results):
-            for group in groups:
-                if group is not None:
-                    self._read_at[group] = self._now
+        were read now (the time of the running cycle). K-2 (RV-OA-5a-N4):
+        in a partial answer a group counts only when each of its paths came
+        with a value or with an answer the plant gives for good (not found,
+        not allowed: ``SETTLED_STATUSES``). A path without an answer (an
+        item error of the cloud or the gateway, no item) leaves its group
+        unread for the whole cycle, so an explicit refresh reads it again
+        and the missing value does not wait for the next deadline; a path
+        the plant does not have does not make every refresh read its group."""
+        if not any(item.resource is not None for item in results):
+            return results
+        settled = {
+            item.path
+            for item in results
+            if item.resource is not None or item.status in SETTLED_STATUSES
+        }
+        for path, group in zip(chunk, groups, strict=False):
+            if group is not None and path not in settled:
+                self._unread.add(group)
+                self._read_at.pop(group, None)
+        for group in groups:
+            if group is not None and group not in self._unread:
+                self._read_at[group] = self._now
         return results
 
     def end(self, deadlines: MutableMapping[PollGroup, float]) -> None:
@@ -263,7 +287,7 @@ class ReadCycle:
                 results = await subset_client.get_resources_bulk(
                     gateway_id, chunk, subset=subset
                 )
-            return self._answered(groups, tuple(results))
+            return self._answered(chunk, groups, tuple(results))
 
     # ------------------------------------------------------------ probes
     def failed(self, paths: Iterable[str], now: float) -> bool:

@@ -1,6 +1,6 @@
 {
   "package": "OA-5a",
-  "note": "Killer mutants of package OA-5a-N4 (G-W5 decisions after OA-LL and RV-OA-5a-N3): B2 the OL plan leaves out only the paired readings the local access offers by its inventory and the cloud skips, a change of them starts a new plan after 24 h; K3 the reserve of O is 0.045; the search for missing parts after an outage of an O gateway (X148) and the two info lines of the app cloud at its return (decided: stays, a mutant of coordinator.py); OA-P-13 an explicit refresh leaves out the groups the plan read within the spacing of the gate; follow-up 1 (RV-OA-5a-N4): W-1 the local access offers only what it reads in time, the first look after a start, W-2 only a bulk query with an answer counts as a reading; round N2 of the long runs: a reading of the discovery counts at its answer. The package of the rows is OA-5a (its follow-up), the IDs go on from M-OA-5a-91. Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "note": "Killer mutants of package OA-5a-N4 (G-W5 decisions after OA-LL and RV-OA-5a-N3): B2 the OL plan leaves out only the paired readings the local access offers by its inventory and the cloud skips, a change of them starts a new plan after 24 h; K3 the reserve of O is 0.045; the search for missing parts after an outage of an O gateway (X148) and the two info lines of the app cloud at its return (decided: stays, a mutant of coordinator.py); OA-P-13 an explicit refresh leaves out the groups the plan read within the spacing of the gate; follow-up 1 (RV-OA-5a-N4): W-1 the local access offers only what it reads in time, the first look after a start, W-2 only a bulk query with an answer counts as a reading; round N2 of the long runs: a reading of the discovery counts at its answer; follow-up 2 (RV-OA-5a-N4 round 2): K-1 the first look comes at a deadline of the main readings and the start reads of the new source take the place of that cycle, K-2 in a partial answer only complete groups count as read, K-3 one look per access and binding. The package of the rows is OA-5a (its follow-up), the IDs go on from M-OA-5a-91. Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
   "mutants": [
     {
       "id": "M-OA-5a-92",
@@ -87,8 +87,8 @@
       "id": "M-OA-5a-100",
       "description": "B2: a change that ends before the day is over keeps its time (a flapping inventory starts a new plan)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        elif skipped == self._built_skipped:\n            self._local_since = None\n",
-      "replace": "        elif skipped == self._built_skipped:\n            pass\n",
+      "search": "            if skipped == self._built_skipped:\n                self._local_since = None\n",
+      "replace": "            if skipped == self._built_skipped:\n                pass\n",
       "killers": [
         "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s03_a_new_plan_follows_a_change_that_holds_for_a_day"
       ]
@@ -97,8 +97,8 @@
       "id": "M-OA-5a-101",
       "description": "B2: a lasting change of the paired readings never starts a new plan",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        elif now - self._local_since >= LOCAL_REBUILD_SECONDS:\n            reason = reason or REBUILD_LOCAL_READINGS\n",
-      "replace": "        elif now - self._local_since >= LOCAL_REBUILD_SECONDS:\n            pass\n",
+      "search": "            elif now - self._local_since >= LOCAL_REBUILD_SECONDS:\n                reason = reason or REBUILD_LOCAL_READINGS\n",
+      "replace": "            elif now - self._local_since >= LOCAL_REBUILD_SECONDS:\n                pass\n",
       "killers": [
         "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s03_a_new_plan_follows_a_change_that_holds_for_a_day"
       ]
@@ -188,8 +188,8 @@
       "id": "M-OA-5a-110",
       "description": "W-1: the first look ends as soon as the local inventory came (no main interval to measure it)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "            elif now - self._local_known_since >= LOCAL_FIRST_INTERVALS * (\n",
-      "replace": "            elif now - self._local_known_since >= 0 * (\n",
+      "search": "        if now - self._local_known_since < LOCAL_FIRST_INTERVALS * main:\n",
+      "replace": "        if now - self._local_known_since < 0 * main:\n",
       "killers": [
         "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s09_a_plan_built_before_the_local_inventory_looks_once"
       ]
@@ -198,21 +198,23 @@
       "id": "M-OA-5a-111",
       "description": "W-1: the first look never starts a new source (the plan without the local inventory runs 24 h)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "                if skipped != self._built_skipped:\n                    reason = reason or REBUILD_LOCAL_READINGS\n",
-      "replace": "                if skipped != self._built_skipped:\n                    pass\n",
+      "search": "        self._rebuild_asked = self._owa_source.rebuild_read_plan(REBUILD_LOCAL_READINGS)\n",
+      "replace": "        self._rebuild_asked = False\n",
       "killers": [
-        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s09_a_plan_built_before_the_local_inventory_looks_once"
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s09_a_plan_built_before_the_local_inventory_looks_once",
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s14_the_first_look_reads_no_main_reading_twice"
       ]
     },
     {
       "id": "M-OA-5a-112",
       "description": "W-1: the end of the first look is not kept for the access (every new source looks again)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "                self._owa_source.local_looked()\n",
+      "search": "        self._owa_source.local_looked()\n",
       "replace": "",
       "killers": [
         "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s09_a_plan_built_before_the_local_inventory_looks_once",
-        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s02_an_ol_plan_counts_by_the_local_inventory"
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s02_an_ol_plan_counts_by_the_local_inventory",
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s14_the_first_look_reads_no_main_reading_twice"
       ]
     },
     {
@@ -240,10 +242,9 @@
       "id": "M-OA-5a-115",
       "description": "W-2: a bulk query that gave no reading counts as a reading of its groups",
       "file": "custom_components/bosch_buderus_heating/read_cycle.py",
-      "search": "        if any(item.resource is not None for item in results):\n",
-      "replace": "        if True:\n",
+      "search": "        if not any(item.resource is not None for item in results):\n            return results\n",
+      "replace": "        if False:\n            return results\n",
       "killers": [
-        "tests/test_read_cycle.py::test_oa_5a_n4_s07_an_explicit_refresh_leaves_out_a_group_the_plan_just_read",
         "tests/test_read_cycle.py::test_oa_5a_n4_s12_a_failed_bulk_query_is_no_reading"
       ]
     },
@@ -251,8 +252,8 @@
       "id": "M-OA-5a-116",
       "description": "W-1: the plan follows the real clock instead of the clock of the plant coordinator",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        now = _plant_clock.monotonic() if now is None else now\n",
-      "replace": "        now = time.monotonic() if now is None else now\n",
+      "search": "        # The clock of the plant coordinator (the harness steps it).\n        now = _plant_clock.monotonic() if now is None else now\n",
+      "replace": "        # The clock of the plant coordinator (the harness steps it).\n        now = time.monotonic() if now is None else now\n",
       "killers": [
         "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s02_an_ol_plan_counts_by_the_local_inventory"
       ]
@@ -305,6 +306,120 @@
       "replace": "",
       "killers": [
         "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s13_a_reading_of_the_discovery_counts_at_its_answer"
+      ]
+    },
+    {
+      "id": "M-OA-5a-122",
+      "description": "K-2 (reviewer): a bulk query counts only when every item gave a value",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        if not any(item.resource is not None for item in results):\n",
+      "replace": "        if not all(item.resource is not None for item in results):\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_5a_n4_s15_a_partial_answer_reads_only_complete_groups"
+      ]
+    },
+    {
+      "id": "M-OA-5a-123",
+      "description": "K-1: the look before a cycle follows the real clock instead of the clock of the plant coordinator",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        now = _plant_clock.monotonic() if now is None else now\n        if not self._local_pending or self._local_known_since is None:\n",
+      "replace": "        now = time.monotonic() if now is None else now\n        if not self._local_pending or self._local_known_since is None:\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s14_the_first_look_reads_no_main_reading_twice"
+      ]
+    },
+    {
+      "id": "M-OA-5a-124",
+      "description": "K-1: the look does not wait for the deadline of the main readings",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        due = self._next_update.get(PollGroup.FAST, 0.0)\n        if now + POLL_DUE_TOLERANCE_SECONDS < due:\n            return False\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s09_a_plan_built_before_the_local_inventory_looks_once"
+      ]
+    },
+    {
+      "id": "M-OA-5a-125",
+      "description": "K-1: the cycle of the look reads as well (the main readings twice)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        return self._rebuild_asked and self.data is not None\n",
+      "replace": "        return False\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s14_the_first_look_reads_no_main_reading_twice",
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s09_a_plan_built_before_the_local_inventory_looks_once"
+      ]
+    },
+    {
+      "id": "M-OA-5a-126",
+      "description": "K-1: the cycle does not give way to the start reads of the new source",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if self._look_now():\n            # K-1: the new source starts at once; its start reads take the\n            # place of this cycle (no main reading twice).\n            return self.data\n",
+      "replace": "        if self._look_now():\n            pass\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s14_the_first_look_reads_no_main_reading_twice"
+      ]
+    },
+    {
+      "id": "M-OA-5a-127",
+      "description": "K-3 (reviewer): every new source of a binding looks again",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            and self.binding_id not in self.connection.local_looked\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s17_one_look_per_access_and_binding",
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s14_the_first_look_reads_no_main_reading_twice"
+      ]
+    },
+    {
+      "id": "M-OA-5a-128",
+      "description": "K-2: a path the plant does not have (404, 403) leaves its group unread",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "            if item.resource is not None or item.status in SETTLED_STATUSES\n",
+      "replace": "            if item.resource is not None\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_5a_n4_s15_a_partial_answer_reads_only_complete_groups",
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_n4_s16_a_refresh_reads_what_a_partial_answer_missed"
+      ]
+    },
+    {
+      "id": "M-OA-5a-129",
+      "description": "K-2: a path without an answer does not take back an earlier reading of its group",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "                self._read_at.pop(group, None)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_5a_n4_s15_a_partial_answer_reads_only_complete_groups"
+      ]
+    },
+    {
+      "id": "M-OA-5a-130",
+      "description": "K-2: a group with a path without an answer counts as read",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "            if group is not None and group not in self._unread:\n",
+      "replace": "            if group is not None:\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_5a_n4_s15_a_partial_answer_reads_only_complete_groups",
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_n4_s16_a_refresh_reads_what_a_partial_answer_missed"
+      ]
+    },
+    {
+      "id": "M-OA-5a-131",
+      "description": "K-2: the groups without an answer are kept beyond their cycle",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        self._unread = set()\n        self._number += 1\n",
+      "replace": "        self._number += 1\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_5a_n4_s15_a_partial_answer_reads_only_complete_groups"
+      ]
+    },
+    {
+      "id": "M-OA-5a-132",
+      "description": "K-1: the look runs while the local inventory is gone",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if not self._owa_source.local_published():\n            self._local_known_since = None\n            return False\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s09_a_plan_built_before_the_local_inventory_looks_once"
       ]
     }
   ]

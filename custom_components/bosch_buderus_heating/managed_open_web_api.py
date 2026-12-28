@@ -179,8 +179,10 @@ LOCAL_REBUILD_SECONDS: Final = QUOTA_REBUILD_SECONDS
 # RV-OA-5a-N4 W-1: after a start of the access the plan of an OL binding is
 # built before the local source has published and measured its inventory;
 # it is computed anew once, this many main intervals of the plan after the
-# inventory came, when the paired readings it gives differ (its first look;
-# no change in the sense of LOCAL_REBUILD_SECONDS).
+# inventory came, at the next deadline of the main readings before the cycle
+# reads them, when the paired readings it gives differ (its first look; no
+# change in the sense of LOCAL_REBUILD_SECONDS; K-1: the start reads of the
+# new source take the place of that cycle).
 LOCAL_FIRST_INTERVALS: Final = 1
 
 
@@ -1289,18 +1291,52 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             self._rebuild_reason = REBUILD_DISCOVERY
 
     async def _async_update_data(self) -> Any:
+        if self._look_now():
+            # K-1: the new source starts at once; its start reads take the
+            # place of this cycle (no main reading twice).
+            return self.data
         data = await super()._async_update_data()
         self._hold_unoffered()
         self._follow_plan()
         return data
 
+    def _look_now(self, now: float | None = None) -> bool:
+        """W-1, RV-OA-5a-N4 K-1: the first look of a plan built before the
+        local inventory came: one main interval after it came, at the next
+        deadline of the main readings and before the cycle reads them. With
+        other paired readings than built the new source starts at once and
+        True is returned: the cycle reads nothing, the start reads of the new
+        source take its place, so the look costs no main reading twice (a new
+        source has no values and reads every group at its start)."""
+        now = _plant_clock.monotonic() if now is None else now
+        if not self._local_pending or self._local_known_since is None:
+            return False
+        if not self._owa_source.local_published():
+            self._local_known_since = None
+            return False
+        main = self._plan.intervals[PollGroup.FAST].total_seconds()
+        if now - self._local_known_since < LOCAL_FIRST_INTERVALS * main:
+            return False
+        due = self._next_update.get(PollGroup.FAST, 0.0)
+        if now + POLL_DUE_TOLERANCE_SECONDS < due:
+            return False
+        self._local_pending = False
+        self._owa_source.local_looked()
+        if self._rebuild_asked or (
+            self._owa_source.local_skipped(self.gateway) == self._built_skipped
+        ):
+            return False
+        self._rebuild_asked = self._owa_source.rebuild_read_plan(REBUILD_LOCAL_READINGS)
+        return self._rebuild_asked and self.data is not None
+
     def _follow_plan(self, now: float | None = None) -> str | None:
         """RV-OA-5a W5: after a cycle, whether the plan is computed anew (the
         first complete discovery found other paths, or q of the gateway has
         differed from the plan's for 24 h; B2: the local access has given
-        other paired readings by its inventory for 24 h; W-1: a plan built
-        before the local inventory came, one main interval after it came,
-        if the paired readings differ); the source starts anew once."""
+        other paired readings by its inventory for 24 h); the source starts
+        anew once. W-1: for a plan built before the local inventory came it
+        notes since when the inventory is there; the look itself comes
+        before a cycle (``_look_now``)."""
         # The clock of the plant coordinator (the harness steps it).
         now = _plant_clock.monotonic() if now is None else now
         reason = self._rebuild_reason
@@ -1311,25 +1347,19 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             self._quota_since = now
         elif now - self._quota_since >= QUOTA_REBUILD_SECONDS:
             reason = reason or REBUILD_QUOTA
-        skipped = self._owa_source.local_skipped(self.gateway)
         if self._local_pending:
             if not self._owa_source.local_published():
                 self._local_known_since = None
             elif self._local_known_since is None:
                 self._local_known_since = now
-            elif now - self._local_known_since >= LOCAL_FIRST_INTERVALS * (
-                self._plan.intervals[PollGroup.FAST].total_seconds()
-            ):
-                self._local_pending = False
-                self._owa_source.local_looked()
-                if skipped != self._built_skipped:
-                    reason = reason or REBUILD_LOCAL_READINGS
-        elif skipped == self._built_skipped:
-            self._local_since = None
-        elif self._local_since is None:
-            self._local_since = now
-        elif now - self._local_since >= LOCAL_REBUILD_SECONDS:
-            reason = reason or REBUILD_LOCAL_READINGS
+        else:
+            skipped = self._owa_source.local_skipped(self.gateway)
+            if skipped == self._built_skipped:
+                self._local_since = None
+            elif self._local_since is None:
+                self._local_since = now
+            elif now - self._local_since >= LOCAL_REBUILD_SECONDS:
+                reason = reason or REBUILD_LOCAL_READINGS
         if reason is None or self._rebuild_asked:
             return None
         self._rebuild_asked = self._owa_source.rebuild_read_plan(reason)

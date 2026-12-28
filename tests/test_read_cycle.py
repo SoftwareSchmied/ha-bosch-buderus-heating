@@ -20,8 +20,13 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     RequestDeferred,
     ServiceUnavailable,
 )
+from custom_components.bosch_buderus_heating.pointt.models import (
+    BatchItemResult,
+    Resource,
+)
 from custom_components.bosch_buderus_heating.poll_group import PollGroup
 from custom_components.bosch_buderus_heating.read_cycle import (
+    SETTLED_STATUSES,
     ReadCycle,
     ReadingMark,
     cycle_purpose,
@@ -231,6 +236,14 @@ def test_oa_5a_s21_an_explicit_refresh_becomes_a_cycle_only_when_it_begins() -> 
     assert deadlines == {PollGroup.FAST: 900.0, PollGroup.CONTROL: 1900.0}
 
 
+def _item(path: str, status: int = 200) -> BatchItemResult:
+    """One item of a bulk answer: a value (200) or an item error."""
+    if status == 200:
+        resource = Resource(path, has_value=True, value=1)
+        return BatchItemResult("gateway-1", path, 200, resource=resource)
+    return BatchItemResult("gateway-1", path, status, gateway_status=status)
+
+
 def test_oa_5a_n4_s07_an_explicit_refresh_leaves_out_a_group_the_plan_just_read() -> (
     None
 ):
@@ -243,14 +256,12 @@ def test_oa_5a_n4_s07_an_explicit_refresh_leaves_out_a_group_the_plan_just_read(
     cycle = ReadCycle(O_PLAN)
     main = O_PLAN.intervals[PollGroup.FAST].total_seconds()
     spacing = main - O_PLAN.wake_interval.total_seconds() / 2
-    answer = (SimpleNamespace(resource=object()),)
-    nothing = (SimpleNamespace(resource=None),)
     now = 10_000.0
     cycle.begin(now=now - spacing)
-    cycle._answered((PollGroup.FAST, None), answer)  # one spacing ago
-    cycle.begin(now=now - spacing + 1.0)
-    cycle._answered((PollGroup.CONTROL,), answer)  # one second later
-    cycle._answered((PollGroup.SLOW,), nothing)  # asked, no reading
+    cycle._answered(("/a", "/x"), (PollGroup.FAST, None), (_item("/a"), _item("/x")))
+    cycle.begin(now=now - spacing + 1.0)  # one second later
+    cycle._answered(("/b",), (PollGroup.CONTROL,), (_item("/b"),))
+    cycle._answered(("/c",), (PollGroup.SLOW,), (_item("/c", 503),))  # no reading
     assert not cycle.read_lately(PollGroup.FAST, now)
     assert cycle.read_lately(PollGroup.CONTROL, now)
     assert not cycle.read_lately(PollGroup.SLOW, now)
@@ -287,17 +298,57 @@ async def test_oa_5a_n4_s12_a_failed_bulk_query_is_no_reading() -> None:
     with pytest.raises(ServiceUnavailable):
         await cycle.read(failing, "gateway-1", ["/a"], (PollGroup.FAST,))
     errors = SimpleNamespace(
-        get_resources_bulk=AsyncMock(return_value=(SimpleNamespace(resource=None),))
+        get_resources_bulk=AsyncMock(return_value=(_item("/b", 404),))
     )
     await cycle.read(errors, "gateway-1", ["/b"], (PollGroup.CONTROL,))
     assert not cycle.read_lately(PollGroup.FAST, 1001.0)
     assert not cycle.read_lately(PollGroup.CONTROL, 1001.0)
     answering = SimpleNamespace(
-        get_resources_bulk=AsyncMock(return_value=(SimpleNamespace(resource=object()),))
+        get_resources_bulk=AsyncMock(return_value=(_item("/a"), _item("/x")))
     )
-    await cycle.read(answering, "gateway-1", ["/a"], (PollGroup.FAST, None))
+    await cycle.read(answering, "gateway-1", ["/a", "/x"], (PollGroup.FAST, None))
     assert cycle.read_lately(PollGroup.FAST, 1001.0)
     assert not cycle.read_lately(PollGroup.CONTROL, 1001.0)
+
+
+def test_oa_5a_n4_s15_a_partial_answer_reads_only_complete_groups() -> None:
+    """OA-5a-N4-S15 (RV-OA-5a-N4 K-2): in a bulk query that answered in
+    part a group counts as read when each of its paths came with a value or
+    with an answer the plant gives for good (404, 403). A path without an
+    answer (an item error such as 500 or 504, or no item at all) leaves its
+    group unread for the whole cycle, also when another bulk query of the
+    cycle answers its other paths, and takes back a reading of it from an
+    earlier cycle: an explicit refresh then reads the group again."""
+    assert {403, 404} == SETTLED_STATUSES
+    cycle = ReadCycle(O_PLAN)
+    fast, control, slow = PollGroup.FAST, PollGroup.CONTROL, PollGroup.SLOW
+    cycle.begin(now=1000.0)
+    chunk = ("/f1", "/f2", "/c1", "/c2")
+    cycle._answered(
+        chunk,
+        (fast, fast, control, control),
+        (_item("/f1"), _item("/f2", 500), _item("/c1"), _item("/c2", 404)),
+    )
+    assert not cycle.read_lately(fast, 1001.0), "a main reading without an answer"
+    assert cycle.read_lately(control, 1001.0), "a path the plant does not have"
+    # A second bulk query of the same cycle answers the rest of the group:
+    # the group stays unread in this cycle; a missing item counts as no answer.
+    cycle._answered(("/f3",), (fast,), (_item("/f3"),))
+    assert not cycle.read_lately(fast, 1001.0)
+    cycle._answered(("/s1", "/s2"), (slow, slow), (_item("/s1"),))
+    assert not cycle.read_lately(slow, 1001.0)
+    # The next cycle reads the group whole; a later item error takes it back.
+    cycle.begin(now=1100.0)
+    cycle._answered(("/f1", "/f2"), (fast, fast), (_item("/f1"), _item("/f2")))
+    assert cycle.read_lately(fast, 1101.0)
+    cycle.begin(now=1200.0)
+    cycle._answered(
+        ("/f2", "/c1", "/s1"),
+        (fast, control, slow),
+        (_item("/f2", 504), _item("/c1", 403), _item("/s1")),
+    )
+    assert not cycle.read_lately(fast, 1201.0)
+    assert cycle.read_lately(control, 1201.0)
 
 
 def test_oa_5a_s22_only_settings_ask_again_when_the_level_holds_them_back() -> None:

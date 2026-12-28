@@ -14,6 +14,7 @@ the simulator of OA-T0 on one test clock.
 from __future__ import annotations
 
 from datetime import timedelta
+from itertools import pairwise
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -25,7 +26,11 @@ from homeassistant.core import HomeAssistant
 from custom_components.bosch_buderus_heating import coordinator as plant_coordinator
 from custom_components.bosch_buderus_heating import managed_open_web_api
 from custom_components.bosch_buderus_heating.coordinator import (
+    POLL_DUE_TOLERANCE_SECONDS,
     BoschBuderusDataUpdateCoordinator,
+)
+from custom_components.bosch_buderus_heating.local_polling import (
+    inventory as local_inventory,
 )
 from custom_components.bosch_buderus_heating.local_polling.inventory import (
     late_after,
@@ -47,7 +52,10 @@ from custom_components.bosch_buderus_heating.pointt.models import (
     ResourceMetadata,
 )
 from custom_components.bosch_buderus_heating.poll_group import PollGroup
-from custom_components.bosch_buderus_heating.read_plan import open_web_api_read_plan
+from custom_components.bosch_buderus_heating.read_plan import (
+    PairedReads,
+    open_web_api_read_plan,
+)
 from tests.models.ha_chaos import ChaosHarness
 from tests.test_open_web_api_recovery import SETTLE, STEP, run_for, running
 
@@ -204,6 +212,8 @@ def _coordinator(
     coordinator._plan = SimpleNamespace(
         intervals={PollGroup.FAST: timedelta(seconds=MAIN)}
     )
+    coordinator._next_update = {PollGroup.FAST: 0.0}
+    coordinator.data = {}
     coordinator.asked = asked
     return coordinator
 
@@ -234,13 +244,15 @@ def test_oa_5a_n4_s03_a_new_plan_follows_a_change_that_holds_for_a_day() -> None
 
 
 def test_oa_5a_n4_s09_a_plan_built_before_the_local_inventory_looks_once() -> None:
-    """OA-5a-N4-S09 (RV-OA-5a-N4 W-1): after a start of the access the OL
-    plan is built before the local inventory is published and measured. One
-    main interval after it is there (the time starts again while it is
-    gone), a plan whose paired readings differ is computed anew once, at
-    once and not after 24 h; that is its first look, later changes wait the
-    24 h. With the same readings nothing starts, and a change after the
-    look waits the 24 h."""
+    """OA-5a-N4-S09 (RV-OA-5a-N4 W-1, K-1): after a start of the access the
+    OL plan is built before the local inventory is published and measured.
+    One main interval after it is there (the time starts again while it is
+    gone), at the next deadline of the main readings and before that cycle
+    reads, a plan whose paired readings differ is computed anew once, at
+    once and not after 24 h: the cycle reads nothing, the start reads of the
+    new source take its place (no main reading twice). That is its first
+    look, later changes wait the 24 h. With the same readings nothing starts
+    and the cycle reads as planned."""
     published = {"published": False}
     skipped = {"now": frozenset({RETURN, OUTDOOR})}
     coordinator = _coordinator(
@@ -248,23 +260,42 @@ def test_oa_5a_n4_s09_a_plan_built_before_the_local_inventory_looks_once() -> No
     )
     assert LOCAL_FIRST_INTERVALS == 1
     assert coordinator._follow_plan(0.0) is None  # not published yet
+    assert not coordinator._look_now(0.0)
     published["published"] = True
     assert coordinator._follow_plan(100.0) is None
     published["published"] = False  # gone again: the time starts anew
     assert coordinator._follow_plan(200.0) is None
     published["published"] = True
     assert coordinator._follow_plan(300.0) is None
-    assert coordinator._follow_plan(300.0 + MAIN - 1) is None
+    assert not coordinator._look_now(300.0 + MAIN - 1)  # the main readings are due
+    # A main interval after it came, between two deadlines of the main
+    # readings: the look waits for the next one, the cycles start nothing.
+    due = 300.0 + MAIN + 600.0
+    coordinator._next_update = {PollGroup.FAST: due}
+    assert not coordinator._look_now(300.0 + MAIN)
+    assert coordinator._follow_plan(300.0 + MAIN) is None
+    assert not coordinator._look_now(due - POLL_DUE_TOLERANCE_SECONDS - 1)
     assert coordinator.asked == []
-    assert coordinator._follow_plan(300.0 + MAIN) == REBUILD_LOCAL_READINGS
+    assert coordinator._look_now(due - POLL_DUE_TOLERANCE_SECONDS)
     assert coordinator.asked == ["looked", REBUILD_LOCAL_READINGS]
-    assert coordinator._follow_plan(300.0 + MAIN + 60) is None
-    # The same readings as built: the look ends without a new start; a
-    # change after it waits the 24 h.
+    assert not coordinator._local_pending
+    assert not coordinator._look_now(due + 60)
+    assert coordinator._follow_plan(due + 60) is None
+    assert coordinator.asked == ["looked", REBUILD_LOCAL_READINGS]
+    # The inventory is gone at the deadline: no look, its time starts anew.
+    gone = _coordinator(skipped, built=frozenset(), pending=True, published=published)
+    gone._follow_plan(0.0)
+    published["published"] = False
+    assert not gone._look_now(MAIN)
+    published["published"] = True
+    assert not gone._look_now(MAIN + 1)
+    assert gone._local_known_since is None and gone.asked == []
+    # The same readings as built: the look ends without a new start and the
+    # cycle reads; a change after it waits the 24 h.
     same = {"now": frozenset({RETURN})}
     looked = _coordinator(same, pending=True)
     assert looked._follow_plan(0.0) is None
-    assert looked._follow_plan(MAIN) is None
+    assert not looked._look_now(MAIN)
     assert looked.asked == ["looked"] and not looked._local_pending
     same["now"] = frozenset()
     assert looked._follow_plan(MAIN + 60) is None
@@ -483,3 +514,104 @@ async def test_oa_5a_n4_s02_an_ol_plan_counts_by_the_local_inventory(
         assert running(harness) is coordinator
         assert not coordinator._rebuild_asked
         harness.outage("local", False)
+
+
+def test_oa_5a_n4_s17_one_look_per_access_and_binding() -> None:
+    """OA-5a-N4-S17 (RV-OA-5a-N4 K-3): the first look at the local inventory
+    is due once per start of the access and binding: after it a new source
+    of the same binding (the one the look started) does not look again, a
+    source of another binding of the access still does; a plan that reads
+    the paired readings anyway and a plant without a local access never
+    look."""
+    plan = SimpleNamespace(paired_reads=PairedReads.SKIP_WHILE_LOCAL)
+    connection = SimpleNamespace(local_looked=set())
+
+    def source(binding_id: str, *, local: bool = True, reads: Any = plan) -> Any:
+        made = object.__new__(OpenWebApiSource)
+        made.connection = connection
+        made.binding_id = binding_id
+        made._base_plan = lambda: (reads, local)
+        return made
+
+    first = source("binding-1")
+    assert first.local_look_due()
+    first.local_looked()
+    assert connection.local_looked == {"binding-1"}
+    assert not first.local_look_due()
+    assert not source("binding-1").local_look_due(), "the new source looks again"
+    assert source("binding-2").local_look_due()
+    assert not source("binding-3", local=False).local_look_due()
+    every = SimpleNamespace(paired_reads=PairedReads.SLOWER)
+    assert not source("binding-4", reads=every).local_look_due()
+
+
+async def test_oa_5a_n4_s14_the_first_look_reads_no_main_reading_twice(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-5a-N4-S14 (RV-OA-5a-N4 K-1, K-3): an OL entry with the real client
+    against the simulator, its local access taken as reading in time (B2
+    acts). The first look after the start builds one new plan that leaves
+    the paired readings out; it comes at a deadline of the main readings, and
+    the start reads of the new source take the place of that cycle: around
+    the new start no main reading and no fault list is read again before
+    its interval, and the new source reads them soon after the look. The
+    new source of the same binding does not look again (one look per
+    access)."""
+    monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
+    monkeypatch.setattr(local_inventory, "late_after", lambda interval: 1e9)
+    rebuilds: list[tuple[float, str]] = []
+    asked = OpenWebApiSource.rebuild_read_plan
+    async with ChaosHarness(
+        hass, "OL", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+
+        def note(self: OpenWebApiSource, reason: str) -> bool:
+            rebuilds.append((harness.clock.monotonic(), reason))
+            return asked(self, reason)
+
+        monkeypatch.setattr(OpenWebApiSource, "rebuild_read_plan", note)
+
+        def looks() -> list[float]:
+            return [at for at, reason in rebuilds if reason == REBUILD_LOCAL_READINGS]
+
+        end = harness.clock.monotonic() + 2 * SETTLE
+        while not looks() and harness.clock.monotonic() < end:
+            await run_for(harness, STEP)
+        assert looks(), rebuilds
+        look = looks()[0]
+        await run_for(harness, 2 * STEP)
+        main = running(harness).read_plan.intervals[PollGroup.FAST].total_seconds()
+        await run_for(harness, main)
+        assert looks() == [look], rebuilds
+        coordinator = running(harness)
+        source = coordinator._owa_source
+        assert coordinator._built_skipped, "B2 left no paired reading out"
+        assert source.binding_id in source.connection.local_looked
+        assert not source.local_look_due() and not coordinator._local_pending
+        spaced = {
+            path: (group, coordinator.read_plan.intervals[group].total_seconds())
+            for group in (PollGroup.FAST, PollGroup.NOTIFICATIONS)
+            for path in coordinator._paths_by_group.get(group, ())
+        }
+        reads: dict[str, list[float]] = {}
+        for entry in harness.simulator.journal:
+            if (
+                entry.gateway_id is not None
+                and entry.status == 200
+                and look - main / 2 <= entry.monotonic
+            ):
+                for path in entry.paths:
+                    if path in spaced:
+                        reads.setdefault(path, []).append(entry.monotonic)
+        assert {spaced[path][0] for path in reads} == {
+            PollGroup.FAST,
+            PollGroup.NOTIFICATIONS,
+        }
+        for path, times in reads.items():
+            assert min(times) - look <= 300, (path, times, look)
+            gaps = [later - earlier for earlier, later in pairwise(times)]
+            assert all(gap >= 0.9 * spaced[path][1] for gap in gaps), (path, times)
