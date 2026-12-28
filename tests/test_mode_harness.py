@@ -82,13 +82,13 @@ FOUND_TODAY: dict[str, dict[str, str]] = {
     # while the local scan went on. Left: P1 of T05 lists local single
     # entities of paths the local access reads only after the 300 s the
     # start runs (its candidate scan, slices of 600 s with pauses of 300 s;
-    # shown by OA-11a-S09): a matter of the harness start (OA-T1c). P3: a
+    # shown by OA-11a-S09): a matter of the harness start (OA-T1d). P3: a
     # local reading without type and unit (the synthetic answers of
     # tests/helpers/local_answers.py send {"id", "value": 21}) loses the unit
     # and state class the entity had; plan 3.16 "Einheiten" wants the stored
     # unit kept, class and state class unchanged: the unit rule of local
     # single values, OA-11c. The app's token is counted since OA-7 (P6 holds).
-    "T05": {"P1": "OA-T1c", "P3": "OA-11c"},
+    "T05": {"P1": "OA-T1d", "P3": "OA-11c"},
     "T15": {"P3": "OA-11c"},
     # The statistics sensors of the removed local access stay until a reload
     # removes them (P10; local_load_sensors: "a reload cleans up"): a change

@@ -700,7 +700,7 @@ async def test_oa_i_22_the_device_facts_stay_on_the_way_to_and_from_the_web(
 async def test_oa_11a_s09_the_new_rows_of_t05_come_from_the_local_scan(
     hass, enable_custom_integrations, hass_storage, tmp_path, caplog
 ) -> None:
-    """OA-11a-S09 (the reason of the strict xfail T05 P1, owner OA-T1c): the
+    """OA-11a-S09 (the reason of the strict xfail T05 P1, owner OA-T1d): the
     rows P1 finds new after AL -> L (OA-T-05) are local single entities of
     paths the local access had not read when the change began: its
     candidate scan reads on after the 300 s the start of the harness runs,
