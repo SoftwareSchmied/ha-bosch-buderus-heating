@@ -483,6 +483,7 @@ MAX_FALLBACK_PATHS = 5
 # Short, bounded recovery of controls temporarily absent in automatic mode.
 # Delays are incremental: at most three targeted reads per unavailability episode.
 MANUAL_SETPOINT_RETRY_DELAYS = (3.0, 10.0, 20.0)
+
 # D25: how long a write transaction may hold the polling/write lock once it
 # has it: the fresh reads, the one request and its read-back. A healthy
 # write needs a fraction of it (RRC read-back: 15 s of waits); a slow cloud
@@ -797,6 +798,12 @@ def write_read_back_schedule(
     if k30_k40_gateway(gateway.device_type):
         return CONNECTKEY_READ_BACK_DELAYS
     return None
+
+
+async def _recovery_wait(seconds: float) -> None:
+    """A wait of the new read of a missing setpoint: asyncio.sleep looked up
+    when it runs, so a test clock put in its place is the one that waits."""
+    await asyncio.sleep(seconds)
 
 
 class BoschBuderusDataUpdateCoordinator(
@@ -1578,7 +1585,7 @@ class BoschBuderusDataUpdateCoordinator(
         answered = False
         try:
             for delay in LOOKUP_DELAYS if temporary else MANUAL_SETPOINT_RETRY_DELAYS:
-                await asyncio.sleep(delay)
+                await _recovery_wait(delay)
                 async with self._update_lock:
                     snapshots = dict(self.data or {})
                     target = snapshots.get(setpoint_path)

@@ -618,6 +618,13 @@ def _context(context: ControlContext | None) -> ControlContext:
     return context if context is not None else GENERIC_CONTEXT
 
 
+async def _read_back_wait(seconds: float) -> None:
+    """The wait before a read-back: ``asyncio.sleep`` looked up when it runs,
+    not bound once at import as a default value, so a sleep put in its place
+    later (a test clock) is the one that waits; the same in operation."""
+    await asyncio.sleep(seconds)
+
+
 # #187: reads one resource of a gateway (gateway ID, path) for a write.
 type Reader = Callable[[str, str], Awaitable[Resource]]
 
@@ -629,7 +636,7 @@ class WriteService:
         self,
         client: ResourceClient,
         *,
-        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+        sleep: Callable[[float], Awaitable[None]] | None = None,
         read_back_delay: float = DEFAULT_READ_BACK_DELAY,
         read_back_attempts: int = DEFAULT_READ_BACK_ATTEMPTS,
         rrc_read_back_delays: tuple[float, ...] = RRC_READ_BACK_DELAYS,
@@ -833,7 +840,7 @@ class WriteService:
 
         last_temporary_error: RequestTimeout | ServiceUnavailable | None = None
         for delay in self.read_back_delays(context, policy):
-            await self._sleep(delay)
+            await (_read_back_wait if self._sleep is None else self._sleep)(delay)
             try:
                 confirmed = await (reader or self._client.get_resource)(
                     request.gateway_id, resource.path
