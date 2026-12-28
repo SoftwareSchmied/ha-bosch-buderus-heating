@@ -645,11 +645,18 @@ class LocalBudgetManager:
     """One HA-wide owner; endpoint aliases and verified IDs share load limits."""
 
     def __init__(
-        self, hass: HomeAssistant, *, clock: Callable[[], float] = monotonic
+        self,
+        hass: HomeAssistant,
+        *,
+        clock: Callable[[], float] = monotonic,
+        path: Path | None = None,
     ) -> None:
         self._hass = hass
         self._clock = clock
-        self._path = Path(hass.config.path(".storage", BUDGET_KEY))
+        # The store of the pauses; another place only in a test set-up.
+        self._path = (
+            Path(hass.config.path(".storage", BUDGET_KEY)) if path is None else path
+        )
         self._lock = asyncio.Lock()
         self._aliases: dict[str, _State] = {}
         self._loaded = False
