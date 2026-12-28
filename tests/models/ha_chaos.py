@@ -159,6 +159,15 @@ OUTAGE_WARNINGS: Final = {
     "local": (),
     "open_web_api": (),
 }
+# #60/AK-63: an outage longer than outage_error_after logs one ERROR line,
+# its further failures go to debug level. The outage log runs on the test
+# clock of the harness (K-1 of OA-5a-N3), so an outage of OUTAGE_SECONDS
+# reaches it: that one line per outage (down and return together) is the
+# outage's, any further ERROR line stays a finding of P7.
+OUTAGE_ERROR: Final = (
+    r"^Error fetching \S+ data: .*; further failures of this outage are logged"
+    r" at debug level$"
+)
 # The stages of the examples (module docstring).
 CI_STAGE: Final = "ci"
 DEEP_STAGE: Final = "deep"
@@ -1064,6 +1073,22 @@ def judged(
     )
 
 
+def outage_line(
+    evidence: TransitionEvidence, allowed: int
+) -> tuple[TransitionEvidence, int]:
+    """The evidence of a phase of an outage less the outage line of #60
+    (OUTAGE_ERROR) while the outage still has one (``allowed``), and how
+    many are left for its other phase: a second line stays in the warnings
+    (a finding of P7)."""
+    kept: list[str] = []
+    for text in evidence.warnings:
+        if allowed and re.search(OUTAGE_ERROR, text):
+            allowed -= 1
+            continue
+        kept.append(text)
+    return replace(evidence, warnings=tuple(kept)), allowed
+
+
 # ------------------------------------------------------------- the model
 @dataclass(slots=True)
 class Setup:
@@ -1366,6 +1391,7 @@ class HaChaos(ModelMachine):
 
         named = Named(warnings=OUTAGE_WARNINGS[server])
         down = self._run(lambda: harness.observe(fail, caplog=caplog, write=False))
+        down, left = outage_line(down, 1)
         self.verify(state.mode, f"{step} (down)", down, named, DOWN_CHECKS)
 
         async def back() -> None:
@@ -1373,6 +1399,7 @@ class HaChaos(ModelMachine):
 
         returned = self._run(lambda: harness.observe(back, caplog=caplog))
         evidence = replace(returned, before=down.before, start=state.mode)
+        evidence, _left = outage_line(evidence, left)
         self.check("mode", evidence.mode == state.mode, f"{evidence.mode} after {step}")
         self.verify(state.mode, step, evidence, named, CHANGE_CHECKS)
 
