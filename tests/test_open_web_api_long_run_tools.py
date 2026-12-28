@@ -23,8 +23,11 @@ from tests.helpers.fake_clock import SteadyClock
 from tests.helpers.oa_ll_runs import (
     DAY,
     IDENTITY_PATHS,
+    SAME_TIME_ANSWERS,
     PairedLocal,
     RequestBook,
+    ServedExit,
+    ServedLog,
     freshness_gaps,
     known_gap,
     large_plant,
@@ -196,7 +199,9 @@ async def test_oa_ll_s08_the_local_interface_answers_its_paired_readings() -> No
     """OA-LL-S08: the local interface of a run answers the paired readings of
     the plant with the value and unit of their cloud documents (numbers as
     decimals, as the gateway sends them) and the identity paths; every other
-    path is not found; while it is down nothing answers in time."""
+    path is not found; while it is down nothing answers in time; a reading
+    answered more than SAME_TIME_ANSWERS times at one time of the clock is
+    noted once (draining fails the step on it)."""
     plant = default_gateway()
     local = PairedLocal(plant)
     paired = paired_paths(plant)
@@ -215,13 +220,20 @@ async def test_oa_ll_s08_the_local_interface_answers_its_paired_readings() -> No
     assert data.measurement is not None
     missing = await client.read(request_for_path("/heatSources/actualModulation"))
     assert (missing.state, missing.status) == (ReadState.PATH_ERROR, 404)
+    path = "/heatSources/returnTemperature"
+    for _ in range(SAME_TIME_ANSWERS - 1):
+        await client.read(request_for_path(path))
+    assert local.repeated == []
+    for _ in range(2):
+        await client.read(request_for_path(path))
+    assert local.repeated == [(local.answered_at[path], path)]
     local.down = True
     timed_out = await client.read(request_for_path("/heatSources/returnTemperature"))
     assert (timed_out.state, timed_out.problem) == (
         ReadState.PATH_ERROR,
         TransportFailure.TIMEOUT,
     )
-    assert local.failed == 1 and len(local.reads) == 3
+    assert local.failed == 1 and len(local.reads) == 3 + SAME_TIME_ANSWERS + 1
 
 
 def test_oa_ll_s07_the_ids_of_the_package_count_for_the_rule() -> None:
@@ -238,3 +250,31 @@ def test_oa_ll_s07_the_ids_of_the_package_count_for_the_rule() -> None:
         "OA-P-23",
         "OA-F-38",
     )
+
+
+def test_oa_ll_s09_a_reading_leaves_the_slower_rate_only_for_a_reason() -> None:
+    """OA-LL-S09: an exit from the slower cloud rate explains a cloud read
+    when the local value was late (older than late_after of its interval, or
+    never answered) or the local access failed or was not ready; a fresh
+    value of a ready access explains nothing. Whether a reading was at the
+    slower rate at a time follows from the readings at the start of the log
+    and its exits and entries up to that time."""
+
+    def gone(
+        at: float, age: float | None, *, condition: str = "ready", failing: bool = False
+    ) -> ServedExit:
+        return ServedExit(at, "/a", "cloud", age, 330.0, condition, failing)
+
+    assert not gone(0.0, 330.0).explained
+    assert gone(0.0, 330.5).explained
+    assert gone(0.0, None).explained
+    assert gone(0.0, 10.0, failing=True).explained
+    assert gone(0.0, 10.0, condition="unavailable").explained
+    log = ServedLog(frozenset({"/a"}), [gone(100.0, 400.0)], [(200.0, "/a")])
+    assert [log.served_at("/a", at) for at in (50.0, 100.0, 150.0, 200.0)] == [
+        True,
+        False,
+        False,
+        True,
+    ]
+    assert not log.served_at("/b", 300.0)

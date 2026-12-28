@@ -20,6 +20,9 @@ What a run measures:
   width), sliding over every request time;
 - ``too_many``: the 429 answers of the simulator;
 - ``freshness_gaps``: the longest time without an answer for each path;
+- ``track_served_exits``: each reading of OL that leaves the slower cloud
+  rate, with the source it is shown from then, the age of its local value
+  and the state of the local access;
 - ``restart_home_assistant``: a new start of Home Assistant inside one test
   (the stores write what waits, as at a stop, and the next run builds the
   gate and the stores again from the files).
@@ -83,6 +86,7 @@ from custom_components.bosch_buderus_heating import (
     request_gate_store,
 )
 from custom_components.bosch_buderus_heating.local_api.models import ScalarValue
+from custom_components.bosch_buderus_heating.local_polling.inventory import late_after
 from custom_components.bosch_buderus_heating.local_probe import TransportFailure
 from custom_components.bosch_buderus_heating.local_read import ReadResult, ReadState
 from custom_components.bosch_buderus_heating.local_selection import eligible_path
@@ -154,6 +158,9 @@ SOURCE_READINGS: Final = (
 # a lower bound would hold back its regular reads.
 DRAIN_ROUNDS: Final = 1000
 DRAIN_SLACK: Final = timedelta(milliseconds=10)
+# The most answers of one reading at one time of the clock (a regular read
+# and a refresh may meet within one step).
+SAME_TIME_ANSWERS: Final = 3
 
 
 # The answers of the local tests (untyped factories).
@@ -419,6 +426,12 @@ class PairedLocal(LocalServer):
             (path, (21, None)) for path in IDENTITY_PATHS - self.answers.keys()
         )
         self.read_times: list[float] = []
+        # The time of the clock of the last answer of each path, the answers
+        # of each path at that time, and each path answered more than
+        # SAME_TIME_ANSWERS times at one time (no local period is 0).
+        self.answered_at: dict[str, float] = {}
+        self.answers_at_once: dict[str, int] = {}
+        self.repeated: list[tuple[float, str]] = []
         self.down = False
         self.failed = 0
 
@@ -453,6 +466,14 @@ class PairedLocal(LocalServer):
                 if answer is None:
                     return not_found(request)
                 value, unit = answer
+                now = self.monotonic()
+                path = request.path
+                once = server.answers_at_once
+                same_time = server.answered_at.get(path) == now
+                once[path] = once.get(path, 0) + 1 if same_time else 1
+                if once[path] == SAME_TIME_ANSWERS + 1:
+                    server.repeated.append((now, path))
+                server.answered_at[path] = now
                 if isinstance(value, float):
                     # The local interface answers numbers as decimals.
                     value = Decimal(str(value))
@@ -467,6 +488,121 @@ class PairedLocal(LocalServer):
                 )
 
         return Client
+
+
+@dataclass(frozen=True, slots=True)
+class ServedExit:
+    """A reading that left the slower cloud rate (coordinator._local_served):
+    when (the time of the test clock), the source the
+    entry shows it from right after, the age of its last local answer and
+    the age from which the local access counts it late (late_after of its
+    target interval), the condition of the local access, and whether that
+    access failed (PairedLocal.down) at the time."""
+
+    at: float
+    path: str
+    shown: str | None
+    local_age: float | None
+    late_from: float | None
+    condition: str | None
+    failing: bool
+
+    @property
+    def stale(self) -> bool:
+        """The local value was really late (or never answered)."""
+        return (
+            self.local_age is None
+            or self.late_from is None
+            or self.local_age > self.late_from
+        )
+
+    @property
+    def explained(self) -> bool:
+        """The cloud may read it again: the local value was late, or the
+        local access failed or was not ready."""
+        return self.stale or self.failing or self.condition != "ready"
+
+
+def local_targets(harness: ModeHarness) -> tuple[dict[str, int], str | None]:
+    """The target interval (s) of each reading of the local access of the
+    entry, and the condition of that access (the first binding)."""
+    assert harness.entry is not None
+    runtime = harness.entry.runtime_data.connections
+    targets: dict[str, int] = {}
+    condition: str | None = None
+    for key in runtime.snapshot.bindings:
+        state = runtime.local_state(key)
+        if state is None:
+            continue
+        condition = condition or str(state.condition)
+        for view in state.resources:
+            if view.target_interval_seconds is not None:
+                targets[view.request.path] = view.target_interval_seconds
+    return targets, condition
+
+
+@dataclass(slots=True)
+class ServedLog:
+    """What left and entered the slower cloud rate after the start of the
+    log: the readings at that rate then, each exit (ServedExit) and each
+    entry (time of the clock, path)."""
+
+    initial: frozenset[str]
+    exits: list[ServedExit] = field(default_factory=list)
+    entries: list[tuple[float, str]] = field(default_factory=list)
+
+    def served_at(self, path: str, at: float) -> bool:
+        """Whether the reading was at the slower rate at this time."""
+        events = [(gone.at, False) for gone in self.exits if gone.path == path]
+        events += [(when, True) for when, item in self.entries if item == path]
+        state = path in self.initial
+        for _when, entered in sorted(e for e in events if e[0] <= at):
+            state = entered
+        return state
+
+
+def track_served_exits(
+    harness: ModeHarness,
+    coordinator: Any,
+    local: PairedLocal,
+    monkeypatch: pytest.MonkeyPatch,
+) -> ServedLog:
+    """Record each reading that leaves the slower cloud rate, in the pass
+    that drops it (coordinator._update_local_served), with what the entry
+    and the local access knew at that moment, and each that enters it."""
+    log = ServedLog(frozenset(coordinator._local_served))
+    update = coordinator._update_local_served
+
+    def tracked() -> bool:
+        before = set(coordinator._local_served)
+        urgent: bool = update()
+        now = harness.clock.monotonic()
+        log.entries.extend(
+            (now, path) for path in sorted(coordinator._local_served.keys() - before)
+        )
+        left = before - coordinator._local_served.keys()
+        if not left:
+            return urgent
+        targets, condition = local_targets(harness)
+        for path in sorted(left):
+            shown = coordinator.display_snapshot(path)
+            answered_at = local.answered_at.get(path)
+            target = targets.get(path)
+            log.exits.append(
+                ServedExit(
+                    at=now,
+                    path=path,
+                    shown=None if shown is None else str(shown.source),
+                    local_age=None if answered_at is None else now - answered_at,
+                    late_from=None if target is None else late_after(target),
+                    condition=condition,
+                    failing=local.down,
+                )
+            )
+        return urgent
+
+    monkeypatch.setattr(coordinator, "_update_local_served", tracked)
+    return log
 
 
 def simulator_for(
@@ -545,7 +681,11 @@ def draining(
     step of the bridge): the time change fires every timer that is due
     within the test time, also the time-out of a request in flight. The
     local interface answers in the loop without a socket (PairedLocal), so
-    nothing of it is in flight between two rounds."""
+    nothing of it is in flight between two rounds. A reading answered more
+    than SAME_TIME_ANSWERS times at one time of the clock fails the step at
+    once: no local period is 0 (a regular read and a refresh may meet in one
+    step), so a fault that reads it again and again within one step would
+    only end after DRAIN_ROUNDS rounds of every step."""
     advance = harness.advance
     bridge = harness.bridge
 
@@ -567,6 +707,10 @@ def draining(
                 await bridge.quiet()
                 if len(local.reads) == before:
                     break
+            assert not local.repeated, (
+                "read again and again at the same time of the clock:"
+                f" {local.repeated[:5]}"
+            )
 
     return step_and_drain
 
