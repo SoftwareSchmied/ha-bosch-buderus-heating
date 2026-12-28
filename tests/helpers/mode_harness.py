@@ -171,6 +171,8 @@ CLOUD_OF: Final = {
 }
 SERVERS: Final = ("local", "app", "open_web_api")
 _LOCAL_SERVICE: Final = managed_local.LocalPollingService
+# The wait of the local scheduler for a wake due at once (its own minimum).
+_AT_ONCE: Final = 0.01
 _OPEN_WEB_API_CLIENT: Final = managed_open_web_api.OpenWebApiClient
 _OPEN_WEB_API_GATE: Final = managed_open_web_api.RequestGate
 _BUDGET_MANAGER: Final = local_budget.LocalBudgetManager
@@ -409,6 +411,49 @@ class ClockedAsyncio:
         return result
 
 
+def clocked_service_wait(
+    clock: SteadyClock, parked: weakref.WeakKeyDictionary[Any, int] | None = None
+) -> Callable[..., Any]:
+    """LocalPollingService._wait on the test clock: the scheduler of the
+    local reads works out its next wake on the test clock but waited for it
+    with asyncio.timeout on the loop's real time. A wake due in a fraction
+    of a second then came in real time while Home Assistant finished a
+    step, so how many reads a step of the harness made depended on the load
+    of the machine (OA-11a-S10 went through under load). Here it waits until
+    the harness moves the test clock past it or the event comes; a wake due
+    at once (the product's 0.01 s) still only yields to the loop. ``parked``
+    counts the waits on the clock per service (ModeHarness.local_busy)."""
+
+    async def wait(service: Any, event: asyncio.Event, delay: float) -> None:
+        if delay <= _AT_ONCE:
+            try:
+                async with asyncio.timeout(_AT_ONCE):
+                    await event.wait()
+            except TimeoutError:
+                pass
+            return
+        due: asyncio.Future[None] = asyncio.get_running_loop().create_future()
+
+        def wake() -> None:
+            if not due.done():
+                due.set_result(None)
+
+        timer = clock.call_later(delay, wake)
+        waiter = asyncio.ensure_future(event.wait())
+        if parked is not None:
+            parked[service] = parked.get(service, 0) + 1
+        try:
+            await asyncio.wait((due, waiter), return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            if parked is not None:
+                parked[service] -= 1
+            timer.cancel()
+            waiter.cancel()
+            due.cancel()
+
+    return wait
+
+
 def clocked_time_change(clock: SteadyClock) -> Callable[..., Callable[[], None]]:
     """async_track_time_change of the recordings manager on the test clock
     and its date: the hourly run (at its minute of the hour, Home
@@ -489,8 +534,15 @@ class ModeHarness:
         # a timeout of the loop (task 11).
         self.clocked = ClockedAsyncio(self.clock)
         self.recordings_managers: weakref.WeakSet[Any] = weakref.WeakSet()
+        # And the local reads: the scheduler's reads and wakes are tasks of
+        # its own Home Assistant does not wait for; how many of them a step
+        # made depended on the load (OA-T1d-N0, OA-11a-S10).
+        self.local_services: weakref.WeakSet[Any] = weakref.WeakSet()
+        self.parked: weakref.WeakKeyDictionary[Any, int] = weakref.WeakKeyDictionary()
         self.bridge = LoopBridge(
-            hass, self.clock, busy=(self.simulator.busy, self.recordings_busy)
+            hass,
+            self.clock,
+            busy=(self.simulator.busy, self.recordings_busy, self.local_busy),
         )
         self.entry: MockConfigEntry | None = None
         # Token refreshes of the app account (P6), by the time of the clock.
@@ -544,6 +596,15 @@ class ModeHarness:
             )
             stack.enter_context(
                 _attribute(managed_local, "LocalPollingService", self._local_service)
+            )
+            # Its waits between the reads on the test clock as well, so a
+            # step makes the same reads whatever the load (OA-T1d-N0).
+            stack.enter_context(
+                _attribute(
+                    _LOCAL_SERVICE,
+                    "_wait",
+                    clocked_service_wait(self.clock, self.parked),
+                )
             )
             stack.enter_context(_attribute(LocalPassPacer, "_now", self._pacer_now()))
             stack.enter_context(
@@ -718,7 +779,30 @@ class ModeHarness:
         service = _LOCAL_SERVICE(*args, **{**kwargs, "clock": self.clock.monotonic})
         if self.tmp_path is not None:
             service.store._path = self.tmp_path / service.store._path.name
+        self.local_services.add(service)
         return service
+
+    def local_busy(self) -> bool:
+        """The local scheduler is at work: a read of it runs, or one of its
+        two loops (reads, ageing of the values) is not parked on the test
+        clock (it waits only until the clock moves, so the bridge must not
+        wait for it)."""
+        for service in self.local_services:
+            loops = [
+                task
+                for task in (
+                    getattr(service, "_main", None),
+                    getattr(service, "_age", None),
+                )
+                if task is not None and not task.done()
+            ]
+            if not loops:
+                continue
+            if any(not task.done() for task in service._workers.values()):
+                return True
+            if self.parked.get(service, 0) < len(loops):
+                return True
+        return False
 
     async def __aenter__(self) -> ModeHarness:
         await self.simulator.start()
@@ -973,13 +1057,15 @@ class ModeHarness:
 
         return samples, self.hass.bus.async_listen(EVENT_STATE_CHANGED, changed)
 
-    async def _window(self) -> Counts:
+    async def _window(self, *, hour: bool = True) -> Counts:
         """The requests per server from the step on (less IN_FLIGHT_GRACE)
-        while the new mode settles and runs for an hour (RV-OA-T1c K8)."""
+        while the new mode settles and runs for an hour (RV-OA-T1c K8;
+        hour=False: only while it settles)."""
         await self.advance(IN_FLIGHT_GRACE, step=IN_FLIGHT_GRACE)
         mark = self.counts()
         await self.advance(SETTLE_SECONDS - IN_FLIGHT_GRACE, step=60)
-        await self.advance(WINDOW_SECONDS, step=WINDOW_STEP)
+        if hour:
+            await self.advance(WINDOW_SECONDS, step=WINDOW_STEP)
         return self.counts() - mark
 
     async def change(
@@ -989,6 +1075,7 @@ class ModeHarness:
         caplog: Any = None,
         write: bool = False,
         restart: bool | Iterable[str] = True,
+        hour_between: bool = True,
     ) -> TransitionEvidence:
         """Run the steps of a change and gather its evidence for P1-P11:
         the register before, between two steps and after, the requests per
@@ -996,7 +1083,9 @@ class ModeHarness:
         channels of P8, service calls on a control of the start and on one
         of the end (P9, ``write=True``) and the register after a reload and
         a restart once the servers of the mode were asked again (P10;
-        ``restart``: True for both, or the halves of RESTARTS to run)."""
+        ``restart``: True for both, or the halves of RESTARTS to run;
+        hour_between=False: a state between two steps only settles, it does
+        not run for an hour, for the checks of the end only)."""
         steps = tuple(steps)
         start = self.current_mode()
         read = len(self.local.reads)
@@ -1010,7 +1099,8 @@ class ModeHarness:
             for index, step in enumerate(steps):
                 refreshed = len(self.refreshes)
                 await self.run_step(step)
-                window = await self._window()
+                last = index == len(steps) - 1
+                window = await self._window(hour=last or hour_between)
                 evidence = self._evidence(
                     before, self.register(), window, samples, caplog, first
                 )

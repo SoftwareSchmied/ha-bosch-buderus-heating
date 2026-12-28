@@ -893,8 +893,9 @@ async def test_oa_11a_s06_a_restart_in_l_shows_objects_at_once(
     strict=True,
     raises=AssertionError,
     reason=(
-        "OA-11c: after a long sequence the readings come back in about 345 s, "
-        "beyond RESTART_LIMIT: the confirmed paths are due at once after a "
+        "OA-11c: after a long sequence three readings are still missing "
+        "after RESTART_LIMIT (315 s, the same under any load since the harness "
+        "waits for the local scheduler): the confirmed paths are due at once after a "
         "start but are read one after the other at the pace of the local "
         "reads (#186); after the start the confirmed paths of registered "
         "entities are to be read first (local_polling, read order of the "

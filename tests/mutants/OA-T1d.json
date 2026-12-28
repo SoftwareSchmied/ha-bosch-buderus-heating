@@ -1,6 +1,6 @@
 {
   "package": "OA-T1d",
-  "note": "Mutants of OA-T1d (harness follow-up before G-W5: RV-W5 W-2, RV-OA-11a W-1 and round 2, RV-OA-MOD4 K-2, RV-OA-5a-N3 K-d and round 2, task 11 of the coordinator). M-OA-T1d-1 and 2 the stand-ins of real entities after a reload or a new start (settle, P10), 3 and 4 P1 with a hand-over (8C-c) and with the slow local scan, 5 to 9 the waits of a write in test time (the harness, the bridge, the product's wait the harness replaces), 10 the store of the local pauses per harness, 11 to 14 the recordings on the test clock and date (hourly run, date, start after the time change, a step waits for a run in flight), 15 the typed heat demand of the stub, 16 and 17 a premature outage line (P7 and the product), 18 the matrix with the source on, 19 the counters the simulator takes from the app plant, 20 the downgrade in the old code job of CI. Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
+  "note": "Mutants of OA-T1d (harness follow-up before G-W5: RV-W5 W-2, RV-OA-11a W-1 and round 2, RV-OA-MOD4 K-2, RV-OA-5a-N3 K-d and round 2, task 11 of the coordinator). M-OA-T1d-1 and 2 the stand-ins of real entities after a reload or a new start (settle, P10), 3 and 4 P1 with a hand-over (8C-c) and with the slow local scan, 5 to 9 the waits of a write in test time (the harness, the bridge, the product's wait the harness replaces), 10 the store of the local pauses per harness, 11 to 14 the recordings on the test clock and date (hourly run, date, start after the time change, a step waits for a run in flight), 15 the typed heat demand of the stub, 16 and 17 a premature outage line (P7 and the product), 18 the matrix with the source on, 19 the counters the simulator takes from the app plant, 20 the downgrade in the old code job of CI, 21 to 23 the local scheduler on the test clock (a step waits for a loop not parked and for a read, the wait on the test clock; OA-T1d-N0). Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
   "mutants": [
     {
       "id": "M-OA-T1d-1",
@@ -201,6 +201,36 @@
       "replace": "",
       "killers": [
         "tests/test_workflow_gates.py::test_the_old_code_job_runs_the_downgrade_and_the_legacy_copy"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-21",
+      "description": "a step no longer waits for a loop of the local scheduler that is not parked on the test clock",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            if self.parked.get(service, 0) < len(loops):\n",
+      "replace": "            if False:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_local_scheduler_waits_on_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-22",
+      "description": "a step no longer waits for a local read in flight",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            if any(not task.done() for task in service._workers.values()):\n",
+      "replace": "            if False:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_local_scheduler_waits_on_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-23",
+      "description": "the local scheduler waits on the loop's real time again",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        timer = clock.call_later(delay, wake)\n",
+      "replace": "        timer = asyncio.get_running_loop().call_later(delay, wake)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_local_scheduler_waits_on_the_test_clock"
       ]
     }
   ]

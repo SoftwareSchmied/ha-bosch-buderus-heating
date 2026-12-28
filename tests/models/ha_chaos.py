@@ -552,9 +552,11 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         "local single entities of paths the app offers are removed when it "
         "joins after the local plant view ran with reloads, and the app's "
         "sensors get new entity IDs: the hand-over of 8C-c (entity ID, name, "
-        "history to an unambiguous successor) does not happen; local sensors "
-        "of the second circuits (target temperature, hot water temperature) "
-        "stay restored placeholders for the whole hour after the join",
+        "history to an unambiguous successor) does not happen, so the "
+        "entities get new entity IDs; local sensors of the second circuits "
+        "(target temperature, hot water temperature) stay restored "
+        "placeholders for the whole hour after the join (to be fixed before "
+        "the beta)",
         # Long enough in the local plant view that its scan has made the
         # single entities before the app joins.
         (

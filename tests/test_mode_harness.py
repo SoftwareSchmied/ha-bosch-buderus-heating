@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import itertools
 import threading
+import weakref
 from dataclasses import replace
 from datetime import datetime, time, timedelta
 from types import SimpleNamespace
@@ -58,6 +59,7 @@ from tests.helpers.mode_harness import (
     TransitionEvidence,
     added_rows,
     base_case,
+    clocked_service_wait,
     derive_entry,
     local_scan,
     mode_harness,
@@ -762,6 +764,7 @@ async def _run_row(
     write: bool = True,
     restart: bool | tuple[str, ...] = True,
     source_on: bool = False,
+    hour_between: bool = True,
 ) -> TransitionEvidence:
     async with mode_harness(
         hass,
@@ -772,7 +775,11 @@ async def _run_row(
     ) as harness:
         await harness.advance(300, step=60)
         evidence = await harness.change(
-            t.steps, caplog=caplog, write=write, restart=restart
+            t.steps,
+            caplog=caplog,
+            write=write,
+            restart=restart,
+            hour_between=hour_between,
         )
     assert evidence.mode == t.end
     return evidence
@@ -981,9 +988,20 @@ async def test_every_change_keeps_its_register_with_the_source_on(
     """OA-T1d-S02 (RV-W5): after the whole change of such a row with the
     source switched on, a reload or a new start keeps the register and adds
     no row (P10, P10a; one half per test) but for the checks of
-    FOUND_WITH_SOURCE."""
+    FOUND_WITH_SOURCE. A state between two steps only settles here."""
+    # No service call and no hour in a state between two steps: P9 and the
+    # state between are checks of the change (OA-T1d-S01); with them the
+    # two-step rows took nearly the 20 s of TL-20 (OA-T1d-N0).
     evidence = await _run_row(
-        hass, hass_storage, tmp_path, caplog, t, restart=(half,), source_on=True
+        hass,
+        hass_storage,
+        tmp_path,
+        caplog,
+        t,
+        write=False,
+        restart=(half,),
+        source_on=True,
+        hour_between=False,
     )
     found = _found_on(t)
     failed = {
@@ -1649,3 +1667,63 @@ async def test_a_step_waits_for_a_recordings_run_in_flight(hass) -> None:
     assert harness.recordings_busy()
     run.running = False
     assert not harness.recordings_busy()
+
+
+class _Scheduler:
+    """A local scheduler as local_busy sees it: its two loops and reads."""
+
+    def __init__(self, loop_task: asyncio.Task[None]) -> None:
+        self._main = loop_task
+        self._age = loop_task
+        self._workers: dict[str, asyncio.Task[None]] = {}
+
+
+async def test_the_local_scheduler_waits_on_the_test_clock(
+    hass, enable_custom_integrations, hass_storage, tmp_path
+) -> None:
+    """OA-T1d-S16 (OA-11a-S10 went through under load): the scheduler of
+    the local reads waits for its next wake on the test clock, not on the
+    loop's real time, and a step of the bridge waits while it is at work (a
+    read runs, or a loop is not parked on the clock); a wake due at once
+    only yields, an event ends a wait at once."""
+    async with mode_harness(
+        hass, "L", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        services = list(harness.local_services)
+        assert services
+        assert all(
+            "clocked_service_wait" in type(service)._wait.__qualname__
+            for service in services
+        )
+        assert harness.local_busy in harness.bridge.busy
+        assert not harness.local_busy()  # the running access is parked
+    parked: weakref.WeakKeyDictionary[Any, int] = weakref.WeakKeyDictionary()
+    clock = ModeHarness(hass, "L").clock
+    wait = clocked_service_wait(clock, parked)
+    forever = asyncio.ensure_future(asyncio.Event().wait())
+    scheduler = _Scheduler(forever)
+    event = asyncio.Event()
+    waiting = asyncio.ensure_future(wait(scheduler, event, 5.0))
+    await asyncio.sleep(0)
+    assert parked[scheduler] == 1
+    await asyncio.sleep(0.02)  # real time passes: the wait goes on
+    assert not waiting.done()
+    clock.advance(5)
+    await asyncio.wait((waiting,), timeout=1)
+    assert waiting.done(), "the wait did not end when the test clock moved"
+    assert parked[scheduler] == 0
+    waiting = asyncio.ensure_future(wait(scheduler, event, 60.0))
+    await asyncio.sleep(0)
+    event.set()
+    await asyncio.wait_for(waiting, 1)
+    await asyncio.wait_for(wait(scheduler, asyncio.Event(), 0.0), 1)
+    harness = ModeHarness(hass, "L")
+    harness.local_services.add(scheduler)
+    assert harness.local_busy()  # neither loop parked
+    harness.parked[scheduler] = 2
+    assert not harness.local_busy()
+    scheduler._workers["/x"] = asyncio.ensure_future(asyncio.Event().wait())
+    assert harness.local_busy()  # a read runs
+    scheduler._workers["/x"].cancel()
+    forever.cancel()
+    await asyncio.wait((forever, scheduler._workers["/x"]))
