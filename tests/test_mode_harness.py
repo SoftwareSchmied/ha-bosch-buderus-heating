@@ -48,6 +48,7 @@ from tests.helpers import legacy_loader
 from tests.helpers.fake_clock import LoopBridge, SteadyClock
 from tests.helpers.local_answers import ReadClient
 from tests.helpers.mode_harness import (
+    AT_ONCE_REPEATS,
     CHECKS,
     CHECKS_BETWEEN,
     CLOUD_OF,
@@ -1329,14 +1330,16 @@ def _shown(
 ) -> Register:
     """A register of sensors with a value, or of stand-ins without a source
     (``local``: local single entities; ``source_local``: pairs with the
-    local source)."""
+    local source, keyed as the product does: gateway, logical value,
+    source)."""
     local, source_local = set(local), set(source_local)
 
     def key(entity_id: str) -> str:
         if entity_id in local:
             return f"000123:local_only:{entity_id}"
         if entity_id in source_local:
-            return f"000123:{entity_id}:source_local"
+            name = entity_id.removeprefix("sensor.heating_")
+            return f"000123:gateway:{name}:source_local"
         return entity_id
 
     return Register(
@@ -1357,15 +1360,16 @@ def _shown(
 
 
 def test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding() -> None:
-    """OA-T1d-S18 (RV-OA-T1d W-4, rounds 2 and 3): an entity that showed a
+    """OA-T1d-S18 (RV-OA-T1d W-4, rounds 2 to 4): an entity that showed a
     value before a change and is a stand-in without a source after it is a
     finding of P1 ("lost its value"), but the app's own controls once the
     app leaves, every entity once the last cloud goes and a local single
     entity once the local access goes (their clean-up is OA-11b). A row the
-    local access of the end mode feeds (a local single entity, a pair with
-    the local source, its path read while the change ran) keeps its value
-    when the last cloud goes; one whose path the local plant does not offer
-    may lose it (3.16)."""
+    local access of the end mode feeds keeps its value when the last cloud
+    goes: a pair with the local source (its key as the product makes it)
+    whenever the end mode has a local access, a local single entity if its
+    path was read while the change ran; one whose path the local plant does
+    not offer may lose it (3.16)."""
     boost = "switch.heating_heating_circuit_1_boost"
     demand = "sensor.heating_heat_generator_current_heat_demand"
     pair = "sensor.heating_outdoor_temperature"
@@ -1373,7 +1377,10 @@ def test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding() -> None:
     shown = (boost, demand, pair, room)
     before = _shown(shown, local=(room,), source_local=(pair,))
     after = _shown(shown, sourceless=True, local=(room,), source_local=(pair,))
-    read = frozenset({f"/{pair}", f"/{room}"})
+    assert ("sensor", "000123:gateway:outdoor_temperature:source_local") in (
+        before.entities
+    )
+    read = frozenset({f"/{room}"})
 
     def lost(start: str, mode: str, read_locally: frozenset[str] = read) -> list[str]:
         evidence = TransitionEvidence(
@@ -1391,11 +1398,13 @@ def test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding() -> None:
     assert lost("L", "OL") == texts(demand, pair, room, boost)
     assert lost("AL", "OL") == lost("A", "O") == texts(demand, pair, room)
     assert lost("OL", "O") == texts(demand, pair, boost)
-    # Read by the local access that stays: they keep their value.
+    # Fed by the local access that stays: they keep their value.
     assert lost("OL", "L") == lost("AL", "L") == texts(pair, room)
-    # Paths the local plant does not offer: no source left (3.16).
-    assert lost("OL", "L", frozenset()) == lost("AL", "L", frozenset()) == []
-    assert lost("OL", "L", frozenset({f"/{room}"})) == texts(room)
+    # A path the local plant does not offer: no source left (3.16); the pair
+    # stays with the local access of the end mode.
+    assert lost("OL", "L", frozenset()) == lost("AL", "L", frozenset()) == texts(pair)
+    # Without a local access at the end the pair has no source left either.
+    assert lost("OL", "", frozenset()) == []
     assert lost_values(TransitionEvidence(mode="OL", before=before, after=before)) == []
     assert may_lose_source(
         TransitionEvidence(mode="O", before=before, after=after, start="AL"), boost
@@ -2202,6 +2211,24 @@ class _Scheduler:
         self._workers: dict[str, asyncio.Task[None]] = {}
 
 
+async def test_oa_t1d_s23_a_long_phase_in_l_lets_the_bridge_move_on(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog
+) -> None:
+    """OA-T1d-S23 (RV-OA-T1d round 4): after an hour in L with the source
+    switched on the Open Web API joins (the way of T02): the ageing loop of
+    the local values wakes at once again and again while the test clock
+    stands still, and the bridge moves on all the same (before, quiet()
+    failed on local_busy in three of three runs)."""
+    async with mode_harness(
+        hass, "L", hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
+    ) as harness:
+        await harness.advance(3600, step=60)
+        evidence = await harness.change(
+            ("add_open_web_api",), caplog=caplog, write=False, restart=False
+        )
+    assert evidence.mode == "OL"
+
+
 async def test_the_local_scheduler_waits_on_the_test_clock(
     hass, enable_custom_integrations, hass_storage, tmp_path
 ) -> None:
@@ -2250,6 +2277,19 @@ async def test_the_local_scheduler_waits_on_the_test_clock(
     assert [asleep() for asleep in parked[scheduler]] == [False]
     await asyncio.wait_for(waiting, 1)
     await asyncio.wait_for(wait(scheduler, asyncio.Event(), 0.0), 1)
+    # A wake at once that comes again and again while the test clock stands
+    # still waits its 0.01 s on the test clock (parked; RV-OA-T1d round 4).
+    again = asyncio.Event()
+    for _ in range(AT_ONCE_REPEATS - 1):
+        await asyncio.wait_for(wait(scheduler, again, 0.0), 1)
+    held = asyncio.ensure_future(wait(scheduler, again, 0.0))
+    await asyncio.sleep(0.02)
+    assert not held.done()
+    assert [asleep() for asleep in parked[scheduler]] == [True]
+    clock.advance(0.01)
+    await asyncio.wait_for(held, 1)
+    # Once the clock moved, a wake at once only yields again.
+    await asyncio.wait_for(wait(scheduler, again, 0.0), 1)
     harness = ModeHarness(hass, "L")
     harness.local_services.add(scheduler)
     assert harness.local_busy()  # neither loop parked

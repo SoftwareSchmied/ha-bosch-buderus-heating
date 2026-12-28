@@ -173,6 +173,10 @@ SERVERS: Final = ("local", "app", "open_web_api")
 _LOCAL_SERVICE: Final = managed_local.LocalPollingService
 # The wait of the local scheduler for a wake due at once (its own minimum).
 _AT_ONCE: Final = 0.01
+# A loop that waits at once this many times in a row while the test clock
+# stands still waits its minimum on the test clock instead (parked): on a
+# running system the clock moves on in the meantime.
+AT_ONCE_REPEATS: Final = 10
 _OPEN_WEB_API_CLIENT: Final = managed_open_web_api.OpenWebApiClient
 _OPEN_WEB_API_GATE: Final = managed_open_web_api.RequestGate
 _BUDGET_MANAGER: Final = local_budget.LocalBudgetManager
@@ -430,21 +434,38 @@ def clocked_service_wait(
     step, so how many reads a step of the harness made depended on the load
     of the machine (OA-11a-S10 went through under load). Here it waits until
     the harness moves the test clock past it or the event comes; a wake due
-    at once (the product's 0.01 s) still only yields to the loop. ``parked``
+    at once (the product's 0.01 s) still only yields to the loop, unless it
+    comes AT_ONCE_REPEATS times in a row while the test clock stands still:
+    then it waits its 0.01 s on the test clock (parked), as on a running
+    system, where the clock moves on meanwhile (after a long phase in L the
+    ageing loop kept waking at once and held the bridge for good, RV-OA-T1d
+    round 4). ``parked``
     holds the waits on the clock per service, each asked whether it still
     sleeps (ModeHarness.local_busy): one the clock or the event woke counts
     as at work at once. Counted off only when the loop ran again, a step
     could end in between and its register missed what the loop published
     then (a value that ages out at the end of a step, OA-T1d-N1)."""
 
+    repeats: weakref.WeakKeyDictionary[asyncio.Event, tuple[float, int]] = (
+        weakref.WeakKeyDictionary()
+    )
+
     async def wait(service: Any, event: asyncio.Event, delay: float) -> None:
         if delay <= _AT_ONCE:
-            try:
-                async with asyncio.timeout(_AT_ONCE):
-                    await event.wait()
-            except TimeoutError:
-                pass
-            return
+            now = clock.monotonic()
+            at, count = repeats.get(event, (now, 0))
+            count = count + 1 if at == now else 1
+            repeats[event] = (now, count)
+            if count < AT_ONCE_REPEATS:
+                try:
+                    async with asyncio.timeout(_AT_ONCE):
+                        await event.wait()
+                except TimeoutError:
+                    pass
+                return
+            delay = _AT_ONCE
+        else:
+            repeats.pop(event, None)
         due: asyncio.Future[None] = asyncio.get_running_loop().create_future()
 
         def wake() -> None:
@@ -530,7 +551,12 @@ class ModeHarness:
     fires only with the next step, and a coordinator's refresh loses 0 to
     1 s to the real time per interval. A test that measures counts, rates
     or times sets ``harness.bridge.ordered = True`` before ``async with``
-    (OA-T1d-S21)."""
+    (OA-T1d-S21). The local scheduler suffers most: its short waits on the
+    test clock end only with the next step, so it reads about one path per
+    step (measured, 30 min of L with the source on: 32 reads, against 4436
+    with ordered=True), and a value with an interval of 60 s ages out
+    between two reads (the heat demand turns unavailable now and then, it
+    never does with ordered=True; OA-T1d-N4, RV-OA-T1d round 4 KL-R4-1)."""
 
     def __init__(
         self,
@@ -1768,10 +1794,11 @@ def may_lose_source(e: TransitionEvidence, entity_id: str) -> bool:
     stand-in without a source in the change (RV-OA-T1d W-4): the app's own
     controls once the app leaves, every entity once the last cloud goes
     (the entities of a removed cloud: their clean-up is OA-11b) but a row the
-    local access of the end mode feeds (a local single entity or a pair with
-    the local source whose path it read while the change ran: it stays with
-    the local access; a path the local plant does not offer has no source
-    left, and its stand-in is what 3.16 asks; RV-OA-T1d rounds 2 and 3), and
+    local access of the end mode feeds (a pair with the local source, or a
+    local single entity whose path it read while the change ran: it stays
+    with the local access; a path the local plant does not offer has no
+    source left, and its stand-in is what 3.16 asks; RV-OA-T1d rounds 2 to
+    4), and
     a local single entity once the local access goes (its clean-up or
     hand-over is OA-11b as well). Whether such an entity still showed a
     value at the change depends on when the local scheduler last read it:
@@ -1799,24 +1826,21 @@ def may_lose_source(e: TransitionEvidence, entity_id: str) -> bool:
 
 def _fed_locally(e: TransitionEvidence, entity_id: str) -> bool:
     """Whether the row of an entity before the change is one the local
-    access of the end mode feeds: a local single entity or a pair with the
-    local source, whose path the local access read while the change ran."""
-    return any(
-        path in e.read_locally
-        for key, row in e.before.entities.items()
-        if row["entity_id"] == entity_id and (path := _row_path(str(key[1])))
-    )
-
-
-def _row_path(unique_id: str) -> str | None:
-    """The path of a row with a local key: a local single entity or a pair
-    with the local source (None: another row)."""
-    if path := _local_path(unique_id):
-        return path
-    _gateway, colon, rest = unique_id.partition(":")
-    if colon and rest.endswith(":source_local"):
-        return "/" + rest.removesuffix(":source_local").replace(":", "/")
-    return None
+    access of the end mode feeds: a pair with the local source once the end
+    mode has a local access (a pair exists only for a value both sides give,
+    and its local source is the local access; its key names a logical value,
+    no local path, RV-OA-T1d round 4), or a local single entity whose path
+    the local access read while the change ran."""
+    for key, row in e.before.entities.items():
+        if row["entity_id"] != entity_id:
+            continue
+        unique_id = str(key[1])
+        if unique_id.endswith(":source_local") and "L" in e.mode:
+            return True
+        path = _local_path(unique_id)
+        if path is not None and path in e.read_locally:
+            return True
+    return False
 
 
 def _local_single(e: TransitionEvidence, entity_id: str) -> bool:
