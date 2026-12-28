@@ -845,7 +845,7 @@ def test_a_reading_back_late_is_judged_against_its_last_object(step) -> None:
     late after a new start) is judged against its last real object: a lost
     state class fails P3 at that step; back unchanged it passes (without it
     the placeholder is left out as inherited and the loss goes unseen;
-    RV-OA-MOD4 K-3, R2-1)."""
+    RV-OA-MOD4 K-3, round 2 item 1)."""
     machine = type("Probe", (HaChaos,), {})()
     machine.step("start in AL")
     machine.step(f"AL: {step}")
@@ -870,8 +870,9 @@ def test_a_reading_back_late_is_judged_against_its_last_object(step) -> None:
 def test_a_late_clean_up_is_known_only_without_a_local_access() -> None:
     """OA-MOD4-S20: the gap of the late clean-up after remove_local (P1,
     OA-11b, the cloud change removes the local rows) holds only while no
-    local access is present before the step (RV-OA-MOD4 R2-3): with a local
-    access present, switched off too, the same loss is no known gap."""
+    local access is present before the step (RV-OA-MOD4 round 2 item 3):
+    with a local access present, switched off too, the same loss is no known
+    gap."""
     text = "gone: ('sensor', '000123:local_data_points_load')"
     for step in ("cloud_change_to_app", "cloud_change_to_open_web_api"):
         start = "O" if step == "cloud_change_to_app" else "A"
@@ -904,7 +905,7 @@ def test_a_reading_back_without_its_schema_is_known_only_when_back() -> None:
 def test_the_copy_of_the_recovery_follows_the_product() -> None:
     """OA-MOD4-S19: the copy of coordinator._async_recover_manual_setpoint
     with its waits on the test clock (ha_chaos.clocked_recovery) is guarded
-    (RV-OA-MOD4 R2-2): it turns red once the product method changes (its
+    (RV-OA-MOD4 round 2 item 2): it turns red once the product method changes (its
     source is the one checked here) or waits without asyncio.sleep; then
     the model must follow the product (open point of the report: the wait
     of the product through a function of its module)."""
