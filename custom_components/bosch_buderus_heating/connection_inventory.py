@@ -215,10 +215,12 @@ class ConnectionInventory:
             context.generation.binding_id or ""
         )
         adapter = item.adapter
+        # OA-U-19: a record names the resource family of its binding's
+        # adapter (the same name for every kind but the Open Web API).
         if binding is None or (item.binding_id, item.target_id, adapter) != (
             context.generation.binding_id,
             binding.target_id,
-            binding.adapter,
+            inventory_family(binding.adapter),
         ):
             raise ConfigurationError("inventory_binding_conflict")
         key = item.platform, item.unique_id

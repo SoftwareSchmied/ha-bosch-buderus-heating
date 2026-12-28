@@ -241,8 +241,8 @@ PointT codes and app display names for operation mode:
 | `/heatSources/type` | Overall heat-source type | R | Diagnostic; used by systems that expose no indexed heat-source type |
 | `/heatSources/{hs}` | Heat source | R | Internal: dynamic discovery |
 | `/heatSources/{hs}/actualPower` | Current power | R | Instantaneous power in W or kW |
-| `/heatSources/{hs}/brineCircuit/collectorInflowTemp` | Brine outlet temperature | R | Fluid entering the ground collector, named from the heating-system perspective |
-| `/heatSources/{hs}/brineCircuit/collectorOutflowTemp` | Brine inlet temperature | R | Fluid returning to the heat pump, named from the heating-system perspective |
+| `/heatSources/{hs}/brineCircuit/collectorInflowTemp` | Brine inlet temperature | R | Brine coming back from the ground collector into the heat pump; the warmer one while it heats |
+| `/heatSources/{hs}/brineCircuit/collectorOutflowTemp` | Brine outlet temperature | R | Brine leaving the heat pump for the ground collector |
 | `/heatSources/{hs}/defrostActive` | Defrost active | R | Boolean or status value, depending on the gateway |
 | `/heatSources/{hs}/heatPumpType` | Heat-pump type | R | Diagnostic: air/water, brine/water, or exhaust-air/water |
 | `/heatSources/{hs}/numberOfStarts` | Starts by operation | R | Independent `emonValue` cumulative counters: `total`, `ch`, `cooling`, `dhw`, `pool`; validated whole numbers |
@@ -252,9 +252,9 @@ PointT codes and app display names for operation mode:
 | `/heatSources/{hs}/workingTime` | Operating time by operation | R | Multipart cumulative counter |
 | `/heatSources/info` | Heat-source information | R | Internal/diagnostic structured object |
 | `/heatSources/numberOfStarts` | Number of starts | R | Independent `floatValue` cumulative diagnostic counter, enabled by default; 15-minute or 30-minute polling according to the selected profile |
-| `/heatSources/passiveCooling/inflowTemp` | Passive-cooling inlet temperature | R | Optional temperature sensor |
+| `/heatSources/passiveCooling/inflowTemp` | Cooling frost protection temperature | R | Optional temperature; as in the app a minimum temperature against frost (measured value or setpoint not confirmed) |
 | `/heatSources/pvContactState` | PV contact status | R | Optional operating state |
-| `/heatSources/returnTemperature` | Return temperature | R | Temperature sensor |
+| `/heatSources/returnTemperature` | Return to the heat source | R | Temperature sensor |
 | `/heatSources/smartFunction/active` | Smart Function active | R | Optional operating state |
 | `/heatSources/smartFunction/enabled` | Smart Function enabled | R | Read-only diagnostic initially |
 | `/heatSources/standbyMode` | Standby mode | R | Optional operating state |

@@ -652,7 +652,7 @@ GERMAN_COUNTERS = [
     ),
     ("/heatSources/numberOfStarts", None, "Anzahl der Starts"),
     ("/heatSources/hs1/numberOfStarts", "dhw", "Anzahl der Starts Warmwasser"),
-    ("/heatSources/workingTime/totalSystem", None, "Gesamtlaufzeit Anlage"),
+    ("/heatSources/workingTime/totalSystem", None, "Betriebszeit Wärmeerzeuger gesamt"),
     ("/heatSources/hs1/workingTime", "total", "Betriebszeit Gesamt"),
 ]
 

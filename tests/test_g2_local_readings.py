@@ -600,7 +600,7 @@ DOCUMENTED_NAMES = {
     "/devices/device1/rfPairedStatus": "Radio pairing",
     "/devices/device1/signalIcon": "Radio signal level",
     "/devices/rhc/assignedTo": "Room controller assignment (RHC)",
-    "/heatSources/sensors/evaporatorTemp_tl1": "Collector air temperature (TL1)",
+    "/heatSources/sensors/evaporatorTemp_tl1": "Evaporator air temperature (TL1)",
     "/heatSources/dhw/cylinderUpperTemp": "Cylinder temperature top",
     "/heatSources/hs1/returnFlowTemp": "Heat source return temperature",
     "/heatSources/hs1/safetyBoard/status": "Safety board status",

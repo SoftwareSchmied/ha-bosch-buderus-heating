@@ -227,7 +227,7 @@ Namen N ist.
 | `/system/update/report` (since 0.9.3-beta.8, name of the entity translation) | Softwareupdate-Bericht | Software update report |
 | `/system/powerConstraints/…` (since 0.9.3-beta.8, from the cloud) | the names of the same local readings, for example EVU-Sperre, Leistungsbegrenzung: Kältekreis | the names of the same local readings, for example Utility power block, Power limitation: refrigerant circuit |
 | `/heatSources/currentEmergencyMode` | Notbetrieb | Emergency mode |
-| `/heatSources/passiveCooling/inflowTemp` | Eintrittstemperatur passive Kühlung | Passive cooling inlet temperature |
+| `/heatSources/passiveCooling/inflowTemp` | Frostschutztemperatur Kühlung | Cooling frost protection temperature |
 | `/heatSources/pvContactState` | PV-Kontaktstatus | PV contact status |
 | `/heatSources/smartFunction/active` | Smart Function aktiv | Smart Function active |
 | `/heatSources/smartFunction/enabled` | Smart Function aktiviert | Smart Function enabled |

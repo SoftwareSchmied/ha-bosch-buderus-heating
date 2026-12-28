@@ -2029,7 +2029,7 @@ NAMED_SPEC_READINGS: tuple[LocalOnlyDefinition, ...] = (
                 "/heatSources/sensors/evaporatorTemp_tl1",
                 "collector_air_temperature",
                 TEMPERATURE,
-                ("Lufttemperatur Kollektor (TL1)", "Collector air temperature (TL1)"),
+                ("Lufttemperatur Verdampfer (TL1)", "Evaporator air temperature (TL1)"),
             ),
             (
                 HS + "/brineCircuit/pressure",

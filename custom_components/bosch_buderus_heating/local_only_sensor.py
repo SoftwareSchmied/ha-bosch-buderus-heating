@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from datetime import date
@@ -30,6 +31,14 @@ from .device import (
     grouped_entity_name,
     numbered_heat_pump_name,
 )
+from .entity_scheme import (
+    Scheme,
+    app_local_only,
+    cloud_feeds_local_only,
+    moves_entries,
+    resource_unique_id,
+    scheme,
+)
 from .i18n import localize
 from .local_only import (
     CONCENTRATION,
@@ -52,6 +61,7 @@ from .local_only import (
     entity_name,
     group_path_for,
     heat_pump_number,
+    named_spec,
     native_value,
     state_class,
     state_options,
@@ -60,6 +70,7 @@ from .local_only import (
 )
 from .local_only_pair import fixed_definition, paired_reading, reviewed_definition
 from .observations import ValueStatus
+from .resource_catalog import entity_enabled_by_default, resource_name
 from .state_twins import StateTwinName
 from .update_gate import untouched
 
@@ -536,11 +547,14 @@ def track_local_only_sensors(
     @callback
     def discover() -> None:
         selection = coordinator.local_selection
-        if selection is None or not selection.has_configured_local_access:
+        if selection is None:
             return
+        local = selection.has_configured_local_access
+        if not local and not cloud_feeds_local_only(coordinator):
+            return  # BA-2: no active source of the plant delivers such a path
         with selection.update_pass():
             additions: list[SensorEntity] = []
-            observations = selection.local_only_observations()
+            observations = selection.local_only_observations() if local else {}
             for path in sorted(set(observations) | _kept_cloud_paths(coordinator)):
                 if path in seen:
                     continue
@@ -551,8 +565,9 @@ def track_local_only_sensors(
                 observation = observations.get(path)
                 if observation is None:
                     # A kept entity whose reading the cloud offers: added
-                    # before its first local reading when its form is fixed.
-                    if (definition := fixed_definition(path)) is not None:
+                    # before its first local reading when its form is fixed
+                    # (or, fed by a cloud of its own, BA-2, from the cloud's).
+                    if (definition := _cloud_definition(coordinator, path)) is not None:
                         seen.add(path)
                         additions.append(
                             BoschBuderusLocalOnlySensor(coordinator, path, definition)
@@ -610,6 +625,11 @@ def clean_registered_local_only(
     if _plant_view(coordinator) is not None:
         return
     selection = coordinator.local_selection
+    if selection is not None and not moves_entries(coordinator):
+        # LO-2: the active cloud's way moves no entry between the forms and
+        # feeds the local single entities itself (BA-2): nothing is healed,
+        # handed over or removed here.
+        return
     if selection is not None:
         from .local_only_heal import heal_registered
 
@@ -633,9 +653,15 @@ def keeps_local_entity(
     sensor of its own for the path and nothing is handed over or removed.
     Never for the read-only local plant view.
     """
-    if _plant_view(coordinator) is not None or reviewed_definition(path) is None:
+    if _plant_view(coordinator) is not None:
         return False
     if getattr(coordinator, "config_entry", None) is None:
+        return False
+    if not moves_entries(coordinator):
+        # LO-1, LO-2 (INV-01): under a way that moves no entry the form of the
+        # path decides, also for a reading without a reviewed definition.
+        return _scheme(coordinator, path) is Scheme.LOCAL_ONLY
+    if reviewed_definition(path) is None:
         return False
     if hand_over_open(coordinator, path):
         return True
@@ -651,11 +677,66 @@ def _kept_cloud_paths(
     """Cloud paths whose reviewed local-only entity stays or comes back."""
     if coordinator.config_entry is None:
         return frozenset()
+    moves = moves_entries(coordinator)
     return frozenset(
         path
         for path in coordinator.resources
-        if reviewed_definition(path) is not None
+        if (not moves or reviewed_definition(path) is not None)
         and keeps_local_entity(coordinator, path)
+    )
+
+
+def _scheme(coordinator: BoschBuderusDataUpdateCoordinator, path: str) -> Scheme:
+    """LO-1 for a path of this coordinator's gateway (registry and table)."""
+    registry = er.async_get(coordinator.hass)
+    gateway_id = coordinator.gateway.gateway_id
+    return scheme(
+        local_registered=registry.async_get_entity_id(
+            "sensor", DOMAIN, local_only_unique_id(gateway_id, path)
+        )
+        is not None,
+        resource_registered=registry.async_get_entity_id(
+            "sensor", DOMAIN, resource_unique_id(gateway_id, path)
+        )
+        is not None,
+        app_local_only=app_local_only(path),
+    )
+
+
+def _cloud_definition(
+    coordinator: BoschBuderusDataUpdateCoordinator, path: str
+) -> LocalOnlyDefinition | None:
+    """The form of a kept local single entity without a local reading: the
+    fixed reviewed one; fed by a cloud of its own (BA-2), a generic number
+    from the cloud's reading when the path has no reviewed form."""
+    if (definition := fixed_definition(path)) is not None:
+        return definition
+    resource = coordinator.resources.get(path)
+    if (
+        resource is None
+        or reviewed_definition(path) is not None
+        or not cloud_feeds_local_only(coordinator)
+        or resource.metadata.resource_type not in NUMBER_TYPES
+    ):
+        return None
+    return extended_definition(path, GENERIC)
+
+
+def extended_definition(
+    path: str, kind: str, options: tuple[str, ...] = ()
+) -> LocalOnlyDefinition:
+    """A documented reading without a reviewed P45 entry; G2: named after the
+    specification where its meaning is documented."""
+    if (named := named_spec(path)) is not None:
+        return named
+    return LocalOnlyDefinition(
+        re.compile(re.escape(path)),
+        "spec",
+        kind,
+        entity_enabled_by_default(path),
+        (resource_name(path, language="de"), resource_name(path, language="en")),
+        None,
+        options,
     )
 
 
@@ -812,6 +893,8 @@ def hand_over_while_running(
     entry = getattr(coordinator, "config_entry", None)
     if entry is None:
         return None
+    if not moves_entries(coordinator):
+        return None  # LO-2: this way never hands an entry over (8C-c)
     hass = coordinator.hass
     gateway_id = coordinator.gateway.gateway_id
     registry = er.async_get(hass)

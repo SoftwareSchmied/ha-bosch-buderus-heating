@@ -79,6 +79,7 @@ from .bacon.purifier_entities import (
 )
 from .bacon.rac_entities import track_entities as track_rac_entities
 from .bacon.softener_entities import track_entities as track_softener_entities
+from .brine_entity_ids import swap_brine_entity_ids
 from .burner_share import (
     BURNER_PART,
     BURNER_SHARE,
@@ -708,6 +709,8 @@ def _setup_entities(
         # default (the user's choice stays); before the entities are added.
         enable_promoted_defaults(coordinator)
         # Before the entities are added: no entity changes its ID while shown.
+        # I201: the brine temperatures first (their names were swapped).
+        swap_brine_entity_ids(coordinator)
         move_given_entity_ids(coordinator)
     if (account := entry.bacon) is not None:
         track_dry_entities(entry, account, async_add_entities, "sensor")

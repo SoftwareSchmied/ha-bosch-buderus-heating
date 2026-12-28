@@ -34,6 +34,7 @@ from .access_types import access_type, adapter_type
 from .aircon import AirconCoordinator
 from .auth_diagnostics import loaded_auth_history
 from .auth_lifecycle import connection_token_manager
+from .brine_entity_ids import brine_entity_id_diagnostics
 from .circuit_control_writes import circuit_control_diagnostics
 from .cloud_pauses import (
     AUTH_SERVICE,
@@ -1042,6 +1043,8 @@ def _gateway_diagnostics(
         ),
         # The performance factors' history: counts and states, no values.
         "performance": performance_diagnostics(coordinator),
+        # I201: the swap of the brine temperatures' entity IDs, per pair.
+        "brine_entity_ids": brine_entity_id_diagnostics(coordinator),
         "startup_inventory": coordinator.startup_inventory_diagnostics(monotonic()),
         "firmware_changes": coordinator.firmware.diagnostics(monotonic()),
         # X143: the controller signals the cloud lists: names, types and units,

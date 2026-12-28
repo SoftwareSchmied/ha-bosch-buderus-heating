@@ -43,6 +43,7 @@ from custom_components.bosch_buderus_heating.recordings import (
 )
 from tests.helpers.mode_harness import (
     CHECKS,
+    RESTARTS,
     STEPS,
     Named,
     Register,
@@ -337,9 +338,10 @@ def test_a_failing_check_names_the_model_the_check_and_the_steps() -> None:
     text = str(caught.value)
     assert text.startswith("MOD-04 P1 ") and "gone: ('sensor', '000123:b')" in text
     assert "AL: remove_local" in text
-    # A known gap of the matrix: T05 (AL -> L by remove_app) P1 is OA-11a,
-    # for the kind of finding the matrix finds today (placeholders) only.
-    assert MATRIX_FOUND[("AL", "remove_app")]["P1"] == "OA-11a"
+    # A known gap of the matrix: T05 (AL -> L by remove_app) P1 is OA-T1d
+    # (rows of the local scan after the start, OA-11a-S09), for the kind of
+    # finding the matrix finds today only.
+    assert MATRIX_FOUND[("AL", "remove_app")]["P1"] == "OA-T1d"
     restored = _register(
         {"000123:a": "sensor.a", "000123:b": "sensor.b"}, placeholders=("sensor.b",)
     )
@@ -806,14 +808,26 @@ async def test_oa_5a_n3_s08_a_finding_ends_the_example_at_once(
     assert machine.examples == 2, machine.examples  # the example and its report
 
 
-def test_a_gap_of_placeholders_holds_only_while_they_come_back() -> None:
-    """OA-MOD4-S14: the gap of the readings after a new start of the local
-    plant view (OA-11a, RV-OA-MOD4 W-2) is known only while its placeholders
-    become real objects within RECOVER_SECONDS: left over, the step fails
-    with the check and what is still without an object."""
-    gap = next(g for g in MODEL_FOUND if g.check == "P10" and g.owner == "OA-11a")
-    assert gap.recovers and gap.starts == {"L", "AL"}
-    assert gap.deep
+def test_a_gap_of_placeholders_holds_only_while_they_come_back(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-MOD4-S14: a gap of placeholders after a new start of the local
+    plant view (``recovers``, a gap of long sequences; RV-OA-MOD4 W-2, settled
+    by OA-11a and kept here as a probe gap) is known only while its
+    placeholders become real objects within RECOVER_SECONDS: left over, the
+    step fails with the check and what is still without an object."""
+    gap = ha_chaos.Gap(
+        "P10",
+        "OA-PROBE",
+        "a probe gap of placeholders that come back",
+        ("L", ("restart",) * CI_STEPS),
+        starts=frozenset({"L", "AL"}),
+        steps=frozenset(RESTARTS),
+        pattern=r"^(reload|restart): no object \[",
+        recovers=True,
+        deep=True,
+    )
+    monkeypatch.setattr(ha_chaos, "MODEL_FOUND", (*MODEL_FOUND, gap))
     machine = type("Probe", (HaChaos,), {"stage": ha_chaos.DEEP_STAGE})()
     machine.step("start in L")
     machine.step("L: restart")
@@ -993,16 +1007,27 @@ def test_a_late_clean_up_is_known_only_without_a_local_access() -> None:
 
 
 def test_a_reading_back_without_its_schema_is_known_only_when_back() -> None:
-    """OA-MOD4-S21: the gap of a reading the app served that comes back in
-    the local plant view alone without its schema (P3, OA-11a, Gap.back)
-    holds for the entities back in the step only: the same loss of an
-    entity that was a real object before the step is no known gap."""
+    """OA-MOD4-S21: a gap with ``back`` (a reading that comes back in the
+    local plant view alone without its schema) holds for the entities back
+    in the step only: the same loss of an entity that was a real object
+    before the step is not covered. Since OA-11a-N1 no gap of MODEL_FOUND
+    uses it (the unit rule, OA-11c, covers every such loss in L and OL): a
+    probe gap."""
     text = "sensor.heating_supply: unit °C -> None"
     back = frozenset({"sensor.heating_supply"})
-    cover = ha_chaos.known_cover("L", "add_open_web_api", "OL", "P3", text, back=back)
-    assert cover is not None and cover[0] == "OA-11a"
-    assert cover[1] is not None and cover[1].back
-    assert ha_chaos.known_cover("L", "add_open_web_api", "OL", "P3", text) is None
+    gap = ha_chaos.Gap(
+        "P3",
+        "OA-PROBE",
+        "a probe gap of readings back without their schema",
+        ("AL", ("remove_app", "add_open_web_api")),
+        ends=frozenset({"L", "OL"}),
+        pattern=r": (unit \S+|state_class measurement|device_class \S+) -> None$",
+        back=True,
+    )
+    assert gap.covers("L", "add_open_web_api", "OL", "P3", [text], back=back)
+    assert not gap.covers("L", "add_open_web_api", "OL", "P3", [text])
+    cover = ha_chaos.known_cover("L", "add_open_web_api", "OL", "P3", text)
+    assert cover is not None and cover[0] == "OA-11c"
 
 
 def test_the_copy_of_the_recovery_follows_the_product() -> None:

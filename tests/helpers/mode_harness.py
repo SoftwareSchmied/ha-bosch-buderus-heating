@@ -62,6 +62,7 @@ import asyncio
 import json
 import logging
 import re
+import weakref
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import ExitStack, contextmanager
 from copy import deepcopy
@@ -103,6 +104,7 @@ from custom_components.bosch_buderus_heating.configuration_management import (
     ConfigurationManagement,
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.local_pacing import LocalPassPacer
 from custom_components.bosch_buderus_heating.local_transport import (
     LocalProbeExchange,
 )
@@ -367,6 +369,12 @@ class ModeHarness:
         self.entry: MockConfigEntry | None = None
         # Token refreshes of the app account (P6), by the time of the clock.
         self.refreshes: list[float] = []
+        # The pacers of local update passes that ran on the clock (shown).
+        self._pacers: weakref.WeakSet[LocalPassPacer] = weakref.WeakSet()
+        # Per half of the last reload_and_restart: the seconds settle waited
+        # for objects once the servers of the mode had answered.
+        self.held: dict[str, float] = {}
+        self.waited_for_objects = 0.0
         self._stack = ExitStack()
 
     # ------------------------------------------------------------ servers
@@ -407,6 +415,7 @@ class ModeHarness:
             stack.enter_context(
                 _attribute(managed_local, "LocalPollingService", self._local_service)
             )
+            stack.enter_context(_attribute(LocalPassPacer, "_now", self._pacer_now()))
             stack.enter_context(
                 _attribute(TokenManager, "_refresh", self._counted_refresh())
             )
@@ -436,6 +445,33 @@ class ModeHarness:
             return await original(manager, trigger)
 
         return refresh
+
+    def _pacer_now(self) -> Callable[[LocalPassPacer], float]:
+        """LocalPassPacer._now on the common clock: the spacing of five
+        seconds between two update passes of local readings passes in test
+        time; on the loop's real time a pass ran at once or waited for the
+        next step depending on the load (OA-T1c-S25)."""
+        pacers, clock = self._pacers, self.clock
+
+        def now(pacer: LocalPassPacer) -> float:
+            pacers.add(pacer)
+            return clock.monotonic()
+
+        return now
+
+    async def shown(self) -> Register:
+        """The register once every local reading already answered is shown:
+        a trailing update pass still waiting (LocalPassPacer) runs now,
+        without moving the clock. Its timer is due on the loop's real time
+        as well, so whether it had run when the register was read depended
+        on the load (OA-T1c-S25: the live entry lacked a reading of the last
+        step its reload showed)."""
+        for pacer in tuple(self._pacers):
+            if (timer := pacer._timer) is not None:
+                timer()
+                pacer._due()
+        await self.hass.async_block_till_done()
+        return self.register()
 
     def _open_web_api_client(self, session: Any, *args: Any, **kwargs: Any) -> Any:
         """The client of an Open Web API access: routed to the simulator, its
@@ -776,9 +812,15 @@ class ModeHarness:
                     errors[call[0]] = error
             evidence.writes, evidence.write_errors = writes, errors
         if restart:
+            evidence.live = await self.shown()
+            first = len(self.local.reads)
             evidence.reloaded, evidence.restarted = await self.reload_and_restart(
                 RESTARTS if restart is True else tuple(restart)
             )
+            evidence.read_later = _paths(self.local.reads[first:]) - _paths(
+                self.local.reads[:first]
+            )
+            evidence.held = dict(self.held)
         return evidence
 
     def _app_serves_more(self) -> bool:
@@ -884,33 +926,36 @@ class ModeHarness:
             mark = self.counts()
             await self.hass.config_entries.async_reload(self.entry.entry_id)
             await self.settle(mark)
-            reloaded = self.register()
+            self.held["reload"] = self.waited_for_objects
+            reloaded = await self.shown()
         if "restart" in halves:
             await self.hass.config_entries.async_unload(self.entry.entry_id)
             await self.hass.async_block_till_done()
             mark = self.counts()
             await self.hass.config_entries.async_setup(self.entry.entry_id)
             await self.settle(mark)
-            restarted = self.register()
+            self.held["restart"] = self.waited_for_objects
+            restarted = await self.shown()
         return reloaded, restarted
 
     async def settle(self, since: Counts) -> float:
         """Let a (re)started entry come up in fine steps: until every server
         of the mode was asked since ``since`` and every switched-on entity is
         a real object, at most RESTART_LIMIT seconds; returns the time it
-        took. (Steps of 60 s let each chained start stage wait for the next
-        step: in A the values were back only after 300 s, with steps of 5 s
-        after 30 s, RV-OA-T1c W2.)"""
+        took; ``waited_for_objects``: the part of it after the servers had
+        answered. (Steps of 60 s let each chained start stage wait for the
+        next step: in A the values were back only after 300 s, with steps of
+        5 s after 30 s, RV-OA-T1c W2.)"""
         await self.hass.async_block_till_done()
         await self.sources_started()
         servers = _servers(self.current_mode())
-        waited = 0.0
+        waited = self.waited_for_objects = 0.0
         while waited < RESTART_LIMIT:
             asked = self.counts() - since
-            if all(asked.of(name) for name in servers) and not _placeholders(
-                self.register()
-            ):
-                break
+            if all(asked.of(name) for name in servers):
+                if not _placeholders(self.register()):
+                    break
+                self.waited_for_objects += RESTART_STEP
             await self.advance(RESTART_STEP, step=RESTART_STEP)
             waited += RESTART_STEP
         return waited
@@ -1098,6 +1143,11 @@ def _placeholders(register: Register) -> list[str]:
     return found
 
 
+def _paths(reads: Iterable[Any]) -> frozenset[str]:
+    """The paths of the local reads (requests of the read client)."""
+    return frozenset(str(getattr(request, "path", request)) for request in reads)
+
+
 def _number(value: Any) -> float | None:
     try:
         return float(value)
@@ -1131,6 +1181,17 @@ class TransitionEvidence:
     write_targets: tuple[str, ...] = ()
     reloaded: Register | None = None
     restarted: Register | None = None
+    # The register of the live entry right before the reload, its answered
+    # local readings shown (ModeHarness.shown; None: no reload ran).
+    live: Register | None = None
+    # Paths the local access read first after the reload began: the slow
+    # local reads going on while reload and restart settle (the live entry
+    # would have read them at the same time).
+    read_later: frozenset[str] = frozenset()
+    # Per half of P10: the seconds the entry waited for the objects of its
+    # entities once the servers of the mode had answered (LO-3: at most the
+    # first update pass, one step).
+    held: Mapping[str, float] = field(default_factory=dict)
     # Token refreshes of the app cloud in the window (None: not measured,
     # the loopback of the app cloud has no sign-in), and whether its account
     # still serves other plants (P6).
@@ -1363,15 +1424,29 @@ def local_scan(key: tuple[str, str], added: set[tuple[str, str]]) -> bool:
     )
 
 
+def _local_path(unique_id: str) -> str | None:
+    """The path of a local single entity (None: another entity)."""
+    _gateway, part, rest = unique_id.partition(":local_only:")
+    return "/" + rest.replace(":", "/") if part else None
+
+
 def added_rows(e: TransitionEvidence, *, scan: bool = False) -> list[str]:
-    """Rows a reload or restart adds to the register after the change; with
-    a local access at the end, without those of the slow local reads unless
+    """Rows a reload or restart adds to the register of the live entry right
+    before the reload (``live``, else the one after the change), less the
+    local single entities of paths first read after the reload began (the
+    live entry reads them at the same time, ``read_later``); with a local
+    access at the end, without those of the slow local reads unless
     ``scan``."""
     found = []
     for label, register in (("reload", e.reloaded), ("restart", e.restarted)):
         if register is None:
             continue
-        added = set(register.entities.keys() - e.after.entities.keys())
+        live = e.after if e.live is None else e.live
+        added = {
+            key
+            for key in register.entities.keys() - live.entities.keys()
+            if _local_path(key[1]) not in e.read_later
+        }
         if "L" in e.mode and not scan:
             added = {key for key in added if not local_scan(key, added)}
         if added:

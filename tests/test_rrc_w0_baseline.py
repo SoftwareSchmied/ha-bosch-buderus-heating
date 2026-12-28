@@ -129,6 +129,11 @@ The final test before 0.9.6-beta.1 found that the cleanup at the start
 removed the disabled Wi-Fi IPv4 address sensor of the K40 heat pump again
 (R-39, a reading the gateway keeps private); it now stays, and only this
 entry was added to the file.
+I201 (TB-1) names two readings of the K40 heat pump as the apps on purpose
+("Heat source total operating time" instead of "Total system runtime",
+"Current heating/cooling status" instead of "Summer/winter mode"); only
+these two names changed in the file (unique IDs stay; an existing entity
+keeps its entity ID, see test_i201_tb1_names.py).
 """
 
 from __future__ import annotations
