@@ -39,12 +39,17 @@ from unittest.mock import patch
 
 import aiohttp
 import pytest
+from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating import managed_open_web_api
 from custom_components.bosch_buderus_heating.configuration import load_configuration
+from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.open_web_api.client import (
     OPEN_WEB_API_BASE_URL,
 )
+from tests.ha_test_helpers import async_fire_time_changed
+from tests.helpers import old_code_process
 from tests.helpers.mode_harness import derive_entry, save_change
 from tests.helpers.old_code_process import TAGS, load_fixture, require_tree
 from tests.helpers.old_code_process import replay as old_replay
@@ -61,15 +66,24 @@ FROZEN = "2026-12-25T01:00:00+00:00"
 # local access reads in both processes (replay "localread", the same
 # synthetic answers) and both show the plant from its local readings (the
 # current code while the Open Web API does not answer, 2A) under the same
-# entity IDs; v0.9.5 adds the three switched-off gateway brand sensors of
-# its local plant view (local reading /gateway/brand: brand, _cloud,
-# _local) that the current code does not create for a local plant view,
-# also not in the plain L case (local single entities from every active
-# source: OA-11a).
-FOUND_TODAY: dict[tuple[str, str], str] = {
-    ("v0.9.5", "OL"): "OA-11a: v0.9.5 adds the gateway brand sensors of the "
-    "local plant view",
-}
+# entity IDs. Until OA-11a (W-4) v0.9.5 added three switched-off gateway
+# brand sensors (local reading /gateway/brand) the current side had not
+# created when the comparison ran: the released code read the path at its
+# start, this code reads it later (START_READ).
+FOUND_TODAY: dict[tuple[str, str], str] = {}
+# OA-11a (W-4): the current side of OL runs on until its local access has
+# read START_READ, the reading of the three gateway brand sensors (brand,
+# _cloud, _local, switched off) that v0.9.5 reads at its start: this code
+# reads its paths one at a time (#186) and creates the same three under the
+# same entity IDs once it has read it. At most START_READS_LIMIT seconds of
+# real time (the local reads of the replay keep real gaps of 0.1 to 1 s).
+# Further paths each side has read by the end vary (both on the real
+# clock): the comparison of OL counts an added entity only once the current
+# side has read its path (added_by_old_code, OA-11a-N1 K-1).
+START_READ = "/gateway/brand"
+START_READS_LIMIT = 10.0
+START_READ_STEP = 0.05
+START_READ_SETTLE = 5
 # At most this many requests to the Open Web API when the entry starts
 # (OA-M-15, AK-38); here each one fails at once.
 START_REQUESTS = 10
@@ -133,6 +147,79 @@ def derived_case(tag: str, name: str) -> dict[str, Any]:
     return derived
 
 
+def _real_clock() -> float:
+    """The clock the local polling of the replay reads (upgrade_cases)."""
+    from custom_components.bosch_buderus_heating.local_polling import service
+
+    defaults = service.LocalPollingService.__init__.__kwdefaults__ or {}
+    return defaults["clock"]()
+
+
+def _read_locally(hass: Any) -> set[str]:
+    """The paths the running local access of the entry has read so far."""
+    found: set[str] = set()
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        connections = entry.runtime_data.connections
+        for key in connections.snapshot.bindings:
+            service = getattr(connections.source_driver(key), "service", None)
+            if service is not None:
+                found |= {
+                    record.request.path
+                    for record in service.inventory.records.values()
+                    if record.observation is not None
+                }
+    return found
+
+
+def _made_from(hass: Any, path: str) -> bool:
+    """Whether an entity of the entry has the local path (it was made)."""
+    registry = er.async_get(hass)
+    return any(
+        path_of(item.unique_id) == path
+        for entry in hass.config_entries.async_entries(DOMAIN)
+        for item in er.async_entries_for_config_entry(registry, entry.entry_id)
+    )
+
+
+def path_of(unique_id: str) -> str | None:
+    """The local path of an entity of the plant from its unique ID
+    (``<gateway>:[local_only:]<path with ":">[:source_local|:source_cloud]``);
+    None for a unique ID of another form."""
+    gateway, _, rest = unique_id.partition(":")
+    if not gateway or not rest:
+        return None
+    rest = rest.removeprefix("local_only:")
+    for suffix in (":source_local", ":source_cloud"):
+        rest = rest.removesuffix(suffix)
+    return "/" + rest.replace(":", "/") if rest else None
+
+
+def added_by_old_code(
+    case: dict[str, Any], current: dict[str, Any], old: dict[str, Any]
+) -> list[str]:
+    """The entity IDs the released code adds (``kept - now``). OL: without
+    those of a path the current side has not read yet (K-1): both sides
+    read the plant locally on the real clock, one path after the other, so
+    which paths each has read by the end varies from run to run. Counted:
+    an entity the released code made from a path the current side had read
+    when its start reads ended (START_READ read and made into entities), and
+    one without a local path."""
+    added = sorted(set(old["entity_ids"]) - set(current["entity_ids"]))
+    if "localread" not in case.get("replay", ""):
+        return added
+    registry = old["dump"]["storage"].get("core.entity_registry", {})
+    unique_ids = {
+        row["entity_id"]: row.get("unique_id")
+        for row in registry.get("data", {}).get("entities", [])
+    }
+    read = set(current["local_read"])
+    return [
+        entity_id
+        for entity_id in added
+        if (path := path_of(unique_ids.get(entity_id) or "")) is None or path in read
+    ]
+
+
 def _store(case: dict[str, Any], part: str) -> Any:
     found = [
         value
@@ -192,14 +279,51 @@ async def _downgrade(
     case = derived_case(tag, name)
     freezer.move_to(FROZEN)
     prepare_storage(hass_storage, case)
-    current = await replay(hass, hass_storage, case, request, caplog)
+    read: set[str] = set()
+
+    async def start_reads() -> None:
+        # The local polling of the replay runs on the real monotonic clock
+        # (upgrade_cases._local_now): each step lets the loop's timers fire,
+        # the gaps between two reads pass in real time.
+        started = _real_clock()
+        while START_READ not in _read_locally(hass) or not _made_from(hass, START_READ):
+            assert _real_clock() - started < START_READS_LIMIT, START_READ
+            freezer.tick(START_READ_STEP)
+            async_fire_time_changed(hass, dt_util.utcnow())
+            await hass.async_block_till_done()
+        # What the current side has read by now; a few more steps let the
+        # local plant view make the entities of these readings (a path read
+        # later may not have its entities yet, K-1).
+        read.update(_read_locally(hass))
+        for _ in range(START_READ_SETTLE):
+            freezer.tick(START_READ_STEP)
+            async_fire_time_changed(hass, dt_util.utcnow())
+            await hass.async_block_till_done()
+
+    current = await replay(
+        hass,
+        hass_storage,
+        case,
+        request,
+        caplog,
+        settle=start_reads if name == "OL" else None,
+    )
     assert current["state"] == "loaded", current["warnings"]
+    # OA-M-15: the whole replay, the hour's cycle included (KL-5).
     assert len(sent) <= START_REQUESTS, sent
+    current["local_read"] = sorted(read)
+    old = await _old_code(hass, case, current, tag, name)
+    return case, current, old
+
+
+async def _old_code(
+    hass: Any, case: dict[str, Any], current: dict[str, Any], tag: str, name: str
+) -> dict[str, Any]:
+    """The released code of the tag loads what the current side wrote."""
     written = {**current["dump"]}
     if "replay" in case:
         written["replay"] = case["replay"]
-    old = (await hass.async_add_executor_job(old_replay, tag, {name: written}))[name]
-    return case, current, old
+    return (await hass.async_add_executor_job(old_replay, tag, {name: written}))[name]
 
 
 @pytest.mark.parametrize("tag", TAGS)
@@ -327,10 +451,51 @@ async def test_the_old_code_adds_no_entity_to_an_entry_with_the_open_web_api(
 ) -> None:
     """OA-M-05, OA-M-06, the comparison with the current code (RV-W4 W1):
     the released code keeps the entity IDs the current code showed and adds
-    none (``kept <= now`` with both sides not empty)."""
-    _case, current, old = await _downgrade(
+    none (``kept <= now`` with both sides not empty; OL: added_by_old_code)."""
+    case, current, old = await _downgrade(
         hass, hass_storage, request, caplog, freezer, open_web_api_offline, tag, name
     )
+    _check_added(case, current, old)
+
+
+@pytest.mark.old_code_process
+@pytest.mark.timeout(900)
+async def test_the_verdict_does_not_depend_on_the_start_of_the_released_code(
+    hass,
+    enable_custom_integrations,
+    hass_storage,
+    request,
+    caplog,
+    freezer,
+    open_web_api_offline,
+    monkeypatch,
+    tmp_path,
+) -> None:
+    """OA-11a-S08 (K-1 of RV-OA-11a): the released code v0.9.5 reads the
+    plant of OL locally on the real clock, so the sensors it has made by the
+    end vary from run to run (the brand sensors only, or also the firmware
+    sensors or the room controller assignment). Its result for the same
+    written entry, computed twice, each time in a fresh result cache (no
+    stored result), gives the same verdict: nothing added."""
+    tag, name = "v0.9.5", "OL"
+    case, current, _old = await _downgrade(
+        hass, hass_storage, request, caplog, freezer, open_web_api_offline, tag, name
+    )
+    tree = old_code_process.base_dir() / tag
+    for run in ("first", "second"):
+        fresh = tmp_path / run
+        fresh.mkdir()
+        (fresh / tag).symlink_to(tree, target_is_directory=True)
+        monkeypatch.setenv("BBH_OLD_CODE_DIR", str(fresh))
+        old = await _old_code(hass, case, current, tag, name)
+        assert len(list((fresh / "results").iterdir())) == 1, run
+        assert old["state"] == "loaded", (run, old["warnings"])
+        assert added_by_old_code(case, current, old) == [], run
+
+
+def _check_added(
+    case: dict[str, Any], current: dict[str, Any], old: dict[str, Any]
+) -> None:
     kept, now = set(old["entity_ids"]), set(current["entity_ids"])
     assert now and kept
-    assert kept <= now, sorted(kept - now)
+    assert added_by_old_code(case, current, old) == []

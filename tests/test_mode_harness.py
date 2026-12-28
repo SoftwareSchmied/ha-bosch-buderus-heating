@@ -36,6 +36,7 @@ from tests.helpers.mode_harness import (
     CLOUD_OF,
     GATEWAY_ID,
     MODES,
+    RESTART_STEP,
     RESTARTS,
     STEPS,
     Counts,
@@ -75,14 +76,20 @@ LETTERS = {"A": "singlekey_cloud", "O": "open_web_api", "L": "k40_local"}
 # the row run normally (matrix); the found ones run in a strict xfail of
 # their own (RV-OA-T1c W4). "register": no entity before the change.
 FOUND_TODAY: dict[str, dict[str, str]] = {
-    # The local single entities of the plant come with the slow local reads
-    # (P1 new rows, P10 only with a reload) and the readings the local plant
-    # view shows lose unit, state class and device class (P3): the family
-    # table of the local single entities and the frozen schema of a path
-    # (3.7a, 3.16, INV-01) are OA-11a ("OA-11" = OA-11a). The app's token is
-    # counted since OA-7 (P6 holds).
-    "T05": {"P1": "OA-11a", "P3": "OA-11a", "P10": "OA-11"},
-    "T15": {"P1": "OA-11a", "P3": "OA-11a", "P10": "OA-11"},
+    # OA-11a settled P1 "no object" and P10 (rule of existence: every
+    # registered entity is an object, 3.16); with them the rows a reload
+    # "added" (P10a, OA-T1c-S25): the harness waited for the placeholders
+    # while the local scan went on. Left: P1 of T05 lists local single
+    # entities of paths the local access reads only after the 300 s the
+    # start runs (its candidate scan, slices of 600 s with pauses of 300 s;
+    # shown by OA-11a-S09): a matter of the harness start (OA-T1d). P3: a
+    # local reading without type and unit (the synthetic answers of
+    # tests/helpers/local_answers.py send {"id", "value": 21}) loses the unit
+    # and state class the entity had; plan 3.16 "Einheiten" wants the stored
+    # unit kept, class and state class unchanged: the unit rule of local
+    # single values, OA-11c. The app's token is counted since OA-7 (P6 holds).
+    "T05": {"P1": "OA-T1d", "P3": "OA-11c"},
+    "T15": {"P3": "OA-11c"},
     # The statistics sensors of the removed local access stay until a reload
     # removes them (P10; local_load_sensors: "a reload cleans up"): a change
     # of today's behaviour, only in OA-11b (INV-23).
@@ -95,57 +102,50 @@ FOUND_TODAY: dict[str, dict[str, str]] = {
     # clock): P9 and P10 of T02 and T04, P9 of T06, T08, T12, T13, T17 and
     # T20, P3 of T06, T08 and T17 and "register" of T09 to T14 and T18 to
     # T20 hold then. Still red: P1 of T04 (the load sensors of the local
-    # access go with it at once, as in T12; OA-11b, INV-23), the identity
-    # freeze and the rule of existence (P1, P10: OA-11a), P5 (the app's own
-    # controls under O, OA-11a). The search of P93 no longer starts for a
-    # path the Open Web API does not offer (RV-OA-6 R2-W1): no real wait and
-    # no error at teardown in O and OL.
+    # access go with it at once, as in T12; OA-11b, INV-23). The search of
+    # P93 no longer starts for a path the Open Web API does not offer
+    # (RV-OA-6 R2-W1): no real wait and no error at teardown in O and OL.
     "T02": {"P9": "OA-ON", "P10": "OA-ON"},
     "T04": {"P1": "OA-ON+OA-11b", "P9": "OA-ON", "P10": "OA-ON"},
     # The cloud change to the Open Web API (OA-7) saves and hands the view of
     # the app binding to the plant; the entities of the plant go with the app
     # source because the dark source of the Open Web API publishes nothing
-    # (P1, P3, P10: OA-ON); with the source switched on (RV-OA-7 W4, only in
-    # a copy) P1 and P10 stay red: the app's own controls (boost) lose their
-    # object and local_only sensors appear (rule of existence, OA-11a); the
-    # app's own controls (boost) stay unavailable instead of blocked (P5,
-    # OA-11a). P9 holds with the source switched on once the request gate of
-    # the harness runs on the test clock (FIX-TH part B, only in a copy).
-    "T06": {
-        "P1": "OA-ON+OA-11a",
-        "P3": "OA-ON",
-        "P5": "OA-ON+OA-11a",
-        "P9": "OA-ON",
-        "P10": "OA-ON+OA-11a",
-    },
+    # (P1, P3, P10: OA-ON). With the source switched on (only in a copy,
+    # OA-11a report): P10 holds since OA-11a (every registered entity of the
+    # plant is an object, the app's own controls without a source of the Open
+    # Web API too, 3.16), P1 of T17 holds. Still red with the source on:
+    # P1 of T06, T08 and T13 lists new entities the Open Web API delivers and
+    # the app did not (BA-2: local single entities of its paths, and
+    # primary_flow_below_range) and local single entities of the local
+    # candidate scan after the 300 s of the start (as T05); naming them is
+    # the table of OA-ON; T08 also loses the load sensors of the local access
+    # (OA-11b, INV-23). P5: the app's own controls (boost, boost duration)
+    # have no source under the Open Web API (its catalog has only
+    # boostRemainingTime) and are unavailable with the reason no_source as
+    # 3.16 wants; the rows do not name "@app" in no_source yet (table, with
+    # the narrowing of RV-OA-7 K4, OA-ON).
+    "T06": {"P1": "OA-ON", "P3": "OA-ON", "P5": "OA-ON", "P9": "OA-ON", "P10": "OA-ON"},
     "T08": {
-        "P1": "OA-ON+OA-11a",
+        "P1": "OA-ON+OA-11b",
         "P3": "OA-ON",
-        "P5": "OA-ON+OA-11a",
+        "P5": "OA-ON",
         "P9": "OA-ON",
-        "P10": "OA-ON+OA-11a",
+        "P10": "OA-ON",
     },
-    "T13": {
-        "P1": "OA-ON+OA-11a",
-        "P5": "OA-ON+OA-11a",
-        "P9": "OA-ON",
-        "P10": "OA-ON+OA-11a",
-    },
-    "T17": {
-        "P1": "OA-ON+OA-11a",
-        "P3": "OA-ON",
-        "P5": "OA-ON+OA-11a",
-        "P9": "OA-ON",
-        "P10": "OA-ON+OA-11a",
-    },
+    "T13": {"P1": "OA-ON", "P5": "OA-ON", "P9": "OA-ON", "P10": "OA-ON"},
+    "T17": {"P1": "OA-ON", "P3": "OA-ON", "P5": "OA-ON", "P9": "OA-ON", "P10": "OA-ON"},
     # O and OL have no entity today: nothing to compare, and every entity of
     # the end is new (P1); also on the cloud change back to the app (OA-7).
-    "T09": {"register": "OA-ON", "P1": "OA-ON+OA-11a"},
-    "T09b": {"register": "OA-ON", "P1": "OA-ON+OA-11a"},
-    "T10": {"register": "OA-ON", "P1": "OA-ON+OA-11a"},
-    "T11": {"register": "OA-ON", "P1": "OA-ON+OA-11a", "P10": "OA-11b"},
+    # With the source switched on (OA-11a report) P1 stays red: the entities
+    # of the end that the start lacked (table of OA-ON), in T11 also the
+    # local single entities the Open Web API fed, removed under the app
+    # without a local access (E16, OA-11b, BA-1).
+    "T09": {"register": "OA-ON", "P1": "OA-ON"},
+    "T09b": {"register": "OA-ON", "P1": "OA-ON"},
+    "T10": {"register": "OA-ON", "P1": "OA-ON"},
+    "T11": {"register": "OA-ON", "P1": "OA-ON+OA-11b", "P10": "OA-11b"},
     "T12": {"register": "OA-ON", "P9": "OA-ON"},
-    "T14": {"register": "OA-ON", "P1": "OA-ON+OA-11a"},
+    "T14": {"register": "OA-ON", "P1": "OA-ON"},
     "T18": {"register": "OA-ON"},
     "T18b": {"register": "OA-ON"},
     "T19": {"register": "OA-ON"},
@@ -897,10 +897,45 @@ CLOUD_WAYS = {
 
 # OA-T-29 ways that cannot hold yet: the entities of the plant go with the
 # app source while the dark source of the Open Web API publishes nothing, and
-# O/OL start without any entity (OA-ON); with the source switched on every
-# way stays red (RV-OA-7 W4): the app's own controls lose their object
-# (rule of existence, OA-11a).
-CLOUD_WAYS_FOUND: dict[str, str] = dict.fromkeys(CLOUD_WAYS, "OA-ON+OA-11a")
+# O/OL start without any entity (OA-ON). Measured with the source switched on
+# (only in a copy, OA-11a-N2), every way stays red for more reasons:
+# - OA-ON (INV-28, the hand-over): the old source's objects leave before the
+#   new source's come. Towards the Open Web API 88 to 90 entities (gateway
+#   reachable, system fault, climate, notifications, controls, sensors) stay
+#   unavailable until its first reads: 6 to 8 at once, about 30 for 14 s,
+#   about 50 for 90 s of test time; towards the app 25 to 46 for a moment
+#   (the same test time, at most 0.9 s in O-AL).
+# - OA-T1d (the check): the app's own controls without a source under the
+#   Open Web API (boost duration and boost) are objects since OA-11a and stay
+#   unavailable (no_source, as 3.16 wants): the check needs their exemption.
+#   Towards the app, nine counters (working times, energy totals; in OL also
+#   two local single values) stay unavailable for the whole hour: the app
+#   plant of the harness counts less than the simulator of the Open Web API
+#   (304 h against 10000 h) and a counter does not fall.
+_TO_WEB = ("AL-OL", "A-O", "AL-O", "A-OL")
+_TO_APP_HELD = ("OL-AL", "O-A", "OL-A")
+CLOUD_WAYS_FOUND: dict[str, str] = {
+    **dict.fromkeys(_TO_WEB + _TO_APP_HELD, "OA-ON+OA-T1d"),
+    "O-AL": "OA-ON",
+}
+_HAND_OVER = (
+    "OA-ON: the Open Web API serves no entity; switched on, values go"
+    " unavailable during the hand-over (INV-28; to the Open Web API until its"
+    " first reads, up to 90 s, to the app for a moment)"
+)
+CLOUD_WAYS_REASON: dict[str, str] = {
+    **dict.fromkeys(
+        _TO_WEB,
+        f"{_HAND_OVER}; OA-T1d: the app's own controls without a source stay"
+        " unavailable under the Open Web API and need their exemption",
+    ),
+    **dict.fromkeys(
+        _TO_APP_HELD,
+        f"{_HAND_OVER}; OA-T1d: the app plant of the harness counts less than"
+        " the simulator, its counters stay unavailable",
+    ),
+    "O-AL": _HAND_OVER,
+}
 
 
 @pytest.mark.parametrize(
@@ -911,7 +946,7 @@ CLOUD_WAYS_FOUND: dict[str, str] = dict.fromkeys(CLOUD_WAYS, "OA-ON+OA-11a")
             marks=pytest.mark.xfail(
                 strict=True,
                 raises=AssertionError,
-                reason=f"{CLOUD_WAYS_FOUND[way]}: the Open Web API serves no entity",
+                reason=f"{CLOUD_WAYS_FOUND[way]} ({CLOUD_WAYS_REASON[way]})",
             ),
         )
         if way in CLOUD_WAYS_FOUND
@@ -1034,9 +1069,12 @@ async def test_the_join_compares_the_modules_of_the_gateway(
     strict=True,
     raises=AssertionError,
     reason=(
-        "OA-ON+OA-11a: in OL between the steps P1/P3/P5 as T06; at the end P9"
-        " (OA-ON) and the local_only sensors of the OL view stay (P1, rule of"
-        " existence)"
+        "OA-ON: switched on, in OL between the steps P1 (new entities of the"
+        " Open Web API: local single entities of its paths and"
+        " primary_flow_below_range, table of OA-ON), P5 (boost controls"
+        " without a source, @app in no_source) and P7 (the firmware update"
+        " list is read through the client of the Open Web API:"
+        " AttributeError); at the end P1 (the rows of OL stay, INV-01) and P9"
     ),
 )
 async def test_oa_t_22_al_ol_al_on_one_day(
@@ -1164,19 +1202,24 @@ def test_the_cloud_change_xfails_follow_the_product() -> None:
         assert STEPS["cloud_change_to_app"] == "OA-7"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="OA-11: the local single entities come one by one, a new start reads all",
-)
 async def test_a_reload_adds_no_entity_of_the_slow_local_reads(
     hass, enable_custom_integrations, hass_storage, tmp_path, caplog
 ) -> None:
     """OA-T1c-S25: after L -> AL (OA-T-01) a reload adds no local single
-    entity and no sensor of the local plant the live entry lacks after an
-    hour. Today the live entry adds them one by one with the slow local
-    reads (about one every seven minutes, still growing after four hours of
-    test time), a new start reads all at once (left out of P10a)."""
+    entity and no sensor of the local plant the live entry lacks. Both grow
+    alike with the slow local reads (measured side by side with OA-11a:
+    the same rows 0, 300, 900 and 1800 s after the change). Before OA-11a
+    the reload left registered local single entities as placeholders until
+    the local access read them again, so the harness waited while the scan
+    went on and counted the rows it added meanwhile as added by the reload;
+    since OA-11a (rule of existence, LO-3) each has an object at once.
+    OA-11a-N2 (load-independent): compared with the live entry right before
+    the reload, its answered local readings shown and the spacing of its
+    update passes on the test clock; a path the local access reads first
+    while the reload settles is read by the live entry as well, and neither
+    half waits more than one step for objects once the servers answered
+    (LO-3; undone, the reload waited 50 s and the restart 95 s)."""
     t = next(row for row in TABLE if row.row == "T01")
     evidence = await _run_row(hass, hass_storage, tmp_path, caplog, t)
+    assert max(evidence.held.values()) <= RESTART_STEP, evidence.held
     assert not added_rows(evidence, scan=True), added_rows(evidence, scan=True)

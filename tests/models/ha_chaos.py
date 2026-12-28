@@ -437,25 +437,11 @@ def _entity_of(text: str) -> str:
 
 
 _O_MODES: Final = frozenset({"O", "OL"})
-# The shortest sequence found (RV-OA-MOD4, d8) after which a new start of the
-# local plant view leaves readings it had shown as placeholders past the
-# settling of the harness (ten steps; every shorter variant passed).
-RECOVERY_STEPS: Final = (
-    "add_app",
-    "remove_app",
-    "reload",
-    "add_app",
-    "cloud_change_to_open_web_api",
-    "remove_open_web_api",
-    "reload",
-    "restart",
-    "remove_app",
-    "restart",
-)
 # Checks this model finds today beyond the matrix, with the package that
 # settles each (the source of the Open Web API stays dark until OA-ON; the
-# identity freeze, the rule of existence and the unit rule are OA-11a; the
-# clean-up of the sensors of a removed access is OA-11b).
+# unit rule of local single values is OA-11c; the clean-up of the sensors of
+# a removed access is OA-11b; the check of a hand-over of local single
+# entities to the app's sensors is OA-T1d).
 MODEL_FOUND: Final[tuple[Gap, ...]] = (
     Gap(
         "register",
@@ -525,78 +511,68 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
     ),
     Gap(
         "P3",
-        "OA-11a",
+        "OA-11c",
         "a reading of the local plant view gets a state class once the app "
-        "serves it (frozen schema of a path, INV-01)",
-        ("AL", ("remove_app", "restart", "add_app")),
+        "serves it (the unit rule of local single values, plan 3.16: class "
+        "and state class stay)",
+        # The cloud change lets the local plant view serve the readings alone
+        # (they lose the state class, the next gap); the app that joins later
+        # gives it back. After remove_app and a reload or new start the same
+        # finding depends on whether the reading is read again before the
+        # app joins (its object without a source keeps the stored schema).
+        (
+            "AL",
+            (
+                "cloud_change_to_open_web_api",
+                "remove_app",
+                "remove_open_web_api",
+                "add_app",
+            ),
+        ),
         steps=frozenset({"add_app", "cloud_change_to_app"}),
         pattern=r"new statistic",
     ),
     Gap(
+        "P3",
+        "OA-11c",
+        "a reading that had its unit, state class or device class (from a "
+        "cloud, or kept by its object without a source) loses it in the local "
+        "plant view once the view serves it alone (the unit rule of local "
+        "single values, plan 3.16: a reading without a unit keeps the stored "
+        "one, class and state class stay); at whatever step, also an outage "
+        "or the final hour (OA-11a-N1: with objects without a source the "
+        "readings are no placeholders before they come back)",
+        # AL -> OL: the local plant view serves the readings of the app alone
+        # (the source of the Open Web API is dark).
+        ("AL", ("cloud_change_to_open_web_api",)),
+        ends=frozenset({"L", "OL"}),
+        pattern=_LOST_SCHEMA,
+    ),
+    Gap(
         "P1",
-        "OA-11a",
-        "local single entities go when the app access joins and readings the "
-        "local view showed wait for the app's reads (rule of existence)",
-        ("AL", ("remove_app", "restart", "add_app")),
+        "OA-T1d",
+        "local single entities of paths the app offers go to the app's sensors "
+        "when it joins (8C-c: handed over with entity ID, name and history, "
+        "removed only without an unambiguous successor); P1 of the harness "
+        "counts the old unique ID as gone",
+        # Long enough in the local plant view that its scan has made the
+        # single entities before the app joins.
+        (
+            "OL",
+            ("reload", "off_open_web_api", "reload", "remove_open_web_api", "add_app"),
+        ),
         steps=frozenset({"add_app"}),
-        pattern=r"^(gone: .*:local_only:|no object: )",
+        pattern=r"^gone: .*:local_only:",
     ),
-    Gap(
-        "P3",
-        "OA-11a",
-        "a reading that got its unit, state class or device class from a "
-        "cloud loses it in the local plant view once the view serves it "
-        "alone (frozen schema of a path, INV-01)",
-        # The readings the dark source of the Open Web API left placeholders
-        # in OL come back with off_open_web_api, judged against their last
-        # object with a cloud (R2-1).
-        ("AL", ("cloud_change_to_open_web_api", "reload", "off_open_web_api")),
-        # In the final hour too: a loss that comes after the last step.
-        steps=frozenset({*RESTARTS, "off_app", "off_open_web_api", FINAL_STEP}),
-        ends=frozenset({"L", "OL"}),
-        pattern=r": (unit \S+|state_class measurement|device_class \S+) -> None$",
-    ),
-    Gap(
-        "P3",
-        "OA-11a",
-        "a reading the app served comes back as an object of the local plant "
-        "view alone without the unit, state class or device class it had "
-        "(frozen schema of a path, INV-01); at whatever step it comes back",
-        ("AL", ("remove_app", "add_open_web_api")),
-        ends=frozenset({"L", "OL"}),
-        pattern=r": (unit \S+|state_class measurement|device_class \S+) -> None$",
-        back=True,
-    ),
-    # RV-OA-MOD4 W-2: after a reload or new start of the local plant view
-    # the readings it had shown come back one by one, as the paths are read
-    # again (up to about 16 minutes in the simulator); until then they are
-    # restored placeholders. Known only while they come back within
-    # RECOVER_SECONDS (recovers).
-    Gap(
-        "P10",
-        "OA-11a",
-        "after a reload or new start of the local plant view its readings are "
-        "placeholders until their paths are read again (rule of existence: "
-        "no restored entries)",
-        ("L", RECOVERY_STEPS),
-        starts=frozenset({"L", "AL"}),
-        steps=frozenset(RESTARTS),
-        pattern=r"^(reload|restart): no object \[",
-        recovers=True,
-        deep=True,
-    ),
-    Gap(
-        "P1",
-        "OA-11a",
-        "the readings the local plant view showed are still placeholders in "
-        "the window after a reload or new start (rule of existence)",
-        ("L", (*RECOVERY_STEPS, "add_app", "reload")),
-        starts=frozenset({"L", "AL"}),
-        steps=frozenset(RESTARTS),
-        pattern=r"^no object: sensor\.",
-        recovers=True,
-        deep=True,
-    ),
+    # OA-11a (rule of existence) settled the gaps of placeholders after a
+    # reload or new start of the local plant view (P10 "no object", P1 "no
+    # object: sensor." with recovers, RV-OA-MOD4 W-2) and the placeholders
+    # of readings waiting for the app's reads when it joined (P1 at add_app): every
+    # registered entity is an object at once (the witness of the first, the
+    # sequence d8 of RV-OA-MOD4: L, then add_app, remove_app, reload, add_app,
+    # cloud_change_to_open_web_api, remove_open_web_api, reload, restart,
+    # remove_app, restart). How long its value takes after
+    # a new start is checked by OA-11a-S06/S10 (the harness checks no values).
 )
 
 
