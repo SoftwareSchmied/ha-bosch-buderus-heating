@@ -1252,8 +1252,20 @@ async def test_oa_ux_18_while_switched_off_nothing_shows_the_open_web_api(
         if "open web api" in value.lower() or "open_web_api" in key
     ]
     # Only the guide and the steps of the Open Web API name it (OA-GUIDE,
-    # OA-UX1); none of them is reached while the row is offered off.
-    dark = (".access_guide", ".cloud_kind.", ".open_web_api_")
+    # OA-UX1, OA-UX2: the kind menu of "Add cloud access", the outcome and
+    # test pages of a key access, the kinds of the cloud change); none of
+    # them is reached while the row is offered off (OA-UX2-S01).
+    dark = (
+        ".access_guide",
+        ".cloud_kind.",
+        ".open_web_api_",
+        ".connection_add_cloud_kind.",
+        ".result_open_web_api_",
+        ".connection_test_ok_open_web_api.",
+        ".connection_test_auth_open_web_api.",
+        ".connection_test_not_listed_open_web_api.",
+        ".cloud_change_kind.",
+    )
     assert naming and all(any(part in key for part in dark) for key in naming)
     assert calls == []
 

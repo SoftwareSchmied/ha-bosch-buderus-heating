@@ -531,7 +531,7 @@ def healthy(coordinator: BoschBuderusDataUpdateCoordinator) -> bool:
         # A view from local readings alone has no cloud inventory, and such a
         # view never removes anything (KL-1 of RV-OA-11b).
         return False
-    if getattr(coordinator, "last_update_success", False) is not True:
+    if coordinator.last_update_success is not True:
         return False
     if float(getattr(coordinator, "_cloud_backoff_until", 0.0) or 0.0) > monotonic():
         return False
@@ -977,8 +977,9 @@ def _stopped(coordinator: BoschBuderusDataUpdateCoordinator) -> bool:
     """B04: a coordinator its managed source shut down (a discarded attempt,
     a view kept for local readings) is not checked: no cloud view runs on
     it, and a listener of the check would keep it in memory until the entry
-    unloads. Home Assistant has no public flag for it."""
-    return bool(getattr(coordinator, "_shutdown_requested", False))
+    unloads. Home Assistant has no public flag for it: its own attribute,
+    read typed, so a type check notices when Home Assistant renames it."""
+    return coordinator._shutdown_requested is True
 
 
 def _target_id(coordinator: BoschBuderusDataUpdateCoordinator) -> str | None:

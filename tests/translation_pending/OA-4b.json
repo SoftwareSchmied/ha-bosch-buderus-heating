@@ -10,7 +10,5 @@
     "selector.key_validity.options.never",
     "selector.key_validity.options.unknown"
   ],
-  "texts": [
-    "resting (key stored)"
-  ]
+  "texts": []
 }

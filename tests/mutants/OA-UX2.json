@@ -1,0 +1,237 @@
+{
+  "package": "OA-UX2",
+  "note": "Killer mutants of package OA-UX2 (the options dialogs of the Open Web API and the cloud change: holidays and schedules without the Open Web API, the confirmation menu, 0 requests on opening, the limit of checks without an answer, the local time of a write limit, the dark rule, the systems of another cloud, the shared gate of the module check). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "mutants": [
+    {
+      "id": "M-51",
+      "description": "the dialogs of holidays and schedules take every cloud coordinator of a running entry, also those of the Open Web API (the function is not asked for)",
+      "file": "custom_components/bosch_buderus_heating/entry_sources.py",
+      "search": "            feature,\n        )\n    return None\n",
+      "replace": "        )\n    return None\n",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s13_holidays_and_schedules_leave_out_the_open_web_api"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-1",
+      "description": "the confirmation of the cloud change has no \"Back\"",
+      "file": "custom_components/bosch_buderus_heating/cloud_change_flow.py",
+      "search": "        options.append(BACK)\n        self._back_target = STEP\n",
+      "replace": "        self._back_target = STEP\n",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s02_the_confirmation_is_a_menu_and_back_changes_nothing"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-2",
+      "description": "the confirmation offers \"Switch now\" although the daily requests of the Open Web API are used up (G7)",
+      "file": "custom_components/bosch_buderus_heating/cloud_change_flow.py",
+      "search": "        if not exhausted:\n            options.append(STEP_SWITCH)\n",
+      "replace": "        if True:\n            options.append(STEP_SWITCH)\n",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s03_the_page_names_restrictions_limits_and_the_budget"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-3",
+      "description": "opening \"Manage key\" sends a list of the gateways (0 requests on opening, OA-UX-21)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_options_flow.py",
+      "search": "        self.open_key_pages(KeyEntryPoint.MANAGE_KEY, STEP_MANAGE)\n",
+      "replace": "        await self.open_web_api_rescan()\n        self.open_key_pages(KeyEntryPoint.MANAGE_KEY, STEP_MANAGE)\n",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s11_the_dialog_names_the_mode_and_sends_nothing"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-4",
+      "description": "every check of a new key without an answer drops the gate of new keys (no limit of three in ten minutes, W-4)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "            if unanswered < NO_ANSWER_LIMIT:\n",
+      "replace": "            if True:\n",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s16_the_fourth_check_without_an_answer_is_held"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-5",
+      "description": "the message of a write limit names the time in UTC instead of the local time (OA-UX-09)",
+      "file": "custom_components/bosch_buderus_heating/write_service.py",
+      "search": "    local = dt_util.as_local(datetime.fromtimestamp(wall, UTC))\n",
+      "replace": "    local = datetime.fromtimestamp(wall, UTC)\n",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s15_the_write_limit_names_the_local_time"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-6",
+      "description": "the cloud change is offered with only the app account offered (dark rule)",
+      "file": "custom_components/bosch_buderus_heating/cloud_change_flow.py",
+      "search": "    return len(offered_cloud_kinds()) > 1 and any(\n",
+      "replace": "    return len(offered_cloud_kinds()) >= 1 and any(\n",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s01_switched_off_no_dialog_menu_text_or_request"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-7",
+      "description": "the status of an access names the mode of its systems without a choice of clouds (dark rule)",
+      "file": "custom_components/bosch_buderus_heating/connection_status.py",
+      "search": "        and len(offered_cloud_kinds()) > 1\n        and (modes := _plant_modes(texts, snapshot, key))\n",
+      "replace": "        and len(offered_cloud_kinds()) >= 1\n        and (modes := _plant_modes(texts, snapshot, key))\n",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s01_switched_off_no_dialog_menu_text_or_request"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-8",
+      "description": "the systems page of a cloud access never names the systems of another cloud (OA-UX-12)",
+      "file": "custom_components/bosch_buderus_heating/connection_flow.py",
+      "search": "            step_id=\"connection_targets_mixed\" if notes else \"connection_targets\",\n",
+      "replace": "            step_id=\"connection_targets\",\n",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s12_the_systems_page_names_systems_of_another_cloud"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-9",
+      "description": "the module check of a new key builds a gate of its own instead of the one gate of new keys (AENDERUNGEN 0f no. 17)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "        gate = await new_key_gate(hass)\n    else:\n        gate = await async_open_web_api_gate(hass)\n    client = await _key_client(\n        hass, text, gate, catalogs, request_guard=gate.require_ticket\n    )\n",
+      "replace": "        gate = await async_new_key_gate(hass)\n    else:\n        gate = await async_open_web_api_gate(hass)\n    client = await _key_client(\n        hass, text, gate, catalogs, request_guard=gate.require_ticket\n    )\n",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s17_the_module_check_shares_the_gate_of_new_keys"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-10",
+      "description": "an answer without a usable module although a fingerprint is stored is not noted for the diagnostics (K7-K11)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "        notes[gateway_id] = NO_USABLE_MODULES\n",
+      "replace": "        notes.pop(gateway_id, None)\n",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s17_the_module_check_shares_the_gate_of_new_keys"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-11",
+      "description": "RV-OA-UX2 W-1: \"Only change the validity\" counts the new expiry from today instead of the day the key was made",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "    return (created + timedelta(days=days)).isoformat()\n",
+      "replace": "    return (date.today() + timedelta(days=days)).isoformat()\n",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s20_only_the_validity_counts_from_the_day_the_key_was_made",
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s08_manage_key_replaces_it_or_only_its_validity"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-12",
+      "description": "RV-OA-UX2 W-2: away from an access with a key the confirmation offers only the general \"remove the old sign-in\"",
+      "file": "custom_components/bosch_buderus_heating/cloud_change_flow.py",
+      "search": "options.append(STEP_SWITCH_REMOVE_KEY if keyed else STEP_SWITCH_REMOVE)",
+      "replace": "options.append(STEP_SWITCH_REMOVE)",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s21_away_from_the_open_web_api_the_key_is_removed"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-13",
+      "description": "RV-OA-UX2 W-3: the counter of checks without an answer runs on time.monotonic, not on the clock of the gate",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "    now = gate.steady_time()\n",
+      "replace": "    now = __import__(\"time\").monotonic()\n",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s16_the_fourth_check_without_an_answer_is_held"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-14",
+      "description": "RV-OA-UX2 W-4 (M-RV-2): the holiday choices take every cloud view, also the Open Web API",
+      "file": "custom_components/bosch_buderus_heating/config_flow.py",
+      "search": "        coordinators = pointt_coordinators(self._entry, HOLIDAYS)\n        if coordinators is None:\n            return None\n",
+      "replace": "        coordinators = pointt_coordinators(self._entry)\n        if coordinators is None:\n            return None\n",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s13_holidays_and_schedules_leave_out_the_open_web_api"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-15",
+      "description": "RV-OA-UX2 W-4 (M-RV-3): the holiday mode choices take every cloud view, also the Open Web API",
+      "file": "custom_components/bosch_buderus_heating/config_flow.py",
+      "search": "        coordinators = pointt_coordinators(self._entry, HOLIDAYS)\n        if coordinators is None:\n            return {}\n",
+      "replace": "        coordinators = pointt_coordinators(self._entry)\n        if coordinators is None:\n            return {}\n",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s13_holidays_and_schedules_leave_out_the_open_web_api"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-16",
+      "description": "RV-OA-UX2 W-4 (M-RV-4): the schedule choices take every cloud view, also the Open Web API",
+      "file": "custom_components/bosch_buderus_heating/switch_program_flow.py",
+      "search": "        coordinators = pointt_coordinators(self._entry, SWITCH_PROGRAMS) or ()\n        result: dict[str, ProgramChoice] = {}\n",
+      "replace": "        coordinators = pointt_coordinators(self._entry) or ()\n        result: dict[str, ProgramChoice] = {}\n",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s13_holidays_and_schedules_leave_out_the_open_web_api"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-17",
+      "description": "RV-OA-UX2 W-4 (M-RV-5): the program type choices take every cloud view, also the Open Web API",
+      "file": "custom_components/bosch_buderus_heating/switch_program_flow.py",
+      "search": "        coordinators = pointt_coordinators(self._entry, SWITCH_PROGRAMS) or ()\n        result: dict[str, ModeChoice] = {}\n",
+      "replace": "        coordinators = pointt_coordinators(self._entry) or ()\n        result: dict[str, ModeChoice] = {}\n",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s13_holidays_and_schedules_leave_out_the_open_web_api"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-18",
+      "description": "RV-OA-UX2 W-6: the gate books no falls of a by other programs",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "        if fallen > 0:\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s22_sustained_use_of_other_programs_names_the_profile"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-19",
+      "description": "RV-OA-UX2 W-6: the status line looks only at the instant reading, not at the use of other programs of 24 h",
+      "file": "custom_components/bosch_buderus_heating/connection_status.py",
+      "search": "max(budget.foreign, budget.quota - budget.available - budget.own)",
+      "replace": "(budget.quota - budget.available - budget.own)",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s22_sustained_use_of_other_programs_names_the_profile"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-20",
+      "description": "RV-OA-UX2 KL-1 (M-RV-11): the notes of systems on another kind of cloud also without a choice of clouds",
+      "file": "custom_components/bosch_buderus_heating/connection_status.py",
+      "search": "        or len(offered_cloud_kinds()) < 2\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s01_switched_off_no_dialog_menu_text_or_request"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-21",
+      "description": "RV-OA-UX2 KL-1 (M-RV-7): \"Add cloud access\" shows the menu of kinds also while the Open Web API is dark",
+      "file": "custom_components/bosch_buderus_heating/cloud_options_flow.py",
+      "search": "            if KIND in missing:\n",
+      "replace": "            if True:\n",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s01_switched_off_no_dialog_menu_text_or_request"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-22",
+      "description": "RV-OA-UX2 KL-3: the expiry of the key in the German form also in English",
+      "file": "custom_components/bosch_buderus_heating/connection_status.py",
+      "search": "    return \"%d.%m.%Y\" if language.split(\"-\")[0].lower() == \"de\" else \"%Y-%m-%d\"\n",
+      "replace": "    return \"%d.%m.%Y\"\n",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s19_the_status_line_names_a_critical_start_and_other_use"
+      ]
+    }
+  ]
+}

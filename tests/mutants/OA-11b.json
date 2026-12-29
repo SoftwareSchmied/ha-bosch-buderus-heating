@@ -433,7 +433,7 @@
       "id": "M-OA-11b-37",
       "description": "_stopped reads an attribute Home Assistant does not set (KL-R2-5 of RV-OA-11b)",
       "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
-      "search": "    return bool(getattr(coordinator, \"_shutdown_requested\", False))\n",
+      "search": "    return coordinator._shutdown_requested is True\n",
       "replace": "    return bool(getattr(coordinator, \"_shut_down\", False))\n",
       "killers": [
         "tests/test_local_only_cleanup.py::test_a_stopped_coordinator_of_home_assistant_counts_as_stopped"

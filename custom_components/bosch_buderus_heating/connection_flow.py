@@ -18,7 +18,8 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
 )
 
-from .access_types import forgettable_adapter
+from .access_types import access_type, forgettable_adapter, is_cloud_kind
+from .cloud_change_flow import cloud_change_offered
 from .configuration import (
     CLOUD_KIND,
     LOCAL_KIND,
@@ -27,6 +28,7 @@ from .configuration import (
     local_values_enabled,
 )
 from .configuration_management import ConfigurationManagement, ConnectionEdit, section
+from .connection_status import other_cloud_plants
 from .const import PollingProfile
 from .ha_schema import validation as vol
 from .icom_access import is_icom_connection
@@ -105,19 +107,25 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
         self._back_target = "init"
         # Another local access is added here as well (to a plant without one or
         # as a new plant without the cloud).
-        extra = (
-            [
-                "local_setup",
-                # X77: only while a plant fits an iCom access.
-                *(
-                    ["icom_setup"]
-                    if icom_gateways(self.hass, self._entry.entry_id, snapshot)
-                    else []
-                ),
-            ]
-            if setup_support(self.hass) is not None
-            else []
-        )
+        # OA-UX2: the cloud change of a system, while two clouds are offered.
+        if cloud_change_offered(snapshot):
+            self.open_cloud_change("connections")
+        extra = [
+            *(["cloud_change"] if cloud_change_offered(snapshot) else []),
+            *(
+                [
+                    "local_setup",
+                    # X77: only while a plant fits an iCom access.
+                    *(
+                        ["icom_setup"]
+                        if icom_gateways(self.hass, self._entry.entry_id, snapshot)
+                        else []
+                    ),
+                ]
+                if setup_support(self.hass) is not None
+                else []
+            ),
+        ]
         if len(labels) <= MAX_LISTED:
             return self.async_show_menu(
                 step_id="connections",
@@ -244,21 +252,7 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
                     if local and token_management_available(connection.to_data())
                     else []
                 ),
-                *(
-                    [
-                        "connection_discover",
-                        "connection_polling",
-                        "connection_reauthenticate",
-                    ]
-                    if connection.kind == CLOUD_KIND
-                    else []
-                ),
-                *(
-                    ["connection_forget"]
-                    if connection.kind == CLOUD_KIND
-                    and self._forgettable(current_snapshot, edit.connection_id)
-                    else []
-                ),
+                *self._kind_menu(current_snapshot, edit.connection_id),
                 "connection_remove",
                 BACK,
             ],
@@ -299,6 +293,36 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
                 {vol.Required("enabled", default=enabled): BooleanSelector()}
             ),
         )
+
+    def open_cloud_change(self, parent: str) -> None:
+        """Start the cloud change of a system (cloud_change_flow); nothing
+        without that dialog."""
+
+    def _kind_menu(self, snapshot: Any, connection_id: str) -> list[str]:
+        """The entries of the kind of a cloud access, from its registry row
+        (OA-RES: never from its name): forget only with deselected
+        systems, the cloud change only while two clouds are offered. A kind
+        the dialogs do not offer keeps only the common entries (Plan 7.1)."""
+        connection = snapshot.connections[connection_id]
+        row = access_type(connection.kind)
+        if row is None or row.role_in_plant != "cloud" or not row.offered:
+            return []
+        entries: list[str] = []
+        for item in row.ui.menu:
+            if item == "connection_forget" and not self._forgettable(
+                snapshot, connection_id
+            ):
+                continue
+            if item == "cloud_change":
+                if not cloud_change_offered(snapshot):
+                    continue
+                self.open_cloud_change("connection")
+                self._preselect_plant(snapshot, connection_id)
+            entries.append(item)
+        return entries
+
+    def _preselect_plant(self, snapshot: Any, connection_id: str) -> None:
+        """The cloud change opened from an access starts with its system."""
 
     @staticmethod
     def _forgettable(snapshot: Any, connection_id: str) -> dict[str, str]:
@@ -392,8 +416,13 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
                 for key, item in bindings.items()
             },
         )
+        # OA-UX-12: the systems another kind of cloud serves, with the way to
+        # the cloud change (only with a choice of clouds).
+        notes = other_cloud_plants(self.hass, self._entry, snapshot, edit.connection_id)
         return self.async_show_form(
-            step_id="connection_targets",
+            step_id="connection_targets_mixed" if notes else "connection_targets",
+            description_placeholders={"notes": notes} if notes else None,
+            back_to="connection" if notes else None,
             data_schema=vol.Schema(
                 {
                     vol.Required(
@@ -406,6 +435,12 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
             ),
         )
 
+    async def async_step_connection_targets_mixed(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """OA-UX-12: the systems page with its notes (the same form)."""
+        return await self.async_step_connection_targets(user_input)
+
     async def async_step_connection_polling(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -414,7 +449,7 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
             if edit is None or self._management().edit(edit.connection_id) != edit:
                 raise ConfigurationError("configuration_changed")
             snapshot = self._management().current()
-            if snapshot.connections[edit.connection_id].kind != CLOUD_KIND:
+            if not is_cloud_kind(snapshot.connections[edit.connection_id].kind):
                 raise ConfigurationError("unsupported_connection")
             if user_input is not None:
                 profile = PollingProfile(user_input["polling_profile"])
