@@ -319,7 +319,80 @@ def _evidence(
     return evidence
 
 
-def test_a_failing_check_names_the_model_the_check_and_the_steps() -> None:
+# The gaps OA-11b settled, as probes of the rules of a gap (owner OA-PROBE):
+# the clean-up of a removed local access with a reload, the late clean-up by
+# a later cloud change and the hand-over when the app joins after a long run
+# of the local plant view with reloads.
+_LONG_LOCAL_VIEW: Final = (
+    "OL",
+    ("reload", "off_open_web_api", "reload", "remove_open_web_api", "add_app"),
+)
+PROBE_CLEAN_UP: Final = ha_chaos.Gap(
+    "P1",
+    "OA-PROBE",
+    "probe: the sensors of a removed local access go with a reload",
+    ("AL", ("remove_local", "reload")),
+    starts=frozenset({"A"}),
+    steps=frozenset({"reload"}),
+    pattern=r"local_(data_points|signals)_|:local_only:",
+)
+PROBE_LATE_CLEAN_UP: Final = ha_chaos.Gap(
+    "P1",
+    "OA-PROBE",
+    "probe: the sensors of a removed local access go with a later cloud change",
+    ("AL", ("remove_local", "cloud_change_to_open_web_api", "cloud_change_to_app")),
+    starts=frozenset({"A", "O"}),
+    absent=frozenset({"L"}),
+    steps=frozenset({"cloud_change_to_app", "cloud_change_to_open_web_api"}),
+    pattern=r"^gone: .*(local_(data_points|signals)_|:local_only:)",
+)
+PROBE_HAND_OVER: Final = ha_chaos.Gap(
+    "P1",
+    "OA-PROBE",
+    "probe: local single entities go when the app joins",
+    _LONG_LOCAL_VIEW,
+    starts=frozenset({"L", "OL"}),
+    steps=frozenset({"add_app"}),
+    ends=frozenset({"AL"}),
+    pattern=r"^gone: .*:local_only:",
+)
+PROBE_CHANGE_BACK: Final = ha_chaos.Gap(
+    "P1",
+    "OA-PROBE",
+    "probe: local single entities go by the cloud change back to the app",
+    (
+        "L",
+        (
+            "add_app",
+            "reload",
+            "reload",
+            "remove_app",
+            "add_open_web_api",
+            "reload",
+            "cloud_change_to_app",
+        ),
+    ),
+    starts=frozenset({"L", "OL"}),
+    steps=frozenset({"add_app", "cloud_change_to_app"}),
+    ends=frozenset({"AL"}),
+    pattern=r"^gone: .*:local_only:",
+    deep=True,
+)
+PROBE_SECOND_CIRCUITS: Final = ha_chaos.Gap(
+    "P1",
+    "OA-PROBE",
+    "probe: the sensors of the second circuits stay placeholders when the app joins",
+    _LONG_LOCAL_VIEW,
+    starts=frozenset({"L", "OL"}),
+    steps=frozenset({"add_app"}),
+    ends=frozenset({"AL"}),
+    pattern=r"^no object: sensor\.heating_(heating_circuit_[2-4]|hot_water_2)_",
+)
+
+
+def test_a_failing_check_names_the_model_the_check_and_the_steps(
+    monkeypatch,
+) -> None:
     """OA-MOD4-S04: a check a step fails fails the example with MOD-04, the
     check, the findings and the named steps; a check the matrix or the model
     names as a known gap for that step passes and is noted (known_hits),
@@ -351,7 +424,9 @@ def test_a_failing_check_names_the_model_the_check_and_the_steps() -> None:
         machine.verify(
             "AL", change, _evidence(before, after, "OL", "AL"), Named(), ("P1",)
         )
-    # A gap of the model covers its findings only.
+    # A gap of the model covers its findings only (a probe gap: OA-11b settled
+    # the clean-up of a removed local access with a reload).
+    monkeypatch.setattr(ha_chaos, "MODEL_FOUND", (*MODEL_FOUND, PROBE_CLEAN_UP))
     local = _register({"000123:local_data_points_load": "sensor.load"})
     empty = _register({})
     machine.verify("A", "reload", _evidence(local, empty, "A", "A"), Named(), ("P1",))
@@ -362,8 +437,7 @@ def test_a_failing_check_names_the_model_the_check_and_the_steps() -> None:
             "AL", "reload", _evidence(local, empty, "AL", "AL"), Named(), ("P1",)
         )
     # The replay of a witness takes its gap as known at no step.
-    gap = next(g for g in MODEL_FOUND if (g.check, g.owner) == ("P1", "OA-11b"))
-    machine.open_gap = gap
+    machine.open_gap = PROBE_CLEAN_UP
     machine.index = 3
     with pytest.raises(InvariantBroken):
         machine.verify(
@@ -855,7 +929,8 @@ def test_a_gap_of_placeholders_holds_only_while_they_come_back(
         recovers=True,
         deep=True,
     )
-    monkeypatch.setattr(ha_chaos, "MODEL_FOUND", (*MODEL_FOUND, gap))
+    # With the probe of the clean-up with a reload, a gap without recovery.
+    monkeypatch.setattr(ha_chaos, "MODEL_FOUND", (*MODEL_FOUND, gap, PROBE_CLEAN_UP))
     machine = type("Probe", (HaChaos,), {"stage": ha_chaos.DEEP_STAGE})()
     machine.step("start in L")
     machine.step("L: restart")
@@ -1012,12 +1087,20 @@ def test_a_reading_back_late_is_judged_against_its_last_object(step) -> None:
         )
 
 
-def test_oa_t1d_s19_the_gaps_of_the_hand_over_cover_only_their_findings() -> None:
+def test_oa_t1d_s19_the_gaps_of_the_hand_over_cover_only_their_findings(
+    monkeypatch,
+) -> None:
     """OA-T1d-S19 (RV-OA-T1d K-1, W-1): the gaps of the hand-over when the
-    app joins (OA-11b) cover local single entities gone at add_app from L or
-    OL to AL (also by the cloud change back to the app, only in the stages
-    deep and chaos) and placeholders of the local sensors of the second
-    circuits, nothing else: no other placeholder, no other step or mode."""
+    app joins cover local single entities gone at add_app from L or OL to AL
+    (also by the cloud change back to the app, only in the stages deep and
+    chaos) and placeholders of the local sensors of the second circuits,
+    nothing else: no other placeholder, no other step or mode (the gaps at
+    add_app as probes since OA-11b settled them)."""
+    monkeypatch.setattr(
+        ha_chaos,
+        "MODEL_FOUND",
+        (*MODEL_FOUND, PROBE_HAND_OVER, PROBE_SECOND_CIRCUITS, PROBE_CHANGE_BACK),
+    )
     gone = "gone: ('sensor', '000123:local_only:notifications')"
     second = "no object: sensor.heating_heating_circuit_2_target_temperature"
     cover = ha_chaos.known_cover
@@ -1036,12 +1119,13 @@ def test_oa_t1d_s19_the_gaps_of_the_hand_over_cover_only_their_findings() -> Non
     assert cover(*change, deep=True) is not None
 
 
-def test_a_late_clean_up_is_known_only_without_a_local_access() -> None:
+def test_a_late_clean_up_is_known_only_without_a_local_access(monkeypatch) -> None:
     """OA-MOD4-S20: the gap of the late clean-up after remove_local (P1,
-    OA-11b, the cloud change removes the local rows) holds only while no
-    local access is present before the step (RV-OA-MOD4 round 2 item 3):
-    with a local access present, switched off too, the same loss is no known
-    gap."""
+    the cloud change removes the local rows; a probe since OA-11b settled
+    it) holds only while no local access is present before the step
+    (RV-OA-MOD4 round 2 item 3): with a local access present, switched off
+    too, the same loss is no known gap."""
+    monkeypatch.setattr(ha_chaos, "MODEL_FOUND", (*MODEL_FOUND, PROBE_LATE_CLEAN_UP))
     text = "gone: ('sensor', '000123:local_data_points_load')"
     for step in ("cloud_change_to_app", "cloud_change_to_open_web_api"):
         start = "O" if step == "cloud_change_to_app" else "A"
@@ -1049,7 +1133,7 @@ def test_a_late_clean_up_is_known_only_without_a_local_access() -> None:
         cover = ha_chaos.known_cover(
             start, step, end, "P1", text, present=frozenset({start})
         )
-        assert cover is not None and cover[0] == "OA-11b", step
+        assert cover is not None and cover[0] == "OA-PROBE", step
         assert (
             ha_chaos.known_cover(
                 start, step, end, "P1", text, present=frozenset({start, "L"})
