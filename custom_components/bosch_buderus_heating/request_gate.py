@@ -54,7 +54,8 @@ not for the limits). Three 2xx answers in a row without a usable header
 (other answers neither count nor reset) switch to the own book with q of the
 pin (``a_est = q - book``); the next usable header brings the mirror back.
 What a later header shows below the own projection goes to a second book of
-24 hours (other programs, ``ScopeView.foreign``; in memory only).
+24 hours (other programs, ``ScopeView.foreign``), saved in the snapshot like
+the own book; no share of the deficit after a start counts as foreign.
 Levels from the estimate: normal >= 0.30 q, low 0.15-0.30 q, critical
 0.05-0.15 q, exhausted below; a better level only 0.05 q above its
 threshold. Every decision uses the steady clock; the wall
@@ -128,6 +129,9 @@ LEVELS: Final = (Level.NORMAL, Level.LOW, Level.CRITICAL, Level.EXHAUSTED)
 RECONCILED: Final = "reconciled"
 # The entries of the book of other programs (RV-OA-UX2 W-6).
 FOREIGN: Final = "foreign"
+# A saved slot of that book may lie this far ahead (wall times of a snapshot
+# are rounded to milliseconds); a later one is left out.
+_AHEAD_SECONDS: Final = 0.01
 # Single flight: waiting requests per scope, and how long a read waits.
 QUEUE_LIMIT: Final = 16
 # The reason for a request the level of the gate does not admit (its rule
@@ -388,7 +392,7 @@ class ScopeView:
     paused_until: float | None
     # RV-OA-UX2 W-6: the requests of other programs in the last 24 hours as
     # far as the headers show them (falls of a beyond the own requests and
-    # the refill); kept in memory only.
+    # the refill); saved in the snapshot like the own book (OA-UX2 Teil B).
     foreign: float = 0.0
 
 
@@ -452,6 +456,32 @@ class _Scope:
     last_platform: float | None = None
     others: float | None = None
     foreign: RequestBook = field(default_factory=RequestBook)
+
+
+def _foreign_rows(
+    rows: object, now: float, steady: Callable[[object], float | None]
+) -> list[tuple[float, str, float]]:
+    """The saved book of other programs (OA-UX2 Teil B): rows [wall time of
+    the slot, amount]; a row that is no such pair, lies ahead, is older than
+    the book keeps or holds no amount a quota can have is left out (the book
+    leaves out one that is not positive; a store without the book, an
+    earlier version, gives none)."""
+    found: list[tuple[float, str, float]] = []
+    for row in rows if isinstance(rows, list) else ():
+        if not isinstance(row, list) or len(row) != 2:
+            continue
+        start, amount = steady(row[0]), row[1]
+        if (
+            start is None
+            or start > now + _AHEAD_SECONDS
+            or now - start >= DAY_SECONDS
+            or isinstance(amount, bool)
+            or not isinstance(amount, int | float)
+            or not amount < 2**31
+        ):
+            continue
+        found.append((start, FOREIGN, float(amount)))
+    return found
 
 
 def _bounded(seconds: float | None, default: float) -> float:
@@ -1223,13 +1253,24 @@ class RequestGate:
                 [at(start), purpose, round(amount, 4)]
                 for start, purpose, amount in state.book.entries(now)
             ]
+            # OA-UX2 Teil B: the book of other programs, kept like the own one.
+            foreign = [
+                [at(start), round(amount, 4)]
+                for start, _purpose, amount in state.foreign.entries(now)
+            ]
             cooldowns = {
                 path: at(until)
                 for path, until in state.cooldowns.items()
                 if until > now
             }
             pause = state.pause_until if (state.pause_until or 0) > now else None
-            if state.mirror.tat is None and not book and not cooldowns and not pause:
+            if (
+                state.mirror.tat is None
+                and not book
+                and not foreign
+                and not cooldowns
+                and not pause
+            ):
                 continue
             scopes[scope] = {
                 "tat": at(state.mirror.tat),
@@ -1238,6 +1279,9 @@ class RequestGate:
                 "book": book,
                 "pause_until": at(pause),
                 "cooldowns": cooldowns,
+                # Only with entries: a record without it is the format of
+                # the versions before (INV-26).
+                **({"foreign": foreign} if foreign else {}),
             }
         access = self._access_until if (self._access_until or 0) > now else None
         return {
@@ -1291,6 +1335,7 @@ class RequestGate:
                 ):
                     entries.append((start, row[1], float(row[2])))
             state.book.restore(now, entries)
+            state.foreign.restore(now, _foreign_rows(item.get("foreign"), now, steady))
             state.pause_until = steady(item.get("pause_until"))
             cooldowns = item.get("cooldowns")
             for path, until in cooldowns.items() if isinstance(cooldowns, dict) else ():
