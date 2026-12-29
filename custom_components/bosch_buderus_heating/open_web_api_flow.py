@@ -154,8 +154,10 @@ class KeyEntryWay:
 KEY_ENTRY_WAYS: Final[tuple[KeyEntryWay, ...]] = (
     KeyEntryWay(KeyEntryPoint.SETUP, "config", STEP_INTRO, "OA-UX1"),
     KeyEntryWay(KeyEntryPoint.REAUTH, "config", STEP_REAUTH, "OA-UX1"),
-    KeyEntryWay(KeyEntryPoint.ADD_ACCESS, "options", "connection_add_cloud", "OA-UX2"),
-    KeyEntryWay(KeyEntryPoint.CLOUD_CHANGE, "options", "cloud_change", "OA-UX2"),
+    # OA-UX2: both lead back to the menu of the key (its "Back" leads on to
+    # "Add cloud access" or to the cloud change of the plant).
+    KeyEntryWay(KeyEntryPoint.ADD_ACCESS, "options", STEP_INTRO, "OA-UX2"),
+    KeyEntryWay(KeyEntryPoint.CLOUD_CHANGE, "options", STEP_INTRO, "OA-UX2"),
     KeyEntryWay(
         KeyEntryPoint.MANAGE_KEY, "options", "open_web_api_key_manage", "OA-UX2"
     ),
@@ -249,24 +251,10 @@ def new_open_web_api_configuration(
     if set(selected) & elsewhere:
         raise ConfigurationError("cloud_local_first_other_entry")
     connection = "connection_" + uuid4().hex
-    settings: dict[str, Any] = {
-        "enabled": True,
-        "polling_profile": PollingProfile.STANDARD.value,
-        "key_validity": validity,
-    }
-    expiry = key_expiry(validity, dt_util.now().date())
-    if expiry is not None:
-        settings["key_expiry"] = expiry
+    record, settings = new_access_parts(key, validity)
     data: dict[str, Any] = {
         "revision": 0,
-        "connections": {
-            connection: {
-                "kind": KIND,
-                "auth_epoch": 0,
-                "config_revision": 0,
-                "credentials": {"api_key": key},
-            }
-        },
+        "connections": {connection: record},
         "targets": {},
         "bindings": {},
         "legacy_extra": {},
@@ -276,11 +264,31 @@ def new_open_web_api_configuration(
         "targets": {},
         "bindings": {},
     }
-    for gateway in selected:
+    add_gateway_systems(data, options, connection, selected)
+    return load_configuration(owner_id, data, options)
+
+
+def add_gateway_systems(
+    data: dict[str, Any],
+    options: dict[str, Any],
+    connection: str,
+    gateways: Iterable[str],
+) -> None:
+    """A system per gateway, bound to the access with the key (the setup and
+    "Search gateways"): the kind of the system and the namespace of its
+    identity from the registry row (OA-RES, RV-OA-UX2 KL-7); the legacy
+    identity is the one of a system of the app account, so both find the
+    same system."""
+    row = access_type(KIND)
+    if row is None:
+        raise ConfigurationError("access_kind_unknown")
+    target_kind = row.target_kinds[0]
+    namespace = row.adapters[ADAPTER].namespaces[0]
+    for gateway in gateways:
         target_id, binding_id = "target_" + uuid4().hex, "binding_" + uuid4().hex
-        locator = {"namespace": "pointt_gateway", "value": gateway}
+        locator = {"namespace": namespace, "value": gateway}
         data["targets"][target_id] = {
-            "kind": "pointt_object",
+            "kind": target_kind,
             "identities": [{**locator, "evidence": "authenticated_listing"}],
             "legacy_identity": {"format": "pointt_v3", "gateway_id": gateway},
         }
@@ -293,7 +301,26 @@ def new_open_web_api_configuration(
         }
         options["targets"][target_id] = {"read_order": [binding_id]}
         options["bindings"][binding_id] = {"enabled": True}
-    return load_configuration(owner_id, data, options)
+
+
+def new_access_parts(key: str, validity: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The stored record and the options of a new access with a checked key
+    (the setup, "Add cloud access" and the cloud change store it alike)."""
+    settings: dict[str, Any] = {
+        "enabled": True,
+        "polling_profile": PollingProfile.STANDARD.value,
+        "key_validity": validity,
+    }
+    expiry = key_expiry(validity, dt_util.now().date())
+    if expiry is not None:
+        settings["key_expiry"] = expiry
+    record: dict[str, Any] = {
+        "kind": KIND,
+        "auth_epoch": 0,
+        "config_revision": 0,
+        "credentials": {"api_key": key},
+    }
+    return record, settings
 
 
 def gateway_notes(

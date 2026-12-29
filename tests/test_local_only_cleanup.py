@@ -87,6 +87,8 @@ class Plant:
             resources={HEALTH: object()},
             last_update_success=True,
             _cloud_backoff_until=0.0,
+            # Home Assistant's own flag of a shut down coordinator.
+            _shutdown_requested=False,
             local_selection=None,
             async_add_listener=self._listen,
         )

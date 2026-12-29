@@ -47,6 +47,9 @@ def test_every_outcome_has_a_page_in_every_language(path: Path) -> None:
         assert page["title"].strip() and page["description"].strip(), reason
         assert set(page) == {"title", "description"}, reason
     for code in TEST_CODES:
+        key = f"options.step.connection_test_{code}.description"
+        if path.stem not in ("strings", "en", "de") and key in pending:
+            continue
         page = steps[f"connection_test_{code}"]
         assert page["title"].strip() and page["description"].strip(), code
     # No menu carries a built note any more.
@@ -280,6 +283,8 @@ def test_variants_of_intermediate_forms_say_next() -> None:
     others.update(
         {"rrc_installer_confirm_ems_interface", "rrc_installer_confirm_heating_type"}
     )
+    # OA-UX2: menus that only share the name of a form (no button to name).
+    others.update({"cloud_change_confirm", "connection_add_cloud_kind"})
     variants = {
         step
         for step in strings["options"]["step"]

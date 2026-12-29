@@ -28,8 +28,16 @@ access of a plant, managing the key and the two repairs "expires soon" and
 - The reminder before the stored expiry date: 30 days, 14 for a validity of
   at most 90 days, 3 for 7 days; "don't know" stores 90 days from the entry.
 - An access without a system is idle (``ConnectionRuntime``): it sends
-  nothing, the key stays, its status says "resting (key stored)"; it is
-  removed through the options.
+  nothing, the key stays, its status says that it rests with the key
+  stored; it is removed through the options.
+- RV-OA-UX1 W-4: checks of a new key without an answer (a 5xx, a time-out, a
+  refused connection) drop the spacing of the gate of new keys at most
+  ``NO_ANSWER_LIMIT`` times in ``NO_ANSWER_WINDOW`` seconds on the steady
+  clock of that gate (RV-OA-UX2 W-3); after that the spacing holds the next
+  check again (``open_web_api_rate_limited`` without a request).
+- "Only change the validity" counts the new expiry from the day the key was
+  made (stored expiry minus stored validity) or takes the date of the
+  portal's column "Expires", never from today (RV-OA-UX2 W-1).
 
 The key never reaches a log line, a diagnosis, a flow result, a placeholder
 or the text of an exception.
@@ -40,7 +48,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import secrets
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, MutableMapping
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from enum import StrEnum
@@ -115,10 +123,25 @@ UNKNOWN: Final = "unknown"
 VALIDITY_CHOICES: Final = (*VALIDITY_DAYS, NEVER, UNKNOWN)
 # "don't know": the validity the portal preselects, counted from the entry.
 ASSUMED_DAYS: Final = 90
+# RV-OA-UX2 W-1: the date of the column "Expires" of the portal, asked by
+# "Only change the validity" when the stored options cannot give the day the
+# key was made (a key stored as never expiring).
+EXPIRES_FIELD: Final = "key_expires"
+EXPIRES_REQUIRED: Final = "open_web_api_expires_required"
 # The scope of a new key on its own gate (no access yet).
 NEW_KEY_SCOPE: Final = "new_key"
 # RV-OA-4b W-1: the one gate of new keys of this run of Home Assistant.
 NEW_KEY_GATE: Final = f"{DOMAIN}_open_web_api_new_key_gate"
+# RV-OA-UX1 W-4: at most this many checks of a new key without an answer
+# drop the spacing of that gate within the window (steady seconds of the gate).
+NO_ANSWER_LIMIT: Final = 3
+NO_ANSWER_WINDOW: Final = 600.0
+NO_ANSWERS: Final = f"{DOMAIN}_open_web_api_no_answers"
+# OA-7 K8 (Plan 4.5 G2): why the module comparison of a plant found nothing
+# to compare, per gateway, for the diagnostics (Teil B: diagnostics.py shows
+# it); "no_usable_modules": a stored fingerprint, but no module in the answer.
+MODULE_NOTES: Final = f"{DOMAIN}_open_web_api_module_notes"
+NO_USABLE_MODULES: Final = "no_usable_modules"
 
 # The fixed error codes of a key (Plan 6.3); the form shows them as they are.
 KEY_INVALID_CHARS: Final = "open_web_api_key_invalid_chars"
@@ -285,14 +308,11 @@ async def check_key(
         gate, scope = await new_key_gate(hass), NEW_KEY_SCOPE
     else:
         gate, scope = await async_open_web_api_gate(hass), access_scope(*access)
-    integration = await async_get_integration(hass, DOMAIN)
-    client = OpenWebApiClient(
-        async_get_clientsession(hass),
-        SecretValue(text),
-        allowed=gate_allowed(catalogs),
-        user_agent=user_agent(str(integration.version or "")),
-        base_url=OPEN_WEB_API_BASE_URL,
-        header_listener=gate.observe,
+    client = await _key_client(
+        hass,
+        text,
+        gate,
+        catalogs,
         request_guard=gate.require_ticket,
         page_parameter=GATEWAY_LIST_PAGE_PARAMETER,
     )
@@ -315,13 +335,60 @@ async def check_key(
         entries = ()
     except PointTError as error:
         _LOGGER.debug("The key check got no answer (%s)", type(error).__name__)
+        # RV-OA-UX1 KL-7: a pause of the gate comes only with a 429, which
+        # ends above as RateLimited, and a check held by a pause raises
+        # RequestDeferred before it sends; the second half of the condition
+        # only keeps a pause another check started meanwhile.
         if access is None and gate.paused_until(scope) is None:
             # A list without an answer (an outage, a 5xx, no connection)
             # leaves no spacing behind: the next check once the platform
-            # answers again goes out (OA-MOD4-S06). A pause stays held.
-            forget_new_key_gate(hass)
+            # answers again goes out (OA-MOD4-S06). A pause stays held, and
+            # so does the spacing after NO_ANSWER_LIMIT checks without an
+            # answer in NO_ANSWER_WINDOW (RV-OA-UX1 W-4).
+            unanswered = _note_no_answer(hass, gate)
+            if unanswered < NO_ANSWER_LIMIT:
+                forget_new_key_gate(hass)
         return KeyCheck(CANNOT_CONNECT)
     return evaluate(entries, bound, key_fingerprint(text))
+
+
+def _note_no_answer(hass: HomeAssistant, gate: RequestGate) -> int:
+    """Note a check of a new key without an answer; the number of such
+    checks within the last NO_ANSWER_WINDOW seconds, this one included, on
+    the steady clock of the gate (the clock of its spacing, RV-OA-UX2 W-3)."""
+    now = gate.steady_time()
+    seen = cast(list[float], hass.data.get(NO_ANSWERS, []))
+    recent = [moment for moment in seen if 0 <= now - moment < NO_ANSWER_WINDOW]
+    recent.append(now)
+    hass.data[NO_ANSWERS] = recent
+    return len(recent)
+
+
+async def _key_client(
+    hass: HomeAssistant,
+    text: str,
+    gate: RequestGate,
+    catalogs: Any,
+    *,
+    request_guard: Any,
+    page_parameter: str | None = None,
+) -> OpenWebApiClient:
+    """The client of a key check (OA-7 K6: one place for check_key and
+    check_plant): the key, the positive list and the gate's listener."""
+    integration = await async_get_integration(hass, DOMAIN)
+    extra: dict[str, Any] = {}
+    if page_parameter is not None:
+        extra["page_parameter"] = page_parameter
+    return OpenWebApiClient(
+        async_get_clientsession(hass),
+        SecretValue(text),
+        allowed=gate_allowed(catalogs),
+        user_agent=user_agent(str(integration.version or "")),
+        base_url=OPEN_WEB_API_BASE_URL,
+        header_listener=gate.observe,
+        request_guard=request_guard,
+        **extra,
+    )
 
 
 def forget_new_key_gate(hass: HomeAssistant) -> None:
@@ -345,7 +412,12 @@ async def new_key_gate(hass: HomeAssistant) -> RequestGate:
 
 
 async def check_plant(
-    hass: HomeAssistant, key: str, gateway_id: str, stored: frozenset[str] | None
+    hass: HomeAssistant,
+    key: str,
+    gateway_id: str,
+    stored: frozenset[str] | None,
+    *,
+    access: tuple[str, str] | None = None,
 ) -> str:
     """G2 of the join of a plant (Plan 4.5 step 3): one read of
     ``/system/basicInfo`` of its gateway, alone (inside a bulk query it
@@ -355,19 +427,18 @@ async def check_plant(
     stored fingerprint, no usable module in the answer) join like the app;
     NO_MATCH is another system. A refused or unanswered read raises
     ``ConfigurationError`` with the fixed code of the key check; nothing
-    is stored."""
+    is stored. A new key reads on the one gate of new keys (AENDERUNGEN 0f
+    no. 17), a stored access (``access``: entry, access) on the gate of the
+    stored accesses. UNKNOWN for want of a module in the answer although a
+    fingerprint is stored is noted for the diagnostics (``MODULE_NOTES``)."""
     text = entered_key(key)
     catalogs = await async_web_catalogs(hass)
-    gate = await async_new_key_gate(hass)
-    integration = await async_get_integration(hass, DOMAIN)
-    client = OpenWebApiClient(
-        async_get_clientsession(hass),
-        SecretValue(text),
-        allowed=gate_allowed(catalogs),
-        user_agent=user_agent(str(integration.version or "")),
-        base_url=OPEN_WEB_API_BASE_URL,
-        header_listener=gate.observe,
-        request_guard=gate.require_ticket,
+    if access is None:
+        gate = await new_key_gate(hass)
+    else:
+        gate = await async_open_web_api_gate(hass)
+    client = await _key_client(
+        hass, text, gate, catalogs, request_guard=gate.require_ticket
     )
     try:
         async with gate.admit(gateway_id, BASIC_INFO_PATH, "GET", Purpose.PROBE_USER):
@@ -379,7 +450,13 @@ async def check_plant(
     except PointTError as error:
         _LOGGER.debug("The module check got no answer (%s)", type(error).__name__)
         raise ConfigurationError(CANNOT_CONNECT) from None
-    evidence = compare_modules(stored, module_fingerprint(resource.values))
+    observed = module_fingerprint(resource.values)
+    evidence = compare_modules(stored, observed)
+    notes = cast(MutableMapping[str, str], hass.data.setdefault(MODULE_NOTES, {}))
+    if stored and not observed:
+        notes[gateway_id] = NO_USABLE_MODULES
+    else:
+        notes.pop(gateway_id, None)
     if evidence is ModuleEvidence.NO_MATCH:
         return MODULES_NO_MATCH
     return MODULES_MATCH if evidence is ModuleEvidence.MATCH else MODULES_UNKNOWN
@@ -420,6 +497,43 @@ def reminder_days(validity: object) -> int | None:
     if days <= 7:
         return 3
     return 14 if days <= 90 else 30
+
+
+def key_created(settings: Mapping[str, object]) -> date | None:
+    """The day a stored key was made: its stored expiry minus its stored
+    validity ("don't know" or none stored: ASSUMED_DAYS, as the expiry was
+    counted); None without a stored expiry."""
+    expiry = settings.get("key_expiry")
+    validity = settings.get(VALIDITY_FIELD)
+    days = (
+        ASSUMED_DAYS
+        if validity in (None, UNKNOWN)
+        else VALIDITY_DAYS.get(str(validity))
+    )
+    if not isinstance(expiry, str) or days is None:
+        return None
+    try:
+        return date.fromisoformat(expiry) - timedelta(days=days)
+    except ValueError:
+        return None
+
+
+def changed_expiry(
+    settings: Mapping[str, object], validity: str, expires: date | None
+) -> str | None:
+    """The expiry date after "Only change the validity" (Plan 6.5, RV-OA-UX2
+    W-1): None for a key without expiry; the date of the portal's "Expires"
+    when given; else counted from the day the key was made, never from
+    today. Neither known: KeyEntryError(EXPIRES_REQUIRED)."""
+    if validity == NEVER:
+        return None
+    if expires is not None:
+        return expires.isoformat()
+    created = key_created(settings)
+    if created is None:
+        raise KeyEntryError(EXPIRES_REQUIRED)
+    days = ASSUMED_DAYS if validity == UNKNOWN else VALIDITY_DAYS[validity]
+    return (created + timedelta(days=days)).isoformat()
 
 
 def reminder_due(settings: Mapping[str, object], today: date) -> bool:
