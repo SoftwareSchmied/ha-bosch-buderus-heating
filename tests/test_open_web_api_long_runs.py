@@ -89,7 +89,6 @@ from tests.helpers.oa_ll_runs import (
     gate,
     intervals_of,
     known_gap,
-    known_gaps,
     large_plant,
     long_run,
     paired_paths,
@@ -107,8 +106,8 @@ from tests.helpers.open_web_api_server import default_gateway
 # loaded machine); the time-out of the suite (120 s) is for unit tests.
 LONG_RUN_TIMEOUT = 1500
 # The week with tracemalloc (OA-P-21) fires every timer at its own test time
-# on the ordered bridge: up to about 28 min under load (-n 3), longer than a
-# long run may take.
+# on the ordered bridge: about 30 min under load (-n 3), longer than a long
+# run may take.
 WEEK_TIMEOUT = 2700
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 HOUR = 3600.0
@@ -934,8 +933,8 @@ def web_access(harness: ModeHarness) -> str:
 
 def budget_hint(harness: ModeHarness) -> str | None:
     """The status line of the Open Web API access when it names the profile
-    cloud_friendly while the entry runs the standard profile (plan 3.7: from
-    0.2 q foreign use a day the status line names it); None without."""
+    cloud_friendly while the entry runs the standard profile (plan 3.7,
+    decision 0f no. 20: once foreign use lowers the bucket); None without."""
     assert harness.entry is not None
     key = web_access(harness)
     stored = harness.entry.options.get("connections", {}).get(key, {})
@@ -943,6 +942,11 @@ def budget_hint(harness: ModeHarness) -> str | None:
     line = connection_status.connection_description(harness.hass, harness.entry, key)
     named = connection_status._texts(harness.hass)["cloud_friendly"]
     return line if named in line else None
+
+
+# OA-P-19: from this share of q foreign use a day the bucket falls (below
+# it the server refills faster than the own and the foreign requests take).
+HINT_SHARE = 0.7
 
 
 @pytest.mark.parametrize(
@@ -965,12 +969,16 @@ async def test_oa_p19_heavy_foreign_use_for_three_days(
 ) -> None:
     """OA-P-19, AK-18: 3 days of an O entry while another program uses 0.6 q
     or 0.8 q a day: no 429 of own requests, no entity becomes unavailable,
-    and the status line of the access shows a state other than starting and
-    names the profile cloud_friendly (plan 3.7; known gaps OA-UX2). 0.8 q
-    alone leaves the bucket above 0.3 q for 3 days (it falls by about
-    0.1 q a day), so the third run starts after the other program took
-    0.88 q at once: the level reaches critical and the main readings keep
-    at least 3 main intervals apart there (less half a wake-up, plan 3.7)."""
+    and the status line of the access shows a state other than starting.
+    It names the profile cloud_friendly where the foreign use lowers the
+    bucket (plan 3.7, decision 0f no. 20): under 0.8 q a day and after a
+    burst. 0.6 q a day stays below the refill rate: the bucket stays full,
+    the foreign use is invisible in the headers and costs nothing, so the
+    level stays normal and no hint shows. 0.8 q alone leaves the bucket
+    above 0.3 q for 3 days (it falls by about 0.1 q a day), so the third
+    run starts after the other program took 0.88 q at once: the level
+    reaches critical and the main readings keep at least 3 main intervals
+    apart there (less half a wake-up, plan 3.7)."""
     async with long_run(
         hass, "O", hass_storage=hass_storage, tmp_path=tmp_path, monkeypatch=monkeypatch
     ) as (harness, book):
@@ -1008,6 +1016,11 @@ async def test_oa_p19_heavy_foreign_use_for_three_days(
             for earlier, later in pairwise(core)
             if level_at(later) == str(Level.CRITICAL)
         ]
+        assert went == set(), sorted(went)
+        key = web_access(harness)
+        line = connection_status.connection_description(hass, harness.entry, key)
+        state = connection_status.access_status(harness.entry, key).state
+        hint = budget_hint(harness)
         report(
             f"OA-P-19 {share} after {burst}",
             purposes=dict(book.by_purpose()),
@@ -1015,31 +1028,25 @@ async def test_oa_p19_heavy_foreign_use_for_three_days(
             critical_spacing=sorted(spacing)[:5],
             main=main,
             unavailable=sorted(went),
+            status_line=line,
         )
-        assert went == set(), sorted(went)
-        key = web_access(harness)
-        line = connection_status.connection_description(hass, harness.entry, key)
-        state = connection_status.access_status(harness.entry, key).state
-        hints = (
-            (
-                state != "starting",
-                f"{HINTS} (state in the status line)",
-                "after 3 days the status line of the access still shows its"
-                f" state as starting: {line!r}",
-            ),
-            (
-                budget_hint(harness) is not None,
-                f"{HINTS} (profile in the status line, plan 3.7)",
-                "the status line of the access does not name the profile"
-                f" cloud_friendly under {share} q foreign use a day: {line!r}",
-            ),
+        assert state != "starting", line
+        if share < HINT_SHARE and not burst:
+            # Below the refill rate the bucket stays full: the foreign use
+            # is invisible in the headers and costs nothing, no hint.
+            assert {level for _at, level in levels} == {str(Level.NORMAL)}, Counter(
+                level for _at, level in levels
+            )
+            assert hint is None, line
+            return
+        assert hint is not None, (
+            "the status line of the access does not name the profile"
+            f" cloud_friendly under {share} q foreign use a day: {line!r}"
         )
-        if not burst:
-            known_gaps(*hints)
-        assert critical, Counter(level for _at, level in levels)
-        assert spacing, "no main reading in critical"
-        assert min(spacing) >= 3 * main - STEP / 2, sorted(spacing)[:5]
-        known_gaps(*hints)
+        if burst:
+            assert critical, Counter(level for _at, level in levels)
+            assert spacing, "no main reading in critical"
+            assert min(spacing) >= 3 * main - STEP / 2, sorted(spacing)[:5]
 
 
 # ------------------------------------------------------------------ OA-P-05/21

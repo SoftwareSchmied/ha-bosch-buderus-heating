@@ -1,6 +1,6 @@
 {
   "package": "OA-LL",
-  "note": "Killer mutants of package OA-LL (budget runs of the coordinator of the Open Web API on the test clock, plan 8.1, gate G-W5). M-04-1, M-63-1, M-03-1, M-23-1, M-36-1 and M-62-2 repeat catalog mutants of OA-2a, OA-2b, OA-5a and OA-1b with the long runs as killers; M-OA-LL-1 breaks the O plan, M-OA-LL-9 and -10 the outage log, M-OA-LL-11 the paired readings of OL, M-OA-LL-13 the local read rate of OL (a refresh of every locally shown reading in each update pass, about 2 % more: killed by LOCAL_ABOVE of 1 %), M-OA-LL-14 the slower cloud rate of locally shown readings, M-OA-LL-18 the local poller of the paired readings (ten minutes without reads while the access stays ready), M-OA-LL-19 and -20 the event loop (150 ms of computation or of sleep in every cycle); M-OA-LL-2 to -8, -12, -15 to -17 and -21 to -23 break the tools of the runs (killed by their self-tests). Applied only to a private copy, never to the repository; the long-run killers need BBH_MULTIDAY=1.",
+  "note": "Killer mutants of package OA-LL (budget runs of the coordinator of the Open Web API on the test clock, plan 8.1, gate G-W5). M-04-1, M-63-1, M-03-1, M-23-1, M-36-1 and M-62-2 repeat catalog mutants of OA-2a, OA-2b, OA-5a and OA-1b with the long runs as killers; M-OA-LL-1 breaks the O plan, M-OA-LL-9 and -10 the outage log, M-OA-LL-11 the paired readings of OL, M-OA-LL-13 the local read rate of OL (a refresh of every locally shown reading in each update pass, about 2 % more: killed by LOCAL_ABOVE of 1 %), M-OA-LL-14 the slower cloud rate of locally shown readings, M-OA-LL-18 the local poller of the paired readings (ten minutes without reads while the access stays ready), M-OA-LL-19 and -20 the event loop (150 ms of computation or of sleep in every cycle), M-OA-LL-24 and -25 the hint on the profile cloud_friendly (never shown, shown with a full bucket); M-OA-LL-2 to -8, -12, -15 to -17 and -21 to -23 break the tools of the runs (killed by their self-tests). Applied only to a private copy, never to the repository; the long-run killers need BBH_MULTIDAY=1.",
   "mutants": [
     {
       "id": "M-04-1",
@@ -293,6 +293,27 @@
       "replace": "        entry for entry in entries if entry.normalized > limit or seen[entry.name] > 2\n",
       "killers": [
         "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s11_a_slow_callback_is_measured_against_the_load"
+      ]
+    },
+    {
+      "id": "M-OA-LL-24",
+      "description": "the status line never names the profile cloud_friendly, whatever share of the daily requests other programs use (OA-P-19 under 0.8 q and after a burst)",
+      "file": "custom_components/bosch_buderus_heating/connection_status.py",
+      "search": "        >= FOREIGN_SHARE * budget.quota\n        for budget in budgets\n",
+      "replace": "        >= FOREIGN_SHARE * budget.quota + budget.quota\n        for budget in budgets\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p19_heavy_foreign_use_for_three_days[0.8]",
+        "tests/test_open_web_api_long_runs.py::test_oa_p19_heavy_foreign_use_for_three_days[0.8-after-0.88]"
+      ]
+    },
+    {
+      "id": "M-OA-LL-25",
+      "description": "the status line names the profile cloud_friendly for every access with a budget, also with a full bucket (OA-P-19 under 0.6 q)",
+      "file": "custom_components/bosch_buderus_heating/connection_status.py",
+      "search": "    if profile != \"cloud_friendly\" and any(\n",
+      "replace": "    if profile != \"cloud_friendly\" and budgets or any(\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p19_heavy_foreign_use_for_three_days[0.6]"
       ]
     }
   ]
