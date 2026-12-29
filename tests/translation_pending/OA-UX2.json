@@ -112,7 +112,13 @@
     "options.step.connection_targets_mixed.description",
     "options.step.connection_targets_mixed.data.targets",
     "options.step.connection_targets_mixed.data.back",
-    "options.step.connection_targets_mixed.data_description.back"
+    "options.step.connection_targets_mixed.data_description.back",
+    "options.step.open_web_api_key_validity.data.key_expires",
+    "options.step.open_web_api_key_validity.data_description.key_expires",
+    "options.error.open_web_api_expires_required",
+    "options.step.cloud_change_confirm.menu_options.cloud_change_switch_remove_key",
+    "options.step.result_cloud_changed_key_removed.title",
+    "options.step.result_cloud_changed_key_removed.description"
   ],
   "texts": [
     "Can be changed now ({count}): {names}",

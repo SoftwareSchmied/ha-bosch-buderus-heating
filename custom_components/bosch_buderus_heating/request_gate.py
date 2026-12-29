@@ -53,6 +53,8 @@ the deficit ``max(0, (q - a) - own book of 24 h)`` is spread evenly over the
 not for the limits). Three 2xx answers in a row without a usable header
 (other answers neither count nor reset) switch to the own book with q of the
 pin (``a_est = q - book``); the next usable header brings the mirror back.
+What a later header shows below the own projection goes to a second book of
+24 hours (other programs, ``ScopeView.foreign``; in memory only).
 Levels from the estimate: normal >= 0.30 q, low 0.15-0.30 q, critical
 0.05-0.15 q, exhausted below; a better level only 0.05 q above its
 threshold. Every decision uses the steady clock; the wall
@@ -124,6 +126,8 @@ class Level(StrEnum):
 LEVELS: Final = (Level.NORMAL, Level.LOW, Level.CRITICAL, Level.EXHAUSTED)
 # The book entries of the deficit found after a start (no purpose of its own).
 RECONCILED: Final = "reconciled"
+# The entries of the book of other programs (RV-OA-UX2 W-6).
+FOREIGN: Final = "foreign"
 # Single flight: waiting requests per scope, and how long a read waits.
 QUEUE_LIMIT: Final = 16
 # The reason for a request the level of the gate does not admit (its rule
@@ -382,6 +386,10 @@ class ScopeView:
     book: Mapping[str, float]
     book_slots: int
     paused_until: float | None
+    # RV-OA-UX2 W-6: the requests of other programs in the last 24 hours as
+    # far as the headers show them (falls of a beyond the own requests and
+    # the refill); kept in memory only.
+    foreign: float = 0.0
 
 
 @dataclass(slots=True, eq=False)
@@ -443,6 +451,7 @@ class _Scope:
     ticket: GateTicket | None = None
     last_platform: float | None = None
     others: float | None = None
+    foreign: RequestBook = field(default_factory=RequestBook)
 
 
 def _bounded(seconds: float | None, default: float) -> float:
@@ -914,6 +923,14 @@ class RequestGate:
             state.mirror.resize(now, budget.quota, budget.window)
         quota = state.mirror.quota
         own = state.book.total(now)
+        # RV-OA-UX2 W-6: what the header of a known scope shows below the own
+        # projection (own requests and refill already in the mirror) went to
+        # other programs; whole tokens only, the server rounds a down.
+        fallen = (
+            0
+            if state.unknown
+            else math.floor(state.mirror.available(now) + _EPSILON) - budget.available
+        )
         if state.unknown:
             deficit = max(0, int((quota - budget.available) - own))
             if deficit:
@@ -922,6 +939,8 @@ class RequestGate:
             state.unknown = False
         else:
             state.mirror.observe(now, budget.available)
+        if fallen > 0:
+            state.foreign.add(now, FOREIGN, fallen)
         state.headerless = 0
         state.own_book_since = None
         state.others = max(0.0, (quota - budget.available) - state.book.total(now))
@@ -1122,7 +1141,13 @@ class RequestGate:
             book=state.book.by_purpose(now),
             book_slots=len(state.book),
             paused_until=self.paused_until(scope),
+            foreign=state.foreign.total(now),
         )
+
+    def steady_time(self) -> float:
+        """The steady clock of the gate (the clock of its spacings), for a
+        caller that counts on the same clock (RV-OA-UX2 W-3)."""
+        return self._clock.monotonic()
 
     def write_target_exceeded(self, scope: str) -> bool:
         """Whether the writes of 24 h passed their target (0.15 q): then only

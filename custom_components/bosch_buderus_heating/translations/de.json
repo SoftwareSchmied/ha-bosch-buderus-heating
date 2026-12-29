@@ -96,7 +96,7 @@
       },
       "open_web_api_key_steps": {
         "title": "Schritt für Schritt: Schlüssel holen",
-        "description": "1. Du brauchst ein K30/K30RF (MX300) oder K40/K40RF (MX400), das mit deiner eigenen SingleKey ID in der Heizungs-App registriert und online ist.\n2. Öffne das [Entwicklerportal]({portal_url}) des Herstellers.\n3. Melde dich mit derselben SingleKey ID an wie in der App.\n4. Nimm die Nutzungsbedingungen an, falls das Portal danach fragt: nur privat, nur eigene oder freigegebene Anlagen, keine Einrichtung für Kunden.\n5. Öffne im Menü „Console“ den Punkt „API Keys“ ([direkt öffnen]({keys_url})). Ein Konto kann bis zu 10 aktive Schlüssel haben.\n6. Trage im Abschnitt „Create API key“ einen Namen in „Key name“ ein. Vorausgewählt ist „Read & write“: Wähle „Read only“, wenn Home Assistant nur anzeigen soll (empfohlen); behalte „Read & write“ nur, wenn Home Assistant die Heizung bedienen soll (Betriebsart, Raumsollwert, Warmwasser, Abwesenheit).\n7. Wähle die Gültigkeit: „7 days“, „30 days“, „90 days“ (vorausgewählt), „180 days“, „365 days“ oder „No expiry“. Empfohlen ist „365 days“; sie lässt sich später nicht ändern. Drücke dann „Create“.\n8. Die grüne Meldung „Copy your API key now. You will not see it again.“ heißt: Kopiere den Schlüssel jetzt, er ist nur einmal sichtbar.\n9. Füge ihn in Home Assistant ein und gib die gewählte Gültigkeit an.\n\nMehr Details, mit Bildschirmfotos der Fehlermeldungen, und wie du den Schlüssel erneuerst: [Dokumentation]({key_docs_url}).\n\nMit dem Knopf unten geht es zurück."
+        "description": "1. Du brauchst ein K30/K30RF (MX300) oder K40/K40RF (MX400), das mit deiner eigenen SingleKey ID in der Heizungs-App registriert und online ist.\n2. Öffne das [Entwicklerportal]({portal_url}) des Herstellers.\n3. Melde dich mit derselben SingleKey ID an wie in der App.\n4. Nimm die Nutzungsbedingungen an, falls das Portal danach fragt: nur privat, nur eigene oder freigegebene Anlagen, keine Einrichtung für Kunden.\n5. Öffne im Menü „Console“ den Punkt „API Keys“ ([direkt öffnen]({keys_url})). Ein Konto kann bis zu 10 aktive Schlüssel haben.\n6. Trage im Abschnitt „Create API key“ einen Namen in „Key name“ ein. Vorausgewählt ist „Read & write“: Wähle „Read only“, wenn Home Assistant nur anzeigen soll (empfohlen); behalte „Read & write“ nur, wenn Home Assistant die Heizung bedienen soll (Betriebsart, Raumsollwert, Warmwasser, Abwesenheit).\n7. Wähle die Gültigkeit: „7 days“, „30 days“, „90 days“ (vorausgewählt), „180 days“, „365 days“ oder „No expiry“. Empfohlen ist „365 days“; sie lässt sich später nicht ändern. Drücke dann „Create“.\n8. Die grüne Meldung „Copy your API key now. You will not see it again.“ heißt: Kopiere den Schlüssel jetzt, er ist nur einmal sichtbar.\n9. Füge ihn in Home Assistant ein und gib die gewählte Gültigkeit an.\n\nMehr Details mit Bildschirmfotos der Fehlermeldungen und wie du den Schlüssel erneuerst: [Dokumentation]({key_docs_url}).\n\nMit dem Knopf unten geht es zurück."
       },
       "open_web_api_key": {
         "title": "Schlüssel eingeben",
@@ -1747,7 +1747,7 @@
       },
       "open_web_api_key_steps": {
         "title": "Schritt für Schritt: Schlüssel holen",
-        "description": "1. Du brauchst ein K30/K30RF (MX300) oder K40/K40RF (MX400), das mit deiner eigenen SingleKey ID in der Heizungs-App registriert und online ist.\n2. Öffne das [Entwicklerportal]({portal_url}) des Herstellers.\n3. Melde dich mit derselben SingleKey ID an wie in der App.\n4. Nimm die Nutzungsbedingungen an, falls das Portal danach fragt: nur privat, nur eigene oder freigegebene Anlagen, keine Einrichtung für Kunden.\n5. Öffne im Menü „Console“ den Punkt „API Keys“ ([direkt öffnen]({keys_url})). Ein Konto kann bis zu 10 aktive Schlüssel haben.\n6. Trage im Abschnitt „Create API key“ einen Namen in „Key name“ ein. Vorausgewählt ist „Read & write“: Wähle „Read only“, wenn Home Assistant nur anzeigen soll (empfohlen); behalte „Read & write“ nur, wenn Home Assistant die Heizung bedienen soll (Betriebsart, Raumsollwert, Warmwasser, Abwesenheit).\n7. Wähle die Gültigkeit: „7 days“, „30 days“, „90 days“ (vorausgewählt), „180 days“, „365 days“ oder „No expiry“. Empfohlen ist „365 days“; sie lässt sich später nicht ändern. Drücke dann „Create“.\n8. Die grüne Meldung „Copy your API key now. You will not see it again.“ heißt: Kopiere den Schlüssel jetzt, er ist nur einmal sichtbar.\n9. Füge ihn in Home Assistant ein und gib die gewählte Gültigkeit an.\n\nMehr Details, mit Bildschirmfotos der Fehlermeldungen, und wie du den Schlüssel erneuerst: [Dokumentation]({key_docs_url}).\n\nMit dem Knopf unten geht es zurück."
+        "description": "1. Du brauchst ein K30/K30RF (MX300) oder K40/K40RF (MX400), das mit deiner eigenen SingleKey ID in der Heizungs-App registriert und online ist.\n2. Öffne das [Entwicklerportal]({portal_url}) des Herstellers.\n3. Melde dich mit derselben SingleKey ID an wie in der App.\n4. Nimm die Nutzungsbedingungen an, falls das Portal danach fragt: nur privat, nur eigene oder freigegebene Anlagen, keine Einrichtung für Kunden.\n5. Öffne im Menü „Console“ den Punkt „API Keys“ ([direkt öffnen]({keys_url})). Ein Konto kann bis zu 10 aktive Schlüssel haben.\n6. Trage im Abschnitt „Create API key“ einen Namen in „Key name“ ein. Vorausgewählt ist „Read & write“: Wähle „Read only“, wenn Home Assistant nur anzeigen soll (empfohlen); behalte „Read & write“ nur, wenn Home Assistant die Heizung bedienen soll (Betriebsart, Raumsollwert, Warmwasser, Abwesenheit).\n7. Wähle die Gültigkeit: „7 days“, „30 days“, „90 days“ (vorausgewählt), „180 days“, „365 days“ oder „No expiry“. Empfohlen ist „365 days“; sie lässt sich später nicht ändern. Drücke dann „Create“.\n8. Die grüne Meldung „Copy your API key now. You will not see it again.“ heißt: Kopiere den Schlüssel jetzt, er ist nur einmal sichtbar.\n9. Füge ihn in Home Assistant ein und gib die gewählte Gültigkeit an.\n\nMehr Details mit Bildschirmfotos der Fehlermeldungen und wie du den Schlüssel erneuerst: [Dokumentation]({key_docs_url}).\n\nMit dem Knopf unten geht es zurück."
       },
       "open_web_api_key": {
         "title": "Schlüssel eingeben",
@@ -1781,12 +1781,14 @@
       },
       "open_web_api_key_validity": {
         "title": "Gültigkeit des Schlüssels",
-        "description": "Wie unter „Create API key“ im Entwicklerportal gewählt. Home Assistant erinnert dich, bevor der Schlüssel abläuft; dabei wird nichts gesendet.",
+        "description": "Wie unter „Create API key“ im Entwicklerportal gewählt. Das Ablaufdatum zählt ab dem Tag, an dem der Schlüssel erstellt wurde, nicht ab heute. Bei einem Schlüssel, der ohne Ablauf gespeichert ist, oder für das genaue Datum trägst du das Datum aus der Spalte „Expires“ deiner Schlüsselliste ein. Home Assistant erinnert dich, bevor der Schlüssel abläuft; dabei wird nichts gesendet.",
         "data": {
           "key_validity": "Gültigkeit",
+          "key_expires": "Läuft ab (Datum aus dem Portal, optional)",
           "back": "← Zurück, ohne zu speichern"
         },
         "data_description": {
+          "key_expires": "Das Datum in der Spalte „Expires“ der Schlüsselliste im Entwicklerportal. Leer: gezählt ab dem Tag, an dem der Schlüssel erstellt wurde.",
           "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
@@ -1839,12 +1841,17 @@
         "menu_options": {
           "cloud_change_switch": "Jetzt wechseln",
           "cloud_change_switch_remove": "Jetzt wechseln und alte Anmeldung aus Home Assistant entfernen",
+          "cloud_change_switch_remove_key": "Jetzt wechseln und Schlüssel entfernen (im Portal widerrufen, wenn nicht mehr gebraucht)",
           "back": "← Zurück"
         }
       },
       "result_cloud_changed": {
         "title": "Cloud-Zugang geändert",
         "description": "Die Anlage nutzt ab jetzt die gewählte Cloud. Ihre ersten Werte können einige Minuten dauern; bis dahin sagt ihr Status, dass sie darauf wartet."
+      },
+      "result_cloud_changed_key_removed": {
+        "title": "Cloud-Zugang geändert, Schlüssel entfernt",
+        "description": "Die Anlage nutzt ab jetzt die gewählte Cloud. Ihre ersten Werte können einige Minuten dauern; bis dahin sagt ihr Status, dass sie darauf wartet.\n\nDer Schlüssel ist aus Home Assistant entfernt. Braucht ihn kein anderes Programm mehr, widerrufe ihn im Entwicklerportal: [Schlüsselliste öffnen]({keys_url})."
       },
       "result_key_replaced": {
         "title": "Schlüssel ersetzt",
@@ -2092,7 +2099,8 @@
       "open_web_api_no_supported_gateway": "Dieser Schlüssel erreicht kein K30/K30RF- oder K40/K40RF-Gateway. Prüfe, ob die Anlage mit derselben SingleKey ID in der Heizungs-App ist, mit der du dich im Entwicklerportal angemeldet hast.",
       "open_web_api_gateway_not_in_account": "Dieser Schlüssel erreicht keines der Gateways dieses Zugangs. Prüfe, ob du ihn mit derselben SingleKey ID angelegt hast wie den bisherigen; das Portal zeigt die Gateways des Kontos unter „Gateways“.",
       "open_web_api_rate_limited": "Zu oft in kurzer Zeit geprüft. Versuche es in einigen Sekunden erneut.",
-      "open_web_api_rate_limited_until": "Das Entwicklerportal verlangt eine Pause. Versuche es nach {retry_time} erneut."
+      "open_web_api_rate_limited_until": "Das Entwicklerportal verlangt eine Pause. Versuche es nach {retry_time} erneut.",
+      "open_web_api_expires_required": "Der Tag, an dem der Schlüssel erstellt wurde, ist nicht gespeichert. Trag das Datum aus der Spalte „Expires“ im Entwicklerportal ein."
     },
     "abort": {
       "no_notification_gateways": "Es ist keine Anlage konfiguriert.",

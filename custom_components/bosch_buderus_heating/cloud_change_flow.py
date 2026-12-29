@@ -9,7 +9,10 @@ Open Web API: the key pages). Nothing is stored until the confirmation
 menu ``cloud_change_confirm`` ("Switch now" · "← Back") is answered; its
 text names what changes for this plant (``describe_cloud_change``, Plan 6.4),
 the switch is missing while the daily requests of the Open Web API are used
-up (G7). A change of the plant that is being sent is named at once (G8,
+up (G7). Removing the old access is offered when it serves nothing else;
+away from an access with a key it reads "Switch now and remove the key" and
+the outcome page names the way to revoke the key in the portal (Plan 6.4,
+B-038). A change of the plant that is being sent is named at once (G8,
 RV-OA-7-N: no wait of up to 75 s without a word). The command
 ``async_cloud_change`` stores with one save; the outcome page returns to
 the list of accesses.
@@ -38,6 +41,7 @@ from homeassistant.helpers.selector import (
 
 from . import access_matrix as matrix
 from . import cloud_change_notes as sections
+from .access_behaviors import takes_api_key
 from .access_commands import (
     CHECK_EXPIRED,
     MODULES_UNKNOWN,
@@ -88,6 +92,11 @@ STEP: Final = "cloud_change"
 STEP_CONFIRM: Final = "cloud_change_confirm"
 STEP_SWITCH: Final = "cloud_change_switch"
 STEP_SWITCH_REMOVE: Final = "cloud_change_switch_remove"
+# Plan 6.4 (B-038): away from an access with a key, "Switch now and remove
+# the key" with the hint to revoke it in the portal (RV-OA-UX2 W-2).
+STEP_SWITCH_REMOVE_KEY: Final = "cloud_change_switch_remove_key"
+CHANGED: Final = "cloud_changed"
+CHANGED_KEY_REMOVED: Final = "cloud_changed_key_removed"
 TARGET_FIELD: Final = "target"
 KIND_FIELD: Final = "to_kind"
 # The choice "no cloud" (the plant keeps only its local access).
@@ -615,6 +624,11 @@ class CloudChangeSteps(AccessSteps[ConfigFlowResult], NavigatingOptionsFlow):
         """Hook: the sign-in step of ``kind`` is opened for the cloud change
         (the key pages of the Open Web API know their way back by it)."""
 
+    def cloud_change_key_links(self) -> Mapping[str, str]:
+        """Hook: the links of the page after a key was removed with the old
+        access (the list of keys in the portal, to revoke it there)."""
+        return {}
+
     async def cloud_change_new_access(
         self, access: NewAccess, check: CloudCheck
     ) -> ConfigFlowResult:
@@ -656,7 +670,12 @@ class CloudChangeSteps(AccessSteps[ConfigFlowResult], NavigatingOptionsFlow):
                 for key in cloud_bindings(snapshot, target)
             } - {self._cc_connection}
             if old and not facts.old_access_serves_more:
-                options.append(STEP_SWITCH_REMOVE)
+                keyed = all(
+                    takes_api_key(snapshot.connections[key].kind)
+                    for key in old
+                    if key in snapshot.connections
+                )
+                options.append(STEP_SWITCH_REMOVE_KEY if keyed else STEP_SWITCH_REMOVE)
         options.append(BACK)
         self._back_target = STEP
         gateway = plant_gateway_id(snapshot, target) or target
@@ -681,7 +700,14 @@ class CloudChangeSteps(AccessSteps[ConfigFlowResult], NavigatingOptionsFlow):
     ) -> ConfigFlowResult:
         return await self._cc_switch(remove=True)
 
-    async def _cc_switch(self, *, remove: bool) -> ConfigFlowResult:
+    async def async_step_cloud_change_switch_remove_key(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Away from an access with a key: switch, remove the key from Home
+        Assistant and name the way to revoke it in the portal (B-038)."""
+        return await self._cc_switch(remove=True, key=True)
+
+    async def _cc_switch(self, *, remove: bool, key: bool = False) -> ConfigFlowResult:
         """One save through the command (Plan 4.5 step 5/6)."""
         target, edit = self._cc_target, self._cc_edit
         if target is None or edit is None:
@@ -706,4 +732,8 @@ class CloudChangeSteps(AccessSteps[ConfigFlowResult], NavigatingOptionsFlow):
             return self._cc_form({"base": refusal_reason(error, KNOWN_REFUSALS)})
         self.open_cloud_change(self._cc_parent)
         self._connection_edit = None
-        return await self.async_return_to_menu("connections", "cloud_changed")
+        if key:
+            return await self.async_return_to_menu(
+                "connections", CHANGED_KEY_REMOVED, self.cloud_change_key_links()
+            )
+        return await self.async_return_to_menu("connections", CHANGED)

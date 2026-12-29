@@ -264,11 +264,31 @@ def new_open_web_api_configuration(
         "targets": {},
         "bindings": {},
     }
-    for gateway in selected:
+    add_gateway_systems(data, options, connection, selected)
+    return load_configuration(owner_id, data, options)
+
+
+def add_gateway_systems(
+    data: dict[str, Any],
+    options: dict[str, Any],
+    connection: str,
+    gateways: Iterable[str],
+) -> None:
+    """A system per gateway, bound to the access with the key (the setup and
+    "Search gateways"): the kind of the system and the namespace of its
+    identity from the registry row (OA-RES, RV-OA-UX2 KL-7); the legacy
+    identity is the one of a system of the app account, so both find the
+    same system."""
+    row = access_type(KIND)
+    if row is None:
+        raise ConfigurationError("access_kind_unknown")
+    target_kind = row.target_kinds[0]
+    namespace = row.adapters[ADAPTER].namespaces[0]
+    for gateway in gateways:
         target_id, binding_id = "target_" + uuid4().hex, "binding_" + uuid4().hex
-        locator = {"namespace": "pointt_gateway", "value": gateway}
+        locator = {"namespace": namespace, "value": gateway}
         data["targets"][target_id] = {
-            "kind": "pointt_object",
+            "kind": target_kind,
             "identities": [{**locator, "evidence": "authenticated_listing"}],
             "legacy_identity": {"format": "pointt_v3", "gateway_id": gateway},
         }
@@ -281,7 +301,6 @@ def new_open_web_api_configuration(
         }
         options["targets"][target_id] = {"read_order": [binding_id]}
         options["bindings"][binding_id] = {"enabled": True}
-    return load_configuration(owner_id, data, options)
 
 
 def new_access_parts(key: str, validity: str) -> tuple[dict[str, Any], dict[str, Any]]:

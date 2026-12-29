@@ -96,7 +96,7 @@
       },
       "open_web_api_key_steps": {
         "title": "Get a key step by step",
-        "description": "1. You need a K30/K30RF (MX300) or K40/K40RF (MX400) that is registered in the heating app with your own SingleKey ID and online.\n2. Open the [developer portal]({portal_url}) of the manufacturer.\n3. Sign in with the same SingleKey ID as in the app.\n4. Accept the terms of use if the portal asks for it: private use only, only your own systems or systems you may use, no setup for customers.\n5. In the menu \"Console\", open \"API Keys\" ([open it directly]({keys_url})). An account can have up to 10 active keys.\n6. Under \"Create API key\", enter a name in \"Key name\". \"Read & write\" is preselected: choose \"Read only\" if Home Assistant should only show values (recommended); keep \"Read & write\" only if Home Assistant should operate the heating (operating mode, room setpoint, hot water, absence).\n7. Choose the validity: \"7 days\", \"30 days\", \"90 days\" (preselected), \"180 days\", \"365 days\" or \"No expiry\". \"365 days\" is recommended; it cannot be changed later. Then press \"Create\".\n8. The green message \"Copy your API key now. You will not see it again.\" means: copy the key now, it is shown only once.\n9. Paste it in Home Assistant and give the validity you chose.\n\nMore details, with screenshots of the error messages, and how to renew the key: [documentation]({key_docs_url}).\n\nThe button below leads back."
+        "description": "1. You need a K30/K30RF (MX300) or K40/K40RF (MX400) that is registered in the heating app with your own SingleKey ID and online.\n2. Open the [developer portal]({portal_url}) of the manufacturer.\n3. Sign in with the same SingleKey ID as in the app.\n4. Accept the terms of use if the portal asks for it: private use only, only your own systems or systems you may use, no setup for customers.\n5. In the menu \"Console\", open \"API Keys\" ([open it directly]({keys_url})). An account can have up to 10 active keys.\n6. Under \"Create API key\", enter a name in \"Key name\". \"Read & write\" is preselected: choose \"Read only\" if Home Assistant should only show values (recommended); keep \"Read & write\" only if Home Assistant should operate the heating (operating mode, room setpoint, hot water, absence).\n7. Choose the validity: \"7 days\", \"30 days\", \"90 days\" (preselected), \"180 days\", \"365 days\" or \"No expiry\". \"365 days\" is recommended; it cannot be changed later. Then press \"Create\".\n8. The green message \"Copy your API key now. You will not see it again.\" means: copy the key now, it is shown only once.\n9. Paste it in Home Assistant and give the validity you chose.\n\nMore details with screenshots of the error messages and how to renew the key: [documentation]({key_docs_url}).\n\nThe button below leads back."
       },
       "open_web_api_key": {
         "title": "Enter the key",
@@ -1747,7 +1747,7 @@
       },
       "open_web_api_key_steps": {
         "title": "Get a key step by step",
-        "description": "1. You need a K30/K30RF (MX300) or K40/K40RF (MX400) that is registered in the heating app with your own SingleKey ID and online.\n2. Open the [developer portal]({portal_url}) of the manufacturer.\n3. Sign in with the same SingleKey ID as in the app.\n4. Accept the terms of use if the portal asks for it: private use only, only your own systems or systems you may use, no setup for customers.\n5. In the menu \"Console\", open \"API Keys\" ([open it directly]({keys_url})). An account can have up to 10 active keys.\n6. Under \"Create API key\", enter a name in \"Key name\". \"Read & write\" is preselected: choose \"Read only\" if Home Assistant should only show values (recommended); keep \"Read & write\" only if Home Assistant should operate the heating (operating mode, room setpoint, hot water, absence).\n7. Choose the validity: \"7 days\", \"30 days\", \"90 days\" (preselected), \"180 days\", \"365 days\" or \"No expiry\". \"365 days\" is recommended; it cannot be changed later. Then press \"Create\".\n8. The green message \"Copy your API key now. You will not see it again.\" means: copy the key now, it is shown only once.\n9. Paste it in Home Assistant and give the validity you chose.\n\nMore details, with screenshots of the error messages, and how to renew the key: [documentation]({key_docs_url}).\n\nThe button below leads back."
+        "description": "1. You need a K30/K30RF (MX300) or K40/K40RF (MX400) that is registered in the heating app with your own SingleKey ID and online.\n2. Open the [developer portal]({portal_url}) of the manufacturer.\n3. Sign in with the same SingleKey ID as in the app.\n4. Accept the terms of use if the portal asks for it: private use only, only your own systems or systems you may use, no setup for customers.\n5. In the menu \"Console\", open \"API Keys\" ([open it directly]({keys_url})). An account can have up to 10 active keys.\n6. Under \"Create API key\", enter a name in \"Key name\". \"Read & write\" is preselected: choose \"Read only\" if Home Assistant should only show values (recommended); keep \"Read & write\" only if Home Assistant should operate the heating (operating mode, room setpoint, hot water, absence).\n7. Choose the validity: \"7 days\", \"30 days\", \"90 days\" (preselected), \"180 days\", \"365 days\" or \"No expiry\". \"365 days\" is recommended; it cannot be changed later. Then press \"Create\".\n8. The green message \"Copy your API key now. You will not see it again.\" means: copy the key now, it is shown only once.\n9. Paste it in Home Assistant and give the validity you chose.\n\nMore details with screenshots of the error messages and how to renew the key: [documentation]({key_docs_url}).\n\nThe button below leads back."
       },
       "open_web_api_key": {
         "title": "Enter the key",
@@ -1781,12 +1781,14 @@
       },
       "open_web_api_key_validity": {
         "title": "Validity of the key",
-        "description": "As chosen under \"Create API key\" in the developer portal. Home Assistant reminds you before the key expires; nothing is sent.",
+        "description": "As chosen under \"Create API key\" in the developer portal. The expiry date counts from the day the key was made, not from today. For a key stored without expiry, or for the exact date, enter the date of the column \"Expires\" in the list of your keys. Home Assistant reminds you before the key expires; nothing is sent.",
         "data": {
           "key_validity": "Validity",
+          "key_expires": "Expires (date from the portal, optional)",
           "back": "← Back without saving"
         },
         "data_description": {
+          "key_expires": "The date in the column \"Expires\" of the list of keys in the developer portal. Empty: counted from the day the key was made.",
           "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
@@ -1839,12 +1841,17 @@
         "menu_options": {
           "cloud_change_switch": "Switch now",
           "cloud_change_switch_remove": "Switch now and remove the old sign-in from Home Assistant",
+          "cloud_change_switch_remove_key": "Switch now and remove the key (revoke it in the portal if no longer needed)",
           "back": "← Back"
         }
       },
       "result_cloud_changed": {
         "title": "Cloud access changed",
         "description": "The system uses the chosen cloud from now on. Its first values may take a few minutes; until then its status says it waits for them."
+      },
+      "result_cloud_changed_key_removed": {
+        "title": "Cloud access changed, key removed",
+        "description": "The system uses the chosen cloud from now on. Its first values may take a few minutes; until then its status says it waits for them.\n\nThe key is removed from Home Assistant. If no other program needs it, revoke it in the developer portal: [open the list of keys]({keys_url})."
       },
       "result_key_replaced": {
         "title": "Key replaced",
@@ -2092,7 +2099,8 @@
       "open_web_api_no_supported_gateway": "This key reaches no K30/K30RF or K40/K40RF gateway. Check that the system is in the heating app with the same SingleKey ID you used in the developer portal.",
       "open_web_api_gateway_not_in_account": "This key reaches none of the gateways of this access. Check that you created it with the same SingleKey ID as the previous key; the portal lists the gateways of the account under \"Gateways\".",
       "open_web_api_rate_limited": "Checked too often in a short time. Try again in a few seconds.",
-      "open_web_api_rate_limited_until": "The developer portal asks for a pause. Try again after {retry_time}."
+      "open_web_api_rate_limited_until": "The developer portal asks for a pause. Try again after {retry_time}.",
+      "open_web_api_expires_required": "The day the key was made is not stored. Enter the date of the column \"Expires\" from the developer portal."
     },
     "abort": {
       "no_notification_gateways": "No heating system is configured.",

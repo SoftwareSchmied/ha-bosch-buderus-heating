@@ -34,6 +34,7 @@ from custom_components.bosch_buderus_heating import (
     access_behaviors,
     access_types,
     config_flow,
+    managed_open_web_api,
     write_service,
 )
 from custom_components.bosch_buderus_heating import access_matrix as matrix
@@ -81,6 +82,10 @@ from custom_components.bosch_buderus_heating.open_web_api_key_entry import (
 )
 from custom_components.bosch_buderus_heating.options_navigation import BACK
 from custom_components.bosch_buderus_heating.pointt import Resource, ResourceMetadata
+from custom_components.bosch_buderus_heating.request_gate import (
+    PLATFORM_SPACING_SECONDS,
+    RequestGate,
+)
 from custom_components.bosch_buderus_heating.runtime import BoschBuderusRuntimeData
 from custom_components.bosch_buderus_heating.write_service import open_web_api_view
 from tests.ha_test_helpers import MockConfigEntry
@@ -95,6 +100,7 @@ from tests.helpers.options_menu import connection_choice
 from tests.models.configuration_model import DUMMY_CLOUD, registered
 from tests.models.configuration_model import KEY as STORED_KEY
 from tests.test_cloud_change import FACTS
+from tests.test_request_gate import POLICY, Server, exchange
 from tests.test_validity import _coordinator
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
@@ -295,10 +301,12 @@ def _run(hass, entry, **kwargs: Any) -> _Running:
     return owner.connections
 
 
-def _mixed(hass) -> MockConfigEntry:
+def _mixed(hass, entry_id: str | None = None) -> MockConfigEntry:
     """Two systems: …0123 on the app account (and local), …0202 on the Open
     Web API (OA-UX-12, FR-56)."""
     al, ol = _stored("AL"), _stored("OL")
+    if entry_id is not None:
+        al["entry_id"] = entry_id
     data, options = deepcopy(al["data"]), deepcopy(al["options"])
     (web,) = [k for k, c in ol["data"]["connections"].items() if c["kind"] == KIND]
     data["connections"][web] = deepcopy(ol["data"]["connections"][web])
@@ -337,8 +345,17 @@ async def test_oa_ux2_s01_switched_off_no_dialog_menu_text_or_request(
     the menu of a stored key access offers none of its entries, every step
     of the package leads to the main menu, the systems page has no notes,
     the status names no mode, the test of a key access sends nothing, the
-    reconfiguration keeps its old text, and nothing is sent."""
+    reconfiguration keeps its old text, and nothing is sent. RV-OA-UX2 KL-1:
+    without a cloud "Add cloud access" goes straight to the brands, and a
+    system on another kind of cloud gives the systems page no notes."""
     assert offered_cloud_kinds() == (APP,)
+    # RV-OA-UX2 KL-1: without a cloud (and before an entry with one exists)
+    # "Add cloud access" leads straight to the brands, no menu of kinds.
+    lan = _entry(hass, "L", {**_stored("L"), "entry_id": "lan-entry"})
+    first = await hass.config_entries.options.async_init(lan.entry_id)
+    brands = await _go(hass, first, "connection_add_cloud")
+    assert brands.get("step_id") == "connection_add_cloud", brands
+    hass.config_entries.options.async_abort(brands["flow_id"])
     entry = _entry(hass, "AL")
     app = _ids(_snapshot(hass, entry), APP)[0]
     start = await hass.config_entries.options.async_init(entry.entry_id)
@@ -372,6 +389,15 @@ async def test_oa_ux2_s01_switched_off_no_dialog_menu_text_or_request(
     assert "Operating mode" not in status.connection_description(hass, ol, web)
     assert status.other_cloud_plants(hass, ol, _snapshot(hass, ol), web) == ""
     assert await status.test_connection(hass, ol, web) == ("not_running", {})
+    # RV-OA-UX2 KL-1: a system on another kind of cloud gives the systems
+    # page no notes.
+    mixed = _mixed(hass, "mixed-entry")
+    both = _snapshot(hass, mixed)
+    app_access = _ids(both, APP)[0]
+    assert status.other_cloud_plants(hass, mixed, both, app_access) == ""
+    page = await _go(hass, await _access(hass, mixed, app_access), "connection_targets")
+    assert page["step_id"] == "connection_targets"
+    assert "notes" not in (page.get("description_placeholders") or {})
     assert requests == []
 
 
@@ -543,8 +569,8 @@ async def test_oa_ux2_s06_add_cloud_access_keeps_the_key_resting(
     access" offers the kinds of cloud the entry lacks as a menu; with a
     checked key the next menu offers to switch the system of the app
     account at once or to keep the access resting; resting stores the
-    access without a system and moves nothing; its status says
-    "resting – key stored" (K-8)."""
+    access without a system and moves nothing; its status names it resting
+    with its key stored (K-8)."""
     entry = _entry(hass, "AL")
     before = _snapshot(hass, entry)
     start = await hass.config_entries.options.async_init(entry.entry_id)
@@ -627,8 +653,9 @@ async def test_oa_ux2_s08_manage_key_replaces_it_or_only_its_validity(
     assert saved["step_id"] == "result_key_validity_saved"
     settings = _snapshot(hass, entry).to_options()["connections"][web]
     assert settings["key_validity"] == "90"
-    expected = (dt_util.now().date() + timedelta(days=90)).isoformat()
-    assert settings["key_expiry"] == expected
+    # RV-OA-UX2 W-1: counted from the day the key was made (the stored expiry
+    # 2027-03-24 minus the assumed 90 days), not from today.
+    assert settings["key_expiry"] == "2027-03-24"
     menu = await _send(hass, saved, {})
     assert menu["step_id"] == "connection"
     epoch = _snapshot(hass, entry).connections[web].to_data()["auth_epoch"]
@@ -764,7 +791,12 @@ async def test_oa_ux2_s12_the_systems_page_names_systems_of_another_cloud(
 
 def _budget_driver(level: str) -> SimpleNamespace:
     budget = SimpleNamespace(
-        unknown=False, available=50, quota=1000, book={"own": 100.0}, level=level
+        unknown=False,
+        available=50,
+        quota=1000,
+        book={"own": 100.0},
+        level=level,
+        foreign=0.0,
     )
     gate = SimpleNamespace(view=lambda gateway: budget, paused_until=lambda scope: None)
     return SimpleNamespace(gate=gate)
@@ -776,7 +808,8 @@ async def test_oa_ux2_s19_the_status_line_names_a_critical_start_and_other_use(
     """OA-UX2-S19 (OA-P-19, AENDERUNGEN 0e no. 1): the status of a running
     key access is not "starting"; it names the free daily requests, the
     reason of a start in critical and the use of other programs with the
-    profile "cloud-friendly"; with that profile the hint is gone."""
+    profile "cloud-friendly"; with that profile the hint is gone; the expiry
+    of the key is written as the language writes dates (RV-OA-UX2 KL-3)."""
     entry = _entry(hass, "OL")
     web = _ids(_snapshot(hass, entry), KIND)[0]
     source = _coordinator(
@@ -798,6 +831,12 @@ async def test_oa_ux2_s19_the_status_line_names_a_critical_start_and_other_use(
         english["requests_free"].format(gateway="…0123", available=50, quota=1000)
         in shown
     )
+    # RV-OA-UX2 KL-3: the expiry as English (ISO) and German texts write it.
+    assert english["key_valid_until"].format(date="2027-03-24") in shown
+    hass.config.language = "de"
+    german = status.connection_description(hass, entry, web)
+    assert status._TEXTS["de"]["key_valid_until"].format(date="24.03.2027") in german
+    hass.config.language = "en"
     options = deepcopy(dict(entry.options))
     options["connections"][web]["polling_profile"] = "cloud_friendly"
     hass.config_entries.async_update_entry(entry, options=options)
@@ -809,17 +848,33 @@ async def test_oa_ux2_s19_the_status_line_names_a_critical_start_and_other_use(
 
 
 # ---------------------------------------- holidays and schedules (M-51)
+class _Untouchable(BoschBuderusDataUpdateCoordinator):
+    """A view of the Open Web API that notes every attribute read beyond its
+    capabilities and fails that read with an assertion (RV-OA-UX2 W-4: a
+    dialog must leave it out before it reads anything)."""
+
+    def __getattribute__(self, name: str) -> Any:
+        if name in ("view_capabilities", "touched") or name.startswith("__"):
+            return object.__getattribute__(self, name)
+        object.__getattribute__(self, "touched").append(name)
+        raise AssertionError(f"a dialog read {name} of a view of the Open Web API")
+
+
 async def test_oa_ux2_s13_holidays_and_schedules_leave_out_the_open_web_api(
     hass,
 ) -> None:
     """OA-UX2-S13 (OA-UX-16, M-51, FR-20, FR-43): the dialogs of holidays and
     schedules take only the views whose cloud account carries the function
-    (never the Open Web API), in both kinds of runtime; the holiday dialog
-    of a system on the Open Web API offers nothing; an entry whose only
+    (never the Open Web API), in both kinds of runtime; the holiday and the
+    schedule dialogs of a system on the Open Web API offer nothing and read
+    nothing of its view (RV-OA-UX2 W-4, by assertion); an entry whose only
     cloud is the Open Web API keeps the reason needs_cloud_account."""
     app = object.__new__(BoschBuderusDataUpdateCoordinator)
-    web = object.__new__(BoschBuderusDataUpdateCoordinator)
-    web.view_capabilities = open_web_api_view(frozenset(), frozenset())
+    web = object.__new__(_Untouchable)
+    object.__setattr__(web, "touched", [])
+    object.__setattr__(
+        web, "view_capabilities", open_web_api_view(frozenset(), frozenset())
+    )
     sources = {"b-app": app, "b-web": web}
     owner = ManagedEntry.__new__(ManagedEntry)
     owner.connections = SimpleNamespace(
@@ -837,6 +892,7 @@ async def test_oa_ux2_s13_holidays_and_schedules_leave_out_the_open_web_api(
     only_web.connections = SimpleNamespace(
         snapshot=SimpleNamespace(bindings={"b-web": web}),
         source_data={"b-web": web}.get,
+        display_data=lambda key: None,
     )
     stored.runtime_data = only_web
     flow = config_flow.BoschBuderusOptionsFlow(stored)
@@ -844,6 +900,9 @@ async def test_oa_ux2_s13_holidays_and_schedules_leave_out_the_open_web_api(
     assert not flow._holiday_choices()
     assert flow._holiday_capacities() == {}
     assert flow._holiday_mode_choices() == {}
+    assert flow._switch_program_choices() == {}
+    assert flow._sp_mode_choices() == {}
+    assert web.touched == []
     assert without_cloud_account(stored)
     assert without_cloud_account(_entry(hass, "O", {**_stored("O"), "entry_id": "o"}))
     assert not without_cloud_account(
@@ -960,12 +1019,20 @@ async def test_oa_ux2_s15_the_write_limit_names_the_local_time(hass) -> None:
 async def test_oa_ux2_s16_the_fourth_check_without_an_answer_is_held(
     hass, offered, wired, steady_clock
 ) -> None:
-    """OA-UX2-S16 (RV-OA-UX1 W-4, OA-MOD4-S06): a check of a new key without
-    an answer leaves no spacing behind, but only NO_ANSWER_LIMIT times in
-    NO_ANSWER_WINDOW: the fourth check is held without a request; after the
-    window a check without an answer leaves no spacing again."""
+    """OA-UX2-S16 (RV-OA-UX1 W-4, OA-MOD4-S06, RV-OA-UX2 W-3): a check of a
+    new key without an answer leaves no spacing behind, but only
+    NO_ANSWER_LIMIT times in NO_ANSWER_WINDOW: the fourth check is held
+    without a request. The count runs on the steady clock of the gate the
+    harness replaces: past the spacing of the kept gate, still within the
+    window, a check goes out and keeps the gate; past the window on that
+    clock the next check without an answer leaves no spacing again."""
     sim = wired
-    with patch.object(entry_key, "monotonic", steady_clock.monotonic):
+    built = managed_open_web_api.RequestGate
+
+    def on_steady_clock(*args: Any, **kwargs: Any) -> Any:
+        return built(*args, **{**kwargs, "clock": steady_clock})
+
+    with patch.object(managed_open_web_api, "RequestGate", on_steady_clock):
         sim.platform_status_next = [503] * 30
         for number in range(1, NO_ANSWER_LIMIT + 1):
             down = await check_key(hass, DEFAULT_KEY)
@@ -975,10 +1042,16 @@ async def test_oa_ux2_s16_the_fourth_check_without_an_answer_is_held(
         fourth = await check_key(hass, DEFAULT_KEY)
         assert fourth.error == RATE_LIMITED
         assert len(sim.journal) == sent
+        steady_clock.advance(PLATFORM_SPACING_SECONDS + 1)
+        kept = await check_key(hass, DEFAULT_KEY)
+        assert kept.error == entry_key.CANNOT_CONNECT
+        assert len(sim.journal) > sent
+        assert NEW_KEY_GATE in hass.data
+        sent = len(sim.journal)
         steady_clock.advance(NO_ANSWER_WINDOW + 1)
-        hass.data.pop(NEW_KEY_GATE)
         again = await check_key(hass, DEFAULT_KEY)
         assert again.error == entry_key.CANNOT_CONNECT
+        assert len(sim.journal) > sent
         assert NEW_KEY_GATE not in hass.data
         sim.platform_status_next = []
 
@@ -1025,3 +1098,121 @@ async def test_oa_ux2_s18_texts_name_the_menu_and_reconfigure_the_access_menu(
         DOMAIN, context={"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id}
     )
     assert result["reason"] == "reconfigure_access_menu"
+
+
+# ------------------------------------------------- Nachrunde 1 (RV-OA-UX2)
+async def test_oa_ux2_s20_only_the_validity_counts_from_the_day_the_key_was_made(
+    hass, offered, wired
+) -> None:
+    """OA-UX2-S20 (RV-OA-UX2 W-1, Plan 6.5, F-33): "Only change the validity"
+    of a key made 340 days ago, stored with 90 days and in truth valid for
+    365, sets the expiry to the day it was made plus 365 days, so the
+    reminder is due now; a key stored without expiry needs the date of the
+    portal's "Expires" (field error, nothing saved) and then takes it."""
+    today = dt_util.now().date()
+    made = today - timedelta(days=340)
+    stored = _stored("OL")
+    (web,) = [k for k, c in stored["data"]["connections"].items() if c["kind"] == KIND]
+    stored["options"]["connections"][web].update(
+        key_validity="90", key_expiry=(made + timedelta(days=90)).isoformat()
+    )
+    entry = _entry(hass, stored=stored)
+
+    async def validity_form() -> Any:
+        menu = await _access(hass, entry, web)
+        manage = await _go(hass, menu, "open_web_api_key_manage")
+        return await _go(hass, manage, "open_web_api_key_validity")
+
+    saved = await _send(hass, await validity_form(), {"key_validity": "365"})
+    assert saved["step_id"] == "result_key_validity_saved", saved.get("errors")
+    settings = _snapshot(hass, entry).to_options()["connections"][web]
+    assert settings["key_expiry"] == (made + timedelta(days=365)).isoformat()
+    assert entry_key.reminder_due(settings, today)
+    options = deepcopy(dict(entry.options))
+    options["connections"][web]["key_validity"] = "never"
+    options["connections"][web].pop("key_expiry")
+    hass.config_entries.async_update_entry(entry, options=options)
+    held = await _send(hass, await validity_form(), {"key_validity": "180"})
+    assert held["errors"] == {"key_expires": "open_web_api_expires_required"}
+    assert "key_expiry" not in _snapshot(hass, entry).to_options()["connections"][web]
+    portal = (today + timedelta(days=20)).isoformat()
+    taken = await _send(hass, held, {"key_validity": "180", "key_expires": portal})
+    assert taken["step_id"] == "result_key_validity_saved", taken.get("errors")
+    settings = _snapshot(hass, entry).to_options()["connections"][web]
+    assert (settings["key_validity"], settings["key_expiry"]) == ("180", portal)
+    for language in ("en", "de"):
+        texts = _texts(language)["options"]
+        step = texts["step"]["open_web_api_key_validity"]
+        assert step["data"]["key_expires"] and "Expires" in step["description"]
+        assert texts["error"]["open_web_api_expires_required"]
+
+
+@pytest.mark.usefixtures("no_watch")
+async def test_oa_ux2_s21_away_from_the_open_web_api_the_key_is_removed(
+    hass, offered, requests
+) -> None:
+    """OA-UX2-S21 (RV-OA-UX2 W-2, Plan 6.4, B-038): away from the Open Web
+    API the confirmation offers "Switch now and remove the key" with the
+    hint to revoke it in the portal; it switches, removes the access with
+    the key from Home Assistant and its page links the list of keys (EN and
+    DE); nothing is sent."""
+    entry = _entry(hass, "OL")
+    target = _target(_snapshot(hass, entry))
+    form = await _go(hass, await _connections(hass, entry), "cloud_change")
+    confirm = await _send(hass, form, {"target": target, "to_kind": "none"})
+    assert confirm["menu_options"] == [
+        "cloud_change_switch",
+        "cloud_change_switch_remove_key",
+        BACK,
+    ]
+    done = await _go(hass, confirm, "cloud_change_switch_remove_key")
+    assert done["step_id"] == "result_cloud_changed_key_removed"
+    assert done["description_placeholders"] == {
+        "keys_url": "https://developer.bosch-homecomfortgroup.com/console/api-keys/"
+    }
+    after = _snapshot(hass, entry)
+    assert _ids(after, KIND) == []
+    assert _adapters(after) == ["k40_local"]
+    for language, words in (("en", "revoke it"), ("de", "widerrufe")):
+        steps = _texts(language)["options"]["step"]
+        assert steps["cloud_change_confirm"]["menu_options"][
+            "cloud_change_switch_remove_key"
+        ]
+        page = steps["result_cloud_changed_key_removed"]["description"]
+        assert words in page and "{keys_url}" in page
+    assert requests == []
+
+
+async def test_oa_ux2_s22_sustained_use_of_other_programs_names_the_profile(
+    hass, offered, steady_clock
+) -> None:
+    """OA-UX2-S22 (RV-OA-UX2 W-6, Plan 3.7, OA-P-19): other programs take 25
+    requests every hour (0.6 q a day) while the bucket of the server stays
+    nearly full; the gate books the falls of a beyond its own requests over
+    24 h and the status line names the profile "cloud-friendly", although
+    the instant reading (q - a - own) shows nothing; without other programs
+    the hint stays away."""
+    busy = RequestGate(POLICY, clock=steady_clock)
+    calm = RequestGate(POLICY, clock=steady_clock)
+    shared, alone = Server(steady_clock), Server(steady_clock)
+    for quarter in range(26 * 4):
+        if quarter % 4 == 0:
+            shared.bucket.consume_foreign(steady_clock.monotonic(), 25)
+        for gate, server in ((busy, shared), (calm, alone)):
+            outcome = await exchange(gate, scope=GATEWAY, headers=server.answer)
+            assert outcome == "admitted", (quarter, outcome)
+        steady_clock.advance(900)
+    seen, quiet = busy.view(GATEWAY), calm.view(GATEWAY)
+    assert seen is not None and quiet is not None
+    assert seen.foreign >= status.FOREIGN_SHARE * seen.quota, seen
+    instant = seen.quota - seen.available - sum(seen.book.values())
+    assert instant < status.FOREIGN_SHARE * seen.quota, seen
+    assert quiet.foreign == 0, quiet
+    entry = _entry(hass, "OL")
+    web = _ids(_snapshot(hass, entry), KIND)[0]
+    english = status._TEXTS["en"]
+    hint = english["foreign_use"].format(profile=english["cloud_friendly"])
+    _run(hass, entry, driver=SimpleNamespace(gate=busy))
+    assert hint in status.connection_description(hass, entry, web)
+    _run(hass, entry, driver=SimpleNamespace(gate=calm))
+    assert hint not in status.connection_description(hass, entry, web)

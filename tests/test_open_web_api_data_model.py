@@ -1261,7 +1261,9 @@ async def test_oa_ux_18_while_switched_off_nothing_shows_the_open_web_api(
         ".open_web_api_",
         ".connection_add_cloud_kind.",
         ".result_open_web_api_",
-        "_open_web_api.",
+        ".connection_test_ok_open_web_api.",
+        ".connection_test_auth_open_web_api.",
+        ".connection_test_not_listed_open_web_api.",
         ".cloud_change_kind.",
     )
     assert naming and all(any(part in key for part in dark) for key in naming)

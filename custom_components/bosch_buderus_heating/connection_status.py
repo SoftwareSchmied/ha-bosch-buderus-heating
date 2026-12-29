@@ -656,6 +656,8 @@ class GatewayBudget:
     quota: int
     own: int
     level: str
+    # RV-OA-UX2 W-6: the requests of other programs of 24 h the gate saw.
+    foreign: int = 0
 
 
 def gateway_budgets(entry: ConfigEntry[Any], connection_id: str) -> list[GatewayBudget]:
@@ -685,6 +687,7 @@ def gateway_budgets(entry: ConfigEntry[Any], connection_id: str) -> list[Gateway
                 quota=int(current.quota),
                 own=round(sum(current.book.values())),
                 level=str(current.level),
+                foreign=round(current.foreign),
             )
         )
     return found
@@ -704,8 +707,19 @@ def _main_minutes(entry: ConfigEntry[Any], connection_id: str) -> int:
     return 15
 
 
+def _date_format(hass: HomeAssistant) -> str:
+    """RV-OA-UX2 KL-3: the date of the key's expiry as German texts write
+    it, else ISO (the dates of the status lines in English)."""
+    language = str(getattr(hass.config, "language", "en") or "en")
+    return "%d.%m.%Y" if language.split("-")[0].lower() == "de" else "%Y-%m-%d"
+
+
 def _key_access_lines(
-    texts: dict[str, str], entry: ConfigEntry[Any], key: str, options: dict[str, Any]
+    texts: dict[str, str],
+    entry: ConfigEntry[Any],
+    key: str,
+    options: dict[str, Any],
+    date_format: str = "%Y-%m-%d",
 ) -> list[str]:
     """The lines of the status of an access with a key (Plan 6.5): the free
     daily requests, the expiry of the key, what the key may do, blocked
@@ -725,7 +739,7 @@ def _key_access_lines(
     expiry = options.get("key_expiry")
     if isinstance(expiry, str):
         try:
-            shown = datetime.fromisoformat(expiry).strftime("%d.%m.%Y")
+            shown = datetime.fromisoformat(expiry).strftime(date_format)
         except ValueError:
             shown = None
         if shown is not None:
@@ -759,8 +773,11 @@ def _key_access_lines(
             )
             break
     profile = options.get("polling_profile", "standard")
+    # Other programs: the falls of a of 24 h the gate saw (sustained use,
+    # RV-OA-UX2 W-6) or a bucket emptier than the own requests explain.
     if profile != "cloud_friendly" and any(
-        budget.quota - budget.available - budget.own >= FOREIGN_SHARE * budget.quota
+        max(budget.foreign, budget.quota - budget.available - budget.own)
+        >= FOREIGN_SHARE * budget.quota
         for budget in budgets
     ):
         lines.append(texts["foreign_use"].format(profile=texts["cloud_friendly"]))
@@ -800,7 +817,9 @@ def connection_description(
             texts["profile"].format(profile=texts.get(str(profile), str(profile)))
         )
         if kind != CLOUD_KIND:
-            parts.extend(_key_access_lines(texts, entry, key, options))
+            parts.extend(
+                _key_access_lines(texts, entry, key, options, _date_format(hass))
+            )
     elif kind == LOCAL_KIND:
         parts.append(texts["last_local"].format(time=when))
         if status.known:

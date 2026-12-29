@@ -58,6 +58,7 @@ RESULT_PREFIX: Final = "result_"
 RESULT_REASONS: Final = frozenset(
     {
         "cloud_changed",
+        "cloud_changed_key_removed",
         "component_devices_off",
         "component_devices_on",
         "connection_removed",

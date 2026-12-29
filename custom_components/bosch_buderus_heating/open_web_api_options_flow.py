@@ -24,18 +24,19 @@ the main menu, no menu offers one of them and nothing is sent.
 from __future__ import annotations
 
 from collections.abc import Collection
+from datetime import date
 from time import monotonic
 from typing import TYPE_CHECKING, Any, Final, cast
 from uuid import uuid4
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
 from homeassistant.helpers.selector import (
+    DateSelector,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
 )
-from homeassistant.util import dt as dt_util
 
 from . import access_matrix as matrix
 from .access_commands import CloudCheck, NewAccess, plant_gateway_id
@@ -60,7 +61,7 @@ from .gateway_exchange import module_fingerprints
 from .ha_schema import validation as vol
 from .open_web_api.client import GatewayEntry
 from .open_web_api_flow import (
-    ADAPTER,
+    KEYS_URL,
     KIND,
     PORTAL_URL,
     STEP_INTRO,
@@ -70,6 +71,7 @@ from .open_web_api_flow import (
     STEP_SAVE_MISSING,
     KeyEntryPoint,
     OpenWebApiKeyPages,
+    add_gateway_systems,
     gateway_label,
     held_elsewhere,
     new_access_parts,
@@ -77,6 +79,7 @@ from .open_web_api_flow import (
     served_gateways,
 )
 from .open_web_api_key_entry import (
+    EXPIRES_FIELD,
     GATEWAY_NOT_IN_ACCOUNT,
     MISSING_NOT_CONFIRMED,
     RATE_LIMITED,
@@ -88,9 +91,9 @@ from .open_web_api_key_entry import (
     ListResult,
     apply_key,
     bound_gateways,
+    changed_expiry,
     check_key,
     check_plant,
-    key_expiry,
 )
 from .options_navigation import BACK
 from .plant_labels import plant_choices
@@ -103,6 +106,19 @@ STEP_ADD_SWITCH: Final = "open_web_api_add_switch"
 STEP_ADD_ONLY: Final = "open_web_api_add_only"
 STEP_RESCAN: Final = "open_web_api_rescan"
 TARGET_FIELD: Final = "target"
+
+
+def _portal_date(value: object) -> date | None:
+    """The date of the portal's "Expires" as the date field gives it; an
+    empty or unreadable field is no date."""
+    if isinstance(value, date):
+        return value
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        return None
 
 
 def _minor_for(before: Any) -> int:
@@ -137,6 +153,9 @@ class OpenWebApiOptionsSteps(OpenWebApiKeyPages, CloudChangeSteps):
 
     def cloud_change_credentials(self, kind: str) -> None:
         self.open_web_api_way(KeyEntryPoint.CLOUD_CHANGE, "cloud_change")
+
+    def cloud_change_key_links(self) -> dict[str, str]:
+        return {"keys_url": KEYS_URL}
 
     async def async_step_open_web_api_intro(
         self, user_input: dict[str, Any] | None = None
@@ -292,7 +311,12 @@ class OpenWebApiOptionsSteps(OpenWebApiKeyPages, CloudChangeSteps):
             return await self._show_menu("init")
         management = self._management()
         before = management.current()
-        if any(item.kind == KIND for item in before.connections.values()):
+        # OA-RES (RV-OA-UX2 KL-7): the limit of the registry row.
+        row = access_type(KIND)
+        limit = row.max_per_entry if row is not None else None
+        if limit is not None and limit <= sum(
+            item.kind == KIND for item in before.connections.values()
+        ):
             return self.async_abort(reason="cloud_already_connected")
         access = self._owa_new_access()
         data, options = before.to_data(), before.to_options()
@@ -328,7 +352,9 @@ class OpenWebApiOptionsSteps(OpenWebApiKeyPages, CloudChangeSteps):
     async def async_step_open_web_api_key_validity(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Only the validity of the stored key (its expiry date follows)."""
+        """Only the validity of the stored key: its expiry date counts from the
+        day the key was made or is the date of the portal's "Expires"
+        (RV-OA-UX2 W-1), never from today."""
         edit = self._connection_edit
         if not open_web_api_offered() or edit is None:
             return await self._show_menu("init")
@@ -336,23 +362,32 @@ class OpenWebApiOptionsSteps(OpenWebApiKeyPages, CloudChangeSteps):
         settings = section(management.current().to_options(), "connections").get(
             edit.connection_id, {}
         )
+        errors: dict[str, str] = {}
+        current = settings.get(VALIDITY_FIELD)
         if user_input is not None:
             validity = user_input.get(VALIDITY_FIELD)
             if validity not in VALIDITY_CHOICES:
                 return self.async_abort(reason="configuration_changed")
+            current = validity
             try:
-                if management.edit(edit.connection_id) != edit:
-                    raise ConfigurationError("configuration_changed")
-                management.set_key_validity(
-                    edit,
-                    key_expiry=key_expiry(str(validity), dt_util.now().date()),
-                    key_validity=str(validity),
+                expiry = changed_expiry(
+                    settings, str(validity), _portal_date(user_input.get(EXPIRES_FIELD))
                 )
-                self._connection_edit = management.edit(edit.connection_id)
-            except ConfigurationError:
-                return self.async_abort(reason="configuration_changed")
-            return await self.async_return_to_menu("connection", "key_validity_saved")
-        current = settings.get(VALIDITY_FIELD)
+            except KeyEntryError as error:
+                errors[EXPIRES_FIELD] = error.code
+            else:
+                try:
+                    if management.edit(edit.connection_id) != edit:
+                        raise ConfigurationError("configuration_changed")
+                    management.set_key_validity(
+                        edit, key_expiry=expiry, key_validity=str(validity)
+                    )
+                    self._connection_edit = management.edit(edit.connection_id)
+                except ConfigurationError:
+                    return self.async_abort(reason="configuration_changed")
+                return await self.async_return_to_menu(
+                    "connection", "key_validity_saved"
+                )
         return self.async_show_form(
             step_id=STEP_VALIDITY,
             data_schema=vol.Schema(
@@ -366,9 +401,11 @@ class OpenWebApiOptionsSteps(OpenWebApiKeyPages, CloudChangeSteps):
                             translation_key=VALIDITY_FIELD,
                             mode=SelectSelectorMode.LIST,
                         )
-                    )
+                    ),
+                    vol.Optional(EXPIRES_FIELD): DateSelector(),
                 }
             ),
+            errors=errors,
             back_to=STEP_MANAGE,
         )
 
@@ -549,27 +586,12 @@ class OpenWebApiOptionsSteps(OpenWebApiKeyPages, CloudChangeSteps):
         if set(chosen) & held_elsewhere(self.hass, self._entry.entry_id):
             raise ConfigurationError("cloud_target_owned")
         data, options = before.to_data(), before.to_options()
-        targets = cast(dict[str, Any], data["targets"])
-        bindings = cast(dict[str, Any], data["bindings"])
-        target_options = cast(dict[str, Any], options["targets"])
-        binding_options = cast(dict[str, Any], options["bindings"])
-        for gateway in sorted(chosen):
-            target_id, binding_id = "target_" + uuid4().hex, "binding_" + uuid4().hex
-            locator = {"namespace": "pointt_gateway", "value": gateway}
-            targets[target_id] = {
-                "kind": "pointt_object",
-                "identities": [{**locator, "evidence": "authenticated_listing"}],
-                "legacy_identity": {"format": "pointt_v3", "gateway_id": gateway},
-            }
-            bindings[binding_id] = {
-                "connection_id": edit.connection_id,
-                "target_id": target_id,
-                "adapter": ADAPTER,
-                "locator": locator,
-                "link_evidence": {"basis": "authenticated_listing", "contract": None},
-            }
-            target_options[target_id] = {"read_order": [binding_id]}
-            binding_options[binding_id] = {"enabled": True}
+        add_gateway_systems(
+            cast(dict[str, Any], data),
+            cast(dict[str, Any], options),
+            edit.connection_id,
+            sorted(chosen),
+        )
         proposed = load_configuration(
             before.owner_id, data, options, minor_version=_minor_for(before)
         )
