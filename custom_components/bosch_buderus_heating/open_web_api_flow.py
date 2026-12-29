@@ -573,6 +573,9 @@ class OpenWebApiSetupSteps(OpenWebApiKeyPages, ConfigEntryBaseFlow):
         if self._owa_check is None or not open_web_api_offered():
             return await self.async_step_user()
         selectable, taken, unserved = self._owa_gateways()
+        if not selectable:
+            # Another entry took the last free gateway meanwhile (OA-I-07).
+            return self.async_abort(reason="cloud_target_owned")
         errors: dict[str, str] = {}
         if user_input is not None:
             if user_input.get(BACK):

@@ -322,7 +322,11 @@ async def check_key(
 async def new_key_gate(hass: HomeAssistant) -> RequestGate:
     """The gate of new keys (RV-OA-4b W-1): one per run of Home Assistant in
     ``hass.data``, without the store, so that its spacing and its pauses
-    hold every check of a new key, also the next one at once."""
+    hold every check of a new key, also the next one at once. It is not
+    removed when an entry unloads: it belongs to no entry (a new key has
+    none yet), holds no task or timer, only the times of its scope, and a
+    pause after a 429 has to outlast the reload of an entry; a restart of
+    Home Assistant starts it anew."""
     gate = hass.data.get(NEW_KEY_GATE)
     if gate is None:
         built = await async_new_key_gate(hass)

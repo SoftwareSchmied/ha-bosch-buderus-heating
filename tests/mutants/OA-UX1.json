@@ -104,6 +104,37 @@
       "killers": [
         "tests/test_open_web_api_flow.py::test_oa_ux_18_the_switched_off_api_shows_no_page"
       ]
+    },
+    {
+      "id": "M-OA-UX1-10",
+      "description": "the configuration of a new entry accepts a gateway another entry holds (no cloud_target_owned when the gateway moved meanwhile)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_flow.py",
+      "search": "    if set(selected) & held_elsewhere(hass, owner_id):\n        raise ConfigurationError(\"cloud_target_owned\")\n",
+      "replace": "    if False:\n        raise ConfigurationError(\"cloud_target_owned\")\n",
+      "killers": [
+        "tests/test_open_web_api_flow.py::test_oa_ux1_s10_the_new_configuration_refuses_a_gateway_of_another_entry"
+      ]
+    },
+    {
+      "id": "M-OA-UX1-11",
+      "description": "the configuration of a new entry accepts a plant set up locally first in another entry (no cloud_local_first_other_entry)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_flow.py",
+      "search": "    if set(selected) & elsewhere:\n        raise ConfigurationError(\"cloud_local_first_other_entry\")\n",
+      "replace": "    if False:\n        raise ConfigurationError(\"cloud_local_first_other_entry\")\n",
+      "killers": [
+        "tests/test_open_web_api_flow.py::test_oa_ux1_s09_a_gateway_taken_meanwhile_is_not_stored_twice",
+        "tests/test_open_web_api_flow.py::test_oa_ux1_s10_the_new_configuration_refuses_a_gateway_of_another_entry"
+      ]
+    },
+    {
+      "id": "M-OA-UX1-12",
+      "description": "the selection is shown again without any free gateway instead of ending with cloud_target_owned",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_flow.py",
+      "search": "        if not selectable:\n            # Another entry took the last free gateway meanwhile (OA-I-07).\n            return self.async_abort(reason=\"cloud_target_owned\")\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_flow.py::test_oa_ux1_s09_a_gateway_taken_meanwhile_is_not_stored_twice"
+      ]
     }
   ]
 }

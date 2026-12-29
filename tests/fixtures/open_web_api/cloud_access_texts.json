@@ -1,6 +1,6 @@
 {
  "about": "Sentences that treat the cloud access as the app account (sign-in); to review for the Open Web API (API key). Made by python -m tests.helpers.cloud_access_texts --write.",
- "count": 196,
+ "count": 205,
  "texts": [
   {
    "source": "README.md",
@@ -9,6 +9,11 @@
   {
    "source": "README.md",
    "text": "| Gateway or device | Cloud | Local readings | Local changes | Without a cloud account |"
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/strings.json",
+   "key": "config.error.reauth_targets_missing",
+   "text": "If the systems were removed from the account, open Configure → Connections → the cloud access (app account): switch on a system that is still in the account under **Use for systems and devices**, or switch the removed ones off and remove them with **Forget deselected systems**."
   },
   {
    "source": "custom_components/bosch_buderus_heating/strings.json",
@@ -44,6 +49,21 @@
    "source": "custom_components/bosch_buderus_heating/strings.json",
    "key": "issues.cloud_targets_not_found.title",
    "text": "Systems not found in the cloud account"
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/strings.json",
+   "key": "options.error.reauth_targets_missing",
+   "text": "If the systems were removed from the account, open Configure → Connections → the cloud access (app account): switch on a system that is still in the account under **Use for systems and devices**, or switch the removed ones off and remove them with **Forget deselected systems**."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/strings.json",
+   "key": "options.error.write_authentication_failed",
+   "text": "Renew it under Configure → Connections → cloud access → **Sign in again**, then try again."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/de.json",
+   "key": "config.error.reauth_targets_missing",
+   "text": "Wurden die Anlagen aus dem Konto entfernt, öffne Konfigurieren → Verbindungen → den Cloud-Zugang (App-Konto): Schalte unter **Verwendung für Anlagen und Geräte** eine Anlage ein, die noch im Konto ist, oder schalte die entfernten aus und vergiss sie mit **Abgewählte Anlagen vergessen**."
   },
   {
    "source": "custom_components/bosch_buderus_heating/translations/de.json",
@@ -81,6 +101,21 @@
    "text": "Anlagen im Cloud-Konto nicht gefunden"
   },
   {
+   "source": "custom_components/bosch_buderus_heating/translations/de.json",
+   "key": "options.error.reauth_targets_missing",
+   "text": "Wurden die Anlagen aus dem Konto entfernt, öffne Konfigurieren → Verbindungen → den Cloud-Zugang (App-Konto): Schalte unter **Verwendung für Anlagen und Geräte** eine Anlage ein, die noch im Konto ist, oder schalte die entfernten aus und vergiss sie mit **Abgewählte Anlagen vergessen**."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/de.json",
+   "key": "options.error.write_authentication_failed",
+   "text": "Erneuere ihn unter Konfigurieren → Verbindungen → Cloud-Zugang → **Erneut anmelden** und versuche es dann noch einmal."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/en.json",
+   "key": "config.error.reauth_targets_missing",
+   "text": "If the systems were removed from the account, open Configure → Connections → the cloud access (app account): switch on a system that is still in the account under **Use for systems and devices**, or switch the removed ones off and remove them with **Forget deselected systems**."
+  },
+  {
    "source": "custom_components/bosch_buderus_heating/translations/en.json",
    "key": "exceptions.action_needs_cloud_account.message",
    "text": "Only possible through the cloud access: this system is set up without a cloud account."
@@ -114,6 +149,16 @@
    "source": "custom_components/bosch_buderus_heating/translations/en.json",
    "key": "issues.cloud_targets_not_found.title",
    "text": "Systems not found in the cloud account"
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/en.json",
+   "key": "options.error.reauth_targets_missing",
+   "text": "If the systems were removed from the account, open Configure → Connections → the cloud access (app account): switch on a system that is still in the account under **Use for systems and devices**, or switch the removed ones off and remove them with **Forget deselected systems**."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/en.json",
+   "key": "options.error.write_authentication_failed",
+   "text": "Renew it under Configure → Connections → cloud access → **Sign in again**, then try again."
   },
   {
    "source": "docs/bacon-connection.md",

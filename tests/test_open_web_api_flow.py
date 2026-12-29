@@ -38,7 +38,10 @@ from custom_components.bosch_buderus_heating import open_web_api_key_entry as en
 from custom_components.bosch_buderus_heating.config_flow import (
     BoschBuderusConfigFlow,
 )
-from custom_components.bosch_buderus_heating.configuration import load_configuration
+from custom_components.bosch_buderus_heating.configuration import (
+    ConfigurationError,
+    load_configuration,
+)
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.open_web_api_flow import (
     KEY_ENTRY_WAYS,
@@ -96,6 +99,12 @@ PORTAL_LABELS = (
     "Create",
     "Copy your API key now. You will not see it again.",
     "Gateways",
+)
+# The texts that keep the way to "Cloud access" in the list of connections.
+INTERIM_WAY_TEXTS = (
+    "config.error.reauth_targets_missing",
+    "options.error.reauth_targets_missing",
+    "options.error.write_authentication_failed",
 )
 _QUOTED = re.compile(r'"([^"\n]+)"|„([^“”\n]+)[“”]|«\s?([^»\n]+?)\s?»|“([^”\n]+)”')
 
@@ -507,6 +516,121 @@ async def test_oa_ux_11_other_devices_are_never_offered(hass, offered, wired) ->
     assert refused["errors"] == {"base": "open_web_api_no_supported_gateway"}
 
 
+def _takes_over(hass, gateway: str, how: str) -> MockConfigEntry:
+    """Another entry takes a gateway: an entry of the cloud with its plant,
+    or a plant set up locally first (synthetic values)."""
+    if how == "cloud":
+        data, options = stored_entry("O")
+        old = json.dumps(str(data["bindings"][WEB]["locator"]["value"]))
+        data = json.loads(json.dumps(data).replace(old, json.dumps(gateway)))
+        options = json.loads(json.dumps(options).replace(old, json.dumps(gateway)))
+        minor = KNOWN_MAX_MINOR
+    else:
+        target = {
+            "kind": "local_installation",
+            "identities": [
+                {
+                    "namespace": "local_system_gateway",
+                    "value": gateway,
+                    "evidence": "verified_local_setup",
+                }
+            ],
+            "local_details": {"brand": "buderus", "model": "MX400"},
+        }
+        data = {
+            "revision": 0,
+            "connections": {},
+            "targets": {"target_local_a": target},
+            "bindings": {},
+            "legacy_extra": {},
+        }
+        options = {
+            "connections": {},
+            "targets": {"target_local_a": {"read_order": [], "local_plant": True}},
+            "bindings": {},
+        }
+        minor = 2
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Heating",
+        version=4,
+        minor_version=minor,
+        data=data,
+        options=options,
+    )
+    entry.add_to_hass(hass)
+    return entry
+
+
+async def test_oa_ux1_s09_a_gateway_taken_meanwhile_is_not_stored_twice(
+    hass, offered, wired
+) -> None:
+    """OA-UX1-S09 (rest of OA-I-07): another entry takes a gateway while the
+    selection is open. A gateway of another cloud entry is named as taken
+    and the selection is shown again with the others; when none is left the
+    setup ends with ``cloud_target_owned``; a plant set up locally first in
+    another entry ends it with ``cloud_local_first_other_entry``. No entry
+    is created."""
+    sim = wired
+    _gateways(sim, (K40_A, "k40"), (K40_B, "k40"))
+    form = await _key_form(hass)
+    selection = await _send(hass, form, {"api_key": DEFAULT_KEY, "key_validity": "365"})
+    other = _takes_over(hass, K40_A, "cloud")
+    again = await _send(hass, selection, {"gateway_ids": [K40_A]})
+    assert again["step_id"] == "open_web_api_gateways"
+    assert again["errors"] == {"base": "select_gateway"}
+    field = next(m for m in again["data_schema"].schema if str(m) == "gateway_ids")
+    choices = again["data_schema"].schema[field].config["options"]
+    assert [item["value"] for item in choices] == [K40_B]
+    assert "K40 · …0201" in await _rendered(hass, "en", again)
+    hass.config_entries.flow.async_abort(again["flow_id"])
+    await hass.config_entries.async_remove(other.entry_id)
+    hass.data.pop(NEW_KEY_GATE, None)
+    _gateways(sim, (K40_A, "k40"), (ICOM_A, "icom"))
+    form = await _key_form(hass)
+    selection = await _send(hass, form, {"api_key": DEFAULT_KEY, "key_validity": "365"})
+    assert selection["step_id"] == "open_web_api_gateways"
+    other = _takes_over(hass, K40_A, "cloud")
+    ended = await _send(hass, selection, {"gateway_ids": [K40_A]})
+    assert ended["type"] is FlowResultType.ABORT
+    assert ended["reason"] == "cloud_target_owned"
+    await hass.config_entries.async_remove(other.entry_id)
+    hass.data.pop(NEW_KEY_GATE, None)
+    _gateways(sim, (K40_A, "k40"), (K40_B, "k40"))
+    form = await _key_form(hass)
+    selection = await _send(hass, form, {"api_key": DEFAULT_KEY, "key_validity": "365"})
+    local = _takes_over(hass, K40_A, "local")
+    ended = await _send(hass, selection, {"gateway_ids": [K40_A]})
+    assert ended["type"] is FlowResultType.ABORT
+    assert ended["reason"] == "cloud_local_first_other_entry"
+    assert hass.config_entries.async_entries(DOMAIN) == [local]
+
+
+async def test_oa_ux1_s10_the_new_configuration_refuses_a_gateway_of_another_entry(
+    hass,
+) -> None:
+    """OA-UX1-S10 (rest of OA-I-07): the configuration of a new entry itself
+    refuses a gateway another entry holds (``cloud_target_owned``) and a
+    plant set up locally first in another entry
+    (``cloud_local_first_other_entry``), whatever the page before it
+    offered; a free gateway is accepted."""
+    _takes_over(hass, K40_A, "cloud")
+    _takes_over(hass, K40_B, "local")
+    for gateway, reason in (
+        (K40_A, "cloud_target_owned"),
+        (K40_B, "cloud_local_first_other_entry"),
+    ):
+        with pytest.raises(ConfigurationError) as refused:
+            owa_flow.new_open_web_api_configuration(
+                hass, "new-flow", DEFAULT_KEY, "365", [gateway, K30_A]
+            )
+        assert str(refused.value) == reason
+    accepted = owa_flow.new_open_web_api_configuration(
+        hass, "new-flow", DEFAULT_KEY, "365", [K30_A]
+    )
+    assert len(accepted.targets) == 1
+
+
 # ---------------------------------------------------------- new entry
 @pytest.mark.parametrize(
     ("mode", "kind", "local"),
@@ -759,13 +883,23 @@ def test_oa_ux_17_portal_labels_stay_english_in_quotes(language: str) -> None:
 def test_oa_ux1_s06_no_dialog_text_treats_the_cloud_access_as_the_app() -> None:
     """OA-UX1-S06 (Plan 6.1): no text of the setup and options dialogs says
     "cloud access" and means the sign-in of the app account; the texts name
-    the cloud access and its kind (app account, Open Web API)."""
+    the cloud access and its kind (app account, Open Web API). Until the
+    list of connections names the kind (OA-UX2) and the way to renew comes
+    from the registry (OA-11b, OA-UX3), two texts keep the way to the entry
+    "Cloud access" of that list: the reauthentication that found no system
+    and the refused write (review of OA-UX1, warnings 1 and 2)."""
     rows = [
         row
         for row in cloud_access_texts.scan()
         if row.get("key", "").startswith(("config.", "options."))
     ]
-    assert rows == []
+    assert {row["key"] for row in rows} <= set(INTERIM_WAY_TEXTS)
+    for row in rows:
+        assert (
+            "(app account)" in row["text"]
+            or "(App-Konto)" in row["text"]
+            or (row["key"] == "options.error.write_authentication_failed")
+        ), row
 
 
 # ------------------------------------------------ one gate of new keys
