@@ -98,8 +98,8 @@ Jede Anlage nutzt höchstens einen Cloud-Zugang: das App-Konto oder, bei einem
 K30/K30RF- oder K40/K40RF-Gateway, die Open Web API. Um eine Anlage auf die
 andere Art umzustellen, öffne **Konfigurieren → Verbindungen →** den Zugang,
 dann *Cloud-Zugang einer Anlage ändern*. Wähle die Anlage und die neue Art,
-melde dich an oder gib den Schlüssel ein, und lies die Seite **Was sich
-ändert**: welche Bedienelemente änderbar oder über diesen Zugang gesperrt
+melde dich an oder gib den Schlüssel ein, und lies die Seite *Was sich
+ändert*: welche Bedienelemente änderbar oder über diesen Zugang gesperrt
 werden, wie oft die Werte vorher und nachher aktualisiert werden, welche
 Einstellungen Grenzen haben und welche Geräte beim App-Konto bleiben. Bestätige
 mit *Jetzt wechseln*; bedient der bisherige Zugang danach nichts mehr, kann
@@ -163,7 +163,7 @@ zeigt den Eintrag dann unter den Integrationen, die Aufmerksamkeit erfordern
 startet (nicht das oben beschriebene Menü „Neu konfigurieren“). Dieselbe
 Anmeldung liegt unter **Konfigurieren → Verbindungen →** App-Konto
 **→ Erneut anmelden**. Bei der Open Web API zeigt der Eintrag stattdessen
-*Open Web API: neuer Schlüssel nötig* (siehe oben).
+**Open Web API: neuer Schlüssel nötig** (siehe oben).
 
 Antwortet das Gateway eines lokalen Zugangs unter einer neuen Adresse (zum
 Beispiel nach einem Neustart des Routers), bietet ein Hinweis

@@ -21,7 +21,7 @@ the same recommendation.
   the system must be in the heating app as well. Values about every 15 minutes,
   no time programs and no holidays; all programs with a key of their own on the
   same gateway share its daily requests
-  ([Open Web API](open-web-api.md#open-web-api-limits-renewing-the-key-error-pictures)).
+  ([Open Web API](open-web-api.md#open-web-api-limits-renewing-the-key-common-problems)).
 - **Local access:** reads in your home network, without the manufacturer's
   cloud. Updates many values more often and adds technical values. Only with
   K40/K40RF (MX400) and iCom; mostly shows values (an iCom gateway can also be

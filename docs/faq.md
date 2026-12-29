@@ -35,7 +35,7 @@ Home Assistant signs in to the manufacturer's cloud with a key of your own from
 the manufacturer's developer portal instead of the app account. It changes up
 to 10 main settings and offers no time programs and no holidays. Other gateways
 and devices use the app account. See [Open
-Web API](open-web-api.md#open-web-api-limits-renewing-the-key-error-pictures).
+Web API](open-web-api.md#open-web-api-limits-renewing-the-key-common-problems).
 
 ## Which access should I choose?
 

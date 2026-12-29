@@ -94,13 +94,13 @@ Siehe [Welcher Zugang passt zu mir?](access-guide.de.md).
   Schritt: Schlüssel holen** zeigt die Schritte im Entwicklerportal des
   Herstellers, und **Mein Gerät ist ein anderes (iCom, K21) oder ich weiß es
   nicht** endet früh und bietet das App-Konto oder nur den lokalen Zugang an.
-- *Schlüssel eingeben* nimmt den Schlüssel und seine Gültigkeit auf (7, 30,
+- **Schlüssel eingeben** nimmt den Schlüssel und seine Gültigkeit auf (7, 30,
   90, 180 oder 365 Tage (empfohlen), kein Ablauf oder weiß ich nicht). Die
   Prüfung braucht 1–2 der Anfragen des Tages; der Schlüssel wird nie wieder
   angezeigt. Mit nur einem K30 unter **Cloud und lokaler Zugang** sagt die
   Seite, dass ein K30 keinen lokalen Zugang hat; mit einem K40 folgt die lokale
   Einrichtung.
-- Erreicht der Schlüssel mehrere Gateways, listet *Gateways auswählen* sie
+- Erreicht der Schlüssel mehrere Gateways, listet **Gateways auswählen** sie
   auf; ein Gateway eines anderen Eintrags wird nur genannt. **← Zurück ohne
   Speichern** führt zurück, ohne etwas zu behalten.
 
@@ -111,7 +111,7 @@ nichts. Siehe [Schlüssel für die Open Web API holen](open-web-api.de.md#schlü
 
 Nimmt das Entwicklerportal den gespeicherten Schlüssel nicht mehr an, zeigt
 Home Assistant den Eintrag unter den Integrationen, die Aufmerksamkeit
-erfordern. Sein Dialog *Open Web API: neuer Schlüssel nötig* bietet **Neuen
+erfordern. Sein Dialog **Open Web API: neuer Schlüssel nötig** bietet **Neuen
 Schlüssel eingeben** und **Schritt für Schritt: Schlüssel holen** an. Die
 gewählten Anlagen, ihre Entitäten und ihr Verlauf bleiben
 ([Schlüssel erneuern](open-web-api.de.md#schlüssel-erneuern)).

@@ -609,7 +609,7 @@ What removal does and does not do:
   account, because all programs with a key of their own on the same gateway
   share its daily requests, and it changes up to 10 main settings; time
   programs and holidays are not changeable through this access
-  ([limits of the Open Web API](open-web-api.md#open-web-api-limits-renewing-the-key-error-pictures)).
+  ([limits of the Open Web API](open-web-api.md#open-web-api-limits-renewing-the-key-common-problems)).
 - **Shown as cloud polling.** Home Assistant allows one connection class per
   integration, and this one is listed as *cloud polling*. A K40/MX400 or an
   iCom gateway also works with a local access only, without the cloud.
@@ -870,7 +870,7 @@ requested a pause: wait, then select **Submit**.
 A key that is refused, a key that reaches no gateway, values that pause, a
 control that is not changeable through this access or **next change from**
 with a time: the causes and what helps are listed under
-[Error pictures](open-web-api.md#error-pictures). An expired or revoked key
+[Common problems](open-web-api.md#common-problems). An expired or revoked key
 shows **Open Web API: new key needed**
 ([Renew the key](open-web-api.md#renew-the-key)).
 

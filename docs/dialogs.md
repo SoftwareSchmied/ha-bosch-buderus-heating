@@ -83,17 +83,17 @@ every page of the guide to the first page. See
   (recommended)**, **With a key of my own (Open Web API, only K30/K40 =
   MX300/MX400)** or **← Back**. Both cloud ways need a SingleKey ID and the
   system in the heating app.
-- The next page asks for the gateway: *I have a K30/K40 and a key* opens the
-  key form, *I have a K30/K40: get a key step by step* shows the steps in the
+- The next page asks for the gateway: **I have a K30/K40 and a key** opens the
+  key form, **I have a K30/K40: get a key step by step** shows the steps in the
   manufacturer's developer portal, and **My device is another one (iCom, K21)
   or I don't know** ends early and offers the app account or the local access
   only.
-- *Enter the key* takes the key and its validity (7, 30, 90, 180 or
+- **Enter the key** takes the key and its validity (7, 30, 90, 180 or
   365 days (recommended), no expiry, or I don't know). The check uses 1–2 of
   the daily requests; the key is never shown again. With only a K30 under
   **Cloud and local access** the page notes that a K30 has no local access;
   with a K40 the local setup follows.
-- When the key reaches several gateways, *Select gateways* lists them; a
+- When the key reaches several gateways, **Select gateways** lists them; a
   gateway of another entry is only named. **← Back without saving** returns
   without keeping anything.
 
@@ -112,12 +112,12 @@ selected systems, their entities and their history stay
 
 **Configure → Connections →** the Open Web API opens the menu of that access:
 test the connection, switch it on or off, its systems, search gateways,
-polling, replace the key or correct its validity, **Change the cloud access of
-a system**, forget a gateway, remove the access and **← Back**. Its status line
+polling, replace the key or correct its validity, *Change the cloud access of
+a system*, forget a gateway, remove the access and **← Back**. Its status line
 names the state, the free daily requests and the end of the key's validity.
 **Connections** offers to add a cloud access of each kind the entry does not
-have yet. Changing the cloud access of a system shows the page **What
-changes** before **Change now** (see
+have yet. Changing the cloud access of a system shows the page *What
+changes* before *Change now* (see
 [reconfiguration](reconfiguration.md#change-the-cloud-access-of-a-system)).
 
 ## Language of the texts

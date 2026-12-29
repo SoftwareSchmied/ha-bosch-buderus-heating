@@ -520,10 +520,10 @@ unter der Open Web API keine Quelle.
 
 ### Cloud-Zugang einer Anlage ändern
 
-Unter **Konfigurieren → Verbindungen →** der Zugang zieht **Cloud-Zugang einer
-Anlage ändern** eine Anlage zwischen dem App-Konto und der Open Web API um:
+Unter **Konfigurieren → Verbindungen →** der Zugang zieht *Cloud-Zugang einer
+Anlage ändern* eine Anlage zwischen dem App-Konto und der Open Web API um:
 Anlage und neue Art wählen, anmelden oder den Schlüssel eingeben, die Seite
-**Was sich ändert** lesen, bestätigen. Die Regel „ein Cloud-Zugang je Anlage“
+*Was sich ändert* lesen, bestätigen. Die Regel „ein Cloud-Zugang je Anlage“
 gilt vorher und nachher; andere Anlagen des Eintrags behalten ihren Zugang.
 
 - **App-Konto und lokaler Zugang → Open Web API und lokaler Zugang:** Die
@@ -533,7 +533,7 @@ gilt vorher und nachher; andere Anlagen des Eintrags behalten ihren Zugang.
   der Betriebsart manuell; die Solltemperatur des Warmwasserbereiters ist nicht
   änderbar. Zähler des App-Kontos enden, die lokalen laufen weiter. Die
   Bindungen des App-Kontos für diese Anlage werden entfernt, mit dem Schalter
-  **alte Anmeldung entfernen** auch die Anmeldung selbst, wenn sie nichts
+  *alte Anmeldung entfernen* auch die Anmeldung selbst, wenn sie nichts
   anderes bedient.
 - **Open Web API und lokaler Zugang → App-Konto und lokaler Zugang:** Alle
   Bedienelemente, Programme und Urlaube des App-Kontos kommen zurück. Eine
@@ -541,7 +541,7 @@ gilt vorher und nachher; andere Anlagen des Eintrags behalten ihren Zugang.
   dich im selben Dialog an, bevor etwas gespeichert wird.
 - **App-Konto → Open Web API** (auch K30): Messwerte kommen über die Open Web
   API, Aufzeichnungen einmal am Tag; die Entitäten, ihre IDs und die Gerätedaten
-  bleiben. Die Seite **Was sich ändert** zeigt, wie oft die Werte danach
+  bleiben. Die Seite *Was sich ändert* zeigt, wie oft die Werte danach
   aktualisiert werden.
 - **Open Web API → App-Konto** (auch K30): Das App-Konto durchsucht die Anlage
   neu; alle seine Bedienelemente kommen mit den Beschreibungen der App zurück.
@@ -580,8 +580,8 @@ Abschnitts.
   API und lokal → Open Web API): Messwerte kommen vom Cloud-Zugang. Lokale
   Einzel-Entitäten bleiben: Mit einem Pfad des verbleibenden Cloud-Zugangs
   werden sie von ihm gespeist, sonst behalten sie Entität und Verlauf ohne Wert.
-  Entitäten, die nicht in Benutzung sind, lassen sich in einer Reparatur
-  entfernen.
+  Entitäten ohne Quelle, die die Integration deaktiviert hat und die niemand
+  angefasst hat, lassen sich in einer Reparatur per Knopf entfernen.
 - **Open Web API und lokal → Open Web API:** Die bisher lokal gelesenen Werte
   kommen jetzt über die Open Web API im Rahmen ihrer Anfragen des Tages; der
   Abfragetakt wechselt auf etwa alle 15 Minuten.

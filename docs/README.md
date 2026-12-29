@@ -12,7 +12,7 @@ The pages about the accesses are
 [Which access suits me?](access-guide.md) ([German](access-guide.de.md)) and
 [Open Web API](open-web-api.md) ([German](open-web-api.de.md)): choosing
 between the app account, the Open Web API and the local access, getting and
-renewing the key, limits and error pictures.
+renewing the key, limits and common problems.
 
 The files below are for development and stay in the repository only.
 

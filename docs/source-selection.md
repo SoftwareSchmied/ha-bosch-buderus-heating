@@ -444,7 +444,7 @@ first answer is announced once, by the cloud.
 
 A system uses at most one cloud access: the app account (SingleKey ID) or the
 Open Web API, a key of your own for K30/K30RF and K40/K40RF gateways
-([Open Web API](open-web-api.md#open-web-api-limits-renewing-the-key-error-pictures)).
+([Open Web API](open-web-api.md#open-web-api-limits-renewing-the-key-common-problems)).
 Together with the local access this makes five ways. Which one suits a system:
 [Which access suits me?](access-guide.md).
 
@@ -464,10 +464,10 @@ and history. Time programs and holidays have no source under the Open Web API.
 
 ### Change the cloud access of a system
 
-Under **Configure → Connections →** the access, **Change the cloud access of a
-system** moves one system between the app account and the Open Web API: choose
-the system and the new kind, sign in or enter the key, read the page **What
-changes**, confirm. The rule "one cloud access per system" holds before and
+Under **Configure → Connections →** the access, *Change the cloud access of a
+system* moves one system between the app account and the Open Web API: choose
+the system and the new kind, sign in or enter the key, read the page *What
+changes*, confirm. The rule "one cloud access per system" holds before and
 after; other systems of the entry keep their access.
 
 - **App account and local access → Open Web API and local access:** the
@@ -477,14 +477,14 @@ after; other systems of the entry keep their access.
   the operating mode manual; the target temperature of the water heater is not
   changeable. Counters of the app account end, the local ones go on. The
   bindings of the app account for this system are removed, and with the switch
-  **remove the old sign-in** the sign-in itself, if it serves nothing else.
+  *remove the old sign-in* the sign-in itself, if it serves nothing else.
 - **Open Web API and local access → app account and local access:** all
   controls, programs and holidays of the app account come back. A stored
   sign-in of the app account takes one click; otherwise you sign in within the
   same dialog before anything is saved.
 - **App account → Open Web API** (also K30): readings come through the Open Web
   API, recordings once a day; the entities, their IDs and the device data stay.
-  The page **What changes** shows how often the values update afterwards.
+  The page *What changes* shows how often the values update afterwards.
 - **Open Web API → app account** (also K30): the app account searches the
   system again; all its controls come back with the descriptions of the app.
 - A K30 can only change between the app account and the Open Web API; it has
@@ -520,7 +520,8 @@ alone; local single entities follow the rules of the next section.
   API and local → Open Web API): readings come from the cloud access. Local
   single entities stay: with a path of the remaining cloud access they are fed
   by it, otherwise they keep their entity and history without a value. Entities
-  that are not in use can be removed in a repair.
+  without a source that the integration disabled and nobody touched can be
+  removed with a button in a repair.
 - **Open Web API and local → Open Web API:** the values formerly read locally
   are now read through the Open Web API within its daily requests; the polling
   changes to about every 15 minutes.

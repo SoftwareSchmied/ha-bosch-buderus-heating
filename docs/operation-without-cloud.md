@@ -10,7 +10,7 @@ A system can be connected in two ways:
   water, time programs and holidays. The **Open Web API** (K30/K30RF and
   K40/K40RF only) uses a key of your own from the manufacturer's developer
   portal; it reads less often and changes up to 10 main settings
-  ([Open Web API](open-web-api.md#open-web-api-limits-renewing-the-key-error-pictures)).
+  ([Open Web API](open-web-api.md#open-web-api-limits-renewing-the-key-common-problems)).
   Each system uses at most one cloud access.
 - **Local access** (K40/K40RF and iCom gateways): a direct connection to the
   gateway in your home network. On a K40/K40RF it **only reads**; an iCom
@@ -48,7 +48,7 @@ for both kinds of cloud access: with the Open Web API and local access, the
 readings continue from the local access while the Open Web API pauses (for
 example when the daily requests are used up) or needs a new key, and its
 settings cannot be changed until it answers again
-([error pictures](open-web-api.md#error-pictures)).
+([common problems](open-web-api.md#common-problems)).
 
 | What you do | What you get |
 | --- | --- |
@@ -68,7 +68,7 @@ settings cannot be changed until it answers again
 | Cloud access switched off, sign-in required or no answer | [when the cloud stops](source-selection.md#when-the-cloud-stops) |
 | A system set up with local access only | [local access only](source-selection.md#a-system-set-up-with-local-access-only) |
 | Adding the cloud access later | [adding the cloud later](source-selection.md#adding-the-cloud-later) |
-| Limits and error pictures of the Open Web API | [Open Web API](open-web-api.md#open-web-api-limits-renewing-the-key-error-pictures) |
+| Limits and common problems of the Open Web API | [Open Web API](open-web-api.md#open-web-api-limits-renewing-the-key-common-problems) |
 | Removing the cloud access | [removing the cloud access](source-selection.md#removing-the-cloud-access) |
 | A longer time without the cloud | [without the cloud for more than 30 days](source-selection.md#without-the-cloud-for-more-than-30-days) |
 | Readings only the local access provides | [entities](entities.md#readings-only-the-local-access-provides) |

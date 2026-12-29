@@ -54,7 +54,7 @@ local access keeps the entry and the system; the local setup can run again.
 
 The cloud part of **Cloud and local access** can also be the Open Web API:
 the page "How should Home Assistant sign in to the manufacturer's cloud?"
-offers *With a key of my own (Open Web API, only K30/K40 = MX300/MX400)*,
+offers **With a key of my own (Open Web API, only K30/K40 = MX300/MX400)**,
 followed by the key and, for several gateways, their selection (see
 [Open Web API](open-web-api.md#enter-the-key-in-home-assistant)). When a
 K40/K40RF (MX400) gateway is among the selected ones, the new entry's options

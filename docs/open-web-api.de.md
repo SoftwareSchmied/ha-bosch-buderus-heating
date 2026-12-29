@@ -163,9 +163,18 @@ zählen mit. Die Integration plant mit höchstens 60 % davon, wenn sie die Open
 Web API allein nutzt, und mit 25 % zusammen mit dem lokalen Zugang; so behalten
 andere Programme ihren Teil.
 
-Verbrauchen andere Programme viele Anfragen, werden die Werte zeitweise
-seltener aktualisiert: Die Integration verlängert ihre Abstände schrittweise
-bis auf das Vierfache und kehrt von selbst zurück. Der Abfragetakt
+Sind nur noch wenige Anfragen des Tages frei, etwa weil andere Programme viele
+verbrauchen, werden die Werte zeitweise seltener aktualisiert. Unter 30 % frei
+kommen die Hauptwerte nur jedes zweite Mal, eine selbst gestartete
+Aktualisierung liest nur die Einstellungen, und die Aufzeichnungen warten.
+Unter 15 % frei kommen die Hauptwerte jedes dritte Mal (mit lokalem Zugang
+kommen die Werte dann nur noch lokal) und die Einstellungen höchstens einmal
+in der Stunde. Unter 5 % frei wird nichts gelesen, bis wieder Anfragen frei
+sind. Der gewohnte Takt kommt von selbst zurück. Bei einer großen Anlage mit
+vielen Werten legt die Integration außerdem beim Start längere Abstände fest,
+in Schritten von fünf Minuten bis zum Vierfachen der Tabelle oben (zum
+Beispiel Hauptwerte alle 20 Minuten), damit sie in ihrem Anteil bleibt. Der
+Abfragetakt
 **Cloud-schonend** braucht etwa die Hälfte der Anfragen. Sind die Anfragen des
 Tages verbraucht, antwortet das Gateway mit einer Pause; die Integration wartet
 bis zu der Zeit, die das Gateway nennt, und macht dann von selbst weiter
@@ -242,11 +251,11 @@ Schlüssel steht nie im Log und nie in der Diagnose.
 
 Jede Anlage nutzt einen Cloud-Zugang. Um eine Anlage zwischen der Open Web API
 und dem App-Konto umzuziehen, öffne **Konfigurieren → Verbindungen →** den
-Zugang, dann **Cloud-Zugang einer Anlage ändern**. Wähle die Anlage und die
+Zugang, dann *Cloud-Zugang einer Anlage ändern*. Wähle die Anlage und die
 neue Art des Zugangs, melde dich an oder gib den Schlüssel ein, und lies die
-Seite **Was sich ändert**: welche Bedienelemente änderbar oder gesperrt werden,
+Seite *Was sich ändert*: welche Bedienelemente änderbar oder gesperrt werden,
 wie oft die Werte vorher und nachher aktualisiert werden und welche
-Einstellungen Grenzen haben. Bestätige mit **Jetzt wechseln**. Entitäten,
+Einstellungen Grenzen haben. Bestätige mit *Jetzt wechseln*. Entitäten,
 Entitäts-IDs, Verlauf und Automationen bleiben. Es wechselt immer eine Anlage.
 
 Bedient der bisherige Zugang danach nichts mehr, bietet die Bestätigung auch an,

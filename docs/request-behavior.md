@@ -1086,8 +1086,17 @@ on the same gateway share its daily requests:
   requests per gateway in 24 hours, shared with the other programs with an
   Open Web API key on the same gateway. The integration plans with at most
   60 % of them when the Open Web API supplies the values and 25 % when the
-  local access supplies them. When other programs use many, it stretches its
-  intervals step by step up to four times and returns to them by itself.
+  local access supplies them. When few requests are left (for example because
+  other programs use many), the values come less often for a while: with less
+  than 30 % left the main values every second time, a refresh reads only the
+  settings, recordings wait and the discovery reads its core only; with less
+  than 15 % left the main values every third time (with the local access none
+  through the Open Web API) and the settings at most once an hour; with less
+  than 5 % left no reading until requests are free again. The usual intervals
+  come back by themselves once 5 % more than the threshold is free. Separately,
+  a large system gets longer intervals when it starts: in steps of five minutes
+  up to four times the table, the hourly containers first, then the slow
+  values, then the main values, until the plan fits its share.
 - **Polling:** with the Open Web API alone, the main values about every 15
   minutes and the slower values and settings about every 60 minutes
   (**Cloud-friendly**: 30 and 120 minutes). With the local access, the values
@@ -1109,8 +1118,8 @@ on the same gateway share its daily requests:
   itself. This pause belongs to the Open Web API access and is separate from
   the pause of the app account.
 
-Limits and error pictures:
-[Open Web API](open-web-api.md#open-web-api-limits-renewing-the-key-error-pictures).
+Limits and common problems:
+[Open Web API](open-web-api.md#open-web-api-limits-renewing-the-key-common-problems).
 
 <!-- site:de -->
 
@@ -1350,9 +1359,18 @@ Gateway dessen Anfragen des Tages teilen:
   Anfragen je Gateway in 24 Stunden, geteilt mit den anderen Programmen mit
   eigenem Open-Web-API-Schlüssel am selben Gateway. Die Integration plant mit
   höchstens 60 % davon, wenn die Open Web API die Werte liefert, und mit 25 %,
-  wenn der lokale Zugang sie liefert. Verbrauchen andere Programme viel,
-  streckt sie ihre Abstände schrittweise bis auf das Vierfache und kehrt von
-  selbst zurück.
+  wenn der lokale Zugang sie liefert. Sind nur noch wenige Anfragen frei (etwa
+  weil andere Programme viel verbrauchen), kommen die Werte zeitweise seltener:
+  unter 30 % frei die Hauptwerte jedes zweite Mal, eine Aktualisierung liest
+  nur die Einstellungen, Aufzeichnungen warten und die Entdeckung liest nur
+  ihren Kern; unter 15 % frei die Hauptwerte jedes dritte Mal (mit lokalem
+  Zugang keine über die Open Web API) und die Einstellungen höchstens einmal in
+  der Stunde; unter 5 % frei keine Lesung, bis wieder Anfragen frei sind. Der
+  gewohnte Takt kommt von selbst zurück, sobald 5 % mehr als die Schwelle frei
+  sind. Davon getrennt bekommt eine große Anlage beim Start längere Abstände:
+  in Schritten von fünf Minuten bis zum Vierfachen der Tabelle, zuerst die
+  stündlichen Container, dann die langsamen Werte, dann die Hauptwerte, bis der
+  Plan in ihren Anteil passt.
 - **Abfragetakt:** Mit der Open Web API allein kommen die Hauptwerte etwa alle
   15 Minuten, langsame Werte und Einstellungen etwa alle 60 Minuten
   (**Cloud-schonend**: 30 und 120 Minuten). Mit dem lokalen Zugang kommen die

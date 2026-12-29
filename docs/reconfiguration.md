@@ -92,8 +92,8 @@ circuit that disappears from its list starts nothing.
 
 Each system uses at most one cloud access: the app account or, for a
 K30/K30RF or K40/K40RF gateway, the Open Web API. To move a system to the other
-kind, open **Configure → Connections →** the access, then **Change the cloud
-access of a system**. Choose the system and the new kind, sign in or enter the
+kind, open **Configure → Connections →** the access, then *Change the cloud
+access of a system*. Choose the system and the new kind, sign in or enter the
 key, and read the page *What changes*: which controls become changeable or
 not changeable through this access, how often the values update before and
 after, which settings have limits and which devices stay with the app account.
@@ -106,7 +106,7 @@ values within an hour, a notice says so. See
 ## Replace the key of the Open Web API
 
 When the developer portal no longer accepts the stored key, the entry shows
-*Open Web API: new key needed* under **Attention required**; enter a new key
+**Open Web API: new key needed** under **Attention required**; enter a new key
 there ([Renew the key](open-web-api.md#renew-the-key)). Before the key expires,
 replace it under **Configure → Connections →** the Open Web API *→ Key*; the
 same form corrects the validity you entered. The selected systems, their
@@ -150,7 +150,7 @@ Invalid credentials are not treated as a rate limit. Home Assistant then
 shows the entry under **Attention required** with a button that starts the
 sign-in again (not the **Reconfigure** menu described above). The same sign-in
 is under **Configure → Connections →** the app account **→ Sign in again**. For
-the Open Web API the entry shows *Open Web API: new key needed* instead (see
+the Open Web API the entry shows **Open Web API: new key needed** instead (see
 above).
 
 When the gateway of a local access answers at a new address (for example after

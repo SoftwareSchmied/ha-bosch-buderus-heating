@@ -196,8 +196,8 @@ answer changes its state for good:
   soon as it answers.
 
 Errors of one gateway (a 504, a 422 or a pause) stay with that gateway; the
-other gateways of the access go on. The error pictures and what helps are on the
-page [Open Web API](open-web-api.md#error-pictures).
+other gateways of the access go on. The common problems and what helps are on the
+page [Open Web API](open-web-api.md#common-problems).
 
 ### Remaining limits
 

@@ -99,7 +99,7 @@ Home Assistant reminds you of this when you replace or remove a key.
 
 <!-- site:help -->
 
-## Open Web API: limits, renewing the key, error pictures
+## Open Web API: limits, renewing the key, common problems
 
 The Open Web API is a second way to reach K30/K30RF and K40/K40RF gateways
 through the manufacturer's cloud, with a key of your own from the developer
@@ -151,9 +151,17 @@ Other programs with their own Open Web API key on the same gateway count too.
 The integration plans with at most 60 % of them for the Open Web API alone and
 25 % with the local access, so other programs keep their part.
 
-When other programs use many requests, the values update less often for a
-while: the integration stretches its intervals step by step, up to four times
-the usual interval, and returns to them by itself. The profile
+When few of the day's requests are left, for example because other programs
+use many, the values update less often for a while. With less than 30 % left,
+the main values come only every second time, a refresh you start reads only
+the settings, and the recordings wait. With less than 15 % left, the main
+values come every third time (with the local access the values come locally
+only) and the settings at most once an hour. With less than 5 % left, nothing
+is read until requests are free again. The usual intervals come back by
+themselves. On a large system with many values the integration also sets
+longer intervals when it starts, in steps of five minutes up to four times the
+table above (for example main values every 20 minutes), so that it stays
+within its share. The profile
 **Cloud-friendly** needs about half the requests. When the requests of the day
 are used up, the gateway answers with a pause; the integration waits until the
 time the gateway names and continues by itself
@@ -196,7 +204,7 @@ With a key that has only "Read only", the controls show their values. After the
 first refused change they are not changeable through this access; a key with
 "Read & write" makes them changeable again.
 
-### Error pictures
+### Common problems
 
 | What you see | Cause | What helps |
 | --- | --- | --- |
@@ -226,11 +234,11 @@ itself. The key never appears in the log or in the diagnostics.
 ### Change to the app account
 
 Each system uses one cloud access. To move a system between the Open Web API and
-the app account, open **Configure → Connections →** the access, then **Change
-the cloud access of a system**. Choose the system and the new kind of access,
-sign in or enter the key, and read the page **What changes**: which controls
+the app account, open **Configure → Connections →** the access, then *Change
+the cloud access of a system*. Choose the system and the new kind of access,
+sign in or enter the key, and read the page *What changes*: which controls
 become changeable or not changeable, how often the values update before and
-after, and which settings have limits. Confirm with **Change now**. Entities,
+after, and which settings have limits. Confirm with *Change now*. Entities,
 entity IDs, history and automations stay. One system changes at a time.
 
 If the previous access serves nothing else afterwards, the confirmation also

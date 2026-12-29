@@ -47,7 +47,7 @@
           "component": "AccessGuide",
           "en": {
             "title": "Which access suits me?",
-            "description": "Three short questions recommend the app account, the Open Web API or the local access for your gateway, the same way as the setup dialog.",
+            "description": "Three short questions recommend an access for your gateway (app account, local access or both) with the alternatives, the same way as the setup dialog.",
             "label": "Choose an access",
             "sources": [
               {
@@ -57,7 +57,7 @@
           },
           "de": {
             "title": "Welcher Zugang passt zu mir?",
-            "description": "Drei kurze Fragen empfehlen für dein Gateway das App-Konto, die Open Web API oder den lokalen Zugang, genau wie der Einrichtungsdialog.",
+            "description": "Drei kurze Fragen empfehlen für dein Gateway einen Zugang (App-Konto, lokalen Zugang oder beides) mit den Alternativen, genau wie der Einrichtungsdialog.",
             "label": "Zugang wählen",
             "sources": [
               {
@@ -1437,8 +1437,8 @@
         {
           "slug": "help/open-web-api",
           "en": {
-            "title": "Open Web API: limits, renewing the key, error pictures",
-            "description": "How often the Open Web API reads, the shared daily requests of a gateway, the settings and their limits, error pictures and the key in backups.",
+            "title": "Open Web API: limits, renewing the key, common problems",
+            "description": "How often the Open Web API reads, the shared daily requests of a gateway, the settings and their limits, common problems and the key in backups.",
             "label": "Open Web API",
             "sources": [
               {
