@@ -463,8 +463,9 @@ async def test_oa_5a_s20_an_explicit_refresh_in_level_low_reads_only_settings(
 ) -> None:
     """OA-5a-S20 (RV-OA-5a W5/K3): in level low the gate admits an explicit
     refresh only for settings: the settings of the cycle form requests of their own and
-    ask again with the subset settings, the main readings are not sent and
-    keep their deadline (no extra cycle). In level normal no request asks
+    ask again with the subset settings, the main readings and the groups of
+    a longer interval it made due are not sent and keep their deadline (no
+    extra cycle). In level normal no request asks
     with the subset settings (the spacing of the full readings holds). The
     refresh becomes the cycle only under the lock (begin)."""
     clock = Clock()
@@ -474,10 +475,20 @@ async def test_oa_5a_s20_an_explicit_refresh_in_level_low_reads_only_settings(
         assert all(subset is Subset.ALL for _p, subset, _paths in cloud.subsets)
         assert not coordinator.read_cycle.explicit
         assert not coordinator.read_cycle.explicit_pending
-        clock.now += 5 * MINUTE
+        # One main interval later: a refresh within the spacing of the gate
+        # reads no group a cycle just read (OA-5a-N4-S07).
+        clock.now += O_PLAN.intervals[PollGroup.FAST].total_seconds()
         known(cloud.gate, 220, "gateway-1")
         assert cloud.gate.level("gateway-1") is Level.LOW
         fast_due = coordinator._next_update[PollGroup.FAST]
+        # Groups of a longer interval, not read lately: the refresh makes
+        # them due, the level holds them back, they get their deadline back.
+        slow_due = {
+            group: coordinator._next_update[group]
+            for group in (PollGroup.ENERGY, PollGroup.SLOW, PollGroup.HOURLY)
+            if group in coordinator._next_update
+        }
+        assert slow_due and all(due > clock.now + MINUTE for due in slow_due.values())
         before = len(sent)
         await coordinator.async_request_refresh()
         read = [path for _at, _p, paths in sent[before:] for path in paths]
@@ -491,7 +502,139 @@ async def test_oa_5a_s20_an_explicit_refresh_in_level_low_reads_only_settings(
         ]
         assert settings and {path for paths in settings for path in paths} == set(read)
         assert coordinator._next_update[PollGroup.FAST] == fast_due
+        assert {group: coordinator._next_update[group] for group in slow_due} == (
+            slow_due
+        )
         assert not coordinator.read_cycle.explicit
+        await coordinator.async_shutdown()
+
+
+async def test_oa_5a_n4_s08_an_explicit_refresh_after_a_cycle_reads_no_path_twice(
+    hass: HomeAssistant,
+) -> None:
+    """OA-5a-N4-S08 (OA-P-13, AK-22; RV-OA-LL round 2): an explicit refresh
+    every minute right after the cycle of the plan, for two hours: no path
+    is read twice within the spacing of the gate (main interval less half a
+    wake-up). The refresh reads only the groups the plan did not read
+    lately, in place of a cycle and not as a full reading beside it."""
+    clock = Clock()
+    with owa_plant(hass, clock, gated=True) as (coordinator, _cloud, sent):
+        await _minutes(coordinator, clock, 30)
+        start = len(sent)
+        for _ in range(120):
+            clock.now += MINUTE
+            await _refresh(coordinator)
+            await coordinator.async_request_refresh()
+        main = O_PLAN.intervals[PollGroup.FAST].total_seconds()
+        spacing = main - O_PLAN.wake_interval.total_seconds() / 2
+        times: dict[str, list[float]] = {}
+        for at, _purpose, paths in sent[start:]:
+            for path in paths:
+                times.setdefault(path, []).append(at)
+        too_soon = {
+            path: later - earlier
+            for path, moments in times.items()
+            for earlier, later in itertools.pairwise(moments)
+            if later - earlier < spacing
+        }
+        assert not too_soon, too_soon
+        purposes = {purpose for _at, purpose, _paths in sent[start:]}
+        assert {Purpose.EXPLICIT, Purpose.POLL_CORE} <= purposes, purposes
+        fast = _groups(coordinator)[PollGroup.FAST]
+        assert all(len(times[path]) <= 120 * MINUTE / main + 1 for path in fast)
+        await coordinator.async_shutdown()
+
+
+async def test_oa_5a_n4_s10_a_refresh_after_a_failed_cycle_reads_the_main_readings(
+    hass: HomeAssistant,
+) -> None:
+    """OA-5a-N4-S10 (RV-OA-5a-N4 W-2; OA-P-13): the cycle at the deadline of
+    the main readings fails (503); its deadlines move on without a reading.
+    An explicit refresh a minute later reads the main readings and the fault
+    list (asked by the failed cycle, without an answer), as no bulk query
+    read them with success within the spacing of the gate."""
+    clock = Clock()
+    with owa_plant(hass, clock, gated=True) as (coordinator, cloud, sent):
+        await _minutes(coordinator, clock, 30)
+        clock.now = coordinator._next_update[PollGroup.FAST]
+        cloud.all_status = 503
+        await _refresh(coordinator)
+        cloud.all_status = None
+        assert coordinator._next_update[PollGroup.FAST] > clock.now + MINUTE
+        clock.now += MINUTE
+        before = len(sent)
+        await coordinator.async_request_refresh()
+        read = {path for _at, _p, paths in sent[before:] for path in paths}
+        assert set(_groups(coordinator)[PollGroup.FAST]) <= read, read
+        # Also the fault list, the first bulk query the failed cycle asked.
+        assert set(_groups(coordinator)[PollGroup.NOTIFICATIONS]) <= read, read
+        assert {purpose for _at, purpose, _paths in sent[before:]} == {Purpose.EXPLICIT}
+        await coordinator.async_shutdown()
+
+
+async def test_oa_5a_n4_s16_a_refresh_reads_what_a_partial_answer_missed(
+    hass: HomeAssistant,
+) -> None:
+    """OA-5a-N4-S16 (RV-OA-5a-N4 K-2; OA-P-13): at the deadline of the main
+    readings one of them gets an item error beside the answered ones (also
+    on its own GET); its group moves on as planned. An explicit refresh a
+    minute later reads the main readings again, so the missing value does
+    not wait for the next deadline. A main reading the plant does not have
+    (404) makes no refresh read its group again, and one that keeps failing
+    only once (W-3)."""
+    clock = Clock()
+    with owa_plant(hass, clock, gated=True) as (coordinator, cloud, sent):
+        await _minutes(coordinator, clock, 30)
+        fast = set(_groups(coordinator)[PollGroup.FAST])
+        missing = sorted(fast)[0]
+        clock.now = coordinator._next_update[PollGroup.FAST]
+        cloud.failing[missing] = 500
+        cloud.get_status = 503
+        await _refresh(coordinator)
+        del cloud.failing[missing]
+        cloud.get_status = None
+        assert coordinator._next_update[PollGroup.FAST] > clock.now + MINUTE
+        clock.now += MINUTE
+        before = len(sent)
+        await coordinator.async_request_refresh()
+        read = {path for _at, _p, paths in sent[before:] for path in paths}
+        assert fast <= read, read
+        assert {purpose for _at, purpose, _paths in sent[before:]} == {Purpose.EXPLICIT}
+        # A path the plant does not have: the group counts as read.
+        clock.now = coordinator._next_update[PollGroup.FAST]
+        cloud.failing[missing] = 404
+        await _refresh(coordinator)
+        clock.now += MINUTE
+        before = len(sent)
+        await coordinator.async_request_refresh()
+        read = {path for _at, _p, paths in sent[before:] for path in paths}
+        assert not fast & read, read
+        # W-3 (round 3): a main reading that keeps failing (500, its own GET
+        # 503) for three hours, with an explicit refresh every minute: after
+        # the one read again at once of its first error the main readings
+        # come at most once per main interval, as with a 404.
+        main = O_PLAN.intervals[PollGroup.FAST].total_seconds()
+        clock.now = coordinator._next_update[PollGroup.FAST] - MINUTE
+        cloud.failing[missing] = 500
+        cloud.get_status = 503
+        start = len(sent)
+        for _minute in range(180):
+            clock.now += MINUTE
+            await _refresh(coordinator)
+            await coordinator.async_request_refresh()
+        # A reading of the main readings: its bulk queries in a row, of one
+        # purpose (a refresh right after the plan's reading is one more).
+        readings: list[float] = []
+        last: tuple[float, Purpose] | None = None
+        for at, purpose, paths in sent[start:]:
+            if not fast & set(paths):
+                continue
+            if last is None or purpose is not last[1] or at - last[0] > 30:
+                readings.append(at)
+            last = (at, purpose)
+        assert len(readings) >= 3 * 3600 / main - 1, readings
+        gaps = [later - earlier for earlier, later in itertools.pairwise(readings[1:])]
+        assert all(gap >= 0.9 * main for gap in gaps), (readings, gaps)
         await coordinator.async_shutdown()
 
 
@@ -726,3 +869,84 @@ async def test_oa_5a_s11_paired_readings_are_skipped_while_the_local_value_is_va
         selection = LocalSelection(Mock(), "target")
         selection.paired_reads = PairedReads.SKIP_WHILE_LOCAL
         assert selection.enabled
+
+
+def _grid_coordinator(tick: float = 60.0) -> Any:
+    """An Open Web API coordinator with only what the deadlines read: a fast
+    group of 300 s and a slow group of 3600 s, a wake-up of ``tick``."""
+    coordinator = object.__new__(OpenWebApiCoordinator)
+    coordinator._poll_intervals = {
+        PollGroup.FAST: timedelta(seconds=300),
+        PollGroup.SLOW: timedelta(seconds=3600),
+    }
+    coordinator._tick_seconds = tick
+    coordinator._next_update = {}
+    coordinator._spread_progress = {}
+    coordinator._interrupted_progress = {}
+    return coordinator
+
+
+def test_oa_5a_n4_s20_the_deadlines_lie_on_one_grid() -> None:
+    """OA-5a-N4-S20 (RV-OA-LL round 6 W-1): the next deadline of a group is
+    the deadline it had, moved on by whole intervals to the first one more
+    than half an interval after the reading: a reading a wake-up or more
+    late, a reading outside the wake-ups (the read-back of a change, an
+    explicit refresh) or a later new start keep the grid of the group, and
+    a group read late keeps its next deadline (no interval skipped)."""
+    coordinator = _grid_coordinator()
+    fast, slow = PollGroup.FAST, PollGroup.SLOW
+    coordinator._advance_groups((fast, slow), 1000.0)
+    assert coordinator._next_update == {fast: 1300.0, slow: 4600.0}
+    # A wake-up late (1340 instead of 1300): 1600, not 1640.
+    coordinator._advance_groups((fast,), 1340.0)
+    assert coordinator._next_update[fast] == 1600.0
+    # 110 s after its deadline: 1900, no interval skipped.
+    coordinator._advance_groups((fast,), 1710.0)
+    assert coordinator._next_update[fast] == 1900.0
+    # Read outside the wake-ups 200 s before its deadline: it stays.
+    coordinator._advance_groups((fast,), 1700.0)
+    assert coordinator._next_update[fast] == 1900.0
+    coordinator._advance_groups((slow,), 4620.0)
+    assert coordinator._next_update == {fast: 1900.0, slow: 8200.0}
+    # More than half an interval late: the next point of the grid after it.
+    coordinator._advance_groups((fast,), 2100.0)
+    assert coordinator._next_update[fast] == 2500.0
+    # Every reading moment: on the grid of the group, more than half an
+    # interval after the reading and at most one and a half (or the deadline
+    # it had, read early).
+    for moment in (2401.0, 2549.9, 2650.0, 2651.0, 2899.0, 7777.7, 8200.0):
+        for group, interval in ((fast, 300.0), (slow, 3600.0)):
+            before = coordinator._next_update[group]
+            coordinator._advance_groups((group,), moment)
+            deadline = coordinator._next_update[group]
+            assert (deadline - before) % interval == 0, (group, moment, deadline)
+            assert moment + interval / 2 < deadline, (group, moment)
+            assert deadline <= max(before, moment + 1.5 * interval), (group, moment)
+    # A new period: the slots of the group are due again.
+    coordinator._spread_progress[fast] = {"/a": 1.0}
+    coordinator._advance_groups((fast,), 9000.0)
+    assert fast not in coordinator._spread_progress
+
+
+def test_oa_5a_n4_s20_a_slot_waits_for_a_cycle_with_a_due_group() -> None:
+    """OA-5a-N4-S20 (RV-OA-LL round 6 W-1): the paths of a slot (O41) are
+    read only in a cycle that reads a due group anyway; a wake-up with no
+    group due, or with every path of the due groups already read in their
+    period, reads no slot (it would cost a request of its own)."""
+    coordinator = _grid_coordinator()
+    fast, slow = PollGroup.FAST, PollGroup.SLOW
+    paths = {fast: ("/a", "/b"), slow: ("/c",)}
+    done: dict[PollGroup, set[str]] = {fast: set(), slow: set()}
+    coordinator._progress = lambda group, now: done[group]
+    slot = ((slow, "/c"),)
+    with patch.object(
+        BoschBuderusDataUpdateCoordinator, "_early_reads", return_value=slot
+    ) as base:
+        assert coordinator._early_reads(paths, (), 100.0) == ()
+        base.assert_not_called()
+        assert coordinator._early_reads(paths, (fast,), 100.0) == slot
+        done[fast] = {"/a"}
+        assert coordinator._early_reads(paths, (fast,), 100.0) == slot
+        done[fast] = {"/a", "/b"}
+        assert coordinator._early_reads(paths, (fast,), 100.0) == ()
+        assert base.call_count == 2

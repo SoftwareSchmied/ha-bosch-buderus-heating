@@ -45,9 +45,11 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating import (
+    connection_runtime,
     connection_status,
     diagnostics,
     energy_contracts,
+    managed_open_web_api,
     performance_history,
     read_plan,
 )
@@ -128,7 +130,6 @@ AFTER_RETURN = 4
 # Requests of one reading lie within this many seconds (READING_WINDOW 30 s).
 ONE_READING = 60.0
 # The owners of the known gaps (decisions of the coordinator of 2026-12-28).
-PLAN_FIX = "OA-5a-N4"
 HINTS = "OA-UX2"
 HISTORY_BACKLOG = "Backlog PerformanceHistory (outside OA)"
 
@@ -437,7 +438,6 @@ BORDER_PLANT = (3, 1, 0, 3)
 BORDER_SLACK = 5
 # The reserve of O in the product (as imported, before any patch of a test),
 # the reserve of the product before the proposal and the proposal itself.
-PRODUCT_RESERVE = read_plan.O_RESERVE
 OLD_RESERVE = 0.005
 PROPOSED_RESERVE = 0.045
 
@@ -468,10 +468,10 @@ async def test_oa_p01_the_reserve_at_the_border_plant(
     0.75 q, all 0.8 q); the timed reads of the day go to the report beside
     the plan (poll_settings differ between the two by the plan itself: the
     slow and hourly groups are read half as often with 0.045 q). With
-    0.045 q the day always stays within 0.6 q. With 0.005 q a day above
-    0.6 q is a known gap only while the product keeps that reserve
-    (read_plan.O_RESERVE); once it holds another, the run with 0.005 q is a
-    comparison for the report. The recordings run on the test clock and its
+    0.045 q (the reserve of the product, read_plan.O_RESERVE) this day stays
+    within 0.6 q, whatever time the new start of the source after the first
+    discovery takes (OA-5a-N4-S21); the run with 0.005 q is a comparison
+    for the report. The recordings run on the test clock and its
     date (OA-T1d): the simulator offers 14 series, read at the start, then
     7 in the daily run at 01:20; no day reads more than the limit of the
     plan (reads_per_day, 30; recordings_by_day)."""
@@ -527,19 +527,142 @@ async def test_oa_p01_the_reserve_at_the_border_plant(
         assert planned <= target, (planned, target)
         assert planned >= target - BORDER_SLACK, (planned, target)
         if reserve == PROPOSED_RESERVE:
+            assert read_plan.O_RESERVE == PROPOSED_RESERVE
             assert most <= 0.6 * QUOTA, (most, dict(day))
-            return
-        if PRODUCT_RESERVE != OLD_RESERVE:
-            # The product holds another reserve: a comparison only.
-            return
-        known_gap(
-            most <= 0.6 * QUOTA,
-            f"{PLAN_FIX} (reserve of O: 0.045 q, RV-OA-5a-2 K3)",
-            f"the day with the first discovery and 4 changes takes {most}"
-            f" requests at the border plant (planned {planned} timed requests"
-            f" and {recordings_per_day(base)} recordings): above 0.6 q with the"
-            f" reserve of {reserve} q",
+
+
+# The requests of the day of the border plant with the first discovery and 4
+# changes (OA-5a-N4-S21); a change of the plan or the plant changes it.
+BORDER_DAY = 532
+
+
+@pytest.mark.parametrize("delay", [0.0, 10.0, 20.0], ids=["0s", "10s", "20s"])
+@multiday_run
+async def test_oa_5a_n4_s21_the_day_does_not_depend_on_the_new_start(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    delay: float,
+) -> None:
+    """OA-5a-N4-S21 (RV-OA-LL round 6 W-1): the day of OA-P-01 K3 (border
+    plant, first discovery, 4 changes, reserve 0.045 q) once with the new
+    start of the source after the first discovery taking 0, 10 or 20 s
+    longer: every run takes the same requests in its day, within 0.6 q.
+    Before, the day took 641 or 642 instead of 569 requests when the new
+    start took 9 to 17 s longer: a change read back outside the wake-ups
+    moved the wake-ups against the deadlines of the groups, and a slot read
+    went alone a wake-up before the main readings."""
+    restart = connection_runtime.ConnectionRuntime.restart_source
+
+    def slower(runtime: Any, context: Any, **options: Any) -> Any:
+        if not delay:
+            return restart(runtime, context, **options)
+        runtime.hass.loop.call_later(
+            delay, lambda: restart(runtime, context, **options)
         )
+        return None
+
+    monkeypatch.setattr(connection_runtime.ConnectionRuntime, "restart_source", slower)
+    async with long_run(
+        hass,
+        "O",
+        hass_storage=hass_storage,
+        tmp_path=tmp_path,
+        monkeypatch=monkeypatch,
+        plant=border_plant(),
+    ) as (harness, book):
+        start = harness.clock.monotonic()
+        servers = await day_with_writes(harness, 4, start)
+        assert servers == ["open_web_api"] * 4
+        most = assert_budget(book, harness, 0.8)
+        day = book.by_purpose(start, start + DAY)
+        report(f"OA-5a-N4-S21 {delay}", own=sum(day.values()), most_24h=most)
+        assert sum(day.values()) == BORDER_DAY, dict(day)
+        assert most <= 0.6 * QUOTA, (most, dict(day))
+
+
+@multiday_run
+async def test_oa_5a_n4_s24_the_hour_after_the_look_stays_within_the_reserve(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-5a-N4-S24 (B2, K-1 of RV-OA-5a-N4): an OL entry whose local
+    interface answers the paired readings in time (PairedLocal) starts the
+    source anew with a plan that leaves them to the local access (after the
+    first discovery, or at its one look at the local inventory when that
+    came later). From that new start to one hour after it the
+    entry sends no more than an hour of the new plan and the reserve of OL
+    (start reads of the new source, no main reading twice), every request
+    with its purpose and no 429; the new source does not look again and the
+    paired readings stay shown from the local access."""
+    plant = large_plant(heating=2, dhw=1, zones=0)
+    local = PairedLocal(plant)
+    looks: list[float] = []
+    asked = managed_open_web_api.OpenWebApiSource.rebuild_read_plan
+    async with long_run(
+        hass,
+        "OL",
+        hass_storage=hass_storage,
+        tmp_path=tmp_path,
+        monkeypatch=monkeypatch,
+        plant=plant,
+        local=local,
+    ) as (harness, book):
+        reasons: list[tuple[float, str]] = []
+
+        def note(source: Any, reason: str) -> bool:
+            reasons.append((harness.clock.monotonic(), reason))
+            if reason == managed_open_web_api.REBUILD_LOCAL_READINGS:
+                looks.append(harness.clock.monotonic())
+            return asked(source, reason)
+
+        monkeypatch.setattr(
+            managed_open_web_api.OpenWebApiSource, "rebuild_read_plan", note
+        )
+        start = harness.clock.monotonic()
+        await run_for(harness, SETTLED, LOCAL_STEP)
+        # The plan that leaves the paired readings out: built after the first
+        # discovery when the local inventory came before it, else after the
+        # look (the order of the two starts varies).
+        assert reasons, "no new plan"
+        look, reason = reasons[-1]
+        assert reason in (
+            managed_open_web_api.REBUILD_DISCOVERY,
+            managed_open_web_api.REBUILD_LOCAL_READINGS,
+        ), reasons
+        assert len(looks) <= 1, reasons
+        left = look + HOUR + STEP - harness.clock.monotonic()
+        if left > 0:
+            await run_for(harness, left, LOCAL_STEP)
+        coordinator = running(harness)
+        assert coordinator._built_skipped, "B2 left no paired reading out"
+        counts = coordinator._owa_source.plan_counts(coordinator.gateway)
+        plan = coordinator.read_plan
+        per_hour = (
+            daily_requests(plan.intervals, counts, plan.max_batch)
+            + recordings_per_day(plan)
+        ) / 24
+        window = book.by_purpose(look, look + HOUR)
+        report(
+            "OA-5a-N4-S24",
+            new_plan=reason,
+            hour_after_look=dict(window),
+            plan_per_hour=round(per_hour, 1),
+            reserve=read_plan.OL_RESERVE * QUOTA,
+        )
+        assert window["none"] == 0, window
+        assert too_many(harness.simulator, start) == 0
+        assert sum(window.values()) <= per_hour + read_plan.OL_RESERVE * QUOTA, (
+            dict(window),
+            per_hour,
+        )
+        assert reasons[-1] == (look, reason), reasons
+        assert coordinator._built_skipped <= shown_locally(coordinator, local)
 
 
 # ------------------------------------------------------------------ OA-P-02
@@ -647,10 +770,9 @@ async def test_oa_p02_a_day_in_ol_stays_within_a_quarter_of_q(
     is a fault, of the product or of the run; every exit is recorded in the
     pass that drops it, track_served_exits; RV-OA-LL round 4 K-1), the cloud
     reads none of them sooner than that rate without such a reason, and own
-    requests stay at most 0.25 q in every window of 24 h (known gap B2
-    while above: the plan of OL leaves out every paired path, also those
-    the local access does not read and those whose group is read no faster
-    than the paired rate)."""
+    requests stay at most 0.25 q in every window of 24 h (B2: the plan of OL
+    leaves out only the paired paths the local access reads in time and the
+    cloud skips)."""
     plant = large_plant(heating=2, dhw=1, zones=0)
     local = PairedLocal(plant)
     async with long_run(
@@ -724,15 +846,7 @@ async def test_oa_p02_a_day_in_ol_stays_within_a_quarter_of_q(
             f" (time, path, age of the local value): {healthy_exits}"
         )
         assert unexplained == {}, unexplained
-        known_gap(
-            most <= 0.25 * QUOTA,
-            f"{PLAN_FIX} (finding B2: paired paths in the plan of OL)",
-            f"{most} own requests in 24 h above 0.25 q (the plan of OL counts"
-            f" {planned} a day): plan_counts leaves out every paired path, yet"
-            f" the cloud reads {cloud_paired} at the rate of their group (not"
-            " read by the local access, or their group is read no faster than"
-            " the slower rate), so the plan misses them",
-        )
+        assert most <= 0.25 * QUOTA, (most, planned, cloud_paired)
 
 
 # OA-P-02 local: the hours of a run of L and of OL; counted are the hours in
@@ -1346,8 +1460,8 @@ async def test_oa_p13_update_entity_every_minute_for_a_day(
     """OA-P-13 (M-36), AK-22: 24 h of an O entry with update_entity on a
     sensor every minute: the refreshes ask with the purpose explicit (never
     as a write), no 429, at most one full reading per main interval, and
-    within 0.6 q (a known gap: the explicit readings come on top of the
-    cycle instead of standing in for its readings)."""
+    within 0.6 q (the explicit readings leave out what the cycle read within
+    the spacing of the gate)."""
     assert await async_setup_component(hass, "homeassistant", {})
     async with long_run(
         hass, "O", hass_storage=hass_storage, tmp_path=tmp_path, monkeypatch=monkeypatch
@@ -1390,15 +1504,7 @@ async def test_oa_p13_update_entity_every_minute_for_a_day(
             main=main,
         )
         assert len(full) <= DAY / main + 1, (len(full), main)
-        explicit = purposes[str(Purpose.EXPLICIT)]
-        known_gap(
-            most <= 0.6 * QUOTA,
-            f"{PLAN_FIX} (explicit readings on top of the cycle)",
-            f"update_entity every minute: {most} own requests in 24 h above"
-            f" 0.6 q; the explicit readings come on top of the cycle instead"
-            f" of standing in for it ({explicit} explicit and"
-            f" {sum(purposes.values()) - explicit} other requests)",
-        )
+        assert most <= 0.6 * QUOTA, (most, dict(purposes))
 
 
 WRITE_HINT_WORDS = ("write target", "many changes")

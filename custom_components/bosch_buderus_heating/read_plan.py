@@ -478,10 +478,12 @@ _MINUTES_15: Final = timedelta(minutes=15)
 UNAVAILABLE_PROBE: Final = "/system/basicInfo"
 _MINUTES_30: Final = timedelta(minutes=30)
 _HOUR: Final = timedelta(hours=1)
-# The fixed reserve within the share (start reads, probes, fault candidates):
-# with the recordings of a day (30) apart, the timed groups plan the values
-# of plan 3.9 (q = 1000: O 565, OL 175 requests a day; ADR 0007).
-O_RESERVE: Final = 0.005
+# The fixed reserve within the share (start reads, probes, fault candidates,
+# the read-backs of writes): with the recordings of a day (30) apart, the
+# timed groups plan q = 1000: O 525, OL 175 requests a day (ADR 0007). O as
+# measured by the budget runs (OA-LL, plant at the limit): 0.005 left the
+# day at up to 654 > 0.6 q, 0.045 at 562 (OA-5a-N4).
+O_RESERVE: Final = 0.045
 OL_RESERVE: Final = 0.045
 
 # The Open Web API (plan 3.9): without local readings (O) the main readings

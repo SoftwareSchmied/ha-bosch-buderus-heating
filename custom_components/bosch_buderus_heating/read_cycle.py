@@ -58,6 +58,9 @@ from .resource_client import ResourceClient, SubsetResourceClient
 # The groups whose requests are main readings (``poll_core``); the others
 # (settings, the fault list, slow readings) are ``poll_settings``.
 CORE_GROUPS: Final = frozenset({PollGroup.FAST})
+# K-2: the item answers of a bulk query the plant gives for good (not found,
+# not allowed); a path with one of them counts as read.
+SETTLED_STATUSES: Final = frozenset({403, 404})
 
 _OWNERS = itertools.count(1)
 
@@ -93,6 +96,14 @@ class ReadCycle:
         self.explicit_pending = False
         self.explicit = False
         self._explicit_moved: tuple[float, dict[PollGroup, float | None]] | None = None
+        # W-2 (RV-OA-5a-N4): when a bulk query of each group last gave a
+        # reading, and the time of the running cycle.
+        self._read_at: dict[PollGroup, float] = {}
+        self._now = 0.0
+        # K-2: the groups of the running cycle with a path without an answer;
+        # W-3: the paths whose run of errors already took back their group.
+        self._unread: set[PollGroup] = set()
+        self._failing: set[str] = set()
         # Due times of the probes left after a failed main cycle, the paths
         # they read, and the paths the probe of the running cycle reads.
         self._probes: list[float] = []
@@ -130,14 +141,21 @@ class ReadCycle:
         """A new cycle: a new mark; no probe is running yet. An explicit
         refresh asked for becomes this cycle: every group in ``groups`` is
         due ``now`` in ``deadlines`` (RV-OA-5a K3: only here, under the lock
-        of the coordinator)."""
+        of the coordinator), except a group a cycle read with success less
+        than the spacing of the gate ago (``read_lately``, OA-5a-N4 OA-P-13):
+        the explicit refresh takes the place of a cycle and never reads a
+        group a cycle just read again."""
+        self._now = now
+        self._unread = set()
         self._number += 1
         self.mark = ReadingMark(self._owner, self._number)
         self._probing = frozenset()
         if self.explicit_pending and deadlines is not None:
             self.explicit_pending = False
             self.explicit = True
-            groups = tuple(groups)
+            groups = tuple(
+                group for group in groups if not self.read_lately(group, now)
+            )
             self._explicit_moved = (
                 now,
                 {group: deadlines.get(group) for group in groups},
@@ -145,6 +163,61 @@ class ReadCycle:
             for group in groups:
                 deadlines[group] = now
         return self.mark
+
+    def read_lately(self, group: PollGroup, now: float) -> bool:
+        """OA-5a-N4 (OA-P-13, AK-22): whether a cycle read this group with
+        success less than the spacing of the gate ago (its main interval
+        less half a wake-up, as ``RequestGate`` spaces the readings of one
+        purpose). An explicit refresh every minute then reads a group at most
+        once per main interval together with the cycles of the plan, instead
+        of a full reading of its own beside them. Only a bulk query that
+        answered counts (``read``, RV-OA-5a-N4 W-2): after a failed cycle,
+        whose deadlines moved on without a reading, the refresh reads them."""
+        last = self._read_at.get(group)
+        if last is None:
+            return False
+        spacing = self._main_seconds() - self.plan.wake_interval.total_seconds() / 2
+        return now - last < spacing
+
+    def _answered(
+        self,
+        chunk: Sequence[str],
+        groups: tuple[PollGroup | None, ...],
+        results: tuple[BatchItemResult, ...],
+    ) -> tuple[BatchItemResult, ...]:
+        """W-2: the groups of a bulk query that gave at least one reading
+        were read now (the time of the running cycle). K-2 (RV-OA-5a-N4):
+        in a partial answer a group counts only when each of its paths came
+        with a value or with an answer the plant gives for good (not found,
+        not allowed: ``SETTLED_STATUSES``). A path without an answer (an
+        item error of the cloud or the gateway, no item) leaves its group
+        unread for the whole cycle, so an explicit refresh reads it again
+        and the missing value does not wait for the next deadline; a path
+        the plant does not have does not make every refresh read its group.
+        W-3 (round 3): only the first error of a run of errors of a path does
+        so (one read again at once per fault); while the path keeps failing
+        it counts as done, until it answers again (``_failing``)."""
+        if not any(item.resource is not None for item in results):
+            return results
+        settled = {
+            item.path
+            for item in results
+            if item.resource is not None or item.status in SETTLED_STATUSES
+        }
+        for path, group in zip(chunk, groups, strict=False):
+            if path in settled:
+                self._failing.discard(path)
+            elif path in self._failing:
+                continue
+            else:
+                self._failing.add(path)
+                if group is not None:
+                    self._unread.add(group)
+                    self._read_at.pop(group, None)
+        for group in groups:
+            if group is not None and group not in self._unread:
+                self._read_at[group] = self._now
+        return results
 
     def end(self, deadlines: MutableMapping[PollGroup, float]) -> None:
         """The cycle ended. Groups an explicit refresh did not read (the gate
@@ -216,15 +289,16 @@ class ReadCycle:
         as a whole asks again for the settings (RV-OA-5a W5)."""
         with self.request(groups, chunk):
             try:
-                return await client.get_resources_bulk(gateway_id, chunk)
+                results = await client.get_resources_bulk(gateway_id, chunk)
             except RequestDeferred as err:
                 subset = self.settings_subset(groups, err)
                 if subset is None:
                     raise
                 subset_client = cast(SubsetResourceClient, client)
-                return await subset_client.get_resources_bulk(
+                results = await subset_client.get_resources_bulk(
                     gateway_id, chunk, subset=subset
                 )
+            return self._answered(chunk, groups, tuple(results))
 
     # ------------------------------------------------------------ probes
     def failed(self, paths: Iterable[str], now: float) -> bool:
