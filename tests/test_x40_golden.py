@@ -3965,6 +3965,109 @@ def _plants() -> dict[str, Plant]:
 PLANTS = _plants()
 
 
+# ------------------------------------------------- plants of the Open Web API
+# OA-11c (plan 8.10, AK-02): the same capture as k40_cloud and
+# k40_cloud_local, served by the simulated Open Web API
+# (tests/helpers/open_web_api_server.py) instead of the app cloud. They are
+# kept apart from PLANTS: the plants of the app cloud and the local view are
+# read by many other tests (chaos, entity IDs, statistics), which build them
+# with the runners of their own kind.
+#
+# Phase 0 Q7: the reference plant has no summer/winter switch and no cooling
+# element. The Open Web API answers 404 for these three of its ten PUT paths
+# (7 of 10 settings present). The capture has none of them either, so the
+# main plant k40_open_web_api is this case; its simulator lists them as
+# missing (404) like the Phase 0 measurement.
+OPEN_WEB_API_ABSENT: tuple[str, ...] = (
+    "/heatingCircuits/hc1/cooling/operationMode",
+    "/heatingCircuits/hc1/suWiSwitchMode",
+    "/heatingCircuits/hc1/suWiThreshold",
+)
+# The module list of the Open Web API (DeviceFacts): /system/info of the
+# capture under the path the Open Web API reads instead.
+OPEN_WEB_API_BASIC_INFO = "/system/basicInfo"
+# The setup of an Open Web API plant: set up, then the test clock moves on in
+# steps of 5 s for 120 s (the settle time of tests/helpers/mode_harness.py).
+OPEN_WEB_API_SETTLE = 120.0
+OPEN_WEB_API_STEP = 5.0
+
+
+def _web_document(resource: Resource) -> dict[str, Any]:
+    """A resource of the capture as the Open Web API sends it (folders with
+    the references of the measured shape)."""
+    from tests.helpers.chaos_external import to_wire
+
+    document = to_wire(resource)
+    if resource.metadata.resource_type == "refEnum":
+        document["references"] = [
+            {"id": item.path, "uri": "{baseUrl}" + item.path}
+            for item in resource.references
+        ]
+    return document
+
+
+def web_gateway(kind: str) -> Any:
+    """The simulated gateway of the Open Web API from the capture of
+    k40_cloud: every resource of the capture (the simulator serves only the
+    paths of its positive list), /system/info also as /system/basicInfo,
+    the three paths of Phase 0 Q7 answered with 404, no recordings."""
+    from tests.helpers.open_web_api_server import SimGateway
+
+    tree = k40_tree()
+    documents = {path: _web_document(item) for path, item in tree.items()}
+    documents[OPEN_WEB_API_BASIC_INFO] = {
+        **documents["/system/info"],
+        "id": OPEN_WEB_API_BASIC_INFO,
+        "gatewayId": GATEWAY_ID,
+    }
+    return SimGateway(GATEWAY_ID, kind, documents, set(OPEN_WEB_API_ABSENT))
+
+
+def _open_web_api_plants() -> dict[str, Plant]:
+    k40_source = "captures/k40-cloud-2026-11-05.json"
+    served = " served by tests/helpers/open_web_api_server.py"
+    plants = (
+        Plant(
+            "k40_open_web_api",
+            "open_web_api",
+            "K40 cloud capture of k40_cloud through the Open Web API alone (O)",
+            k40_source + served + " (k40-web)",
+            lambda: web_gateway("k40"),
+            Gateway(GATEWAY_ID, device_type="k40"),
+            {"profile": "k40-web"},
+        ),
+        Plant(
+            "k40_open_web_api_local",
+            "open_web_api",
+            "K40 cloud capture through the Open Web API with the local capture"
+            " of k40_cloud_local as current local readings (OL)",
+            k40_source
+            + served
+            + " (k40-web) + local_capture/k40rf-heat-pump-2026-11-08.jsonl",
+            lambda: web_gateway("k40"),
+            Gateway(GATEWAY_ID, device_type="k40"),
+            {"profile": "k40-web", "local": True},
+        ),
+        # No cloud fixture of a K30 exists: the K40 capture on a K30 gateway
+        # (profile k30-web of the simulator).
+        Plant(
+            "k30_open_web_api",
+            "open_web_api",
+            "K40 cloud capture on a K30 gateway through the Open Web API alone (O)",
+            k40_source + served + " (k30-web)",
+            lambda: web_gateway("k30"),
+            Gateway(GATEWAY_ID, device_type="k30"),
+            {"profile": "k30-web"},
+        ),
+    )
+    return {plant.name: plant for plant in plants}
+
+
+OPEN_WEB_API_PLANTS = _open_web_api_plants()
+# Every plant with a golden file.
+GOLDEN_PLANTS: dict[str, Plant] = {**PLANTS, **OPEN_WEB_API_PLANTS}
+
+
 # ------------------------------------------------------------------ recording
 class Writes:
     """State writes per entity ID in the current phase."""
@@ -4463,6 +4566,140 @@ async def _run_bacon(
     return snapshot
 
 
+def web_entry(hass: HomeAssistant) -> MockConfigEntry:
+    """A new entry with the access of the Open Web API alone bound to the
+    gateway, as the setup stores it (tests/models/configuration_model:
+    add_other, the app account removed); the entry ID and the managed IDs
+    are random as in managed_entry."""
+    from custom_components.bosch_buderus_heating.configuration_migration import (
+        convert_legacy_configuration,
+    )
+    from custom_components.bosch_buderus_heating.storage_compat import (
+        project_entry,
+    )
+    from tests.models.configuration_model import add_other, drop_app
+    from tests.test_configuration import OWNER, legacy
+
+    snapshot = convert_legacy_configuration(
+        OWNER, legacy([GATEWAY_ID]), {"polling_profile": "standard"}
+    )
+    data, options = snapshot.to_data(), snapshot.to_options()
+    add_other(data, options)
+    drop_app(data, options)
+    data, options, minor = project_entry(None, data, options, snapshot.minor_version)
+    entry = MockConfigEntry(
+        domain=DOMAIN, version=4, minor_version=minor, data=data, options=options
+    )
+    entry.add_to_hass(hass)
+    return entry
+
+
+async def _run_open_web_api(
+    hass: HomeAssistant, plant: Plant, writes: Writes
+) -> dict[str, Any]:
+    """The procedure of the PointT plants with the access of the Open Web
+    API: its client routed to the simulator (as tests/helpers/mode_harness.py
+    does in O and OL), its request gate and the coordinator on one test clock,
+    the source switched on (source_offered). The app cloud of the capture is
+    there and counts every request: none in O and OL (OA-I-01). The column
+    ``open_web_api`` holds the requests of the simulator per phase
+    (GoldenRequests, OA-P-11)."""
+    from custom_components.bosch_buderus_heating import managed_open_web_api
+    from tests.helpers.fake_clock import LoopBridge, SteadyClock
+    from tests.helpers.mode_harness import GoldenRequests, SharedClock
+    from tests.helpers.open_web_api_server import SimulatedOpenWebApi
+    from tests.models.configuration_model import KEY
+
+    start = dt_util.parse_datetime(FROZEN)
+    assert start is not None
+    steady = SteadyClock(start)
+    simulator = SimulatedOpenWebApi(
+        profile=plant.options["profile"],
+        clock=steady,
+        gateways=[plant.build()],
+        keys={KEY: "valid"},
+    )
+    app = RrcCloud(k40_tree(), forbidden=set(), missing_as_500=False)
+    client_class = managed_open_web_api.OpenWebApiClient
+    gate_class = managed_open_web_api.RequestGate
+
+    def client(session: Any, *args: Any, **kwargs: Any) -> Any:
+        return client_class(
+            simulator.counted_session(session),
+            *args,
+            **{**kwargs, "base_url": simulator.base_url},
+        )
+
+    def gate(*args: Any, **kwargs: Any) -> Any:
+        return gate_class(*args, **{**kwargs, "clock": steady})
+
+    shared = SharedClock(steady)
+    bridge = LoopBridge(hass, steady, busy=(simulator.busy,))
+    await simulator.start()
+    try:
+        entry = web_entry(hass)
+        requests = GoldenRequests(simulator)
+        with ExitStack() as stack:
+            stack.enter_context(cloud_patches(app, shared, plant.gateway))
+            stack.enter_context(
+                patch.object(managed_open_web_api, "OpenWebApiClient", client)
+            )
+            stack.enter_context(patch.object(managed_open_web_api, "RequestGate", gate))
+            stack.enter_context(
+                patch.object(managed_open_web_api, "source_offered", lambda: True)
+            )
+            if plant.options.get("local"):
+                stack.enter_context(local_readings())
+                # The plant has a local access as k40_cloud_local has its
+                # local readings: the read plan of OL (plan 3.9).
+                stack.enter_context(
+                    patch.object(
+                        managed_open_web_api.OpenWebApiSource,
+                        "has_local_access",
+                        property(lambda _source: True),
+                    )
+                )
+            # The state writes of the setup are not recorded: the source
+            # publishes each bulk query of its discovery and of its new start
+            # as it comes, and how many of them Home Assistant writes one by
+            # one depends on the timing of the loop (16 to 19 per entity in
+            # two runs). The cycle is recorded as for every plant.
+            writes.phase(None)
+            assert await hass.config_entries.async_setup(entry.entry_id)
+            await wait_for_sources(hass, entry, 1)
+            # The source starts anew once the discovery found the real
+            # paths (a new read plan, OA-5a-S14): the setup lasts until that
+            # new start has read (the settle time of the mode harness).
+            await bridge.advance(OPEN_WEB_API_SETTLE, step=OPEN_WEB_API_STEP)
+            setup = _cloud_requests(app)
+            requests.phase("setup")
+            _reset(app)
+            writes.phase("cycle")
+            shared.now += 3600
+            await source_of(entry).async_refresh()
+            await bridge.quiet()
+            if plant.options.get("local"):
+                async_fire_time_changed(
+                    hass, dt_util.utcnow() + timedelta(seconds=LOCAL_PASS_SPACING + 1)
+                )
+                await hass.async_block_till_done()
+                await bridge.quiet()
+            cycle = _cloud_requests(app)
+            requests.phase("cycle")
+            writes.phase(None)
+            snapshot = _snapshot(hass, entry, writes)
+            assert await hass.config_entries.async_unload(entry.entry_id)
+            await hass.async_block_till_done()
+    finally:
+        await simulator.stop()
+    snapshot["requests"] = {
+        "cloud": {"setup": setup, "cycle": cycle},
+        "local": None,
+        **requests.column(),
+    }
+    return snapshot
+
+
 RUNNERS: dict[
     str, Callable[[HomeAssistant, Plant, Writes], Awaitable[dict[str, Any]]]
 ] = {
@@ -4470,6 +4707,7 @@ RUNNERS: dict[
     "local_view": _run_local_view,
     "wallbox": _run_wallbox,
     "bacon": _run_bacon,
+    "open_web_api": _run_open_web_api,
 }
 
 
@@ -4769,7 +5007,7 @@ def _request_differences(
                 )
             if stripped(after.get("bulks", [])) != stripped(before["bulks"]):
                 found.append(Difference("bulk_paths", block))
-        for label in ("writes", "publish"):
+        for label in ("writes", "publish", "platform"):
             if before.get(label) != after.get(label):
                 found.append(
                     Difference(
@@ -5039,6 +5277,17 @@ def add_statistics(expected: dict[str, Any], actual: dict[str, Any]) -> int:
     return added
 
 
+# OA-11c: the plants of the Open Web API are recorded with their package.
+_OPEN_WEB_API_PROVENANCE: dict[str, Any] = {
+    "recorded_at": "OA-11c",
+    "recorded_on": "2026-12-29",
+    "procedure": "tests/test_x40_golden.py: setup with the first discovery and "
+    "the new start of the source (test clock in steps of 5 s for 120 s, state "
+    "writes not recorded), then one coordinator cycle one hour later; wall "
+    "clock frozen at " + FROZEN,
+}
+
+
 def _provenance(plant: Plant) -> dict[str, Any]:
     source = plant.source.split(" ")[0]
     stated: dict[str, Any] = {}
@@ -5058,17 +5307,25 @@ def _provenance(plant: Plant) -> dict[str, Any]:
         "then one coordinator cycle one hour later; wall clock frozen at " + FROZEN,
         "normalisation": "entry ID and managed-entry IDs replaced; request metric "
         "response times marked <volatile>",
+        **(_OPEN_WEB_API_PROVENANCE if plant.kind == "open_web_api" else {}),
     }
 
 
 # ---------------------------------------------------------------------- tests
-@pytest.mark.parametrize("name", sorted(PLANTS))
+@pytest.mark.parametrize("name", sorted(GOLDEN_PLANTS))
 @pytest.mark.usefixtures("enable_custom_integrations")
 async def test_the_plant_matches_the_state_before_the_plant_model(
-    hass: HomeAssistant, freezer: Any, caplog: pytest.LogCaptureFixture, name: str
+    hass: HomeAssistant,
+    freezer: Any,
+    caplog: pytest.LogCaptureFixture,
+    request: pytest.FixtureRequest,
+    name: str,
 ) -> None:
     freezer.move_to(FROZEN)
-    plant = PLANTS[name]
+    plant = GOLDEN_PLANTS[name]
+    if plant.kind == "open_web_api":
+        # The simulated Open Web API answers on 127.0.0.1.
+        request.getfixturevalue("socket_enabled")
     actual = await build_snapshot(hass, plant)
     # Home Assistant adds every entity of the plant: none is refused, for
     # example a sensor with a unit and the device class enum.
@@ -5107,7 +5364,7 @@ async def test_the_plant_matches_the_state_before_the_plant_model(
 
 def test_every_plant_has_its_golden_file_and_nothing_else() -> None:
     files = {path.stem for path in GOLDEN.glob("*.json")}
-    assert files == set(PLANTS)
+    assert files == set(GOLDEN_PLANTS)
 
 
 def test_the_k40_plants_differ_only_through_named_exceptions() -> None:

@@ -30,6 +30,9 @@ from types import MappingProxyType
 from typing import Literal
 
 type RoleInPlant = Literal["cloud", "local"]
+# The newest entry minor version the released versions (0.9.5, 0.9.6-beta.1)
+# write; an access kind with a higher ``min_minor`` is new with this version.
+LEGACY_MINOR = 2
 
 # The markers that tell local accesses apart in their stored data.
 LOCAL_ACCESS_MARKER = "local_access"
@@ -350,6 +353,24 @@ def inventory_family(adapter: str) -> str | None:
     """The resource family of an adapter; None for an unknown adapter."""
     found = _ADAPTERS.get(adapter)
     return None if found is None else found[1].family
+
+
+def counter_origin(binding: object | None) -> str | None:
+    """The origin of a counter read through ``binding`` (plan 3.15, B-079):
+    its adapter; None for no binding or an adapter of no kind."""
+    adapter = getattr(binding, "adapter", None)
+    return adapter if isinstance(adapter, str) and adapter in _ADAPTERS else None
+
+
+def control_status_shown(binding: object | None) -> bool:
+    """B-040 (plan 3.16 and 7.1): whether the sensor "Cloud control
+    available" starts switched on for a plant served through ``binding``:
+    only for an access kind the released versions do not know (it needs a
+    newer entry format), so no existing plant changes."""
+    adapter = getattr(binding, "adapter", None)
+    found = _ADAPTERS.get(adapter) if isinstance(adapter, str) else None
+    access = ACCESS_TYPES.get(found[0]) if found is not None else None
+    return access is not None and access.min_minor > LEGACY_MINOR
 
 
 def forgettable_adapter(adapter: str) -> bool:

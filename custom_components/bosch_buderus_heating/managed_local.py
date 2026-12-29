@@ -38,6 +38,7 @@ from .local_credentials import (
     load_local_access,
 )
 from .local_pause_stats import PauseCounter
+from .local_plant_view import registered_paths
 from .local_polling.capacity import FastEstimate, ReadLoad
 from .local_polling.inventory import Freshness
 from .local_polling.policy import PollClass, category, validate_interval
@@ -515,6 +516,29 @@ class LocalSource:
             return self._fast_choice(context, use, gateway_id)
 
         return fast
+
+    def _preferred_provider(
+        self, use: EntityUse, gateway_id: str
+    ) -> Callable[[], frozenset[str]]:
+        """AENDERUNGEN 0f no. 4 (OA-11c): the paths registered entities read,
+        first among the local reads due at the same time: the switched-on
+        registry entries as of the start (before their entities exist again)
+        and the paths of the noted entities that are not disabled. Worked out
+        again only when the noted or disabled paths change."""
+        factory = self.connection.factory
+        registered = registered_paths(factory.hass, factory.entry.entry_id, gateway_id)
+        kept: list[object] = [None, None, registered]
+
+        def preferred() -> frozenset[str]:
+            noted, disabled = (
+                use.noted_paths(gateway_id),
+                use.disabled_paths(gateway_id),
+            )
+            if kept[0] is not noted or kept[1] is not disabled:
+                kept[:] = [noted, disabled, registered | (noted - disabled)]
+            return cast(frozenset[str], kept[2])
+
+        return preferred
 
     def _fast_changed(self) -> None:
         """LAT01 C: a changed choice applies to the running reads at once."""
@@ -1198,6 +1222,7 @@ class LocalSource:
                     period_token=self._period_token(context, use, access.gateway_id),
                     firmware_minimum=self._firmware_minimum,
                     fast=self._fast_provider(context, use, access.gateway_id),
+                    preferred=self._preferred_provider(use, access.gateway_id),
                 )
                 self._stop_use_listener()
                 self._remove_use_listener = use.add_listener(

@@ -129,11 +129,13 @@ FOUND_TODAY: dict[str, dict[str, str]] = {
     # first read while the change ran as a row of the scan (OA-T1d-S07). P3: a
     # local reading without type and unit (the synthetic answers of
     # tests/helpers/local_answers.py send {"id", "value": 21}) loses the unit
-    # and state class the entity had; plan 3.16 "Einheiten" wants the stored
-    # unit kept, class and state class unchanged: the unit rule of local
-    # single values, OA-11c. The app's token is counted since OA-7 (P6 holds).
-    "T05": {"P3": "OA-11c"},
-    "T15": {"P3": "OA-11c"},
+    # and state class the entity had: sensors of the app the local plant view
+    # serves in L, no local single values (the unit rule of OA-11c holds for
+    # those). The documents of the test plant carry no type and no
+    # unitOfMeasure: OA-T1d (follow-up OA-T1d-N7). The app's token is counted
+    # since OA-7 (P6 holds).
+    "T05": {"P3": "OA-T1d"},
+    "T15": {"P3": "OA-T1d"},
     # The statistics sensors of the removed local access stay until a reload
     # removes them (P10; local_load_sensors: "a reload cleans up"): a change
     # of today's behaviour, only in OA-11b (INV-23). Since OA-11b they stay
@@ -1056,10 +1058,13 @@ ADDED_LOCAL_LOST: Final = Found(
     ADDED_LOCAL_STALLS,
     r"^lost its value: sensor\.heating_heat_generator_1_hot_gas_temperature_tr6$",
 )
-# OA-11c: the unit rule of local single values.
+# The documents of the test plant carry no type and no unitOfMeasure: a
+# local reading without a unit loses the unit and classes of its cloud
+# (OA-T1d, follow-up OA-T1d-N7; with both in the documents it is gone).
 LOCAL_SCHEMA_LOST: Final = Found(
-    "OA-11c",
-    "a local reading without a unit loses the unit and classes of its cloud",
+    "OA-T1d",
+    "a local reading without a unit loses the unit and classes of its cloud "
+    "(the documents of the test plant carry no type and no unitOfMeasure)",
     r"^sensor\.\w+: (unit \S+|state_class \S+|device_class \S+) -> None$",
 )
 _LOGGED: Final = (FAULT_DISCOVERY, FIRMWARE_LIST)
@@ -1803,12 +1808,43 @@ async def test_a_reload_adds_no_entity_of_the_slow_local_reads(
     # start; settle waits until they are real again (measured 50 and 95 s),
     # within RESTART_LIMIT, so P10 holds.
     assert set(evidence.back) == set(RESTARTS), evidence.back
-    assert min(evidence.back.values()) > 0, evidence.back
+    # The local access reads the registered paths first after a reload and a
+    # new start (read order after a start, OA-11c, AENDERUNGEN 0f no. 4): the
+    # readings can be real at the first look (0 s); OA-11c-S26 shows the
+    # wait with that order switched off.
     assert max(evidence.back.values()) <= RESTART_LIMIT, evidence.back
-    # Settle runs each timer at its own test time: back after 10 to 15 s (on
+    # Settle runs each timer at its own test time: back after 0 to 15 s (on
     # the old bridge 255 to 295 s, near RESTART_LIMIT; task 4 of RV-OA-T1d
-    # round 6).
-    assert max(evidence.back.values()) <= RESTART_LIMIT / 5, evidence.back
+    # round 6). With the read order after a start (OA-11c) the old bridge
+    # brings them back after 35 to 50 s, hence the bound of a tenth.
+    assert max(evidence.back.values()) <= RESTART_LIMIT / 10, evidence.back
+    assert not transition_failures(evidence, t.named, ("P10",))
+
+
+async def test_settle_waits_for_the_readings_without_the_read_order_after_a_start(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog
+) -> None:
+    """OA-11c-S26: with the read order after a start switched off (as before
+    OA-11c, AENDERUNGEN 0f no. 4) the readings of the local plant view are
+    stand-ins without a source for a while after the reload and the new start
+    of T01: settle waits until they are real again and counts that wait
+    (both halves above 0 s, below a tenth of RESTART_LIMIT), no row is added
+    and P10 holds. With the read order they can be real at the first look,
+    so OA-T1c-S25 cannot show this wait."""
+    from custom_components.bosch_buderus_heating.local_polling import service
+
+    original = service.LocalPollingService.__init__
+
+    def unordered(self: Any, *args: Any, **kwargs: Any) -> None:
+        original(self, *args, **{**kwargs, "preferred": None})
+
+    t = next(row for row in TABLE if row.row == "T01")
+    with patch.object(service.LocalPollingService, "__init__", unordered):
+        evidence = await _run_row(hass, hass_storage, tmp_path, caplog, t)
+    assert not added_rows(evidence, scan=True), added_rows(evidence, scan=True)
+    assert set(evidence.back) == set(RESTARTS), evidence.back
+    assert min(evidence.back.values()) > 0, evidence.back
+    assert max(evidence.back.values()) <= RESTART_LIMIT / 10, evidence.back
     assert not transition_failures(evidence, t.named, ("P10",))
 
 

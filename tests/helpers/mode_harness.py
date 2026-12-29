@@ -1957,7 +1957,11 @@ def p1(e: TransitionEvidence, named: Named) -> list[str]:
         for key in e.after.entities
         if not named.entity(key) and key not in moved.values()
     }
-    found = [f"gone: {key}" for key in sorted(before - after)]
+    found = [
+        f"gone: {key}"
+        for key in sorted(before - after)
+        if not _gone_with_access(e, key, e.after)
+    ]
     if not named.grows:
         # A local single entity of a path the local access read first while
         # the change ran is a row of its slow scan, as the live entry makes
@@ -2254,6 +2258,7 @@ def p10(e: TransitionEvidence, named: Named) -> list[str]:
             str(key)
             for key, row in e.after.entities.items()
             if register.entities.get(key) != row
+            and not _gone_with_access(e, key, register)
         )
         if changed:
             found.append(f"{label}: rows {changed[:3]} {_fields(register, e.after)}")
@@ -2265,6 +2270,19 @@ def p10(e: TransitionEvidence, named: Named) -> list[str]:
         if placeholders := _placeholders(register) + _stood_in(register, reference):
             found.append(f"{label}: no object {placeholders[:3]}")
     return found
+
+
+def _gone_with_access(
+    e: TransitionEvidence, key: tuple[str, str], register: Register
+) -> bool:
+    """Plan 3.16 (B-080, OA-11c): a request count of the app access is an
+    entity of its access (a named exception of INV-01/02); once the access
+    left the entry the start removes its unused row."""
+    return (
+        key not in register.entities
+        and ":request_metrics:" in key[1]
+        and "A" not in e.mode
+    )
 
 
 def local_scan(key: tuple[str, str], added: set[tuple[str, str]]) -> bool:

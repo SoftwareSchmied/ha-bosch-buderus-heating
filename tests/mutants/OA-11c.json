@@ -1,0 +1,320 @@
+{
+  "package": "OA-11c",
+  "note": "OA-11c: counter origin (B-079), unit rule of local single entities (OA-U-24), cloud control default (B-040), entities of removed accesses (B-080), unrecorded source attribute (NFR-LE-07), plant view rows (KL-R3-2 of RV-OA-11b), read order after a start (AENDERUNGEN 0f no. 4); every mutant killed by its named killer through an assertion.",
+  "mutants": [
+    {
+      "id": "M-14",
+      "description": "a cloud reading without a unit takes a stored unit of another quantity (andere Einheit)",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "        return mapped if mapped is not None and mapped[0] is not None else None\n",
+      "replace": "        return mapped if mapped is not None and mapped[0] is not None else (unit, None)\n",
+      "killers": [
+        "tests/test_local_only_units.py::test_a_reading_of_the_cloud_without_unit_takes_the_stored_unit"
+      ]
+    },
+    {
+      "id": "M-15",
+      "description": "a lower count of the other cloud is taken over: a change of origin is no source change",
+      "file": "custom_components/bosch_buderus_heating/counter_selection.py",
+      "search": "                last.source != source or self._changed_origin(last, source, origin)\n",
+      "replace": "                last.source != source\n",
+      "killers": [
+        "tests/test_counter_origin.py::test_a_change_from_the_app_to_the_open_web_api_never_counts_back"
+      ]
+    },
+    {
+      "id": "M-45",
+      "description": "a counter row is written without origin",
+      "file": "custom_components/bosch_buderus_heating/counter_selection.py",
+      "search": "    if row.origin is not None:\n        data[ORIGIN] = row.origin\n",
+      "replace": "    if False:\n        data[ORIGIN] = row.origin\n",
+      "killers": [
+        "tests/test_counter_origin.py::test_every_stored_row_names_its_origin"
+      ]
+    },
+    {
+      "id": "M-64",
+      "description": "the changing source attribute of a local single entity is recorded",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "    _unrecorded_attributes = frozenset({\"source\"})\n",
+      "replace": "    _unrecorded_attributes: frozenset[str] = frozenset()\n",
+      "killers": [
+        "tests/test_recorder_load.py::test_a_reading_that_changes_its_source_writes_one_attribute_row"
+      ]
+    },
+    {
+      "id": "M-OA-11c-1",
+      "description": "a cloud reading without a unit never takes the stored unit",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "            and source == \"cloud\"\n",
+      "replace": "            and source == \"nowhere\"\n",
+      "killers": [
+        "tests/test_local_only_units.py::test_a_reading_of_the_cloud_without_unit_takes_the_stored_unit"
+      ]
+    },
+    {
+      "id": "M-OA-11c-2",
+      "description": "the source attribute of a paired cloud sensor is recorded",
+      "file": "custom_components/bosch_buderus_heating/sensor.py",
+      "search": "            # changes with every reading the other access fills in.\n            \"source\",\n",
+      "replace": "            # changes with every reading the other access fills in.\n",
+      "killers": [
+        "tests/test_recorder_load.py::test_the_source_of_a_paired_reading_is_not_recorded"
+      ]
+    },
+    {
+      "id": "M-OA-11c-3",
+      "description": "a row without origin in an entry of minor version 3 counts as from the app cloud",
+      "file": "custom_components/bosch_buderus_heating/counter_selection.py",
+      "search": "            if not self._legacy:\n                return True\n",
+      "replace": "",
+      "killers": [
+        "tests/test_counter_origin.py::test_a_row_without_origin_follows_the_minor_version_of_its_entry"
+      ]
+    },
+    {
+      "id": "M-OA-11c-4",
+      "description": "entries of minor version 2 no longer count as app-cloud entries",
+      "file": "custom_components/bosch_buderus_heating/counter_selection.py",
+      "search": "    return not isinstance(minor, int) or minor <= LEGACY_MINOR\n",
+      "replace": "    return not isinstance(minor, int) or minor < LEGACY_MINOR\n",
+      "killers": [
+        "tests/test_counter_origin.py::test_a_row_without_origin_follows_the_minor_version_of_its_entry",
+        "tests/test_counter_origin.py::test_the_coordinator_names_the_adapter_of_each_source"
+      ]
+    },
+    {
+      "id": "M-OA-11c-5",
+      "description": "the local counters are given the origin of the cloud binding",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "        if source == BASELINE_SOURCE:\n            return counter_origin(self.source.binding)\n",
+      "replace": "        if True:\n            return counter_origin(self.source.binding)\n",
+      "killers": [
+        "tests/test_counter_origin.py::test_the_coordinator_names_the_adapter_of_each_source"
+      ]
+    },
+    {
+      "id": "M-OA-11c-6",
+      "description": "cloud control starts switched on for kinds the released versions know",
+      "file": "custom_components/bosch_buderus_heating/access_types.py",
+      "search": "    return access is not None and access.min_minor > LEGACY_MINOR\n",
+      "replace": "    return access is not None and access.min_minor >= LEGACY_MINOR\n",
+      "killers": [
+        "tests/test_cloud_control_default.py::test_cloud_control_starts_switched_on_only_for_a_new_access_kind"
+      ]
+    },
+    {
+      "id": "M-OA-11c-7",
+      "description": "the cloud control sensor ignores the default of a new access kind",
+      "file": "custom_components/bosch_buderus_heating/binary_sensor.py",
+      "search": "            self._attr_entity_registry_enabled_default = True\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_cloud_control_default.py::test_cloud_control_starts_switched_on_only_for_a_new_access_kind"
+      ]
+    },
+    {
+      "id": "M-OA-11c-8",
+      "description": "an entity of a removed access is removed although it is in use",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "        ) and not entity_in_use(hass, entity):\n",
+      "replace": "        ):\n",
+      "killers": [
+        "tests/test_connection_entities.py::test_only_unused_entities_of_a_removed_access_are_removed",
+        "tests/test_connection_entities.py::test_a_start_removes_the_unused_entities_of_a_removed_access"
+      ]
+    },
+    {
+      "id": "M-OA-11c-9",
+      "description": "the start does not clean up the entities of removed accesses",
+      "file": "custom_components/bosch_buderus_heating/managed_platforms.py",
+      "search": "        if name is Platform.SENSOR:\n            # B-080",
+      "replace": "        if False:\n            # B-080",
+      "killers": [
+        "tests/test_connection_entities.py::test_a_start_removes_the_unused_entities_of_a_removed_access"
+      ]
+    },
+    {
+      "id": "M-OA-11c-10",
+      "description": "the request counts of the entry's first app access are never orphaned",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "    return unique_id.startswith(entry_id + METRICS_PART) and legacy not in connections\n",
+      "replace": "    return False\n",
+      "killers": [
+        "tests/test_connection_entities.py::test_an_entity_of_a_removed_access_is_orphaned"
+      ]
+    },
+    {
+      "id": "M-OA-11c-11",
+      "description": "the plant view overwrites a row another binding wrote (M-OA-11b-93 of RV-OA-11b)",
+      "file": "custom_components/bosch_buderus_heating/connection_inventory.py",
+      "search": "        if key in self._entities:\n            return False\n        if len(self._entities) >= MAX_ENTITY_RECORDS:\n            raise ConfigurationError(\"inventory_limit\")\n        self._entities[key] = item\n        self._writable = True\n        return True\n",
+      "replace": "        if len(self._entities) >= MAX_ENTITY_RECORDS:\n            raise ConfigurationError(\"inventory_limit\")\n        self._entities[key] = item\n        self._writable = True\n        return True\n",
+      "killers": [
+        "tests/test_plant_view_rows.py::test_a_plant_view_never_takes_over_a_row_another_binding_wrote"
+      ]
+    },
+    {
+      "id": "M-OA-11c-12",
+      "description": "a gateway tree records rows like the view of a plant (M-OA-11b-94 of RV-OA-11b)",
+      "file": "custom_components/bosch_buderus_heating/managed_platforms.py",
+      "search": "    return target_id if views is not None and views().get(target_id) is view else None\n",
+      "replace": "    return target_id\n",
+      "killers": [
+        "tests/test_plant_view_rows.py::test_only_the_view_of_a_plant_records_rows"
+      ]
+    },
+    {
+      "id": "M-OA-11c-13",
+      "description": "the store forgets the stored origin of a row",
+      "file": "custom_components/bosch_buderus_heating/counter_selection.py",
+      "search": "        origin = row.get(ORIGIN)\n",
+      "replace": "        origin = None\n",
+      "killers": [
+        "tests/test_counter_origin.py::test_the_origin_is_kept_by_the_store_and_ignored_by_released_versions"
+      ]
+    },
+    {
+      "id": "M-OA-11c-14",
+      "description": "the planner ignores the paths of registered entities",
+      "file": "custom_components/bosch_buderus_heating/local_polling/planner.py",
+      "search": "        first = self.preferred() if self.preferred is not None else frozenset()\n",
+      "replace": "        first = frozenset()\n",
+      "killers": [
+        "tests/test_read_order.py::test_oa_11c_s15_registered_paths_go_first_among_the_reads_due_together",
+        "tests/test_entity_scheme.py::test_oa_11a_s10_readings_come_back_after_a_reload_and_a_restart"
+      ]
+    },
+    {
+      "id": "M-OA-11c-15",
+      "description": "registered paths go before reads due earlier (order by due time lost)",
+      "file": "custom_components/bosch_buderus_heating/local_polling/planner.py",
+      "search": "                r.due,\n                r.request.path not in first,\n",
+      "replace": "                r.request.path not in first,\n                r.due,\n",
+      "killers": [
+        "tests/test_read_order.py::test_oa_11c_s15_registered_paths_go_first_among_the_reads_due_together"
+      ]
+    },
+    {
+      "id": "M-OA-11c-16",
+      "description": "switched-off registry entries count as registered paths",
+      "file": "custom_components/bosch_buderus_heating/local_plant_view.py",
+      "search": "        if entity.disabled_by is not None or not unique_id.startswith(prefix):\n",
+      "replace": "        if not unique_id.startswith(prefix):\n",
+      "killers": [
+        "tests/test_read_order.py::test_oa_11c_s16_the_paths_of_switched_on_registered_entities"
+      ]
+    },
+    {
+      "id": "M-OA-11c-17",
+      "description": "the read order takes the paths of switched-off noted entities too",
+      "file": "custom_components/bosch_buderus_heating/managed_local.py",
+      "search": "                kept[:] = [noted, disabled, registered | (noted - disabled)]\n",
+      "replace": "                kept[:] = [noted, disabled, registered | noted]\n",
+      "killers": [
+        "tests/test_read_order.py::test_oa_11c_s17_the_service_gets_the_registered_and_the_noted_paths"
+      ]
+    },
+    {
+      "id": "M-OA-11c-18",
+      "description": "the service does not hand the registered paths to its planner",
+      "file": "custom_components/bosch_buderus_heating/local_polling/service.py",
+      "search": "        self.planner.preferred = preferred\n",
+      "replace": "        self.planner.preferred = None\n",
+      "killers": [
+        "tests/test_entity_scheme.py::test_oa_11a_s10_readings_come_back_after_a_reload_and_a_restart"
+      ]
+    },
+    {
+      "id": "M-OA-11c-19",
+      "description": "an entry of the released versions writes origin into its rows (an upgrade changes the stored file)",
+      "file": "custom_components/bosch_buderus_heating/counter_selection.py",
+      "search": "            if self._legacy:\n                # An entry the released versions read (only the app cloud)\n",
+      "replace": "            if False:\n                # An entry the released versions read (only the app cloud)\n",
+      "killers": [
+        "tests/test_counter_origin.py::test_every_stored_row_names_its_origin",
+        "tests/test_storage_compat.py::test_an_upgrade_keeps_the_entry_and_the_stored_files"
+      ]
+    },
+    {
+      "id": "M-OA-11c-20",
+      "description": "a registered path keeps going first after its first read since the start",
+      "file": "custom_components/bosch_buderus_heating/local_polling/planner.py",
+      "search": "            self.read_after_start.add(request.path)\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_read_order.py::test_oa_11c_s18_a_registered_path_goes_first_only_until_its_first_read"
+      ]
+    },
+    {
+      "id": "M-OA-11c-21",
+      "description": "the class of the paired reading source also takes other attributes and values (AENDERUNGEN 0f no. 22)",
+      "file": "tests/test_open_web_api_golden.py",
+      "search": "    if name == \"source\":\n        return (before, after) == (\"cloud\", \"local\")\n",
+      "replace": "    if name != \"derived_from\":\n        return True\n",
+      "killers": [
+        "tests/test_open_web_api_golden.py::test_the_paired_reading_source_holds_only_its_source_and_writes"
+      ]
+    },
+    {
+      "id": "M-OA-11c-22",
+      "description": "the class of the paired reading source also holds between other plants than OL and AL",
+      "file": "tests/test_open_web_api_golden.py",
+      "search": "    paired_local: bool = False,\n) -> tuple[dict[str, list[str]], list[str]]:\n",
+      "replace": "    paired_local: bool = True,\n) -> tuple[dict[str, list[str]], list[str]]:\n",
+      "killers": [
+        "tests/test_open_web_api_golden.py::test_the_paired_reading_source_holds_only_its_source_and_writes"
+      ]
+    },
+    {
+      "id": "M-OA-11c-23",
+      "description": "the class of the paired reading source takes any lower write count of the cycle",
+      "file": "tests/test_open_web_api_golden.py",
+      "search": "            elif paired_local and (old_writes, new_writes) == (2, 1):\n",
+      "replace": "            elif paired_local and old_writes > new_writes:\n",
+      "killers": [
+        "tests/test_open_web_api_golden.py::test_the_paired_reading_source_holds_only_its_source_and_writes"
+      ]
+    },
+    {
+      "id": "M-OA-11c-24",
+      "description": "the class of the paired reading source takes a derived origin of a path without a pair",
+      "file": "tests/test_open_web_api_golden.py",
+      "search": "            and pair_for_path(path) is not None\n",
+      "replace": "            and True\n",
+      "killers": [
+        "tests/test_open_web_api_golden.py::test_the_paired_reading_source_holds_only_its_source_and_writes"
+      ]
+    },
+    {
+      "id": "M-OA-11c-25",
+      "description": "one entity fewer in the class of the paired reading source (its two state writes of the cycle no longer count)",
+      "file": "tests/test_open_web_api_golden.py",
+      "search": "            elif paired_local and (old_writes, new_writes) == (2, 1):\n",
+      "replace": "            elif (\n                paired_local\n                and (old_writes, new_writes) == (2, 1)\n                and not key.startswith(\"climate \")\n            ):\n",
+      "killers": [
+        "tests/test_open_web_api_golden.py::test_the_open_web_api_plant_with_local_readings_differs_in_five_classes"
+      ]
+    },
+    {
+      "id": "M-OA-11c-26",
+      "description": "the witness of a gap bound to releases is a strict xfail on every release (2026.5 too, where the finding shows now and then); killed on 2026.5",
+      "file": "tests/models/test_ha_chaos.py",
+      "search": "                strict=gap.strict_here,\n",
+      "replace": "                strict=True,\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_gap_bound_to_releases_is_strict_only_on_them"
+      ]
+    },
+    {
+      "id": "M-OA-11c-27",
+      "description": "the witness of a gap bound to releases is no strict xfail on its own release (2026.12); killed on 2026.12",
+      "file": "tests/models/ha_chaos.py",
+      "search": "        return self.releases is None or HA_RELEASE in self.releases\n",
+      "replace": "        return self.releases is None\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_gap_bound_to_releases_is_strict_only_on_them"
+      ]
+    }
+  ]
+}

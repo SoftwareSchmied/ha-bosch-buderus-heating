@@ -9,7 +9,8 @@
       "search": "                if not placeholders and not stood_in:\n",
       "replace": "                if not placeholders:\n",
       "killers": [
-        "tests/test_mode_harness.py::test_a_reload_adds_no_entity_of_the_slow_local_reads"
+        "tests/test_mode_harness.py::test_a_reload_adds_no_entity_of_the_slow_local_reads",
+        "tests/test_mode_harness.py::test_settle_waits_for_the_readings_without_the_read_order_after_a_start"
       ]
     },
     {
@@ -520,7 +521,8 @@
       "search": "        self.bridge.ordered = ordered or self.ordered_settle\n",
       "replace": "        self.bridge.ordered = ordered\n",
       "killers": [
-        "tests/test_mode_harness.py::test_a_reload_adds_no_entity_of_the_slow_local_reads"
+        "tests/test_mode_harness.py::test_a_reload_adds_no_entity_of_the_slow_local_reads",
+        "tests/test_mode_harness.py::test_settle_waits_for_the_readings_without_the_read_order_after_a_start"
       ]
     },
     {
@@ -530,7 +532,8 @@
       "search": "                key[1].endswith(end) and set(paths) & e.read_later\n",
       "replace": "                False\n",
       "killers": [
-        "tests/test_mode_harness.py::test_a_reload_adds_no_entity_of_the_slow_local_reads"
+        "tests/test_mode_harness.py::test_a_reload_adds_no_entity_of_the_slow_local_reads",
+        "tests/test_mode_harness.py::test_settle_waits_for_the_readings_without_the_read_order_after_a_start"
       ]
     },
     {
@@ -540,7 +543,8 @@
       "search": "                    self.waited_for_real += RESTART_STEP\n",
       "replace": "                    self.waited_for_real += 0\n",
       "killers": [
-        "tests/test_mode_harness.py::test_a_reload_adds_no_entity_of_the_slow_local_reads"
+        "tests/test_mode_harness.py::test_a_reload_adds_no_entity_of_the_slow_local_reads",
+        "tests/test_mode_harness.py::test_settle_waits_for_the_readings_without_the_read_order_after_a_start"
       ]
     }
   ]

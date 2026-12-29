@@ -28,6 +28,9 @@ from custom_components.bosch_buderus_heating import (
     managed_platforms,
 )
 from custom_components.bosch_buderus_heating.access_types import ACCESS_TYPES
+from custom_components.bosch_buderus_heating.configuration_migration import (
+    legacy_cloud_connection_id,
+)
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.derived_activity import circuit_activity
 from custom_components.bosch_buderus_heating.device import DeviceFacts
@@ -44,6 +47,9 @@ from custom_components.bosch_buderus_heating.entity_scheme import (
 )
 from custom_components.bosch_buderus_heating.local_only import (
     definition_for as local_definition_for,
+)
+from custom_components.bosch_buderus_heating.local_only_cleanup import (
+    orphaned_connection_entity,
 )
 from custom_components.bosch_buderus_heating.open_web_api._spec_catalog import (
     K30_WEB,
@@ -842,6 +848,20 @@ async def test_oa_t_28_local_single_entities_stay_when_the_local_access_goes(
         assert after.states[entity_id]["state"] == "unavailable", entity_id
 
 
+def _gone_with_access(harness: Any, register: Any) -> set[tuple[str, str]]:
+    """B-080 (plan 3.16, OA-11c): the entities of an access no longer in the
+    entry, which the start removes (a named exception from the rule of
+    existence: they go with their access, never one in use)."""
+    entry_id = harness.entry.entry_id
+    connections = tuple(harness.entry.runtime_data.connections.snapshot.connections)
+    legacy = legacy_cloud_connection_id(entry_id)
+    return {
+        key
+        for key in register.entities
+        if orphaned_connection_entity(key[1], entry_id, connections, legacy)
+    }
+
+
 def _built(hass: Any) -> dict[str, bool]:
     """Every object of the integration: True for a real entity, False for a
     stand-in (rule of existence)."""
@@ -863,7 +883,8 @@ async def test_oa_11a_s06_a_restart_in_l_shows_objects_at_once(
     time the harness gives a new start) every reading shown before shows a
     value again and every entity that was a real one before is a real one
     again: its stand-in gave way (the local reads after a start, one path
-    after the other)."""
+    after the other). OA-11c (B-080): the start removes the request counts
+    of the removed app access, the only rows that go."""
     async with mode_harness(
         hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path
     ) as harness:
@@ -883,25 +904,14 @@ async def test_oa_11a_s06_a_restart_in_l_shows_objects_at_once(
         assert shown <= real
         await _restart(hass, harness)
         restarted = harness.register()
-        assert set(restarted.entities) == set(before.entities)
+        gone = _gone_with_access(harness, before)
+        assert gone, "the request counts of the removed app access"
+        assert set(restarted.entities) == set(before.entities) - gone
         assert _placeholders(restarted) == []
         waited, missing = await _values_back(hass, harness, shown, real)
     assert not missing, (waited, sorted(missing)[:5])
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason=(
-        "OA-11c: after a long sequence three readings are still missing "
-        "after RESTART_LIMIT (315 s, the same under any load since the harness "
-        "waits for the local scheduler): the confirmed paths are due at once after a "
-        "start but are read one after the other at the pace of the local "
-        "reads (#186); after the start the confirmed paths of registered "
-        "entities are to be read first (local_polling, read order of the "
-        "local plant view)"
-    ),
-)
 async def test_oa_11a_s10_readings_come_back_after_a_reload_and_a_restart(
     hass, enable_custom_integrations, hass_storage, tmp_path
 ) -> None:
@@ -910,7 +920,10 @@ async def test_oa_11a_s10_readings_come_back_after_a_reload_and_a_restart(
     entities, then a new start: within RESTART_LIMIT every reading shown
     before has a value again and every entity real before is real again
     (the confirmed paths are due at once after a start, local_polling
-    storage; they are read one after the other)."""
+    storage; they are read one after the other, those of registered
+    entities first: AENDERUNGEN 0f no. 4, OA-11c). A reading counts as back
+    from the first check it shows a value again (KL-9 of RV-OA-11b: a live
+    reading is current for 3 x 60 s only)."""
     async with mode_harness(
         hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path
     ) as harness:
@@ -923,7 +936,7 @@ async def test_oa_11a_s10_readings_come_back_after_a_reload_and_a_restart(
         assert shown and shown <= real
         await _restart(hass, harness)
         assert _placeholders(harness.register()) == []
-        waited, missing = await _values_back(hass, harness, shown, real)
+        waited, missing = await _values_back(hass, harness, shown, real, once=True)
     assert not missing, (waited, sorted(missing)[:5])
 
 
@@ -1005,13 +1018,18 @@ def _shown(hass: Any, register: Any) -> tuple[set[str], set[str]]:
 
 
 async def _values_back(
-    hass: Any, harness: Any, shown: set[str], real: set[str]
+    hass: Any, harness: Any, shown: set[str], real: set[str], *, once: bool = False
 ) -> tuple[float, set[str]]:
     """Run until every reading shown before has a value again and every
     entity real before is real again, at most RESTART_LIMIT: (the time it
-    took, what is still missing)."""
+    took, what is still missing). ``once`` (OA-11c, KL-9 of RV-OA-11b): a
+    reading counts as back from the first check it has a value again; a
+    live reading is current for three of its periods (3 x 60 s), less than
+    the reads due after a start take one after the other, so whether it is
+    current at one moment hangs on the steps of the test clock."""
     waited = 0.0
     missing = shown | real
+    back: set[str] = set()
     while waited <= RESTART_LIMIT:
         states = harness.register().states
         built = _built(hass)
@@ -1020,6 +1038,9 @@ async def _values_back(
             for entity_id in shown
             if states.get(entity_id, {}).get("state") in (None, "unavailable")
         } | {entity_id for entity_id in real if not built.get(entity_id)}
+        if once:
+            back |= shown - missing
+            missing -= back
         if not missing:
             break
         await harness.advance(RESTART_STEP * 3, step=RESTART_STEP * 3)
