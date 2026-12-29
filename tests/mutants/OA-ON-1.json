@@ -1,6 +1,6 @@
 {
   "package": "OA-ON",
-  "note": "Killer mutants of package OA-ON-1 (OA-ON-A P2, P3, P4; AENDERUNGEN 0f Nr. 25, 28): the firmware update list only for a view whose cloud account carries it (update entity, firmware controls, the capability check itself), the fault-resource discovery asks only offered paths, and after a cloud change back to the app the app expects only the descriptions it wrote itself. The package of the rows is OA-ON, the IDs M-OA-ON-1-<n>. Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "note": "Killer mutants of package OA-ON-1 (OA-ON-A P2, P3, P4; AENDERUNGEN 0f Nr. 25, 28): the firmware update list only for a view whose cloud account carries it (update entity, firmware controls, the capability check itself), the fault-resource discovery asks only offered paths, and after a cloud change back to the app the app expects only the descriptions it wrote itself. Follow-up 1 (RV-ON-1): the list stays for a view without any cloud account (carries instead of not lacks), the offered fault sources are still asked under O, and the signal list of a K30/K40 only where the access offers /signals. The package of the rows is OA-ON, the IDs M-OA-ON-1-<n>. Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
   "mutants": [
     {
       "id": "M-OA-ON-1-1",
@@ -60,6 +60,36 @@
       "replace": "            self.inventory.resources(self.gateway.gateway_id)\n",
       "killers": [
         "tests/test_oa_on1_sources.py::test_oa_on_1_s03_back_to_the_app_expects_only_the_apps_parts"
+      ]
+    },
+    {
+      "id": "M-OA-ON-1-7",
+      "description": "firmware update list: asked by carries instead of not lacks, so a view without any cloud account (an iCom system read from its gateway tree) loses its tracker",
+      "file": "custom_components/bosch_buderus_heating/firmware_updates.py",
+      "search": "    return not view_capabilities(coordinator).lacks(FIRMWARE_FEATURE)\n",
+      "replace": "    return view_capabilities(coordinator).carries(FIRMWARE_FEATURE)\n",
+      "killers": [
+        "tests/test_oa_on1_sources.py::test_oa_on_1_s05_a_system_without_a_cloud_account_keeps_the_firmware_list"
+      ]
+    },
+    {
+      "id": "M-OA-ON-1-8",
+      "description": "fault-resource discovery: under the Open Web API the filter drops every candidate, also the offered ones",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "            and (self.offered_path is None or self.offered_path(path))\n        )\n        probe_results",
+      "replace": "            and self.offered_path is None\n        )\n        probe_results",
+      "killers": [
+        "tests/test_oa_on1_sources.py::test_oa_on_1_s02_the_fault_sources_are_asked_only_where_offered"
+      ]
+    },
+    {
+      "id": "M-OA-ON-1-9",
+      "description": "signal list: the coordinator of the Open Web API reads /signals again on a K30/K40 although its positive list does not offer it",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        return super().cloud_signals_apply() and (\n            offered is None or offered(SIGNALS_PATH)\n        )\n",
+      "replace": "        return super().cloud_signals_apply()\n",
+      "killers": [
+        "tests/test_oa_on1_sources.py::test_oa_on_1_s04_the_signals_only_where_the_access_offers_them"
       ]
     }
   ]

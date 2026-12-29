@@ -60,6 +60,7 @@ from .circuit_supply import canonical_supply_path
 from .cloud_http import SecretValue
 from .cloud_pauses import cloud_pause_store
 from .cloud_results import _pointt_result
+from .cloud_signals import SIGNALS_PATH
 from .configuration import (
     STORAGE_VERSION,
     ConfigurationError,
@@ -952,6 +953,17 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         unexpected error of the probe in the current or last outage (no
         message: RV-OA-5a-N3 W-1)."""
         return {**super().diagnostics_summary(), "probe_error": self._probe_error}
+
+    def cloud_signals_apply(self) -> bool:
+        """X143 under the Open Web API (OA-ON-1): the signal list of a K30/K40
+        is read only where the active access offers /signals in a bulk query
+        (``offered_path``, as the fault-resource discovery); its positive
+        list does not, so nothing asks its client for it (the client refused
+        it before sending, quietly, and the series counted a failure)."""
+        offered = self.offered_path
+        return super().cloud_signals_apply() and (
+            offered is None or offered(SIGNALS_PATH)
+        )
 
     def _rebuild_poll_groups(self, unread: frozenset[str] | None = None) -> None:
         """OA-PRIV (plan 3.19): a private path (``is_private_path``: an

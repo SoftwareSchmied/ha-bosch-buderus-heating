@@ -19,6 +19,7 @@ Web API stays dark until OA-ON; these tests switch it on for the test only
 from __future__ import annotations
 
 import logging
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -27,7 +28,9 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
+from custom_components.bosch_buderus_heating import coordinator as coordinator_module
 from custom_components.bosch_buderus_heating import managed_open_web_api
+from custom_components.bosch_buderus_heating.cloud_signals import SIGNALS_PATH
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.coordinator import (
     BoschBuderusDataUpdateCoordinator,
@@ -35,7 +38,6 @@ from custom_components.bosch_buderus_heating.coordinator import (
 from custom_components.bosch_buderus_heating.discovery_inventory import (
     ORIGIN_OPEN_WEB_API,
 )
-from custom_components.bosch_buderus_heating.faults import fault_resource_candidates
 from custom_components.bosch_buderus_heating.firmware_updates import (
     existing_tracker,
     firmware_list_offered,
@@ -48,7 +50,10 @@ from custom_components.bosch_buderus_heating.open_web_api.provider import (
 )
 from custom_components.bosch_buderus_heating.pointt.exceptions import PathNotOffered
 from tests.helpers.mode_harness import GATEWAY_ID, ModeHarness, mode_harness
+from tests.test_icom_local_plant import started
+from tests.test_icom_source import fast, gateway
 
+__all__ = ("fast", "gateway")
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
 INTEGRATION = "custom_components.bosch_buderus_heating"
@@ -60,6 +65,9 @@ SETTLE = 3600.0
 FIRMWARE_WARNING = "The firmware update list could not be read"
 FAULT_WARNING = "Optional PointT fault-resource discovery failed"
 MISSING_WARNING = "previously known PointT resources are missing"
+NOTIFICATIONS = "/notifications"
+# A fault source the Open Web API offers that the test plant has not.
+DEVICE_ERRORS = "/devices/device1/errors"
 FIRMWARE_IDS = (
     (Platform.UPDATE, f"{GATEWAY_ID}:firmware_update"),
     (Platform.SWITCH, f"{GATEWAY_ID}:firmware_auto_update"),
@@ -87,11 +95,20 @@ def warnings(caplog: pytest.LogCaptureFixture, first: int = 0) -> list[str]:
     ]
 
 
+def views(harness: ModeHarness) -> list[BoschBuderusDataUpdateCoordinator]:
+    """The coordinators of the running sources and the plant views of the
+    entry (L: the view from the local readings)."""
+    assert harness.entry is not None
+    shown = harness.entry.runtime_data.connections.target_views().values()
+    kind = BoschBuderusDataUpdateCoordinator
+    return [*coordinators(harness), *(view for view in shown if isinstance(view, kind))]
+
+
 async def run_for(harness: ModeHarness, seconds: float) -> None:
     await harness.advance(seconds, step=STEP)
 
 
-@pytest.mark.parametrize("mode", ["O", "OL", "A"])
+@pytest.mark.parametrize("mode", ["O", "OL", "A", "L", "AL"])
 async def test_oa_on_1_s01_the_firmware_list_only_where_the_account_carries_it(
     hass: HomeAssistant,
     enable_custom_integrations: None,
@@ -106,15 +123,17 @@ async def test_oa_on_1_s01_the_firmware_list_only_where_the_account_carries_it(
     firmware update list. The view of the Open Web API lacks the function
     of the app account: its coordinator has no tracker (nothing asked its
     client for the list, no warning "could not be read"), and none of the
-    update entity, the switch and the button of the firmware exists. An A
-    entry keeps its tracker and reads the list as before."""
+    update entity, the switch and the button of the firmware exists. An A or
+    AL entry keeps the tracker of its app coordinator and reads the list as
+    before; under L the view from the local readings carries the list too
+    and, read-only, builds no update platform, as before (703cd3a6)."""
     caplog.set_level(logging.DEBUG, logger=INTEGRATION)
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
     async with mode_harness(
         hass, mode, hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
     ) as harness:
         await run_for(harness, SETTLE)
-        running = coordinators(harness)
+        running = views(harness)
         assert running, "no coordinator runs"
         registry = er.async_get(hass)
         firmware = [
@@ -122,18 +141,24 @@ async def test_oa_on_1_s01_the_firmware_list_only_where_the_account_carries_it(
             for platform, unique_id in FIRMWARE_IDS
             if registry.async_get_entity_id(platform, DOMAIN, unique_id) is not None
         ]
+        tracked = []
         for coordinator in running:
             tracker = existing_tracker(coordinator)
-            if mode == "A":
-                assert not isinstance(coordinator, OpenWebApiCoordinator)
-                assert firmware_list_offered(coordinator)
-                assert tracker is not None
-                assert tracker.attempts >= 1, tracker.diagnostics()
-            else:
+            if "O" in mode:
                 assert isinstance(coordinator, OpenWebApiCoordinator)
                 assert not firmware_list_offered(coordinator)
                 assert tracker is None, tracker.diagnostics()
-        if mode != "A":
+                continue
+            assert not isinstance(coordinator, OpenWebApiCoordinator)
+            assert firmware_list_offered(coordinator)
+            if coordinator.read_only_view:
+                assert tracker is None, tracker.diagnostics()
+                continue
+            assert tracker is not None
+            assert tracker.attempts >= 1, tracker.diagnostics()
+            tracked.append(coordinator)
+        assert bool(tracked) == ("A" in mode), (mode, running)
+        if "O" in mode:
             assert firmware == [], firmware
         assert not [text for text in warnings(caplog) if FIRMWARE_WARNING in text]
 
@@ -151,15 +176,24 @@ async def test_oa_on_1_s02_the_fault_sources_are_asked_only_where_offered(
     paths outside the positive list of the Open Web API. Only the offered
     ones go to a bulk query: none of the others is asked or refused before
     sending (PathNotOffered), and no warning "fault-resource discovery
-    failed"."""
+    failed". The offered ones are still asked: /notifications is read, and
+    the error list of a radio device the discovery has not read (added to
+    the candidates of the plant) goes to the query of the fault sources."""
     caplog.set_level(logging.DEBUG, logger=INTEGRATION)
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
     asked: list[tuple[str, ...]] = []
     refused: list[str] = []
+    probed: list[str] = []
     bulk = OpenWebApiResourceClient.get_resources_bulk
+    candidates_of = coordinator_module.fault_resource_candidates
+
+    def with_device(resources: Any, **kwargs: Any) -> tuple[str, ...]:
+        return (*candidates_of(resources, **kwargs), DEVICE_ERRORS)
 
     async def counted(client: Any, gateway_id: str, paths: Any, **kwargs: Any) -> Any:
         asked.append(tuple(paths))
+        if sys._getframe(1).f_code.co_name == "_async_discover_data_once":
+            probed.extend(paths)
         try:
             return await bulk(client, gateway_id, paths, **kwargs)
         except PathNotOffered:
@@ -167,6 +201,7 @@ async def test_oa_on_1_s02_the_fault_sources_are_asked_only_where_offered(
             raise
 
     monkeypatch.setattr(OpenWebApiResourceClient, "get_resources_bulk", counted)
+    monkeypatch.setattr(coordinator_module, "fault_resource_candidates", with_device)
     async with mode_harness(
         hass, "O", hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
     ) as harness:
@@ -175,7 +210,9 @@ async def test_oa_on_1_s02_the_fault_sources_are_asked_only_where_offered(
         assert isinstance(coordinator, OpenWebApiCoordinator)
         offered = coordinator.offered_path
         assert offered is not None
-        candidates = fault_resource_candidates(
+        assert offered(NOTIFICATIONS) and NOTIFICATIONS in coordinator.resources
+        assert offered(DEVICE_ERRORS)
+        candidates = with_device(
             coordinator.resources, device_type=coordinator.gateway.device_type
         )
         # The plant has fault sources the Open Web API does not offer.
@@ -183,6 +220,9 @@ async def test_oa_on_1_s02_the_fault_sources_are_asked_only_where_offered(
         assert unoffered, candidates
     asked_candidates = {path for paths in asked for path in paths if path in candidates}
     assert not asked_candidates & set(unoffered), sorted(asked_candidates)
+    assert NOTIFICATIONS in asked_candidates, sorted(asked_candidates)
+    assert DEVICE_ERRORS in probed, probed
+    assert not set(probed) & set(unoffered), probed
     assert not set(refused) & set(candidates), refused
     assert not [text for text in warnings(caplog) if FAULT_WARNING in text]
 
@@ -244,3 +284,62 @@ async def test_oa_on_1_s03_back_to_the_app_expects_only_the_apps_parts(
         assert recovery.missing == {}, recovery.diagnostics(0.0)
         assert recovery.state in ("none", "complete"), recovery.state
         assert not [text for text in warnings(caplog, first) if MISSING_WARNING in text]
+
+
+@pytest.mark.parametrize("mode", ["O", "A"])
+async def test_oa_on_1_s04_the_signals_only_where_the_access_offers_them(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    mode: str,
+) -> None:
+    """OA-ON-1-S04 (signal list, X143): the gateway of the test plant is a
+    K40, whose signals the app lists below /signals. An O entry with the
+    source on runs past the first read of the list: /signals is outside the
+    positive list of the Open Web API, so its coordinator reads no signals,
+    no bulk query names a path below /signals and the series counts no
+    attempt. An A entry reads the list as before."""
+    monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
+    asked: list[str] = []
+    bulk = OpenWebApiResourceClient.get_resources_bulk
+
+    async def counted(client: Any, gateway_id: str, paths: Any, **kwargs: Any) -> Any:
+        asked.extend(paths)
+        return await bulk(client, gateway_id, paths, **kwargs)
+
+    monkeypatch.setattr(OpenWebApiResourceClient, "get_resources_bulk", counted)
+    async with mode_harness(
+        hass, mode, hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
+    ) as harness:
+        await run_for(harness, SETTLE)
+        (coordinator,) = coordinators(harness)
+        # A K40: the signals apply to its gateway as such.
+        assert BoschBuderusDataUpdateCoordinator.cloud_signals_apply(coordinator)
+        attempts = coordinator.cloud_signals.diagnostics(0.0)["attempts"]
+        if mode == "O":
+            assert isinstance(coordinator, OpenWebApiCoordinator)
+            assert not coordinator.cloud_signals_apply()
+            assert attempts == 0, coordinator.cloud_signals.diagnostics(0.0)
+        else:
+            assert not isinstance(coordinator, OpenWebApiCoordinator)
+            assert coordinator.cloud_signals_apply()
+            assert isinstance(attempts, int) and attempts >= 1
+    assert not [path for path in asked if path.startswith(SIGNALS_PATH)], asked
+
+
+@pytest.mark.usefixtures("enable_custom_integrations", "fast")
+async def test_oa_on_1_s05_a_system_without_a_cloud_account_keeps_the_firmware_list(
+    hass: HomeAssistant, gateway: Any
+) -> None:
+    """OA-ON-1-S05 (firmware update list, a view without a cloud account):
+    an iCom system read in full from its gateway (P16b, the view of the
+    gateway tree, no cloud account at all) does not lack the function of
+    the app account; its coordinator keeps its tracker as before
+    (703cd3a6), only a view whose cloud account lacks the list loses it."""
+    entry, view = await started(hass, gateway)
+    assert view.reads_gateway_tree and view.without_cloud
+    assert firmware_list_offered(view)
+    assert existing_tracker(view) is not None
+    await hass.config_entries.async_unload(entry.entry_id)
