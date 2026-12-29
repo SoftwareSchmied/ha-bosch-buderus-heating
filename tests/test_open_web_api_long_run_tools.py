@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
+import gc
 import time
 from types import SimpleNamespace
 from typing import Any
@@ -326,12 +327,13 @@ async def test_oa_ll_s11_a_slow_callback_is_measured_against_the_load() -> None:
     """OA-LL-S11 (RV-OA-LL round 5 W-1): the computed part of a slow
     callback is divided by the slowdown of a reference work measured right
     after it, the blocked part (a sleep) is not; a blockade is a callback
-    above the limit normalized, or one that held the loop twice. 150 ms of
-    computation on a machine three times slower than at the start is no
-    blockade once (50 ms), but twice; 150 ms of sleep is one whatever the
+    above the limit normalized, or one that held the loop over half the
+    limit twice (round 6 KL-3). 150 ms of computation on a machine twice as
+    slow as at the start is no blockade once (75 ms), but twice; 90 ms
+    there (45 ms) is none twice either; 150 ms of sleep is one whatever the
     slowdown (the wall criterion)."""
     loop = asyncio.get_running_loop()
-    runs = iter([0.001] * REFERENCE_START + [0.003] * 100)
+    runs = iter([0.001] * REFERENCE_START + [0.002] * 100)
 
     def reference() -> float:
         return next(runs)
@@ -352,7 +354,7 @@ async def test_oa_ll_s11_a_slow_callback_is_measured_against_the_load() -> None:
         await asyncio.sleep(0)
         await asyncio.sleep(0)
     computed, slept = slow
-    assert computed.slowdown == slept.slowdown == 3.0, slow
+    assert computed.slowdown == slept.slowdown == 2.0, slow
     assert computed.computed >= 0.15 and computed.normalized < 0.1, computed
     assert slept.blocked >= 0.15 and slept.normalized > 0.1, slept
     assert blockades([computed], 0.1) == []
@@ -360,6 +362,9 @@ async def test_oa_ll_s11_a_slow_callback_is_measured_against_the_load() -> None:
     assert blockades([computed, slept], 0.1) == [slept]
     other = dataclasses.replace(computed, name="other")
     assert blockades([computed, other], 0.1) == []
+    short = dataclasses.replace(computed, computed=0.09)
+    assert short.normalized < 0.05
+    assert blockades([short, short], 0.1) == []
 
 
 async def test_oa_ll_s12_the_ordered_bridge_lets_ready_work_end_before_a_step(
@@ -384,3 +389,46 @@ async def test_oa_ll_s12_the_ordered_bridge_lets_ready_work_end_before_a_step(
     hass.loop.call_later(20, lambda: None)
     await bridge.advance(30)
     assert ended == [pytest.approx(10.0, abs=0.01)]
+
+
+# OA-LL-S13: lists of one item each (tracked by the garbage collector, about
+# 64 bytes): a full collection over them takes about 40 ms of CPU time on
+# an idle machine, twice the limit of the test.
+COLLECTED_HEAP = 600_000
+COLLECTION_LIMIT = 0.02
+
+
+async def test_oa_ll_s13_a_collection_of_the_garbage_collector_is_no_blockade() -> None:
+    """OA-LL-S13 (RV-OA-LL round 7 W-1): a collection of the garbage
+    collector over a large heap in a callback is measured apart (its count,
+    its CPU time, the longest one) and not charged to the callback: that one
+    is no blockade; a callback that computes 150 ms and then collects stays
+    one, with its computation as its own time."""
+    loop = asyncio.get_running_loop()
+    heap = [[None] for _ in range(COLLECTED_HEAP)]
+
+    def collects() -> None:
+        gc.collect()
+
+    def computes() -> None:
+        end = time.thread_time() + 0.15
+        while time.thread_time() < end:
+            pass
+        gc.collect()
+
+    try:
+        with slow_callbacks(COLLECTION_LIMIT) as slow:
+            loop.call_soon(collects)
+            await asyncio.sleep(0)
+            loop.call_soon(computes)
+            await asyncio.sleep(0)
+    finally:
+        del heap
+    assert slow.collections >= 2, slow.collections
+    assert slow.longest_collection > COLLECTION_LIMIT, slow.longest_collection
+    assert slow.collected >= 2 * COLLECTION_LIMIT, slow.collected
+    assert [entry.name.rsplit(".", 1)[-1] for entry in slow] == ["computes"], slow
+    (computed,) = slow
+    assert 0.15 <= computed.computed < 0.15 + COLLECTION_LIMIT, computed
+    assert computed.collected > COLLECTION_LIMIT, computed
+    assert blockades(slow, COLLECTION_LIMIT) == [computed]

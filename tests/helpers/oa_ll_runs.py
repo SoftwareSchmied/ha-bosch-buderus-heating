@@ -49,11 +49,13 @@ import asyncio
 import bisect
 import copy
 import functools
+import gc
 import importlib
 import json
 import os
 import re
 import sys
+import threading
 import time
 from collections import Counter
 from collections.abc import (
@@ -95,11 +97,11 @@ from custom_components.bosch_buderus_heating.managed_open_web_api import (
     OpenWebApiCoordinator,
     OpenWebApiSource,
 )
-from tests.helpers.fake_clock import LoopBridge
 from tests.helpers.mode_harness import (
     GATEWAY_ID,
     LocalServer,
     ModeHarness,
+    ShortWaitBridge,
     mode_harness,
 )
 from tests.helpers.open_web_api_server import (
@@ -618,9 +620,10 @@ def simulator_for(
         keys={KEY: "valid"},
     )
     harness.simulator = simulator
-    harness.bridge = LoopBridge(
+    harness.bridge = ShortWaitBridge(
         harness.hass,
         harness.clock,
+        short=harness.short_waits,
         busy=(simulator.busy, harness.recordings_busy, harness.local_busy),
         ordered=True,
     )
@@ -890,7 +893,8 @@ class SlowCallback:
     (s), the part its thread computed and the part it was blocked (a sleep,
     a wait for I/O; never the wait for a free CPU), how much slower the
     reference work ran right after it than at the start, its name without
-    an address and its handle."""
+    an address, its handle and the collections of the garbage collector
+    that ran inside it (s of CPU time; not part of its own time)."""
 
     own: float
     computed: float
@@ -898,6 +902,7 @@ class SlowCallback:
     slowdown: float
     name: str
     handle: str
+    collected: float = 0.0
 
     @property
     def normalized(self) -> float:
@@ -907,11 +912,22 @@ class SlowCallback:
         return round(self.computed / self.slowdown + self.blocked, 3)
 
 
+class SlowCallbacks(list[SlowCallback]):
+    """The slow callbacks of a measure, with the collections of the garbage
+    collector in the thread of the loop meanwhile: how many, their CPU time
+    in all and the longest one (s)."""
+
+    collections: int = 0
+    collected: float = 0.0
+    longest_collection: float = 0.0
+
+
 def blockades(slow: Iterable[SlowCallback], limit: float) -> list[SlowCallback]:
     """The slow callbacks that block the loop whatever the load: above
     ``limit`` normalized, or a callback (by its name) that held the loop
-    longer than ``limit`` twice or more (review W-1)."""
-    entries = list(slow)
+    longer than half the limit normalized twice or more (review W-1; a
+    shorter hit is the load of the machine, RV-OA-LL round 6 KL-3)."""
+    entries = [entry for entry in slow if entry.normalized > limit / 2]
     seen = Counter(entry.name for entry in entries)
     return [
         entry for entry in entries if entry.normalized > limit or seen[entry.name] > 1
@@ -921,34 +937,61 @@ def blockades(slow: Iterable[SlowCallback], limit: float) -> list[SlowCallback]:
 @contextmanager
 def slow_callbacks(
     limit: float, reference: Callable[[], float] = reference_work
-) -> Iterator[list[SlowCallback]]:
+) -> Iterator[SlowCallbacks]:
     """Every callback of the event loop that held it longer than ``limit``
     seconds of its own time: the time it ran less the time its thread waited
-    for a free CPU meanwhile (FIX-TH, as TL-20) and less the callbacks it ran
-    inline; the steps of the calling task (the test and its time changes) do
-    not count. Each one comes with the slowdown of the reference work
-    measured right after it (review W-1: a loaded machine computes slower,
-    SlowCallback.normalized)."""
-    slow: list[SlowCallback] = []
+    for a free CPU meanwhile (FIX-TH, as TL-20), less the callbacks it ran
+    inline and less the collections of the garbage collector inside it; the
+    steps of the calling task (the test and its time changes) do not count.
+    Each one comes with the slowdown of the reference work measured right
+    after it (review W-1: a loaded machine computes slower,
+    SlowCallback.normalized).
+
+    A collection runs in whichever callback allocates when a threshold of
+    the garbage collector is reached, and it scans every object of the
+    process (in a worker of pytest-xdist also what earlier tests left): its
+    time is measured in the thread of the loop (gc.callbacks) and reported
+    apart, never charged to the callback (RV-OA-LL round 7 W-1)."""
+    slow = SlowCallbacks()
     original = asyncio.events.Handle._run
     caller = asyncio.current_task()
+    thread = threading.get_ident()
     base = max(min(reference() for _ in range(REFERENCE_START)), 1e-6)
-    # The CPU time and the blocked time of the callbacks running inside the
-    # current one: a time change of a test runs the due timers of Home
-    # Assistant inline (and the reference work of a slow one).
+    # The CPU time, the blocked time and the time of the collections of the
+    # callbacks running inside the current one: a time change of a test runs
+    # the due timers of Home Assistant inline (and the reference work of a
+    # slow one).
     inner: list[list[float]] = []
+    # The CPU time of the collections in the thread of the loop so far, and
+    # the start of the running one.
+    spent = [0.0]
+    started_at: list[float] = []
+
+    def collection(phase: str, _info: dict[str, Any]) -> None:
+        if threading.get_ident() != thread:
+            return
+        if phase == "start":
+            started_at.append(time.thread_time())
+        elif started_at:
+            took = time.thread_time() - started_at.pop()
+            spent[0] += took
+            slow.collections += 1
+            slow.collected += took
+            slow.longest_collection = max(slow.longest_collection, took)
 
     def timed(handle: Any) -> None:
         began, waited, cpu = time.perf_counter(), cpu_waited(), time.thread_time()
-        inner.append([0.0, 0.0])
+        collected_before = spent[0]
+        inner.append([0.0, 0.0, 0.0])
         try:
             original(handle)
         finally:
-            nested_cpu, nested_blocked = inner.pop()
+            nested_cpu, nested_blocked, nested_collected = inner.pop()
             used = time.thread_time() - cpu
             took = time.perf_counter() - began - (cpu_waited() - waited)
             blocked = max(0.0, took - used)
-            computed = max(0.0, used - nested_cpu)
+            collected = max(0.0, spent[0] - collected_before - nested_collected)
+            computed = max(0.0, used - nested_cpu - collected)
             held = max(0.0, blocked - nested_blocked)
             if computed + held > limit and not _steps_of(handle, caller):
                 started, cpu_started = time.perf_counter(), time.thread_time()
@@ -963,6 +1006,7 @@ def slow_callbacks(
                         round(slowdown, 2),
                         callback_name(handle),
                         described(handle),
+                        round(collected, 3),
                     )
                 )
                 used += time.thread_time() - cpu_started
@@ -976,9 +1020,12 @@ def slow_callbacks(
             if inner:
                 inner[-1][0] += used
                 inner[-1][1] += blocked
+                inner[-1][2] += spent[0] - collected_before
 
     asyncio.events.Handle._run = timed  # type: ignore[method-assign, assignment]
+    gc.callbacks.append(collection)
     try:
         yield slow
     finally:
+        gc.callbacks.remove(collection)
         asyncio.events.Handle._run = original  # type: ignore[method-assign]

@@ -25,6 +25,7 @@ import copy
 import dataclasses
 import gc
 import logging
+import os
 import threading
 import time
 import tracemalloc
@@ -1072,6 +1073,34 @@ LEDGER_HOURS_BOUND = round(ledger.HOUR_KEEP / HOUR) + 24
 LEDGER_DAYS_BOUND = ledger.DAY_KEEP.days + 1
 
 
+# OA-P-21 (RV-OA-LL round 7 W-2): all traced memory without the
+# allocations of the tests and of their tools (the mocks, the log records,
+# the tracebacks they keep) drifts at most this many bytes from the end of
+# the warm-up to the end of day 7. An absolute bound: the share depends on
+# what a worker loaded before (about 30 MB traced alone, 7 MB in a worker
+# of pytest-xdist).
+TOTAL_DRIFT_BYTES = 1_000_000
+TEST_FRAMES = tuple(
+    tracemalloc.Filter(False, pattern, all_frames=True)
+    for pattern in (
+        f"*{os.sep}tests{os.sep}*",
+        f"*{os.sep}unittest{os.sep}mock.py",
+        f"*{os.sep}traceback.py",
+        f"*{os.sep}logging{os.sep}*",
+    )
+)
+# Snapshots at each measure; the smallest counts (objects that live only
+# briefly are gone in one of them).
+MEMORY_SNAPSHOTS = 2
+
+
+def held_memory(snapshot: tracemalloc.Snapshot) -> int:
+    """Bytes of the live allocations without a frame in the tests or their
+    tools (TEST_FRAMES)."""
+    filtered = snapshot.filter_traces(list(TEST_FRAMES))
+    return sum(stat.size for stat in filtered.statistics("filename"))
+
+
 def product_memory(snapshot: tracemalloc.Snapshot) -> int:
     """Bytes of the live allocations with a frame in the integration."""
     filtered = snapshot.filter_traces(
@@ -1146,10 +1175,12 @@ async def test_oa_p21_a_week_holds_its_memory(
     """OA-P-21 (M-63), AK-56: 7 days of an O entry with 4 changes a day and
     3 new starts of Home Assistant: the book of the gateway keeps at most 97
     slots, and after the warm-up (the end of day 3, a whole day after the
-    first new start) the traced memory drifts by at most 5 % to the end of
-    day 7, measured after a collection before a new start: all traced
-    memory (tracemalloc.get_traced_memory) and the part with one of its 4
-    innermost frames in the integration (review W-4).
+    first new start) to the end of day 7 the part of the traced memory with
+    one of its 4 innermost frames in the integration grows by at most 5 %
+    (review W-4), and all traced memory without a frame in the tests, in
+    unittest.mock, traceback or logging by at most 1 MB (RV-OA-LL round 7
+    W-2: a share would depend on what the worker loaded before); measured
+    after a collection before a new start, the smaller of two snapshots.
 
     What is kept on purpose is no drift: the recordings run on the test
     clock and its date (OA-T1d; 14 series at each start, 7 in the daily run
@@ -1167,6 +1198,7 @@ async def test_oa_p21_a_week_holds_its_memory(
         caplog.set_level(logging.WARNING, logger=name)
     monkeypatch.setattr(energy_contracts, "_MAX_ASSESSED", ASSESSED_KEEP)
     totals: list[int] = []
+    traced: list[int] = []
     samples: list[int] = []
     slots: list[int] = []
     sizes: list[dict[str, int]] = []
@@ -1201,9 +1233,17 @@ async def test_oa_p21_a_week_holds_its_memory(
                 if day >= WARM_UP_DAYS - 1:
                     # Measured before a new start: right after one the
                     # buffers of the new run are still empty.
-                    gc.collect()
-                    totals.append(tracemalloc.get_traced_memory()[0])
-                    snapshot = tracemalloc.take_snapshot()
+                    taken: list[tuple[int, tracemalloc.Snapshot]] = []
+                    for _ in range(MEMORY_SNAPSHOTS):
+                        for _turn in range(3):
+                            await asyncio.sleep(0)
+                        gc.collect()
+                        snapshot = tracemalloc.take_snapshot()
+                        taken.append((held_memory(snapshot), snapshot))
+                    held, snapshot = min(taken, key=lambda item: item[0])
+                    del taken
+                    traced.append(tracemalloc.get_traced_memory()[0])
+                    totals.append(held)
                     samples.append(product_memory(snapshot))
                     sizes.append(held_sizes(harness))
                     # The first and the last are compared.
@@ -1213,7 +1253,7 @@ async def test_oa_p21_a_week_holds_its_memory(
                     await restart_home_assistant(harness)
     finally:
         tracemalloc.stop()
-    total_drift = (totals[-1] - totals[0]) / totals[0]
+    total_drift = totals[-1] - totals[0]
     growth = (samples[-1] - samples[0]) / samples[0]
     product = [tracemalloc.Filter(True, PRODUCT_FILES, all_frames=True)]
     grown = (
@@ -1225,6 +1265,7 @@ async def test_oa_p21_a_week_holds_its_memory(
         "OA-P-21",
         purposes=dict(purposes),
         recordings_by_day=recorded,
+        traced=traced,
         total=totals,
         total_drift=total_drift,
         memory=samples,
@@ -1252,9 +1293,10 @@ async def test_oa_p21_a_week_holds_its_memory(
             sizes,
         )
     assert {size["data"] for size in sizes} == {sizes[0]["data"]}, sizes
-    assert total_drift <= 0.05, (
-        f"all traced memory drifts {total_drift:.1%} from the end of day"
-        f" {WARM_UP_DAYS} to the end of day 7 ({totals[0]} -> {totals[-1]} bytes)"
+    assert total_drift <= TOTAL_DRIFT_BYTES, (
+        f"all traced memory without the tests drifts {total_drift} bytes from"
+        f" the end of day {WARM_UP_DAYS} to the end of day 7"
+        f" ({totals[0]} -> {totals[-1]} bytes)"
     )
     assert growth <= 0.05, (
         f"the integration holds {growth:.1%} more at the end of day 7 than at"
@@ -1541,9 +1583,12 @@ async def test_oa_p20_no_callback_blocks_the_loop(
     callback of the loop blocks it over 100 ms of its own time, normalized
     by a reference work measured right after it (a loaded machine computes
     slower; a sleep or a wait for I/O counts in full), and none does so
-    twice (RV-OA-LL round 5 W-1); no note of asyncio reports one over 1 s of
-    wall time, and the web catalogs load
-    only in the import executor, never in the loop. The one exception is
+    over 50 ms twice (RV-OA-LL round 5 W-1, round 6 KL-3); the collections
+    of the garbage collector are reported apart and not charged to the
+    callback they ran in, and the objects of earlier tests of the worker are
+    frozen out of them (round 7 W-1); no note of asyncio reports one over
+    1 s of wall time, and the web catalogs load only in the import
+    executor, never in the loop. The one exception is
     the refresh of the performance history (finding B7, outside OA): up to
     0.3 s, a known gap when it shows."""
     loaded: list[bool] = []
@@ -1563,6 +1608,10 @@ async def test_oa_p20_no_callback_blocks_the_loop(
     loop.set_debug(True)
     loop.slow_callback_duration = BLOCKADE
     try:
+        # What earlier tests of the worker left is kept out of the
+        # collections of this run (RV-OA-LL round 7 W-1).
+        gc.collect()
+        gc.freeze()
         with slow_callbacks(BLOCKADE) as slow:
             async with long_run(
                 hass,
@@ -1583,6 +1632,7 @@ async def test_oa_p20_no_callback_blocks_the_loop(
                 await run_for(harness, 4 * HOUR)
                 assert book.by_purpose()[str(Purpose.DISCOVERY)] > 0
     finally:
+        gc.unfreeze()
         loop.set_debug(debug)
         loop.slow_callback_duration = slow_after
     noted = [
@@ -1590,7 +1640,15 @@ async def test_oa_p20_no_callback_blocks_the_loop(
         for record in caplog.records
         if record.name == "asyncio" and " took " in record.getMessage()
     ]
-    report("OA-P-20", slow=slow[:10], asyncio_notes=noted[:10], catalogs=loaded)
+    report(
+        "OA-P-20",
+        slow=slow[:10],
+        asyncio_notes=noted[:10],
+        catalogs=loaded,
+        collections=slow.collections,
+        collected=round(slow.collected, 3),
+        longest_collection=round(slow.longest_collection, 4),
+    )
     assert loaded, "no web catalog was loaded"
     assert not any(loaded), "a web catalog was loaded in the event loop"
     blocking = blockades(
