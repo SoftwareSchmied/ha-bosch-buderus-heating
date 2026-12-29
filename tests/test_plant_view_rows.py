@@ -26,7 +26,7 @@ async def test_a_plant_view_never_takes_over_a_row_another_binding_wrote(
     """OA-11c-S13 (KL-R3-2 of RV-OA-11b, plan 3.14): the view of a plant
     records a row only while none exists; a row another binding wrote stays
     as it was (binding and all), a new one is written."""
-    entry, _, target, harness, runtime = build(hass)
+    entry, _, target, _harness, runtime = build(hass)
     inventory = ConnectionInventory(hass, entry)
     runtime.start()
     await settle(hass)

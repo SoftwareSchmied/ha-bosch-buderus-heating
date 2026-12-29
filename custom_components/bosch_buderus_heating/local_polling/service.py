@@ -236,6 +236,7 @@ class LocalPollingService:
         period_token: Callable[[], tuple[object, ...]] | None = None,
         firmware_minimum: bool = True,
         fast: Callable[[], frozenset[str]] | None = None,
+        preferred: Callable[[], frozenset[str]] | None = None,
     ) -> None:
         """``floor`` slows readings nobody shows (G3). ``period_token``
         returns objects that are replaced whenever ``cap`` or ``floor`` may
@@ -243,7 +244,9 @@ class LocalPollingService:
         ``firmware_minimum`` is set for a K30/K40-class gateway, whose
         firmware must reach the minimum (other gateways have none).
         ``fast`` returns the paths chosen for fast reads (LAT01 C); a reading
-        it adds or removes needs ``periods_changed``."""
+        it adds or removes needs ``periods_changed``. ``preferred`` returns
+        the paths registered entities read: they go first among the reads due
+        at the same time (AENDERUNGEN 0f no. 4, OA-11c)."""
         budget.check_scope(context)
         if context.identity.namespace is not GatewayNamespace.K40_LOCAL:
             raise ValueError("local_source_required")
@@ -263,6 +266,7 @@ class LocalPollingService:
             ),
         )
         self.planner.access_key = access_key
+        self.planner.preferred = preferred
         # #131: the turns of the radio devices start with the sections.
         self.inventory.rotation_epoch = self.planner.epoch
         self._identity_confirmed = False

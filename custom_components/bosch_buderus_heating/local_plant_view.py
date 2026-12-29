@@ -51,7 +51,10 @@ from functools import lru_cache
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
+from .entity_scheme import LOCAL_ONLY_PART
 from .icom_supplements import listed as supplement_listed
 from .local_api.catalog import request_for_path
 from .local_api.errors import LocalResourceError
@@ -272,6 +275,30 @@ class LocalSensor:
     @property
     def options(self) -> tuple[str, ...] | None:
         return self.definition.options if self.definition.kind in ENUM_KINDS else None
+
+
+def registered_paths(
+    hass: HomeAssistant, entry_id: str, gateway_id: str
+) -> frozenset[str]:
+    """AENDERUNGEN 0f no. 4 (OA-11c): the paths the switched-on registered
+    entities of one gateway read, as far as their unique ID names them
+    (``<gw>:<path>`` with an optional last part such as a control or a
+    derived value, ``<gw>:local_only:<path>``). After a start the local
+    reads of these paths go first (read order of the local plant view),
+    before their entities exist again."""
+    prefix = gateway_id + ":"
+    single = prefix + LOCAL_ONLY_PART
+    paths: set[str] = set()
+    for entity in er.async_entries_for_config_entry(er.async_get(hass), entry_id):
+        unique_id = entity.unique_id
+        if entity.disabled_by is not None or not unique_id.startswith(prefix):
+            continue
+        rest = unique_id.removeprefix(
+            single if unique_id.startswith(single) else prefix
+        )
+        path = "/" + rest.replace(":", "/")
+        paths.update((path, path.rsplit("/", 1)[0]))
+    return frozenset(paths)
 
 
 def local_reading(observation: LocalObservation) -> Observation:

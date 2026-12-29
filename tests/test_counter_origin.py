@@ -74,7 +74,7 @@ async def test_every_stored_row_names_its_origin(hass: HomeAssistant) -> None:
     reading = snap(cloud_energy(*BASE))
     assert guard.decide(TOTAL, (("cloud", reading),)) is reading
     row = store._data()["counters"][ROW]
-    assert (row["source"], row["origin"]) == ("cloud", APP)
+    assert (row["source"], row.get("origin")) == ("cloud", APP)
 
 
 @pytest.mark.parametrize(("minor", "kept"), [(2, True), (3, False)])

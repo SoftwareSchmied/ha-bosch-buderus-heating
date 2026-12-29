@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -106,6 +106,9 @@ class PollPlanner:
         self._candidates = candidates()
         self.discovery_problem: str | None = None
         self.attempts = {lane: 0 for lane in Lane}
+        # AENDERUNGEN 0f no. 4 (OA-11c): the paths registered entities read;
+        # among the reads due at the same time they go first.
+        self.preferred: Callable[[], frozenset[str]] | None = None
 
     @property
     def wheel(self) -> int:
@@ -213,8 +216,19 @@ class PollPlanner:
 
     def _regular(self, now: float, track: ReadTrack) -> ReadRequest | None:
         # The inventory's keys are the targets: worked out once per record.
+        # AENDERUNGEN 0f no. 4 (OA-11c): of the reads due at the same time
+        # (after a start all of them) the paths of registered entities come
+        # first, in path order like the local plant view; then as before.
+        first = self.preferred() if self.preferred is not None else frozenset()
         due = [
-            (r.due, r.created, target, r)
+            (
+                r.due,
+                r.request.path not in first,
+                r.request.path if r.request.path in first else "",
+                r.created,
+                target,
+                r,
+            )
             for target, r in self.inventory.records.items()
             if r.confirmed
             and r.active
@@ -222,7 +236,7 @@ class PollPlanner:
             and target not in self.inflight
             and request_track(r.request) is track
         ]
-        return min(due, key=lambda item: item[:3])[3].request if due else None
+        return min(due, key=lambda item: item[:5])[5].request if due else None
 
     def _explicit(self, now: float, track: ReadTrack) -> ReadRequest | None:
         for operation in self.operations:

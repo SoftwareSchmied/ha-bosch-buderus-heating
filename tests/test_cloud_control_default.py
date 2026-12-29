@@ -26,7 +26,13 @@ def _sensor(binding: object | None) -> BoschBuderusCloudControlBinarySensor:
 
 @pytest.mark.parametrize(
     ("adapter", "enabled"),
-    [("open_web_api", True), ("pointt", False), ("bacon", False), (None, False)],
+    [
+        ("open_web_api", True),
+        ("pointt", False),
+        ("bacon", False),
+        ("k40_local", False),
+        (None, False),
+    ],
 )
 def test_cloud_control_starts_switched_on_only_for_a_new_access_kind(
     adapter: str | None, enabled: bool
@@ -41,9 +47,14 @@ def test_cloud_control_starts_switched_on_only_for_a_new_access_kind(
 
 
 def test_only_access_kinds_unknown_to_released_versions_switch_it_on() -> None:
-    """OA-11c-S08 (B-040): the rule follows the registry; every kind the
-    released versions know (minor version up to 2) keeps it off."""
-    for access in ACCESS_TYPES.values():
-        for adapter in access.adapters:
-            shown = control_status_shown(SimpleNamespace(adapter=adapter))
-            assert shown is (access.min_minor > LEGACY_MINOR), adapter
+    """OA-11c-S08 (B-040): the rule follows the registry; of today's kinds
+    only the Open Web API (an entry of minor version 3) switches it on, every
+    kind the released versions know (minor version up to 2) keeps it off."""
+    shown = {
+        adapter
+        for access in ACCESS_TYPES.values()
+        for adapter in access.adapters
+        if control_status_shown(SimpleNamespace(adapter=adapter))
+    }
+    assert shown == {"open_web_api"}
+    assert LEGACY_MINOR == 2
