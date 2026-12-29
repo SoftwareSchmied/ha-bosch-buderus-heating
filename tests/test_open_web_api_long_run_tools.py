@@ -7,6 +7,7 @@ They run in every suite; the runs themselves only with --multiday."""
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import time
 from types import SimpleNamespace
 from typing import Any
@@ -19,15 +20,17 @@ from custom_components.bosch_buderus_heating.local_probe import TransportFailure
 from custom_components.bosch_buderus_heating.local_read import ReadState
 from custom_components.bosch_buderus_heating.request_gate import GateTicket, Purpose
 from tests.helpers import runtime_rule
-from tests.helpers.fake_clock import SteadyClock
+from tests.helpers.fake_clock import LoopBridge, SteadyClock
 from tests.helpers.oa_ll_runs import (
     DAY,
     IDENTITY_PATHS,
+    REFERENCE_START,
     SAME_TIME_ANSWERS,
     PairedLocal,
     RequestBook,
     ServedExit,
     ServedLog,
+    blockades,
     freshness_gaps,
     known_gap,
     large_plant,
@@ -191,8 +194,9 @@ async def test_oa_ll_s06_a_callback_that_holds_the_loop_is_found() -> None:
         await asyncio.sleep(0)
         busy()
         await asyncio.sleep(0)
-    assert len(slow) == 2 and all(took >= 0.1 for took, _handle in slow), slow
-    assert all("busy" in handle for _took, handle in slow), slow
+    assert len(slow) == 2 and all(entry.own >= 0.1 for entry in slow), slow
+    assert all(entry.name.endswith("busy") for entry in slow), slow
+    assert all(entry.computed >= 0.1 > entry.blocked for entry in slow), slow
     assert asyncio.events.Handle._run.__name__ == "_run"
 
 
@@ -316,3 +320,67 @@ async def test_oa_ll_s10_a_long_run_moves_the_clock_in_order(
     )
     assert harness.bridge.ordered and harness.local is local
     assert harness.advance.__name__ == "checked"
+
+
+async def test_oa_ll_s11_a_slow_callback_is_measured_against_the_load() -> None:
+    """OA-LL-S11 (RV-OA-LL round 5 W-1): the computed part of a slow
+    callback is divided by the slowdown of a reference work measured right
+    after it, the blocked part (a sleep) is not; a blockade is a callback
+    above the limit normalized, or one that held the loop twice. 150 ms of
+    computation on a machine three times slower than at the start is no
+    blockade once (50 ms), but twice; 150 ms of sleep is one whatever the
+    slowdown (the wall criterion)."""
+    loop = asyncio.get_running_loop()
+    runs = iter([0.001] * REFERENCE_START + [0.003] * 100)
+
+    def reference() -> float:
+        return next(runs)
+
+    def computes() -> None:
+        end = time.thread_time() + 0.15
+        while time.thread_time() < end:
+            pass
+
+    def sleeps() -> None:
+        # Three waits of 50 ms (TL-20 fails a single real wait over 0.1 s).
+        for _ in range(3):
+            time.sleep(0.05)
+
+    with slow_callbacks(0.1, reference) as slow:
+        loop.call_soon(computes)
+        loop.call_soon(sleeps)
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+    computed, slept = slow
+    assert computed.slowdown == slept.slowdown == 3.0, slow
+    assert computed.computed >= 0.15 and computed.normalized < 0.1, computed
+    assert slept.blocked >= 0.15 and slept.normalized > 0.1, slept
+    assert blockades([computed], 0.1) == []
+    assert blockades([computed, computed], 0.1) == [computed, computed]
+    assert blockades([computed, slept], 0.1) == [slept]
+    other = dataclasses.replace(computed, name="other")
+    assert blockades([computed, other], 0.1) == []
+
+
+async def test_oa_ll_s12_the_ordered_bridge_lets_ready_work_end_before_a_step(
+    hass: Any,
+) -> None:
+    """OA-LL-S12 (RV-OA-LL round 5 K-1): a background task that moves one
+    await on per turn of the loop (as the new start of a source after a new
+    read plan) ends at the test time its timer fired, not with the turns
+    the next steps of the bridge give it."""
+    bridge = LoopBridge(hass, SteadyClock(), ordered=True)
+    ended: list[float] = []
+
+    async def hops() -> None:
+        for _ in range(50):
+            await asyncio.sleep(0)
+        ended.append(bridge.elapsed)
+
+    def start() -> None:
+        hass.async_create_background_task(hops(), "hops")
+
+    hass.loop.call_later(10, start)
+    hass.loop.call_later(20, lambda: None)
+    await bridge.advance(30)
+    assert ended == [pytest.approx(10.0, abs=0.01)]

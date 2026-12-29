@@ -48,9 +48,11 @@ from __future__ import annotations
 import asyncio
 import bisect
 import copy
+import functools
 import importlib
 import json
 import os
+import re
 import sys
 import time
 from collections import Counter
@@ -849,33 +851,131 @@ def described(handle: Any) -> str:
     return repr(handle)[:300]
 
 
+# The reference work of a slow callback (review W-1): pure Python, about a
+# millisecond of CPU time on an idle machine.
+REFERENCE_ROUNDS: Final = 20_000
+# Measures of the reference work at the start (the least counts) and at
+# each slow callback (the middle one counts).
+REFERENCE_START: Final = 5
+REFERENCE_HIT: Final = 3
+ADDRESS: Final = re.compile(r" at 0x[0-9a-fA-F]+")
+
+
+def reference_work() -> float:
+    """The CPU time of this thread for a fixed piece of pure Python work."""
+    began = time.thread_time()
+    total = 0
+    for value in range(REFERENCE_ROUNDS):
+        total += value * value
+    return time.thread_time() - began
+
+
+def callback_name(handle: Any) -> str:
+    """The name of a callback without an address: the coroutine of a step
+    of a task, else the function (a partial unwrapped)."""
+    callback = getattr(handle, "_callback", None)
+    owner = getattr(callback, "__self__", None)
+    if isinstance(owner, asyncio.Task):
+        coro: Any = owner.get_coro()
+        return str(getattr(coro, "__qualname__", type(coro).__name__))
+    while isinstance(callback, functools.partial):
+        callback = callback.func
+    name = getattr(callback, "__qualname__", None)
+    return name if isinstance(name, str) else ADDRESS.sub("", repr(callback))[:200]
+
+
+@dataclass(frozen=True, slots=True)
+class SlowCallback:
+    """A callback that held the loop longer than the limit: its own time
+    (s), the part its thread computed and the part it was blocked (a sleep,
+    a wait for I/O; never the wait for a free CPU), how much slower the
+    reference work ran right after it than at the start, its name without
+    an address and its handle."""
+
+    own: float
+    computed: float
+    blocked: float
+    slowdown: float
+    name: str
+    handle: str
+
+    @property
+    def normalized(self) -> float:
+        """The own time on an idle machine: the computation divided by the
+        slowdown of the reference work, the blocked time as it is (a load
+        makes no sleep longer; the wall criterion)."""
+        return round(self.computed / self.slowdown + self.blocked, 3)
+
+
+def blockades(slow: Iterable[SlowCallback], limit: float) -> list[SlowCallback]:
+    """The slow callbacks that block the loop whatever the load: above
+    ``limit`` normalized, or a callback (by its name) that held the loop
+    longer than ``limit`` twice or more (review W-1)."""
+    entries = list(slow)
+    seen = Counter(entry.name for entry in entries)
+    return [
+        entry for entry in entries if entry.normalized > limit or seen[entry.name] > 1
+    ]
+
+
 @contextmanager
-def slow_callbacks(limit: float) -> Iterator[list[tuple[float, str]]]:
-    """Every callback of the event loop that ran longer than ``limit``
-    seconds, less the time its thread waited for a free CPU meanwhile (a
-    loaded machine is no blockade; FIX-TH, as TL-20) and less the callbacks
-    it ran inline, with its handle; the steps of the calling task (the test
-    and its time changes) do not count."""
-    slow: list[tuple[float, str]] = []
+def slow_callbacks(
+    limit: float, reference: Callable[[], float] = reference_work
+) -> Iterator[list[SlowCallback]]:
+    """Every callback of the event loop that held it longer than ``limit``
+    seconds of its own time: the time it ran less the time its thread waited
+    for a free CPU meanwhile (FIX-TH, as TL-20) and less the callbacks it ran
+    inline; the steps of the calling task (the test and its time changes) do
+    not count. Each one comes with the slowdown of the reference work
+    measured right after it (review W-1: a loaded machine computes slower,
+    SlowCallback.normalized)."""
+    slow: list[SlowCallback] = []
     original = asyncio.events.Handle._run
     caller = asyncio.current_task()
-    # The time of the callbacks running inside the current one: a time
-    # change of a test runs the due timers of Home Assistant inline.
-    inner: list[float] = []
+    base = max(min(reference() for _ in range(REFERENCE_START)), 1e-6)
+    # The CPU time and the blocked time of the callbacks running inside the
+    # current one: a time change of a test runs the due timers of Home
+    # Assistant inline (and the reference work of a slow one).
+    inner: list[list[float]] = []
 
     def timed(handle: Any) -> None:
-        began, waited = time.perf_counter(), cpu_waited()
-        inner.append(0.0)
+        began, waited, cpu = time.perf_counter(), cpu_waited(), time.thread_time()
+        inner.append([0.0, 0.0])
         try:
             original(handle)
         finally:
-            nested = inner.pop()
+            nested_cpu, nested_blocked = inner.pop()
+            used = time.thread_time() - cpu
             took = time.perf_counter() - began - (cpu_waited() - waited)
+            blocked = max(0.0, took - used)
+            computed = max(0.0, used - nested_cpu)
+            held = max(0.0, blocked - nested_blocked)
+            if computed + held > limit and not _steps_of(handle, caller):
+                started, cpu_started = time.perf_counter(), time.thread_time()
+                waited_started = cpu_waited()
+                runs = sorted(reference() for _ in range(REFERENCE_HIT))
+                slowdown = max(1.0, runs[len(runs) // 2] / base)
+                slow.append(
+                    SlowCallback(
+                        round(computed + held, 3),
+                        round(computed, 3),
+                        round(held, 3),
+                        round(slowdown, 2),
+                        callback_name(handle),
+                        described(handle),
+                    )
+                )
+                used += time.thread_time() - cpu_started
+                blocked += max(
+                    0.0,
+                    time.perf_counter()
+                    - started
+                    - (time.thread_time() - cpu_started)
+                    - (cpu_waited() - waited_started),
+                )
             if inner:
-                inner[-1] += took
-            own = took - nested
-            if own > limit and not _steps_of(handle, caller):
-                slow.append((round(own, 3), described(handle)))
+                inner[-1][0] += used
+                inner[-1][1] += blocked
 
     asyncio.events.Handle._run = timed  # type: ignore[method-assign, assignment]
     try:

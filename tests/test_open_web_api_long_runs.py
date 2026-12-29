@@ -82,6 +82,8 @@ from tests.helpers.oa_ll_runs import (
     PairedLocal,
     RequestBook,
     ServedLog,
+    SlowCallback,
+    blockades,
     fresh_home_assistant,
     freshness_gaps,
     gate,
@@ -105,8 +107,8 @@ from tests.helpers.open_web_api_server import default_gateway
 # loaded machine); the time-out of the suite (120 s) is for unit tests.
 LONG_RUN_TIMEOUT = 1500
 # The week with tracemalloc (OA-P-21) fires every timer at its own test time
-# on the ordered bridge: about 24 min under load (-n 3), close to the time-out
-# of a long run.
+# on the ordered bridge: up to about 28 min under load (-n 3), longer than a
+# long run may take.
 WEEK_TIMEOUT = 2700
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 HOUR = 3600.0
@@ -739,8 +741,11 @@ async def test_oa_p02_a_day_in_ol_stays_within_a_quarter_of_q(
 LOCAL_HOURS = 8
 STEADY_FROM = 3
 STEADY_HOURS = 2
-# OL reads locally at most this much more often than L (review B5).
-LOCAL_ABOVE = 0.25
+# OL reads locally at most this much more often than L (review B5; a refresh
+# asked by every cycle, M-OA-LL-13 with about 2 % more, already fails).
+LOCAL_ABOVE = 0.01
+# OL reads locally at most this much less often than L.
+LOCAL_BELOW = 0.01
 
 
 def steady_rate(local: PairedLocal, start: float) -> tuple[float, list[int]]:
@@ -772,7 +777,7 @@ async def test_oa_p02_ol_reads_locally_as_in_l(
 ) -> None:
     """OA-P-02, AK-17 (finding B5, review W-6): the local access of an OL
     entry reads its readings at least as often as the one of the same plant
-    in L, less 5 %. Each mode runs LOCAL_HOURS in a Home Assistant and a
+    in L, less 1 %. Each mode runs LOCAL_HOURS in a Home Assistant and a
     folder of its own, twice, in both orders (L then OL, OL then L); compared
     are the answered local reads per hour in the hours without a search of
     the local catalog (L searches its whole catalog in the first hours and
@@ -810,7 +815,7 @@ async def test_oa_p02_ol_reads_locally_as_in_l(
     drift = [(ol - lo) / lo for lo, ol in zip(rates["L"], rates["OL"], strict=True)]
     report("OA-P-02 local", rates=rates, hours=hours, drift=drift)
     assert min(rates["L"]) > 0, rates
-    assert min(drift) >= -0.05, (rates, drift)
+    assert min(drift) >= -LOCAL_BELOW, (rates, drift)
     assert max(drift) <= LOCAL_ABOVE, (rates, drift)
 
 
@@ -1507,10 +1512,11 @@ HISTORY_CALLBACKS = (
 HISTORY_LIMIT = 0.3
 
 
-def history_callback(entry: tuple[float, str]) -> bool:
+def history_callback(entry: SlowCallback) -> bool:
     """A slow callback of the performance history within its limit."""
-    took, handle = entry
-    return took <= HISTORY_LIMIT and any(name in handle for name in HISTORY_CALLBACKS)
+    return entry.normalized <= HISTORY_LIMIT and any(
+        name in entry.handle for name in HISTORY_CALLBACKS
+    )
 
 
 @multiday_run
@@ -1525,8 +1531,11 @@ async def test_oa_p20_no_callback_blocks_the_loop(
     """OA-P-20 (M-62), AK-55: 6 h of an O entry in asyncio debug mode with
     its start, discovery, a change and a reload, the setup, the reload and
     the start of the sources each in a task of its own (review W-3): no
-    callback of the loop blocks it over 100 ms of its own time, no note of
-    asyncio reports one over 1 s of wall time, and the web catalogs load
+    callback of the loop blocks it over 100 ms of its own time, normalized
+    by a reference work measured right after it (a loaded machine computes
+    slower; a sleep or a wait for I/O counts in full), and none does so
+    twice (RV-OA-LL round 5 W-1); no note of asyncio reports one over 1 s of
+    wall time, and the web catalogs load
     only in the import executor, never in the loop. The one exception is
     the refresh of the performance history (finding B7, outside OA): up to
     0.3 s, a known gap when it shows."""
@@ -1577,7 +1586,10 @@ async def test_oa_p20_no_callback_blocks_the_loop(
     report("OA-P-20", slow=slow[:10], asyncio_notes=noted[:10], catalogs=loaded)
     assert loaded, "no web catalog was loaded"
     assert not any(loaded), "a web catalog was loaded in the event loop"
-    assert [entry for entry in slow if not history_callback(entry)] == [], slow
+    blocking = blockades(
+        (entry for entry in slow if not history_callback(entry)), BLOCKADE
+    )
+    assert blocking == [], blocking
     walled = [note for note in noted if wall_seconds(note) > WALL_BLOCKADE]
     assert walled == [], walled
     history = [entry for entry in slow if history_callback(entry)]
@@ -1588,7 +1600,7 @@ async def test_oa_p20_no_callback_blocks_the_loop(
             False,
             f"{HISTORY_BACKLOG} (finding B7 of OA-LL)",
             f"the refresh of the performance history held the loop"
-            f" {history[0][0]} s ({history[0][1][:120]})",
+            f" {history[0].normalized} s ({history[0].handle[:120]})",
         )
 
 
