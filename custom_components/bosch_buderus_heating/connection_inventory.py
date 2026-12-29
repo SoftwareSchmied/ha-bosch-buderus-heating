@@ -238,6 +238,29 @@ class ConnectionInventory:
         self._writable = True
         return True
 
+    @callback
+    def record_view(self, item: RetainedEntity) -> bool:
+        """K-R2-1 of RV-OA-11b: an entity the view of a plant from its local
+        readings shows. The view is no binding's source (no context); plan
+        3.14 records the entity for its plant (a family shown per plant) with
+        the plant's local binding as the one that wrote it last, only while
+        no binding recorded it: a cloud binding that delivers it takes the
+        row over (``record``), a row another binding wrote stays. The caller
+        names the plant's local binding and the family of the plant's cloud
+        (shown per plant). False when nothing was written.
+        """
+        if self._removed:
+            return False
+        item = RetainedEntity.from_data(item.to_data())
+        key = item.platform, item.unique_id
+        if key in self._entities:
+            return False
+        if len(self._entities) >= MAX_ENTITY_RECORDS:
+            raise ConfigurationError("inventory_limit")
+        self._entities[key] = item
+        self._writable = True
+        return True
+
     async def save(self) -> None:
         async with self._lock:
             if self._removed or not self._writable:

@@ -74,10 +74,10 @@
     },
     {
       "id": "M-OA-11a-2",
-      "description": "LO-3 undone: a coordinator's source gives no stand-ins for the registered entities of the plant it does not build (a reload leaves the local single entities placeholders)",
+      "description": "LO-3 undone: a source whose way moves entries gives no stand-ins for the local single entities of the plant (a reload leaves them placeholders)",
       "file": "custom_components/bosch_buderus_heating/managed_platforms.py",
-      "search": "                stand_in = prefix\n",
-      "replace": "                stand_in = None\n",
+      "search": "                stand_in = prefix if whole else prefix + LOCAL_ONLY_PART\n",
+      "replace": "                stand_in = prefix if whole else None\n",
       "killers": [
         "tests/test_mode_harness.py::test_a_reload_adds_no_entity_of_the_slow_local_reads"
       ]
@@ -94,10 +94,10 @@
     },
     {
       "id": "M-OA-11a-4",
-      "description": "under the Open Web API (and the app) only the local single entities get stand-ins (the app's own controls stay registry entries)",
+      "description": "under the Open Web API only the local single entities get stand-ins (the app's own controls stay registry entries)",
       "file": "custom_components/bosch_buderus_heating/managed_platforms.py",
-      "search": "                stand_in = prefix\n",
-      "replace": "                stand_in = prefix if read_only else prefix + LOCAL_ONLY_PART\n",
+      "search": "                whole = read_only or not moves_entries(value)\n",
+      "replace": "                whole = read_only\n",
       "killers": [
         "tests/test_entity_scheme.py::test_ar_08_registered_entities_are_real_objects"
       ]

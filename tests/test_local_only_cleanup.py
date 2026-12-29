@@ -22,6 +22,7 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers import label_registry as lr
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from custom_components.bosch_buderus_heating import local_only_cleanup as cleanup
 from custom_components.bosch_buderus_heating import (
@@ -48,11 +49,13 @@ from custom_components.bosch_buderus_heating.repairs import (
     async_create_fix_flow,
 )
 from custom_components.bosch_buderus_heating.request_gate_store import (
+    MAX_FINDINGS,
     STORAGE_KEY,
     CleanupMarker,
     gate_store,
 )
 from tests.ha_test_helpers import MockConfigEntry, async_fire_time_changed
+from tests.helpers.rrc_cloud import load_tree
 from tests.test_local_only import HOT_GAS, coordinator_with
 from tests.test_managed_local_plant import ROOM
 
@@ -888,10 +891,10 @@ async def test_a_count_without_a_unit_stays_with_its_entity_id(hass) -> None:
 
 
 async def test_the_successors_of_a_path_are_built_once(hass) -> None:
-    """OA-11b-S20 (W-1 of RV-OA-11b): the verdict of a kept entry, asked at
-    every update for every path, builds the cloud's descriptions of that
-    path once while its resource stays; a new resource builds them again,
-    and never the descriptions of the whole plant."""
+    """OA-11b-S20 (W-1 and KL-R2-2 of RV-OA-11b): the verdict of a kept
+    entry, asked at every update, builds the cloud's descriptions of the
+    whole plant (as the setup and the check do) once while every resource
+    stays; a changed resource builds them again, once."""
     others = {
         f"/heatSources/x{n}/reading": _reading(f"/heatSources/x{n}/reading")
         for n in range(50)
@@ -908,11 +911,124 @@ async def test_the_successors_of_a_path_are_built_once(hass) -> None:
 
     with patch.object(sensor, "build_sensor_descriptions", counted):
         verdicts = {cleanup.verdict_for(coordinator, ROOM) for _ in range(5)}
-        assert sizes == [1]
+        assert sizes == [51]
         coordinator.resources[ROOM] = _reading(ROOM, value=22.0)
         cleanup.verdict_for(coordinator, ROOM)
-    assert sizes == [1, 1]
+        cleanup.verdict_for(coordinator, ROOM)
+    assert sizes == [51, 51]
     assert verdicts == {cleanup.KEEP}
+
+
+@pytest.mark.parametrize(
+    "fixtures",
+    [
+        ("captures/k40-cloud-2026-11-05.json",),
+        ("rrc/ct200-shapes.json",),
+        ("captures/k40-cloud-2026-11-05.json", "rrc/ct200-shapes.json"),
+    ],
+    ids=["k40", "ct200", "both"],
+)
+async def test_the_successors_of_one_path_are_those_of_the_whole_plant(
+    hass, fixtures
+) -> None:
+    """OA-11b-S26 (KL-R2-2 of RV-OA-11b): over a large plant (the K40 heat
+    pump with its whole cloud tree, a CT200 with its shapes) the cloud's
+    sensors built from one resource with the plant as context
+    (``successors_of``, the verdict while running) are those of the whole
+    plant's build (``path_successors``, the setup and the check) for every
+    path, so both judge an entry alike; also both trees in one plant (about
+    700 resources)."""
+    tree = {path: item for name in fixtures for path, item in load_tree(name).items()}
+    _, coordinator = _room_coordinator(hass, tree)
+    whole = cleanup.path_successors(coordinator)
+    assert len(tree) > 100 and len(whole) > 50, (len(tree), len(whole))
+    differ = {}
+    for path in tree:
+        one = sorted(cleanup.successors_of(coordinator, path), key=repr)
+        if one != sorted(whole.get(path, []), key=repr):
+            differ[path] = (one, whole.get(path, []))
+    assert not differ, differ
+
+
+async def test_the_successors_are_kept_per_entry_until_it_unloads(hass) -> None:
+    """OA-11b-S26 (KL-R2-2 of RV-OA-11b): the store of the cloud's sensors
+    of a path belongs to one entry (two entries of the same gateway never
+    share it) and goes when that entry unloads."""
+    resources = {ROOM: _reading(ROOM)}
+    entry, coordinator = _room_coordinator(hass, resources)
+    other = MockConfigEntry(domain=DOMAIN, entry_id="other-entry")
+    other.add_to_hass(hass)
+    second = SimpleNamespace(
+        hass=hass,
+        config_entry=other,
+        gateway=SimpleNamespace(gateway_id=GATEWAY),
+        resources={ROOM: _reading(ROOM)},
+    )
+    build = sensor.build_sensor_descriptions
+    sizes: list[int] = []
+
+    def counted(found, **kwargs):
+        sizes.append(len(found))
+        return build(found, **kwargs)
+
+    with patch.object(sensor, "build_sensor_descriptions", counted):
+        for _ in range(2):
+            cleanup.successors_of(coordinator, ROOM)
+            cleanup.successors_of(second, ROOM)
+        assert sizes == [1, 1]
+        await entry._async_process_on_unload(hass)
+        cleanup.successors_of(second, ROOM)
+        assert sizes == [1, 1]
+        cleanup.successors_of(coordinator, ROOM)
+    assert sizes == [1, 1, 1]
+    assert set(hass.data[cleanup._SUCCESSORS]) == {
+        ("handover-entry", GATEWAY),
+        ("other-entry", GATEWAY),
+    }
+
+
+async def test_a_stopped_coordinator_of_home_assistant_counts_as_stopped(
+    hass,
+) -> None:
+    """OA-11b-S27 (KL-R2-5 of RV-OA-11b): ``_stopped`` reads what Home
+    Assistant's own coordinator sets in ``async_shutdown``, so a renamed
+    attribute in a later Home Assistant shows here (S24 uses stand-ins)."""
+    coordinator = DataUpdateCoordinator(
+        hass,
+        logging.getLogger(__name__),
+        config_entry=None,
+        name="e16",
+        update_interval=None,
+    )
+    assert not cleanup._stopped(coordinator)
+    await coordinator.async_shutdown()
+    assert cleanup._stopped(coordinator)
+
+
+async def test_more_candidates_than_the_marker_keeps_still_offer(
+    hass, plant, freezer, caplog
+) -> None:
+    """OA-11b-S28 (KL-R2-1 of RV-OA-11b): with more candidates than
+    MAX_FINDINGS the marker keeps the oldest MAX_FINDINGS first findings and
+    stays storable (no error, no warning); a day later those are offered,
+    and a candidate beyond them counts as new."""
+    caplog.set_level(logging.WARNING, logger=cleanup.__name__)
+    item = plant((WEB_KIND,))
+    for n in range(MAX_FINDINGS + 40):
+        item.register(single(f"/heatSources/oa11b{n}/powerElecActual"))
+    await item.start()
+    marker = item.marker
+    assert marker is not None and len(marker.findings) == MAX_FINDINGS
+    assert CleanupMarker.from_data(marker.to_data()) == marker
+    await later(hass, freezer, cleanup.CHECK_INTERVAL.total_seconds())
+    offered = await cleanup.async_offered(hass, ENTRY, TARGET)
+    assert offered is not None and offered.count == MAX_FINDINGS
+    assert item.issue.translation_placeholders == {"count": str(MAX_FINDINGS)}
+    assert len(item.marker.findings) == MAX_FINDINGS
+    assert {key for key, _ in item.marker.findings} == {
+        key for key, _ in marker.findings
+    }
+    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
 
 
 @pytest.mark.parametrize(

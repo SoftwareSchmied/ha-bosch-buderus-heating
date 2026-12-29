@@ -59,6 +59,7 @@ import logging
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import timedelta
+from functools import partial
 from time import monotonic
 from typing import TYPE_CHECKING, Any, Final
 
@@ -99,7 +100,7 @@ from .local_only_sensor import (
 )
 from .log_helpers import log_failure
 from .open_web_api._spec_catalog import WEB_PROFILES, async_load_web_catalog
-from .request_gate_store import CleanupMarker, gate_store
+from .request_gate_store import MAX_FINDINGS, CleanupMarker, gate_store
 
 if TYPE_CHECKING:
     from .coordinator import BoschBuderusDataUpdateCoordinator
@@ -134,10 +135,31 @@ _TRACKERS: HassKey[dict[tuple[str, str], PlantCleanup]] = HassKey(
 _COUNTS: HassKey[dict[tuple[str, str], dict[str, int]]] = HassKey(
     f"{DOMAIN}.local_only_cleanup_counts"
 )
-# W-1: the cloud's sensors of one path, by gateway and path.
+# W-1: the cloud's sensors of the plant by path, kept by entry and gateway
+# with the resources they were built from (KL-R2-2 of RV-OA-11b: dropped when
+# the entry unloads).
 _SUCCESSORS: HassKey[
-    dict[str, dict[str, tuple[object, int, tuple[_CloudSensor, ...]]]]
+    dict[
+        tuple[str, str],
+        tuple[dict[str, object], dict[str, tuple[_CloudSensor, ...]]],
+    ]
 ] = HassKey(f"{DOMAIN}.local_only_successors")
+
+
+def _forget_successors(
+    caches: dict[tuple[str, str], Any], key: tuple[str, str]
+) -> None:
+    """KL-R2-2 of RV-OA-11b: the entry unloads; its store goes (None: Home
+    Assistant runs no job for it)."""
+    caches.pop(key, None)
+
+
+def _kept_findings(findings: Mapping[str, float]) -> tuple[tuple[str, float], ...]:
+    """KL-R2-1 of RV-OA-11b: at most MAX_FINDINGS first findings, the oldest
+    (by time, then key); a candidate beyond them has no entry and counts as
+    new at the next check, so the marker always stays storable."""
+    oldest = sorted(findings.items(), key=lambda item: (item[1], item[0]))
+    return tuple(sorted(oldest[:MAX_FINDINGS]))
 
 
 def candidate_key(unique_id: str) -> str:
@@ -211,37 +233,42 @@ def path_successors(
 def successors_of(
     coordinator: BoschBuderusDataUpdateCoordinator, path: str
 ) -> list[_CloudSensor]:
-    """The cloud's sensors of one path, built from that resource alone (with
-    the plant as context) and kept while the resource object and the number
-    of resources stay the same (W-1 of RV-OA-11b): ``keeps_local_entity``
-    asks for every resource at every update, and building the descriptions
-    of the whole plant each time cost about 100 ms per call at 1000
-    resources. A new catalog or another binding brings new resource
-    objects, so the entry is built again."""
+    """The cloud's sensors of one path: those of the whole plant's build
+    (``path_successors``, so the verdict while running is that of the setup
+    and the check; KL-R2-2 of RV-OA-11b: built from one resource alone, the
+    calculated sensors of several resources were missing), kept per entry
+    while every resource object stays the same (W-1 of RV-OA-11b):
+    ``keeps_local_entity`` asks for each registered entry at every update,
+    and building the whole plant each time cost about 100 ms per call at
+    1000 resources. A changed resource builds it again, once for all paths."""
     resources = getattr(coordinator, "resources", None) or {}
-    resource = resources.get(path)
-    if resource is None:
+    if path not in resources:
         return []
     gateway_id = coordinator.gateway.gateway_id
-    cache = coordinator.hass.data.setdefault(_SUCCESSORS, {}).setdefault(gateway_id, {})
-    hit = cache.get(path)
-    if hit is not None and hit[0] is resource and hit[1] == len(resources):
-        return list(hit[2])
-    from .sensor import build_sensor_descriptions, sensor_unique_suffix
+    entry = getattr(coordinator, "config_entry", None)
+    caches = coordinator.hass.data.setdefault(_SUCCESSORS, {})
+    key = (getattr(entry, "entry_id", None) or "", gateway_id)
+    hit = caches.get(key)
+    if hit is None and entry is not None:
+        # KL-R2-2: one store per entry, dropped when it unloads.
+        entry.async_on_unload(partial(_forget_successors, caches, key))
+    if hit is None or not _same_resources(hit[0], resources):
+        hit = caches[key] = (
+            dict(resources),
+            {
+                found: tuple(items)
+                for found, items in path_successors(coordinator).items()
+            },
+        )
+    return list(hit[1].get(path, ()))
 
-    found = tuple(
-        _CloudSensor(
-            f"{gateway_id}:{sensor_unique_suffix(description)}",
-            description.native_unit_of_measurement,
-            _text(description.state_class),
-        )
-        for description in build_sensor_descriptions(
-            {path: resource}, context=resources
-        )
-        if description.resource_path == path
+
+def _same_resources(kept: Mapping[str, object], now: Mapping[str, object]) -> bool:
+    """Every resource object of the plant is the one the store was built from
+    (a change replaces it; nothing added or gone)."""
+    return len(kept) == len(now) and all(
+        now.get(path) is resource for path, resource in kept.items()
     )
-    cache[path] = (resource, len(resources), found)
-    return list(found)
 
 
 def hand_over_verdict(
@@ -675,7 +702,7 @@ class PlantCleanup:
                     now,
                     current,
                     now,
-                    tuple(sorted((key, now) for key in found_keys)),
+                    _kept_findings({key: now for key in found_keys}),
                 ),
             )
             self._close_issue()
@@ -683,13 +710,13 @@ class PlantCleanup:
         # Rule 5 per entry (W-2): a candidate keeps its own first finding; a
         # new one starts its own count, one that is gone leaves the marker.
         known = dict(marker.findings)
-        findings = {key: known.get(key, now) for key in found_keys}
+        kept = _kept_findings({key: known.get(key, now) for key in found_keys})
         updated = CleanupMarker(
             version,
             now,
             current,
-            min(findings.values()),
-            tuple(sorted(findings.items())),
+            min(when for _, when in kept),
+            kept,
         )
         store.set_cleanup_marker(self.entry_id, self.target_id, updated)
         offered = found.confirmed(updated, now)

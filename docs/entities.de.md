@@ -1600,7 +1600,11 @@ die kein eingerichteter Zugang der Anlage mehr liefern könnte (ein- oder
 ausgeschaltet), stehen in der Reparaturmeldung **Entitäten ohne Quelle können
 entfernt werden**, sobald zwei Prüfungen im Abstand von mindestens 24 Stunden
 sie gefunden haben (bei einem Start und einmal am Tag, nur solange die Anlage
-normal läuft); entfernt werden sie erst, wenn du es dort bestätigst. Home
+normal läuft); entfernt werden sie erst, wenn du es dort bestätigst.
+Entitäten in Gebrauch (aktiviert oder von dir geändert) stehen nicht darin:
+Solange die Integration sie bereitstellt, lassen sie sich derzeit nicht
+löschen; deaktivieren oder ausblenden geht, und mit dem lokalen Zugang zeigen
+sie wieder Werte. Home
 Assistant behält einen entfernten Eintrag, solange der Eintrag der Integration
 besteht (und 30 Tage, nachdem dieser entfernt wurde): Wird der Zugang wieder
 hinzugefügt, kommt die Entität mit ihrer Entity-ID und ihren Einstellungen

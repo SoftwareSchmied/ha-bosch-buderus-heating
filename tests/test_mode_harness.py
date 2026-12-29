@@ -43,7 +43,13 @@ from custom_components.bosch_buderus_heating import (
     managed_open_web_api,
     writes,
 )
+from custom_components.bosch_buderus_heating.access_types import inventory_family
 from custom_components.bosch_buderus_heating.configuration import ConfigurationError
+from custom_components.bosch_buderus_heating.connection_inventory import RetainedEntity
+from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.coordinator import (
+    BoschBuderusDataUpdateCoordinator,
+)
 from custom_components.bosch_buderus_heating.local_api.catalog import request_for_path
 from custom_components.bosch_buderus_heating.open_web_api.policy import BURST_QUOTA
 from custom_components.bosch_buderus_heating.read_plan import OPEN_WEB_API_RECORDINGS
@@ -1020,21 +1026,21 @@ HEAT_DEMAND_LOST: Final = Found(
     "API does not publish it (product); to be fixed before the beta",
     r"^lost its value: sensor\.heating_heat_generator_current_heat_demand$",
 )
-# OA-ON (the source of the Open Web API switched on): a local access added to
-# a plant of the Open Web API (O -> OL) stops after its first two reads of
-# discovery (gateway brand and firmware) and plans its next wake about 26
-# hours ahead; in 90 minutes of OL it read no value (measured, also without
-# LOCAL_AFTER; with the source dark it has no cloud pace to keep). So it never
-# takes over the hot gas temperature the Open Web API fed (OA-11b-S21, T19;
-# report of OA-11b).
+# OA-T1d (limit of the old bridge, ordered=False): a local access added to a
+# plant of the Open Web API (O -> OL) reads about one path per step, because
+# the short waits of its scheduler end only with the next step; in T19 it
+# does not read the hot gas temperature before the Open Web API leaves. With
+# ``bridge.ordered`` it reads as in OL and takes the value over (OA-11b-S21;
+# RV-OA-11b round 2, W-R2-1). T19 itself stays on the old bridge: ordered,
+# its run with the hour between took 140 s (TL-20).
 ADDED_LOCAL_STALLS: Final = (
-    "a local access added to a plant of the Open Web API (O -> OL) stops after "
-    "two reads of discovery and plans its next wake about 26 h ahead (with "
-    "the source switched on): the hot gas temperature the Open Web API fed is "
-    "not read locally before the Open Web API leaves, so it loses its value"
+    "limit of the old bridge: a local access added to a plant of the Open Web "
+    "API (O -> OL) reads about one path per step, so it does not read the hot "
+    "gas temperature the Open Web API fed before the Open Web API leaves; "
+    "with bridge.ordered it reads as in OL and takes the value over"
 )
 ADDED_LOCAL_LOST: Final = Found(
-    "OA-ON",
+    "OA-T1d",
     ADDED_LOCAL_STALLS,
     r"^lost its value: sensor\.heating_heat_generator_1_hot_gas_temperature_tr6$",
 )
@@ -1406,7 +1412,7 @@ def test_the_rows_found_with_the_source_on_name_real_checks() -> None:
         for kinds in found.values():
             assert kinds, row
             assert all(
-                kind.owner in {"OA-ON", "OA-11b", "OA-11c"} and kind.what
+                kind.owner in {"OA-ON", "OA-11b", "OA-11c", "OA-T1d"} and kind.what
                 for kind in kinds
             ), row
             for kind in kinds:
@@ -2063,16 +2069,7 @@ async def _until_read(harness: ModeHarness, path: str, steps: int) -> bool:
 @pytest.mark.parametrize(
     ("start", "steps"),
     [
-        pytest.param(
-            "O",
-            ("add_local", "remove_open_web_api"),
-            id="O-L",
-            marks=pytest.mark.xfail(
-                strict=True,
-                raises=AssertionError,
-                reason=f"OA-ON: {ADDED_LOCAL_STALLS}",
-            ),
-        ),
+        pytest.param("O", ("add_local", "remove_open_web_api"), id="O-L"),
         pytest.param("OL", ("remove_open_web_api",), id="OL-L"),
     ],
 )
@@ -2090,15 +2087,23 @@ async def test_oa_11b_s21_the_local_access_takes_over_a_value_of_the_open_web_ap
     the path (the local test plant answers 41.5 °C, LOCAL_AFTER) in O -> L
     and OL -> L once the local access has read it: the same row and entity
     ID, from the last step on only the local access's value, never a stand-in
-    without a source, and a real entity with that value at the end. The
-    states written in the instant of the step itself may be unavailable:
-    removing an access rebuilds the entities of the plant (43 of 76 in this
-    change, measured), outside E16 (report of OA-11b)."""
+    without a source, and a real entity with that value at the end. Runs with
+    the bridge that fires each timer at its test time (a measurement,
+    OA-T1d-S21). The states written in the instant of the step itself may be
+    unavailable: removing an access rebuilds the entities of the plant in the
+    same pass, back within the same second of test time (RV-OA-11b round 2,
+    owner OA-ON; outside E16)."""
     written: list[tuple[float, str, bool]] = []
-    async with mode_harness(
+    harness = mode_harness(
         hass, start, hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
-    ) as harness:
-        await harness.advance(300, step=60)
+    )
+    # A measurement (OA-T1d-S21): the local scheduler's short waits end at
+    # their test time, so the added local access reads as in OL (with the
+    # old bridge it read one path per step; RV-OA-11b round 2, W-R2-1).
+    harness.bridge.ordered = True
+    async with harness:
+        # A minute after the start is enough here (TL-20, KL-R2-3).
+        await harness.advance(60, step=60)
 
         @callback
         def note(event: Any) -> None:
@@ -2173,6 +2178,94 @@ async def test_oa_11b_s23_sensors_the_app_plant_lacks_stay_objects(
         for entity_id in SECOND_CIRCUITS:
             state = register.states.get(entity_id)
             assert state is not None and not state["restored"], (entity_id, state)
+
+
+RETIRED: Final = {
+    kind: f"{GATEWAY_ID}:oa11b:retired:{kind}" for kind in ("none", "app", "other")
+}
+
+
+@pytest.mark.parametrize("mode", ["A", "AL"])
+async def test_oa_11b_s25_an_entry_the_app_no_longer_delivers_stays_a_placeholder(
+    hass: Any,
+    enable_custom_integrations: Any,
+    hass_storage: Any,
+    tmp_path: Any,
+    mode: str,
+) -> None:
+    """OA-11b-S25 (K-R2-1 of RV-OA-11b, plan 7.1 and 3.16): under the app (A,
+    AL) a registered cloud entry the app no longer delivers (no inventory
+    row, or the app's own binding wrote its row last) is a restored
+    placeholder after a new start, without an entity object, so Home
+    Assistant offers to delete it as before; only an entry whose row another
+    binding of the plant wrote last (the local access in AL, a removed one in
+    A; OA-T1d 10a(b)) gets a stand-in without a source."""
+    registry = er.async_get(hass)
+    async with mode_harness(
+        hass, mode, hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        await harness.advance(300, step=60)
+        entry = harness.entry
+        assert entry is not None
+        owner = entry.runtime_data
+        app = next(
+            key
+            for key, source in harness.sources().items()
+            if isinstance(source, BoschBuderusDataUpdateCoordinator)
+        )
+        bindings = owner.connections.snapshot.bindings
+        binding = bindings[app]
+        # Another binding of the plant: the local access in AL; in A one of a
+        # removed access (the plant view's local access, OA-T1d 10a(b)).
+        other = next((key for key in bindings if key != app), "removed-binding")
+        ids: dict[str, str] = {}
+        for kind, unique_id in RETIRED.items():
+            ids[kind] = registry.async_get_or_create(
+                "sensor",
+                DOMAIN,
+                unique_id,
+                config_entry=entry,
+                original_name=f"Retired {kind}",
+            ).entity_id
+            if kind == "none":
+                continue
+            # The row the inventory keeps (plan 3.14): the binding that wrote
+            # it last, the app's own or one of a removed access.
+            owner.inventory._entities[("sensor", unique_id)] = RetainedEntity(
+                "sensor",
+                unique_id,
+                binding.target_id,
+                app if kind == "app" else other,
+                inventory_family(binding.adapter) or "",
+                unique_id,
+                "/system/retired",
+            )
+        await owner.inventory.save()
+        await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+        await harness.fresh_budget()
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        await harness.sources_started()
+        components = hass.data["entity_components"]
+        mark = harness.counts()
+        for _ in range(int(RESTART_LIMIT / RESTART_STEP)):
+            if harness.counts().of("app") > mark.of("app") and components[
+                "sensor"
+            ].get_entity("sensor.heating_outdoor_temperature"):
+                break
+            await harness.advance(RESTART_STEP, step=RESTART_STEP)
+        await harness.advance(60, step=RESTART_STEP)
+        register = harness.register()
+        objects = {kind: components["sensor"].get_entity(ids[kind]) for kind in ids}
+    for kind, entity_id in ids.items():
+        state = register.states.get(entity_id)
+        assert state is not None, (kind, state)
+        if kind == "other":
+            assert state["sourceless"] and not state["restored"], (kind, state)
+            continue
+        assert state["restored"] and not state["sourceless"], (kind, state)
+        assert objects[kind] is None, kind
 
 
 async def _fired_in(
