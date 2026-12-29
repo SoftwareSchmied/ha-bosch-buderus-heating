@@ -867,10 +867,18 @@ async def test_oa_5a_n4_s19_no_look_in_an_outage_of_the_cloud(
         while coordinator is None and harness.clock.monotonic() < end:
             await run_for(harness, STEP)
             current = _current(harness)
+            # OA-5a-N5: the source that the look concerns, not one whose
+            # complete discovery asked for a new plan already: that plan
+            # takes the local inventory in, its look changes nothing. The
+            # first ask of the discovery is turned down (the source is still
+            # starting) and comes again with the next cycle; the outage in
+            # between held it and the look never came (2 in 3 runs red).
             if (
                 current is not None
                 and current._local_pending
                 and current._local_known_since is not None
+                and current._rebuild_reason is None
+                and not current._rebuild_asked
             ):
                 coordinator = current
         assert coordinator is not None, "the local inventory did not come"
