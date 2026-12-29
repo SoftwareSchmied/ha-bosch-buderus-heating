@@ -67,6 +67,7 @@ from .configuration_management import (
     section,
 )
 from .const import CONF_GATEWAY_IDS, PollingProfile
+from .entry_runtime import runtime_of
 from .ha_schema import validation as vol
 from .i18n import language_code, localize
 from .managed_open_web_api import OPEN_WEB_API_KIND
@@ -738,8 +739,7 @@ class OpenWebApiSetupSteps(OpenWebApiKeyPages, ConfigEntryBaseFlow):
             return self.async_abort(reason="configuration_changed")
         self._owa_key = None
         # The managed entry starts the access again with the new key.
-        runtime = getattr(entry, "runtime_data", None)
-        restart = getattr(runtime, "schedule_reauthentication", None)
+        restart = getattr(runtime_of(entry), "schedule_reauthentication", None)
         if callable(restart):
             self.hass.loop.call_soon(restart)
         if missing := not_found_bindings(self.hass, entry, edit.connection_id):

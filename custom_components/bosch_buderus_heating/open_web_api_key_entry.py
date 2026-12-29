@@ -315,8 +315,18 @@ async def check_key(
         entries = ()
     except PointTError as error:
         _LOGGER.debug("The key check got no answer (%s)", type(error).__name__)
+        if access is None and gate.paused_until(scope) is None:
+            # A list without an answer (an outage, a 5xx, no connection)
+            # leaves no spacing behind: the next check once the platform
+            # answers again goes out (OA-MOD4-S06). A pause stays held.
+            forget_new_key_gate(hass)
         return KeyCheck(CANNOT_CONNECT)
     return evaluate(entries, bound, key_fingerprint(text))
+
+
+def forget_new_key_gate(hass: HomeAssistant) -> None:
+    """Drop the gate of new keys; the next check builds a fresh one."""
+    hass.data.pop(NEW_KEY_GATE, None)
 
 
 async def new_key_gate(hass: HomeAssistant) -> RequestGate:

@@ -577,6 +577,7 @@ async def test_oa_ux1_s09_a_gateway_taken_meanwhile_is_not_stored_twice(
     selection = await _send(hass, form, {"api_key": DEFAULT_KEY, "key_validity": "365"})
     other = _takes_over(hass, K40_A, "cloud")
     again = await _send(hass, selection, {"gateway_ids": [K40_A]})
+    assert again["type"] is FlowResultType.FORM
     assert again["step_id"] == "open_web_api_gateways"
     assert again["errors"] == {"base": "select_gateway"}
     field = next(m for m in again["data_schema"].schema if str(m) == "gateway_ids")
@@ -894,12 +895,18 @@ def test_oa_ux1_s06_no_dialog_text_treats_the_cloud_access_as_the_app() -> None:
         if row.get("key", "").startswith(("config.", "options."))
     ]
     assert {row["key"] for row in rows} <= set(INTERIM_WAY_TEXTS)
+    buttons = {"**Sign in again**", "**Erneut anmelden**"}
     for row in rows:
-        assert (
-            "(app account)" in row["text"]
-            or "(App-Konto)" in row["text"]
-            or (row["key"] == "options.error.write_authentication_failed")
-        ), row
+        if row["key"] == "options.error.write_authentication_failed":
+            assert any(button in row["text"] for button in buttons), row
+        else:
+            assert "(app account)" in row["text"] or "(App-Konto)" in row["text"], row
+    for language, button in (
+        ("en", "**Sign in again**"),
+        ("de", "**Erneut anmelden**"),
+    ):
+        found = _texts(language)["options"]["error"]["write_authentication_failed"]
+        assert button in found, language
 
 
 # ------------------------------------------------ one gate of new keys
@@ -928,6 +935,24 @@ async def test_oa_ux1_s07_one_gate_holds_every_check_of_a_new_key(
     assert hass.data[NEW_KEY_GATE].paused_until(NEW_KEY_SCOPE) is not None
     assert gate is not hass.data[NEW_KEY_GATE]
     assert len(sim.journal) == 2
+
+
+async def test_oa_ux1_s11_a_check_without_an_answer_holds_no_next_check(
+    hass, offered, wired
+) -> None:
+    """OA-UX1-S11 (OA-MOD4-S06): a check of a new key whose list got no
+    answer (the platform answers 503) holds back no next check: once the
+    platform answers again the next check goes out at once and finds the
+    gateway; after an answer the spacing of the gate holds again."""
+    sim = wired
+    sim.platform_status_next = [503, 503, 503]
+    down = await check_key(hass, DEFAULT_KEY)
+    assert down.error == entry_key.CANNOT_CONNECT
+    sim.platform_status_next = []
+    back = await check_key(hass, DEFAULT_KEY)
+    assert back.error is None and back.offered
+    held = await check_key(hass, DEFAULT_KEY)
+    assert held.error == RATE_LIMITED
 
 
 async def test_oa_ux1_s08_a_held_check_says_when_to_try_again(
