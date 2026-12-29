@@ -556,6 +556,10 @@ class CounterGuard:
                 since = _now() if switch or newly else last.since
             if origin is None and last is not None and not switch:
                 origin = last.origin  # the adapter is not known here: kept
+            if self._legacy:
+                # An entry the released versions read (only the app cloud)
+                # keeps its rows as they were: the origin follows from it.
+                origin = None
             self._store.set(
                 key,
                 ShownCounter(source, values, confirmed, since, origin),

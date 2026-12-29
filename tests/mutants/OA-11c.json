@@ -224,6 +224,17 @@
       "killers": [
         "tests/test_entity_scheme.py::test_oa_11a_s10_readings_come_back_after_a_reload_and_a_restart"
       ]
+    },
+    {
+      "id": "M-OA-11c-19",
+      "description": "an entry of the released versions writes origin into its rows (an upgrade changes the stored file)",
+      "file": "custom_components/bosch_buderus_heating/counter_selection.py",
+      "search": "            if self._legacy:\n                # An entry the released versions read (only the app cloud)\n",
+      "replace": "            if False:\n                # An entry the released versions read (only the app cloud)\n",
+      "killers": [
+        "tests/test_counter_origin.py::test_every_stored_row_names_its_origin",
+        "tests/test_storage_compat.py::test_an_upgrade_keeps_the_entry_and_the_stored_files"
+      ]
     }
   ]
 }

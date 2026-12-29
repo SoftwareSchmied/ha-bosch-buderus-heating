@@ -50,9 +50,10 @@ async def test_a_change_from_the_app_to_the_open_web_api_never_counts_back(
     """OA-11c-S01 (B-079, plan 3.15; M-15): the app cloud and the Open Web
     API are both "cloud", but a change of the origin is a source change: a
     lower count of the Open Web API leaves a gap (never shown, the row keeps
-    the app's count), one not lower takes over and the row names it."""
+    the app's count), one not lower takes over and the row names it (an
+    entry with the Open Web API has a minor version above 2)."""
     store = stored(hass, APP)
-    guard = CounterGuard(store, "owner", TARGET, origin=origins(WEB))
+    guard = CounterGuard(store, "owner", TARGET, origin=origins(WEB), legacy=False)
     lower = snap(cloud_energy(990.0, 20.0, 2990.0))
     assert guard.decide(TOTAL, (("cloud", lower),)) is None
     assert guard.blocked == {TOTAL: 1} and guard.shown[TOTAL] == "unavailable"
@@ -66,15 +67,22 @@ async def test_a_change_from_the_app_to_the_open_web_api_never_counts_back(
 
 
 async def test_every_stored_row_names_its_origin(hass: HomeAssistant) -> None:
-    """OA-11c-S02 (B-079; M-45): every row a guard writes carries the
-    adapter of its source in the extra field ``origin``; ``source`` stays
-    "cloud" or "local"."""
+    """OA-11c-S02 (B-079; M-45): every row a guard of an entry above minor
+    version 2 writes carries the adapter of its source in the extra field
+    ``origin``; ``source`` stays "cloud" or "local". An entry the released
+    versions read (minor version 2 or less, only the app cloud) keeps its
+    rows as they were, without ``origin`` (an upgrade changes no stored
+    file, test_storage_compat)."""
     store = CounterSourceStore(hass)
-    guard = CounterGuard(store, "owner", TARGET, origin=origins(APP))
+    guard = CounterGuard(store, "owner", TARGET, origin=origins(APP), legacy=False)
     reading = snap(cloud_energy(*BASE))
     assert guard.decide(TOTAL, (("cloud", reading),)) is reading
     row = store._data()["counters"][ROW]
     assert (row["source"], row.get("origin")) == ("cloud", APP)
+    released = CounterSourceStore(hass)
+    legacy = CounterGuard(released, "owner", TARGET, origin=origins(APP))
+    assert legacy.decide(TOTAL, (("cloud", reading),)) is reading
+    assert "origin" not in released._data()["counters"][ROW]
 
 
 @pytest.mark.parametrize(("minor", "kept"), [(2, True), (3, False)])
@@ -96,10 +104,11 @@ async def test_a_row_without_origin_follows_the_minor_version_of_its_entry(
     chosen = guard.decide(TOTAL, (("cloud", slightly_lower),))
     assert (chosen is slightly_lower) is kept
     assert guard.switches == {}
-    assert store.get(ROW).origin == (APP if kept else None)
+    assert store.get(ROW).origin is None
     higher = snap(cloud_energy(1000.5, 20.0, 3000.5))
     assert guard.decide(TOTAL, (("cloud", higher),)) is higher
-    assert store.get(ROW).origin == APP
+    # The older entry keeps writing rows without it, the newer names it.
+    assert store.get(ROW).origin == (None if kept else APP)
     assert guard.switches == ({} if kept else {TOTAL: 1})
 
 
