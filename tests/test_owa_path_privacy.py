@@ -66,9 +66,12 @@ PATHS: Final = (*PLAN_PATHS, "/gateway/wifi/ip/ipv4", "/gateway/wifi/mac")
 # diagnostic sensors, created disabled, from every cloud; their value is in no
 # channel while they are off.
 OPT_IN_ROWS: Final = (":gateway:wifi:ip:ipv4", ":gateway:wifi:mac")
-# Ten minutes of each mode: the start reads every path once (longer runs of
-# up to three hours read them again and show the same).
-RUN_SECONDS: Final = 600.0
+# Half an hour of each mode: the start reads every path once, and the local
+# readings age out and are read again (longer runs of up to three hours show
+# the same). With the old bridge a parked wake at once of the local scheduler
+# ended only at the next step end, and its spin guard failed OL with the
+# Ethernet paths at about 2217 s (FIX-LP; the harness lets it end on its way).
+RUN_SECONDS: Final = 1800.0
 # (mode, gateway type of the Open Web API)
 CASES: Final = (
     ("A", "k40"),
