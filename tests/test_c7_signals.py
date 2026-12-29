@@ -392,7 +392,11 @@ async def test_unreviewed_readings_stay_diagnostic(hass, path, value, category) 
     assert (shown_category.value if shown_category else None) == category
 
 
-async def test_the_installation_date_goes_with_the_local_access(hass) -> None:
+async def test_the_installation_date_stays_when_the_local_access_goes(hass) -> None:
+    """Changed by BA-1 (OA-11b, plan 3.16 rule 7, LO-6): the hand-over 8C-c
+    at setup keeps the derived installation date, and it is no longer
+    removed with the local access either; only the button of the repair
+    notice of entities without a source removes it (local_only_cleanup)."""
     from homeassistant.helpers import entity_registry as er
 
     from custom_components.bosch_buderus_heating.const import DOMAIN
@@ -412,8 +416,16 @@ async def test_the_installation_date_goes_with_the_local_access(hass) -> None:
     )
     _remove_registered(coordinator)  # the cloud offers paths: kept
     assert registry.async_get(created.entity_id) is not None
-    _remove_registered(coordinator, everything=True)  # local access removed
-    assert registry.async_get(created.entity_id) is None
+    await coordinator.async_shutdown()
+    # The local access was removed (its binding belongs to another system).
+    from tests.test_local_only import track
+
+    coordinator = coordinator_with(hass, [], target="other-target")
+    registry.async_update_entity(
+        created.entity_id, config_entry_id=coordinator.config_entry.entry_id
+    )
+    track(coordinator)
+    assert registry.async_get(created.entity_id) is not None  # BA-1: kept
     await coordinator.async_shutdown()
 
 

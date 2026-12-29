@@ -460,8 +460,9 @@ They are worked out once a minute and written only when their value changed;
 a start or stop of the local access is shown at once. They are created once a
 local access runs and are unavailable while it does not run; a gateway without
 a K40/MX400 local access (also one with an iCom local access) does not get
-them. After the local access is removed, they are removed at the next start
-of the integration. The [diagnostics](diagnostics.md) report the same figures
+them. After the local access is removed, they stay registered and unavailable;
+they are removed only when you confirm it in the repair notice
+[Entities without a source can be removed](#entities-without-a-source). The [diagnostics](diagnostics.md) report the same figures
 under `read_load`.
 
 ## Faults and notifications
@@ -1413,12 +1414,33 @@ native unit of the last local reading equals the cloud's (a display unit chosen
 in Home Assistant does not matter), the state class stays the same or the
 local-only entity had none, and the local-only entity was not disabled by the
 integration. A local-only entity that never showed a reading is not continued.
-Otherwise, and for a path the cloud starts offering while Home Assistant runs,
-the local-only entity is removed as before. For this comparison a local-only
-sensor keeps the native unit of its last reading in its entity settings; the
-entry drops it when the cloud's sensor continues it. After the local access is removed, the entities are
-unavailable and are removed at the next reload or restart; adding the access
-again before that keeps their settings. They belong to the system's cloud
+Otherwise, and for a path the cloud starts offering while Home Assistant runs
+(the same rules apply there), a local-only entity the integration disabled and
+nobody changed is removed as before. One in use (enabled, disabled or hidden by
+you, renamed or otherwise customised, or used by an automation or a script)
+stays and keeps showing the reading, now from the cloud. Only when its unit or
+state class does not fit the cloud's sensor, that sensor is added at once under
+its own entity ID, and the old entity stays unavailable until you remove it in
+the repair notice (second list). For this comparison a local-only sensor keeps
+the native unit of its last reading in its entity settings; the entry drops it
+when the cloud's sensor continues it.
+
+<a id="entities-without-a-source"></a>
+After the local access is removed, the local-only entities stay registered;
+those no other access of the system delivers are unavailable. They are never
+removed automatically, and neither are the installation date and the six load
+sensors of the local access. Entities the integration disabled, nobody changed
+and no configured access of the system could deliver any more (switched off or
+not) are listed in the repair notice **Entities without a source can be
+removed** once two checks at least 24 hours apart found them (at a start and
+once a day, only while the system runs normally); they are removed only when
+you confirm it there. Entities in use (enabled, or changed by you) are not
+listed: as long as the integration provides them, they cannot be deleted at the
+moment; you can disable or hide them, and with the local access they show
+values again. Home Assistant keeps a removed entry while the
+integration's entry exists (and 30 days after that entry is removed): when the
+access is added again, the entity comes back with its entity ID and settings.
+They belong to the system's cloud
 access: while that access is stopped (for example waiting for a new sign-in),
 they are not provided either, except while the system's entities come from the
 stored inventory or from its local readings alone (see

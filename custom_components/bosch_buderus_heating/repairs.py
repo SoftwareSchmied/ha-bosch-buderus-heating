@@ -17,7 +17,12 @@ from homeassistant.config_entries import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.selector import BooleanSelector
+from homeassistant.helpers.selector import (
+    BooleanSelector,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+)
 
 if TYPE_CHECKING:
     # Home Assistant 2026.3 has no runtime alias; annotations stay lazy.
@@ -67,6 +72,10 @@ from .icom_address import issue_id as icom_issue_id
 from .icom_private_passcode import ISSUE_PREFIX as ICOM_PASSWORD_PREFIX
 from .icom_private_passcode import TRANSLATION_KEY as ICOM_PASSWORD_TRANSLATION_KEY
 from .icom_private_passcode import issue_id as icom_password_issue_id
+from .local_only_cleanup import ISSUE_PREFIX as WITHOUT_SOURCE_PREFIX
+from .local_only_cleanup import TRANSLATION_KEY as WITHOUT_SOURCE_KEY
+from .local_only_cleanup import async_offered, async_remove_selected
+from .local_only_cleanup import issue_id as without_source_issue_id
 from .log_helpers import log_failure
 from .repair_scope import repair_id
 
@@ -167,7 +176,13 @@ class RepairSpec:
         one the data give (an entry of version 4)."""
         connection, binding = context.connection, context.binding
         entry = context.entry
-        if entry is None or not isinstance(connection, str):
+        if entry is None:
+            return False
+        if (
+            self.scope in ("access", "binding")
+            or self.issue_id is None
+            or self.kinds is not None
+        ) and not isinstance(connection, str):
             return False
         if self.binding == "required" and not isinstance(binding, str):
             return False
@@ -178,6 +193,8 @@ class RepairSpec:
         ):
             return False
         if self.kinds is not None:
+            if not isinstance(connection, str):
+                return False
             try:
                 stored = ConfigurationManagement(context.hass, entry).current()
             except ConfigurationError:
@@ -185,16 +202,17 @@ class RepairSpec:
             access = stored.connections.get(connection)
             if access is None or access.kind not in self.kinds:
                 return False
-        expected = (
-            self.issue_id(context)
-            if self.issue_id is not None
-            else repair_id(
+        if self.issue_id is not None:
+            expected = self.issue_id(context)
+        elif isinstance(connection, str):
+            expected = repair_id(
                 self.prefix,
                 entry,
                 connection,
                 binding if isinstance(binding, str) else None,
             )
-        )
+        else:
+            return False
         return context.issue_id == expected
 
 
@@ -658,6 +676,88 @@ class RecordingsStatisticsRepairFlow(RepairsFlow):
         return self.async_create_entry(data={})
 
 
+class EntitiesWithoutSourceRepairFlow(RepairsFlow):
+    """E16 (plan 3.16 rule 6): remove local entities without a possible source.
+
+    The list appears only here: the entries the integration disabled that
+    nobody uses (selected) and the entries beside a cloud sensor with
+    another unit (8C-c, rule 7; removed only when selected). Each is checked
+    again right before it is removed.
+    """
+
+    REMOVE = "remove"
+    REMOVE_UNIT_MISMATCH = "remove_unit_mismatch"
+
+    def __init__(self, entry_id: str, target_id: str, issue_id: str) -> None:
+        self._entry_id, self._target_id = entry_id, target_id
+        self._issue_id = issue_id
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        return await self.async_step_confirm()
+
+    async def async_step_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        if self.hass.config_entries.async_get_entry(self._entry_id) is None:
+            return self.async_abort(reason="entry_not_found")
+        offered = await async_offered(self.hass, self._entry_id, self._target_id)
+        if offered is None:
+            return self.async_abort(reason="entities_without_source_unknown")
+        if not offered.count:
+            ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
+            return self.async_abort(reason="entities_without_source_gone")
+        if user_input is None:
+            fields: dict[Any, Any] = {}
+            if offered.no_source:
+                fields[vol.Optional(self.REMOVE, default=list(offered.no_source))] = (
+                    _entity_choice(offered.no_source)
+                )
+            if offered.unit_mismatch:
+                fields[vol.Optional(self.REMOVE_UNIT_MISMATCH, default=[])] = (
+                    _entity_choice(offered.unit_mismatch)
+                )
+            return self.async_show_form(
+                step_id="confirm",
+                data_schema=vol.Schema(fields),
+                description_placeholders={"count": str(offered.count)},
+            )
+        selected = {
+            *(
+                item
+                for item in user_input.get(self.REMOVE, ())
+                if item in offered.no_source
+            ),
+            *(
+                item
+                for item in user_input.get(self.REMOVE_UNIT_MISMATCH, ())
+                if item in offered.unit_mismatch
+            ),
+        }
+        await async_remove_selected(
+            self.hass, self._entry_id, self._target_id, selected
+        )
+        return self.async_create_entry(data={})
+
+
+def _entity_choice(entity_ids: tuple[str, ...]) -> SelectSelector:
+    """A list of entity IDs to tick, each selected or not."""
+    return SelectSelector(
+        SelectSelectorConfig(
+            options=list(entity_ids),
+            multiple=True,
+            mode=SelectSelectorMode.LIST,
+        )
+    )
+
+
+def _without_source_flow(context: RepairContext) -> RepairsFlow:
+    return EntitiesWithoutSourceRepairFlow(
+        _entry_id(context), cast(str, context.data["target_id"]), context.issue_id
+    )
+
+
 _EVIDENCE_STEPS = {
     ModuleEvidence.MATCH: "evidence_match",
     ModuleEvidence.NO_MATCH: "evidence_no_match",
@@ -1013,6 +1113,17 @@ REPAIR_SPECS: Final[Mapping[str, RepairSpec]] = MappingProxyType(
                 "local_only_entities_continued",
             ),
             _spec("local_only_entities_kept_", "gateway", "local_only_entities_kept"),
+            # E16 (plan 3.16 rule 6): one note per plant, removal by button.
+            _spec(
+                WITHOUT_SOURCE_PREFIX,
+                "gateway",
+                WITHOUT_SOURCE_KEY,
+                extra_fields=("target_id",),
+                issue_id=lambda context: without_source_issue_id(
+                    _entry_id(context), cast(str, context.data["target_id"])
+                ),
+                flow=_without_source_flow,
+            ),
             _spec(
                 REAUTH_WAITING_PREFIX,
                 "access",

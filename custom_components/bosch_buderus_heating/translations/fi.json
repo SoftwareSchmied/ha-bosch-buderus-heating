@@ -2171,6 +2171,26 @@
       "title": "Entiteettejä ei enää tarjota",
       "description": "{count} pilven entiteettiä ei enää tarjota, koska tämän integraation toinen entiteetti näyttää saman arvon paikallisen yhteyden kautta (vanha → uusi): {entities}. Vanhaa entiteettiä käyttävien automaatioiden, skriptien ja kojelautojen pitäisi käyttää uutta. Poista vanha entiteetti, kun et enää tarvitse sitä; sen historia säilyy siihen asti. Voit ohittaa tämän ilmoituksen; se näkyy uudelleen seuraavassa uudelleenkäynnistyksessä niin kauan kuin vanha entiteetti on olemassa."
     },
+    "entities_without_source": {
+      "title": "Lähteettömät entiteetit voi poistaa",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Poista lähteettömät entiteetit",
+            "description": "{count} tämän järjestelmän entiteetillä ei ole enää lähdettä: mikään järjestelmän määritetty yhteys ei voi toimittaa niiden arvoja. Ensimmäinen luettelo näyttää entiteetit, jotka integraatio on poistanut käytöstä ja joita kukaan ei käytä (ei nimeä, aluetta, tunnistetta, automaatiota tai skriptiä); ne on valittu. Toinen luettelo näyttää entiteetit, jotka eivät enää saa arvoa, koska pilven anturi toisella yksiköllä näyttää nyt niiden arvon; valitse sellainen vain, jos et enää tarvitse sitä.\n\nValitse **Lähetä** poistaaksesi valitut entiteetit. Jos arvo palaa myöhemmin, Home Assistant palauttaa entiteetin sen tunnuksella ja asetuksilla rajoitetun ajan. Jos haluat säilyttää kaikki, valitse **Ohita**.",
+            "data": {
+              "remove": "Käytöstä poistetut lähteettömät entiteetit",
+              "remove_unit_mismatch": "Entiteetit, jotka pilven anturi korvasi (toinen yksikkö tai tilastot)"
+            }
+          }
+        },
+        "abort": {
+          "entry_not_found": "Kyseistä Bosch/Buderus Home Comfort -merkintää ei enää ole.",
+          "entities_without_source_gone": "Lähteettömiä entiteettejä ei ole enää jäljellä. Mitään ei poistettu.",
+          "entities_without_source_unknown": "Järjestelmä ei ole juuri nyt käynnissä tai ei ole vielä valmis. Yritä myöhemmin uudelleen; mitään ei poistettu."
+        }
+      }
+    },
     "sign_in_answer_lost": {
       "title": "Kirjaudu uudelleen: SingleKey ID:n vastaus katosi",
       "description": "Kun integraatio uusi kirjautumistaan, SingleKey ID ei vastannut ajoissa tai yhteys katkesi pyynnön lähettämisen jälkeen. Sen jälkeen SingleKey ID ei enää hyväksynyt tallennettua kirjautumista: se oli todennäköisesti jo korvannut sen vastauksessa, joka ei koskaan saapunut. Syy ei ole asetuksissasi eikä yhdyskäytävässä, eikä integraatio voi palauttaa kirjautumista itse. Kirjaudu uudelleen kerran: valitse tälle integraatiolle **Määritä uudelleen** kohdassa Asetukset → Laitteet ja palvelut. Laitteet ja yhdyskäytävien valinta säilyvät. Tämä ilmoitus häviää uuden kirjautumisen jälkeen."

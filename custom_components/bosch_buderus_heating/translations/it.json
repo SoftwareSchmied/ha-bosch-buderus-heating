@@ -2171,6 +2171,26 @@
       "title": "Entità non più fornite",
       "description": "{count} entità del cloud non sono più fornite perché un'altra entità di questa integrazione mostra lo stesso valore tramite l'accesso locale (vecchia → nuova): {entities}. Automazioni, script e dashboard che usano la vecchia entità dovrebbero usare la nuova. Rimuovi la vecchia entità quando non ti serve più; la sua cronologia resta fino ad allora. Puoi ignorare questo avviso; ricompare al prossimo riavvio finché la vecchia entità esiste."
     },
+    "entities_without_source": {
+      "title": "È possibile rimuovere entità senza fonte",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Rimuovi le entità senza fonte",
+            "description": "{count} entità di questo impianto non hanno più una fonte: nessun accesso configurato dell'impianto può fornire i loro valori. Il primo elenco mostra le entità che l'integrazione ha disattivato e che nessuno usa (nessun nome, area, etichetta, automazione o script); sono selezionate. Il secondo elenco mostra le entità che non ricevono più un valore perché ora un sensore cloud con un'altra unità mostra il loro valore; selezionane una solo se non ti serve più.\n\nSeleziona **Invia** per rimuovere le entità selezionate. Se un valore torna più tardi, Home Assistant ripristina l'entità con il suo ID entità e le sue impostazioni per un tempo limitato. Per conservarle tutte, seleziona **Ignora**.",
+            "data": {
+              "remove": "Entità disattivate senza fonte",
+              "remove_unit_mismatch": "Entità sostituite da un sensore cloud (altra unità o statistiche)"
+            }
+          }
+        },
+        "abort": {
+          "entry_not_found": "La voce Bosch/Buderus Home Comfort interessata non esiste più.",
+          "entities_without_source_gone": "Non resta alcuna entità senza fonte. Non è stato rimosso nulla.",
+          "entities_without_source_unknown": "L'impianto al momento non è in funzione o non è ancora pronto. Riprova più tardi; non è stato rimosso nulla."
+        }
+      }
+    },
     "sign_in_answer_lost": {
       "title": "Accedi di nuovo: una risposta di SingleKey ID è andata persa",
       "description": "Mentre l'integrazione rinnovava il suo accesso, SingleKey ID non ha risposto in tempo oppure la connessione si è interrotta dopo l'invio della richiesta. In seguito SingleKey ID non ha più accettato l'accesso salvato: molto probabilmente lo aveva già sostituito nella risposta che non è mai arrivata. Non dipende dalle tue impostazioni né dal gateway, e l'integrazione non può ripristinare l'accesso da sola. Accedi di nuovo una volta: seleziona **Riconfigura** per questa integrazione in Impostazioni → Dispositivi e servizi. I dispositivi e la selezione dei gateway vengono mantenuti. Questo avviso scompare dopo il nuovo accesso."

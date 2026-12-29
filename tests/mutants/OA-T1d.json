@@ -285,20 +285,20 @@
     },
     {
       "id": "M-OA-T1d-29",
-      "description": "the gap of the placeholders after the hand-over covers every placeholder (RV-OA-T1d W-1)",
-      "file": "tests/models/ha_chaos.py",
-      "search": "        pattern=r\"^no object: sensor\\.heating_(heating_circuit_[2-4]|hot_water_2)_\",\n",
-      "replace": "        pattern=r\"^no object: \",\n",
+      "description": "the probe gap of the placeholders after the hand-over covers every placeholder (RV-OA-T1d W-1; the gap itself OA-11b settled)",
+      "file": "tests/models/test_ha_chaos.py",
+      "search": "    pattern=r\"^no object: sensor\\.heating_(heating_circuit_[2-4]|hot_water_2)_\",\n",
+      "replace": "    pattern=r\"^no object: \",\n",
       "killers": [
         "tests/models/test_ha_chaos.py::test_oa_t1d_s19_the_gaps_of_the_hand_over_cover_only_their_findings"
       ]
     },
     {
       "id": "M-OA-T1d-30",
-      "description": "the gap of the local single entities at add_app holds for any mode after it",
-      "file": "tests/models/ha_chaos.py",
-      "search": "BA-3, 8C-c); to be fixed before the beta\",\n        _LONG_LOCAL_VIEW,\n        starts=frozenset({\"L\", \"OL\"}),\n        steps=frozenset({\"add_app\"}),\n        ends=frozenset({\"AL\"}),\n",
-      "replace": "BA-3, 8C-c); to be fixed before the beta\",\n        _LONG_LOCAL_VIEW,\n        starts=frozenset({\"L\", \"OL\"}),\n        steps=frozenset({\"add_app\"}),\n",
+      "description": "the probe gap of the local single entities at add_app holds for any mode after it (the gap itself OA-11b settled)",
+      "file": "tests/models/test_ha_chaos.py",
+      "search": "    steps=frozenset({\"add_app\"}),\n    ends=frozenset({\"AL\"}),\n    pattern=r\"^gone: .*:local_only:\",\n",
+      "replace": "    steps=frozenset({\"add_app\"}),\n    pattern=r\"^gone: .*:local_only:\",\n",
       "killers": [
         "tests/models/test_ha_chaos.py::test_oa_t1d_s19_the_gaps_of_the_hand_over_cover_only_their_findings"
       ]
@@ -401,16 +401,6 @@
       "replace": "        if path is not None:\n",
       "killers": [
         "tests/test_mode_harness.py::test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding"
-      ]
-    },
-    {
-      "id": "M-OA-T1d-41",
-      "description": "the kind of the hot gas temperature covers every lost value",
-      "file": "tests/test_mode_harness.py",
-      "search": "    r\"^lost its value: sensor\\.heating_heat_generator_1_hot_gas_temperature_tr6$\",\n",
-      "replace": "    r\"^lost its value: \",\n",
-      "killers": [
-        "tests/test_mode_harness.py::test_the_rows_found_with_the_source_on_name_real_checks"
       ]
     },
     {

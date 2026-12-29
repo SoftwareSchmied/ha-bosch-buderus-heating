@@ -124,6 +124,9 @@ from custom_components.bosch_buderus_heating.configuration_management import (
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.local_pacing import LocalPassPacer
+from custom_components.bosch_buderus_heating.local_polling import (
+    policy as local_policy,
+)
 from custom_components.bosch_buderus_heating.local_transport import (
     LocalProbeExchange,
 )
@@ -136,7 +139,7 @@ from custom_components.bosch_buderus_heating.save_rules import checked_save
 from tests.ha_test_helpers import MockConfigEntry
 from tests.helpers.background import until
 from tests.helpers.fake_clock import LoopBridge, SteadyClock
-from tests.helpers.local_answers import ReadClient, probe_exchange
+from tests.helpers.local_answers import HOT_GAS, ReadClient, probe_exchange
 from tests.helpers.old_code_process import load_fixture
 from tests.helpers.open_web_api_server import (
     JournalEntry,
@@ -170,6 +173,22 @@ CLOUD_OF: Final = {
     "OL": "open_web_api",
 }
 SERVERS: Final = ("local", "app", "open_web_api")
+# Paths the local scheduler of the harness reads among its anchors, each
+# after the anchor named with it (OA-11b: the hand-over of a local single
+# value of the Open Web API). In front of all anchors its first pass read that
+# path alone and then the recordings: the first readings of the local plant
+# came some 40 reads later (the heat demand at read 44 instead of 4, measured).
+LOCAL_AFTER: Final = (("/heatSources/hs1/numberOfStarts", HOT_GAS),)
+
+
+def local_anchors(anchors: tuple[str, ...]) -> tuple[str, ...]:
+    """The anchors of the local scheduler with the paths of LOCAL_AFTER."""
+    result = list(anchors)
+    for after, path in LOCAL_AFTER:
+        result.insert(result.index(after) + 1, path)
+    return tuple(result)
+
+
 _LOCAL_SERVICE: Final = managed_local.LocalPollingService
 # The wait of the local scheduler for a wake due at once (its own minimum).
 _AT_ONCE: Final = 0.01
@@ -691,6 +710,15 @@ class ModeHarness:
                 )
             )
             stack.enter_context(_attribute(LocalPassPacer, "_now", self._pacer_now()))
+            # OA-11b: the local plant offers the hot gas temperature of hs1,
+            # a local single value the Open Web API feeds in O and OL; its
+            # scheduler reads it among its anchors (at about one read a step
+            # its search reaches the path only after some 540 others), so the
+            # hand-over of such a value to the local access is part of every
+            # change.
+            stack.enter_context(
+                _attribute(local_policy, "ANCHORS", local_anchors(local_policy.ANCHORS))
+            )
             stack.enter_context(
                 _attribute(TokenManager, "_refresh", self._counted_refresh())
             )
@@ -1816,6 +1844,8 @@ APP_OWN_CONTROLS: Final = (
     r"switch\.heating_heating_circuit_\d+_boost",
 )
 _CLOUDS: Final = frozenset({"A", "O"})
+# The accesses that feed local single entities (BA-2; the app does not).
+_FEEDS_LOCAL_ONLY: Final = frozenset({"L", "O"})
 
 
 def may_lose_source(e: TransitionEvidence, entity_id: str) -> bool:
@@ -1829,10 +1859,12 @@ def may_lose_source(e: TransitionEvidence, entity_id: str) -> bool:
     source left, and its stand-in is what 3.16 asks; RV-OA-T1d rounds 2 to
     4), and
     a local single entity once the local access goes (its clean-up or
-    hand-over is OA-11b as well). Whether such an entity still showed a
-    value at the change depends on when the local scheduler last read it:
-    device1 was read again at 136 s instead of 77 s in 2 of 9 runs
-    (OA-T1d-N1, measured). Why (derived from the code, not measured): a
+    hand-over is OA-11b as well), and one the Open Web API fed once neither
+    it nor a local access is left (only they deliver such a path; under the
+    app it is an entry without a source, E16, OA-11b). Whether such an
+    entity still showed a value at the change depends on when the local
+    scheduler last read it: device1 was read again at 136 s instead of 77 s
+    in 2 of 9 runs (OA-T1d-N1, measured). Why (derived from the code, not measured): a
     scheduler that finds its track busy waits BUSY_WAIT (0.25 s) or the
     budget's start wait on the test clock, and with the bridge that fires
     every timer at the end of its step (LoopBridge, ordered=False) that wait
@@ -1845,6 +1877,12 @@ def may_lose_source(e: TransitionEvidence, entity_id: str) -> bool:
     ):
         return True
     if "L" in e.start and "L" not in e.mode and _local_single(e, entity_id):
+        return True
+    if (
+        "O" in e.start
+        and not _FEEDS_LOCAL_ONLY & set(e.mode)
+        and _local_single(e, entity_id)
+    ):
         return True
     return (
         "A" in e.start

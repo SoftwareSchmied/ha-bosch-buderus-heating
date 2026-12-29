@@ -2320,6 +2320,26 @@
       "title": "Entities no longer provided",
       "description": "{count} cloud entities are no longer provided because another entity of this integration shows the same reading from the local access (old → new): {entities}. Automations, scripts and dashboards that use the old entity should use the new one. Remove the old entity when you no longer need it; its history stays until then. You can ignore this notice; it appears again at the next restart while the old entity exists."
     },
+    "entities_without_source": {
+      "title": "Entities without a source can be removed",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Remove entities without a source",
+            "description": "{count} entities of this system have no source any more: no configured access of the system can deliver their readings. The first list shows entities the integration disabled and nobody uses (no name, area, label, automation or script); they are ticked. The second list shows entities that no longer get a value because a cloud sensor with another unit now shows their reading; tick one only if you no longer need it.\n\nSelect **Submit** to remove the ticked entities. If a reading comes back later, Home Assistant restores the entity with its entity ID and settings, for a limited time. To keep all of them, select **Ignore**.",
+            "data": {
+              "remove": "Disabled entities without a source",
+              "remove_unit_mismatch": "Entities a cloud sensor replaced (other unit or statistics)"
+            }
+          }
+        },
+        "abort": {
+          "entry_not_found": "The affected Bosch/Buderus Home Comfort entry no longer exists.",
+          "entities_without_source_gone": "No entity without a source is left. Nothing was removed.",
+          "entities_without_source_unknown": "The system is not running or not ready yet. Try again later; nothing was removed."
+        }
+      }
+    },
     "sign_in_answer_lost": {
       "title": "Sign in again: an answer of SingleKey ID was lost",
       "description": "While the integration renewed its sign-in, SingleKey ID did not answer in time, or the connection broke after the request had been sent. After that, SingleKey ID no longer accepted the saved sign-in: it had most likely already replaced it in the answer that never arrived. This is not caused by your settings or by the gateway, and the integration cannot restore the sign-in by itself. Please sign in again once: select **Reconfigure** for this integration under Settings → Devices & services. The devices and the gateway selection are kept. This notice disappears after the new sign-in."
