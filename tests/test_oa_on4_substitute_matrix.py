@@ -100,6 +100,21 @@ def unit_of(hass: HomeAssistant, run: Run, unique_id: str) -> Any:
     return state.attributes.get("unit_of_measurement")
 
 
+def assert_local_while_valid(run: Run, down: float, expiry: float) -> None:
+    """The local value read last when the local access failed (at ``down``)
+    stays valid below ``down + expiry``: up to ``down + expiry - STEP`` every
+    sample of the paired reading shows it (source local), no cloud value."""
+    valid = [
+        item
+        for item in run.since(PAIRED_ENTITY, down)
+        if item.at <= down + expiry - STEP
+    ]
+    assert valid, run.samples[PAIRED_ENTITY]
+    assert [(item.state, item.source) for item in valid] == [
+        (SHOWN_LOCAL[PAIRED], "local")
+    ] * len(valid), (down, expiry, valid)
+
+
 def paired_shown_locally(run: Run) -> bool:
     try:
         coordinator = plant_coordinator(run.harness)
@@ -161,8 +176,9 @@ async def test_oa_on_4_s01_both_sources_local_first_the_cloud_within_a_main_inte
     temperature, a paired reading of both clouds, is shown with the local
     value (source local) as long as it is valid; meanwhile the Open Web API
     does not read it at all, the app at its slower rate. Then the local
-    access fails: the entity never turns unavailable, it shows the cloud
-    value (source cloud) once the local value expired, within one main
+    access fails: the entity never turns unavailable, keeps the local value
+    while it is valid and shows the cloud value (source cloud) once the local
+    value expired, within one main
     interval of the cloud after that, and the cloud reads the reading for the
     switch, within one main interval of the expiry (the Open Web API exactly
     once: at most one substitute read per main interval)."""
@@ -199,6 +215,8 @@ async def test_oa_on_4_s01_both_sources_local_first_the_cloud_within_a_main_inte
             "the cloud value never followed",
         )
         assert switched - down <= expiry + main, (switched - down, expiry, main)
+        # A valid local value comes first: no cloud value before it expired.
+        assert_local_while_valid(run, down, expiry)
         await run.run_until(
             lambda: bool(run.read_times(PAIRED, down + expiry - STEP)),
             main + 2 * STEP,
@@ -233,7 +251,9 @@ async def test_oa_on_4_s02_back_to_local_within_two_wake_ups(
 ) -> None:
     """OA-ON-4-S02 (0f Nr. 27 (a), F-12; AL and OL): the local access fails
     until the return temperature shows the cloud value, then answers again.
-    The local value is shown again within two wake-ups (source local), never
+    No cloud value before the local value expired, the cloud value within a
+    main interval after. The local value is shown again within two wake-ups
+    (source local), never
     unavailable on the way, and stays for a main interval of the cloud,
     during which the Open Web API does not read the reading."""
     local = MatrixLocal()
@@ -248,13 +268,16 @@ async def test_oa_on_4_s02_back_to_local_within_two_wake_ups(
         run = Run.watch(hass, harness, [PAIRED_ENTITY], [PAIRED])
         coordinator = await settled(run)
         main = main_interval(coordinator)
+        expiry = local_expiry(harness, PAIRED)
         local.down = True
         down = harness.clock.monotonic()
-        await run.run_until(
+        switched = await run.run_until(
             lambda: run.last(PAIRED_ENTITY).source == "cloud",
-            local_expiry(harness, PAIRED) + main + STEP,
+            expiry + main + STEP,
             "the cloud value never followed",
         )
+        assert switched - down <= expiry + main, (switched - down, expiry, main)
+        assert_local_while_valid(run, down, expiry)
         local.down = False
         back = harness.clock.monotonic()
         returned = await run.run_until(
@@ -287,7 +310,8 @@ async def test_oa_on_4_s06_back_to_local_without_a_counter_jump(
     while it is down the heat pump runs an hour of heating. Back again, the
     counter shows the hour once within one local counter interval and stays
     there: it never goes back and stands exactly 1 h above its start (no
-    doubled amount, no jump), in the same unit throughout."""
+    doubled amount, no jump), in the same unit throughout. The return
+    temperature keeps its local value while that is valid."""
     local = MatrixLocal()
     async with matrix_harness(
         hass,
@@ -316,11 +340,14 @@ async def test_oa_on_4_s06_back_to_local_without_a_counter_jump(
         down = harness.clock.monotonic()
         # An hour of heating while the local access is down.
         count_on(harness, local, WORKING_TIME, "ch", 3600)
-        await run.run_until(
+        expiry = local_expiry(harness, PAIRED)
+        switched = await run.run_until(
             lambda: run.last(PAIRED_ENTITY).source == "cloud",
-            local_expiry(harness, PAIRED) + main + STEP,
+            expiry + main + STEP,
             "the cloud value never followed",
         )
+        assert switched - down <= expiry + main, (switched - down, expiry, main)
+        assert_local_while_valid(run, down, expiry)
         local.down = False
         await run.run_until(
             lambda: (
@@ -497,7 +524,9 @@ async def test_oa_on_4_s05_the_cloud_fails_both_sources_go_on_locally(
     entry fails for half an hour (past the validity of the app's readings,
     within that of the Open Web API). The return temperature, a reading of
     both sources, goes on with the local value (source local) in every
-    step, never unavailable, and the local access keeps reading it."""
+    step, never unavailable, and the local access keeps reading it; a gap of
+    the local access shorter than the validity of its value changes nothing
+    either (a valid local value comes first)."""
     local = MatrixLocal()
     async with matrix_harness(
         hass,
@@ -512,9 +541,18 @@ async def test_oa_on_4_s05_the_cloud_fails_both_sources_go_on_locally(
         cloud_down(harness, True)
         down = harness.clock.monotonic()
         await run.run_for(1800.0)
+        reads = [at for at, item in local.read_at if item == PAIRED and at > down]
+        assert reads and max(reads) > down + 1800.0 - 3 * STEP, reads
+        # Within the outage a gap of the local access shorter than the
+        # validity of its value changes nothing either.
+        expiry = local_expiry(harness, PAIRED)
+        local.down = True
+        gap = harness.clock.monotonic()
+        await run.run_for(expiry - STEP)
+        assert_local_while_valid(run, gap, expiry)
+        local.down = False
+        await run.run_for(2 * STEP)
         shown = run.since(PAIRED_ENTITY, down)
         assert [(item.state, item.source) for item in shown] == [
             (SHOWN_LOCAL[PAIRED], "local")
         ] * len(shown)
-        reads = [at for at, item in local.read_at if item == PAIRED and at > down]
-        assert reads and max(reads) > down + 1800.0 - 3 * STEP, reads

@@ -85,6 +85,46 @@
       "killers": [
         "tests/test_oa_on4_substitute_matrix.py::test_oa_on_4_s06_back_to_local_without_a_counter_jump"
       ]
+    },
+    {
+      "id": "M-OA-ON-4-9",
+      "description": "a late local reading is dropped (valid local value discarded already when late, about 70 s instead of 180 s; mutant M-11 of the review RV-ON-4, killer S01)",
+      "file": "custom_components/bosch_buderus_heating/local_polling/inventory.py",
+      "search": "            and freshness in {Freshness.FRESH, Freshness.LATE}\n",
+      "replace": "            and freshness in {Freshness.FRESH}\n",
+      "killers": [
+        "tests/test_oa_on4_substitute_matrix.py::test_oa_on_4_s01_both_sources_local_first_the_cloud_within_a_main_interval"
+      ]
+    },
+    {
+      "id": "M-OA-ON-4-10",
+      "description": "a late local reading is dropped (valid local value discarded already when late, about 70 s instead of 180 s; mutant M-21 of the review RV-ON-4, killer S02)",
+      "file": "custom_components/bosch_buderus_heating/local_polling/inventory.py",
+      "search": "            and freshness in {Freshness.FRESH, Freshness.LATE}\n",
+      "replace": "            and freshness in {Freshness.FRESH}\n",
+      "killers": [
+        "tests/test_oa_on4_substitute_matrix.py::test_oa_on_4_s02_back_to_local_within_two_wake_ups"
+      ]
+    },
+    {
+      "id": "M-OA-ON-4-11",
+      "description": "a late local reading is dropped (valid local value discarded already when late, about 70 s instead of 180 s; mutant M-22 of the review RV-ON-4, killer S05)",
+      "file": "custom_components/bosch_buderus_heating/local_polling/inventory.py",
+      "search": "            and freshness in {Freshness.FRESH, Freshness.LATE}\n",
+      "replace": "            and freshness in {Freshness.FRESH}\n",
+      "killers": [
+        "tests/test_oa_on4_substitute_matrix.py::test_oa_on_4_s05_the_cloud_fails_both_sources_go_on_locally"
+      ]
+    },
+    {
+      "id": "M-OA-ON-4-12",
+      "description": "a late local reading is dropped (valid local value discarded already when late, about 70 s instead of 180 s; mutant M-23 of the review RV-ON-4, killer S06)",
+      "file": "custom_components/bosch_buderus_heating/local_polling/inventory.py",
+      "search": "            and freshness in {Freshness.FRESH, Freshness.LATE}\n",
+      "replace": "            and freshness in {Freshness.FRESH}\n",
+      "killers": [
+        "tests/test_oa_on4_substitute_matrix.py::test_oa_on_4_s06_back_to_local_without_a_counter_jump"
+      ]
     }
   ]
 }
