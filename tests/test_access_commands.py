@@ -178,6 +178,15 @@ def _replace_key(manager: ConfigurationManagement, connection_id: str):
         )
 
 
+def _key_validity(manager: ConfigurationManagement, connection_id: str):
+    """OA-UX2: only the validity of a stored key (the app access stands in
+    for one, as for the new key)."""
+    with patch.object(access_commands, "takes_api_key", lambda kind: True):
+        return manager.set_key_validity(
+            manager.edit(connection_id), key_expiry=None, key_validity="never"
+        )
+
+
 def _proposal(manager: ConfigurationManagement):
     before = manager.current()
     return before, before
@@ -260,6 +269,7 @@ COMMAND_CALLS: tuple[tuple[str, Callable[[ConfigurationManagement, str], Any]], 
         lambda m, c: m._save_reauthentication(m.edit(c), _tokens(), None, set()),
     ),
     ("replace_key", lambda m, c: _replace_key(m, c)),
+    ("set_key_validity", lambda m, c: _key_validity(m, c)),
     ("cloud_change", lambda m, c: _cloud_change(m, c)),
 )
 

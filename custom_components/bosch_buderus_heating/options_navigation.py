@@ -57,6 +57,7 @@ RESULT_PREFIX: Final = "result_"
 # Every outcome a finished action can report, each with its own page text.
 RESULT_REASONS: Final = frozenset(
     {
+        "cloud_changed",
         "component_devices_off",
         "component_devices_on",
         "connection_removed",
@@ -67,6 +68,8 @@ RESULT_REASONS: Final = frozenset(
         "holiday_updated",
         "icom_connected",
         "icom_local_only_connected",
+        "key_replaced",
+        "key_validity_saved",
         "local_token_access_end_failed",
         "local_token_access_ended",
         "local_token_not_removed",
@@ -77,6 +80,11 @@ RESULT_REASONS: Final = frozenset(
         "local_token_revoked_removed",
         "local_tokens_changed",
         "notifications_saved",
+        "open_web_api_added",
+        "open_web_api_rescan_added",
+        "open_web_api_rescan_failed",
+        "open_web_api_rescan_held",
+        "open_web_api_rescan_none",
         "reauth_successful",
         "reauth_successful_targets_missing",
         "recordings_delete_kept",
@@ -198,6 +206,7 @@ StepHandler = Callable[..., Awaitable[ConfigFlowResult]]
 # instead of the button that ends a dialog.
 NEXT_STEPS: Final = frozenset(
     {
+        "cloud_change",
         "cloud_retry",
         "connection_add_cloud",
         "connection_discover_retry",
@@ -206,6 +215,7 @@ NEXT_STEPS: Final = frozenset(
         "holidays",
         "icom_setup",
         "local_tokens",
+        "open_web_api_add_switch",
         "rrc_add",
         "rrc_copy",
         "rrc_day",

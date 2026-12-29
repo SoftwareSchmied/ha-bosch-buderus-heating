@@ -56,6 +56,7 @@ from .device import grouped_entity_name
 from .entry_runtime import runtime_of
 from .entry_sources import (
     CLOUD_ACCOUNT_ABORT,
+    SWITCH_PROGRAMS,
     pointt_coordinators,
     without_cloud_account,
 )
@@ -262,7 +263,7 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
     _sp_mode_target: str | None = None
 
     def _switch_program_choices(self) -> dict[str, ProgramChoice]:
-        coordinators = pointt_coordinators(self._entry) or ()
+        coordinators = pointt_coordinators(self._entry, SWITCH_PROGRAMS) or ()
         result: dict[str, ProgramChoice] = {}
         for number, coordinator in enumerate(coordinators, 1):
             data = coordinator.data or {}
@@ -361,7 +362,7 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
         """P06.6: the heating circuits whose program type may be changed: a
         fresh reading of ``switchProgramMode`` that lists a type of the other
         kind, and programs a device profile does not keep as they are."""
-        coordinators = pointt_coordinators(self._entry) or ()
+        coordinators = pointt_coordinators(self._entry, SWITCH_PROGRAMS) or ()
         result: dict[str, ModeChoice] = {}
         for number, coordinator in enumerate(coordinators, 1):
             data = coordinator.data or {}

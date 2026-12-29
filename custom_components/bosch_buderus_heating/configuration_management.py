@@ -25,6 +25,7 @@ from .access_commands import (
     plan_icom_host,
     plan_icom_private_passcode,
     plan_icom_profile,
+    plan_key_validity,
     plan_local_address,
     plan_local_fast,
     plan_local_interval,
@@ -635,6 +636,21 @@ class ConfigurationManagement:
                 before,
                 edit.connection_id,
                 key,
+                key_expiry=key_expiry,
+                key_validity=key_validity,
+            )
+        )
+
+    @callback
+    def set_key_validity(
+        self, edit: ConnectionEdit, *, key_expiry: str | None, key_validity: str
+    ) -> ConfigurationSnapshot:
+        """Only the validity of the stored key and its expiry date (OA-UX2)."""
+        before = self._checked(edit)
+        return self._commit(
+            plan_key_validity(
+                before,
+                edit.connection_id,
                 key_expiry=key_expiry,
                 key_validity=key_validity,
             )

@@ -766,17 +766,16 @@ async def test_oa_ux1_s04_the_key_pages_lead_back_to_a_given_menu(
     assert requests == []
 
 
-@pytest.mark.xfail(
-    strict=True, reason="OA-UX2 (options) and OA-UX3 (repairs) open the key pages"
-)
+@pytest.mark.xfail(strict=True, reason="OA-UX3 (repairs) opens the key pages")
 @pytest.mark.parametrize(
     "way",
-    [way for way in KEY_ENTRY_WAYS if way.package != "OA-UX1"],
+    [way for way in KEY_ENTRY_WAYS if way.package == "OA-UX3"],
     ids=lambda way: way.point.value,
 )
 def test_oa_ux_13_the_other_ways_open_the_key_pages(way: Any) -> None:
-    """OA-UX-13: the ways of the options and of the repairs open the key
-    pages (named gap: their dialogs come with OA-UX2 and OA-UX3)."""
+    """OA-UX-13: the ways of the repairs open the key pages (named gap: their
+    dialog comes with OA-UX3; the ways of the options are real flow tests in
+    tests/test_oa_ux2_flows.py, RV-OA-UX1 KL-3)."""
     flows = {
         "options": config_flow.BoschBuderusOptionsFlow,
         "repair": getattr(repairs, "OpenWebApiKeyRepairFlow", object),

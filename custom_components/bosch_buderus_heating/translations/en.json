@@ -96,7 +96,7 @@
       },
       "open_web_api_key_steps": {
         "title": "Get a key step by step",
-        "description": "1. You need a K30/K30RF (MX300) or K40/K40RF (MX400) that is registered in the heating app with your own SingleKey ID and online.\n2. Open the [developer portal]({portal_url}) of the manufacturer.\n3. Sign in with the same SingleKey ID as in the app.\n4. Accept the terms of use if the portal asks for it: private use only, only your own systems or systems you may use, no setup for customers.\n5. In the menu \"Console\", open \"API Keys\" ([open it directly]({keys_url})). An account can have up to 10 active keys.\n6. Under \"Create API key\", enter a name in \"Key name\". \"Read & write\" is preselected: choose \"Read only\" if Home Assistant should only show values (recommended); keep \"Read & write\" only if Home Assistant should operate the heating (operating mode, room setpoint, hot water, absence).\n7. Choose the validity: \"7 days\", \"30 days\", \"90 days\" (preselected), \"180 days\", \"365 days\" or \"No expiry\". \"365 days\" is recommended; it cannot be changed later. Then press \"Create\".\n8. The green message \"Copy your API key now. You will not see it again.\" means: copy the key now, it is shown only once.\n9. Paste it in Home Assistant and give the validity you chose.\n\nMore, with error pictures and how to renew the key: [documentation]({key_docs_url}).\n\nThe button below leads back."
+        "description": "1. You need a K30/K30RF (MX300) or K40/K40RF (MX400) that is registered in the heating app with your own SingleKey ID and online.\n2. Open the [developer portal]({portal_url}) of the manufacturer.\n3. Sign in with the same SingleKey ID as in the app.\n4. Accept the terms of use if the portal asks for it: private use only, only your own systems or systems you may use, no setup for customers.\n5. In the menu \"Console\", open \"API Keys\" ([open it directly]({keys_url})). An account can have up to 10 active keys.\n6. Under \"Create API key\", enter a name in \"Key name\". \"Read & write\" is preselected: choose \"Read only\" if Home Assistant should only show values (recommended); keep \"Read & write\" only if Home Assistant should operate the heating (operating mode, room setpoint, hot water, absence).\n7. Choose the validity: \"7 days\", \"30 days\", \"90 days\" (preselected), \"180 days\", \"365 days\" or \"No expiry\". \"365 days\" is recommended; it cannot be changed later. Then press \"Create\".\n8. The green message \"Copy your API key now. You will not see it again.\" means: copy the key now, it is shown only once.\n9. Paste it in Home Assistant and give the validity you chose.\n\nMore details, with screenshots of the error messages, and how to renew the key: [documentation]({key_docs_url}).\n\nThe button below leads back."
       },
       "open_web_api_key": {
         "title": "Enter the key",
@@ -393,7 +393,8 @@
       "already_in_progress": "Setup for this local gateway is already in progress.",
       "cloud_local_first_other_entry": "This system is already set up through its local access in another entry of this integration. Add the cloud access in that entry instead.",
       "local_entry_not_updated": "An existing entry of this integration could not be updated to the current version. Repair or remove that entry first; then this gateway can be added.",
-      "p16_icom_already_configured": "This gateway is already set up in Home Assistant."
+      "p16_icom_already_configured": "This gateway is already set up in Home Assistant.",
+      "reconfigure_access_menu": "Change the accesses under **Configure → Connections**: add a cloud access, change the cloud access of a system or manage the key there."
     },
     "create_entry": {
       "open_web_api_no_local": "The entry was created. A K30 has no local access, so only the Open Web API reads it."
@@ -808,6 +809,7 @@
           "connection_open_10": "{connection_open_10}",
           "connection_open_11": "{connection_open_11}",
           "connection_open_12": "{connection_open_12}",
+          "cloud_change": "Change the cloud access of a system",
           "local_setup": "Set up local access",
           "icom_setup": "Set up local access (iCom gateway)",
           "back": "← Back"
@@ -901,6 +903,8 @@
           "local_fast_load": "Fast reads (10 s): at the usual interval for now (data points fully loaded)",
           "local_values": "Use local values for existing entities",
           "icom_setup": "Change iCom access data",
+          "open_web_api_key_manage": "Manage key",
+          "cloud_change": "Change the cloud access of a system",
           "back": "← Back"
         }
       },
@@ -929,6 +933,17 @@
       "connection_targets": {
         "title": "Systems and devices",
         "description": "Choose the targets that should use this access. Other targets continue using their connections independently.",
+        "data": {
+          "targets": "Use for",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
+        }
+      },
+      "connection_targets_mixed": {
+        "title": "Systems and devices",
+        "description": "Choose the targets that should use this access. Other targets continue using their connections independently.\n\n**On another cloud access** (change it under **Change the cloud access of a system**):\n{notes}",
         "data": {
           "targets": "Use for",
           "back": "← Back without saving"
@@ -1711,6 +1726,169 @@
       "result_rrc_installer_ems_interface_changed": {
         "title": "Result",
         "description": "The controller confirmed the new setting of the EMS interface."
+      },
+      "connection_add_cloud_kind": {
+        "title": "Add cloud access",
+        "description": "Which cloud access do you want to add? Adding never moves a system: right after the key check, the next page offers to change the cloud access of a system.",
+        "menu_options": {
+          "connection_add_cloud_app": "App account",
+          "open_web_api_intro": "Open Web API (key of your own)",
+          "back": "← Back"
+        }
+      },
+      "open_web_api_intro": {
+        "title": "Open Web API",
+        "description": "The Open Web API reaches {gateways} through the manufacturer's cloud with a key of your own from the [developer portal]({portal_url}).\n\n- Values about every {minutes} minutes.\n- Up to {settings} main settings can be changed, some only a few times a day.\n- No time programs and no holidays.",
+        "menu_options": {
+          "open_web_api_key": "Enter the key",
+          "open_web_api_key_steps": "Get a key step by step",
+          "back": "← Back"
+        }
+      },
+      "open_web_api_key_steps": {
+        "title": "Get a key step by step",
+        "description": "1. You need a K30/K30RF (MX300) or K40/K40RF (MX400) that is registered in the heating app with your own SingleKey ID and online.\n2. Open the [developer portal]({portal_url}) of the manufacturer.\n3. Sign in with the same SingleKey ID as in the app.\n4. Accept the terms of use if the portal asks for it: private use only, only your own systems or systems you may use, no setup for customers.\n5. In the menu \"Console\", open \"API Keys\" ([open it directly]({keys_url})). An account can have up to 10 active keys.\n6. Under \"Create API key\", enter a name in \"Key name\". \"Read & write\" is preselected: choose \"Read only\" if Home Assistant should only show values (recommended); keep \"Read & write\" only if Home Assistant should operate the heating (operating mode, room setpoint, hot water, absence).\n7. Choose the validity: \"7 days\", \"30 days\", \"90 days\" (preselected), \"180 days\", \"365 days\" or \"No expiry\". \"365 days\" is recommended; it cannot be changed later. Then press \"Create\".\n8. The green message \"Copy your API key now. You will not see it again.\" means: copy the key now, it is shown only once.\n9. Paste it in Home Assistant and give the validity you chose.\n\nMore details, with screenshots of the error messages, and how to renew the key: [documentation]({key_docs_url}).\n\nThe button below leads back."
+      },
+      "open_web_api_key": {
+        "title": "Enter the key",
+        "description": "Paste the key you created under \"API Keys\" in the [developer portal]({keys_url}). Home Assistant stores it like a password and never shows it again. The check uses 1–2 of the daily requests.\n\nGive the validity you chose in the portal; Home Assistant reminds you before the key expires.",
+        "data": {
+          "api_key": "Key",
+          "key_validity": "Validity"
+        },
+        "data_description": {
+          "api_key": "The key of the Open Web API from the developer portal, not the password of your SingleKey ID.",
+          "key_validity": "As chosen under \"Create API key\"; \"365 days\" is recommended."
+        }
+      },
+      "open_web_api_key_missing": {
+        "title": "Gateways not found",
+        "description": "The new key does not reach these gateways of the access: {missing}. Save it anyway? They then rest until a key reaches them again; a repair note names them.",
+        "menu_options": {
+          "open_web_api_key_save": "Save the key anyway",
+          "open_web_api_key": "← Back to the key"
+        }
+      },
+      "open_web_api_key_manage": {
+        "title": "Manage key",
+        "description": "Replace the key of this access with a new one, or only correct its validity. A new key is checked first (1–2 of the daily requests) and saved only then.",
+        "menu_options": {
+          "open_web_api_key": "Enter a new key",
+          "open_web_api_key_validity": "Change only the validity",
+          "open_web_api_key_steps": "Get a new key step by step",
+          "back": "← Back"
+        }
+      },
+      "open_web_api_key_validity": {
+        "title": "Validity of the key",
+        "description": "As chosen under \"Create API key\" in the developer portal. Home Assistant reminds you before the key expires; nothing is sent.",
+        "data": {
+          "key_validity": "Validity",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
+        }
+      },
+      "open_web_api_added": {
+        "title": "Key checked",
+        "description": "The key works. Systems of this entry on the app account that the key reaches: {systems}.\n\nSwitch one of them now, or save the access without a system: it rests and sends nothing until a system uses it.",
+        "menu_options": {
+          "open_web_api_add_switch": "Change the cloud access of a system now",
+          "open_web_api_add_only": "Save only the access (it rests)",
+          "open_web_api_intro": "← Back"
+        }
+      },
+      "open_web_api_add_switch": {
+        "title": "Switch a system",
+        "description": "Choose the system that gets the Open Web API. The next page shows what changes before anything is saved.",
+        "data": {
+          "target": "System",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
+        }
+      },
+      "open_web_api_rescan": {
+        "title": "New gateways",
+        "description": "The key lists these gateways that are not yet a system of this entry. The selected ones join as systems of this access.",
+        "data": {
+          "gateway_ids": "Gateways",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
+        }
+      },
+      "cloud_change": {
+        "title": "Change the cloud access of a system",
+        "description": "Choose the system and the cloud it uses from now on. Its entities and their history stay. The next page shows what changes before anything is saved.",
+        "data": {
+          "target": "System",
+          "to_kind": "Cloud",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
+        }
+      },
+      "cloud_change_confirm": {
+        "title": "What changes",
+        "description": "System {system}:\n\n{notes}",
+        "menu_options": {
+          "cloud_change_switch": "Switch now",
+          "cloud_change_switch_remove": "Switch now and remove the old sign-in from Home Assistant",
+          "back": "← Back"
+        }
+      },
+      "result_cloud_changed": {
+        "title": "Cloud access changed",
+        "description": "The system uses the chosen cloud from now on. Its first values may take a few minutes; until then its status says it waits for them."
+      },
+      "result_key_replaced": {
+        "title": "Key replaced",
+        "description": "The new key is saved and used from now on. Gateways it does not reach: {count}; a repair note names them."
+      },
+      "result_key_validity_saved": {
+        "title": "Validity saved",
+        "description": "The reminder before the key expires follows the new validity."
+      },
+      "result_open_web_api_added": {
+        "title": "Open Web API added",
+        "description": "The access is saved and rests until a system uses it: use \"Change the cloud access of a system\" in the connections, or \"Search and select devices\" in its menu."
+      },
+      "result_open_web_api_rescan_added": {
+        "title": "Gateways added",
+        "description": "{count} gateway(s) joined as systems; their values come within a few minutes."
+      },
+      "result_open_web_api_rescan_failed": {
+        "title": "Search not possible",
+        "description": "The Open Web API did not answer. Try again later; nothing was changed."
+      },
+      "result_open_web_api_rescan_held": {
+        "title": "Search held back",
+        "description": "The daily requests or a pause of the Open Web API hold the search back. Try again later; nothing was sent."
+      },
+      "result_open_web_api_rescan_none": {
+        "title": "No new gateways",
+        "description": "The key lists no gateway that is not already a system of this entry. Systems on the app account that the key reaches: {systems}. They change through \"Change the cloud access of a system\"."
+      },
+      "connection_test_ok_open_web_api": {
+        "title": "Connection test",
+        "description": "OK, the key works: answer after {ms} ms; {count} usable gateway(s) in the list. Settings stay unchanged."
+      },
+      "connection_test_auth_open_web_api": {
+        "title": "Connection test",
+        "description": "The Open Web API refuses the key. Enter a new key under **Manage key**."
+      },
+      "connection_test_budget_low": {
+        "title": "Connection test",
+        "description": "The key works, but only {available} of {quota} daily requests are free. Values come less often until enough are free again."
+      },
+      "connection_test_not_listed_open_web_api": {
+        "title": "Connection test",
+        "description": "The key works, but its list lacks the gateways of this access (answer after {ms} ms). Check in the app that the system is still in your account, or enter a key of that account under **Manage key**."
       }
     },
     "error": {
@@ -1897,7 +2075,24 @@
       "rrc_program_last": "This is now the room controller's only heating schedule. Deleting it needs a confirmation of its own: open the deletion again. Nothing was sent.",
       "rrc_installer_changed": "The setting changed on the controller or is no longer offered; nothing was sent. Choose it again.",
       "rrc_installer_value_invalid": "Choose one of the offered values.",
-      "rrc_installer_confirm_required": "Confirm the change to send it."
+      "rrc_installer_confirm_required": "Confirm the change to send it.",
+      "cloud_change_same_kind": "The system already uses this cloud.",
+      "cloud_change_access_first": "Add this cloud access first under **Add cloud access**.",
+      "write_in_flight": "A change of this system is being sent right now. Please try again in a moment.",
+      "authentication_in_progress": "A sign-in of this entry is running. Please try again in a moment.",
+      "cloud_change_not_offered": "This cloud does not support the gateway of the system.",
+      "cloud_change_check_expired": "The check is older than 5 minutes. Please choose the system again.",
+      "cloud_targets_not_listed": "The cloud access does not list the gateway of this system.",
+      "gateway_modules_differ": "The gateway reports other devices than this system: it is probably another system. Nothing was changed.",
+      "old_access_in_use": "The old sign-in still serves other systems or devices and stays.",
+      "cloud_change_no_access_left": "This system has no local access: without its cloud access it would keep no access at all. Add the local access first, or remove the system with its cloud access.",
+      "configuration_changed": "The connection settings changed while this dialog was open. Please close it and try again.",
+      "open_web_api_key_invalid_chars": "The key contains a line break or another character that a key never has. Copy it again from the developer portal.",
+      "open_web_api_invalid_key": "The developer portal does not accept this key. Check that you copied it completely and that it is still active under \"API Keys\".",
+      "open_web_api_no_supported_gateway": "This key reaches no K30/K30RF or K40/K40RF gateway. Check that the system is in the heating app with the same SingleKey ID you used in the developer portal.",
+      "open_web_api_gateway_not_in_account": "This key reaches none of the gateways of this access. Check that you created it with the same SingleKey ID as the previous key; the portal lists the gateways of the account under \"Gateways\".",
+      "open_web_api_rate_limited": "Checked too often in a short time. Try again in a few seconds.",
+      "open_web_api_rate_limited_until": "The developer portal asks for a pause. Try again after {retry_time}."
     },
     "abort": {
       "no_notification_gateways": "No heating system is configured.",
@@ -1957,7 +2152,7 @@
       "local_identity_conflict": "The local gateway does not match the system.",
       "identity_contract_scope_changed": "The system changed while this dialog was open. Close the dialog and try again.",
       "no_rrc_installer_settings": "No room controller currently offers an installer setting that can be changed (it must be reported writable with its values; the EMS interface needs firmware 1.7.1 or later).",
-      "two_cloud_accesses": "This change would let two cloud accesses serve the same system. Only one cloud access per system can be active: switch the other one off first, or change the cloud access of the system under **Configure → Connections**.",
+      "two_cloud_accesses": "This change would let two cloud accesses serve the same system. Only one cloud access per system can be active: switch the other one off first, or use **Configure → Connections → Change the cloud access of a system**.",
       "cloud_change_no_access_left": "This system has no local access: without its cloud access it would keep no access at all. Add the local access first, or remove the system with its cloud access."
     },
     "progress": {
@@ -3306,6 +3501,13 @@
         "365": "365 days (recommended)",
         "never": "No expiry",
         "unknown": "I don't know"
+      }
+    },
+    "cloud_change_kind": {
+      "options": {
+        "singlekey_cloud": "App account",
+        "open_web_api": "Open Web API (key of your own)",
+        "none": "No cloud (local access only)"
       }
     }
   },
