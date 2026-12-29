@@ -56,7 +56,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import timedelta
 from functools import partial
@@ -218,6 +218,49 @@ def _referenced(hass: HomeAssistant, entity_id: str) -> bool:
     except Exception:  # in doubt the entity is in use
         return True
     return False
+
+
+# ------------------------------------------------------------- B-080
+
+CONNECTION_PART: Final = ":connection:"
+METRICS_PART: Final = ":request_metrics:"
+
+
+def orphaned_connection_entity(
+    unique_id: str, entry_id: str, connections: Collection[str], legacy: str
+) -> bool:
+    """B-080 (plan 3.16): whether ``unique_id`` is an entity of an access
+    that is gone: one of the namespace ``<entry_id>:connection:<cid>:`` of a
+    removed access, or a request count of the entry's first app access
+    (namespace of the entry itself, connection ``legacy``) once that is
+    removed."""
+    prefix = entry_id + CONNECTION_PART
+    if unique_id.startswith(prefix):
+        connection = unique_id[len(prefix) :].partition(":")[0]
+        return bool(connection) and connection not in connections
+    return unique_id.startswith(entry_id + METRICS_PART) and legacy not in connections
+
+
+@callback
+def remove_orphaned_connection_entities(
+    hass: HomeAssistant, entry_id: str, connections: Collection[str], legacy: str
+) -> int:
+    """B-080 (plan 3.16): the entities an access owns (its request counts,
+    a named exception from the rule of existence) go with it. At a start the
+    entries of a removed access are removed, by the one rule of this module:
+    never one in use (``entity_in_use``; enabled, changed by the user, used
+    by an automation or a script). Returns how many were removed."""
+    registry = er.async_get(hass)
+    removed = 0
+    for entity in er.async_entries_for_config_entry(registry, entry_id):
+        if orphaned_connection_entity(
+            entity.unique_id, entry_id, connections, legacy
+        ) and not entity_in_use(hass, entity):
+            registry.async_remove(entity.entity_id)
+            removed += 1
+    if removed:
+        _LOGGER.debug("Removed %d unused entities of removed accesses", removed)
+    return removed
 
 
 # ------------------------------------------------------------- rule 7

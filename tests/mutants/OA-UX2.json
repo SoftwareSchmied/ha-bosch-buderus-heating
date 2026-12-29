@@ -232,6 +232,111 @@
       "killers": [
         "tests/test_oa_ux2_flows.py::test_oa_ux2_s19_the_status_line_names_a_critical_start_and_other_use"
       ]
+    },
+    {
+      "id": "M-OA-UX2-23",
+      "description": "RV-OA-UX2 KL-R2-1 (M-RV2-4): the first header after a start books its shortfall as use of other programs (a false hint after every restart)",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "            0\n            if state.unknown\n",
+      "replace": "            0\n            if False\n",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_ux2_s25_no_foreign_use_at_a_start_or_from_own_requests"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-24",
+      "description": "RV-OA-UX2 KL-R2-1 (M-RV2-3): a part token of the refill counts as use of other programs (ceil instead of floor)",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "math.floor(state.mirror.available(now) + _EPSILON)",
+      "replace": "math.ceil(state.mirror.available(now) - _EPSILON)",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_ux2_s25_no_foreign_use_at_a_start_or_from_own_requests"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-25",
+      "description": "RV-OA-UX2 KL-R2-1 (M-RV2-2): a stored \"don't know\" is not counted from the entry, the date of the portal is asked instead",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "        if validity in (None, UNKNOWN)\n",
+      "replace": "        if validity is None\n",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s20_only_the_validity_counts_from_the_day_the_key_was_made"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-26",
+      "description": "RV-OA-UX2 KL-R2-1 (M-RV2-5): the limit of the registry row lets a second key access in (< instead of <=)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_options_flow.py",
+      "search": "limit <= sum(",
+      "replace": "limit < sum(",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s06_add_cloud_access_keeps_the_key_resting"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-27",
+      "description": "OA-UX2 Teil B: the snapshot of the gate leaves out the book of other programs (lost at every restart)",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "                **({\"foreign\": foreign} if foreign else {}),\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s23_the_hint_on_other_programs_outlasts_a_restart",
+        "tests/test_request_gate_store.py::test_oa_u15_the_format_and_a_restart"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-28",
+      "description": "OA-UX2 Teil B: a gate built after a restart does not take back the saved book of other programs",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "            state.foreign.restore(now, _foreign_rows(item.get(\"foreign\"), now, steady))\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s23_the_hint_on_other_programs_outlasts_a_restart",
+        "tests/test_request_gate_store.py::test_oa_ux2_s24_the_saved_book_of_other_programs_is_read_tolerantly",
+        "tests/test_request_gate_store.py::test_oa_u15_the_format_and_a_restart"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-29",
+      "description": "OA-UX2 Teil B: a saved slot of the book of other programs that lies ahead counts in the current slot",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "            or start > now + _AHEAD_SECONDS\n",
+      "replace": "",
+      "killers": [
+        "tests/test_request_gate_store.py::test_oa_ux2_s24_the_saved_book_of_other_programs_is_read_tolerantly"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-30",
+      "description": "OA-UX2 Teil B: the gate takes back rows of the book of other programs with an amount no quota can have",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "            or not amount < 2**31\n",
+      "replace": "",
+      "killers": [
+        "tests/test_request_gate_store.py::test_oa_ux2_s24_the_saved_book_of_other_programs_is_read_tolerantly"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-31",
+      "description": "OA-UX2 Teil B: the store keeps rows of the book of other programs that hold no positive amount",
+      "file": "custom_components/bosch_buderus_heating/request_gate_store.py",
+      "search": "            and 0 < row[1] <= _MAX_QUOTA\n        ):\n            found.append",
+      "replace": "            and row[1] <= _MAX_QUOTA\n        ):\n            found.append",
+      "killers": [
+        "tests/test_request_gate_store.py::test_oa_ux2_s24_the_saved_book_of_other_programs_is_read_tolerantly"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-32",
+      "description": "OA-UX2 Teil B: the store does not save the book of other programs",
+      "file": "custom_components/bosch_buderus_heating/request_gate_store.py",
+      "search": "        **({\"foreign\": foreign} if foreign else {}),\n    }\n",
+      "replace": "    }\n",
+      "killers": [
+        "tests/test_oa_ux2_flows.py::test_oa_ux2_s23_the_hint_on_other_programs_outlasts_a_restart",
+        "tests/test_request_gate_store.py::test_oa_u15_the_format_and_a_restart",
+        "tests/test_request_gate_store.py::test_oa_ux2_s24_the_saved_book_of_other_programs_is_read_tolerantly"
+      ]
     }
   ]
 }

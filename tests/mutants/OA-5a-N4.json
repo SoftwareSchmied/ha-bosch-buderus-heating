@@ -1,0 +1,658 @@
+{
+  "package": "OA-5a",
+  "note": "Killer mutants of package OA-5a-N4 (G-W5 decisions after OA-LL and RV-OA-5a-N3): B2 the OL plan leaves out only the paired readings the local access offers by its inventory and the cloud skips, a change of them starts a new plan after 24 h; K3 the reserve of O is 0.045; the search for missing parts after an outage of an O gateway (X148) and the two info lines of the app cloud at its return (decided: stays, a mutant of coordinator.py); OA-P-13 an explicit refresh leaves out the groups the plan read within the spacing of the gate; follow-up 1 (RV-OA-5a-N4): W-1 the local access offers only what it reads in time, the first look after a start, W-2 only a bulk query with an answer counts as a reading; round N2 of the long runs: a reading of the discovery counts at its answer; follow-up 2 (RV-OA-5a-N4 round 2): K-1 the first look comes at a deadline of the main readings and the start reads of the new source take the place of that cycle, K-2 in a partial answer only complete groups count as read, K-3 one look per access and binding; follow-up 3 (round 3): W-3 only the first error of a run of errors of a path takes its group back, K-5 no look after a failed cycle.; point 4 (RV-OA-LL round 6 W-1, plan 3.19, RV-OA-5a-N4 K-4, K-6, K-7): the deadlines on one grid and slots only with a due group, private paths read once, the view handed over through the new start of a new plan, an asymmetric end of a difference of the paired readings, an answer for good ends a run of errors. The package of the rows is OA-5a (its follow-up), the IDs go on from M-OA-5a-91. Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "mutants": [
+    {
+      "id": "M-OA-5a-92",
+      "description": "B2: the plan leaves out every paired reading again, whether the local access offers it or not",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            if path in offered\n            and eligible_path(path)\n",
+      "replace": "            if eligible_path(path)\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s04_the_plan_leaves_out_only_what_the_cloud_skips"
+      ]
+    },
+    {
+      "id": "M-OA-5a-93",
+      "description": "B2: a paired reading adjustable through the cloud is left out of the plan although the cloud reads it",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            and not resource.metadata.writable\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s04_the_plan_leaves_out_only_what_the_cloud_skips"
+      ]
+    },
+    {
+      "id": "M-OA-5a-94",
+      "description": "B2: a cloud copy a control reads (systemPressure) is left out of the plan although the cloud reads it",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            and _CLOUD_COPY_IN_USE.match(path) is None\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s04_the_plan_leaves_out_only_what_the_cloud_skips"
+      ]
+    },
+    {
+      "id": "M-OA-5a-95",
+      "description": "B2: the local access offers what it shows now instead of what its inventory knows (a local outage counts every paired reading again)",
+      "file": "custom_components/bosch_buderus_heating/local_selection.py",
+      "search": "            known.update(\n                view.request.path\n                for view in state.resources\n                if view.problem not in NOT_FOUND_PROBLEMS\n                and view.actual_interval_seconds is not None\n                and view.target_interval_seconds is not None\n                and view.actual_interval_seconds\n                <= late_after(view.target_interval_seconds)\n            )\n",
+      "replace": "            known.update(\n                observation.request.path\n                for observation in state.current_observations\n            )\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s01_the_local_access_offers_what_its_inventory_knows",
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s02_an_ol_plan_counts_by_the_local_inventory"
+      ]
+    },
+    {
+      "id": "M-OA-5a-96",
+      "description": "B2: a reading the gateway answers as missing counts as offered by the local access",
+      "file": "custom_components/bosch_buderus_heating/local_selection.py",
+      "search": "                if view.problem not in NOT_FOUND_PROBLEMS\n                and view.actual_interval_seconds is not None\n",
+      "replace": "                if view.actual_interval_seconds is not None\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s01_the_local_access_offers_what_its_inventory_knows"
+      ]
+    },
+    {
+      "id": "M-OA-5a-97",
+      "description": "B2: a stand-in of the local access does not count for its cloud path (X41)",
+      "file": "custom_components/bosch_buderus_heating/local_selection.py",
+      "search": "        known.update(\n            cloud for cloud, local in LOCAL_STAND_INS.items() if local in known\n        )\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s01_the_local_access_offers_what_its_inventory_knows"
+      ]
+    },
+    {
+      "id": "M-OA-5a-98",
+      "description": "B2: an empty local inventory (before the first schedule) counts as published",
+      "file": "custom_components/bosch_buderus_heating/local_selection.py",
+      "search": "            if state is None or not state.resources:\n",
+      "replace": "            if state is None:\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s01_the_local_access_offers_what_its_inventory_knows"
+      ]
+    },
+    {
+      "id": "M-OA-5a-99",
+      "description": "B2: a change of the paired readings the local access offers starts a new plan at the next cycle (no 24 h)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        elif now - self._local_since >= LOCAL_REBUILD_SECONDS:\n",
+      "replace": "        elif now - self._local_since >= 0:\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s03_a_new_plan_follows_a_change_that_holds_for_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-5a-100",
+      "description": "B2, K-6: an earlier moment with the readings of the plan counts for a later one (the time of the equal readings is not started anew by a difference)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                self._local_equal_since = None\n                if self._local_since is None:\n",
+      "replace": "                if self._local_since is None:\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s03_a_new_plan_follows_a_change_that_holds_for_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-5a-101",
+      "description": "B2: a lasting change of the paired readings never starts a new plan",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                elif now - self._local_since >= LOCAL_REBUILD_SECONDS:\n                    reason = reason or REBUILD_LOCAL_READINGS\n",
+      "replace": "                elif now - self._local_since >= LOCAL_REBUILD_SECONDS:\n                    pass\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s03_a_new_plan_follows_a_change_that_holds_for_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-5a-102",
+      "description": "K3: the reserve of O back at 0.005 (a plant at the target goes above 0.6 q)",
+      "file": "custom_components/bosch_buderus_heating/read_plan.py",
+      "search": "O_RESERVE: Final = 0.045\n",
+      "replace": "O_RESERVE: Final = 0.005\n",
+      "killers": [
+        "tests/test_open_web_api_read_plan.py::test_oa_5a_n4_s05_the_reserve_of_o_holds_what_the_budget_runs_measured"
+      ]
+    },
+    {
+      "id": "M-OA-5a-103",
+      "description": "X148: after an outage of an O gateway the search for parts known before does not start again",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            self.discovery_recovery.restart(now_monotonic)\n\n    def diagnostics_summary",
+      "replace": "\n    def diagnostics_summary",
+      "killers": [
+        "tests/test_open_web_api_recovery.py::test_oa_5a_n3_s01_an_o_entry_recovers_after_an_outage_past_the_hold"
+      ]
+    },
+    {
+      "id": "M-OA-5a-104",
+      "description": "decided: stays: the app cloud no longer logs the closed breaker as an info line at its return",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "            _LOGGER.info(\n                \"PointT gateway answers again; the circuit breaker closed after \"\n",
+      "replace": "            _LOGGER.debug(\n                \"PointT gateway answers again; the circuit breaker closed after \"\n",
+      "killers": [
+        "tests/test_open_web_api_recovery.py::test_oa_5a_n4_s06_the_app_cloud_keeps_both_info_lines_at_its_return"
+      ]
+    },
+    {
+      "id": "M-OA-5a-105",
+      "description": "OA-P-13: an explicit refresh right after a cycle reads every group again (a full reading beside the plan)",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        return now - last < spacing\n",
+      "replace": "        return False\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_n4_s08_an_explicit_refresh_after_a_cycle_reads_no_path_twice"
+      ]
+    },
+    {
+      "id": "M-OA-5a-106",
+      "description": "OA-P-13: a group read exactly one spacing of the gate ago counts as read lately (the refresh leaves it out)",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        return now - last < spacing\n",
+      "replace": "        return now - last <= spacing\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_5a_n4_s07_an_explicit_refresh_leaves_out_a_group_the_plan_just_read"
+      ]
+    },
+    {
+      "id": "M-OA-5a-107",
+      "description": "OA-P-13: the spacing of an explicit refresh without the half wake-up of the gate",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        spacing = self._main_seconds() - self.plan.wake_interval.total_seconds() / 2\n",
+      "replace": "        spacing = self._main_seconds()\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_5a_n4_s07_an_explicit_refresh_leaves_out_a_group_the_plan_just_read"
+      ]
+    },
+    {
+      "id": "M-OA-5a-108",
+      "description": "W-1: the local access offers every reading of its inventory, also one it reads less often than its period (the cloud reads it, the plan counts it too few)",
+      "file": "custom_components/bosch_buderus_heating/local_selection.py",
+      "search": "                and view.actual_interval_seconds is not None\n                and view.target_interval_seconds is not None\n                and view.actual_interval_seconds\n                <= late_after(view.target_interval_seconds)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s01_the_local_access_offers_what_its_inventory_knows",
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s02_an_ol_plan_counts_by_the_local_inventory"
+      ]
+    },
+    {
+      "id": "M-OA-5a-109",
+      "description": "W-1: a reading read exactly at its period and grace counts as too seldom",
+      "file": "custom_components/bosch_buderus_heating/local_selection.py",
+      "search": "                and view.actual_interval_seconds\n                <= late_after(view.target_interval_seconds)\n",
+      "replace": "                and view.actual_interval_seconds\n                < late_after(view.target_interval_seconds)\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s01_the_local_access_offers_what_its_inventory_knows"
+      ]
+    },
+    {
+      "id": "M-OA-5a-110",
+      "description": "W-1: the first look ends as soon as the local inventory came (no main interval to measure it)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if now - self._local_known_since < LOCAL_FIRST_INTERVALS * main:\n",
+      "replace": "        if now - self._local_known_since < 0 * main:\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s09_a_plan_built_before_the_local_inventory_looks_once"
+      ]
+    },
+    {
+      "id": "M-OA-5a-111",
+      "description": "W-1: the first look never starts a new source (the plan without the local inventory runs 24 h)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._rebuild_asked = self._owa_source.rebuild_read_plan(REBUILD_LOCAL_READINGS)\n",
+      "replace": "        self._rebuild_asked = False\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s09_a_plan_built_before_the_local_inventory_looks_once",
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s14_the_first_look_reads_no_main_reading_twice"
+      ]
+    },
+    {
+      "id": "M-OA-5a-112",
+      "description": "W-1: the end of the first look is not kept for the access (every new source looks again)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._owa_source.local_looked()\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s09_a_plan_built_before_the_local_inventory_looks_once",
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s02_an_ol_plan_counts_by_the_local_inventory",
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s14_the_first_look_reads_no_main_reading_twice"
+      ]
+    },
+    {
+      "id": "M-OA-5a-113",
+      "description": "W-1: the time of the first look does not start again when the local inventory goes",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            if not self._owa_source.local_published():\n                self._local_known_since = None\n",
+      "replace": "            if not self._owa_source.local_published():\n                pass\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s09_a_plan_built_before_the_local_inventory_looks_once"
+      ]
+    },
+    {
+      "id": "M-OA-5a-114",
+      "description": "W-2: a group asked for counts as read lately also when its bulk query failed",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        with self.request(groups, chunk):\n            try:\n                results = await client.get_resources_bulk(gateway_id, chunk)\n",
+      "replace": "        for group in groups:\n            if group is not None:\n                self._read_at[group] = self._now\n        with self.request(groups, chunk):\n            try:\n                results = await client.get_resources_bulk(gateway_id, chunk)\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_5a_n4_s12_a_failed_bulk_query_is_no_reading",
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_n4_s10_a_refresh_after_a_failed_cycle_reads_the_main_readings"
+      ]
+    },
+    {
+      "id": "M-OA-5a-115",
+      "description": "W-2: a bulk query that gave no reading counts as a reading of its groups",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        if not any(item.resource is not None for item in results):\n            return results\n",
+      "replace": "        if False:\n            return results\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_5a_n4_s12_a_failed_bulk_query_is_no_reading"
+      ]
+    },
+    {
+      "id": "M-OA-5a-116",
+      "description": "W-1: the plan follows the real clock instead of the clock of the plant coordinator",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        # The clock of the plant coordinator (the harness steps it).\n        now = _plant_clock.monotonic() if now is None else now\n",
+      "replace": "        # The clock of the plant coordinator (the harness steps it).\n        now = time.monotonic() if now is None else now\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s02_an_ol_plan_counts_by_the_local_inventory"
+      ]
+    },
+    {
+      "id": "M-OA-5a-117",
+      "description": "round N2: the deadlines after a discovery stay at its end (the main readings wait up to the length of the discovery longer)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        data = await super()._async_discover_data(**options)\n        self._deadlines_from_answers()\n",
+      "replace": "        data = await super()._async_discover_data(**options)\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s13_a_reading_of_the_discovery_counts_at_its_answer"
+      ]
+    },
+    {
+      "id": "M-OA-5a-118",
+      "description": "round N2: the coordinator does not hear the answers of its discovery",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                self.gateway, self.inventory, answered=self._discovery_answered\n",
+      "replace": "                self.gateway, self.inventory\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s13_a_reading_of_the_discovery_counts_at_its_answer"
+      ]
+    },
+    {
+      "id": "M-OA-5a-119",
+      "description": "round N2: the last answer of a path in a discovery counts instead of the first",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            self._answered_at.setdefault(path, now)\n",
+      "replace": "            self._answered_at[path] = now\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s13_a_reading_of_the_discovery_counts_at_its_answer"
+      ]
+    },
+    {
+      "id": "M-OA-5a-120",
+      "description": "round N2: the answers of an earlier discovery count for the next one",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._answered_at = {}\n        data = await super()._async_discover_data(**options)\n",
+      "replace": "        data = await super()._async_discover_data(**options)\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s13_a_reading_of_the_discovery_counts_at_its_answer"
+      ]
+    },
+    {
+      "id": "M-OA-5a-121",
+      "description": "round N2: the discovery of the access hands its answers only to the inventory",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            if answered is not None:\n                answered(resources)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s13_a_reading_of_the_discovery_counts_at_its_answer"
+      ]
+    },
+    {
+      "id": "M-OA-5a-122",
+      "description": "K-2 (reviewer): a bulk query counts only when every item gave a value",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        if not any(item.resource is not None for item in results):\n",
+      "replace": "        if not all(item.resource is not None for item in results):\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_5a_n4_s15_a_partial_answer_reads_only_complete_groups"
+      ]
+    },
+    {
+      "id": "M-OA-5a-123",
+      "description": "K-1: the look before a cycle follows the real clock instead of the clock of the plant coordinator",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        now = _plant_clock.monotonic() if now is None else now\n        if not self._local_pending or self._local_known_since is None:\n",
+      "replace": "        now = time.monotonic() if now is None else now\n        if not self._local_pending or self._local_known_since is None:\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s14_the_first_look_reads_no_main_reading_twice"
+      ]
+    },
+    {
+      "id": "M-OA-5a-124",
+      "description": "K-1: the look does not wait for the deadline of the main readings",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        due = self._next_update.get(PollGroup.FAST, 0.0)\n        if now + POLL_DUE_TOLERANCE_SECONDS < due:\n            return False\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s09_a_plan_built_before_the_local_inventory_looks_once"
+      ]
+    },
+    {
+      "id": "M-OA-5a-125",
+      "description": "K-1: the cycle of the look reads as well (the main readings twice)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        return self._rebuild_asked and self.data is not None\n",
+      "replace": "        return False\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s14_the_first_look_reads_no_main_reading_twice",
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s09_a_plan_built_before_the_local_inventory_looks_once"
+      ]
+    },
+    {
+      "id": "M-OA-5a-126",
+      "description": "K-1: the cycle does not give way to the start reads of the new source",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if self._look_now():\n            # K-1: the new source starts at once; its start reads take the\n            # place of this cycle (no main reading twice).\n            return self.data\n",
+      "replace": "        if self._look_now():\n            pass\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s14_the_first_look_reads_no_main_reading_twice"
+      ]
+    },
+    {
+      "id": "M-OA-5a-127",
+      "description": "K-3 (reviewer): every new source of a binding looks again",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            and self.binding_id not in self.connection.local_looked\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s17_one_look_per_access_and_binding",
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s14_the_first_look_reads_no_main_reading_twice"
+      ]
+    },
+    {
+      "id": "M-OA-5a-128",
+      "description": "K-2: a path the plant does not have (404, 403) leaves its group unread",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "            if item.resource is not None or item.status in SETTLED_STATUSES\n",
+      "replace": "            if item.resource is not None\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_5a_n4_s15_a_partial_answer_reads_only_complete_groups",
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_n4_s16_a_refresh_reads_what_a_partial_answer_missed"
+      ]
+    },
+    {
+      "id": "M-OA-5a-129",
+      "description": "K-2: a path without an answer does not take back an earlier reading of its group",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "                    self._read_at.pop(group, None)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_5a_n4_s15_a_partial_answer_reads_only_complete_groups"
+      ]
+    },
+    {
+      "id": "M-OA-5a-130",
+      "description": "K-2: a group with a path without an answer counts as read",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "            if group is not None and group not in self._unread:\n",
+      "replace": "            if group is not None:\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_5a_n4_s15_a_partial_answer_reads_only_complete_groups",
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_n4_s16_a_refresh_reads_what_a_partial_answer_missed"
+      ]
+    },
+    {
+      "id": "M-OA-5a-131",
+      "description": "K-2: the groups without an answer are kept beyond their cycle",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        self._unread = set()\n        self._number += 1\n",
+      "replace": "        self._number += 1\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_5a_n4_s15_a_partial_answer_reads_only_complete_groups"
+      ]
+    },
+    {
+      "id": "M-OA-5a-132",
+      "description": "K-1: the look runs while the local inventory is gone",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if not self._owa_source.local_published():\n            self._local_known_since = None\n            return False\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s09_a_plan_built_before_the_local_inventory_looks_once"
+      ]
+    },
+    {
+      "id": "M-OA-5a-133",
+      "description": "W-3: a path that keeps failing takes its group back in every cycle (read again after every cycle)",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "            elif path in self._failing:\n                continue\n",
+      "replace": "",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_5a_n4_s15_a_partial_answer_reads_only_complete_groups",
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_n4_s16_a_refresh_reads_what_a_partial_answer_missed"
+      ]
+    },
+    {
+      "id": "M-OA-5a-134",
+      "description": "W-3: a path that answered again keeps its run of errors (a new fault is not read again at once)",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "            if path in settled:\n                self._failing.discard(path)\n",
+      "replace": "            if path in settled:\n                pass\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_5a_n4_s15_a_partial_answer_reads_only_complete_groups"
+      ]
+    },
+    {
+      "id": "M-OA-5a-135",
+      "description": "K-5: the look also comes after a failed cycle (in an outage of the cloud)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if not self.last_update_success:\n            # K-5:",
+      "replace": "        if False:\n            # K-5:",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s09_a_plan_built_before_the_local_inventory_looks_once",
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s19_no_look_in_an_outage_of_the_cloud"
+      ]
+    },
+    {
+      "id": "M-OA-5a-136",
+      "description": "W-1: the deadline of a group counts from each reading again (no grid)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            self._next_update[group] = deadline + max(0, steps + 1) * interval\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_n4_s20_the_deadlines_lie_on_one_grid"
+      ]
+    },
+    {
+      "id": "M-OA-5a-137",
+      "description": "W-1: the next deadline may follow a late reading by less than half an interval",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            steps = math.floor((now_monotonic + interval / 2 - deadline) / interval)\n",
+      "replace": "            steps = math.floor((now_monotonic - deadline) / interval)\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_n4_s20_the_deadlines_lie_on_one_grid"
+      ]
+    },
+    {
+      "id": "M-OA-5a-138",
+      "description": "W-1: a reading a wake-up late skips an interval of the grid (ceil)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            steps = math.floor((now_monotonic + interval / 2 - deadline) / interval)\n",
+      "replace": "            steps = math.ceil((now_monotonic + interval / 2 - deadline) / interval)\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_n4_s20_the_deadlines_lie_on_one_grid"
+      ]
+    },
+    {
+      "id": "M-OA-5a-139",
+      "description": "W-1: a reading before its deadline moves the deadline on by an interval",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            self._next_update[group] = deadline + max(0, steps + 1) * interval\n",
+      "replace": "            self._next_update[group] = deadline + max(1, steps + 1) * interval\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_n4_s20_the_deadlines_lie_on_one_grid"
+      ]
+    },
+    {
+      "id": "M-OA-5a-140",
+      "description": "W-1: a slot is read also in a cycle without a due group (alone, a request of its own)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            return ()\n        return super()._early_reads(paths_by_group, due_groups, now_monotonic)\n",
+      "replace": "            pass\n        return super()._early_reads(paths_by_group, due_groups, now_monotonic)\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_n4_s20_a_slot_waits_for_a_cycle_with_a_due_group"
+      ]
+    },
+    {
+      "id": "M-OA-5a-141",
+      "description": "W-1: a due group whose paths were all read in their period still takes the slots along",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            set(paths_by_group.get(group, ())) - self._progress(group, now_monotonic)\n",
+      "replace": "            set(paths_by_group.get(group, ()))\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_n4_s20_a_slot_waits_for_a_cycle_with_a_due_group"
+      ]
+    },
+    {
+      "id": "M-OA-5a-142",
+      "description": "OA-PRIV (plan 3.19): every cycle reads the private paths again",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        quiet = self._private_unread()\n",
+      "replace": "        quiet: frozenset[str] = frozenset()\n",
+      "killers": [
+        "tests/test_owa_path_privacy.py::test_the_open_web_api_reads_a_private_path_once"
+      ]
+    },
+    {
+      "id": "M-OA-5a-143",
+      "description": "OA-PRIV: the groups of the start-up readings keep the private paths",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            }\n        self._drop_private_reads()\n",
+      "replace": "            }\n",
+      "killers": [
+        "tests/test_owa_path_privacy.py::test_the_open_web_api_reads_a_private_path_once"
+      ]
+    },
+    {
+      "id": "M-OA-5a-144",
+      "description": "OA-PRIV: a disabled entity counts as a reason to read a private path",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if enabled and entity.disabled_by is not None:\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_owa_path_privacy.py::test_the_open_web_api_reads_a_private_path_once"
+      ]
+    },
+    {
+      "id": "M-OA-5a-145",
+      "description": "OA-PRIV: an enabled entity of a private path does not bring it back into the groups",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        return frozenset(private).difference(wanted)\n",
+      "replace": "        return frozenset(private)\n",
+      "killers": [
+        "tests/test_owa_path_privacy.py::test_the_open_web_api_reads_a_private_path_once"
+      ]
+    },
+    {
+      "id": "M-OA-5a-146",
+      "description": "K-7: only a value ends the run of errors of a path (a 404 between two errors keeps the group read)",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "            if path in settled:\n                self._failing.discard(path)\n",
+      "replace": "            if path in settled:\n                if any(\n                    item.path == path and item.resource is not None for item in results\n                ):\n                    self._failing.discard(path)\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_5a_n4_s15_a_partial_answer_reads_only_complete_groups"
+      ]
+    },
+    {
+      "id": "M-OA-5a-147",
+      "description": "K-4: the coordinator of a new plan does not hand its view over (the sensors are unavailable until the new source read them)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                previous._handing_over = True\n",
+      "replace": "                pass\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s18_the_display_holds_through_the_new_plan_of_the_look"
+      ]
+    },
+    {
+      "id": "M-OA-5a-148",
+      "description": "K-4: the new source shows no value carried over",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            self._carried = dict(previous.data or {})\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s18_the_display_holds_through_the_new_plan_of_the_look"
+      ]
+    },
+    {
+      "id": "M-OA-5a-149",
+      "description": "K-4: the runtime keeps no view through the new start of a new plan",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "        if keep_view:\n            self._retain(key, context)\n",
+      "replace": "        if False:\n            self._retain(key, context)\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s18_the_display_holds_through_the_new_plan_of_the_look"
+      ]
+    },
+    {
+      "id": "M-OA-5a-150",
+      "description": "K-4: the handed-over view stops like a stopped source (its values unavailable before the new source publishes)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if not (retain and self._handing_over):\n",
+      "replace": "        if True:\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s18_the_display_holds_through_the_new_plan_of_the_look"
+      ]
+    },
+    {
+      "id": "M-OA-5a-151",
+      "description": "K-4: the released view keeps its values current and its timer running",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if not self._handing_over:\n            return\n        self.data = {\n",
+      "replace": "        if True:\n            return\n        self.data = {\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s18_the_display_holds_through_the_new_plan_of_the_look"
+      ]
+    },
+    {
+      "id": "M-OA-5a-152",
+      "description": "K-6: a moment with the readings of the plan ends a difference (symmetric)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                elif now - self._local_equal_since >= LOCAL_EQUAL_SECONDS:\n",
+      "replace": "                elif True:\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s03_a_new_plan_follows_a_change_that_holds_for_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-5a-153",
+      "description": "K-6: readings equal to the plan never end a difference",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                    self._local_since = self._local_equal_since = None\n",
+      "replace": "                    pass\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s03_a_new_plan_follows_a_change_that_holds_for_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-5a-154",
+      "description": "R-39 under O/OL: an enabled Wi-Fi entity gets no reading (its path stays out of the groups)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._read_opted_in(quiet)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_owa_path_privacy.py::test_a_switched_on_wifi_row_is_read_periodically"
+      ]
+    },
+    {
+      "id": "M-OA-5a-155",
+      "description": "R-39 under O/OL: the stored descriptions of a discovery wipe the value an enabled Wi-Fi entity shows",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        discovered = {**stored, **self._opted_in_shown(stored), **result.found}\n",
+      "replace": "        discovered = {**stored, **result.found}\n",
+      "killers": [
+        "tests/test_owa_path_privacy.py::test_a_switched_on_wifi_row_is_read_periodically"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,434 @@
+"""Self-tests of the tools of the budget runs (package OA-LL): the sliding
+window, the book of requests per purpose, the 429 count, the age of the
+readings, the larger plant, the known gaps and the measure of a blockade
+and the local interface with the paired readings (tests/helpers/oa_ll_runs.py).
+They run in every suite; the runs themselves only with --multiday."""
+
+from __future__ import annotations
+
+import asyncio
+import dataclasses
+import gc
+import time
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+from custom_components.bosch_buderus_heating import request_gate
+from custom_components.bosch_buderus_heating.local_api.catalog import request_for_path
+from custom_components.bosch_buderus_heating.local_probe import TransportFailure
+from custom_components.bosch_buderus_heating.local_read import ReadState
+from custom_components.bosch_buderus_heating.request_gate import GateTicket, Purpose
+from tests.helpers import runtime_rule
+from tests.helpers.fake_clock import LoopBridge, SteadyClock
+from tests.helpers.oa_ll_runs import (
+    DAY,
+    IDENTITY_PATHS,
+    REFERENCE_START,
+    SAME_TIME_ANSWERS,
+    PairedLocal,
+    RequestBook,
+    ServedExit,
+    ServedLog,
+    blockades,
+    freshness_gaps,
+    known_gap,
+    large_plant,
+    long_run_harness,
+    paired_paths,
+    sliding_max,
+    slow_callbacks,
+    too_many,
+    uris,
+)
+from tests.helpers.open_web_api_server import (
+    QUERY,
+    JournalEntry,
+    SimulatedOpenWebApi,
+    default_gateway,
+)
+from tests.test_local_probe import CONTEXT
+
+
+def test_oa_ll_s01_the_window_of_24_h_slides_over_every_request() -> None:
+    """OA-LL-S01: the most requests in any window [t, t + 24 h): a request
+    exactly 24 h after another is in the next window; an empty run has 0."""
+    assert sliding_max([]) == (0, 0.0)
+    assert sliding_max([0.0, 10.0, DAY - 1, DAY]) == (3, 0.0)
+    assert sliding_max([0.0, DAY, DAY + 1, DAY + 2]) == (3, DAY)
+    assert sliding_max([5.0, 1.0, 3.0], width=3.0) == (2, 1.0)
+
+
+def _entry(
+    at: float, status: int | None, *paths: str, resource: str = QUERY
+) -> JournalEntry:
+    entry = JournalEntry("GET", resource, (), "", {}, b"", at, at)
+    entry.status, entry.paths, entry.resource = status, paths, resource
+    return entry
+
+
+def test_oa_ll_s02_429_and_the_age_of_each_reading() -> None:
+    """OA-LL-S02: only 429 answers count (from a time on); the age of a path
+    runs from the start to its first answer, between answers and from the
+    last one to the end; a failed answer does not refresh it; a path read
+    alone counts as well."""
+    simulator = SimulatedOpenWebApi(clock=SteadyClock())
+    simulator.journal += [
+        _entry(100.0, 200, "/a", "/b"),
+        _entry(200.0, 429, "/a"),
+        _entry(250.0, 504, "/a"),
+        _entry(400.0, 200, "/a"),
+        _entry(450.0, None, resource="/c"),
+        _entry(500.0, 200, resource="/c"),
+    ]
+    assert too_many(simulator) == 1
+    assert too_many(simulator, since=300.0) == 0
+    assert freshness_gaps(
+        simulator, ["/a", "/b", "/c", "/d"], since=0.0, until=1000.0
+    ) == {"/a": 600.0, "/b": 900.0, "/c": 500.0, "/d": 1000.0}
+
+
+def test_oa_ll_s03_the_book_keeps_the_purpose_of_each_ticket() -> None:
+    """OA-LL-S03: each request is booked with the purpose of the ticket it
+    is sent under ("none" without a ticket), a bulk query with its paths in
+    the order of their numbers; the list of gateways is no request to the
+    gateway."""
+    clock = SteadyClock()
+    book = RequestBook(clock)
+    base = "http://127.0.0.1:1/gateways"
+    token = request_gate._TICKET.set(
+        GateTicket(scope="1", purpose=Purpose.POLL_CORE, method="GET", path=QUERY)
+    )
+    try:
+        book.note(
+            "GET",
+            f"{base}/1{QUERY}",
+            {"uri10": "/j", "uri2": "/b", "uri1": "/a"},
+        )
+        clock.advance(60)
+        book.note("GET", f"{base}/1{QUERY}?uri1=%2Fx&uri2=%2Fy", None)
+    finally:
+        request_gate._TICKET.reset(token)
+    book.note("GET", f"{base}/1/system/basicInfo", None)
+    book.note("GET", base, None)
+    assert [(row.purpose, row.path, row.paths) for row in book.rows] == [
+        ("poll_core", QUERY, ("/a", "/b", "/j")),
+        ("poll_core", QUERY, ("/x", "/y")),
+        (None, "/system/basicInfo", ()),
+        (None, "/gateways", ()),
+    ]
+    assert book.by_purpose() == {"poll_core": 2, "none": 1}
+    assert book.times(since=1030.0) == [1060.0, 1060.0]
+    assert uris([("uri3", "/c"), ("other", "x"), ("uri1", "/a")]) == ("/a", "/c")
+
+
+@pytest.mark.parametrize(("kind", "profile"), [("k40", "k40-web"), ("k30", "k30-web")])
+def test_oa_ll_s04_the_large_plant_is_valid_for_its_contract(
+    kind: str, profile: str
+) -> None:
+    """OA-LL-S04: the larger plant has 4 heating circuits, 2 hot water
+    circuits, 2 zones and (here) 3 heat sources, the folders list each
+    circuit, and every document answers the schema of the pinned contract of
+    its type."""
+    plant = large_plant(gateway_type=kind, sources=3)
+    simulator = SimulatedOpenWebApi(
+        profile=profile, clock=SteadyClock(), gateways=[plant]
+    )
+    folders = {
+        path: [item["id"] for item in plant.documents[path]["references"]]
+        for path in ("/heatingCircuits", "/dhwCircuits")
+    }
+    assert folders == {
+        "/heatingCircuits": [f"/heatingCircuits/hc{n}" for n in range(1, 5)],
+        "/dhwCircuits": ["/dhwCircuits/dhw1", "/dhwCircuits/dhw2"],
+    }
+    assert simulator._children(plant, "/zones") == ["/zones/zn1", "/zones/zn2"]
+    assert "/heatingCircuits/hc2/operationMode" not in plant.missing
+    problems = [
+        problem
+        for path, document in plant.documents.items()
+        if simulator.contract.match(path) is not None
+        for problem in simulator.contract.answer_problems(path, document)
+    ]
+    assert problems == []
+    assert sum(path.startswith("/heatingCircuits/hc4/") for path in plant.documents) > 3
+    sources = {
+        path.split("/")[2]
+        for path in plant.documents
+        if path.startswith("/heatSources/hs")
+    }
+    assert sources == {"hs1", "hs2", "hs3"}
+
+
+def test_oa_ll_s05_a_known_gap_is_strict() -> None:
+    """OA-LL-S05: an open known gap is an expected failure with its owner and
+    reason; a closed one fails the test (the marker must go)."""
+    with pytest.raises(pytest.xfail.Exception, match="OA-X: reason"):
+        known_gap(False, "OA-X", "reason")
+    with pytest.raises(pytest.fail.Exception, match="remove the known gap"):
+        known_gap(True, "OA-X", "reason")
+
+
+async def test_oa_ll_s06_a_callback_that_holds_the_loop_is_found() -> None:
+    """OA-LL-S06: a callback of the loop that computes for 150 ms of CPU time
+    is found (with its time), one that yields at once is not; a callback
+    that runs the slow one inline (as a time change runs due timers) is not
+    counted twice, and the steps of the calling task (the test) do not
+    count; the measure ends with the block. CPU time: a loaded machine
+    stretches the wall time, never the computation (review W-5)."""
+    loop = asyncio.get_running_loop()
+
+    def busy() -> None:
+        end = time.thread_time() + 0.15
+        while time.thread_time() < end:
+            pass
+
+    def inline() -> None:
+        asyncio.events.Handle(busy, (), loop)._run()
+
+    with slow_callbacks(0.1) as slow:
+        loop.call_soon(busy)
+        loop.call_soon(lambda: None)
+        loop.call_soon(inline)
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+        busy()
+        await asyncio.sleep(0)
+    assert len(slow) == 2 and all(entry.own >= 0.1 for entry in slow), slow
+    assert all(entry.name.endswith("busy") for entry in slow), slow
+    assert all(entry.computed >= 0.1 > entry.blocked for entry in slow), slow
+    assert asyncio.events.Handle._run.__name__ == "_run"
+
+
+async def test_oa_ll_s08_the_local_interface_answers_its_paired_readings() -> None:
+    """OA-LL-S08: the local interface of a run answers the paired readings of
+    the plant with the value and unit of their cloud documents (numbers as
+    decimals, as the gateway sends them) and the identity paths; every other
+    path is not found; while it is down nothing answers in time; a reading
+    answered more than SAME_TIME_ANSWERS times at one time of the clock is
+    noted once (checked_steps fails the step on it)."""
+    plant = default_gateway()
+    local = PairedLocal(plant)
+    paired = paired_paths(plant)
+    assert "/heatSources/returnTemperature" in paired
+    assert "/heatingCircuits/hc1/operationMode" not in paired
+    assert set(local.answers) == paired | IDENTITY_PATHS
+    client = local.client(SteadyClock())(CONTEXT, None, None)
+    found = await client.read(request_for_path("/heatSources/returnTemperature"))
+    document = plant.documents["/heatSources/returnTemperature"]
+    assert found.state is ReadState.SUCCESS
+    data = found.observation.data
+    assert (float(data.value), data.unit) == (
+        document["value"],
+        document["unitOfMeasure"],
+    )
+    assert data.measurement is not None
+    missing = await client.read(request_for_path("/heatSources/actualModulation"))
+    assert (missing.state, missing.status) == (ReadState.PATH_ERROR, 404)
+    path = "/heatSources/returnTemperature"
+    for _ in range(SAME_TIME_ANSWERS - 1):
+        await client.read(request_for_path(path))
+    assert local.repeated == []
+    for _ in range(2):
+        await client.read(request_for_path(path))
+    assert local.repeated == [(local.answered_at[path], path)]
+    local.down = True
+    timed_out = await client.read(request_for_path("/heatSources/returnTemperature"))
+    assert (timed_out.state, timed_out.problem) == (
+        ReadState.PATH_ERROR,
+        TransportFailure.TIMEOUT,
+    )
+    assert local.failed == 1 and len(local.reads) == 3 + SAME_TIME_ANSWERS + 1
+
+
+def test_oa_ll_s07_the_ids_of_the_package_count_for_the_rule() -> None:
+    """OA-LL-S07: the self-test IDs of this package and the catalog IDs of
+    its runs are found by the test rule (TL-20, plan 8.1)."""
+
+    def run() -> None:
+        """OA-LL-S01, OA-P-01, OA-P-23 and OA-F-38."""
+
+    item: Any = SimpleNamespace(function=run)
+    assert runtime_rule.catalog_ids(item) == (
+        "OA-LL-S01",
+        "OA-P-01",
+        "OA-P-23",
+        "OA-F-38",
+    )
+
+
+def test_oa_ll_s09_a_reading_leaves_the_slower_rate_only_for_a_reason() -> None:
+    """OA-LL-S09: an exit from the slower cloud rate is explained only when
+    the local access failed or was not ready; a value of a healthy, ready
+    access explains nothing, fresh or late (older than late_after of its
+    interval, or never answered: stale). Whether a reading was at the slower
+    rate at a time follows from the readings at the start of the log and its
+    exits and entries up to that time."""
+
+    def gone(
+        at: float, age: float | None, *, condition: str = "ready", failing: bool = False
+    ) -> ServedExit:
+        return ServedExit(at, "/a", "cloud", age, 330.0, condition, failing)
+
+    assert not gone(0.0, 330.0).explained and not gone(0.0, 330.0).stale
+    assert gone(0.0, 330.5).stale and not gone(0.0, 330.5).explained
+    assert gone(0.0, None).stale and not gone(0.0, None).explained
+    assert gone(0.0, 10.0, failing=True).explained
+    assert gone(0.0, 10.0, condition="unavailable").explained
+    log = ServedLog(frozenset({"/a"}), [gone(100.0, 400.0)], [(200.0, "/a")])
+    assert [log.served_at("/a", at) for at in (50.0, 100.0, 150.0, 200.0)] == [
+        True,
+        False,
+        False,
+        True,
+    ]
+    assert not log.served_at("/b", 300.0)
+
+
+async def test_oa_ll_s10_a_long_run_moves_the_clock_in_order(
+    hass: Any, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OA-LL-S10: the harness of a long run, with its own simulator or not,
+    moves the clock with the ordered bridge (every timer at its own test
+    time), and that bridge waits for the requests to the simulator, a run of
+    the recordings and the local scheduler, as the one of the harness
+    (RV-OA-T1d W-3); with the local interface of a plant each step checks
+    the answers at one time (checked_steps)."""
+    for plant in (None, large_plant()):
+        harness = long_run_harness(
+            hass,
+            "O",
+            hass_storage={},
+            tmp_path=tmp_path,
+            monkeypatch=monkeypatch,
+            plant=plant,
+        )
+        assert harness.bridge.ordered
+        assert harness.bridge.busy == [
+            harness.simulator.busy,
+            harness.recordings_busy,
+            harness.local_busy,
+        ]
+    local = PairedLocal(default_gateway())
+    harness = long_run_harness(
+        hass,
+        "OL",
+        hass_storage={},
+        tmp_path=tmp_path,
+        monkeypatch=monkeypatch,
+        local=local,
+    )
+    assert harness.bridge.ordered and harness.local is local
+    assert harness.advance.__name__ == "checked"
+
+
+async def test_oa_ll_s11_a_slow_callback_is_measured_against_the_load() -> None:
+    """OA-LL-S11 (RV-OA-LL round 5 W-1): the computed part of a slow
+    callback is divided by the slowdown of a reference work measured right
+    after it, the blocked part (a sleep) is not; a blockade is a callback
+    above the limit normalized, or one that held the loop over half the
+    limit twice (round 6 KL-3). 150 ms of computation on a machine twice as
+    slow as at the start is no blockade once (75 ms), but twice; 90 ms
+    there (45 ms) is none twice either; 150 ms of sleep is one whatever the
+    slowdown (the wall criterion)."""
+    loop = asyncio.get_running_loop()
+    runs = iter([0.001] * REFERENCE_START + [0.002] * 100)
+
+    def reference() -> float:
+        return next(runs)
+
+    def computes() -> None:
+        end = time.thread_time() + 0.15
+        while time.thread_time() < end:
+            pass
+
+    def sleeps() -> None:
+        # Three waits of 50 ms (TL-20 fails a single real wait over 0.1 s).
+        for _ in range(3):
+            time.sleep(0.05)
+
+    with slow_callbacks(0.1, reference) as slow:
+        loop.call_soon(computes)
+        loop.call_soon(sleeps)
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+    computed, slept = slow
+    assert computed.slowdown == slept.slowdown == 2.0, slow
+    assert computed.computed >= 0.15 and computed.normalized < 0.1, computed
+    assert slept.blocked >= 0.15 and slept.normalized > 0.1, slept
+    assert blockades([computed], 0.1) == []
+    assert blockades([computed, computed], 0.1) == [computed, computed]
+    assert blockades([computed, slept], 0.1) == [slept]
+    other = dataclasses.replace(computed, name="other")
+    assert blockades([computed, other], 0.1) == []
+    short = dataclasses.replace(computed, computed=0.09)
+    assert short.normalized < 0.05
+    assert blockades([short, short], 0.1) == []
+
+
+async def test_oa_ll_s12_the_ordered_bridge_lets_ready_work_end_before_a_step(
+    hass: Any,
+) -> None:
+    """OA-LL-S12 (RV-OA-LL round 5 K-1): a background task that moves one
+    await on per turn of the loop (as the new start of a source after a new
+    read plan) ends at the test time its timer fired, not with the turns
+    the next steps of the bridge give it."""
+    bridge = LoopBridge(hass, SteadyClock(), ordered=True)
+    ended: list[float] = []
+
+    async def hops() -> None:
+        for _ in range(50):
+            await asyncio.sleep(0)
+        ended.append(bridge.elapsed)
+
+    def start() -> None:
+        hass.async_create_background_task(hops(), "hops")
+
+    hass.loop.call_later(10, start)
+    hass.loop.call_later(20, lambda: None)
+    await bridge.advance(30)
+    assert ended == [pytest.approx(10.0, abs=0.01)]
+
+
+# OA-LL-S13: lists of one item each (tracked by the garbage collector, about
+# 64 bytes): a full collection over them takes about 40 ms of CPU time on
+# an idle machine, twice the limit of the test.
+COLLECTED_HEAP = 600_000
+COLLECTION_LIMIT = 0.02
+
+
+async def test_oa_ll_s13_a_collection_of_the_garbage_collector_is_no_blockade() -> None:
+    """OA-LL-S13 (RV-OA-LL round 7 W-1): a collection of the garbage
+    collector over a large heap in a callback is measured apart (its count,
+    its CPU time, the longest one) and not charged to the callback: that one
+    is no blockade; a callback that computes 150 ms and then collects stays
+    one, with its computation as its own time."""
+    loop = asyncio.get_running_loop()
+    heap = [[None] for _ in range(COLLECTED_HEAP)]
+
+    def collects() -> None:
+        gc.collect()
+
+    def computes() -> None:
+        end = time.thread_time() + 0.15
+        while time.thread_time() < end:
+            pass
+        gc.collect()
+
+    try:
+        with slow_callbacks(COLLECTION_LIMIT) as slow:
+            loop.call_soon(collects)
+            await asyncio.sleep(0)
+            loop.call_soon(computes)
+            await asyncio.sleep(0)
+    finally:
+        del heap
+    assert slow.collections >= 2, slow.collections
+    assert slow.longest_collection > COLLECTION_LIMIT, slow.longest_collection
+    assert slow.collected >= 2 * COLLECTION_LIMIT, slow.collected
+    assert [entry.name.rsplit(".", 1)[-1] for entry in slow] == ["computes"], slow
+    (computed,) = slow
+    assert 0.15 <= computed.computed < 0.15 + COLLECTION_LIMIT, computed
+    assert computed.collected > COLLECTION_LIMIT, computed
+    assert blockades(slow, COLLECTION_LIMIT) == [computed]

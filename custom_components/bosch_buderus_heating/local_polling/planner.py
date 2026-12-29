@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -106,6 +106,11 @@ class PollPlanner:
         self._candidates = candidates()
         self.discovery_problem: str | None = None
         self.attempts = {lane: 0 for lane in Lane}
+        # AENDERUNGEN 0f no. 4 (OA-11c): the paths registered entities read;
+        # among the reads due at the same time they go first, each until it
+        # has been read once after the start (``read_after_start``, paths).
+        self.preferred: Callable[[], frozenset[str]] | None = None
+        self.read_after_start: set[str] = set()
 
     @property
     def wheel(self) -> int:
@@ -213,8 +218,22 @@ class PollPlanner:
 
     def _regular(self, now: float, track: ReadTrack) -> ReadRequest | None:
         # The inventory's keys are the targets: worked out once per record.
+        # AENDERUNGEN 0f no. 4 (OA-11c): of the reads due at the same time
+        # (after a start all of them) the paths of registered entities not
+        # read since the start come first, in path order like the local plant
+        # view; then, and once each was read, the order of before.
+        first = self.preferred() if self.preferred is not None else frozenset()
+        if first and self.read_after_start:
+            first = first - self.read_after_start
         due = [
-            (r.due, r.created, target, r)
+            (
+                r.due,
+                r.request.path not in first,
+                r.request.path if r.request.path in first else "",
+                r.created,
+                target,
+                r,
+            )
             for target, r in self.inventory.records.items()
             if r.confirmed
             and r.active
@@ -222,7 +241,7 @@ class PollPlanner:
             and target not in self.inflight
             and request_track(r.request) is track
         ]
-        return min(due, key=lambda item: item[:3])[3].request if due else None
+        return min(due, key=lambda item: item[:5])[5].request if due else None
 
     def _explicit(self, now: float, track: ReadTrack) -> ReadRequest | None:
         for operation in self.operations:
@@ -343,6 +362,8 @@ class PollPlanner:
         borrow = track is ReadTrack.DATA_POINTS and self.may_borrow(now)
         work = Work(request, selected, self.sequence, now, track, borrow)
         self.inflight[request.target] = work
+        if self.preferred is not None:
+            self.read_after_start.add(request.path)
         self.wheels[track] = (self.wheels[track] + 1) % len(WHEEL)
         self.next_starts[track] = now + self.start_gaps[track]
         if selected is Lane.DISCOVERY and self.slice_started is None:

@@ -67,6 +67,7 @@ from collections.abc import Awaitable, Callable, Coroutine
 from dataclasses import dataclass, field, replace
 from typing import Any, ClassVar, Final, TypeVar
 
+from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
 from homeassistant.helpers import entity_registry as er
 from hypothesis import note
 from hypothesis import strategies as st
@@ -99,6 +100,7 @@ from tests.helpers.mode_harness import (
     Named,
     Register,
     TransitionEvidence,
+    _paths,
     _placeholders,
     local_scan,
     transition_failures,
@@ -396,6 +398,18 @@ class Gap:
     # Only findings of entities back in the step (a placeholder before it,
     # a real object after it: judged against their last real object, R2-1).
     back: bool = False
+    # The releases of Home Assistant (major.minor) on which the witness must
+    # fail (None: every one): a finding of the pace of the old test bridge
+    # that shows on one release in every run and on others now and then. The
+    # gap covers its findings on every release; only on these its witness is
+    # a strict xfail, elsewhere a non-strict one (it runs and is judged, a
+    # finding is allowed).
+    releases: frozenset[str] | None = None
+
+    @property
+    def strict_here(self) -> bool:
+        """The witness must fail on the release of Home Assistant under test."""
+        return self.releases is None or HA_RELEASE in self.releases
 
     @property
     def witness_step(self) -> int:
@@ -429,11 +443,39 @@ def _entity_of(text: str) -> str:
 
 
 _O_MODES: Final = frozenset({"O", "OL"})
+# The release of Home Assistant under test (Gap.releases).
+HA_RELEASE: Final = f"{MAJOR_VERSION}.{MINOR_VERSION}"
+# The releases the gaps bound to releases were measured on (the three of the
+# CI: minimum 2026.5, compatibility 2026.9, quality 2026.12): on another
+# release OA-11c-S27 fails until deep[4] is measured there and Gap.releases
+# is set, so a new release never makes a pin silent.
+MEASURED_RELEASES: Final = frozenset({"2026.5", "2026.9", "2026.12"})
+# A long run of the local plant view with reloads before the app joins (the
+# first five steps of deep[4] of MOD-04).
+_LONG_LOCAL_VIEW: Final = (
+    "OL",
+    ("reload", "off_open_web_api", "reload", "remove_open_web_api", "add_app"),
+)
+# The whole sequence of deep[4] of MOD-04 (DEEP_SEED + 4, start OL).
+_DEEP_4: Final = (
+    "OL",
+    (
+        *_LONG_LOCAL_VIEW[1],
+        "restart",
+        "remove_local",
+        "restart",
+        "reload",
+        "add_local",
+        "restart",
+        "cloud_change_to_open_web_api",
+    ),
+)
 # Checks this model finds today beyond the matrix, with the package that
-# settles each (the source of the Open Web API stays dark until OA-ON; the
-# unit rule of local single values is OA-11c; the clean-up of the sensors of
-# a removed access and the hand-over of local single entities in a long
-# sequence are OA-11b).
+# settles each (the source of the Open Web API stays dark until OA-ON, which
+# also keeps the classes of the readings the local plant view serves alone;
+# the documents of the test plant without type and unit and the pace of the
+# old test bridge are OA-T1d; the clean-up of the sensors of a removed access
+# and the hand-over of local single entities in a long sequence are OA-11b).
 MODEL_FOUND: Final[tuple[Gap, ...]] = (
     Gap(
         "register",
@@ -478,10 +520,10 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
     # a local single entity no source delivers any more is a stand-in at once.
     Gap(
         "P3",
-        "OA-11c",
+        "OA-T1d",
         "a reading of the local plant view gets a state class once the app "
-        "serves it (the unit rule of local single values, plan 3.16: class "
-        "and state class stay)",
+        "serves it: the documents of the test plant carry no type and no "
+        "unitOfMeasure (follow-up OA-T1d-N7; with both the gap is gone)",
         # The cloud change lets the local plant view serve the readings alone
         # (they lose the state class, the next gap); the app that joins later
         # gives it back. After remove_app and a reload or new start the same
@@ -501,12 +543,14 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
     ),
     Gap(
         "P3",
-        "OA-11c",
-        "a reading that had its unit, state class or device class (from a "
+        "OA-ON",
+        "product finding (plan 3.16, AENDERUNGEN 0f no. 22): with the units "
+        "in the documents of the test plant the state class of five sensors "
+        "is still lost while the local plant view serves them alone. "
+        "A reading that had its unit, state class or device class (from a "
         "cloud, or kept by its object without a source) loses it in the local "
-        "plant view once the view serves it alone (the unit rule of local "
-        "single values, plan 3.16: a reading without a unit keeps the stored "
-        "one, class and state class stay); at whatever step, also an outage "
+        "plant view once the view serves it alone (plan 3.16: class and state "
+        "class stay); at whatever step, also an outage "
         "or the final hour (OA-11a-N1: with objects without a source the "
         "readings are no placeholders before they come back)",
         # AL -> OL: the local plant view serves the readings of the app alone
@@ -514,6 +558,42 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         ("AL", ("cloud_change_to_open_web_api",)),
         ends=frozenset({"L", "OL"}),
         pattern=_LOST_SCHEMA,
+    ),
+    Gap(
+        "P1",
+        "OA-T1d",
+        "pace of the old test bridge, no product fault (follow-up OA-T1d-N7): "
+        "when the app joins after the local plant view ran with reloads, the "
+        "live average room temperature of zone 1 (current for 3 x 60 s) was "
+        "last read about 600 s before the step, since the old bridge reads one "
+        "path per 60 s step there; which live reading is current at that "
+        "moment hangs on the read order after a start (AENDERUNGEN 0f no. 4, "
+        "OA-11c; the base without it is green)",
+        _LONG_LOCAL_VIEW,
+        starts=frozenset({"L"}),
+        steps=frozenset({"add_app"}),
+        ends=frozenset({"AL"}),
+        pattern=r"^lost its value: sensor\.heating_zone_1_average_room_temperature$",
+    ),
+    Gap(
+        "P3",
+        "OA-T1d",
+        "pace of the old test bridge, no product fault (follow-up OA-T1d-N7): "
+        "in the same step the live humidity of heating circuit 1 (current for "
+        "3 x 60 s) is no longer current, so the app's view, which lacks it, "
+        "leaves it without its unit; the base without the read order after a "
+        "start is green. Whether the reading is still current depends on the "
+        "pace of the bridge under the Home Assistant release (on 2026.12 in "
+        "every run, on 2026.5 and 2026.9 now and then): a gap of the "
+        "long sequence of deep[4], at its fifth step, strict on 2026.12 only",
+        _DEEP_4,
+        starts=frozenset({"L"}),
+        steps=frozenset({"add_app"}),
+        ends=frozenset({"AL"}),
+        pattern=r"^sensor\.heating_heating_circuit_1_current_humidity: unit % -> None$",
+        at=5,
+        deep=True,
+        releases=frozenset({"2026.12"}),
     ),
     # OA-11b settled the gaps of the hand-over when the app joins after a long
     # run of the local plant view with reloads (OL, reload, off_open_web_api,
@@ -655,6 +735,14 @@ class RecordTimes(logging.Handler):
 class ChaosHarness(ModeHarness):
     """The mode harness with outages of its servers and the evidence of one
     step of any kind (``observe``)."""
+
+    # A new start settles on the old bridge as every other part of a step:
+    # ordered, it read every path of the local plant within seconds while the
+    # live entry before and the hour after read about one path per step, and
+    # the sequences then judged the end of the slow reads against the start
+    # of a fast one (OA-T1d-N6: derived rows added by a reload, the readings
+    # the app plant lacks after add_app; ModeHarness.change keeps it ordered).
+    ordered_settle: ClassVar[bool] = False
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
@@ -1175,8 +1263,10 @@ class HaChaos(ModelMachine):
         harness = self.harness
         assert harness is not None
         registers: dict[str, Any] = {}
+        first: list[int] = []
 
         async def again() -> None:
+            first.append(len(harness.local.reads))
             (
                 registers["reloaded"],
                 registers["restarted"],
@@ -1188,11 +1278,15 @@ class HaChaos(ModelMachine):
         # slow local reads at once: P10a judges added rows), P10 and P10a of
         # the half against the register before it.
         self.verify(state.mode, half, evidence, Named(grows=True), CHANGE_CHECKS)
+        # The paths first read after the new start (as ModeHarness.change):
+        # P10a excuses the rows that follow them.
+        reads = harness.local.reads
         kept = replace(
             evidence,
             after=evidence.before,
             reloaded=registers["reloaded"],
             restarted=registers["restarted"],
+            read_later=_paths(reads[first[0] :]) - _paths(reads[: first[0]]),
         )
         self.verify(state.mode, half, kept, Named(), RESTART_CHECKS, half=half)
 

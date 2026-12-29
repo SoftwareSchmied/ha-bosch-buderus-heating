@@ -38,6 +38,9 @@ from custom_components.bosch_buderus_heating.managed_open_web_api import (
     OpenWebApiSource,
 )
 from custom_components.bosch_buderus_heating.open_web_api.client import QUERY_PATH
+from custom_components.bosch_buderus_heating.pointt.exceptions import (
+    ServiceUnavailable,
+)
 from custom_components.bosch_buderus_heating.poll_group import PollGroup
 from custom_components.bosch_buderus_heating.request_gate import Level, Purpose
 from custom_components.bosch_buderus_heating.write_service import (
@@ -65,6 +68,14 @@ async def run_for(harness: ModeHarness, seconds: float) -> None:
     end = harness.clock.monotonic() + seconds
     while (left := end - harness.clock.monotonic()) > 1e-6:
         await harness.advance(min(STEP, left), step=STEP)
+
+
+def measured(harness: ModeHarness) -> ModeHarness:
+    """The harness with the ordered bridge, set before ``async with``
+    (OA-T1d-S21): a test that counts requests or measures times sees every
+    timer fire at its own test time (RV-OA-T1d round 2, 3b)."""
+    harness.bridge.ordered = True
+    return harness
 
 
 def running(harness: ModeHarness) -> OpenWebApiCoordinator:
@@ -110,12 +121,13 @@ async def test_oa_5a_n3_s01_an_o_entry_recovers_after_an_outage_past_the_hold(
     logs exactly one error line (no traceback) and before it the two
     warnings of the plant coordinator, once per outage (the failed batch
     refresh O81, the opened breaker O80), after it only debug lines; its end
-    is one info line ("Fetching ... data recovered"). The gate books exactly
-    the probes of the window as probe_recovery (K-c)."""
+    is one info line ("Fetching ... data recovered"), and the search for
+    parts known before starts again (X148). The gate books exactly the
+    probes of the window as probe_recovery (K-c)."""
     caplog.set_level(logging.DEBUG, logger=INTEGRATION)
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
-    async with mode_harness(
-        hass, "O", hass_storage=hass_storage, tmp_path=tmp_path
+    async with measured(
+        mode_harness(hass, "O", hass_storage=hass_storage, tmp_path=tmp_path)
     ) as harness:
         await run_for(harness, SETTLE)
         coordinator = running(harness)
@@ -142,10 +154,20 @@ async def test_oa_5a_n3_s01_an_o_entry_recovers_after_an_outage_past_the_hold(
         assert len(probes) <= 3
         back_at = len(caplog.records)
         back = harness.clock.monotonic()
+        searches: list[float] = []
+        search_again = coordinator.discovery_recovery.restart
+
+        def restart(now: float) -> bool:
+            searches.append(now)
+            return search_again(now)
+
+        monkeypatch.setattr(coordinator.discovery_recovery, "restart", restart)
         simulator.gateway.online = True
         while not coordinator.last_update_success:
             assert harness.clock.monotonic() - back <= main, "no recovery"
             await harness.advance(STEP, step=STEP)
+        # X148: the search for parts known before starts again once.
+        assert len(searches) == 1, searches
         assert running(harness) is coordinator
         assert not coordinator.read_cycle.unavailable(harness.clock.monotonic())
         asked = [
@@ -205,8 +227,8 @@ async def test_oa_5a_n3_s10_an_unexpected_error_of_the_probe_is_shown_once(
     recovers once the probe answers."""
     caplog.set_level(logging.DEBUG, logger=INTEGRATION)
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
-    async with mode_harness(
-        hass, "O", hass_storage=hass_storage, tmp_path=tmp_path
+    async with measured(
+        mode_harness(hass, "O", hass_storage=hass_storage, tmp_path=tmp_path)
     ) as harness:
         await run_for(harness, SETTLE)
         coordinator = running(harness)
@@ -247,6 +269,53 @@ async def test_oa_5a_n3_s10_an_unexpected_error_of_the_probe_is_shown_once(
             await harness.advance(STEP, step=STEP)
 
 
+@pytest.mark.parametrize("mode", ["A", "AL"])
+async def test_oa_5a_n4_s06_the_app_cloud_keeps_both_info_lines_at_its_return(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    mode: str,
+) -> None:
+    """OA-5a-N4-S06 (RV-OA-5a-N3 round 2; decided: stays): the app cloud
+    (A, AL) is not changed by the one info line of the Open Web API. After an
+    outage of an hour it logs, as before, the two warnings and the one error
+    line while it is down and two info lines at its return: the closed
+    breaker and Home Assistant's "Fetching ... data recovered"."""
+    caplog.set_level(logging.DEBUG, logger=INTEGRATION)
+    async with mode_harness(
+        hass, mode, hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        assert harness.app is not None
+        await run_for(harness, 1800)
+        first = len(caplog.records)
+        harness.app.bulk_error = ServiceUnavailable(503)
+        await run_for(harness, 3600)
+        back_at = len(caplog.records)
+        harness.app.bulk_error = None
+        await run_for(harness, 1800)
+
+    def shown(records: list[logging.LogRecord]) -> list[tuple[str, str]]:
+        return [
+            (record.levelname, record.getMessage()[:36])
+            for record in records
+            if record.name.startswith(INTEGRATION) and record.levelno >= logging.INFO
+        ]
+
+    down = shown(caplog.records[first:back_at])
+    assert sorted(down) == [
+        ("ERROR", "Error fetching bosch_buderus_heating"),
+        ("WARNING", "PointT batch refresh failed (service"),
+        ("WARNING", "PointT gateway circuit breaker opene"),
+    ], down
+    returned = shown(caplog.records[back_at:])
+    assert returned == [
+        ("INFO", "PointT gateway answers again; the ci"),
+        ("INFO", "Fetching bosch_buderus_heating-0123 "),
+    ], returned
+
+
 def gate_state(hass: HomeAssistant) -> Any:
     """The state of the gateway in the request gate (its cadence)."""
     return hass.data[managed_open_web_api.GATE]._scopes[GATEWAY_ID]
@@ -275,8 +344,8 @@ async def test_oa_5a_n3_s02_explicit_refreshes_follow_the_main_interval_of_the_p
     interval (explicit refreshes and cycles together), never as a write."""
     assert await async_setup_component(hass, "homeassistant", {})
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
-    async with mode_harness(
-        hass, "O", hass_storage=hass_storage, tmp_path=tmp_path
+    async with measured(
+        mode_harness(hass, "O", hass_storage=hass_storage, tmp_path=tmp_path)
     ) as harness:
         assert harness.entry is not None
         await run_for(harness, SETTLE)

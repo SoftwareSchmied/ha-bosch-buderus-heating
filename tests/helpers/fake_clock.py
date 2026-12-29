@@ -135,6 +135,10 @@ QUIET_TIMEOUT = 10.0
 REAL_SOON = 0.05
 # A step that keeps setting timers due at once ends with a finding.
 MAX_TIMERS_PER_STEP = 100_000
+# Turns of the loop the ordered bridge lets the work that is ready run
+# before a step (settle); a loop that never runs out of ready work ends with
+# a finding.
+MAX_SETTLE_TURNS = 100_000
 # The refresh timer of a DataUpdateCoordinator: due at the whole second of
 # the loop's time plus its own fraction (int(loop.time()) + microsecond +
 # interval).
@@ -397,8 +401,11 @@ class LoopBridge:
         Assistant has finished what the answers started (no simulated time
         passes). A request still in flight once a Patience of QUIET_TIMEOUT
         seconds is spent fails the test instead of timing out on the next
-        step."""
+        step. ``ordered``: also until the loop has no other work ready
+        (settle)."""
         if not self.busy:
+            if self.ordered:
+                await self.settle()
             return
         patience = Patience(QUIET_TIMEOUT)
         while True:
@@ -415,5 +422,30 @@ class LoopBridge:
                     )
                 await asyncio.sleep(0)
             await self.hass.async_block_till_done()
+            if self.ordered:
+                await self.settle()
             if not any(check() for check in self.busy):
                 return
+
+    async def settle(self) -> None:
+        """Let the loop run every piece of work that is ready, until none is
+        left but this wait (no simulated time passes). async_block_till_done
+        waits only for the tracked tasks: a background task of Home Assistant
+        (the run of a source, its new start after a new read plan) moves one
+        await on per turn of the loop and ran on with the turns the next
+        steps gave it. Its work then ended at a test time that depended on
+        the timers of other code in between, some of them on the real time
+        (the delayed write of a Store), so a load changed when the first
+        cycle of a new start ran and every cycle after it (RV-OA-LL round 5
+        K-1: 569 or 641 requests a day)."""
+        loop = self.hass.loop
+        ready = getattr(loop, "_ready", None)
+        if ready is None:
+            return
+        for _ in range(MAX_SETTLE_TURNS):
+            await asyncio.sleep(0)
+            if not ready:
+                return
+        raise AssertionError(
+            f"the loop still had work ready after {MAX_SETTLE_TURNS} turns"
+        )

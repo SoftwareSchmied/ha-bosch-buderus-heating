@@ -10,7 +10,9 @@ everything else goes through its methods. Version 1 holds:
   window of the daily rule, the request book (96 + 1 slots of a quarter of
   an hour per purpose), the pause of the gateway and the cooldowns of written
   paths, with the wall time of the last update. A gateway expires 24 h
-  after it.
+  after it. Optional: the book of other programs (``foreign``, 96 + 1
+  slots, OA-UX2 Teil B); a record without it (an earlier version) reads
+  with an empty one, an unreadable row of it is left out alone.
 * ``gates``: per request gate the step of its access pause and the wall time
   of its last 429; the access pause itself is a row of ``cloud_pauses`` for
   every access of the gate (``GATE_SERVICE``).
@@ -86,6 +88,8 @@ _FINDING: Final = re.compile(r"[0-9a-f]{16}")
 MAX_COOLDOWNS: Final = 64
 # 96 + 1 slots for every purpose and the reconciled shortfall.
 MAX_BOOK_ROWS: Final = BOOK_SLOTS * (len(Purpose) + 1)
+# The slots of the book of other programs (OA-UX2 Teil B).
+MAX_FOREIGN_ROWS: Final = BOOK_SLOTS
 MAX_PROGRESS_ITEMS: Final = 512
 MAX_TEXT: Final = 256
 # A wall time or a duration beyond this is no time of this world.
@@ -235,6 +239,7 @@ def _gate_state(record: Mapping[str, Any]) -> dict[str, Any] | None:
         if not _text(path) or not _time(until):
             return None
         paths[path] = float(until)
+    foreign = _foreign_rows(record.get("foreign"))
     return {
         "tat": None if tat is None else float(tat),
         "quota": quota,
@@ -242,7 +247,25 @@ def _gate_state(record: Mapping[str, Any]) -> dict[str, Any] | None:
         "book": rows,
         "pause_until": None if pause is None else float(pause),
         "cooldowns": paths,
+        **({"foreign": foreign} if foreign else {}),
     }
+
+
+def _foreign_rows(rows: object) -> list[list[float]]:
+    """The book of other programs of a gateway (OA-UX2 Teil B): optional; a
+    row that is no [wall time, positive amount] pair is left out on its own
+    (the rest of the record stays), at most MAX_FOREIGN_ROWS rows."""
+    found: list[list[float]] = []
+    for row in rows if isinstance(rows, list) else ():
+        if (
+            isinstance(row, list)
+            and len(row) == 2
+            and _time(row[0])
+            and finite(row[1])
+            and 0 < row[1] <= _MAX_QUOTA
+        ):
+            found.append([float(row[0]), float(row[1])])
+    return found[-MAX_FOREIGN_ROWS:]
 
 
 class _NewerStore(Exception):
@@ -1013,6 +1036,11 @@ def _copy_state(state: Mapping[str, Any]) -> dict[str, Any]:
         "book": [list(row) for row in state["book"]],
         "pause_until": state["pause_until"],
         "cooldowns": dict(state["cooldowns"]),
+        **(
+            {"foreign": [list(row) for row in state["foreign"]]}
+            if state.get("foreign")
+            else {}
+        ),
     }
 
 

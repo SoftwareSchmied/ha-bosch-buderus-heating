@@ -23,6 +23,7 @@ from homeassistant.util import dt as dt_util
 
 from . import BoschBuderusConfigEntry, rrc_platforms
 from . import legacy_bus_controls as legacy_bus
+from .access_types import control_status_shown
 from .aircon_entities import track_aircon_binary_sensors
 from .aircon_faults import track_aircon_fault_sensor
 from .bacon.access import BaconAccess
@@ -526,6 +527,11 @@ class BoschBuderusCloudControlBinarySensor(
     def __init__(self, coordinator: BoschBuderusDataUpdateCoordinator) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.gateway.gateway_id}:cloud_control"
+        # B-040: switched on for a new plant of a new access kind (O/OL);
+        # existing plants keep their registry entry (plan 7.1).
+        source = getattr(coordinator, "source", None)
+        if control_status_shown(getattr(source, "binding", None)):
+            self._attr_entity_registry_enabled_default = True
         self._status: tuple[str | None, datetime | None] | None = None
         self._cancel_end: Callable[[], None] | None = None
         # The pause end the armed timer waits for (O14).

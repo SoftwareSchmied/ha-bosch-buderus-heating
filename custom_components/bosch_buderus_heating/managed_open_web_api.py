@@ -34,10 +34,13 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import replace
 from datetime import date
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final, TypeGuard, cast
 
 from homeassistant.config_entries import ConfigEntry
@@ -47,6 +50,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.loader import async_get_integration
+from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 from . import coordinator as _plant_clock
@@ -66,7 +70,13 @@ from .configuration import (
 from .configuration_management import section
 from .connection_runtime import ConnectionPhase, SourceDriver, SourceFailure
 from .const import DOMAIN, PollingProfile, polling_profile_from_options
-from .coordinator import POLL_DUE_TOLERANCE_SECONDS, IdleAfterFailure
+from .coordinator import (
+    _CLOUD_COPY_IN_USE,
+    POLL_DUE_TOLERANCE_SECONDS,
+    SOURCE_STOPPED_CATEGORY,
+    Freshness,
+    IdleAfterFailure,
+)
 from .discovery_inventory import ORIGIN_OPEN_WEB_API, DiscoveryInventory
 from .entity_keys import LEGACY_KEYS, semantic_key
 from .local_selection import LocalSelection, eligible_path
@@ -122,7 +132,8 @@ from .request_gate import (
     request_purpose,
 )
 from .request_gate_store import GateBinding, gate_store
-from .resource_catalog import poll_group
+from .resource_catalog import is_opt_in_diagnostic_resource, poll_group
+from .resource_privacy import is_private_path
 from .startup_data import StartupSession
 from .write_policies import OPEN_WEB_API_WRITE_PLAN
 from .write_service import (
@@ -168,6 +179,22 @@ REBUILD_DISCOVERY: Final = "discovery"
 REBUILD_QUOTA: Final = "quota"
 REBUILD_LOCAL_READINGS: Final = "local_readings"
 QUOTA_REBUILD_SECONDS: Final = 86400.0
+# B2 (OA-5a-N4): the paired readings the local access gives by its
+# inventory differ from the plan's this long before the plan is computed
+# anew (a local outage or a short change starts nothing; as q, 24 h).
+LOCAL_REBUILD_SECONDS: Final = QUOTA_REBUILD_SECONDS
+# RV-OA-5a-N4 K-6: the paired readings must equal those of the plan this long
+# before a running difference ends (asymmetric: a reading that is in time
+# again only for a moment does not start the 24 h anew).
+LOCAL_EQUAL_SECONDS: Final = 3600.0
+# RV-OA-5a-N4 W-1: after a start of the access the plan of an OL binding is
+# built before the local source has published and measured its inventory;
+# it is computed anew once, this many main intervals of the plan after the
+# inventory came, at the next deadline of the main readings before the cycle
+# reads them, when the paired readings it gives differ (its first look; no
+# change in the sense of LOCAL_REBUILD_SECONDS; K-1: the start reads of the
+# new source take the place of that cycle).
+LOCAL_FIRST_INTERVALS: Final = 1
 
 
 # A held 401 whose confirmation could not be sent is tried again after this.
@@ -381,6 +408,9 @@ class OpenWebApiConnection:
         self.catalogs: dict[GatewayKind, WebCatalog] = {}
         # The permission the listeners of the runtime saw last.
         self._shown_permission: str | None = "unknown"
+        # RV-OA-5a-N4 W-1: the bindings whose plan had its first look at the
+        # local inventory since this access started.
+        self.local_looked: set[str] = set()
 
     def __repr__(self) -> str:
         return "<OpenWebApiConnection>"
@@ -455,11 +485,15 @@ class OpenWebApiConnection:
         )
 
     def discovery(
-        self, gateway: Gateway, inventory: DiscoveryInventory
+        self,
+        gateway: Gateway,
+        inventory: DiscoveryInventory,
+        answered: Callable[[Mapping[str, Resource]], None] | None = None,
     ) -> OpenWebApiDiscovery | None:
         """The discovery of one gateway through this access (plan 3.11): its
         progress in the store of the request gate per key epoch, what it finds
-        into the inventory with the origin of the Open Web API."""
+        into the inventory with the origin of the Open Web API and to
+        ``answered`` (at the time of its answer, OA-LL-N2)."""
         catalog = self.catalog(gateway)
         if catalog is None:
             return None
@@ -474,6 +508,8 @@ class OpenWebApiConnection:
 
         def found(resources: Mapping[str, Resource]) -> None:
             inventory.record(gateway, resources, origin=ORIGIN_OPEN_WEB_API)
+            if answered is not None:
+                answered(resources)
 
         def searched(nothing: bool) -> None:
             provider.note_search(gateway_id, all_not_found=nothing)
@@ -508,7 +544,12 @@ class OpenWebApiConnection:
             if self._closed or self.runtime.source_context(binding_id) is not context:
                 return
             _LOGGER.debug("The read plan of a binding is computed anew (%s)", reason)
-            self.runtime.restart_source(context)
+            # K-4 (RV-OA-5a-N4): the view stays shown until the new source
+            # publishes, with the values read so far.
+            previous = self.runtime.source_data(binding_id)
+            if isinstance(previous, OpenWebApiCoordinator):
+                previous._handing_over = True
+            self.runtime.restart_source(context, keep_view=True)
 
         self.hass.loop.call_soon(restart)
         return True
@@ -677,6 +718,8 @@ class OpenWebApiSource(ManagedCloudSource):
     def _coordinator(self, client: Any, gateway: Gateway) -> OpenWebApiCoordinator:
         coordinator = OpenWebApiCoordinator(self, client, gateway)
         coordinator.follow_cadence()
+        # K-4: the view of the previous source of a new read plan.
+        coordinator.carry_over(self.connection.runtime.retained_data(self.binding_id))
         return coordinator
 
     def _plant_coordinator(
@@ -715,6 +758,29 @@ class OpenWebApiSource(ManagedCloudSource):
         local = LocalSelection(self.connection.runtime, self.binding.target_id)
         return local.has_local_access
 
+    def local_look_due(self) -> bool:
+        """RV-OA-5a-N4 W-1: whether the plan of this OL binding still gets
+        its first look at the local inventory in this access: once after
+        every start of the access (the local source publishes its inventory
+        after the cloud plan is built and measures how punctually it reads);
+        False in O and for a plan that reads the paired readings anyway."""
+        plan, has_local = self._base_plan()
+        return (
+            has_local
+            and plan.paired_reads is PairedReads.SKIP_WHILE_LOCAL
+            and self.binding_id not in self.connection.local_looked
+        )
+
+    def local_published(self) -> bool:
+        """Whether a local source of the plant published its inventory."""
+        selection = LocalSelection(self.connection.runtime, self.binding.target_id)
+        return selection.offered_paths() is not None
+
+    def local_looked(self) -> None:
+        """The first look of this binding is done (W-1): later changes of the
+        paired readings follow LOCAL_REBUILD_SECONDS."""
+        self.connection.local_looked.add(self.binding_id)
+
     def _base_plan(self) -> tuple[ReadPlan, bool]:
         """The plan of the table (profile, local readings or not) and whether
         the plant has a local access (OL) or not (O)."""
@@ -723,27 +789,57 @@ class OpenWebApiSource(ManagedCloudSource):
         has_local = self.has_local_access
         return open_web_api_read_plan(profile, local=has_local), has_local
 
+    def _resources(
+        self, gateway: Gateway, resources: Mapping[str, Resource] | None
+    ) -> Mapping[str, Resource]:
+        if resources is not None:
+            return resources
+        if self._inventory is None:
+            return {}
+        return self._inventory.resources(gateway.gateway_id)
+
     def plan_counts(
         self, gateway: Gateway, resources: Mapping[str, Resource] | None = None
     ) -> Counter[PollGroup]:
         """The paths per group the plan counts: of the stored inventory (or
         ``resources``) the ones the access offers; in OL without the paired
-        readings, which the cloud does not read while their local value is
-        valid (RV-OA-5a W2)."""
-        if resources is None:
-            resources = (
-                self._inventory.resources(gateway.gateway_id)
-                if self._inventory is not None
-                else {}
-            )
+        readings the cloud does not read while their local value is valid
+        (RV-OA-5a W2; which ones: ``local_skipped``)."""
+        resources = self._resources(gateway, resources)
         catalog = self.connection.catalog(gateway)
-        plan, has_local = self._base_plan()
-        paired = has_local and plan.paired_reads is PairedReads.SKIP_WHILE_LOCAL
+        skipped = self.local_skipped(gateway, resources)
         return Counter(
             poll_group(resource)
             for path, resource in resources.items()
-            if (catalog is None or catalog.allows("GET", path))
-            and not (paired and eligible_path(path))
+            if (catalog is None or catalog.allows("GET", path)) and path not in skipped
+        )
+
+    def local_skipped(
+        self, gateway: Gateway, resources: Mapping[str, Resource] | None = None
+    ) -> frozenset[str]:
+        """B2 (plan 3.9, OA-5a-N4): the paths of the inventory (or
+        ``resources``) the cloud skips in OL, as the coordinator does
+        (``_served_period``): paired readings that are no counter, cannot be
+        adjusted through the cloud and are no cloud copy a control or a
+        calculation reads (``_CLOUD_COPY_IN_USE``), and only those the local
+        access gives by its inventory (``LocalSelection.offered_paths``).
+        Empty in O and while the local access has published no inventory:
+        then every paired reading counts (the plan reads less, never more)."""
+        plan, has_local = self._base_plan()
+        if not has_local or plan.paired_reads is not PairedReads.SKIP_WHILE_LOCAL:
+            return frozenset()
+        offered = LocalSelection(
+            self.connection.runtime, self.binding.target_id
+        ).offered_paths()
+        if not offered:
+            return frozenset()
+        return frozenset(
+            path
+            for path, resource in self._resources(gateway, resources).items()
+            if path in offered
+            and eligible_path(path)
+            and not resource.metadata.writable
+            and _CLOUD_COPY_IN_USE.match(path) is None
         )
 
     def read_plan(
@@ -767,8 +863,25 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
     write path (plan 3.10, write_service.py)."""
 
     inventory_origin = ORIGIN_OPEN_WEB_API
+    # K-4 (RV-OA-5a-N4): this coordinator hands its view over to the new
+    # source of a new read plan; the values the new one shows until it read
+    # them itself (carry_over).
+    _handing_over = False
+    _carried: Mapping[str, ResourceSnapshot] = MappingProxyType({})
+    # K-6: since when the paired readings equal the plan's again.
+    _local_equal_since: float | None = None
 
     def __init__(self, source: OpenWebApiSource, client: Any, gateway: Gateway) -> None:
+        # B2 (OA-5a-N4): the paired readings the plan leaves to the local
+        # access, and since when the local inventory gives others; W-1:
+        # whether the plan was built without that inventory, and since when
+        # it is there.
+        self._built_skipped = source.local_skipped(gateway)
+        self._local_since: float | None = None
+        self._local_pending = source.local_look_due()
+        self._local_known_since: float | None = None
+        # OA-LL-N2: when the running discovery first answered each path.
+        self._answered_at: dict[str, float] = {}
         self._built_counts = source.plan_counts(gateway)
         self._plan = source.read_plan(gateway, self._built_counts)
         self._plan_quota = source.connection.quota(gateway.gateway_id)
@@ -822,7 +935,8 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         line of the breaker ("circuit breaker closed") is a debug message
         here. Otherwise the recovery of the plant coordinator as it is: the
         new search of parts after an outage (X148) under the same condition.
-        The app cloud, the local and the iCom access keep both lines."""
+        The app cloud, the local and the iCom access keep both lines
+        (decided: stays, OA-5a-N4-S06)."""
         since, self._circuit_outage_since = self._circuit_outage_since, None
         super()._record_gateway_recovery(now_monotonic)
         if since is not None:
@@ -839,6 +953,144 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         message: RV-OA-5a-N3 W-1)."""
         return {**super().diagnostics_summary(), "probe_error": self._probe_error}
 
+    def _rebuild_poll_groups(self, unread: frozenset[str] | None = None) -> None:
+        """OA-PRIV (plan 3.19): a private path (``is_private_path``: an
+        address, an identifier, network data of the gateway) is no part of
+        the groups of the Open Web API unless an enabled entity reads it
+        (the opt-in diagnostics of the Wi-Fi, R-39): the discovery reads it
+        once, no cycle reads it again, which saves quota. The app cloud
+        reads as before. R-39 holds for every source: an enabled opt-in
+        diagnostic is read periodically (``_read_opted_in``)."""
+        super()._rebuild_poll_groups(unread)
+        self._drop_private_reads()
+
+    def _drop_private_reads(self) -> None:
+        """OA-PRIV: the private paths without an enabled entity leave the
+        groups (after every rebuild of the groups)."""
+        quiet = self._private_unread()
+        if quiet:
+            self._paths_by_group = {
+                group: tuple(path for path in paths if path not in quiet)
+                for group, paths in self._paths_by_group.items()
+            }
+        self._read_opted_in(quiet)
+
+    def _read_opted_in(self, quiet: frozenset[str]) -> None:
+        """R-39 under the Open Web API: an enabled opt-in diagnostic whose
+        path the catalog reads only at the start (the Wi-Fi addresses) is
+        read with the hourly readings (the first time with the start reads
+        of the reload that enabling an entity starts). Its value is never
+        stored, so the enabled entity would otherwise stay without a
+        reading; a disabled one stays at the one reading of the discovery."""
+        hourly = self._paths_by_group.get(PollGroup.HOURLY)
+        if hourly is None:
+            return
+        grouped = {path for paths in self._paths_by_group.values() for path in paths}
+        offered = self.offered_path
+        opted = tuple(
+            path
+            for path in self.resources
+            if is_opt_in_diagnostic_resource(path)
+            and is_private_path(path)
+            and path not in quiet
+            and path not in grouped
+            and (offered is None or offered(path))
+        )
+        if opted:
+            self._paths_by_group = {
+                **self._paths_by_group,
+                PollGroup.HOURLY: (*hourly, *opted),
+            }
+
+    def _private_unread(self) -> frozenset[str]:
+        """The private paths of the plant without an enabled entity."""
+        private = [path for path in self.resources if is_private_path(path)]
+        entry = getattr(self, "_config_entry", None)
+        if not private or entry is None:
+            return frozenset(private)
+        wanted = registered_paths(
+            self.hass, entry.entry_id, self.gateway.gateway_id, private, enabled=True
+        )
+        return frozenset(private).difference(wanted)
+
+    # ------------------------------------------------------------ K-4
+    def retain_for_local(self) -> bool:
+        """K-4 (RV-OA-5a-N4): the view of a source that hands over to the
+        new source of a new read plan stays shown until that publishes, also
+        without a local access (O)."""
+        return self._handing_over or super().retain_for_local()
+
+    def _cloud_source_stopped(self) -> bool:
+        """K-4: a hand-over is no stop of the cloud: the values read stay
+        valid until the new source of the same binding shows its own."""
+        return not self._handing_over and super()._cloud_source_stopped()
+
+    async def async_stop_source(self, *, retain: bool = False) -> None:
+        """K-4: a source that hands its view over (a new read plan, plan
+        3.9) stops its cloud work but keeps its values and its display; the
+        fault baseline goes to the new source (P49b). Released when the new
+        source publishes (``async_release_retention``)."""
+        if not (retain and self._handing_over):
+            await super().async_stop_source(retain=retain)
+            return
+        self.local_retained = True
+        tasks = tuple(self._manual_setpoint_tasks.values())
+        self.cancel_manual_setpoint_recovery()
+        await self.async_shutdown()
+        await self._updates.stop(tasks)
+        await self.faults.async_hand_over()
+
+    async def async_release_retention(self) -> None:
+        """K-4: the new source published: the handed-over view ends like a
+        stopped source (no value of it stays current, no timer of it runs)."""
+        await super().async_release_retention()
+        if not self._handing_over:
+            return
+        self.data = {
+            key: replace(
+                value,
+                available=False,
+                freshness=Freshness.STALE,
+                last_error_category=SOURCE_STOPPED_CATEGORY,
+                ended=True,
+            )
+            for key, value in (self.data or {}).items()
+        }
+        self._cancel_validity_timer()
+
+    def carry_over(self, previous: object) -> None:
+        """K-4: the values of the coordinator that hands its view over to
+        this one, shown until this one read them itself."""
+        if (
+            isinstance(previous, OpenWebApiCoordinator)
+            and previous._handing_over
+            and previous.gateway.gateway_id == self.gateway.gateway_id
+        ):
+            self._carried = dict(previous.data or {})
+
+    def displayed_cloud_snapshot(self, path: str) -> ResourceSnapshot | None:
+        """K-4: a reading this coordinator has not read yet shows the value
+        carried over from the previous source of the binding, within its
+        validity."""
+        shown = super().displayed_cloud_snapshot(path)
+        carried = self._carried.get(path)
+        if (
+            carried is None
+            or not carried.available
+            or carried.last_success is None
+            or (shown is not None and shown.available)
+        ):
+            return shown
+        if (
+            shown is not None
+            and shown.last_attempt is not None
+            and shown.last_attempt > carried.last_success
+        ):
+            return shown  # read by this coordinator since (also in vain)
+        if self._expired(carried, dt_util.utcnow()):
+            return shown
+        return carried
+
     def _merge_startup_resources(self, snapshots: dict[str, ResourceSnapshot]) -> None:
         """The groups of the start-up readings hold only what a cycle may ask
         in a bulk query (``offered_path``, OA-5a-FIX)."""
@@ -849,6 +1101,7 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
                 group: tuple(path for path in paths if offered(path))
                 for group, paths in self._paths_by_group.items()
             }
+        self._drop_private_reads()
 
     # ------------------------------------------------------------ writes
     def _wire_writes(self, catalog: Any, client: Any) -> None:
@@ -1136,7 +1389,7 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         (``rediscovery``) gets only what a run found."""
         if self._discovery is None and self.inventory is not None:
             self._discovery = self._owa_source.connection.discovery(
-                self.gateway, self.inventory
+                self.gateway, self.inventory, answered=self._discovery_answered
             )
         if self._discovery is None:
             raise PointTError("The discovery of the Open Web API is not ready")
@@ -1150,10 +1403,56 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         stored = (
             self.inventory.resources(self.gateway.gateway_id) if self.inventory else {}
         )
-        discovered = {**stored, **result.found}
+        discovered = {**stored, **self._opted_in_shown(stored), **result.found}
         if result.state == "complete":
             self._plan_after_discovery(discovered, result.shape)
         return discovered
+
+    def _opted_in_shown(self, stored: Mapping[str, Resource]) -> dict[str, Resource]:
+        """R-39: the inventory keeps no value of an opt-in diagnostic. Where
+        the stored descriptions stand for a discovery, the value an enabled
+        entity of one shows stays (otherwise every start would wipe it until
+        its next reading)."""
+        shown = getattr(self, "data", None) or {}
+        return {
+            path: snapshot.resource
+            for path, resource in stored.items()
+            if not resource.has_value
+            and is_opt_in_diagnostic_resource(path)
+            and (snapshot := shown.get(path)) is not None
+            and snapshot.resource.has_value
+        }
+
+    def _discovery_answered(self, resources: Mapping[str, Resource]) -> None:
+        """OA-LL-N2: a block of the running discovery answered now; the
+        first answer of each path counts as its reading at that time."""
+        now = _plant_clock.monotonic()
+        for path in resources:
+            self._answered_at.setdefault(path, now)
+
+    async def _async_discover_data(self, **options: Any) -> Any:
+        """OA-LL-N2: the readings of a discovery count with the time of their
+        answer, not with its end: each group is next due at the latest one
+        interval after the first answer of one of its paths (a long
+        discovery moved the first plan reading of the main readings up to
+        1455 s after their answer, above 1.1 main intervals)."""
+        self._answered_at = {}
+        data = await super()._async_discover_data(**options)
+        self._deadlines_from_answers()
+        return data
+
+    def _deadlines_from_answers(self) -> None:
+        """The deadline of each group: at the latest one interval of the
+        group after the first discovery answer of one of its paths."""
+        for group, paths in self._paths_by_group.items():
+            times = [
+                self._answered_at[path] for path in paths if path in self._answered_at
+            ]
+            if times and group in self._next_update:
+                self._next_update[group] = min(
+                    self._next_update[group],
+                    min(times) + self._group_interval(group).total_seconds(),
+                )
 
     def _plan_after_discovery(
         self, resources: Mapping[str, Resource], shape: PlantShape | None
@@ -1171,16 +1470,100 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             self._rebuild_reason = REBUILD_DISCOVERY
 
     async def _async_update_data(self) -> Any:
+        if self._look_now():
+            # K-1: the new source starts at once; its start reads take the
+            # place of this cycle (no main reading twice).
+            return self.data
         data = await super()._async_update_data()
         self._hold_unoffered()
         self._follow_plan()
         return data
 
+    def _early_reads(
+        self,
+        paths_by_group: Mapping[PollGroup, tuple[str, ...]],
+        due_groups: tuple[PollGroup, ...],
+        now_monotonic: float,
+    ) -> tuple[tuple[PollGroup, str], ...]:
+        """RV-OA-LL round 6 W-1: the paths of a slot (O41) only in a cycle
+        that reads a due group anyway; a slot whose time came waits for the
+        next such cycle. A refresh outside the wake-ups (the read-back of a
+        change, an explicit refresh) moves the wake-ups of Home Assistant,
+        not the deadlines of the groups: a slot read alone a wake-up before
+        the main readings then cost a request of its own in every main
+        interval (the day of the border plant at 605 instead of 532
+        requests after a new start of the source 9 s later)."""
+        if not any(
+            set(paths_by_group.get(group, ())) - self._progress(group, now_monotonic)
+            for group in due_groups
+        ):
+            return ()
+        return super()._early_reads(paths_by_group, due_groups, now_monotonic)
+
+    def _advance_groups(
+        self, groups: tuple[PollGroup, ...], now_monotonic: float
+    ) -> None:
+        """RV-OA-LL round 6 W-1: the next deadline of a group read now is
+        the deadline it had, moved on by whole intervals of the group to the
+        first one more than half an interval after this reading. Each group
+        keeps its grid: a reading a wake-up late, a refresh outside the
+        wake-ups or a new start of the source that took longer moves no
+        deadline against another, groups due together stay together, so the
+        requests of a day do not depend on the phase of the wake-ups. A
+        group read late keeps its next deadline (no interval is skipped)."""
+        previous = {group: self._next_update.get(group) for group in groups}
+        super()._advance_groups(groups, now_monotonic)
+        for group, deadline in previous.items():
+            if deadline is None:
+                continue
+            interval = self._group_interval(group).total_seconds()
+            steps = math.floor((now_monotonic + interval / 2 - deadline) / interval)
+            self._next_update[group] = deadline + max(0, steps + 1) * interval
+
+    def _look_now(self, now: float | None = None) -> bool:
+        """W-1, RV-OA-5a-N4 K-1: the first look of a plan built before the
+        local inventory came: one main interval after it came, at the next
+        deadline of the main readings and before the cycle reads them. With
+        other paired readings than built the new source starts at once and
+        True is returned: the cycle reads nothing, the start reads of the new
+        source take its place, so the look costs no main reading twice (a new
+        source has no values and reads every group at its start). K-5: only
+        after a cycle that succeeded, else at a later deadline."""
+        now = _plant_clock.monotonic() if now is None else now
+        if not self._local_pending or self._local_known_since is None:
+            return False
+        if not self.last_update_success:
+            # K-5: not in an outage of the cloud (the cycle would show the
+            # plant as available until the new start); the next deadline.
+            return False
+        if not self._owa_source.local_published():
+            self._local_known_since = None
+            return False
+        main = self._plan.intervals[PollGroup.FAST].total_seconds()
+        if now - self._local_known_since < LOCAL_FIRST_INTERVALS * main:
+            return False
+        due = self._next_update.get(PollGroup.FAST, 0.0)
+        if now + POLL_DUE_TOLERANCE_SECONDS < due:
+            return False
+        self._local_pending = False
+        self._owa_source.local_looked()
+        if self._rebuild_asked or (
+            self._owa_source.local_skipped(self.gateway) == self._built_skipped
+        ):
+            return False
+        self._rebuild_asked = self._owa_source.rebuild_read_plan(REBUILD_LOCAL_READINGS)
+        return self._rebuild_asked and self.data is not None
+
     def _follow_plan(self, now: float | None = None) -> str | None:
         """RV-OA-5a W5: after a cycle, whether the plan is computed anew (the
         first complete discovery found other paths, or q of the gateway has
-        differed from the plan's for 24 h); the source starts anew once."""
-        now = time.monotonic() if now is None else now
+        differed from the plan's for 24 h; B2: the local access has given
+        other paired readings by its inventory for 24 h); the source starts
+        anew once. W-1: for a plan built before the local inventory came it
+        notes since when the inventory is there; the look itself comes
+        before a cycle (``_look_now``)."""
+        # The clock of the plant coordinator (the harness steps it).
+        now = _plant_clock.monotonic() if now is None else now
         reason = self._rebuild_reason
         quota = self._owa_source.connection.quota(self.gateway.gateway_id)
         if quota == self._plan_quota:
@@ -1189,6 +1572,26 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             self._quota_since = now
         elif now - self._quota_since >= QUOTA_REBUILD_SECONDS:
             reason = reason or REBUILD_QUOTA
+        if self._local_pending:
+            if not self._owa_source.local_published():
+                self._local_known_since = None
+            elif self._local_known_since is None:
+                self._local_known_since = now
+        else:
+            skipped = self._owa_source.local_skipped(self.gateway)
+            if skipped != self._built_skipped:
+                self._local_equal_since = None
+                if self._local_since is None:
+                    self._local_since = now
+                elif now - self._local_since >= LOCAL_REBUILD_SECONDS:
+                    reason = reason or REBUILD_LOCAL_READINGS
+            elif self._local_since is not None:
+                # K-6: the difference ends once the readings have equalled
+                # the plan's for LOCAL_EQUAL_SECONDS.
+                if self._local_equal_since is None:
+                    self._local_equal_since = now
+                elif now - self._local_equal_since >= LOCAL_EQUAL_SECONDS:
+                    self._local_since = self._local_equal_since = None
         if reason is None or self._rebuild_asked:
             return None
         self._rebuild_asked = self._owa_source.rebuild_read_plan(reason)
@@ -1220,17 +1623,24 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
 
 
 def registered_paths(
-    hass: HomeAssistant, entry_id: str, gateway_id: str, stored: Iterable[str]
+    hass: HomeAssistant,
+    entry_id: str,
+    gateway_id: str,
+    stored: Iterable[str],
+    *,
+    enabled: bool = False,
 ) -> tuple[str, ...]:
     """The stored paths the plant has a registered entity for (RV-OA-5a-2
     W2). A unique ID is ``<gateway>:<key>`` and its key starts with the
     key of the path (entity_keys.semantic_key): a reading ``a:b:c``, a part
     of a value ``a:b:c:<subkey>``, a control ``a:b:c:control``; a reading
     under its usual name (canonical_supply_path) or its legacy key counts
-    for the path it reads."""
+    for the path it reads. ``enabled``: only entities not disabled."""
     prefix = f"{gateway_id}:"
     keys: set[str] = set()
     for entity in er.async_entries_for_config_entry(er.async_get(hass), entry_id):
+        if enabled and entity.disabled_by is not None:
+            continue
         if entity.unique_id.startswith(prefix):
             parts = entity.unique_id.removeprefix(prefix).split(":")
             keys.update(":".join(parts[:end]) for end in range(1, len(parts) + 1))

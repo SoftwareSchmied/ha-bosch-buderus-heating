@@ -112,7 +112,8 @@
       "search": "                if due is not None and deadlines.get(group) == moved_to:\n                    deadlines[group] = due\n",
       "replace": "                continue\n",
       "killers": [
-        "tests/test_open_web_api_read_cycle.py::test_oa_p13_explicit_refreshes_every_minute_read_once_per_main_interval"
+        "tests/test_open_web_api_read_cycle.py::test_oa_p13_explicit_refreshes_every_minute_read_once_per_main_interval",
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_s20_an_explicit_refresh_in_level_low_reads_only_settings"
       ]
     },
     {
@@ -496,8 +497,8 @@
       "id": "M-OA-5a-34",
       "description": "X1: the plan counts no path of the stored inventory",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "            for path, resource in resources.items()\n            if (catalog is None or catalog.allows(\"GET\", path))\n",
-      "replace": "            for path, resource in {}.items()\n            if (catalog is None or catalog.allows(\"GET\", path))\n",
+      "search": "            poll_group(resource)\n            for path, resource in resources.items()\n",
+      "replace": "            poll_group(resource)\n            for path, resource in {}.items()\n",
       "killers": [
         "tests/test_open_web_api_source.py::test_oa_5a_s10_the_source_is_dark_and_computes_its_plan_when_built"
       ]
@@ -556,8 +557,8 @@
       "id": "M-OA-5a-47",
       "description": "W2: in OL the paired readings count for the plan",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "            and not (paired and eligible_path(path))\n",
-      "replace": "",
+      "search": "            if (catalog is None or catalog.allows(\"GET\", path)) and path not in skipped\n",
+      "replace": "            if (catalog is None or catalog.allows(\"GET\", path))\n",
       "killers": [
         "tests/test_open_web_api_source.py::test_oa_5a_s10_the_source_is_dark_and_computes_its_plan_when_built"
       ]

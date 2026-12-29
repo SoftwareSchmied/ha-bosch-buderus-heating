@@ -20,7 +20,7 @@ import logging
 import re
 import threading
 import weakref
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime, time, timedelta
 from types import SimpleNamespace
@@ -56,7 +56,7 @@ from custom_components.bosch_buderus_heating.read_plan import OPEN_WEB_API_RECOR
 from custom_components.bosch_buderus_heating.request_gate import Purpose
 from tests.helpers import legacy_loader
 from tests.helpers.fake_clock import LoopBridge, SteadyClock
-from tests.helpers.local_answers import HOT_GAS, ReadClient
+from tests.helpers.local_answers import CAPTURED_UNITS, HOT_GAS, ReadClient, unit_of
 from tests.helpers.mode_harness import (
     AT_ONCE_REPEATS,
     AT_ONCE_SPIN_STEPS,
@@ -70,12 +70,14 @@ from tests.helpers.mode_harness import (
     RESTARTS,
     SETTLE_SECONDS,
     STEPS,
+    WAKE_WINDOW,
     Counts,
     GoldenRequests,
     LocalServer,
     ModeHarness,
     Named,
     Register,
+    ShortWaitBridge,
     StepMissing,
     TransitionEvidence,
     added_rows,
@@ -127,11 +129,13 @@ FOUND_TODAY: dict[str, dict[str, str]] = {
     # first read while the change ran as a row of the scan (OA-T1d-S07). P3: a
     # local reading without type and unit (the synthetic answers of
     # tests/helpers/local_answers.py send {"id", "value": 21}) loses the unit
-    # and state class the entity had; plan 3.16 "Einheiten" wants the stored
-    # unit kept, class and state class unchanged: the unit rule of local
-    # single values, OA-11c. The app's token is counted since OA-7 (P6 holds).
-    "T05": {"P3": "OA-11c"},
-    "T15": {"P3": "OA-11c"},
+    # and state class the entity had: sensors of the app the local plant view
+    # serves in L, no local single values (the unit rule of OA-11c holds for
+    # those). The documents of the test plant carry no type and no
+    # unitOfMeasure: OA-T1d (follow-up OA-T1d-N7). The app's token is counted
+    # since OA-7 (P6 holds).
+    "T05": {"P3": "OA-T1d"},
+    "T15": {"P3": "OA-T1d"},
     # The statistics sensors of the removed local access stay until a reload
     # removes them (P10; local_load_sensors: "a reload cleans up"): a change
     # of today's behaviour, only in OA-11b (INV-23). Since OA-11b they stay
@@ -791,14 +795,18 @@ async def _run_row(
     source_on: bool = False,
     hour_between: bool = True,
     between_only: bool = False,
+    ordered: bool = False,
 ) -> TransitionEvidence:
-    async with mode_harness(
+    harness = mode_harness(
         hass,
         t.start,
         hass_storage=hass_storage,
         tmp_path=tmp_path,
         source_on=source_on,
-    ) as harness:
+    )
+    # From the start on, as OA-T1d-S21 (the set-up steps in the same way).
+    harness.bridge.ordered = ordered
+    async with harness:
         await harness.advance(300, step=60)
         evidence = await harness.change(
             t.steps,
@@ -1031,8 +1039,14 @@ HEAT_DEMAND_LOST: Final = Found(
 # the short waits of its scheduler end only with the next step; in T19 it
 # does not read the hot gas temperature before the Open Web API leaves. With
 # ``bridge.ordered`` it reads as in OL and takes the value over (OA-11b-S21;
-# RV-OA-11b round 2, W-R2-1). T19 itself stays on the old bridge: ordered,
-# its run with the hour between took 140 s (TL-20).
+# RV-OA-11b round 2, W-R2-1). The waits due at once end within their step
+# since FIX-LP (ShortWaitBridge); the longer ones (BUSY_WAIT, the start wait
+# of a budget) still end with the next step. T19 itself stays on the old
+# bridge (TL-20; measured in OA-T1d-N6, 12.3): ordered, its change took 208
+# to 236 s beside two other runs without the hour between, and 473 s alone
+# with it. That run had no finding of this kind, but the loop's self-pipe
+# overflowed then ("Fail to write a null byte into the self-pipe socket", P7).
+# So no deep stage of it either: the kind stays, owner OA-T1d.
 ADDED_LOCAL_STALLS: Final = (
     "limit of the old bridge: a local access added to a plant of the Open Web "
     "API (O -> OL) reads about one path per step, so it does not read the hot "
@@ -1044,10 +1058,13 @@ ADDED_LOCAL_LOST: Final = Found(
     ADDED_LOCAL_STALLS,
     r"^lost its value: sensor\.heating_heat_generator_1_hot_gas_temperature_tr6$",
 )
-# OA-11c: the unit rule of local single values.
+# The documents of the test plant carry no type and no unitOfMeasure: a
+# local reading without a unit loses the unit and classes of its cloud
+# (OA-T1d, follow-up OA-T1d-N7; with both in the documents it is gone).
 LOCAL_SCHEMA_LOST: Final = Found(
-    "OA-11c",
-    "a local reading without a unit loses the unit and classes of its cloud",
+    "OA-T1d",
+    "a local reading without a unit loses the unit and classes of its cloud "
+    "(the documents of the test plant carry no type and no unitOfMeasure)",
     r"^sensor\.\w+: (unit \S+|state_class \S+|device_class \S+) -> None$",
 )
 _LOGGED: Final = (FAULT_DISCOVERY, FIRMWARE_LIST)
@@ -1791,8 +1808,43 @@ async def test_a_reload_adds_no_entity_of_the_slow_local_reads(
     # start; settle waits until they are real again (measured 50 and 95 s),
     # within RESTART_LIMIT, so P10 holds.
     assert set(evidence.back) == set(RESTARTS), evidence.back
-    assert min(evidence.back.values()) > 0, evidence.back
+    # The local access reads the registered paths first after a reload and a
+    # new start (read order after a start, OA-11c, AENDERUNGEN 0f no. 4): the
+    # readings can be real at the first look (0 s); OA-11c-S26 shows the
+    # wait with that order switched off.
     assert max(evidence.back.values()) <= RESTART_LIMIT, evidence.back
+    # Settle runs each timer at its own test time: back after 0 to 15 s (on
+    # the old bridge 255 to 295 s, near RESTART_LIMIT; task 4 of RV-OA-T1d
+    # round 6). With the read order after a start (OA-11c) the old bridge
+    # brings them back after 35 to 50 s, hence the bound of a tenth.
+    assert max(evidence.back.values()) <= RESTART_LIMIT / 10, evidence.back
+    assert not transition_failures(evidence, t.named, ("P10",))
+
+
+async def test_settle_waits_for_the_readings_without_the_read_order_after_a_start(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog
+) -> None:
+    """OA-11c-S26: with the read order after a start switched off (as before
+    OA-11c, AENDERUNGEN 0f no. 4) the readings of the local plant view are
+    stand-ins without a source for a while after the reload and the new start
+    of T01: settle waits until they are real again and counts that wait
+    (both halves above 0 s, below a tenth of RESTART_LIMIT), no row is added
+    and P10 holds. With the read order they can be real at the first look,
+    so OA-T1c-S25 cannot show this wait."""
+    from custom_components.bosch_buderus_heating.local_polling import service
+
+    original = service.LocalPollingService.__init__
+
+    def unordered(self: Any, *args: Any, **kwargs: Any) -> None:
+        original(self, *args, **{**kwargs, "preferred": None})
+
+    t = next(row for row in TABLE if row.row == "T01")
+    with patch.object(service.LocalPollingService, "__init__", unordered):
+        evidence = await _run_row(hass, hass_storage, tmp_path, caplog, t)
+    assert not added_rows(evidence, scan=True), added_rows(evidence, scan=True)
+    assert set(evidence.back) == set(RESTARTS), evidence.back
+    assert min(evidence.back.values()) > 0, evidence.back
+    assert max(evidence.back.values()) <= RESTART_LIMIT / 10, evidence.back
     assert not transition_failures(evidence, t.named, ("P10",))
 
 
@@ -2166,12 +2218,17 @@ async def test_oa_11b_s23_sensors_the_app_plant_lacks_stay_objects(
     ) as harness:
         await harness.advance(300, step=60)
         # As the witness of OA-T1d: a new start in OL, then the local plant
-        # view (its rows of the second circuits come within its hour).
+        # view (its rows of the second circuits come within its hour; the
+        # state between, OL with the source off, only settles: TL-20,
+        # OA-T1d-N6).
         await harness.reload_and_restart(("reload",))
-        await harness.change(("off_open_web_api",), restart=False)
+        await harness.change(
+            ("off_open_web_api", "remove_open_web_api"),
+            restart=False,
+            hour_between=False,
+        )
         registry = er.async_get(hass)
         assert all(registry.async_get(item) for item in SECOND_CIRCUITS)
-        await harness.change(("remove_open_web_api",), restart=False)
         evidence = await harness.change(("add_app",), restart=("restart",))
     assert evidence.mode == "AL"
     for register in (evidence.after, evidence.restarted):
@@ -2377,18 +2434,18 @@ async def test_oa_t1d_s22_a_coordinator_refreshes_on_the_whole_second_of_the_tes
     assert refreshed == pytest.approx([60 + fraction, 120 + fraction], abs=1e-6)
 
 
-# Six hours of O with the source on and the bridge that fires each timer at
-# its test time (measured alike in steps of a minute and of 10 s, also under
-# load, nine runs each): a bulk query every 900 s and the recordings (14 of
-# the start).
-SIX_HOURS_OF_O: Final = {"/gateway/query": 72, "/recordings": 14}
+# Three hours of O with the source on and the bridge that fires each timer at
+# its test time (measured alike in steps of a minute and of 10 s): a bulk
+# query every 900 s and the recordings (14 of the start). Six hours took 15 to
+# 17 s and read the same per hour (72 bulk queries; TL-20, OA-T1d-N6).
+THREE_HOURS_OF_O: Final = {"/gateway/query": 36, "/recordings": 14}
 
 
 @pytest.mark.parametrize("step", [60.0, 10.0])
-async def test_oa_t1d_s21_six_hours_read_the_same_in_any_step(
+async def test_oa_t1d_s21_three_hours_read_the_same_in_any_step(
     hass: Any, enable_custom_integrations: Any, hass_storage: Any, tmp_path: Any, step
 ) -> None:
-    """OA-T1d-S21 (task 8): six hours of O with the source on,
+    """OA-T1d-S21 (task 8): three hours of O with the source on,
     with the bridge that fires each timer at its test time, read the same
     in steps of a minute and of 10 s (before, the readings in steps of a
     minute depended on the real time: 55, 66 or 67 against always 67 in
@@ -2401,13 +2458,13 @@ async def test_oa_t1d_s21_six_hours_read_the_same_in_any_step(
     harness.bridge.ordered = True
     async with harness:
         mark = len(harness.simulator.journal)
-        await harness.advance(6 * 3600, step=step)
+        await harness.advance(3 * 3600, step=step)
         kinds: dict[str, int] = {}
         for entry in harness.simulator.journal[mark:]:
             path = entry.template or entry.resource or entry.path
             kind = "/recordings" if path.startswith("/recordings/") else path
             kinds[kind] = kinds.get(kind, 0) + 1
-    assert kinds == SIX_HOURS_OF_O, kinds
+    assert kinds == THREE_HOURS_OF_O, kinds
 
 
 class _Run:
@@ -2477,7 +2534,9 @@ async def test_oa_t1d_s24_a_loop_that_keeps_waking_at_once_fails_the_test(
     wakes at once again and again, also after the test clock moved, would
     spin on a running system. Parked in AT_ONCE_SPIN_STEPS clock states in a
     row, its wait fails with the name of the loop, and the harness fails the
-    next step with it; a real wait after each parking starts the count anew."""
+    next step with it; a real wait after each parking starts the count anew,
+    and so does a clock state in which the loop only wakes at once a few times
+    and is not parked (the clock moved on while it worked)."""
     parked: weakref.WeakKeyDictionary[Any, list[Callable[[], bool]]] = (
         weakref.WeakKeyDictionary()
     )
@@ -2505,12 +2564,30 @@ async def test_oa_t1d_s24_a_loop_that_keeps_waking_at_once_fails_the_test(
                 await wait(scheduler, wake, 0.0)
             await wait(scheduler, wake, 5.0)
 
+    async def stuttering() -> None:
+        wake = asyncio.Event()
+        for _ in range(AT_ONCE_REPEATS):  # parked in this clock state
+            await wait(scheduler, wake, 0.0)
+        for _ in range(AT_ONCE_REPEATS - 1):  # in the next only at once ...
+            await wait(scheduler, wake, 0.0)
+        clock.advance(1)  # ... while the clock moves on as the loop works
+        for _ in range(2 * AT_ONCE_REPEATS):  # then parked in two states
+            await wait(scheduler, wake, 0.0)
+
     async def spin() -> None:
         wake = asyncio.Event()
         while True:
             await wait(scheduler, wake, 0.0)
 
     parked[scheduler] = []
+    stutter = asyncio.create_task(stuttering(), name="stuttering loop")
+    try:
+        await steps(stutter, AT_ONCE_SPIN_STEPS + 1)
+        assert stutter.done(), "the stuttering loop did not end"
+        stutter.result()  # three parkings, but not in clock states in a row
+    finally:
+        stutter.cancel()
+    assert spinning == []
     rest = asyncio.create_task(resting(), name="resting loop")
     try:
         await steps(rest, 4 * AT_ONCE_SPIN_STEPS)
@@ -2538,6 +2615,142 @@ async def test_oa_t1d_s24_a_loop_that_keeps_waking_at_once_fails_the_test(
     harness.spinning.extend(spinning)
     with pytest.raises(AssertionError, match="'spinning loop' wakes at once"):
         harness.local_busy()
+
+
+async def test_oa_t1d_s25_a_loop_that_wakes_too_often_fails_the_test(hass) -> None:
+    """OA-T1d-S25 (RV-OA-T1d round 6): a loop of the local scheduler whose
+    last WAKE_WINDOW waits ask for too little time would wake more than
+    MAX_WAKES_PER_SECOND (40) times a second in operation (the product waits
+    at least 0.01 s): waits of 0 s and 0.011 s by turns (95 a second), or of
+    0.02 s (50 a second), end the count of wakes at once each time and, with
+    the old bridge, wake once a step; the wait fails with the name of the
+    loop. Waits of 0.06 s (about 17 a second) do not, nor do the loops of the
+    harness runs (at most 21 a second, measured)."""
+    clock = ModeHarness(hass, "L").clock
+    forever = asyncio.ensure_future(asyncio.Event().wait())
+
+    async def run(name: str, delays: Iterator[float]) -> list[str]:
+        parked: weakref.WeakKeyDictionary[Any, list[Callable[[], bool]]] = (
+            weakref.WeakKeyDictionary()
+        )
+        spinning: list[str] = []
+        wait = clocked_service_wait(clock, parked, spinning)
+        scheduler = _Scheduler(forever)
+        parked[scheduler] = []
+        wake = asyncio.Event()
+
+        async def loop() -> None:
+            for delay in delays:
+                await wait(scheduler, wake, delay)
+
+        task = asyncio.create_task(loop(), name=name)
+        try:
+            for _ in range(3 * WAKE_WINDOW):
+                for _ in range(200):
+                    if task.done() or any(asleep() for asleep in parked[scheduler]):
+                        break
+                    await asyncio.sleep(0.005)
+                if task.done():
+                    break
+                clock.advance(0.1)  # past each wait of the loop
+            assert task.done(), f"{name} did not end"
+        finally:
+            task.cancel()
+        if task.exception() is not None:
+            assert spinning == [str(task.exception())]
+        return spinning
+
+    by_turns = itertools.islice(itertools.cycle((0.0, 0.011)), 2 * WAKE_WINDOW)
+    found = await run("turning loop", by_turns)
+    assert len(found) == 1, found
+    assert re.fullmatch(
+        rf"'turning loop' asks for 0\.5\d s in {WAKE_WINDOW} waits \(9\d wakes a"
+        r" second\) - would spin in operation",
+        found[0],
+    ), found
+    steady = await run("steady loop", itertools.repeat(0.02, 2 * WAKE_WINDOW))
+    assert steady == [
+        f"'steady loop' asks for 1.00 s in {WAKE_WINDOW} waits (50 wakes a second)"
+        " - would spin in operation"
+    ]
+    calm = await run("calm loop", itertools.repeat(0.06, 2 * WAKE_WINDOW))
+    assert calm == []
+    forever.cancel()
+
+
+async def test_oa_t1d_s26_a_parked_wake_at_once_ends_within_its_step(hass) -> None:
+    """OA-T1d-S26 (FIX-LP): with ordered=False the bridge of the harness lets
+    a parked wake at once of the local scheduler end at its own test time
+    within the step, not at the end of the next step. A value at its
+    freshness boundary in every step (FIX-LP measured three paths in three
+    steps of 60 s) wakes the ageing loop at once, it is parked, finds the
+    value expired 0.01 s later and waits for the next boundary: no spin
+    (before, the parked wait ended at the next step end, where the next
+    boundary stood, and the spin guard counted three single wakes)."""
+    parked: weakref.WeakKeyDictionary[Any, list[Callable[[], bool]]] = (
+        weakref.WeakKeyDictionary()
+    )
+    spinning: list[str] = []
+    short: list[float] = []
+    clock = ModeHarness(hass, "L").clock
+    wait = clocked_service_wait(clock, parked, spinning, short)
+    forever = asyncio.ensure_future(asyncio.Event().wait())
+    scheduler = _Scheduler(forever)
+    parked[scheduler] = []
+
+    def busy() -> bool:
+        if spinning:
+            raise AssertionError(spinning[0])
+        return not any(asleep() for asleep in parked[scheduler])
+
+    bridge = ShortWaitBridge(hass, clock, short=short, busy=(busy,))
+    start = clock.monotonic()
+    woke: list[float] = []
+
+    async def ageing() -> None:
+        wake = asyncio.Event()
+        for boundary in range(1, 2 * AT_ONCE_SPIN_STEPS + 1):
+            for _ in range(AT_ONCE_REPEATS):  # at the boundary: at once
+                await wait(scheduler, wake, 0.0)
+            woke.append(round(clock.monotonic() - start, 6))
+            # Expired now: the next value is due for renewal just before the
+            # end of the step and stands on its boundary at the step end.
+            await wait(
+                scheduler, wake, start + 60 * boundary - 0.001 - clock.monotonic()
+            )
+        await wait(scheduler, wake, 3600.0)  # parked until the test ends
+
+    task = asyncio.create_task(ageing(), name="local value expiry")
+    try:
+        await bridge.advance(60 * 2 * AT_ONCE_SPIN_STEPS, step=60)
+        assert spinning == []
+        assert woke == [round(0.01 + 60 * n, 6) for n in range(2 * AT_ONCE_SPIN_STEPS)]
+        assert not short
+    finally:
+        task.cancel()
+        forever.cancel()
+
+
+def test_oa_t1d_s27_the_local_test_plant_answers_with_the_unit_of_its_path() -> None:
+    """OA-T1d-S27 (task 5 of RV-OA-T1d round 6): the local test plant
+    answers each path in the unit a K40 sends for its kind, no longer "C"
+    for every path: the volume flow of a heat source as in the redacted
+    capture (also for a heat source it lacks), the humidity in %, a
+    temperature in C; a count, a state or a text without a unit; a recording
+    keeps "C" (its series are no single values)."""
+    flow = CAPTURED_UNITS["/heatSources/hsN/pumpVolumeFlow"]
+    assert flow == "l/h"
+    assert unit_of("/heatSources/hs1/pumpVolumeFlow") == flow
+    assert unit_of("/heatSources/hs2/pumpVolumeFlow") == flow
+    assert unit_of("/heatingCircuits/hc1/actualHumidity") == "%"
+    assert unit_of("/dhwCircuits/dhw1/friwaPrimaryPumpModulation") == "%"
+    assert unit_of("/heatSources/hs1/refrigerant/hotGasTemp") == "C"
+    assert unit_of("/heatSources/hs1/numberOfStarts") is None
+    assert unit_of("/heatSources/actualHeatDemand") is None
+    assert unit_of("/system/healthStatus") is None
+    # Only the capture knows the unit of a working time.
+    assert unit_of("/heatSources/workingTime/totalSystem") == "s"
+    assert unit_of("/recordings/heatSources/emon/total") == "C"
 
 
 async def test_the_local_scheduler_waits_on_the_test_clock(
