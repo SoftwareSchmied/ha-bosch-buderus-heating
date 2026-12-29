@@ -35,6 +35,7 @@ from custom_components.bosch_buderus_heating.cloud_pauses import (
 from custom_components.bosch_buderus_heating.gcra import BOOK_SLOTS
 from custom_components.bosch_buderus_heating.platform_gate import PlatformGate
 from custom_components.bosch_buderus_heating.request_gate import (
+    SNAPSHOT_VERSION,
     HeldBack,
     Purpose,
     RequestGate,
@@ -45,6 +46,7 @@ from custom_components.bosch_buderus_heating.request_gate_store import (
 from custom_components.bosch_buderus_heating.request_gate_store import (
     MAX_ACCESSES,
     MAX_BOOK_ROWS,
+    MAX_FOREIGN_ROWS,
     MAX_GATEWAYS,
     MAX_PLANTS,
     STORAGE_KEY,
@@ -137,8 +139,10 @@ async def later(hass: Any, seconds: float) -> None:
 async def test_oa_u15_the_format_and_a_restart(hass, hass_storage, clock) -> None:
     """OA-U-15: version 1 of the store: a gateway under a running number,
     named by the hash of its ID only (never the ID), with TAT, quota,
-    window, book (96 + 1 slots), pause and cooldowns; after a restart the
-    gate gets book and pause back, the state stays "unknown"."""
+    window, book (96 + 1 slots), pause and cooldowns, and the book of other
+    programs (OA-UX2 Teil B: the header stays at 990 while the bucket
+    refills); after a restart the gate gets the books and the pause back,
+    the state stays "unknown"."""
     store = await restart(hass, clock)
     _, gate = build(store, clock)
     for _ in range(3):
@@ -162,7 +166,10 @@ async def test_oa_u15_the_format_and_a_restart(hass, hass_storage, clock) -> Non
         "book",
         "pause_until",
         "cooldowns",
+        "foreign",
     }
+    assert 0 < len(record["foreign"]) <= MAX_FOREIGN_ROWS
+    assert all(len(row) == 2 for row in record["foreign"])
     assert (record["gate"], record["gateway"]) == (NAME, gateway_digest(GW))
     assert record["updated"] == clock.time()
     assert round(record["pause_until"] - clock.time()) == 1200
@@ -175,6 +182,8 @@ async def test_oa_u15_the_format_and_a_restart(hass, hass_storage, clock) -> Non
     after = gate.view(GW)
     assert before is not None and after is not None
     assert after.book == pytest.approx(before.book)
+    assert before.foreign > 0
+    assert after.foreign == pytest.approx(before.foreign)
     assert after.unknown
     assert after.paused_until == pytest.approx(clock.time() + 1140, abs=1)
     assert await exchange(gate) == "paused_gateway"
@@ -954,3 +963,70 @@ async def test_oa_u28_the_platform_gate_of_an_access(open_web_api, session) -> N
     assert await got() == "paused_access"
     assert requests() == 4
     assert gate.unclassified == 0
+
+
+async def test_oa_ux2_s24_the_saved_book_of_other_programs_is_read_tolerantly(
+    hass, hass_storage, clock
+) -> None:
+    """OA-UX2-S24 (OA-UX2 Teil B, INV-26, B-025): a gateway record of an
+    earlier version (without the book of other programs) loads with an empty
+    one; a record with a field this version does not know and broken rows in
+    that book (not positive, ahead in time, of a wrong type or shape, older
+    than a day) keeps its own book, only the readable rows reach the gate,
+    the gate works on, and the store version stays 1.1."""
+    store = await restart(hass, clock)
+    _, gate = build(store, clock)
+    assert await exchange(gate, headers=rate(990)) == "admitted"
+    await flush_store(store.store)
+    record = stored(hass_storage)["gateways"]["1"]
+    assert "foreign" not in record
+
+    def load(gateway: dict[str, Any]) -> None:
+        hass_storage[STORAGE_KEY] = envelope(
+            {"gateways": {"1": gateway}, "gates": {}, "accesses": {}, "plants": {}}
+        )
+
+    load(record)
+    store = await restart(hass, clock)
+    _, gate = build(store, clock)
+    earlier = gate.view(GW)
+    assert earlier is not None and earlier.foreign == 0 and earlier.book
+    wall = clock.time()
+    good = [wall - 1800, 40]
+    broken = [
+        [wall - 900, -5],
+        [wall - 900, 0],
+        [wall - 900, "7"],
+        [wall - 900, True],
+        ["x", 3],
+        [wall - 900, 3, 1],
+        [wall - 900, 1e15],
+        {"slot": wall},
+    ]
+    ahead, old = [wall + 3600, 7], [wall - 2 * 86400, 9]
+    load({**record, "foreign": [good, *broken, ahead, old], "next": {"kept": 1}})
+    store = await restart(hass, clock)
+    assert store.diagnostics()["gateways"] == 1
+    binding, gate = build(store, clock)
+    restored = binding.restored["scopes"][GW]
+    assert restored["foreign"] == [
+        [float(row[0]), float(row[1])] for row in (good, ahead, old)
+    ]
+    view = gate.view(GW)
+    assert view is not None
+    assert view.foreign == 40
+    assert view.book == pytest.approx(earlier.book)
+    assert await exchange(gate, headers=rate(990)) == "admitted"
+    direct = RequestGate(
+        POLICY,
+        clock=clock,
+        restored={
+            "version": SNAPSHOT_VERSION,
+            "scopes": {GW: {**restored, "foreign": [good, *broken, ahead, old]}},
+        },
+    )
+    assert direct.view(GW).foreign == 40
+    await flush_store(store.store)
+    saved = hass_storage[STORAGE_KEY]
+    assert (saved["version"], saved["minor_version"]) == (1, 1)
+    assert [row[1] for row in saved["data"]["gateways"]["1"]["foreign"]] == [40.0]

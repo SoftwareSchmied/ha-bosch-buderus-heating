@@ -1100,3 +1100,31 @@ def test_ar03_the_gate_imports_neither_home_assistant_nor_http() -> None:
     assert result.returncode == 0, result.stderr[-2000:]
     assert issubclass(TicketMissing, Exception)
     assert not issubclass(TicketMissing, RequestDeferred)
+
+
+# ------------------------------------- foreign use (RV-OA-UX2 KL-R2-1)
+async def test_oa_ux2_s25_no_foreign_use_at_a_start_or_from_own_requests(
+    gates, clock
+) -> None:
+    """OA-UX2-S25 (RV-OA-UX2 KL-R2-1, M-RV2-3, M-RV2-4): the first header
+    after a start books nothing for other programs, even far below the
+    quota (that shortfall is the reconciled share of the own book); a bucket
+    below its cap with only own requests books nothing either (whole tokens
+    rounded down: a part token of the refill is never foreign)."""
+    gate = gates(clock)
+    gate.level(GW)
+    gate.observe(GW, rate(500), 200)
+    started = gate.view(GW)
+    assert started is not None and not started.unknown
+    assert started.foreign == 0
+    assert started.book.get(RECONCILED) == 500
+    server = Server(clock)
+    server.bucket.consume_foreign(clock.monotonic(), 400)
+    own = gates(clock)
+    for _ in range(20):
+        assert await exchange(own, headers=server.answer) == "admitted"
+        clock.advance(900)
+    seen = own.view(GW)
+    assert seen is not None
+    assert seen.available < seen.quota - 100, seen
+    assert seen.foreign == 0, seen

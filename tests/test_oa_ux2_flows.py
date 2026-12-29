@@ -88,7 +88,7 @@ from custom_components.bosch_buderus_heating.request_gate import (
 )
 from custom_components.bosch_buderus_heating.runtime import BoschBuderusRuntimeData
 from custom_components.bosch_buderus_heating.write_service import open_web_api_view
-from tests.ha_test_helpers import MockConfigEntry
+from tests.ha_test_helpers import MockConfigEntry, flush_store
 from tests.helpers.mode_harness import base_case, derive_entry
 from tests.helpers.open_web_api_server import (
     BASIC_INFO,
@@ -101,6 +101,8 @@ from tests.models.configuration_model import DUMMY_CLOUD, registered
 from tests.models.configuration_model import KEY as STORED_KEY
 from tests.test_cloud_change import FACTS
 from tests.test_request_gate import POLICY, Server, exchange
+from tests.test_request_gate_store import build as gate_build
+from tests.test_request_gate_store import restart as gate_restart
 from tests.test_validity import _coordinator
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
@@ -570,7 +572,8 @@ async def test_oa_ux2_s06_add_cloud_access_keeps_the_key_resting(
     checked key the next menu offers to switch the system of the app
     account at once or to keep the access resting; resting stores the
     access without a system and moves nothing; its status names it resting
-    with its key stored (K-8)."""
+    with its key stored (K-8); a second key access is refused (RV-OA-UX2
+    KL-R2-1)."""
     entry = _entry(hass, "AL")
     before = _snapshot(hass, entry)
     start = await hass.config_entries.options.async_init(entry.entry_id)
@@ -587,10 +590,18 @@ async def test_oa_ux2_s06_add_cloud_access_keeps_the_key_resting(
         "open_web_api_intro",
     ]
     assert added["description_placeholders"] == {"systems": "…0123"}
+    flow = _flow(hass, added)
+    checked = flow._owa_check, flow._owa_key
     done = await _go(hass, added, "open_web_api_add_only")
     assert done.get("step_id") == "result_open_web_api_added", done
     after = _snapshot(hass, entry)
     (web,) = _ids(after, KIND)
+    # RV-OA-UX2 KL-R2-1 (M-RV2-5): a second key access is refused by the
+    # limit of the registry row (max_per_entry 1); nothing is stored.
+    flow._owa_check, flow._owa_key = checked
+    second = await flow.async_step_open_web_api_add_only()
+    assert second.get("reason") == "cloud_already_connected", second
+    assert _snapshot(hass, entry) == after
     assert after.bindings == before.bindings
     assert after.to_options()["connections"][web]["key_validity"] == "90"
     _run(hass, entry, phase=ConnectionPhase.IDLE)
@@ -1107,7 +1118,8 @@ async def test_oa_ux2_s20_only_the_validity_counts_from_the_day_the_key_was_made
     """OA-UX2-S20 (RV-OA-UX2 W-1, Plan 6.5, F-33): "Only change the validity"
     of a key made 340 days ago, stored with 90 days and in truth valid for
     365, sets the expiry to the day it was made plus 365 days, so the
-    reminder is due now; a key stored without expiry needs the date of the
+    reminder is due now; a stored "don't know" counts from the entry
+    (RV-OA-UX2 KL-R2-1); a key stored without expiry needs the date of the
     portal's "Expires" (field error, nothing saved) and then takes it."""
     today = dt_util.now().date()
     made = today - timedelta(days=340)
@@ -1128,6 +1140,17 @@ async def test_oa_ux2_s20_only_the_validity_counts_from_the_day_the_key_was_made
     settings = _snapshot(hass, entry).to_options()["connections"][web]
     assert settings["key_expiry"] == (made + timedelta(days=365)).isoformat()
     assert entry_key.reminder_due(settings, today)
+    # RV-OA-UX2 KL-R2-1 (M-RV2-2): a stored "don't know" was counted from the
+    # entry with 90 days: the new validity counts from that day, no date asked.
+    options = deepcopy(dict(entry.options))
+    options["connections"][web].update(
+        key_validity="unknown", key_expiry=(made + timedelta(days=90)).isoformat()
+    )
+    hass.config_entries.async_update_entry(entry, options=options)
+    counted = await _send(hass, await validity_form(), {"key_validity": "180"})
+    assert counted["step_id"] == "result_key_validity_saved", counted.get("errors")
+    settings = _snapshot(hass, entry).to_options()["connections"][web]
+    assert settings["key_expiry"] == (made + timedelta(days=180)).isoformat()
     options = deepcopy(dict(entry.options))
     options["connections"][web]["key_validity"] = "never"
     options["connections"][web].pop("key_expiry")
@@ -1215,4 +1238,50 @@ async def test_oa_ux2_s22_sustained_use_of_other_programs_names_the_profile(
     _run(hass, entry, driver=SimpleNamespace(gate=busy))
     assert hint in status.connection_description(hass, entry, web)
     _run(hass, entry, driver=SimpleNamespace(gate=calm))
+    assert hint not in status.connection_description(hass, entry, web)
+
+
+async def test_oa_ux2_s23_the_hint_on_other_programs_outlasts_a_restart(
+    hass, hass_storage, offered, steady_clock
+) -> None:
+    """OA-UX2-S23 (OA-UX2 Teil B, Plan 3.7, OA-P-19): the book of other
+    programs is saved with the request gate: a restart within 24 h keeps the
+    hint "cloud-friendly" once the first header aligned the gate (that
+    header books nothing itself); after more than 24 h without a request
+    the hint is gone."""
+    clock = steady_clock
+    store = await gate_restart(hass, clock)
+    _, gate = gate_build(store, clock, gateways=(GATEWAY,))
+    shared = Server(clock)
+    for quarter in range(26 * 4):
+        if quarter % 4 == 0:
+            shared.bucket.consume_foreign(clock.monotonic(), 25)
+        assert await exchange(gate, scope=GATEWAY, headers=shared.answer) == "admitted"
+        clock.advance(900)
+    seen = gate.view(GATEWAY)
+    assert seen is not None and seen.foreign >= status.FOREIGN_SHARE * seen.quota
+    await flush_store(store.store)
+    entry = _entry(hass, "OL")
+    web = _ids(_snapshot(hass, entry), KIND)[0]
+    english = status._TEXTS["en"]
+    hint = english["foreign_use"].format(profile=english["cloud_friendly"])
+
+    async def restarted(pause: float) -> RequestGate:
+        clock.advance(pause)
+        store = await gate_restart(hass, clock)
+        _, again = gate_build(store, clock, gateways=(GATEWAY,))
+        first = await exchange(again, scope=GATEWAY, headers=shared.answer)
+        assert first == "admitted"
+        await flush_store(store.store)
+        return again
+
+    kept = await restarted(3600)
+    view = kept.view(GATEWAY)
+    assert view is not None and not view.unknown
+    assert status.FOREIGN_SHARE * view.quota <= view.foreign <= seen.foreign
+    _run(hass, entry, driver=SimpleNamespace(gate=kept))
+    assert hint in status.connection_description(hass, entry, web)
+    gone = await restarted(86400 + 900)
+    assert gone.view(GATEWAY).foreign == 0
+    _run(hass, entry, driver=SimpleNamespace(gate=gone))
     assert hint not in status.connection_description(hass, entry, web)
