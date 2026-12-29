@@ -105,6 +105,7 @@ from .program_names import (
     k30_k40_gateway,
 )
 from .read_contracts import assess_runtime, is_monitor_collection, is_runtime_path
+from .request_gate import Purpose
 from .resource_catalog import (
     PollGroup,
     capability_maturity,
@@ -339,8 +340,9 @@ def _key_access_extras(
 ) -> dict[str, Any]:
     """OA-I-09: the request gate of the accesses with a key (pause of every
     access after a 429, its step, requests held back per purpose and reason,
-    the last decisions) and the note of the module check per binding as the
-    running number of the export. No key, no gateway ID, no request ID."""
+    the last decisions), the note of the module check and the writes of 24
+    hours (F-36) per binding as the running number of the export. No key,
+    no gateway ID, no request ID."""
     extras: dict[str, Any] = {}
     gate_report = getattr(getattr(driver, "gate", None), "diagnostics", None)
     if callable(gate_report):
@@ -350,17 +352,52 @@ def _key_access_extras(
                 name: found.get(name)
                 for name in ("access_paused", "backoff_step", "deferred", "decisions")
             }
+    own = {
+        binding: gateway
+        for binding, gateway in sorted(
+            bound_gateways(runtime.connections.snapshot, connection_id).items()
+        )
+        if binding in bindings
+    }
     notes = runtime.hass.data.get(MODULE_NOTES)
     if isinstance(notes, Mapping):
-        snapshot = runtime.connections.snapshot
         extras["module_notes"] = [
             {"binding": bindings[binding], "note": notes[gateway]}
-            for binding, gateway in sorted(
-                bound_gateways(snapshot, connection_id).items()
-            )
-            if binding in bindings and isinstance(notes.get(gateway), str)
+            for binding, gateway in own.items()
+            if isinstance(notes.get(gateway), str)
         ]
+    writes = _automation_writes(getattr(driver, "gate", None), own, bindings)
+    if writes:
+        extras["writes"] = writes
     return extras
+
+
+def _automation_writes(
+    gate: object, own: Mapping[str, str], bindings: Mapping[str, int]
+) -> list[dict[str, Any]]:
+    """F-36 (OA-P-14): "many changes by automations": per binding the writes
+    of the last 24 hours in the book of the gate and whether they passed the
+    write target (0.15 q; then a change is read back only once). Only read
+    from the gate: a gateway it never saw is left out."""
+    view = getattr(gate, "view", None)
+    exceeded = getattr(gate, "write_target_exceeded", None)
+    if not callable(view) or not callable(exceeded):
+        return []
+    found = []
+    for binding, gateway in own.items():
+        current = view(gateway)
+        if current is None:
+            continue
+        found.append(
+            {
+                "binding": bindings[binding],
+                "writes_24h": round(
+                    float(current.book.get(Purpose.WRITE.value, 0.0)), 1
+                ),
+                "above_write_target": bool(exceeded(gateway)),
+            }
+        )
+    return found
 
 
 def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[str, Any]:

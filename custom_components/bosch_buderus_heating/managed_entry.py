@@ -118,11 +118,13 @@ class ManagedEntry:
         self._unsubscribe.append(
             self.connections.subscribe(self._state_changed, local_values=False)
         )
-        # OA-UX3 (Plan 6.6): the repair notes of the accesses with a key.
+        self.connections.start()
+        # OA-UX3 (Plan 6.6): the repair notes of the accesses with a key,
+        # once the accesses started (RV-OA-UX3 K-1; an access still without
+        # facts keeps its notes).
         self._unsubscribe.append(
             watch_open_web_api_notes(self.hass, self.entry, self.connections)
         )
-        self.connections.start()
         # X134b: a stop of Home Assistant takes back open commands of the
         # cloud devices before it ends their connections.
         self._unsubscribe.append(

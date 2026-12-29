@@ -132,9 +132,14 @@ def wanted_notes(
     snapshot: ConfigurationSnapshot,
     facts: Mapping[str, AccessFacts | None],
     today: date,
+    raised: Mapping[str, Mapping[str, str]] | None = None,
 ) -> dict[str, Note]:
     """Issue ID -> note of every note the accesses with a key need now; a
-    switched-off access needs none."""
+    switched-off access needs none. While an access has no facts (None: not
+    connected yet, starting after a reload) its notes of the running access
+    raised before (``raised``) stay as they are: unknown is not resolved,
+    and a note the user ignored stays ignored (RV-OA-UX3 K-1)."""
+    kept = raised or {}
     options = snapshot.to_options()
     accesses = section(options, "connections")
     switches = section(options, "bindings")
@@ -146,6 +151,14 @@ def wanted_notes(
             prefix, key, binding, MappingProxyType({**title, **extra})
         )
 
+    def keep(key: str, binding: str | None, *prefixes: str) -> None:
+        for prefix in prefixes:
+            issue_id = repair_id(prefix, entry, key, binding)
+            if issue_id in kept:
+                found[issue_id] = Note(
+                    prefix, key, binding, MappingProxyType(dict(kept[issue_id]))
+                )
+
     for key, connection in snapshot.connections.items():
         settings = accesses.get(key, {})
         if connection.kind != OPEN_WEB_API_KIND or settings.get("enabled") is False:
@@ -153,26 +166,37 @@ def wanted_notes(
         if reminder_due(settings, today):
             add(EXPIRES_SOON_PREFIX, key, days=str(days_left(settings, today)))
         fact = facts.get(key)
+        switched_on = [
+            (binding, gateway)
+            for binding, gateway in sorted(bound_gateways(snapshot, key).items())
+            if switches.get(binding, {}).get("enabled")
+        ]
         if fact is None:
+            keep(key, None, READ_ONLY_PREFIX, ACCESS_ENDED_PREFIX)
+            for binding, _gateway in switched_on:
+                keep(key, binding, NOT_SUPPORTED_PREFIX)
             continue
         if fact.permission == READ_ONLY:
             add(READ_ONLY_PREFIX, key)
         if fact.ended:
             add(ACCESS_ENDED_PREFIX, key)
-        for binding, gateway in sorted(bound_gateways(snapshot, key).items()):
-            if gateway in fact.unsupported and switches.get(binding, {}).get("enabled"):
+        for binding, gateway in switched_on:
+            if gateway in fact.unsupported:
                 add(NOT_SUPPORTED_PREFIX, key, binding, gateway=f"…{gateway[-4:]}")
     return found
 
 
 def raised_notes(hass: HomeAssistant, entry_id: str) -> dict[str, Mapping[str, str]]:
-    """The notes of these prefixes an entry has in the registry now (also
-    from before a reload), with their placeholders."""
+    """The active notes of these prefixes an entry has in the registry now
+    (also from before a reload), with their placeholders. After a restart
+    Home Assistant keeps a note only as inactive with its "ignored" state;
+    raising it again makes it active and keeps that state."""
     registry = ir.async_get(hass)
     return {
         issue_id: MappingProxyType(dict(issue.translation_placeholders or {}))
         for (domain, issue_id), issue in tuple(registry.issues.items())
         if domain == DOMAIN
+        and issue.active
         and issue_id.startswith(tuple(TRANSLATION_KEYS))
         and (issue.data or {}).get("entry_id") == entry_id
     }
@@ -219,7 +243,6 @@ class OpenWebApiNotes:
     ) -> None:
         self.hass, self.entry, self.runtime = hass, entry, runtime
         self._today = today or (lambda: dt_util.now().date())
-        self._raised: dict[str, Mapping[str, str]] | None = None
         self._timer: Callable[[], None] | None = None
         self._unsubscribe: Callable[[], None] | None = None
 
@@ -264,9 +287,10 @@ class OpenWebApiNotes:
             )
         elif not keys:
             self._stop_timer()
-        if self._raised is None:
-            self._raised = raised_notes(self.hass, self.entry.entry_id)
-        if not keys and not self._raised:
+        # Read from the registry each time (RV-OA-UX3 KL-5): a repair flow
+        # removes its note itself, and a note still needed is raised again.
+        raised = raised_notes(self.hass, self.entry.entry_id)
+        if not keys and not raised:
             return
         facts = {
             key: access_facts(
@@ -275,11 +299,11 @@ class OpenWebApiNotes:
             )
             for key in keys
         }
-        self._raised = sync_notes(
+        sync_notes(
             self.hass,
             self.entry,
-            wanted_notes(self.entry, snapshot, facts, self._today()),
-            self._raised,
+            wanted_notes(self.entry, snapshot, facts, self._today(), raised),
+            raised,
         )
 
 

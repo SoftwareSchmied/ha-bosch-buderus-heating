@@ -34,13 +34,18 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 
-from custom_components.bosch_buderus_heating import access_types, managed_open_web_api
+from custom_components.bosch_buderus_heating import (
+    access_types,
+    managed_open_web_api,
+    open_web_api_repairs,
+)
 from custom_components.bosch_buderus_heating import open_web_api_key_entry as entry_key
 from custom_components.bosch_buderus_heating.configuration_management import (
     ConfigurationManagement,
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.diagnostics import (
+    _automation_writes,
     async_get_config_entry_diagnostics,
 )
 from custom_components.bosch_buderus_heating.open_web_api_flow import (
@@ -85,6 +90,7 @@ from tests.helpers.open_web_api_server import (
 from tests.models.configuration_model import KEY as MODEL_KEY
 from tests.models.configuration_model import WEB, stored_entry
 from tests.test_oa_ux2_flows import _access, _entry, _ids, _run, _send, _snapshot
+from tests.test_open_web_api_writes import SETPOINT, Sleeps, access, change, service
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
 
@@ -94,6 +100,8 @@ SECOND = "100000202"
 NEW_KEY = "owa-test-key-new-7d3a"
 OTHER_KEY = "owa-test-key-other-5b81"
 TODAY = date(2027, 3, 1)
+# The gateway of another entry in the notes of the module check (W-1).
+FOREIGN = "100000977"
 FIX = "/api/repairs/issues/fix"
 
 
@@ -611,15 +619,19 @@ async def test_oa_ux3_s08_replace_key_ends_when_the_access_is_gone(
         flow.hass = hass
         return await flow.async_step_init({"issue_id": issue_id})
 
+    def ended(result: Any, reason: str) -> None:
+        assert result["type"] is FlowResultType.ABORT, result
+        assert result["reason"] == reason, result
+
     flow = await async_create_fix_flow(hass, issue_id, repair_data(entry, WEB))
     assert isinstance(flow, OpenWebApiKeyRepairFlow)
-    assert (await opened())["reason"] == "configuration_changed"
+    ended(await opened(), "configuration_changed")
     _offer(monkeypatch)
     assert (await opened())["type"] is FlowResultType.MENU
     _remove_access(hass, entry)
-    assert (await opened())["reason"] == "configuration_changed"
+    ended(await opened(), "configuration_changed")
     await hass.config_entries.async_remove(entry.entry_id)
-    assert (await opened())["reason"] == "entry_not_found"
+    ended(await opened(), "entry_not_found")
 
 
 async def test_oa_ux3_s09_the_redirect_starts_the_sign_in_of_another_access(
@@ -627,10 +639,11 @@ async def test_oa_ux3_s09_the_redirect_starts_the_sign_in_of_another_access(
 ) -> None:
     """OA-UX3-S09 (hook OA-RES, RESERVE.md 13): a note whose data name an
     access to sign in opens a flow that asks first, then starts the same
-    reauthentication of that access as the card of Home Assistant; while a
-    sign-in of the entry is open it only says so; an access that is gone or
-    does not sign in ends with "configuration changed"; a note without the
-    field has no flow."""
+    reauthentication of that access as the card of Home Assistant and ends
+    with an abort, so the note stays (RV-OA-UX3 KL-3); while a sign-in of
+    the entry is open it only says so and starts no second one, also when
+    it opened in the meantime; an access that is gone ends with
+    "configuration changed"; a note without the field has no flow."""
     entry = _owa_entry(hass)
     context = RepairContext(hass, "note", {REAUTH_FIELD: WEB}, entry.entry_id, entry)
     flow = reauth_redirect_flow(context)
@@ -640,14 +653,26 @@ async def test_oa_ux3_s09_the_redirect_starts_the_sign_in_of_another_access(
     assert asked["type"] is FlowResultType.FORM, asked
     assert asked["step_id"] == "confirm"
     assert list(entry.async_get_active_flows(hass, {SOURCE_REAUTH})) == []
+    late = ReauthRedirectFlow(entry.entry_id, WEB)
+    late.hass = hass
+    assert (await late.async_step_init())["type"] is FlowResultType.FORM
     done = await flow.async_step_confirm({})
-    assert done["type"] is FlowResultType.CREATE_ENTRY
+    assert done["type"] is FlowResultType.ABORT, done
+    assert done["reason"] == "reauth_started"
     await hass.async_block_till_done()
     (started,) = list(entry.async_get_active_flows(hass, {SOURCE_REAUTH}))
     assert started["context"]["connection_id"] == WEB
+    # The other dialog was opened before: its confirmation starts nothing.
+    refused = await late.async_step_confirm({})
+    assert refused["type"] is FlowResultType.ABORT, refused
+    assert refused["reason"] == "reauth_already_open"
     again = ReauthRedirectFlow(entry.entry_id, WEB)
     again.hass = hass
-    assert (await again.async_step_init())["reason"] == "reauth_already_open"
+    refused = await again.async_step_init()
+    assert refused["type"] is FlowResultType.ABORT, refused
+    assert refused["reason"] == "reauth_already_open"
+    await hass.async_block_till_done()
+    assert len(list(entry.async_get_active_flows(hass, {SOURCE_REAUTH}))) == 1
     hass.config_entries.flow.async_abort(started["flow_id"])
     gone = ReauthRedirectFlow(entry.entry_id, "no-such-access")
     gone.hass = hass
@@ -668,9 +693,11 @@ async def test_oa_ux3_s10_the_diagnostics_name_kind_budget_and_the_last_429(
     entry whose gateway answered 429 name the kind of the access, the
     budget of its gateway as a running number, the 429 as the error
     category and the last error, the request gate after it (pause, step,
-    requests held back, decisions) and the note of the module check per
-    binding; never the key (also in no log line), a gateway ID or a request
-    ID. Making them sends nothing."""
+    requests held back, decisions), the note of the module check and the
+    writes of 24 hours (F-36) per binding, only of its own gateways (not the
+    note of a gateway of another entry, RV-OA-UX3 W-1); never the key (also
+    in no log line), a gateway ID or a request ID. Making them sends
+    nothing."""
     caplog.set_level(logging.DEBUG)
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
     harness = mode_harness(hass, "O", hass_storage=hass_storage, tmp_path=tmp_path)
@@ -697,7 +724,10 @@ async def test_oa_ux3_s10_the_diagnostics_name_kind_budget_and_the_last_429(
             if not harness.simulator.status_next:
                 break
         await harness.advance(60.0, step=60.0)
-        hass.data[MODULE_NOTES] = {GATEWAY_ID: "no_usable_modules"}
+        hass.data[MODULE_NOTES] = {
+            GATEWAY_ID: "no_usable_modules",
+            FOREIGN: "foreign_note",
+        }
         sent = len(harness.simulator.journal)
         report = await async_get_config_entry_diagnostics(hass, harness.entry)
         assert len(harness.simulator.journal) == sent
@@ -716,6 +746,10 @@ async def test_oa_ux3_s10_the_diagnostics_name_kind_budget_and_the_last_429(
         "decisions",
     }
     assert access["module_notes"] == [{"binding": 1, "note": "no_usable_modules"}]
+    assert "foreign_note" not in text and FOREIGN not in text
+    assert access["writes"] == [
+        {"binding": 1, "writes_24h": 0.0, "above_write_target": False}
+    ]
     assert key not in text and key not in caplog.text
     assert GATEWAY_ID not in text
     assert "requestId" not in text and "request_id" not in text
@@ -828,3 +862,121 @@ async def test_oa_ux3_s13_removing_a_key_access_reminds_to_revoke_it(
         menu["flow_id"], {"next_step_id": "connection_remove"}
     )
     assert asked["step_id"] == "connection_remove"
+
+
+# ------------------------------------------------- review round (N1)
+class _Running(_Runtime):
+    """A runtime whose access gives the facts set on it (None while it is
+    not connected yet)."""
+
+    def __init__(self, hass: HomeAssistant, entry: MockConfigEntry) -> None:
+        super().__init__(hass, entry)
+        self.facts: AccessFacts | None = None
+
+    def connection_driver(self, key: str) -> Any:  # type: ignore[override]
+        return self.facts
+
+
+async def test_oa_ux3_s14_an_ignored_note_survives_a_reload_and_a_restart(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OA-UX3-S14 (RV-OA-UX3 K-1, Plan 6.6): a note of the running access
+    the user ignored stays while the access has no facts yet: after a
+    reload (the notes start before the provider) the note and its ignored
+    state are unchanged; after a restart (Home Assistant keeps the note
+    inactive with its ignored state) nothing is deleted and the note comes
+    back ignored once the access gives the same facts. Only facts that say
+    otherwise end it."""
+    monkeypatch.setattr(open_web_api_repairs, "access_facts", lambda driver, _: driver)
+    entry = _owa_entry(hass)
+    runtime = _Running(hass, entry)
+    runtime.facts = AccessFacts(permission="read_only")
+    issue_id = repair_id(READ_ONLY_PREFIX, entry, WEB)
+    stop = OpenWebApiNotes(hass, entry, runtime, today=lambda: TODAY).start()  # type: ignore[arg-type]
+    registry = ir.async_get(hass)
+    assert _issue(hass, issue_id) is not None
+    ir.async_ignore_issue(hass, DOMAIN, issue_id, True)
+    ignored = _issue(hass, issue_id)
+    assert ignored is not None and ignored.dismissed_version is not None
+    stop()
+    # Reload: the access starts again without facts.
+    runtime.facts = None
+    stop = OpenWebApiNotes(hass, entry, runtime, today=lambda: TODAY).start()  # type: ignore[arg-type]
+    runtime.notify()
+    assert _issue(hass, issue_id) == ignored
+    runtime.facts = AccessFacts(permission="read_only")
+    runtime.notify()
+    assert _issue(hass, issue_id) == ignored
+    stop()
+    # Restart: Home Assistant loads the note inactive, with its state.
+    registry.issues[(DOMAIN, issue_id)] = replace(ignored, active=False)
+    runtime.facts = None
+    stop = OpenWebApiNotes(hass, entry, runtime, today=lambda: TODAY).start()  # type: ignore[arg-type]
+    found = _issue(hass, issue_id)
+    assert found is not None and not found.active
+    runtime.facts = AccessFacts(permission="read_only")
+    runtime.notify()
+    found = _issue(hass, issue_id)
+    assert found is not None and found.active
+    assert found.dismissed_version == ignored.dismissed_version
+    runtime.facts = AccessFacts(permission="read_write")
+    runtime.notify()
+    assert _issue(hass, issue_id) is None
+    stop()
+
+
+async def test_oa_ux3_s15_a_note_a_flow_removed_comes_back_while_needed(
+    hass: HomeAssistant,
+) -> None:
+    """OA-UX3-S15 (RV-OA-UX3 KL-5): the notes are read from the registry at
+    each check: a note a repair flow removed itself is raised again with
+    the next check while it is still needed, with the same texts."""
+    entry = _owa_entry(hass, **_expiring(10))
+    runtime = _Runtime(hass, entry)
+    stop = OpenWebApiNotes(hass, entry, runtime, today=lambda: TODAY).start()  # type: ignore[arg-type]
+    issue_id = repair_id(EXPIRES_SOON_PREFIX, entry, WEB)
+    assert _issue(hass, issue_id) is not None
+    stop()
+    # After a reload the note is there from the start, then a flow ends it.
+    stop = OpenWebApiNotes(hass, entry, runtime, today=lambda: TODAY).start()  # type: ignore[arg-type]
+    assert _issue(hass, issue_id) is not None
+    ir.async_delete_issue(hass, DOMAIN, issue_id)
+    runtime.notify()
+    found = _issue(hass, issue_id)
+    assert found is not None
+    assert found.translation_placeholders == {"title": "Heating", "days": "10"}
+    stop()
+
+
+async def test_oa_ux3_s16_the_diagnostics_name_many_changes_by_automations(
+    open_web_api: SimulatedOpenWebApi, session: aiohttp.ClientSession
+) -> None:
+    """OA-UX3-S16 (F-36, OA-P-14): the diagnostics of an access with a key
+    name per binding the writes of 24 hours in the book of the request gate
+    and whether they passed the write target (0.15 q): below it after the
+    first change, above it after changes every 15 minutes until the gate
+    says so; a gateway the gate never saw is left out. Only read: making
+    them sends nothing."""
+    sim = open_web_api
+    _provider, client, gate = access(sim, session)
+    gateway_id = sim.gateway.gateway_id
+    own, numbers = {"web": gateway_id}, {"web": 1}
+    assert _automation_writes(gate, own, numbers) == []
+    svc = service(client, gateway_id, Sleeps(sim))
+    await change(svc, client, gateway_id, SETPOINT, 21.0)
+    (first,) = _automation_writes(gate, own, numbers)
+    assert first["binding"] == 1 and first["writes_24h"] > 0
+    assert first["above_write_target"] is False
+    for turn in range(96):
+        if gate.write_target_exceeded(gateway_id):
+            break
+        start = sim.clock.monotonic()
+        await change(svc, client, gateway_id, SETPOINT, 21.0 + (turn % 2))
+        sim.clock.advance(max(0.0, 900 - (sim.clock.monotonic() - start)))
+    sent = len(sim.journal)
+    (above,) = _automation_writes(gate, own, numbers)
+    assert above["above_write_target"] is True
+    assert above["writes_24h"] > first["writes_24h"]
+    assert len(sim.journal) == sent
+    assert gateway_id not in json.dumps(above)
+    assert _automation_writes(gate, {"other": "100000955"}, {"other": 2}) == []

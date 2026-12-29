@@ -865,7 +865,9 @@ def _quoted(text: str) -> set[str]:
 def test_oa_ux_17_portal_labels_stay_english_in_quotes(language: str) -> None:
     """OA-UX-17: each label of the developer portal that an English text of
     these pages names stands in English and in quotes in every language
-    that has the text (the others follow in OA-UX3)."""
+    that has the text (the others follow in OA-UX3); so do the notes of the
+    Open Web API with their repair flow and the pages that end a key in the
+    options (RV-OA-UX3 KL-6)."""
     english, texts = _texts("en")["config"], _texts(language)["config"]
     errors = [k for k in english["error"] if k.startswith("open_web_api")]
     checked = 0
@@ -876,8 +878,26 @@ def test_oa_ux_17_portal_labels_stay_english_in_quotes(language: str) -> None:
                 labels = _quoted(source) & set(PORTAL_LABELS)
                 checked += len(labels)
                 assert labels <= _quoted(text), (language, name, labels)
+    whole_en, whole = _texts("en"), _texts(language)
+    issues = [k for k in whole_en["issues"] if k.startswith("open_web_api")]
+    assert issues
+    ends = ("connection_remove_key", "result_connection_removed_key")
+    noted = 0
+    for part, section, names in (
+        (("issues",), "issues", issues),
+        (("options", "step"), "step", ("result_key_replaced", *ends)),
+    ):
+        source_part, part_texts = whole_en, whole
+        for level in part:
+            source_part, part_texts = source_part[level], part_texts.get(level, {})
+        for name in names:
+            for source, text in _pairs(source_part[name], part_texts.get(name)):
+                labels = _quoted(source) & set(PORTAL_LABELS)
+                noted += len(labels)
+                assert labels <= _quoted(text), (language, section, name, labels)
     if language in ("en", "de"):
         assert checked >= len(PORTAL_LABELS)
+        assert noted >= len(PORTAL_LABELS)
 
 
 def test_oa_ux1_s06_no_dialog_text_treats_the_cloud_access_as_the_app() -> None:

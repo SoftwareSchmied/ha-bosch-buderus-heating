@@ -982,6 +982,7 @@ def _key_flow(point: KeyEntryPoint) -> Callable[[RepairContext], RepairsFlow]:
 # Hook OA-RES (RESERVE.md 13): the issue data that name the access to sign in.
 REAUTH_FIELD: Final = "reauth_connection_id"
 REAUTH_OPEN: Final = "reauth_already_open"
+REAUTH_STARTED: Final = "reauth_started"
 
 
 class ReauthRedirectFlow(RepairsFlow):
@@ -990,7 +991,11 @@ class ReauthRedirectFlow(RepairsFlow):
     (``reauth_connection_id``), for example the warning "backup active"
     that starts the sign-in of the app account. It starts the same
     reauthentication as Home Assistant's card; while a sign-in of the entry
-    is open it only says so. Nothing is stored."""
+    is open it only says so. Nothing is stored. It ends with an abort, not an
+    entry: Home Assistant removes a note at every other end of a fix flow,
+    and such a note names a state (the backup reads) that starting a sign-in
+    does not end; the module that raised the note removes it once the state
+    ends (RV-OA-UX3 KL-3)."""
 
     def __init__(self, entry_id: str, connection_id: str) -> None:
         self._entry_id, self._connection_id = entry_id, connection_id
@@ -1021,7 +1026,7 @@ class ReauthRedirectFlow(RepairsFlow):
             self.hass,
             context=cast(ConfigFlowContext, {"connection_id": self._connection_id}),
         )
-        return self.async_create_entry(data={})
+        return self.async_abort(reason=REAUTH_STARTED)
 
 
 def reauth_redirect_flow(context: RepairContext) -> RepairsFlow:
