@@ -1,0 +1,263 @@
+"""The privacy of the network paths for every source (Plan 3.19, B-026;
+package OA-PRIV).
+
+The Open Web API offers ``/gateway/eth/mac`` and ``/gateway/eth/ip/ipv4`` on
+a K40 gateway, the Wi-Fi addresses and network name on a K30 and K40
+gateway; the app cloud reads them as well. One rule applies to every access
+(``resource_privacy.is_private_path``): such a path never becomes an entity,
+a diagnosis value, an inventory value or a log text.
+
+The plant of the mode harness (tests/helpers/mode_harness.py) runs in every
+mode with a marker as the value of each path at all three servers: the app
+cloud, the local interface and the Open Web API (K40, and K30 through a
+simulator of that profile). Every channel of tests/helpers/privacy_markers.py
+is searched: states, attributes, restore data, the device registry, the
+diagnostics of the entry and of each device, the anonymized inventory, every
+stored file (the discovery inventory, written as when Home Assistant stops),
+repairs and the log of every logger at DEBUG. The marker is synthetic (no real address).
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import json
+from typing import Any, Final
+
+import pytest
+from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
+from homeassistant.helpers import entity_registry as er
+
+from custom_components.bosch_buderus_heating.open_web_api import (
+    _spec_k30_web,
+    _spec_k40_web,
+)
+from custom_components.bosch_buderus_heating.pointt import Resource
+from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
+from custom_components.bosch_buderus_heating.resource_privacy import is_private_path
+from tests.helpers import local_answers
+from tests.helpers import mode_harness as harness_module
+from tests.helpers.open_web_api_server import SimulatedOpenWebApi, default_gateway
+from tests.helpers.privacy_markers import (
+    MARKER,
+    assert_no_markers,
+    capture_all_logs,
+    device_rows,
+    diagnostics_channels,
+    issue_channel,
+    log_channel,
+    restore_channel,
+    state_channels,
+    storage_channel,
+)
+from tests.models.configuration_model import KEY
+
+pytestmark = pytest.mark.usefixtures("socket_enabled")
+
+ETH_MAC: Final = "/gateway/eth/mac"
+ETH_IPV4: Final = "/gateway/eth/ip/ipv4"
+WIFI_SSID: Final = "/gateway/wifi/ssid"
+# The three paths of the plan (B-026) and the Wi-Fi addresses beside them.
+PLAN_PATHS: Final = (ETH_MAC, ETH_IPV4, WIFI_SSID)
+PATHS: Final = (*PLAN_PATHS, "/gateway/wifi/ip/ipv4", "/gateway/wifi/mac")
+# R-39 (gateway_admin.NETWORK_PATHS): the Wi-Fi addresses are opt-in
+# diagnostic sensors, created disabled, from every cloud; their value is in no
+# channel while they are off.
+OPT_IN_ROWS: Final = (":gateway:wifi:ip:ipv4", ":gateway:wifi:mac")
+# Ten minutes of each mode: the start reads every path once (longer runs of
+# up to three hours read them again and show the same).
+RUN_SECONDS: Final = 600.0
+# (mode, gateway type of the Open Web API)
+CASES: Final = (
+    ("A", "k40"),
+    ("L", "k40"),
+    ("AL", "k40"),
+    ("O", "k40"),
+    ("OL", "k40"),
+    ("O", "k30"),
+    ("OL", "k30"),
+)
+
+
+def _marker(path: str) -> str:
+    return MARKER + path.strip("/").replace("/", "-")
+
+
+def _web_document(path: str) -> dict[str, Any]:
+    """The answer of the Open Web API in the shape of its specification."""
+    if path == WIFI_SSID:
+        return {
+            "id": path,
+            "type": "apList",
+            "writeable": 0,
+            "values": [{"ssid": _marker(path), "strength": "-50", "secType": "wpa2"}],
+        }
+    return {"id": path, "type": "stringValue", "writeable": 0, "value": _marker(path)}
+
+
+def _with_marked_paths(tree: dict[str, Resource]) -> dict[str, Resource]:
+    """The app plant with a marked value at every path, below its folders."""
+    tree = dict(tree)
+    for path in PATHS:
+        tree[path] = parse_resource(
+            {"id": path, "type": "stringValue", "writeable": 0, "value": _marker(path)}
+        )
+        parts = path.strip("/").split("/")
+        for depth in range(1, len(parts)):
+            parent = "/" + "/".join(parts[:depth])
+            child = "/" + "/".join(parts[: depth + 1])
+            current = tree.get(parent)
+            children = [item.path for item in current.references] if current else []
+            if child not in children:
+                children.append(child)
+            tree[parent] = parse_resource(
+                {
+                    "id": parent,
+                    "type": "refEnum",
+                    "references": [{"id": item} for item in children],
+                }
+            )
+    return tree
+
+
+def _readings(spec: Any) -> list[str]:
+    """The GET paths of a positive list below the Ethernet port or the Wi-Fi
+    of the gateway that answer a value (no folder)."""
+    return sorted(
+        path
+        for path, operation in spec.OPERATIONS.items()
+        if path.startswith(("/gateway/eth/", "/gateway/wifi/"))
+        and "RefEnum" not in json.dumps(operation["response"])
+    )
+
+
+def test_the_network_paths_of_every_positive_list_are_private() -> None:
+    """OA-PRIV-S01 (B-026): the paths of the plan and every reading below the
+    Ethernet port and the Wi-Fi in the positive lists of K30 and K40 are
+    private by the one rule of every source; readings of the plant are not."""
+    k40, k30 = _readings(_spec_k40_web), _readings(_spec_k30_web)
+    assert {ETH_MAC, ETH_IPV4, WIFI_SSID} <= set(k40)
+    assert WIFI_SSID in k30 and ETH_MAC not in k30
+    for path in (*PLAN_PATHS, *k40, *k30):
+        assert is_private_path(path), path
+    for path in (
+        "/heatingCircuits/hc1/operationMode",
+        "/system/sensors/temperatures/outdoor_t1",
+        "/gateway/versionFirmware",
+        "/gateway/wifi/versionFirmware",
+    ):
+        assert not is_private_path(path), path
+
+
+@pytest.mark.parametrize(("mode", "kind"), CASES)
+async def test_no_network_path_reaches_a_channel(
+    hass: Any,
+    enable_custom_integrations: Any,
+    hass_storage: Any,
+    tmp_path: Any,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    mode: str,
+    kind: str,
+) -> None:
+    """OA-PRIV-S02 (B-026): with a marker as the value of the Ethernet and
+    Wi-Fi addresses and the network name at all three servers, no channel of
+    any mode (A, L, AL, O and OL, the Open Web API of a K40 and a K30
+    gateway) shows a marker, and none of the paths of the plan has an entity
+    row. The access of the mode read the paths it is offered (app cloud and
+    the Open Web API of a K40: the Ethernet port too; K30: the Wi-Fi only);
+    the local access reads none of them."""
+    capture_all_logs(caplog)
+    plant = harness_module.PLANTS["k40_cloud"]
+    build = plant.build
+
+    def marked_plant() -> Any:
+        cloud = build()
+        cloud.tree = _with_marked_paths(cloud.tree)
+        return cloud
+
+    monkeypatch.setitem(
+        harness_module.PLANTS,
+        "k40_cloud",
+        dataclasses.replace(plant, build=marked_plant),
+    )
+    for path in PATHS:
+        monkeypatch.setitem(
+            local_answers.TYPED,
+            path,
+            {"type": "stringValue", "writeable": 0, "value": _marker(path)},
+        )
+    harness = harness_module.mode_harness(
+        hass, mode, hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
+    )
+    if kind == "k30":
+        replaced = harness.simulator
+        harness.simulator = SimulatedOpenWebApi(
+            profile="k30-web",
+            clock=harness.clock,
+            gateways=[
+                default_gateway(
+                    gateway_id=harness_module.GATEWAY_ID, gateway_type="k30"
+                )
+            ],
+            keys={KEY: "valid"},
+        )
+        harness.bridge.busy = [
+            check for check in harness.bridge.busy if check != replaced.busy
+        ] + [harness.simulator.busy]
+    simulator = harness.simulator
+    offered = [path for path in PATHS if simulator.contract.match(path) is not None]
+    for path in offered:
+        simulator.gateway.add(_web_document(path))
+    async with harness:
+        await harness.advance(RUN_SECONDS, step=60)
+        # Every store writes what it holds, as when Home Assistant stops (the
+        # discovery inventory saves with a delay).
+        hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
+        await hass.async_block_till_done()
+        entry = harness.entry
+        assert entry is not None and harness.app is not None
+        channels = {
+            **state_channels(hass),
+            "restore": await restore_channel(hass, hass_storage),
+            **await diagnostics_channels(hass, entry),
+            "devices": json.dumps(device_rows(hass, entry.entry_id)),
+            "issues": issue_channel(hass),
+        }
+        rows = {
+            item.unique_id: item.disabled_by
+            for item in er.async_entries_for_config_entry(
+                er.async_get(hass), entry.entry_id
+            )
+        }
+        web = {path: simulator.count(path) for path in PATHS}
+        app = {path: harness.app.requested(path) for path in PATHS}
+        local = {
+            path: sum(read.path == path for read in harness.local.reads)
+            for path in PATHS
+        }
+    channels["storage"] = storage_channel(hass_storage)
+    channels["log"] = log_channel(caplog)
+    assert_no_markers(channels)
+    assert not simulator.schema_problems
+    simulator.assert_only_offered_paths()
+    network = {
+        unique_id: disabled_by
+        for unique_id, disabled_by in rows.items()
+        if ":gateway:eth" in unique_id or ":gateway:wifi" in unique_id
+    }
+    assert all(unique_id.endswith(OPT_IN_ROWS) for unique_id in network), network
+    assert all(
+        disabled_by is er.RegistryEntryDisabler.INTEGRATION
+        for disabled_by in network.values()
+    ), network
+    # The values reached the integration: the access of the mode read them.
+    if "A" in mode:
+        assert all(app[path] for path in PATHS), app
+    else:
+        assert not any(app.values()), app
+    if "O" in mode:
+        assert all(web[path] for path in offered), web
+        assert (ETH_MAC in offered) is (kind == "k40")
+    else:
+        assert not any(web.values()), web
+    assert not any(local.values()), local

@@ -37,7 +37,8 @@ from .open_web_api._spec_catalog import OPEN_WEB_API
 from .pointt import Gateway, Resource, ResourceMetadata, ResourceReference
 from .pointt.parsers import ERROR_STATE_NAMES
 from .pointt.redaction import resource_path_template
-from .resource_catalog import is_identifier_path, is_never_read, is_private_resource
+from .resource_catalog import is_never_read
+from .resource_privacy import is_private_path
 from .rrc import (
     DEVICE_LIST,
     in_device_scope,
@@ -105,7 +106,7 @@ def stored_resource(resource: Resource) -> Resource:
     values are never needed to rebuild an entity; only their description is
     kept, so a shared backup does not carry them in plain text.
     """
-    if is_private_resource(resource.path) or is_identifier_path(resource.path):
+    if is_private_path(resource.path):
         return metadata_only(resource)
     # P19-F4: the system's update status and report without IDs or logs.
     return system_update_stored(resource)
