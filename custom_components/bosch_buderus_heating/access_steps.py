@@ -23,9 +23,10 @@ class AccessSteps[ResultT]:
         self, kind: str, purpose: StepPurpose
     ) -> Callable[[], Awaitable[ResultT]] | None:
         """The step of this flow for a kind and purpose; None when the kind
-        names none or this flow does not have it."""
+        names none, is not offered (dark, Plan 7.1) or this flow does not
+        have it."""
         access = access_type(kind)
-        if access is None:
+        if access is None or not access.offered:
             return None
         name = access.credential_step if purpose == "credential" else access.reauth_step
         step = getattr(self, f"async_step_{name}", None) if name else None

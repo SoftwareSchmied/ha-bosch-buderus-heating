@@ -951,6 +951,13 @@ _CREATE_ENTRY_CALLS = {
         "self",
         "proposed.to_data()",
     ),
+    # OA-UX1: the new entry with the Open Web API only (the setup flow).
+    (
+        "open_web_api_flow.py",
+        "OpenWebApiSetupSteps._owa_create",
+        "self",
+        "proposed.to_data()",
+    ),
     # An options flow that ends with the options just saved through _save.
     (
         "cloud_options_flow.py",
@@ -1244,7 +1251,10 @@ async def test_oa_ux_18_while_switched_off_nothing_shows_the_open_web_api(
         for key, value in _flat(strings)
         if "open web api" in value.lower() or "open_web_api" in key
     ]
-    assert naming and all(".access_guide" in key for key in naming)
+    # Only the guide and the steps of the Open Web API name it (OA-GUIDE,
+    # OA-UX1); none of them is reached while the row is offered off.
+    dark = (".access_guide", ".cloud_kind.", ".open_web_api_")
+    assert naming and all(any(part in key for part in dark) for key in naming)
     assert calls == []
 
 

@@ -547,7 +547,7 @@ async def test_holidays_and_schedules_name_the_missing_cloud_account(
         # settings": without a cloud they never come.
         assert result["type"] is FlowResultType.ABORT
         assert result["reason"] == "needs_cloud_account"
-        assert "without a cloud account" in cloud_account_text()
+        assert "only possible through the app account" in cloud_account_text()
         # The schedules are not offered; a dialog opened from an earlier
         # menu says the same.
         for step in ("switch_programs", "rrc_programs"):

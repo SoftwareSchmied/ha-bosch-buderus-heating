@@ -364,12 +364,7 @@ def _document_texts() -> Iterator[tuple[str, str, str | None]]:
 # list only shrinks; a new match anywhere else fails.
 _STRINGS = "custom_components/bosch_buderus_heating/strings.json"
 _TRANSLATIONS = "custom_components/bosch_buderus_heating/translations"
-KNOWN_TRANSLATIONS: dict[tuple[str, str], int] = {
-    # "local API access token" in config/options.step.local_token
-    (_STRINGS, "local_access"): 2,
-    (f"{_TRANSLATIONS}/de.json", "local_access"): 2,
-    (f"{_TRANSLATIONS}/en.json", "local_access"): 2,
-}
+KNOWN_TRANSLATIONS: dict[tuple[str, str], int] = {}
 KNOWN_DOCUMENTS: dict[tuple[str, str], int] = {
     # "cloud interface" for the cloud of the heating apps
     ("docs/compatibility.de.md", "app_account"): 1,
