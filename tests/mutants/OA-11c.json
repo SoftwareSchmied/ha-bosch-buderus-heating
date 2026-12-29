@@ -245,6 +245,46 @@
       "killers": [
         "tests/test_read_order.py::test_oa_11c_s18_a_registered_path_goes_first_only_until_its_first_read"
       ]
+    },
+    {
+      "id": "M-OA-11c-21",
+      "description": "the class of the paired reading source also takes other attributes and values (AENDERUNGEN 0f no. 22)",
+      "file": "tests/test_open_web_api_golden.py",
+      "search": "    if name == \"source\":\n        return (before, after) == (\"cloud\", \"local\")\n",
+      "replace": "    if name != \"derived_from\":\n        return True\n",
+      "killers": [
+        "tests/test_open_web_api_golden.py::test_the_paired_reading_source_holds_only_its_source_and_writes"
+      ]
+    },
+    {
+      "id": "M-OA-11c-22",
+      "description": "the class of the paired reading source also holds between other plants than OL and AL",
+      "file": "tests/test_open_web_api_golden.py",
+      "search": "    paired_local: bool = False,\n) -> tuple[dict[str, list[str]], list[str]]:\n",
+      "replace": "    paired_local: bool = True,\n) -> tuple[dict[str, list[str]], list[str]]:\n",
+      "killers": [
+        "tests/test_open_web_api_golden.py::test_the_paired_reading_source_holds_only_its_source_and_writes"
+      ]
+    },
+    {
+      "id": "M-OA-11c-23",
+      "description": "the class of the paired reading source takes any lower write count of the cycle",
+      "file": "tests/test_open_web_api_golden.py",
+      "search": "            elif paired_local and (old_writes, new_writes) == (2, 1):\n",
+      "replace": "            elif paired_local and old_writes > new_writes:\n",
+      "killers": [
+        "tests/test_open_web_api_golden.py::test_the_paired_reading_source_holds_only_its_source_and_writes"
+      ]
+    },
+    {
+      "id": "M-OA-11c-24",
+      "description": "the class of the paired reading source takes a derived origin of a path without a pair",
+      "file": "tests/test_open_web_api_golden.py",
+      "search": "            and pair_for_path(path) is not None\n",
+      "replace": "            and True\n",
+      "killers": [
+        "tests/test_open_web_api_golden.py::test_the_paired_reading_source_holds_only_its_source_and_writes"
+      ]
     }
   ]
 }

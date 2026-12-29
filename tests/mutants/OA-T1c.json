@@ -6,7 +6,7 @@
       "id": "M-OA-T1c-1",
       "description": "P1 misses a unique ID that is gone",
       "file": "tests/helpers/mode_harness.py",
-      "search": "    found = [f\"gone: {key}\" for key in sorted(before - after)]\n",
+      "search": "    found = [\n        f\"gone: {key}\"\n        for key in sorted(before - after)\n        if not _gone_with_access(e, key, e.after)\n    ]\n",
       "replace": "    found: list[str] = []\n",
       "killers": [
         "tests/test_mode_harness.py::test_named_exceptions_and_the_state_between_two_steps",

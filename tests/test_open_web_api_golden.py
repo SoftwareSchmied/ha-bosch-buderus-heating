@@ -5,8 +5,9 @@ files of the Open Web API against those of the app cloud.
 from the same capture as ``k40_cloud`` and ``k40_cloud_local``
 (tests/test_x40_golden.py: the simulated Open Web API seeded from the capture
 tree). A plant of the Open Web API may differ from its plant of the app cloud
-only through four rule classes (plan 8.10), each its own small comparison
-here (no named exception of the golden files):
+only through four rule classes (plan 8.10), and a plant with local readings
+(OL against AL) also through a fifth, each its own small comparison here (no
+named exception of the golden files):
 
 - not offered: the paths an entity, an attribute or a state is made from
   are not offered by the Open Web API of the plant (outside the positive
@@ -18,7 +19,15 @@ here (no named exception of the golden files):
   firmware, hardware version and serial number;
 - access-own entities: the request statistics of an access (new ones
   disabled by default) and the availability of cloud control, which
-  follows the access.
+  follows the access;
+- paired reading source (only OL against AL, ``paired_reads =
+  skip_while_local``, AENDERUNGEN 0f no. 22): with a local access the Open
+  Web API leaves the paired paths to it, the app reads them from the cloud
+  too. The attribute ``source`` turns from cloud to local (``derived_from``
+  of a computed entity likewise, on paired paths), and the cycle writes once
+  where the app writes twice (its cloud answers of the paired paths start a
+  local pass, which every entity of that pass follows). Values, units and the
+  set of entities stay differences of no class.
 
 Every other difference fails. The app plants run as the golden procedure
 runs them (their golden files show the state before the plant model); the
@@ -29,32 +38,44 @@ the setup are not recorded for the Open Web API (tests/test_x40_golden.py).
 
 from __future__ import annotations
 
-import ast
+import copy
 import json
 import re
 from collections import Counter
 from collections.abc import Iterable, Mapping
+from dataclasses import replace
+from decimal import Decimal
 from typing import Any, Final
 
 import aiohttp
 import pytest
 from homeassistant.core import HomeAssistant
 
+from custom_components.bosch_buderus_heating.local_api.models import (
+    NamedValues,
+    ScalarValue,
+    ValueArray,
+)
+from custom_components.bosch_buderus_heating.observations import pair_for_path
 from custom_components.bosch_buderus_heating.open_web_api._spec_catalog import (
     K30_WEB,
     K40_WEB,
     WebCatalog,
     load_web_catalog,
 )
+from custom_components.bosch_buderus_heating.pointt import Resource
 from tests.helpers.fake_clock import SteadyClock
 from tests.helpers.mode_harness import surplus_requests
 from tests.helpers.open_web_api_server import SimGateway, SimulatedOpenWebApi
+from tests.helpers.rrc_cloud import RrcCloud
 from tests.models.configuration_model import KEY
+from tests.test_local_capture import observations
 from tests.test_x40_golden import (
     FROZEN,
     GOLDEN_PLANTS,
     OPEN_WEB_API_ABSENT,
     OPEN_WEB_API_PLANTS,
+    Plant,
     _key,
     _path,
     build_snapshot,
@@ -66,7 +87,8 @@ NOT_OFFERED: Final = "not offered"
 LOCKED: Final = "locked"
 DEVICE_FACTS: Final = "device data origin"
 ACCESS_OWN: Final = "access-own entity"
-CLASSES: Final = (NOT_OFFERED, LOCKED, DEVICE_FACTS, ACCESS_OWN)
+PAIRED_SOURCE: Final = "paired reading source"
+CLASSES: Final = (NOT_OFFERED, LOCKED, DEVICE_FACTS, ACCESS_OWN, PAIRED_SOURCE)
 STATE: Final = "<state>"
 CATALOGS: Final[Mapping[str, WebCatalog]] = {
     "k40-web": load_web_catalog(K40_WEB),
@@ -226,10 +248,16 @@ def _part_rule(offer: Offer, unique_id: str, part: str) -> bool:
 
 
 def compare(
-    app: Mapping[str, Any], web: Mapping[str, Any], offer: Offer
+    app: Mapping[str, Any],
+    web: Mapping[str, Any],
+    offer: Offer,
+    *,
+    paired_local: bool = False,
 ) -> tuple[dict[str, list[str]], list[str]]:
     """The differences of a plant of the Open Web API (``web``) from its
-    plant of the app cloud, per rule class, and those of no class."""
+    plant of the app cloud, per rule class, and those of no class;
+    ``paired_local``: OL against AL, the only comparison with the class of
+    the paired reading source."""
     found: dict[str, list[str]] = {name: [] for name in CLASSES}
     other: list[str] = []
     before = {_key(row["platform"], row["unique_id"]): row for row in app["entities"]}
@@ -303,6 +331,7 @@ def compare(
             found,
             other,
             twin,
+            paired_local,
         )
         old_writes = app["writes"].get(key, {}).get("cycle", 0)
         new_writes = web["writes"].get(key, {}).get("cycle", 0)
@@ -312,6 +341,8 @@ def compare(
                 found[ACCESS_OWN].append(line)
             elif _part_rule(offer, unique_id, STATE):
                 found[NOT_OFFERED].append(line)
+            elif paired_local and (old_writes, new_writes) == (2, 1):
+                found[PAIRED_SOURCE].append(line)
             else:
                 other.append(line)
     _devices(app["devices"], web["devices"], found, other)
@@ -330,6 +361,7 @@ def _state_parts(
     found: dict[str, list[str]],
     other: list[str],
     twin: Any,
+    paired_local: bool,
 ) -> None:
     unique_id = _uid(key)
     if old is None or new is None:
@@ -353,8 +385,30 @@ def _state_parts(
             found[NOT_OFFERED].append(line)
         elif name == "friendly_name" and (rule := twin(key, before, after)):
             found[rule].append(line)
+        elif paired_local and _paired_source(name, before, after):
+            found[PAIRED_SOURCE].append(line)
         else:
             other.append(line)
+
+
+def _paired_source(name: str, before: Any, after: Any) -> bool:
+    """The reading source of a paired value: ``source`` from cloud to
+    local, or a ``derived_from`` with the same paths where each origin stays
+    or a paired path turns from cloud to local."""
+    if name == "source":
+        return (before, after) == ("cloud", "local")
+    if name != "derived_from" or not (
+        isinstance(before, dict) and isinstance(after, dict)
+    ):
+        return False
+    return before.keys() == after.keys() and all(
+        before[path] == after[path]
+        or (
+            (before[path], after[path]) == ("cloud", "local")
+            and pair_for_path(path) is not None
+        )
+        for path in before
+    )
 
 
 def _devices(
@@ -424,74 +478,145 @@ async def test_the_open_web_api_plant_differs_from_the_app_plant_in_four_classes
 
 
 @pytest.mark.usefixtures("enable_custom_integrations")
-async def test_the_open_web_api_plant_with_local_readings_differs_in_four_classes(
+async def test_the_open_web_api_plant_with_local_readings_differs_in_five_classes(
     hass: HomeAssistant, freezer: Any
 ) -> None:
     """OA-11c-S21 (OA-I-02, AK-02): k40_open_web_api_local differs from
-    k40_cloud_local only through the four rule classes of plan 8.10."""
-    app, web = await _app_and_web(
-        hass, freezer, "k40_cloud_local", "k40_open_web_api_local"
+    k40_cloud_local only through the four rule classes of plan 8.10 and the
+    paired reading source (OL against AL). The app plant answers the values
+    of the local capture on its paired paths from the cloud too (one plant at
+    one moment; the two captures are from different days), so every value,
+    unit and entity is compared."""
+    freezer.move_to(FROZEN)
+    app = await build_snapshot(hass, _paired_as_local(GOLDEN_PLANTS["k40_cloud_local"]))
+    web = for_this_home_assistant(
+        golden("k40_open_web_api_local"), app.get("areas", {})
     )
-    found, other = compare(app, web, offer_of("k40_open_web_api_local"))
-    rest = _outside_local_first(other)
-    assert not rest, "\n".join(rest)
-    if other:
-        pytest.xfail(
-            f"plan gap, {len(other)} differences: with the Open Web API the "
-            "paired readings come from the local access (source local, one "
-            "state write in the cycle), with the app from the cloud (source "
-            "cloud, two state writes: cloud refresh and local pass); plan 8.10 "
-            "names no rule class for this"
-        )
+    found, other = compare(
+        app, web, offer_of("k40_open_web_api_local"), paired_local=True
+    )
+    assert not other, "\n".join(other)
     counts = _report(found)
     assert counts[NOT_OFFERED] and counts[LOCKED] and counts[ACCESS_OWN], counts
+    moved = {
+        line.removeprefix("state of ").split(": ", 1)[0]
+        for line in found[PAIRED_SOURCE]
+        if line.endswith(": source: 'cloud' -> 'local'")
+    }
+    assert {
+        "sensor gateway-one:gateway:outdoor_temperature",
+        "sensor gateway-one:gateway:return_temperature",
+        "sensor gateway-one:heatSources:hs1:numberOfStarts:total",
+    } <= moved, sorted(moved)
 
 
-def _cloud_to_local(old: str, new: str) -> bool:
-    """Two derived_from maps with the same paths, where each origin stays or
-    turns from cloud to local."""
-    before, after = ast.literal_eval(old), ast.literal_eval(new)
-    return before.keys() == after.keys() and all(
-        before[path] == after[path] or (before[path], after[path]) == ("cloud", "local")
-        for path in before
+def _local_like(cloud: Any, local: Any) -> Any:
+    if isinstance(local, Decimal):
+        return int(local) if type(cloud) is int else float(local)
+    return local
+
+
+def _with_local_value(resource: Resource, data: Any) -> Resource:
+    if isinstance(data, ScalarValue):
+        return replace(resource, value=_local_like(resource.value, data.value))
+    if isinstance(data, NamedValues):
+        cloud = {
+            name: value
+            for part in resource.values
+            if isinstance(part, dict)
+            for name, value in part.items()
+        }
+        return replace(
+            resource,
+            values=tuple(
+                {item.name: _local_like(cloud.get(item.name), item.value)}
+                for item in data.values
+            ),
+        )
+    if isinstance(data, ValueArray):
+        return replace(resource, values=tuple(data.values))
+    return resource
+
+
+def _paired_as_local(plant: Plant) -> Plant:
+    """``plant`` whose cloud answers the values of the local capture on the
+    paired paths it has (paths only the local access reads stay absent)."""
+    build = plant.build
+
+    def paired() -> RrcCloud:
+        cloud = build()
+        for item in observations():
+            path = item.request.path
+            resource = cloud.tree.get(path)
+            if resource is not None and pair_for_path(path) is not None:
+                cloud.tree[path] = _with_local_value(resource, item.data)
+        return cloud
+
+    return replace(plant, build=paired)
+
+
+def test_the_paired_reading_source_holds_only_its_source_and_writes() -> None:
+    """OA-11c-S25 (OA-I-02, AENDERUNGEN 0f no. 22): the class of the paired
+    reading source holds only the attribute ``source`` from cloud to local,
+    a ``derived_from`` whose paired paths turn from cloud to local and two
+    state writes of the cycle turned to one, and only OL against AL. A value,
+    a unit, another attribute, another write count or a path without a pair
+    stays a difference of no class; between other plants the class is
+    empty."""
+    outdoor = "sensor gateway-one:gateway:outdoor_temperature"
+    run_time = (
+        "sensor gateway-one:heatSources:hs1:calculated_run_time_per_start_heating"
     )
-
-
-def _outside_local_first(other: list[str]) -> list[str]:
-    """The differences of k40_open_web_api_local that are not the known plan
-    gap "paired reading from the local access instead of the cloud": a
-    source cloud -> local, a derived_from with cloud turned to local, two
-    state writes in the cycle turned to one, and the values that follow from
-    it (on an entity with such a source, or the same pair of values)."""
-    local: set[str] = set()
-    pairs: set[tuple[str, str]] = set()
-    values: list[tuple[str, str, str, str]] = []
-    rest: list[str] = []
-    for line in other:
-        if line.startswith("state writes in the cycle: "):
-            if not line.endswith(": 2 -> 1"):
-                rest.append(line)
-            continue
-        if not line.startswith("state of "):
-            rest.append(line)
-            continue
-        entity, field, change = line.removeprefix("state of ").split(": ", 2)
-        old, _, new = change.partition(" -> ")
-        if (field == "source" and (old, new) == ("'cloud'", "'local'")) or (
-            field == "derived_from" and _cloud_to_local(old, new)
-        ):
-            local.add(entity)
-        else:
-            values.append((line, entity, old.strip("'"), new.strip("'")))
-    for _line, entity, old, new in values:
-        if entity in local:
-            pairs.add((old, new))
-    rest += [
-        line
-        for line, entity, old, new in values
-        if entity not in local and (old, new) not in pairs
-    ]
-    return rest
+    activity = "sensor gateway-one:heatingCircuits:hc1:calculated_activity"
+    web = golden("k40_open_web_api_local")
+    offer = offer_of("k40_open_web_api_local")
+    app = copy.deepcopy(web)
+    states, writes = app["states"], app["writes"]
+    assert web["states"][outdoor]["attributes"]["source"] == "local"
+    assert web["writes"][outdoor] == {"cycle": 1}
+    states[outdoor]["attributes"]["source"] = "cloud"
+    writes[outdoor] = {"cycle": 2}
+    origins = web["states"][run_time]["attributes"]["derived_from"]
+    cloud_origins = {path: "cloud" for path in origins}
+    states[run_time]["attributes"]["derived_from"] = cloud_origins
+    found, other = compare(app, web, offer, paired_local=True)
+    assert not other, other
+    assert sorted(found[PAIRED_SOURCE]) == sorted(
+        [
+            f"state of {run_time}: derived_from: {cloud_origins!r} -> {origins!r}",
+            f"state of {outdoor}: source: 'cloud' -> 'local'",
+            f"state writes in the cycle: {outdoor}: 2 -> 1",
+        ]
+    )
+    assert not any(found[name] for name in CLASSES if name != PAIRED_SOURCE)
+    # Between other plants (A against O, O against O) the class holds nothing.
+    found, other = compare(app, web, offer)
+    assert not found[PAIRED_SOURCE] and len(other) == 3, other
+    name = web["states"][outdoor]["attributes"]["friendly_name"]
+    states[outdoor]["state"] = "9.1"
+    states[outdoor]["attributes"]["unit_of_measurement"] = "K"
+    states[outdoor]["attributes"]["friendly_name"] = f"{name} (cloud)"
+    writes[outdoor] = {"cycle": 3}
+    unpaired = web["states"][activity]["attributes"]["derived_from"]
+    assert unpaired["/heatingCircuits/hc1/pumpStatus"] == "local"
+    turned = {**unpaired, "/heatingCircuits/hc1/pumpStatus": "cloud"}
+    states[activity]["attributes"]["derived_from"] = turned
+    found, other = compare(app, web, offer, paired_local=True)
+    assert sorted(found[PAIRED_SOURCE]) == sorted(
+        [
+            f"state of {run_time}: derived_from: {cloud_origins!r} -> {origins!r}",
+            f"state of {outdoor}: source: 'cloud' -> 'local'",
+        ]
+    )
+    assert sorted(other) == sorted(
+        [
+            f"state of {outdoor}: {STATE}: '9.1' -> '6.4'",
+            f"state of {outdoor}: unit_of_measurement: 'K' -> '°C'",
+            f"state of {outdoor}: friendly_name: {name + ' (cloud)'!r} -> {name!r}",
+            f"state writes in the cycle: {outdoor}: 3 -> 1",
+            f"state of {activity}: derived_from: {turned!r} -> {unpaired!r}",
+        ]
+    ), other
 
 
 def test_the_k30_plant_differs_from_the_k40_plant_only_in_paths_not_offered() -> None:

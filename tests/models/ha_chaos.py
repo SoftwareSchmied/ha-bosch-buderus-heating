@@ -430,6 +430,26 @@ def _entity_of(text: str) -> str:
 
 
 _O_MODES: Final = frozenset({"O", "OL"})
+# A long run of the local plant view with reloads before the app joins (the
+# first five steps of deep[4] of MOD-04).
+_LONG_LOCAL_VIEW: Final = (
+    "OL",
+    ("reload", "off_open_web_api", "reload", "remove_open_web_api", "add_app"),
+)
+# The whole sequence of deep[4] of MOD-04 (DEEP_SEED + 4, start OL).
+_DEEP_4: Final = (
+    "OL",
+    (
+        *_LONG_LOCAL_VIEW[1],
+        "restart",
+        "remove_local",
+        "restart",
+        "reload",
+        "add_local",
+        "restart",
+        "cloud_change_to_open_web_api",
+    ),
+)
 # Checks this model finds today beyond the matrix, with the package that
 # settles each (the source of the Open Web API stays dark until OA-ON; the
 # unit rule of local single values is OA-11c; the clean-up of the sensors of
@@ -515,6 +535,41 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         ("AL", ("cloud_change_to_open_web_api",)),
         ends=frozenset({"L", "OL"}),
         pattern=_LOST_SCHEMA,
+    ),
+    Gap(
+        "P1",
+        "OA-T1d",
+        "pace of the old test bridge, no product fault (follow-up OA-T1d-N7): "
+        "when the app joins after the local plant view ran with reloads, the "
+        "live average room temperature of zone 1 (current for 3 x 60 s) was "
+        "last read about 600 s before the step, since the old bridge reads one "
+        "path per 60 s step there; which live reading is current at that "
+        "moment hangs on the read order after a start (AENDERUNGEN 0f no. 4, "
+        "OA-11c; the base without it is green)",
+        _LONG_LOCAL_VIEW,
+        starts=frozenset({"L"}),
+        steps=frozenset({"add_app"}),
+        ends=frozenset({"AL"}),
+        pattern=r"^lost its value: sensor\.heating_zone_1_average_room_temperature$",
+    ),
+    Gap(
+        "P3",
+        "OA-T1d",
+        "pace of the old test bridge, no product fault (follow-up OA-T1d-N7): "
+        "in the same step the live humidity of heating circuit 1 (current for "
+        "3 x 60 s) is no longer current, so the app's view, which lacks it, "
+        "leaves it without its unit; the base without the read order after a "
+        "start is green. Whether the reading is still current depends on the "
+        "pace of the bridge under the Home Assistant version (in the stage ci "
+        "the same five steps show it on 2026.12 only): a gap of the long "
+        "sequence of deep[4], at its fifth step",
+        _DEEP_4,
+        starts=frozenset({"L"}),
+        steps=frozenset({"add_app"}),
+        ends=frozenset({"AL"}),
+        pattern=r"^sensor\.heating_heating_circuit_1_current_humidity: unit % -> None$",
+        at=5,
+        deep=True,
     ),
     # OA-11b settled the gaps of the hand-over when the app joins after a long
     # run of the local plant view with reloads (OL, reload, off_open_web_api,
