@@ -96,6 +96,14 @@ class _Attachment:
         self.listeners.clear()
 
 
+def _plant_view_of(runtime: object, target_id: str, view: object) -> str | None:
+    """K-R2-1 of RV-OA-11b: the plant a view records inventory rows for:
+    only the view of a plant from its local readings (``target_views``),
+    never a gateway tree a cloud source hands over."""
+    views = getattr(runtime, "target_views", None)
+    return target_id if views is not None and views().get(target_id) is view else None
+
+
 class ManagedPlatforms:
     """Coordinate platforms without changing the owner or restarting peers."""
 
@@ -345,9 +353,7 @@ class _Platform:
                 prefix,
                 stand_in_prefix=prefix if read_only else prefix + LOCAL_ONLY_PART,
                 builds=view_builds,
-                view_of=(
-                    target_id if runtime.target_views().get(target_id) is view else None
-                ),
+                view_of=_plant_view_of(runtime, target_id, view),
             )
         return sources
 

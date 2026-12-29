@@ -2355,6 +2355,9 @@ class BoschBuderusSensor(
             "magnus_b_c",
             # F-07: the price list of the day, shown but not recorded.
             "prices_today",
+            # OA-11c (NFR-LE-07): the access a paired reading is shown from
+            # changes with every reading the other access fills in.
+            "source",
         }
     )
     # O22: rarely used helpers; an instance sets its own value when needed.

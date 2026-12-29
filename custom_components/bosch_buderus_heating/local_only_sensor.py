@@ -135,6 +135,9 @@ class BoschBuderusLocalOnlySensor(
     # LAT01 C: it always shows the local reading (fast reads may choose it).
     shows_local_reading = True
     _attr_has_entity_name = True
+    # OA-11c (NFR-LE-07): the access the reading is shown from changes with
+    # every reading the other access fills in: shown, but not recorded.
+    _unrecorded_attributes = frozenset({"source"})
     # O30: the native unit of the last reading, kept while there is none.
     _held_unit: str | None = None
     # The device class that goes with that unit, kept the same way. Without
