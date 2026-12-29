@@ -62,7 +62,7 @@
     },
     "connection_flow.py": {
       "attribute:adapter": 1,
-      "name:CLOUD_KIND": 4,
+      "name:CLOUD_KIND": 1,
       "name:LOCAL_KIND": 5
     },
     "connection_inventory.py": {
@@ -79,7 +79,7 @@
       "value:pointt": 1
     },
     "connection_status.py": {
-      "name:CLOUD_KIND": 4,
+      "name:CLOUD_KIND": 3,
       "name:LOCAL_KIND": 2
     },
     "controls_flow.py": {

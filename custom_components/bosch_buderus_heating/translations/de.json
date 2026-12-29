@@ -96,7 +96,7 @@
       },
       "open_web_api_key_steps": {
         "title": "Schritt für Schritt: Schlüssel holen",
-        "description": "1. Du brauchst ein K30/K30RF (MX300) oder K40/K40RF (MX400), das mit deiner eigenen SingleKey ID in der Heizungs-App registriert und online ist.\n2. Öffne das [Entwicklerportal]({portal_url}) des Herstellers.\n3. Melde dich mit derselben SingleKey ID an wie in der App.\n4. Nimm die Nutzungsbedingungen an, falls das Portal danach fragt: nur privat, nur eigene oder freigegebene Anlagen, keine Einrichtung für Kunden.\n5. Öffne im Menü „Console“ den Punkt „API Keys“ ([direkt öffnen]({keys_url})). Ein Konto kann bis zu 10 aktive Schlüssel haben.\n6. Trage im Abschnitt „Create API key“ einen Namen in „Key name“ ein. Vorausgewählt ist „Read & write“: Wähle „Read only“, wenn Home Assistant nur anzeigen soll (empfohlen); behalte „Read & write“ nur, wenn Home Assistant die Heizung bedienen soll (Betriebsart, Raumsollwert, Warmwasser, Abwesenheit).\n7. Wähle die Gültigkeit: „7 days“, „30 days“, „90 days“ (vorausgewählt), „180 days“, „365 days“ oder „No expiry“. Empfohlen ist „365 days“; sie lässt sich später nicht ändern. Drücke dann „Create“.\n8. Die grüne Meldung „Copy your API key now. You will not see it again.“ heißt: Kopiere den Schlüssel jetzt, er ist nur einmal sichtbar.\n9. Füge ihn in Home Assistant ein und gib die gewählte Gültigkeit an.\n\nAusführlich, mit Fehlerbildern und zum Erneuern des Schlüssels: [Dokumentation]({key_docs_url}).\n\nMit dem Knopf unten geht es zurück."
+        "description": "1. Du brauchst ein K30/K30RF (MX300) oder K40/K40RF (MX400), das mit deiner eigenen SingleKey ID in der Heizungs-App registriert und online ist.\n2. Öffne das [Entwicklerportal]({portal_url}) des Herstellers.\n3. Melde dich mit derselben SingleKey ID an wie in der App.\n4. Nimm die Nutzungsbedingungen an, falls das Portal danach fragt: nur privat, nur eigene oder freigegebene Anlagen, keine Einrichtung für Kunden.\n5. Öffne im Menü „Console“ den Punkt „API Keys“ ([direkt öffnen]({keys_url})). Ein Konto kann bis zu 10 aktive Schlüssel haben.\n6. Trage im Abschnitt „Create API key“ einen Namen in „Key name“ ein. Vorausgewählt ist „Read & write“: Wähle „Read only“, wenn Home Assistant nur anzeigen soll (empfohlen); behalte „Read & write“ nur, wenn Home Assistant die Heizung bedienen soll (Betriebsart, Raumsollwert, Warmwasser, Abwesenheit).\n7. Wähle die Gültigkeit: „7 days“, „30 days“, „90 days“ (vorausgewählt), „180 days“, „365 days“ oder „No expiry“. Empfohlen ist „365 days“; sie lässt sich später nicht ändern. Drücke dann „Create“.\n8. Die grüne Meldung „Copy your API key now. You will not see it again.“ heißt: Kopiere den Schlüssel jetzt, er ist nur einmal sichtbar.\n9. Füge ihn in Home Assistant ein und gib die gewählte Gültigkeit an.\n\nMehr Details mit Bildschirmfotos der Fehlermeldungen und wie du den Schlüssel erneuerst: [Dokumentation]({key_docs_url}).\n\nMit dem Knopf unten geht es zurück."
       },
       "open_web_api_key": {
         "title": "Schlüssel eingeben",
@@ -393,7 +393,8 @@
       "already_in_progress": "Die Einrichtung dieses lokalen Gateways läuft bereits.",
       "cloud_local_first_other_entry": "Diese Anlage ist bereits in einem anderen Eintrag dieser Integration über ihren lokalen Zugang eingerichtet. Füge den Cloud-Zugang stattdessen in jenem Eintrag hinzu.",
       "local_entry_not_updated": "Ein vorhandener Eintrag dieser Integration konnte nicht auf die aktuelle Version aktualisiert werden. Repariere oder entferne diesen Eintrag zuerst; danach lässt sich dieses Gateway hinzufügen.",
-      "p16_icom_already_configured": "Dieses Gateway ist in Home Assistant bereits eingerichtet."
+      "p16_icom_already_configured": "Dieses Gateway ist in Home Assistant bereits eingerichtet.",
+      "reconfigure_access_menu": "Die Zugänge änderst du unter **Konfigurieren → Verbindungen**: Dort fügst du einen Cloud-Zugang hinzu, änderst den Cloud-Zugang einer Anlage oder verwaltest den Schlüssel."
     },
     "create_entry": {
       "open_web_api_no_local": "Der Eintrag wurde angelegt. Ein K30 hat keinen lokalen Zugang; nur die Open Web API liest ihn."
@@ -808,6 +809,7 @@
           "connection_open_10": "{connection_open_10}",
           "connection_open_11": "{connection_open_11}",
           "connection_open_12": "{connection_open_12}",
+          "cloud_change": "Cloud-Zugang einer Anlage ändern",
           "local_setup": "Lokalen Zugang einrichten",
           "icom_setup": "Lokalen Zugang einrichten (iCom-Gateway)",
           "back": "← Zurück"
@@ -901,6 +903,8 @@
           "local_fast_load": "Schnell lesen (10 s): zurzeit im normalen Intervall (Datenpunkte voll ausgelastet)",
           "local_values": "Lokale Werte für vorhandene Entitäten",
           "icom_setup": "iCom-Zugangsdaten ändern",
+          "open_web_api_key_manage": "Schlüssel verwalten",
+          "cloud_change": "Cloud-Zugang einer Anlage ändern",
           "back": "← Zurück"
         }
       },
@@ -929,6 +933,17 @@
       "connection_targets": {
         "title": "Anlagen und Geräte",
         "description": "Wähle die Ziele, für die dieser Zugang verwendet werden soll. Andere Ziele nutzen ihre Zugänge unabhängig weiter.",
+        "data": {
+          "targets": "Verwenden für",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
+      },
+      "connection_targets_mixed": {
+        "title": "Anlagen und Geräte",
+        "description": "Wähle die Ziele, für die dieser Zugang verwendet werden soll. Andere Ziele nutzen ihre Zugänge unabhängig weiter.\n\n**An einem anderen Cloud-Zugang** (ändern unter **Cloud-Zugang einer Anlage ändern**):\n{notes}",
         "data": {
           "targets": "Verwenden für",
           "back": "← Zurück, ohne zu speichern"
@@ -1711,6 +1726,176 @@
       "result_rrc_installer_ems_interface_changed": {
         "title": "Ergebnis",
         "description": "Der Regler hat die neue Einstellung der EMS-Schnittstelle bestätigt."
+      },
+      "connection_add_cloud_kind": {
+        "title": "Cloud-Zugang hinzufügen",
+        "description": "Welchen Cloud-Zugang möchtest du hinzufügen? Hinzufügen zieht keine Anlage um: Gleich nach der Schlüsselprüfung bietet die nächste Seite an, den Cloud-Zugang einer Anlage zu ändern.",
+        "menu_options": {
+          "connection_add_cloud_app": "App-Konto",
+          "open_web_api_intro": "Open Web API (eigener Schlüssel)",
+          "back": "← Zurück"
+        }
+      },
+      "open_web_api_intro": {
+        "title": "Open Web API",
+        "description": "Die Open Web API erreicht {gateways} über die Hersteller-Cloud mit einem eigenen Schlüssel aus dem [Entwicklerportal]({portal_url}).\n\n- Werte etwa alle {minutes} Minuten.\n- Bis zu {settings} Haupteinstellungen lassen sich ändern, manche nur wenige Male am Tag.\n- Keine Zeitprogramme und keine Urlaube.",
+        "menu_options": {
+          "open_web_api_key": "Schlüssel eingeben",
+          "open_web_api_key_steps": "Schritt für Schritt: Schlüssel holen",
+          "back": "← Zurück"
+        }
+      },
+      "open_web_api_key_steps": {
+        "title": "Schritt für Schritt: Schlüssel holen",
+        "description": "1. Du brauchst ein K30/K30RF (MX300) oder K40/K40RF (MX400), das mit deiner eigenen SingleKey ID in der Heizungs-App registriert und online ist.\n2. Öffne das [Entwicklerportal]({portal_url}) des Herstellers.\n3. Melde dich mit derselben SingleKey ID an wie in der App.\n4. Nimm die Nutzungsbedingungen an, falls das Portal danach fragt: nur privat, nur eigene oder freigegebene Anlagen, keine Einrichtung für Kunden.\n5. Öffne im Menü „Console“ den Punkt „API Keys“ ([direkt öffnen]({keys_url})). Ein Konto kann bis zu 10 aktive Schlüssel haben.\n6. Trage im Abschnitt „Create API key“ einen Namen in „Key name“ ein. Vorausgewählt ist „Read & write“: Wähle „Read only“, wenn Home Assistant nur anzeigen soll (empfohlen); behalte „Read & write“ nur, wenn Home Assistant die Heizung bedienen soll (Betriebsart, Raumsollwert, Warmwasser, Abwesenheit).\n7. Wähle die Gültigkeit: „7 days“, „30 days“, „90 days“ (vorausgewählt), „180 days“, „365 days“ oder „No expiry“. Empfohlen ist „365 days“; sie lässt sich später nicht ändern. Drücke dann „Create“.\n8. Die grüne Meldung „Copy your API key now. You will not see it again.“ heißt: Kopiere den Schlüssel jetzt, er ist nur einmal sichtbar.\n9. Füge ihn in Home Assistant ein und gib die gewählte Gültigkeit an.\n\nMehr Details mit Bildschirmfotos der Fehlermeldungen und wie du den Schlüssel erneuerst: [Dokumentation]({key_docs_url}).\n\nMit dem Knopf unten geht es zurück."
+      },
+      "open_web_api_key": {
+        "title": "Schlüssel eingeben",
+        "description": "Füge den Schlüssel ein, den du unter „API Keys“ im [Entwicklerportal]({keys_url}) angelegt hast. Home Assistant speichert ihn wie ein Passwort und zeigt ihn nie wieder an. Die Prüfung braucht 1–2 der Anfragen des Tages.\n\nGib die Gültigkeit an, die du im Portal gewählt hast; Home Assistant erinnert dich, bevor der Schlüssel abläuft.",
+        "data": {
+          "api_key": "Schlüssel",
+          "key_validity": "Gültigkeit"
+        },
+        "data_description": {
+          "api_key": "Der Schlüssel der Open Web API aus dem Entwicklerportal, nicht das Passwort deiner SingleKey ID.",
+          "key_validity": "Wie unter „Create API key“ gewählt; empfohlen ist „365 days“."
+        }
+      },
+      "open_web_api_key_missing": {
+        "title": "Gateways nicht gefunden",
+        "description": "Der neue Schlüssel erreicht diese Gateways des Zugangs nicht: {missing}. Trotzdem speichern? Sie ruhen dann, bis ein Schlüssel sie wieder erreicht; ein Reparaturhinweis nennt sie.",
+        "menu_options": {
+          "open_web_api_key_save": "Schlüssel trotzdem speichern",
+          "open_web_api_key": "← Zurück zum Schlüssel"
+        }
+      },
+      "open_web_api_key_manage": {
+        "title": "Schlüssel verwalten",
+        "description": "Ersetze den Schlüssel dieses Zugangs durch einen neuen oder korrigiere nur seine Gültigkeit. Ein neuer Schlüssel wird zuerst geprüft (1–2 der Anfragen des Tages) und erst dann gespeichert.",
+        "menu_options": {
+          "open_web_api_key": "Neuen Schlüssel eingeben",
+          "open_web_api_key_validity": "Nur die Gültigkeit ändern",
+          "open_web_api_key_steps": "Schritt für Schritt: neuen Schlüssel holen",
+          "back": "← Zurück"
+        }
+      },
+      "open_web_api_key_validity": {
+        "title": "Gültigkeit des Schlüssels",
+        "description": "Wie unter „Create API key“ im Entwicklerportal gewählt. Das Ablaufdatum zählt ab dem Tag, an dem der Schlüssel erstellt wurde, nicht ab heute. Bei einem Schlüssel, der ohne Ablauf gespeichert ist, oder für das genaue Datum trägst du das Datum aus der Spalte „Expires“ deiner Schlüsselliste ein. Home Assistant erinnert dich, bevor der Schlüssel abläuft; dabei wird nichts gesendet.",
+        "data": {
+          "key_validity": "Gültigkeit",
+          "key_expires": "Läuft ab (Datum aus dem Portal, optional)",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "key_expires": "Das Datum in der Spalte „Expires“ der Schlüsselliste im Entwicklerportal. Leer: gezählt ab dem Tag, an dem der Schlüssel erstellt wurde.",
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
+      },
+      "open_web_api_added": {
+        "title": "Schlüssel geprüft",
+        "description": "Der Schlüssel funktioniert. Anlagen dieses Eintrags am App-Konto, die der Schlüssel erreicht: {systems}.\n\nStelle eine davon jetzt um oder speichere den Zugang ohne Anlage: Er ruht und sendet nichts, bis eine Anlage ihn nutzt.",
+        "menu_options": {
+          "open_web_api_add_switch": "Cloud-Zugang einer Anlage jetzt ändern",
+          "open_web_api_add_only": "Nur den Zugang speichern (ruht)",
+          "open_web_api_intro": "← Zurück"
+        }
+      },
+      "open_web_api_add_switch": {
+        "title": "Anlage umstellen",
+        "description": "Wähle die Anlage, die die Open Web API bekommt. Die nächste Seite zeigt, was sich ändert, bevor etwas gespeichert wird.",
+        "data": {
+          "target": "Anlage",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
+      },
+      "open_web_api_rescan": {
+        "title": "Neue Gateways",
+        "description": "Der Schlüssel listet diese Gateways, die noch keine Anlage dieses Eintrags sind. Die gewählten kommen als Anlagen dieses Zugangs hinzu.",
+        "data": {
+          "gateway_ids": "Gateways",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
+      },
+      "cloud_change": {
+        "title": "Cloud-Zugang einer Anlage ändern",
+        "description": "Wähle die Anlage und die Cloud, die sie künftig nutzt. Ihre Entitäten und deren Verlauf bleiben. Die nächste Seite zeigt, was sich ändert, bevor etwas gespeichert wird.",
+        "data": {
+          "target": "Anlage",
+          "to_kind": "Cloud",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
+      },
+      "cloud_change_confirm": {
+        "title": "Was sich ändert",
+        "description": "Anlage {system}:\n\n{notes}",
+        "menu_options": {
+          "cloud_change_switch": "Jetzt wechseln",
+          "cloud_change_switch_remove": "Jetzt wechseln und alte Anmeldung aus Home Assistant entfernen",
+          "cloud_change_switch_remove_key": "Jetzt wechseln und Schlüssel entfernen (im Portal widerrufen, wenn nicht mehr gebraucht)",
+          "back": "← Zurück"
+        }
+      },
+      "result_cloud_changed": {
+        "title": "Cloud-Zugang geändert",
+        "description": "Die Anlage nutzt ab jetzt die gewählte Cloud. Ihre ersten Werte können einige Minuten dauern; bis dahin sagt ihr Status, dass sie darauf wartet."
+      },
+      "result_cloud_changed_key_removed": {
+        "title": "Cloud-Zugang geändert, Schlüssel entfernt",
+        "description": "Die Anlage nutzt ab jetzt die gewählte Cloud. Ihre ersten Werte können einige Minuten dauern; bis dahin sagt ihr Status, dass sie darauf wartet.\n\nDer Schlüssel ist aus Home Assistant entfernt. Braucht ihn kein anderes Programm mehr, widerrufe ihn im Entwicklerportal: [Schlüsselliste öffnen]({keys_url})."
+      },
+      "result_key_replaced": {
+        "title": "Schlüssel ersetzt",
+        "description": "Der neue Schlüssel ist gespeichert und wird ab jetzt genutzt. Gateways, die er nicht erreicht: {count}; ein Reparaturhinweis nennt sie."
+      },
+      "result_key_validity_saved": {
+        "title": "Gültigkeit gespeichert",
+        "description": "Die Erinnerung vor dem Ablauf des Schlüssels richtet sich nach der neuen Gültigkeit."
+      },
+      "result_open_web_api_added": {
+        "title": "Open Web API hinzugefügt",
+        "description": "Der Zugang ist gespeichert und ruht, bis eine Anlage ihn nutzt: über „Cloud-Zugang einer Anlage ändern“ in den Verbindungen oder „Geräte suchen und auswählen“ in seinem Menü."
+      },
+      "result_open_web_api_rescan_added": {
+        "title": "Gateways hinzugefügt",
+        "description": "{count} Gateway(s) als Anlagen hinzugefügt; ihre Werte kommen in wenigen Minuten."
+      },
+      "result_open_web_api_rescan_failed": {
+        "title": "Suche nicht möglich",
+        "description": "Die Open Web API hat nicht geantwortet. Versuche es später noch einmal; nichts wurde geändert."
+      },
+      "result_open_web_api_rescan_held": {
+        "title": "Suche zurückgehalten",
+        "description": "Die Anfragen des Tages oder eine Pause der Open Web API halten die Suche zurück. Versuche es später noch einmal; nichts wurde gesendet."
+      },
+      "result_open_web_api_rescan_none": {
+        "title": "Keine neuen Gateways",
+        "description": "Der Schlüssel listet kein Gateway, das nicht schon eine Anlage dieses Eintrags ist. Anlagen am App-Konto, die der Schlüssel erreicht: {systems}. Sie wechseln über „Cloud-Zugang einer Anlage ändern“."
+      },
+      "connection_test_ok_open_web_api": {
+        "title": "Verbindungstest",
+        "description": "OK, der Schlüssel funktioniert: Antwort nach {ms} ms; {count} nutzbare(s) Gateway(s) in der Liste. Einstellungen bleiben unverändert."
+      },
+      "connection_test_auth_open_web_api": {
+        "title": "Verbindungstest",
+        "description": "Die Open Web API lehnt den Schlüssel ab. Gib unter **Schlüssel verwalten** einen neuen Schlüssel ein."
+      },
+      "connection_test_budget_low": {
+        "title": "Verbindungstest",
+        "description": "Der Schlüssel funktioniert, aber nur {available} von {quota} Anfragen des Tages sind frei. Werte kommen seltener, bis wieder genug frei sind."
+      },
+      "connection_test_not_listed_open_web_api": {
+        "title": "Verbindungstest",
+        "description": "Der Schlüssel funktioniert, aber seiner Liste fehlen die Gateways dieses Zugangs (Antwort nach {ms} ms). Prüfe in der App, ob die Anlage noch in deinem Konto ist, oder gib unter **Schlüssel verwalten** einen Schlüssel dieses Kontos ein."
       }
     },
     "error": {
@@ -1897,7 +2082,25 @@
       "rrc_program_last": "Das ist jetzt das einzige Zeitprogramm des Raumreglers. Zum Löschen ist eine eigene Bestätigung nötig: Bitte das Löschen erneut öffnen. Es wurde nichts gesendet.",
       "rrc_installer_changed": "Die Einstellung wurde am Regler geändert oder wird nicht mehr angeboten; es wurde nichts gesendet. Wähle sie erneut.",
       "rrc_installer_value_invalid": "Wähle einen der angebotenen Werte.",
-      "rrc_installer_confirm_required": "Bestätige die Änderung, um sie zu senden."
+      "rrc_installer_confirm_required": "Bestätige die Änderung, um sie zu senden.",
+      "cloud_change_same_kind": "Die Anlage nutzt diese Cloud bereits.",
+      "cloud_change_access_first": "Füge diesen Cloud-Zugang zuerst unter **Cloud-Zugang hinzufügen** hinzu.",
+      "write_in_flight": "Gerade wird eine Änderung an dieser Anlage gesendet. Bitte gleich noch einmal versuchen.",
+      "authentication_in_progress": "Gerade läuft eine Anmeldung dieses Eintrags. Bitte gleich noch einmal versuchen.",
+      "cloud_change_not_offered": "Diese Cloud unterstützt das Gateway der Anlage nicht.",
+      "cloud_change_check_expired": "Die Prüfung ist älter als 5 Minuten. Bitte wähle die Anlage noch einmal.",
+      "cloud_targets_not_listed": "Der Cloud-Zugang listet das Gateway dieser Anlage nicht.",
+      "gateway_modules_differ": "Das Gateway meldet andere Geräte als diese Anlage: Es ist wohl eine andere Anlage. Nichts wurde geändert.",
+      "old_access_in_use": "Die alte Anmeldung bedient noch andere Anlagen oder Geräte und bleibt.",
+      "cloud_change_no_access_left": "Diese Anlage hat keinen lokalen Zugang: Ohne ihren Cloud-Zugang bliebe ihr gar kein Zugang. Richte zuerst den lokalen Zugang ein oder entferne die Anlage mit ihrem Cloud-Zugang.",
+      "configuration_changed": "Die Verbindungseinstellungen haben sich geändert, während dieser Dialog geöffnet war. Bitte schließe ihn und versuche es erneut.",
+      "open_web_api_key_invalid_chars": "Der Schlüssel enthält einen Zeilenumbruch oder ein anderes Zeichen, das ein Schlüssel nie hat. Kopiere ihn erneut aus dem Entwicklerportal.",
+      "open_web_api_invalid_key": "Das Entwicklerportal nimmt diesen Schlüssel nicht an. Prüfe, ob du ihn vollständig kopiert hast und ob er unter „API Keys“ noch aktiv ist.",
+      "open_web_api_no_supported_gateway": "Dieser Schlüssel erreicht kein K30/K30RF- oder K40/K40RF-Gateway. Prüfe, ob die Anlage mit derselben SingleKey ID in der Heizungs-App ist, mit der du dich im Entwicklerportal angemeldet hast.",
+      "open_web_api_gateway_not_in_account": "Dieser Schlüssel erreicht keines der Gateways dieses Zugangs. Prüfe, ob du ihn mit derselben SingleKey ID angelegt hast wie den bisherigen; das Portal zeigt die Gateways des Kontos unter „Gateways“.",
+      "open_web_api_rate_limited": "Zu oft in kurzer Zeit geprüft. Versuche es in einigen Sekunden erneut.",
+      "open_web_api_rate_limited_until": "Das Entwicklerportal verlangt eine Pause. Versuche es nach {retry_time} erneut.",
+      "open_web_api_expires_required": "Der Tag, an dem der Schlüssel erstellt wurde, ist nicht gespeichert. Trag das Datum aus der Spalte „Expires“ im Entwicklerportal ein."
     },
     "abort": {
       "no_notification_gateways": "Es ist keine Anlage konfiguriert.",
@@ -1957,7 +2160,7 @@
       "local_identity_conflict": "Das lokale Gateway passt nicht zur Anlage.",
       "identity_contract_scope_changed": "Die Anlage hat sich geändert, während dieser Dialog offen war. Schließe den Dialog und versuche es erneut.",
       "no_rrc_installer_settings": "Kein Raumregler bietet gerade eine änderbare Installateureinstellung an (sie muss als schreibbar mit ihren Werten gemeldet sein; die EMS-Schnittstelle braucht Firmware 1.7.1 oder neuer).",
-      "two_cloud_accesses": "Mit dieser Änderung würden zwei Cloud-Zugänge dieselbe Anlage bedienen. Je Anlage kann nur ein Cloud-Zugang aktiv sein: Schalte zuerst den anderen aus oder ändere den Cloud-Zugang der Anlage unter **Konfigurieren → Verbindungen**.",
+      "two_cloud_accesses": "Mit dieser Änderung würden zwei Cloud-Zugänge dieselbe Anlage bedienen. Je Anlage kann nur ein Cloud-Zugang aktiv sein: Schalte zuerst den anderen aus oder nutze **Konfigurieren → Verbindungen → Cloud-Zugang einer Anlage ändern**.",
       "cloud_change_no_access_left": "Diese Anlage hat keinen lokalen Zugang: Ohne ihren Cloud-Zugang bliebe ihr gar kein Zugang. Richte zuerst den lokalen Zugang ein oder entferne die Anlage mit ihrem Cloud-Zugang."
     },
     "progress": {
@@ -3306,6 +3509,13 @@
         "365": "365 Tage (empfohlen)",
         "never": "Kein Ablauf (No expiry)",
         "unknown": "Weiß ich nicht"
+      }
+    },
+    "cloud_change_kind": {
+      "options": {
+        "singlekey_cloud": "App-Konto",
+        "open_web_api": "Open Web API (eigener Schlüssel)",
+        "none": "Keine Cloud (nur lokaler Zugang)"
       }
     }
   },

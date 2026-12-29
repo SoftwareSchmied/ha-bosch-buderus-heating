@@ -43,7 +43,7 @@ from homeassistant.util import dt as dt_util
 
 from .access_guide_flow import AccessGuideSteps, access_guide_entry
 from .access_steps import AccessSteps
-from .access_types import access_type
+from .access_types import access_type, offered_cloud_kinds
 from .auth_lifecycle import clear_answer_lost_issue, entry_auth
 from .bacon import flow as bacon_flow
 from .bacon.models import CONF_BACON_ACCOUNT, CONF_BACON_IDS, BaconError
@@ -90,6 +90,7 @@ from .entry_reloads import REAUTH as RELOAD_REAUTH
 from .entry_reloads import note_cause
 from .entry_sources import (
     CLOUD_ACCOUNT_ABORT,
+    HOLIDAYS,
     notification_gateways,
     pointt_coordinators,
     without_cloud_account,
@@ -585,7 +586,13 @@ class BoschBuderusConfigFlow(
             # older format, and Home Assistant starts a reconfigure flow for
             # it without checking that. That path below therefore stays.
             if self._reconfigure_entry.version == 4:
-                return self.async_abort(reason="connection_settings_required")
+                # OA-UX2 (Plan 6.5, Prio 2): with a choice of clouds the text
+                # names the entries of the access menu.
+                return self.async_abort(
+                    reason="reconfigure_access_menu"
+                    if len(offered_cloud_kinds()) > 1
+                    else "connection_settings_required"
+                )
             configuration = EntryConfiguration(self._reconfigure_entry)
             self._configuration_context = configuration.dialog_context()
             self._brand = Brand(configuration.cloud_data()[CONF_BRAND])
@@ -1649,7 +1656,7 @@ class BoschBuderusOptionsFlow(
 
     def _holiday_mode_choices(self) -> dict[str, BoschBuderusDataUpdateCoordinator]:
         """WDDW2 provides one mode and cannot supply calendar placeholders."""
-        coordinators = pointt_coordinators(self._entry)
+        coordinators = pointt_coordinators(self._entry, HOLIDAYS)
         if coordinators is None:
             return {}
         choices = {}
@@ -2072,7 +2079,7 @@ class BoschBuderusOptionsFlow(
         )
 
     def _holiday_choices(self) -> dict[str, _HolidayChoice] | None:
-        coordinators = pointt_coordinators(self._entry)
+        coordinators = pointt_coordinators(self._entry, HOLIDAYS)
         if coordinators is None:
             return None
         choices: dict[str, _HolidayChoice] = {}
@@ -2161,7 +2168,7 @@ class BoschBuderusOptionsFlow(
     def _holiday_capacities(self) -> dict[str, HolidayCapacity]:
         """P08.1/P08.8: per gateway that creates holidays, how many it stores."""
         capacities: dict[str, HolidayCapacity] = {}
-        for coordinator in pointt_coordinators(self._entry) or ():
+        for coordinator in pointt_coordinators(self._entry, HOLIDAYS) or ():
             snapshots = {
                 path: snapshot
                 for path, snapshot in (coordinator.data or {}).items()

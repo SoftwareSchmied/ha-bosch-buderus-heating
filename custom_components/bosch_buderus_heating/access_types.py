@@ -170,6 +170,7 @@ ACCESS_TYPES: Mapping[str, AccessType] = MappingProxyType(
                     "connection_discover",
                     "connection_polling",
                     "connection_reauthenticate",
+                    "cloud_change",
                     "connection_forget",
                 ),
                 label="cloud",
@@ -261,6 +262,20 @@ ACCESS_TYPES: Mapping[str, AccessType] = MappingProxyType(
             # K06: the first save of such an access raises the entry to 3.
             min_minor=3,
             live_options=("key_expiry", "key_validity"),
+            # OA-UX2: the access menu of a key access (Plan 6.5); "cloud_change"
+            # shows only while two kinds of cloud are offered.
+            ui=AccessKindUi(
+                menu=(
+                    "connection_discover",
+                    "connection_polling",
+                    "open_web_api_key_manage",
+                    "cloud_change",
+                    "connection_forget",
+                ),
+                label="key_access",
+                last_success="last_cloud",
+                test_auth="auth_open_web_api",
+            ),
             forget_adapters=("open_web_api",),
             offered=False,
             reserve_role=True,
@@ -292,6 +307,19 @@ def is_cloud_kind(kind: str) -> bool:
     """Whether a kind of access is a cloud access."""
     access = ACCESS_TYPES.get(kind)
     return access is not None and access.role_in_plant == "cloud"
+
+
+def offered_cloud_kinds() -> tuple[str, ...]:
+    """The kinds of cloud access the dialogs offer, oldest first (OA-RES:
+    the choices of the dialogs come from the rows, never from a name)."""
+    return tuple(
+        access.kind
+        for access in sorted(
+            ACCESS_TYPES.values(),
+            key=lambda row: 1000 if row.seniority is None else row.seniority,
+        )
+        if access.role_in_plant == "cloud" and access.offered
+    )
 
 
 def reauthenticates(kind: str) -> bool:

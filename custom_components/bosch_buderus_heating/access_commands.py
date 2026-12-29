@@ -23,6 +23,7 @@ from .access_types import (
     access_type,
     forgettable_adapter,
     heating_cloud_binding,
+    is_cloud_kind,
     is_heating_cloud,
 )
 from .configuration import (
@@ -79,14 +80,16 @@ def plan_polling_profile(
 ) -> ConfigurationChange:
     """The polling profile of a cloud access; the user's choice is never
     switched again (I1)."""
-    if before.connections[connection_id].kind != CLOUD_KIND:
+    kind = before.connections[connection_id].kind
+    if not is_cloud_kind(kind):
         raise ConfigurationError("unsupported_connection")
     data, options = _change(before)
     settings = _section(options, "connections")[connection_id]
     settings["polling_profile"] = profile.value
-    settings[ICOM_PROFILE_KEY] = max(
-        ICOM_PROFILE_REVISION, _revision(settings.get(ICOM_PROFILE_KEY))
-    )
+    if kind == CLOUD_KIND:
+        settings[ICOM_PROFILE_KEY] = max(
+            ICOM_PROFILE_REVISION, _revision(settings.get(ICOM_PROFILE_KEY))
+        )
     return ConfigurationChange(data, options)
 
 
@@ -438,6 +441,28 @@ def plan_reauthentication(
     return ConfigurationChange(data, options)
 
 
+def _with_key_validity(
+    before: ConfigurationSnapshot,
+    connection_id: str,
+    *,
+    key_expiry: str | None,
+    key_validity: str,
+) -> tuple[JsonObject, JsonObject]:
+    """The change of an access with a key: its stored expiry date (None: the
+    key never expires) and the validity the user gave."""
+    connection = before.connections.get(connection_id)
+    if connection is None or not takes_api_key(connection.kind):
+        raise ConfigurationError("unsupported_connection")
+    data, options = _change(before)
+    settings = _section(options, "connections")[connection_id]
+    if key_expiry is None:
+        settings.pop("key_expiry", None)
+    else:
+        settings["key_expiry"] = key_expiry
+    settings["key_validity"] = key_validity
+    return data, options
+
+
 def plan_replace_key(
     before: ConfigurationSnapshot,
     connection_id: str,
@@ -451,23 +476,33 @@ def plan_replace_key(
     store of the request gate kept for the access is dropped with it), the
     stored expiry date (None: the key never expires) and the validity the
     user gave. Bindings and targets stay; missing gateways rest."""
-    connection = before.connections.get(connection_id)
-    if connection is None or not takes_api_key(connection.kind):
-        raise ConfigurationError("unsupported_connection")
-    data, options = _change(before)
+    data, options = _with_key_validity(
+        before, connection_id, key_expiry=key_expiry, key_validity=key_validity
+    )
     record = _section(data, "connections")[connection_id]
     record["credentials"] = {
         **cast(JsonObject, record.get("credentials") or {}),
         "api_key": key,
     }
-    record["auth_epoch"] = connection.auth_epoch + 1
-    settings = _section(options, "connections")[connection_id]
-    if key_expiry is None:
-        settings.pop("key_expiry", None)
-    else:
-        settings["key_expiry"] = key_expiry
-    settings["key_validity"] = key_validity
+    record["auth_epoch"] = before.connections[connection_id].auth_epoch + 1
     return ConfigurationChange(data, options)
+
+
+def plan_key_validity(
+    before: ConfigurationSnapshot,
+    connection_id: str,
+    *,
+    key_expiry: str | None,
+    key_validity: str,
+) -> ConfigurationChange:
+    """Only the validity of the stored key and its expiry date (OA-UX2, "Manage
+    key"): the key and its sign-in epoch stay, so what the request gate kept
+    for the access stays as well."""
+    return ConfigurationChange(
+        *_with_key_validity(
+            before, connection_id, key_expiry=key_expiry, key_validity=key_validity
+        )
+    )
 
 
 def plan_proposal(
@@ -723,6 +758,7 @@ COMMANDS: Final[dict[str, str]] = {
     "update_icom_private_password": "plan_icom_private_passcode",
     "_save_reauthentication": "plan_reauthentication",
     "replace_key": "plan_replace_key",
+    "set_key_validity": "plan_key_validity",
     "cloud_change": "plan_cloud_change",
     "commit_local_access": "plan_proposal",
     "commit_selection": "plan_selection",
