@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Connect Home Comfort",
-        "description": "Choose how Home Assistant connects to your system.\n\n**Cloud access** signs in to your account. It offers controls, time programs, holidays and system information.\n\n**Local access** connects to the gateway in your home network. It reads; only an iCom gateway also takes changes of its controls through it (no time programs, no holidays). It updates many readings more often and can add technical readings the cloud does not offer, such as the refrigerant circuit, pumps and internal signals.\n\nEach access has readings the other does not have. If both are possible, **cloud and local access** is recommended. An iCom gateway can also be set up locally without a cloud account and is then also controlled through its local access.",
+        "description": "Choose how Home Assistant connects to your system.\n\n**Cloud access** connects through the manufacturer's cloud. It signs in with the app account (SingleKey ID) of your heating app and offers controls, time programs, holidays and system information.\n\n**Local access** connects to the gateway in your home network. It reads; only an iCom gateway also takes changes of its controls through it (no time programs, no holidays). It updates many readings more often and can add technical readings the cloud does not offer, such as the refrigerant circuit, pumps and internal signals.\n\nEach access has readings the other does not have. If both are possible, **cloud and local access** is recommended. An iCom gateway can also be set up locally without a cloud access and is then also controlled through its local access.",
         "menu_options": {
           "cloud": "Cloud access",
           "cloud_local": "Cloud and local access (recommended)",
@@ -65,6 +65,62 @@
           "brand": "Brand"
         }
       },
+      "cloud_kind": {
+        "title": "How should Home Assistant sign in to the manufacturer's cloud?",
+        "description": "Both cloud ways need a SingleKey ID and the system in the heating app.",
+        "menu_options": {
+          "cloud_app": "With my app account (recommended)",
+          "open_web_api_intro": "With a key of my own (Open Web API, only K30/K40 = MX300/MX400)",
+          "user": "← Back"
+        }
+      },
+      "open_web_api_intro": {
+        "title": "Open Web API",
+        "description": "The Open Web API reaches {gateways} through the manufacturer's cloud with a key of your own from the [developer portal]({portal_url}). The system must be in the heating app as well.\n\n- Values about every {minutes} minutes.\n- Up to {settings} main settings can be changed, some only a few times a day.\n- No time programs and no holidays.\n- All programs with a key of their own on the same gateway share its daily requests.\n\nWhich gateway connects your system to the internet?",
+        "menu_options": {
+          "open_web_api_key": "I have a K30/K40 and a key",
+          "open_web_api_key_steps": "I have a K30/K40: get a key step by step",
+          "open_web_api_other_gateway": "My device is another one (iCom, K21) or I don't know",
+          "cloud_kind": "← Back",
+          "access_guide": "← Back"
+        }
+      },
+      "open_web_api_other_gateway": {
+        "title": "Another gateway",
+        "description": "The Open Web API serves only {gateways}, so you don't need a key. The app account works with every gateway, also with an iCom gateway or a K21; the model name is printed on the device itself. A K40 or an iCom gateway in your home network can also be set up with local access only.",
+        "menu_options": {
+          "cloud_app": "Set up the app account",
+          "local_only": "Set up local access only",
+          "open_web_api_intro": "← Back"
+        }
+      },
+      "open_web_api_key_steps": {
+        "title": "Get a key step by step",
+        "description": "1. You need a K30/K30RF (MX300) or K40/K40RF (MX400) that is registered in the heating app with your own SingleKey ID and online.\n2. Open the [developer portal]({portal_url}) of the manufacturer.\n3. Sign in with the same SingleKey ID as in the app.\n4. Accept the terms of use if the portal asks for it: private use only, only your own systems or systems you may use, no setup for customers.\n5. In the menu \"Console\", open \"API Keys\" ([open it directly]({keys_url})). An account can have up to 10 active keys.\n6. Under \"Create API key\", enter a name in \"Key name\". \"Read & write\" is preselected: choose \"Read only\" if Home Assistant should only show values (recommended); keep \"Read & write\" only if Home Assistant should operate the heating (operating mode, room setpoint, hot water, absence).\n7. Choose the validity: \"7 days\", \"30 days\", \"90 days\" (preselected), \"180 days\", \"365 days\" or \"No expiry\". \"365 days\" is recommended; it cannot be changed later. Then press \"Create\".\n8. The green message \"Copy your API key now. You will not see it again.\" means: copy the key now, it is shown only once.\n9. Paste it in Home Assistant and give the validity you chose.\n\nMore, with error pictures and how to renew the key: [documentation]({key_docs_url}).\n\nThe button below leads back."
+      },
+      "open_web_api_key": {
+        "title": "Enter the key",
+        "description": "Paste the key you created under \"API Keys\" in the [developer portal]({keys_url}). Home Assistant stores it like a password and never shows it again. The check uses 1–2 of the daily requests.\n\nGive the validity you chose in the portal; Home Assistant reminds you before the key expires.",
+        "data": {
+          "api_key": "Key",
+          "key_validity": "Validity"
+        },
+        "data_description": {
+          "api_key": "The key of the Open Web API from the developer portal, not the password of your SingleKey ID.",
+          "key_validity": "As chosen under \"Create API key\"; \"365 days\" is recommended."
+        }
+      },
+      "open_web_api_gateways": {
+        "title": "Select gateways",
+        "description": "The key reaches these gateways of the Open Web API. Select the ones Home Assistant should use; the final characters help tell them apart.{not_usable}",
+        "data": {
+          "gateway_ids": "Gateways",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back to the choice before the key."
+        }
+      },
       "auth": {
         "title": "Sign in with SingleKey ID",
         "description": "SingleKey ID is the same sign-in used by your Bosch or Buderus app. Use the same email address or mobile number and password. You do not need a new account, and you do **not** enter your password in Home Assistant.\n\nUse Chrome on a computer: [signing in with a tablet or phone does not work]({docs_url}help/troubleshooting/#signing-in-with-a-tablet-or-phone-does-not-work). The [illustrated guide]({docs_url}get-started/sign-in/) shows every step.\n\n1. Keep this dialog open. Open [SingleKey ID]({authorization_url}) in a new Chrome tab and always use this newly generated link.\n   ![Sketch: open the link of this dialog in a new tab](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. In that tab, press `F12` and open **Console** in the developer tools.\n3. Open the console settings with the gear icon, turn on **Preserve log** and clear the **Filter** field.\n   ![Sketch: the gear icon, Preserve log turned on and an empty filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Sign in with the SingleKey ID account of your heating app. A message about network problems afterwards only means that Chrome could not open the `{redirect_scheme}://` app address. If a page announces a redirect and nothing happens, select its link or button.\n5. In the console, find the red **Failed to launch** or **Connecting to** message. Right-click the blue `{redirect_scheme}://` address in it and choose **Copy link address**. If the message shows only `{redirect_scheme}:` or does not appear, sign in again with the [network method]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome): before signing in, open **Network** and turn on **Preserve log**; then filter for `callback`, select the request with status 302 and copy the value of `location` under Response Headers.\n   ![Sketch: right-click the blue address and copy the link address](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Paste the complete address below and select **OK**. You can also paste the whole console line; Home Assistant takes the address from it. The field may show dots for security.\n   ![Sketch: paste the address into this dialog and confirm](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nUse the address from this exact sign-in attempt and do not copy only the `code` parameter. The complete address contains a short-lived one-time code. Never share it in an issue, chat, screenshot, or log.",
@@ -95,6 +151,22 @@
       "reauth_confirm": {
         "title": "Sign in again",
         "description": "The saved authorization is no longer valid. Repeat SingleKey ID sign-in. Your existing device selection will be kept."
+      },
+      "open_web_api_reauth": {
+        "title": "Open Web API: new key needed",
+        "description": "The developer portal no longer accepts the stored key (revoked or expired). Create a new key under \"API Keys\" in the [developer portal]({keys_url}) and enter it here. The selected systems are kept. More: [documentation]({key_docs_url}).",
+        "menu_options": {
+          "open_web_api_key": "Enter a new key",
+          "open_web_api_key_steps": "Get a key step by step"
+        }
+      },
+      "open_web_api_key_missing": {
+        "title": "Gateways not found",
+        "description": "The new key does not reach these gateways of the access: {missing}. Save it anyway? They then rest until a key reaches them again; a repair note names them.",
+        "menu_options": {
+          "open_web_api_key_save": "Save the key anyway",
+          "open_web_api_key": "← Back to the key"
+        }
       },
       "reconfigure": {
         "title": "Reconfigure and rediscover",
@@ -174,7 +246,7 @@
       },
       "local_token": {
         "title": "Use an existing token",
-        "description": "Enter a local API access token. It will be retained privately so this setup can be resumed. The data connection and gateway identity still need to be checked.",
+        "description": "Enter an access token of the local access. It will be retained privately so this setup can be resumed. The data connection and gateway identity still need to be checked.",
         "data": {
           "token": "Local access token"
         }
@@ -196,8 +268,8 @@
         "description": "Check the message below and try again when ready. No token is automatically created or replaced."
       },
       "p16_icom_local": {
-        "title": "iCom gateway without a cloud account",
-        "description": "Home Assistant reads the gateway over your home network only; no cloud account is used. The system gets the same devices and entities as with a cloud access; recordings, the firmware update list and the optimised tariff hours need the cloud. Its settings are changed through the local access as well. Enter the gateway's address, its gateway ID and both passwords. The passwords stay in this entry and are never sent anywhere.",
+        "title": "iCom gateway without a cloud access",
+        "description": "Home Assistant reads the gateway over your home network only; no cloud access is used. The system gets the same devices and entities as with a cloud access; recordings, the firmware update list and the optimised tariff hours need the cloud. Its settings are changed through the local access as well. Enter the gateway's address, its gateway ID and both passwords. The passwords stay in this entry and are never sent anywhere.",
         "data": {
           "host": "Address",
           "gateway_id": "Gateway ID",
@@ -225,8 +297,14 @@
       "unknown": "An unexpected error occurred in the cloud access. Wait a moment and try again.",
       "bacon_unavailable": "The additional cloud device list is currently unavailable. Wait at least one minute and try again.",
       "bacon_selection_unavailable": "Additional cloud devices could not be queried at this time. You can select reachable heating gateways. Existing cloud device selections will be preserved.",
-      "reauth_targets_missing": "This sign-in found none of the switched-on systems and devices. The previous credentials are kept. Check that you signed in with the same account as before. If the systems were removed from the account, open Configure → Connections → the cloud access: switch on a system that is still in the account under **Use for systems and devices**, or switch the removed ones off and remove them with **Forget deselected systems**. If none is left, remove the cloud access and connect it again.",
+      "reauth_targets_missing": "This sign-in found none of the switched-on systems and devices. The previous credentials are kept. Check that you signed in with the same account as before. If the systems were removed from the account, open Configure → Connections → the app account: switch on a system that is still in the account under **Use for systems and devices**, or switch the removed ones off and remove them with **Forget deselected systems**. If none is left, remove the access of the app account and connect it again.",
       "cloud_rate_limited": "The cloud has requested a pause. Please wait before trying again.",
+      "open_web_api_key_invalid_chars": "The key contains a line break or another character that a key never has. Copy it again from the developer portal.",
+      "open_web_api_invalid_key": "The developer portal does not accept this key. Check that you copied it completely and that it is still active under \"API Keys\".",
+      "open_web_api_no_supported_gateway": "This key reaches no K30/K30RF or K40/K40RF gateway. Check that the system is in the heating app with the same SingleKey ID you used in the developer portal.",
+      "open_web_api_gateway_not_in_account": "This key reaches none of the gateways of this access. Check that you created it with the same SingleKey ID as the previous key; the portal lists the gateways of the account under \"Gateways\".",
+      "open_web_api_rate_limited": "Checked too often in a short time. Try again in a few seconds.",
+      "open_web_api_rate_limited_until": "The developer portal asks for a pause. Try again after {retry_time}.",
       "local_invalid_address": "Enter an IP address or hostname without a URL, path or credentials.",
       "local_interface_required": "This IPv6 address needs the network interface on the Home Assistant host.",
       "local_invalid_token": "The token format is invalid. Copy the complete token without spaces.",
@@ -260,7 +338,7 @@
       "local_unexpected": "The local check could not be completed. The pending token, if received, is retained for recovery.",
       "local_confirmation_required": "Confirm this action explicitly before continuing.",
       "local_busy": "Local access is currently busy or paused. Wait before trying again.",
-      "local_cloud_auth_required": "Sign in to the cloud access again so the first link can be verified. An already verified local access starts independently of the cloud.",
+      "local_cloud_auth_required": "The cloud access must be renewed so the first link can be verified. An already verified local access starts independently of the cloud.",
       "local_cloud_rate_limited": "The cloud is currently limiting requests. Wait for its pause to end, then retry the identity comparison.",
       "local_cloud_unavailable": "The cloud system information could not be read. Check the cloud access and retry the identity comparison.",
       "local_auth_forbidden": "The gateway's sign-in service refused the request. Check that local access is allowed on the gateway, then try again.",
@@ -287,12 +365,12 @@
       "reauth_required": "The saved sign-in is no longer valid. Close this dialog and select **Reconfigure** for this integration under Settings → Devices & services.",
       "reauth_successful": "Sign-in was renewed successfully.",
       "reauth_wrong_account": "The selected account does not match the configured devices. Sign in with the original account.",
-      "reauth_no_targets": "This cloud access has no systems or devices left, and the account it belongs to cannot be confirmed. The previous credentials are kept. To use a cloud account again, remove the cloud access under Configure → Connections and connect it again.",
+      "reauth_no_targets": "This access with the app account has no systems or devices left, and its SingleKey ID cannot be confirmed. The previous credentials are kept. To use the app account again, remove its access under Configure → Connections and connect it again.",
       "reauth_successful_targets_missing": "Sign-in was renewed. {count} switched-on systems or devices were not found in the account; they stay configured. A repair note names them and explains how to forget them.",
       "reconfigure_successful": "The settings were saved. Bosch/Buderus Home Comfort is reloading and discovering all available resources again.",
       "connection_required": "First choose the access to sign in again under **Configure → Connections**.",
       "connection_settings_required": "Manage this access under **Configure → Connections**.",
-      "cloud_already_connected": "A cloud connection is already configured. Use its connection settings to select more devices or sign in again. A second parallel cloud sign-in is not supported yet.",
+      "cloud_already_connected": "An app account (SingleKey ID) is already configured. Use its connection settings to select more devices or sign in again. A second app account is not supported yet.",
       "cloud_setup_in_progress": "Another cloud setup is already open. Finish or close that dialog first.",
       "cloud_setup_taken_over": "A newer cloud setup dialog has replaced this one. Close this dialog and continue in the newer one.",
       "cloud_target_owned": "A selected system or device belongs to another configured entry or cloud connection. Reconnect it through its existing entry.",
@@ -316,6 +394,9 @@
       "cloud_local_first_other_entry": "This system is already set up through its local access in another entry of this integration. Add the cloud access in that entry instead.",
       "local_entry_not_updated": "An existing entry of this integration could not be updated to the current version. Repair or remove that entry first; then this gateway can be added.",
       "p16_icom_already_configured": "This gateway is already set up in Home Assistant."
+    },
+    "create_entry": {
+      "open_web_api_no_local": "The entry was created. A K30 has no local access, so only the Open Web API reads it."
     },
     "progress": {
       "local_work": "Checking the local connection. Please wait."
@@ -984,7 +1065,7 @@
       },
       "local_token": {
         "title": "Use an existing token",
-        "description": "Enter a local API access token. It will be retained privately so this setup can be resumed. The data connection and gateway identity still need to be checked.",
+        "description": "Enter an access token of the local access. It will be retained privately so this setup can be resumed. The data connection and gateway identity still need to be checked.",
         "data": {
           "token": "Local access token"
         }
@@ -1645,7 +1726,7 @@
       "holiday_time_ambiguous": "The selected start or end time occurs twice because the clock moves back in the heating system's time zone. Choose an unambiguous time.",
       "holiday_dates_out_of_range": "The holiday must lie between 2000 and 2100. Nothing was sent.",
       "holiday_dates_before_first_day": "On this system a holiday starts on 1 January 2009 at the earliest. Nothing was sent.",
-      "write_authentication_failed": "The cloud sign-in is no longer valid. Sign in again under Configure → Connections → cloud access → **Sign in again**, then try again.",
+      "write_authentication_failed": "The cloud access is no longer valid. Renew it under Configure → Connections, then try again.",
       "write_failed": "The holiday settings could not be changed.",
       "write_busy": "The heating system is being read or another change is still running. Nothing was sent. Try again in a moment.",
       "write_not_confirmed": "The change could not be fully confirmed. Some settings may already have been saved. Reopen the holiday and check its current settings.",
@@ -1691,7 +1772,7 @@
       "controls_failed": "Communication with the appliance failed. The last change may already have taken effect. Previously confirmed changes remain applied. Reload the values before trying again.",
       "controls_busy": "The appliance is being read or another change is still running. This change was not sent. Previously confirmed changes remain applied. Try again in a moment.",
       "controls_not_sent": "The change was not sent because no connection could be made or the sign-in failed first. Previously confirmed changes remain applied. Try again in a moment.",
-      "controls_auth_required": "The cloud access needs a new sign-in. This change was not sent. Previously confirmed changes remain applied.",
+      "controls_auth_required": "The cloud access must be renewed. This change was not sent. Previously confirmed changes remain applied.",
       "controls_cloud_stopped": "The cloud access is stopped or being restarted. This change was not sent. Previously confirmed changes remain applied.",
       "controls_rate_limited": "Controls are paused after a rate limit of the cloud until about {until}. This change was not sent. Previously confirmed changes remain applied.",
       "controls_protection_pause": "Controls are paused after repeated cloud errors until about {until}. This change was not sent. Previously confirmed changes remain applied.",
@@ -1706,7 +1787,7 @@
       "extra_hot_water_full_hours": "This system sets the extra hot water duration in full hours. This change was not sent. Previously confirmed changes remain applied.",
       "controls_wddw2_manual_unknown": "No manual temperature of this water heater is known yet. Set the manual temperature instead; the water heater then switches to its manual mode. This change was not sent. Previously confirmed changes remain applied.",
       "controls_rejected": "The appliance does not accept this value at the moment. This change was not sent. Previously confirmed changes remain applied. Check the value or reload the values.",
-      "cloud_already_connected": "A cloud connection is already configured. Use its connection settings to select more devices or sign in again. A second parallel cloud sign-in is not supported yet.",
+      "cloud_already_connected": "An app account (SingleKey ID) is already configured. Use its connection settings to select more devices or sign in again. A second app account is not supported yet.",
       "cloud_setup_in_progress": "Another cloud setup is already open. Finish or close that dialog first.",
       "cloud_target_owned": "A selected system or device belongs to another configured entry or cloud connection. Reconnect it through its existing entry.",
       "cloud_selection_expired": "This device list is no longer current. Open device discovery again before saving.",
@@ -1715,7 +1796,7 @@
       "cloud_rate_limited": "The cloud has requested a pause. Please wait before trying again.",
       "bacon_selection_unavailable": "Additional cloud devices could not be queried at this time. You can select reachable heating gateways. Existing cloud device selections will be preserved.",
       "invalid_auth": "SingleKey ID rejected or expired the authorization. Use the new SingleKey ID link shown above and repeat sign-in.",
-      "reauth_targets_missing": "This sign-in found none of the switched-on systems and devices. The previous credentials are kept. Check that you signed in with the same account as before. If the systems were removed from the account, open Configure → Connections → the cloud access: switch on a system that is still in the account under **Use for systems and devices**, or switch the removed ones off and remove them with **Forget deselected systems**. If none is left, remove the cloud access and connect it again.",
+      "reauth_targets_missing": "This sign-in found none of the switched-on systems and devices. The previous credentials are kept. Check that you signed in with the same account as before. If the systems were removed from the account, open Configure → Connections → the app account: switch on a system that is still in the account under **Use for systems and devices**, or switch the removed ones off and remove them with **Forget deselected systems**. If none is left, remove the access of the app account and connect it again.",
       "invalid_redirect": "Home Assistant could not use this address. Copy the complete app address from the red **Failed to launch** or **Connecting to** message in the Chrome console. It must begin with the scheme shown above and belong to the current sign-in attempt. If the message shows only `{redirect_scheme}:` or does not appear, use the [network method]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "code_without_address": "This is only the code. Home Assistant also needs the state of this sign-in attempt, which is part of the app address. Copy the complete `{redirect_scheme}://` address from the red **Failed to launch** or **Connecting to** message in the Chrome console, or the whole message line, and paste it here. If the console shows no complete address, use the [network method]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "singlekey_page": "This is the address of the SingleKey ID page, not the app address. If that page says you will be redirected and nothing happens, select its link or button. Then copy the `{redirect_scheme}://` address from the red **Failed to launch** message in the Chrome console. If the console shows no complete address, use the [network method]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
@@ -1759,7 +1840,7 @@
       "local_fast_too_many": "At most 10 values can be chosen.",
       "local_fast_unsuitable": "Only the offered entities can be chosen.",
       "local_fast_overload": "With these values the data points would be loaded to {percent} %, more than the gateway can take; the choice was not saved.",
-      "local_cloud_auth_required": "Sign in to the cloud access again so the first link can be verified. An already verified local access starts independently of the cloud.",
+      "local_cloud_auth_required": "The cloud access must be renewed so the first link can be verified. An already verified local access starts independently of the cloud.",
       "local_cloud_rate_limited": "The cloud is currently limiting requests. Wait for its pause to end, then retry the identity comparison.",
       "local_cloud_unavailable": "The cloud system information could not be read. Check the cloud access and retry the identity comparison.",
       "local_auth_forbidden": "The gateway's sign-in service refused the request. Check that local access is allowed on the gateway, then try again.",
@@ -1823,7 +1904,7 @@
       "notification_gateways_changed": "The installation selection changed. Open the settings again.",
       "holiday_changed": "The selected holiday has changed or is no longer available for editing. Open the holiday again to review its current details.",
       "no_writable_holidays": "Holiday management is currently unavailable. Wait until the installation has provided its holiday settings.",
-      "needs_cloud_account": "Holidays and schedules are only possible through the cloud access: this system is set up without a cloud account.",
+      "needs_cloud_account": "Holidays and schedules are only possible through the app account (SingleKey ID): this system is set up without it.",
       "not_loaded": "Bosch/Buderus Home Comfort must be loaded before a holiday can be configured.",
       "holiday_previous_request_found": "The earlier unresolved request is now confirmed. Your new inputs were not sent. Check the existing holiday under Manage holiday periods first.",
       "holiday_already_exists": "A holiday with this start and circuit selection already exists. No additional holiday was created. Open Manage holiday periods and edit the existing entry.",
@@ -1836,7 +1917,7 @@
       "no_switch_programs": "No current schedule of a heating circuit or of the hot water can be changed here.",
       "switch_program_changed": "The schedule has changed in the meantime or can no longer be changed. Reopen it to see the current switch points.",
       "controls_not_loaded": "No system with controls is loaded yet. Controls need a cloud access or the local access of an iCom gateway; any other local access only reads. Connect one or wait until it has loaded.",
-      "controls_auth_required": "Controls are not available: the cloud access needs a new sign-in. Readings stay visible.",
+      "controls_auth_required": "Controls are not available: the cloud access must be renewed. Readings stay visible.",
       "controls_cloud_stopped": "Controls are not available: the cloud access is stopped or being restarted. Readings stay visible.",
       "controls_rate_limited": "Controls are paused after a rate limit of the cloud until about {until}. Readings stay visible.",
       "controls_protection_pause": "Controls are paused after repeated cloud errors until about {until}. Readings stay visible.",
@@ -1846,9 +1927,9 @@
       "controls_none": "This appliance currently reports no settings that can be changed here.",
       "configuration_changed": "The connection settings changed while this dialog was open. Please close it and try again.",
       "reauth_wrong_account": "The selected account does not match the configured devices. Sign in with the original account.",
-      "reauth_no_targets": "This cloud access has no systems or devices left, and the account it belongs to cannot be confirmed. The previous credentials are kept. To use a cloud account again, remove the cloud access under Configure → Connections and connect it again.",
+      "reauth_no_targets": "This access with the app account has no systems or devices left, and its SingleKey ID cannot be confirmed. The previous credentials are kept. To use the app account again, remove its access under Configure → Connections and connect it again.",
       "no_connections": "No access is configured. Existing systems and entities are retained.",
-      "cloud_already_connected": "A cloud connection is already configured. Use its connection settings to select more devices or sign in again. A second parallel cloud sign-in is not supported yet.",
+      "cloud_already_connected": "An app account (SingleKey ID) is already configured. Use its connection settings to select more devices or sign in again. A second app account is not supported yet.",
       "cloud_setup_in_progress": "Another cloud setup is already open. Finish or close that dialog first.",
       "cloud_setup_taken_over": "A newer cloud setup dialog has replaced this one. Close this dialog and continue in the newer one.",
       "cloud_target_owned": "A selected system or device belongs to another configured entry or cloud connection. Reconnect it through its existing entry.",

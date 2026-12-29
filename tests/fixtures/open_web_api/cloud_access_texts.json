@@ -1,6 +1,6 @@
 {
  "about": "Sentences that treat the cloud access as the app account (sign-in); to review for the Open Web API (API key). Made by python -m tests.helpers.cloud_access_texts --write.",
- "count": 254,
+ "count": 196,
  "texts": [
   {
    "source": "README.md",
@@ -9,51 +9,6 @@
   {
    "source": "README.md",
    "text": "| Gateway or device | Cloud | Local readings | Local changes | Without a cloud account |"
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/strings.json",
-   "key": "config.abort.cloud_already_connected",
-   "text": "A second parallel cloud sign-in is not supported yet."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/strings.json",
-   "key": "config.abort.reauth_no_targets",
-   "text": "This cloud access has no systems or devices left, and the account it belongs to cannot be confirmed."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/strings.json",
-   "key": "config.abort.reauth_no_targets",
-   "text": "To use a cloud account again, remove the cloud access under Configure → Connections and connect it again."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/strings.json",
-   "key": "config.error.local_cloud_auth_required",
-   "text": "Sign in to the cloud access again so the first link can be verified."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/strings.json",
-   "key": "config.error.reauth_targets_missing",
-   "text": "If the systems were removed from the account, open Configure → Connections → the cloud access: switch on a system that is still in the account under **Use for systems and devices**, or switch the removed ones off and remove them with **Forget deselected systems**."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/strings.json",
-   "key": "config.step.p16_icom_local.description",
-   "text": "Home Assistant reads the gateway over your home network only; no cloud account is used."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/strings.json",
-   "key": "config.step.p16_icom_local.title",
-   "text": "iCom gateway without a cloud account"
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/strings.json",
-   "key": "config.step.user.description",
-   "text": "**Cloud access** signs in to your account."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/strings.json",
-   "key": "config.step.user.description",
-   "text": "An iCom gateway can also be set up locally without a cloud account and is then also controlled through its local access."
   },
   {
    "source": "custom_components/bosch_buderus_heating/strings.json",
@@ -89,101 +44,6 @@
    "source": "custom_components/bosch_buderus_heating/strings.json",
    "key": "issues.cloud_targets_not_found.title",
    "text": "Systems not found in the cloud account"
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/strings.json",
-   "key": "options.abort.cloud_already_connected",
-   "text": "A second parallel cloud sign-in is not supported yet."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/strings.json",
-   "key": "options.abort.controls_auth_required",
-   "text": "Controls are not available: the cloud access needs a new sign-in."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/strings.json",
-   "key": "options.abort.needs_cloud_account",
-   "text": "Holidays and schedules are only possible through the cloud access: this system is set up without a cloud account."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/strings.json",
-   "key": "options.abort.reauth_no_targets",
-   "text": "This cloud access has no systems or devices left, and the account it belongs to cannot be confirmed."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/strings.json",
-   "key": "options.abort.reauth_no_targets",
-   "text": "To use a cloud account again, remove the cloud access under Configure → Connections and connect it again."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/strings.json",
-   "key": "options.error.cloud_already_connected",
-   "text": "A second parallel cloud sign-in is not supported yet."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/strings.json",
-   "key": "options.error.controls_auth_required",
-   "text": "The cloud access needs a new sign-in."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/strings.json",
-   "key": "options.error.local_cloud_auth_required",
-   "text": "Sign in to the cloud access again so the first link can be verified."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/strings.json",
-   "key": "options.error.reauth_targets_missing",
-   "text": "If the systems were removed from the account, open Configure → Connections → the cloud access: switch on a system that is still in the account under **Use for systems and devices**, or switch the removed ones off and remove them with **Forget deselected systems**."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/strings.json",
-   "key": "options.error.write_authentication_failed",
-   "text": "Sign in again under Configure → Connections → cloud access → **Sign in again**, then try again."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/strings.json",
-   "key": "options.error.write_authentication_failed",
-   "text": "The cloud sign-in is no longer valid."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/de.json",
-   "key": "config.abort.cloud_already_connected",
-   "text": "Eine zweite parallele Cloud-Anmeldung wird vorerst nicht unterstützt."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/de.json",
-   "key": "config.abort.reauth_no_targets",
-   "text": "Diesem Cloud-Zugang sind keine Anlagen oder Geräte mehr zugeordnet, und das zugehörige Konto lässt sich nicht bestätigen."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/de.json",
-   "key": "config.abort.reauth_no_targets",
-   "text": "Um wieder ein Cloud-Konto zu verwenden, entferne den Cloud-Zugang unter Konfigurieren → Verbindungen und verbinde ihn neu."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/de.json",
-   "key": "config.error.reauth_targets_missing",
-   "text": "Wurden die Anlagen aus dem Konto entfernt, öffne Konfigurieren → Verbindungen → den Cloud-Zugang: Schalte unter **Verwendung für Anlagen und Geräte** eine Anlage ein, die noch im Konto ist, oder schalte die entfernten aus und vergiss sie mit **Abgewählte Anlagen vergessen**."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/de.json",
-   "key": "config.step.p16_icom_local.description",
-   "text": "Home Assistant liest das Gateway nur über dein Heimnetz; es wird kein Cloud-Konto verwendet."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/de.json",
-   "key": "config.step.p16_icom_local.title",
-   "text": "iCom-Gateway ohne Cloud-Konto"
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/de.json",
-   "key": "config.step.user.description",
-   "text": "**Cloud-Zugang** meldet sich mit deinem Konto an."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/de.json",
-   "key": "config.step.user.description",
-   "text": "Ein iCom-Gateway lässt sich auch ohne Cloud-Konto lokal einrichten und wird dann auch über seinen lokalen Zugang bedient."
   },
   {
    "source": "custom_components/bosch_buderus_heating/translations/de.json",
@@ -221,101 +81,6 @@
    "text": "Anlagen im Cloud-Konto nicht gefunden"
   },
   {
-   "source": "custom_components/bosch_buderus_heating/translations/de.json",
-   "key": "options.abort.cloud_already_connected",
-   "text": "Eine zweite parallele Cloud-Anmeldung wird vorerst nicht unterstützt."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/de.json",
-   "key": "options.abort.controls_auth_required",
-   "text": "Bedienung nicht möglich: Der Cloud-Zugang braucht eine neue Anmeldung."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/de.json",
-   "key": "options.abort.needs_cloud_account",
-   "text": "Urlaube und Zeitprogramme sind nur über den Cloud-Zugang möglich: Diese Anlage ist ohne Cloud-Konto eingerichtet."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/de.json",
-   "key": "options.abort.reauth_no_targets",
-   "text": "Diesem Cloud-Zugang sind keine Anlagen oder Geräte mehr zugeordnet, und das zugehörige Konto lässt sich nicht bestätigen."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/de.json",
-   "key": "options.abort.reauth_no_targets",
-   "text": "Um wieder ein Cloud-Konto zu verwenden, entferne den Cloud-Zugang unter Konfigurieren → Verbindungen und verbinde ihn neu."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/de.json",
-   "key": "options.error.cloud_already_connected",
-   "text": "Eine zweite parallele Cloud-Anmeldung wird vorerst nicht unterstützt."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/de.json",
-   "key": "options.error.controls_auth_required",
-   "text": "Der Cloud-Zugang braucht eine neue Anmeldung."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/de.json",
-   "key": "options.error.reauth_targets_missing",
-   "text": "Wurden die Anlagen aus dem Konto entfernt, öffne Konfigurieren → Verbindungen → den Cloud-Zugang: Schalte unter **Verwendung für Anlagen und Geräte** eine Anlage ein, die noch im Konto ist, oder schalte die entfernten aus und vergiss sie mit **Abgewählte Anlagen vergessen**."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/de.json",
-   "key": "options.error.write_authentication_failed",
-   "text": "Die Cloud-Anmeldung ist nicht mehr gültig."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/de.json",
-   "key": "options.error.write_authentication_failed",
-   "text": "Melde dich unter Konfigurieren → Verbindungen → Cloud-Zugang → **Erneut anmelden** neu an und versuche es dann noch einmal."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/en.json",
-   "key": "config.abort.cloud_already_connected",
-   "text": "A second parallel cloud sign-in is not supported yet."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/en.json",
-   "key": "config.abort.reauth_no_targets",
-   "text": "This cloud access has no systems or devices left, and the account it belongs to cannot be confirmed."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/en.json",
-   "key": "config.abort.reauth_no_targets",
-   "text": "To use a cloud account again, remove the cloud access under Configure → Connections and connect it again."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/en.json",
-   "key": "config.error.local_cloud_auth_required",
-   "text": "Sign in to the cloud access again so the first link can be verified."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/en.json",
-   "key": "config.error.reauth_targets_missing",
-   "text": "If the systems were removed from the account, open Configure → Connections → the cloud access: switch on a system that is still in the account under **Use for systems and devices**, or switch the removed ones off and remove them with **Forget deselected systems**."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/en.json",
-   "key": "config.step.p16_icom_local.description",
-   "text": "Home Assistant reads the gateway over your home network only; no cloud account is used."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/en.json",
-   "key": "config.step.p16_icom_local.title",
-   "text": "iCom gateway without a cloud account"
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/en.json",
-   "key": "config.step.user.description",
-   "text": "**Cloud access** signs in to your account."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/en.json",
-   "key": "config.step.user.description",
-   "text": "An iCom gateway can also be set up locally without a cloud account and is then also controlled through its local access."
-  },
-  {
    "source": "custom_components/bosch_buderus_heating/translations/en.json",
    "key": "exceptions.action_needs_cloud_account.message",
    "text": "Only possible through the cloud access: this system is set up without a cloud account."
@@ -349,61 +114,6 @@
    "source": "custom_components/bosch_buderus_heating/translations/en.json",
    "key": "issues.cloud_targets_not_found.title",
    "text": "Systems not found in the cloud account"
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/en.json",
-   "key": "options.abort.cloud_already_connected",
-   "text": "A second parallel cloud sign-in is not supported yet."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/en.json",
-   "key": "options.abort.controls_auth_required",
-   "text": "Controls are not available: the cloud access needs a new sign-in."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/en.json",
-   "key": "options.abort.needs_cloud_account",
-   "text": "Holidays and schedules are only possible through the cloud access: this system is set up without a cloud account."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/en.json",
-   "key": "options.abort.reauth_no_targets",
-   "text": "This cloud access has no systems or devices left, and the account it belongs to cannot be confirmed."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/en.json",
-   "key": "options.abort.reauth_no_targets",
-   "text": "To use a cloud account again, remove the cloud access under Configure → Connections and connect it again."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/en.json",
-   "key": "options.error.cloud_already_connected",
-   "text": "A second parallel cloud sign-in is not supported yet."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/en.json",
-   "key": "options.error.controls_auth_required",
-   "text": "The cloud access needs a new sign-in."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/en.json",
-   "key": "options.error.local_cloud_auth_required",
-   "text": "Sign in to the cloud access again so the first link can be verified."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/en.json",
-   "key": "options.error.reauth_targets_missing",
-   "text": "If the systems were removed from the account, open Configure → Connections → the cloud access: switch on a system that is still in the account under **Use for systems and devices**, or switch the removed ones off and remove them with **Forget deselected systems**."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/en.json",
-   "key": "options.error.write_authentication_failed",
-   "text": "Sign in again under Configure → Connections → cloud access → **Sign in again**, then try again."
-  },
-  {
-   "source": "custom_components/bosch_buderus_heating/translations/en.json",
-   "key": "options.error.write_authentication_failed",
-   "text": "The cloud sign-in is no longer valid."
   },
   {
    "source": "docs/bacon-connection.md",

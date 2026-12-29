@@ -1,0 +1,109 @@
+{
+  "package": "OA-UX1",
+  "note": "Killer mutants of package OA-UX1 (the form pages of the Open Web API: offered only for K30/K40, password field, early way out before the portal, gateway of another entry, Back/Esc, one gate of new keys per run, end of a pause in the form, dark rule). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "mutants": [
+    {
+      "id": "M-18",
+      "description": "the Open Web API is offered for every gateway of the key (iCom, K21, room controller, wallbox, unknown) instead of the served K30/K40 only",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_flow.py",
+      "search": "        selectable = [g for g in check.offered if g.gateway_id not in owned]\n",
+      "replace": "        selectable = [g for g in check.gateways if g.gateway_id not in owned]\n",
+      "killers": [
+        "tests/test_open_web_api_flow.py::test_oa_ux_11_other_devices_are_never_offered",
+        "tests/test_open_web_api_flow.py::test_oa_ux_05_several_gateways_and_one_of_another_entry"
+      ]
+    },
+    {
+      "id": "M-OA-UX1-1",
+      "description": "the key field of the form is a plain text field instead of a password field",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "TextSelectorConfig(type=TextSelectorType.PASSWORD)",
+      "replace": "TextSelectorConfig(type=TextSelectorType.TEXT)",
+      "killers": [
+        "tests/test_open_web_api_flow.py::test_oa_ux_03_the_key_field_is_masked_and_never_shown"
+      ]
+    },
+    {
+      "id": "M-OA-UX1-2",
+      "description": "the gateway question has no early way out for an iCom gateway, a K21 or an unknown device",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_flow.py",
+      "search": "        if not known:\n            options.append(STEP_OTHER_GATEWAY)\n",
+      "replace": "        if False:\n            options.append(STEP_OTHER_GATEWAY)\n",
+      "killers": [
+        "tests/test_open_web_api_flow.py::test_oa_ux_04_the_gateway_comes_first_and_others_leave_early"
+      ]
+    },
+    {
+      "id": "M-OA-UX1-3",
+      "description": "a gateway of another entry is offered for selection instead of named (cloud_target_owned)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_flow.py",
+      "search": "        owned = held_elsewhere(self.hass, self.flow_id)\n",
+      "replace": "        owned: set[str] = set()\n",
+      "killers": [
+        "tests/test_open_web_api_flow.py::test_oa_ux_05_several_gateways_and_one_of_another_entry"
+      ]
+    },
+    {
+      "id": "M-OA-UX1-4",
+      "description": "\"Back without saving\" of the selection of gateways is ignored",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_flow.py",
+      "search": "            if user_input.get(BACK):\n                return await self.async_step_open_web_api_intro()\n",
+      "replace": "            if False:\n                return await self.async_step_open_web_api_intro()\n",
+      "killers": [
+        "tests/test_open_web_api_flow.py::test_oa_ux_02_back_leads_out_of_every_step"
+      ]
+    },
+    {
+      "id": "M-OA-UX1-5",
+      "description": "\"Back\" of the gateway question leads to the guide also without one (not to the cloud kind)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_flow.py",
+      "search": "        options.append(STEP_GUIDE if choice is not None else STEP_CLOUD_KIND)\n",
+      "replace": "        options.append(STEP_GUIDE)\n",
+      "killers": [
+        "tests/test_open_web_api_flow.py::test_oa_ux_02_back_leads_out_of_every_step",
+        "tests/test_open_web_api_flow.py::test_oa_ux_04_the_gateway_comes_first_and_others_leave_early"
+      ]
+    },
+    {
+      "id": "M-OA-UX1-6",
+      "description": "each check of a new key builds a fresh gate (no common spacing and pause per run of Home Assistant, RV-OA-4b W-1)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "        gate, scope = await new_key_gate(hass), NEW_KEY_SCOPE\n",
+      "replace": "        gate, scope = await async_new_key_gate(hass), NEW_KEY_SCOPE\n",
+      "killers": [
+        "tests/test_open_web_api_flow.py::test_oa_ux1_s07_one_gate_holds_every_check_of_a_new_key"
+      ]
+    },
+    {
+      "id": "M-OA-UX1-7",
+      "description": "a held or refused check gives no end of the pause (no \"try again after\", RV-OA-4b K-5)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "        return KeyCheck(RATE_LIMITED, retry_at=gate.paused_until(scope))\n",
+      "replace": "        return KeyCheck(RATE_LIMITED)\n",
+      "killers": [
+        "tests/test_open_web_api_flow.py::test_oa_ux1_s07_one_gate_holds_every_check_of_a_new_key",
+        "tests/test_open_web_api_flow.py::test_oa_ux1_s08_a_held_check_says_when_to_try_again"
+      ]
+    },
+    {
+      "id": "M-OA-UX1-8",
+      "description": "the steps page of the key is shown while the Open Web API is not offered (dark rule)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_flow.py",
+      "search": "leads back to the menu the pages were opened from.\"\"\"\n        if not open_web_api_offered():\n            return await self._owa_step(self._owa_dark)\n",
+      "replace": "leads back to the menu the pages were opened from.\"\"\"\n",
+      "killers": [
+        "tests/test_open_web_api_flow.py::test_oa_ux_18_the_switched_off_api_shows_no_page"
+      ]
+    },
+    {
+      "id": "M-OA-UX1-9",
+      "description": "the reauthentication of an access whose kind is not offered names its step anyway (dark rule)",
+      "file": "custom_components/bosch_buderus_heating/access_steps.py",
+      "search": "        if access is None or not access.offered:\n",
+      "replace": "        if access is None:\n",
+      "killers": [
+        "tests/test_open_web_api_flow.py::test_oa_ux_18_the_switched_off_api_shows_no_page"
+      ]
+    }
+  ]
+}

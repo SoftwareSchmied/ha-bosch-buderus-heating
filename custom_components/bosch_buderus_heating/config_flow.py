@@ -154,6 +154,7 @@ from .notifications import (
     notification_includes_notices,
     notification_policy,
 )
+from .open_web_api_flow import OpenWebApiSetupSteps
 from .options_navigation import BACK, BACK_CHOICE, NAVIGATION
 from .pointt import (
     AuthenticationError,
@@ -247,6 +248,7 @@ _CONFIG_NEXT_STEPS = frozenset(
 class BoschBuderusConfigFlow(
     CheckedNewEntryFlow,
     AccessGuideSteps,
+    OpenWebApiSetupSteps,
     AccessSteps[ConfigFlowResult],
     LocalSetupFlow,
     CloudAuthorizationFlow,
@@ -302,6 +304,7 @@ class BoschBuderusConfigFlow(
     ) -> ConfigFlowResult:
         """Choose the accesses: cloud, cloud and local, or local only (or ask
         the guide, while it is shown)."""
+        self.first_page_again()
         return self.async_show_menu(
             step_id="user",
             menu_options=["cloud", "cloud_local", "local_only", *access_guide_entry()],
@@ -506,7 +509,10 @@ class BoschBuderusConfigFlow(
     async def async_step_cloud(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Select the application brand."""
+        """Select the application brand (the Open Web API asks first how to
+        sign in, while it is offered)."""
+        if (kind := await self.cloud_kind_first(user_input)) is not None:
+            return kind
         try:
             claim_cloud_setup(
                 self.hass, self.flow_id, cast(dict[str, Any], self.context)
