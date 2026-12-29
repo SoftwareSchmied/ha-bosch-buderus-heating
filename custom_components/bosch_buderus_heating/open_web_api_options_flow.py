@@ -479,8 +479,11 @@ class OpenWebApiOptionsSteps(OpenWebApiKeyPages, CloudChangeSteps):
             self.hass.loop.call_soon(restart)
         self._connection_edit = self._management().edit(edit.connection_id)
         missing = not_found_bindings(self.hass, self._entry, edit.connection_id)
+        # B-030: the page reminds to revoke the old key in the portal.
         return await self.async_return_to_menu(
-            "connection", "key_replaced", {"count": str(len(missing))}
+            "connection",
+            "key_replaced",
+            {"count": str(len(missing)), "keys_url": KEYS_URL},
         )
 
     # --------------------------------------------------- search gateways

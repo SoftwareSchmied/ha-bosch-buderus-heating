@@ -87,6 +87,7 @@ from .observations import (
     pair_observations,
     pair_summary,
 )
+from .open_web_api_key_entry import MODULE_NOTES, bound_gateways
 from .performance_history import performance_diagnostics
 from .plant_inputs import (
     current_plant,
@@ -330,6 +331,38 @@ def _access_authentication(
     return report
 
 
+def _key_access_extras(
+    runtime: ManagedEntry,
+    connection_id: str,
+    driver: object,
+    bindings: Mapping[str, int],
+) -> dict[str, Any]:
+    """OA-I-09: the request gate of the accesses with a key (pause of every
+    access after a 429, its step, requests held back per purpose and reason,
+    the last decisions) and the note of the module check per binding as the
+    running number of the export. No key, no gateway ID, no request ID."""
+    extras: dict[str, Any] = {}
+    gate_report = getattr(getattr(driver, "gate", None), "diagnostics", None)
+    if callable(gate_report):
+        found = gate_report()
+        if isinstance(found, Mapping):
+            extras["request_gate"] = {
+                name: found.get(name)
+                for name in ("access_paused", "backoff_step", "deferred", "decisions")
+            }
+    notes = runtime.hass.data.get(MODULE_NOTES)
+    if isinstance(notes, Mapping):
+        snapshot = runtime.connections.snapshot
+        extras["module_notes"] = [
+            {"binding": bindings[binding], "note": notes[gateway]}
+            for binding, gateway in sorted(
+                bound_gateways(snapshot, connection_id).items()
+            )
+            if binding in bindings and isinstance(notes.get(gateway), str)
+        ]
+    return extras
+
+
 def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[str, Any]:
     """Use export-local numbers for relationships; never serialize configuration."""
     from .icom_source import IcomConnection
@@ -404,6 +437,10 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
             # ID, no request ID, and it sends nothing. (No access of such a
             # kind can be set up yet; the schema number follows with it.)
             report["access"] = access()
+            # OA-I-09 (Plan 6.7): the state of the shared request gate after a
+            # 429 and why requests were held back, and the module check of a
+            # gateway (OA-UX2 part B) per binding; never a key or an ID.
+            report.update(_key_access_extras(runtime, key, driver, bindings))
         connection_reports.append(report)
     sources = []
     gateways: list[dict[str, Any]] = []

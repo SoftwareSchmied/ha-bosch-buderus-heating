@@ -70,6 +70,7 @@ from custom_components.bosch_buderus_heating.entry_sources import (
     without_cloud_account,
 )
 from custom_components.bosch_buderus_heating.managed_entry import ManagedEntry
+from custom_components.bosch_buderus_heating.open_web_api_flow import KEYS_URL
 from custom_components.bosch_buderus_heating.open_web_api_key_entry import (
     MODULE_NOTES,
     NEW_KEY_GATE,
@@ -664,7 +665,11 @@ async def test_oa_ux2_s08_manage_key_replaces_it_or_only_its_validity(
     key = await _go(hass, manage, "open_web_api_key")
     replaced = await _send(hass, key, {"api_key": NEW_KEY, "key_validity": "365"})
     assert replaced["step_id"] == "result_key_replaced", replaced.get("errors")
-    assert replaced["description_placeholders"] == {"count": "0"}
+    # OA-UX3 (B-030): the result also links the portal to revoke the old key.
+    assert replaced["description_placeholders"] == {
+        "count": "0",
+        "keys_url": KEYS_URL,
+    }
     stored = _snapshot(hass, entry).connections[web].to_data()
     assert stored["credentials"] == {"api_key": NEW_KEY}
     assert stored["auth_epoch"] == epoch + 1

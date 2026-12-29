@@ -1,0 +1,159 @@
+{
+  "package": "OA-UX3",
+  "note": "Killer mutants of package OA-UX3 (repair notes and \"Replace key\" of the accesses with a key, the redirect to another sign-in, diagnostics OA-I-09, system health OA-I-11, the reminder to revoke a key). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "mutants": [
+    {
+      "id": "M-05-1",
+      "description": "the client diagnostics hold the key (OA-1 M-05, checked again through the diagnostics of an entry, OA-I-09)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "            \"rate_headers_unusable\": self._unusable_headers,\n",
+      "replace": "            \"rate_headers_unusable\": self._unusable_headers,\n            \"key\": self._key.reveal(),\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_the_diagnostics_hold_no_key_gateway_or_request_id",
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s10_the_diagnostics_name_kind_budget_and_the_last_429"
+      ]
+    },
+    {
+      "id": "M-71-1",
+      "description": "the request ID of an error reaches the diagnostics instead of its category (OA-1 M-71, OA-I-09)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "        self._last_error = category\n",
+      "replace": "        self._last_error = (answer.problem.request_id if answer.problem else None) or category\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_the_diagnostics_hold_no_key_gateway_or_request_id",
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s10_the_diagnostics_name_kind_budget_and_the_last_429"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-1",
+      "description": "the diagnostics of an access with a key hold its credentials",
+      "file": "custom_components/bosch_buderus_heating/diagnostics.py",
+      "search": "    extras: dict[str, Any] = {}\n",
+      "replace": "    extras: dict[str, Any] = {\n        \"credentials\": runtime.entry.data[\"connections\"][connection_id][\"credentials\"]\n    }\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s10_the_diagnostics_name_kind_budget_and_the_last_429"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-2",
+      "description": "the module note names the gateway ID instead of the running number",
+      "file": "custom_components/bosch_buderus_heating/diagnostics.py",
+      "search": "{\"binding\": bindings[binding], \"note\": notes[gateway]}",
+      "replace": "{\"binding\": gateway, \"note\": notes[gateway]}",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s10_the_diagnostics_name_kind_budget_and_the_last_429"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-3",
+      "description": "\"Replace key\" saves without naming the systems the key does not reach",
+      "file": "custom_components/bosch_buderus_heating/repairs.py",
+      "search": "    async def _owa_checked(self) -> ConfigFlowResult:\n        return await self._save(confirmed=())\n",
+      "replace": "    async def _owa_checked(self) -> ConfigFlowResult:\n        return await self._save(confirmed=self._missing())\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s06_replace_key_names_the_missing_and_saves_once"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-4",
+      "description": "the confirmation of the missing systems is lost (they never rest as not_listed)",
+      "file": "custom_components/bosch_buderus_heating/repairs.py",
+      "search": "        return await self._save(confirmed=self._missing())\n",
+      "replace": "        return await self._save(confirmed=())\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s06_replace_key_names_the_missing_and_saves_once"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-5",
+      "description": "the end page of \"Replace key\" loses the link to revoke the old key",
+      "file": "custom_components/bosch_buderus_heating/repairs.py",
+      "search": "                    \"count\": str(len(missing)),\n                    \"keys_url\": KEYS_URL,\n",
+      "replace": "                    \"count\": str(len(missing)),\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s06_replace_key_names_the_missing_and_saves_once"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-6",
+      "description": "the page after removing an access with a key loses the reminder to revoke it",
+      "file": "custom_components/bosch_buderus_heating/connection_flow.py",
+      "search": "                        edit, \"connection_removed_key\", {\"keys_url\": KEYS_URL}\n",
+      "replace": "                        edit, \"connection_removed\", None\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s13_removing_a_key_access_reminds_to_revoke_it"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-7",
+      "description": "a partial removal of entries without a source ends the note",
+      "file": "custom_components/bosch_buderus_heating/repairs.py",
+      "search": "        if left is not None and left.count:\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_the_repair_lists_and_removes_only_what_is_selected"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-8",
+      "description": "a switched-off access keeps its notes",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_repairs.py",
+      "search": "connection.kind != OPEN_WEB_API_KIND or settings.get(\"enabled\") is False",
+      "replace": "connection.kind != OPEN_WEB_API_KIND",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s02_no_reminder_without_a_readable_date"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-9",
+      "description": "a note no longer needed is never removed",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_repairs.py",
+      "search": "    for issue_id in raised.keys() - wanted.keys():\n        ir.async_delete_issue(hass, DOMAIN, issue_id)\n",
+      "replace": "    for issue_id in raised.keys() - wanted.keys():\n        pass\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s04_the_notes_are_raised_changed_and_removed",
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s05_the_notes_follow_the_runtime_and_the_clock"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-10",
+      "description": "the hourly check runs also for an entry without an access with a key",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_repairs.py",
+      "search": "        if keys and self._timer is None:\n",
+      "replace": "        if self._timer is None:\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s05_the_notes_follow_the_runtime_and_the_clock"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-11",
+      "description": "the redirect sees an open sign-in where there is none (the generator is always true)",
+      "file": "custom_components/bosch_buderus_heating/repairs.py",
+      "search": "        if any(entry.async_get_active_flows(self.hass, {SOURCE_REAUTH})):\n            return self.async_abort(reason=REAUTH_OPEN)\n",
+      "replace": "        if entry.async_get_active_flows(self.hass, {SOURCE_REAUTH}):\n            return self.async_abort(reason=REAUTH_OPEN)\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s09_the_redirect_starts_the_sign_in_of_another_access"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-12",
+      "description": "system health counts an access with a key as a local access",
+      "file": "custom_components/bosch_buderus_heating/system_health.py",
+      "search": "(cloud if is_cloud_kind(connection.kind) else local)",
+      "replace": "(cloud if connection.kind == \"singlekey_cloud\" else local)",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s11_system_health_counts_the_api_as_cloud_with_budget"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-13",
+      "description": "the reminder comes one day late (the lead of 3 days for a key of 7 days)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "    if days <= 7:\n        return 3\n",
+      "replace": "    if days <= 7:\n        return 2\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s01_the_reminder_follows_the_stored_date"
+      ]
+    }
+  ]
+}

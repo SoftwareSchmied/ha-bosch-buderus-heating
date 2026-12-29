@@ -1,6 +1,6 @@
 {
  "about": "Sentences that treat the cloud access as the app account (sign-in); to review for the Open Web API (API key). Made by python -m tests.helpers.cloud_access_texts --write.",
- "count": 209,
+ "count": 215,
  "texts": [
   {
    "source": "README.md",
@@ -49,6 +49,16 @@
    "source": "custom_components/bosch_buderus_heating/strings.json",
    "key": "issues.cloud_targets_not_found.title",
    "text": "Systems not found in the cloud account"
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/strings.json",
+   "key": "issues.open_web_api_access_ended.description",
+   "text": "Switch the systems to the app account: **Configure → Connections → Change the cloud access of a system**."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/strings.json",
+   "key": "issues.open_web_api_gateway_not_supported.description",
+   "text": "Use the app account or a local access for it: **Configure → Connections → Change the cloud access of a system**."
   },
   {
    "source": "custom_components/bosch_buderus_heating/strings.json",
@@ -102,6 +112,16 @@
   },
   {
    "source": "custom_components/bosch_buderus_heating/translations/de.json",
+   "key": "issues.open_web_api_access_ended.description",
+   "text": "Stelle die Anlagen auf das App-Konto um: **Konfigurieren → Verbindungen → Cloud-Zugang einer Anlage ändern**."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/de.json",
+   "key": "issues.open_web_api_gateway_not_supported.description",
+   "text": "Nutze für sie das App-Konto oder einen lokalen Zugang: **Konfigurieren → Verbindungen → Cloud-Zugang einer Anlage ändern**."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/de.json",
    "key": "options.error.reauth_targets_missing",
    "text": "Wurden die Anlagen aus dem Konto entfernt, öffne Konfigurieren → Verbindungen → den Cloud-Zugang (App-Konto): Schalte unter **Verwendung für Anlagen und Geräte** eine Anlage ein, die noch im Konto ist, oder schalte die entfernten aus und vergiss sie mit **Abgewählte Anlagen vergessen**."
   },
@@ -149,6 +169,16 @@
    "source": "custom_components/bosch_buderus_heating/translations/en.json",
    "key": "issues.cloud_targets_not_found.title",
    "text": "Systems not found in the cloud account"
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/en.json",
+   "key": "issues.open_web_api_access_ended.description",
+   "text": "Switch the systems to the app account: **Configure → Connections → Change the cloud access of a system**."
+  },
+  {
+   "source": "custom_components/bosch_buderus_heating/translations/en.json",
+   "key": "issues.open_web_api_gateway_not_supported.description",
+   "text": "Use the app account or a local access for it: **Configure → Connections → Change the cloud access of a system**."
   },
   {
    "source": "custom_components/bosch_buderus_heating/translations/en.json",

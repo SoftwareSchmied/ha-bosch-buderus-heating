@@ -959,6 +959,13 @@
           "confirm": "Diesen Zugang entfernen"
         }
       },
+      "connection_remove_key": {
+        "title": "Cloud-Zugang entfernen",
+        "description": "Der Schlüssel wird aus Home Assistant entfernt. Anlagen und Entitäten bleiben erhalten, auch wenn dies der letzte Zugang ist; ohne verfügbaren Zugang zeigen sie keine aktuellen Werte. Der Schlüssel selbst bleibt im Entwicklerportal gültig: Braucht ihn kein anderes Programm, widerrufe ihn dort ([Schlüsselliste öffnen]({keys_url})). Lass den Schalter aus, um ohne Änderung zurückzukehren.",
+        "data": {
+          "confirm": "Diesen Zugang entfernen"
+        }
+      },
       "connection_remove": {
         "title": "Zugang entfernen",
         "description": "Die Zugangsdaten werden aus Home Assistant entfernt. Der Token bleibt auf dem Gateway, außer du widerrufst ihn mit dem Schalter unten. Anlagen und Entitäten bleiben erhalten, auch wenn dies der letzte Zugang ist; ohne verfügbaren Zugang zeigen sie keine aktuellen Werte. Lass den oberen Schalter aus, um ohne Änderung zurückzukehren.",
@@ -1279,6 +1286,10 @@
       "result_connection_removed": {
         "title": "Ergebnis",
         "description": "Der Zugang wurde entfernt."
+      },
+      "result_connection_removed_key": {
+        "title": "Ergebnis",
+        "description": "Der Zugang wurde entfernt. Braucht kein anderes Programm seinen Schlüssel, widerrufe ihn im Entwicklerportal: [Schlüsselliste öffnen]({keys_url})."
       },
       "result_connection_saved": {
         "title": "Ergebnis",
@@ -1855,7 +1866,7 @@
       },
       "result_key_replaced": {
         "title": "Schlüssel ersetzt",
-        "description": "Der neue Schlüssel ist gespeichert und wird ab jetzt genutzt. Gateways, die er nicht erreicht: {count}; ein Reparaturhinweis nennt sie."
+        "description": "Der neue Schlüssel ist gespeichert und wird ab jetzt genutzt. Gateways, die er nicht erreicht: {count}; ein Reparaturhinweis nennt sie.\n\nNutzt kein anderes Programm den alten Schlüssel, widerrufe ihn im Entwicklerportal: [Schlüsselliste öffnen]({keys_url})."
       },
       "result_key_validity_saved": {
         "title": "Gültigkeit gespeichert",
@@ -2170,7 +2181,7 @@
   "issues": {
     "cloud_change_no_values": {
       "title": "Keine Werte vom neuen Cloud-Zugang",
-      "description": "Die Anlage in „{title}“ wurde auf einen anderen Cloud-Zugang umgestellt, aber dieser Zugang hat noch keine Werte geliefert. Es wurde nichts rückgängig gemacht: Die Anlage bleibt beim neuen Zugang. Prüfe den Zugang unter **Konfigurieren → Verbindungen** oder stelle dort den Cloud-Zugang der Anlage zurück; dieser Hinweis verschwindet, sobald Werte eintreffen oder der Zugang erneut wechselt."
+      "description": "Die Anlage in „{title}“ wurde auf einen anderen Cloud-Zugang gewechselt, aber dieser Zugang hat noch keine Werte geliefert. Es wurde nichts rückgängig gemacht: Die Anlage bleibt beim neuen Zugang. Prüfe den Zugang unter **Konfigurieren → Verbindungen** oder wechsle über **Konfigurieren → Verbindungen → Cloud-Zugang einer Anlage ändern** zurück; dieser Hinweis verschwindet, sobald Werte eintreffen oder der Zugang erneut wechselt."
     },
     "fault_source_removed": {
       "title": "Eine Störungsquelle gibt es nicht mehr",
@@ -2539,7 +2550,8 @@
         "abort": {
           "entry_not_found": "Der betroffene Eintrag existiert nicht mehr.",
           "entities_without_source_gone": "Es gibt keine Entität ohne Quelle mehr. Es wurde nichts entfernt.",
-          "entities_without_source_unknown": "Die Anlage läuft gerade nicht oder ist noch nicht bereit. Versuche es später erneut; es wurde nichts entfernt."
+          "entities_without_source_unknown": "Die Anlage läuft gerade nicht oder ist noch nicht bereit. Versuche es später erneut; es wurde nichts entfernt.",
+          "entities_without_source_kept": "{count} Entitäten ohne Quelle stehen weiter in der Liste, deshalb bleibt dieser Hinweis. Willst du sie behalten, wähle im Hinweis **Ignorieren**."
         }
       }
     },
@@ -2578,6 +2590,122 @@
     "missing_controls_pages": {
       "title": "Bedienelemente fehlen ({page}/{pages})",
       "description": "{count} Bedienelemente sind seit mehr als einer Stunde nicht verfügbar, weil das Gateway ihre Einstellungen nicht mehr anbietet (Name (Entity-ID): fehlt seit): {entities}. Die Entitäten bleiben erhalten. Sobald das Gateway eine Einstellung wieder anbietet, kommt das Bedienelement mit derselben Entity-ID zurück, nach der nächsten Suche der Integration, einem Neustart oder über Konfigurieren → Anlage neu durchsuchen, und dieser Hinweis verschwindet. Das kann nach einem Stromausfall oder einem Firmware-Update der Heizungsanlage vorkommen. Bleibt eine Einstellung weg, prüfe sie am Regler oder in der App; brauchst du ein Bedienelement nicht mehr, kannst du seine Entität löschen."
+    },
+    "open_web_api_key_expires_soon": {
+      "title": "Schlüssel der Open Web API läuft bald ab",
+      "description": "Nach der eingegebenen Gültigkeit hat der Schlüssel des Open-Web-API-Zugangs in „{title}“ noch {days} Tage. Danach sendet der Zugang nichts mehr, bis ein neuer Schlüssel eingegeben ist. Ersetze ihn rechtzeitig; dieser Hinweis verschwindet, sobald ein neuer Schlüssel gespeichert ist.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Schlüssel ersetzen",
+            "description": "Lege unter „API Keys“ im [Entwicklerportal]({keys_url}) einen neuen Schlüssel an und gib ihn hier ein; die Anlagen des Zugangs bleiben, wie sie sind. Wähle „Read & write“ nur, wenn Home Assistant die Heizung bedienen soll. Mehr dazu: [Dokumentation]({key_docs_url}).",
+            "menu_options": {
+              "open_web_api_key": "Neuen Schlüssel eingeben",
+              "open_web_api_key_steps": "Schritt für Schritt: Schlüssel holen"
+            }
+          },
+          "open_web_api_key_steps": {
+            "title": "Schritt für Schritt: Schlüssel holen",
+            "description": "1. Du brauchst ein K30/K30RF (MX300) oder K40/K40RF (MX400), das mit deiner eigenen SingleKey ID in der Heizungs-App registriert und online ist.\n2. Öffne das [Entwicklerportal]({portal_url}) des Herstellers.\n3. Melde dich mit derselben SingleKey ID an wie in der App.\n4. Nimm die Nutzungsbedingungen an, falls das Portal danach fragt: nur privat, nur eigene oder freigegebene Anlagen, keine Einrichtung für Kunden.\n5. Öffne im Menü „Console“ den Punkt „API Keys“ ([direkt öffnen]({keys_url})). Ein Konto kann bis zu 10 aktive Schlüssel haben.\n6. Trage im Abschnitt „Create API key“ einen Namen in „Key name“ ein. Vorausgewählt ist „Read & write“: Wähle „Read only“, wenn Home Assistant nur anzeigen soll (empfohlen); behalte „Read & write“ nur, wenn Home Assistant die Heizung bedienen soll (Betriebsart, Raumsollwert, Warmwasser, Abwesenheit).\n7. Wähle die Gültigkeit: „7 days“, „30 days“, „90 days“ (vorausgewählt), „180 days“, „365 days“ oder „No expiry“. Empfohlen ist „365 days“; sie lässt sich später nicht ändern. Drücke dann „Create“.\n8. Die grüne Meldung „Copy your API key now. You will not see it again.“ heißt: Kopiere den Schlüssel jetzt, er ist nur einmal sichtbar.\n9. Füge ihn in Home Assistant ein und gib die gewählte Gültigkeit an.\n\nMehr Details mit Bildschirmfotos der Fehlermeldungen und wie du den Schlüssel erneuerst: [Dokumentation]({key_docs_url}).\n\nMit dem Knopf unten geht es zurück."
+          },
+          "open_web_api_key": {
+            "title": "Schlüssel eingeben",
+            "description": "Füge den Schlüssel ein, den du unter „API Keys“ im [Entwicklerportal]({keys_url}) angelegt hast. Home Assistant speichert ihn wie ein Passwort und zeigt ihn nie wieder an. Die Prüfung braucht 1–2 der Anfragen des Tages.\n\nGib die Gültigkeit an, die du im Portal gewählt hast; Home Assistant erinnert dich, bevor der Schlüssel abläuft.",
+            "data": {
+              "api_key": "Schlüssel",
+              "key_validity": "Gültigkeit"
+            },
+            "data_description": {
+              "api_key": "Der Schlüssel der Open Web API aus dem Entwicklerportal, nicht das Passwort deiner SingleKey ID.",
+              "key_validity": "Wie unter „Create API key“ gewählt; empfohlen ist „365 days“."
+            }
+          },
+          "open_web_api_key_missing": {
+            "title": "Gateways nicht gefunden",
+            "description": "Der neue Schlüssel erreicht diese Gateways des Zugangs nicht: {missing}. Trotzdem speichern? Sie ruhen dann, bis ein Schlüssel sie wieder erreicht; ein Reparaturhinweis nennt sie.",
+            "menu_options": {
+              "open_web_api_key_save": "Schlüssel trotzdem speichern",
+              "open_web_api_key": "← Zurück zum Schlüssel"
+            }
+          }
+        },
+        "error": {
+          "open_web_api_key_invalid_chars": "Der Schlüssel enthält einen Zeilenumbruch oder ein anderes Zeichen, das ein Schlüssel nie hat. Kopiere ihn erneut aus dem Entwicklerportal.",
+          "open_web_api_invalid_key": "Das Entwicklerportal nimmt diesen Schlüssel nicht an. Prüfe, ob du ihn vollständig kopiert hast und ob er unter „API Keys“ noch aktiv ist.",
+          "open_web_api_no_supported_gateway": "Dieser Schlüssel erreicht kein K30/K30RF- oder K40/K40RF-Gateway. Prüfe, ob die Anlage mit derselben SingleKey ID in der Heizungs-App ist, mit der du dich im Entwicklerportal angemeldet hast.",
+          "open_web_api_gateway_not_in_account": "Dieser Schlüssel erreicht keines der Gateways dieses Zugangs. Prüfe, ob du ihn mit derselben SingleKey ID angelegt hast wie den bisherigen; das Portal zeigt die Gateways des Kontos unter „Gateways“.",
+          "open_web_api_rate_limited": "Zu oft in kurzer Zeit geprüft. Versuche es in einigen Sekunden erneut.",
+          "open_web_api_rate_limited_until": "Das Entwicklerportal verlangt eine Pause. Versuche es nach {retry_time} erneut.",
+          "cannot_connect": "Die Open Web API ist nicht erreichbar. Prüfe die Internetverbindung, warte kurz und versuche es erneut."
+        },
+        "abort": {
+          "entry_not_found": "Der betroffene Eintrag von Bosch/Buderus Home Comfort existiert nicht mehr.",
+          "configuration_changed": "Der Zugang hat sich geändert, während dieser Dialog geöffnet war, oder er nutzt keinen Schlüssel mehr. Es wurde nichts gespeichert. Schließe den Dialog und versuche es erneut.",
+          "open_web_api_key_replaced": "Der neue Schlüssel ist gespeichert und wird ab jetzt genutzt. Gateways, die er nicht erreicht: {count}; ein Reparaturhinweis nennt sie.\n\nNutzt kein anderes Programm den alten Schlüssel, widerrufe ihn im Entwicklerportal: [Schlüsselliste öffnen]({keys_url})."
+        }
+      }
+    },
+    "open_web_api_key_read_only": {
+      "title": "Schlüssel der Open Web API darf nur lesen",
+      "description": "Das Entwicklerportal hat eine Änderung mit dem Schlüssel des Open-Web-API-Zugangs in „{title}“ abgelehnt: Der Schlüssel darf nur lesen. Werte kommen weiter; die Einstellungen der Anlagen bleiben gesperrt. Soll Home Assistant die Heizung bedienen, lege im Entwicklerportal einen Schlüssel mit „Read & write“ an und gib ihn hier ein, oder gib denselben Schlüssel erneut ein, wenn du seine Berechtigung geändert hast. Dieser Hinweis verschwindet mit dem nächsten eingegebenen Schlüssel.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Schlüssel ersetzen",
+            "description": "Lege unter „API Keys“ im [Entwicklerportal]({keys_url}) einen Schlüssel mit „Read & write“ an und gib ihn hier ein, oder gib denselben Schlüssel erneut ein, wenn sich seine Berechtigung geändert hat. Die Anlagen des Zugangs bleiben, wie sie sind. Mehr dazu: [Dokumentation]({key_docs_url}).",
+            "menu_options": {
+              "open_web_api_key": "Neuen Schlüssel eingeben",
+              "open_web_api_key_steps": "Schritt für Schritt: Schlüssel holen"
+            }
+          },
+          "open_web_api_key_steps": {
+            "title": "Schritt für Schritt: Schlüssel holen",
+            "description": "1. Du brauchst ein K30/K30RF (MX300) oder K40/K40RF (MX400), das mit deiner eigenen SingleKey ID in der Heizungs-App registriert und online ist.\n2. Öffne das [Entwicklerportal]({portal_url}) des Herstellers.\n3. Melde dich mit derselben SingleKey ID an wie in der App.\n4. Nimm die Nutzungsbedingungen an, falls das Portal danach fragt: nur privat, nur eigene oder freigegebene Anlagen, keine Einrichtung für Kunden.\n5. Öffne im Menü „Console“ den Punkt „API Keys“ ([direkt öffnen]({keys_url})). Ein Konto kann bis zu 10 aktive Schlüssel haben.\n6. Trage im Abschnitt „Create API key“ einen Namen in „Key name“ ein. Vorausgewählt ist „Read & write“: Wähle „Read only“, wenn Home Assistant nur anzeigen soll (empfohlen); behalte „Read & write“ nur, wenn Home Assistant die Heizung bedienen soll (Betriebsart, Raumsollwert, Warmwasser, Abwesenheit).\n7. Wähle die Gültigkeit: „7 days“, „30 days“, „90 days“ (vorausgewählt), „180 days“, „365 days“ oder „No expiry“. Empfohlen ist „365 days“; sie lässt sich später nicht ändern. Drücke dann „Create“.\n8. Die grüne Meldung „Copy your API key now. You will not see it again.“ heißt: Kopiere den Schlüssel jetzt, er ist nur einmal sichtbar.\n9. Füge ihn in Home Assistant ein und gib die gewählte Gültigkeit an.\n\nMehr Details mit Bildschirmfotos der Fehlermeldungen und wie du den Schlüssel erneuerst: [Dokumentation]({key_docs_url}).\n\nMit dem Knopf unten geht es zurück."
+          },
+          "open_web_api_key": {
+            "title": "Schlüssel eingeben",
+            "description": "Füge den Schlüssel ein, den du unter „API Keys“ im [Entwicklerportal]({keys_url}) angelegt hast. Home Assistant speichert ihn wie ein Passwort und zeigt ihn nie wieder an. Die Prüfung braucht 1–2 der Anfragen des Tages.\n\nGib die Gültigkeit an, die du im Portal gewählt hast; Home Assistant erinnert dich, bevor der Schlüssel abläuft.",
+            "data": {
+              "api_key": "Schlüssel",
+              "key_validity": "Gültigkeit"
+            },
+            "data_description": {
+              "api_key": "Der Schlüssel der Open Web API aus dem Entwicklerportal, nicht das Passwort deiner SingleKey ID.",
+              "key_validity": "Wie unter „Create API key“ gewählt; empfohlen ist „365 days“."
+            }
+          },
+          "open_web_api_key_missing": {
+            "title": "Gateways nicht gefunden",
+            "description": "Der neue Schlüssel erreicht diese Gateways des Zugangs nicht: {missing}. Trotzdem speichern? Sie ruhen dann, bis ein Schlüssel sie wieder erreicht; ein Reparaturhinweis nennt sie.",
+            "menu_options": {
+              "open_web_api_key_save": "Schlüssel trotzdem speichern",
+              "open_web_api_key": "← Zurück zum Schlüssel"
+            }
+          }
+        },
+        "error": {
+          "open_web_api_key_invalid_chars": "Der Schlüssel enthält einen Zeilenumbruch oder ein anderes Zeichen, das ein Schlüssel nie hat. Kopiere ihn erneut aus dem Entwicklerportal.",
+          "open_web_api_invalid_key": "Das Entwicklerportal nimmt diesen Schlüssel nicht an. Prüfe, ob du ihn vollständig kopiert hast und ob er unter „API Keys“ noch aktiv ist.",
+          "open_web_api_no_supported_gateway": "Dieser Schlüssel erreicht kein K30/K30RF- oder K40/K40RF-Gateway. Prüfe, ob die Anlage mit derselben SingleKey ID in der Heizungs-App ist, mit der du dich im Entwicklerportal angemeldet hast.",
+          "open_web_api_gateway_not_in_account": "Dieser Schlüssel erreicht keines der Gateways dieses Zugangs. Prüfe, ob du ihn mit derselben SingleKey ID angelegt hast wie den bisherigen; das Portal zeigt die Gateways des Kontos unter „Gateways“.",
+          "open_web_api_rate_limited": "Zu oft in kurzer Zeit geprüft. Versuche es in einigen Sekunden erneut.",
+          "open_web_api_rate_limited_until": "Das Entwicklerportal verlangt eine Pause. Versuche es nach {retry_time} erneut.",
+          "cannot_connect": "Die Open Web API ist nicht erreichbar. Prüfe die Internetverbindung, warte kurz und versuche es erneut."
+        },
+        "abort": {
+          "entry_not_found": "Der betroffene Eintrag von Bosch/Buderus Home Comfort existiert nicht mehr.",
+          "configuration_changed": "Der Zugang hat sich geändert, während dieser Dialog geöffnet war, oder er nutzt keinen Schlüssel mehr. Es wurde nichts gespeichert. Schließe den Dialog und versuche es erneut.",
+          "open_web_api_key_replaced": "Der neue Schlüssel ist gespeichert und wird ab jetzt genutzt. Gateways, die er nicht erreicht: {count}; ein Reparaturhinweis nennt sie.\n\nNutzt kein anderes Programm den alten Schlüssel, widerrufe ihn im Entwicklerportal: [Schlüsselliste öffnen]({keys_url})."
+        }
+      }
+    },
+    "open_web_api_gateway_not_supported": {
+      "title": "Gateway wird von der Open Web API nicht bedient",
+      "description": "Die Open Web API bedient das Gateway mit der Endung {gateway} in „{title}“ nicht: Es antwortete auch bei den Prüfungen nach 15 Minuten, 1 Stunde und 6 Stunden mit „nicht unterstützt“. Die Anlage bleibt eingerichtet, bekommt über diesen Zugang aber keine aktuellen Werte. Nutze für sie das App-Konto oder einen lokalen Zugang: **Konfigurieren → Verbindungen → Cloud-Zugang einer Anlage ändern**. Home Assistant prüft täglich erneut; dieser Hinweis verschwindet, sobald das Gateway antwortet oder die Anlage abgewählt ist."
+    },
+    "open_web_api_access_ended": {
+      "title": "Open Web API antwortet nicht mehr",
+      "description": "Die Open Web API bedient den Schlüssel von „{title}“ nicht mehr: Bei zwei Suchen im Abstand von einer Stunde war jeder Wert „nicht gefunden“, und die Liste des Schlüssels hat es bestätigt. Die Open Web API wurde vielleicht eingestellt, oder der Zugang dieses Schlüssels wurde entzogen. Stelle die Anlagen auf das App-Konto um: **Konfigurieren → Verbindungen → Cloud-Zugang einer Anlage ändern**. Dieser Hinweis verschwindet mit der ersten guten Antwort."
     }
   },
   "exceptions": {
@@ -6782,7 +6910,8 @@
     "info": {
       "cloud_accesses": "Cloud-Zugänge",
       "local_accesses": "Lokale Zugänge",
-      "last_successful_update": "Letzte erfolgreiche Aktualisierung"
+      "last_successful_update": "Letzte erfolgreiche Aktualisierung",
+      "open_web_api_budget": "Budget der Open Web API"
     }
   },
   "services": {

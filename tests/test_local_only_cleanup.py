@@ -718,7 +718,8 @@ async def test_the_repair_lists_and_removes_only_what_is_selected(
     """OA-I-28, OA-11b-S14 (rule 6, rule 7): the list appears only in the
     repair flow; the entries without a source are selected, the group
     "unit does not fit" (8C-c) only when ticked; each is checked again
-    right before it is removed."""
+    right before it is removed. OA-UX3 (M-OA-UX3-7): a choice that leaves
+    entries ends the flow without removing the note."""
     room = ROOM
     item = plant()
     item.coordinator.resources = {
@@ -749,7 +750,11 @@ async def test_the_repair_lists_and_removes_only_what_is_selected(
     done = await flow.async_step_confirm(
         {"remove": [lone, "sensor.not_offered"], "remove_unit_mismatch": []}
     )
-    assert done["type"] is FlowResultType.CREATE_ENTRY
+    # OA-UX3: what is left keeps the notice (an abort; HA deletes it on
+    # every other end of the flow).
+    assert done["type"] is FlowResultType.ABORT
+    assert done["reason"] == "entities_without_source_kept"
+    assert done["description_placeholders"] == {"count": "1"}
     registry = er.async_get(hass)
     assert registry.async_get(lone) is None and registry.async_get(aside)
     assert item.issue is not None  # the other group is left

@@ -62,6 +62,7 @@ RESULT_REASONS: Final = frozenset(
         "component_devices_off",
         "component_devices_on",
         "connection_removed",
+        "connection_removed_key",
         "connection_saved",
         "holiday_created",
         "holiday_deleted",

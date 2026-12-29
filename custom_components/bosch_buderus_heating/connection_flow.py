@@ -18,6 +18,7 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
 )
 
+from .access_behaviors import takes_api_key
 from .access_types import access_type, forgettable_adapter, is_cloud_kind
 from .cloud_change_flow import cloud_change_offered
 from .configuration import (
@@ -37,6 +38,7 @@ from .local_auth import token_management_available
 from .local_enrollment import LocalEnrollmentError, enrollment_journal
 from .local_support import setup_support
 from .managed_open_web_api import async_access_removed
+from .open_web_api_flow import KEYS_URL
 from .options_navigation import BACK, NavigatingOptionsFlow
 from .plant_labels import plant_choices
 from .save_rules import refusal_reason
@@ -703,6 +705,15 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
             elif not user_input.get("confirm"):
                 return await self.async_step_connection()
             else:
+                removed = (
+                    self._management().current().connections.get(edit.connection_id)
+                )
+                if removed is not None and takes_api_key(removed.kind):
+                    # B-030: one sentence reminds to revoke the key in the
+                    # developer portal.
+                    return await self._remove_access(
+                        edit, "connection_removed_key", {"keys_url": KEYS_URL}
+                    )
                 return await self._remove_access(edit, "connection_removed")
         stored = self._management().current().connections.get(edit.connection_id)
         fields: dict[Any, Any] = {
@@ -716,6 +727,14 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
             # Only on this explicit choice is a token of this integration
             # revoked on the gateway first; otherwise nothing is sent.
             fields[vol.Optional("revoke", default=False)] = BooleanSelector()
+        if stored is not None and takes_api_key(stored.kind):
+            # B-030: an access with a key reminds to revoke it in the portal.
+            return self.async_show_form(
+                step_id="connection_remove_key",
+                data_schema=vol.Schema(fields),
+                errors=errors,
+                description_placeholders={"keys_url": KEYS_URL},
+            )
         return self.async_show_form(
             # A cloud access explains what stays after the removal (R1, P49b).
             # An access removed meanwhile is refused when the form is submitted.
@@ -727,7 +746,10 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
         )
 
     async def _remove_access(
-        self, edit: ConnectionEdit, reason: str
+        self,
+        edit: ConnectionEdit,
+        reason: str,
+        placeholders: dict[str, str] | None = None,
     ) -> ConfigFlowResult:
         """Remove the confirmed access; its menu note names the outcome."""
         try:
@@ -750,11 +772,17 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
             self.hass, self._entry.entry_id, edit.connection_id, kind
         )
         self._connection_edit = None
-        if not self._management().current().connections:
-            return await self.async_return_to_menu("init", reason)
-        return await self.async_return_to_menu("connections", reason)
+        menu = "connections" if self._management().current().connections else "init"
+        if placeholders is None:
+            return await self.async_return_to_menu(menu, reason)
+        return await self.async_return_to_menu(menu, reason, placeholders)
 
     async def async_step_connection_remove_cloud(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        return await self.async_step_connection_remove(user_input)
+
+    async def async_step_connection_remove_key(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         return await self.async_step_connection_remove(user_input)
