@@ -14,7 +14,9 @@ simulator of that profile). Every channel of tests/helpers/privacy_markers.py
 is searched: states, attributes, restore data, the device registry, the
 diagnostics of the entry and of each device, the anonymized inventory, every
 stored file (the discovery inventory, written as when Home Assistant stops),
-repairs and the log of every logger at DEBUG. The marker is synthetic (no real address).
+repairs, the log of every logger at DEBUG and every state change of the run
+(old and new state with their attributes: a value shown only for a moment).
+The marker is synthetic (no real address).
 """
 
 from __future__ import annotations
@@ -24,7 +26,8 @@ import json
 from typing import Any, Final
 
 import pytest
-from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
+from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE, EVENT_STATE_CHANGED
+from homeassistant.core import Event, callback
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.bosch_buderus_heating.open_web_api import (
@@ -165,7 +168,9 @@ async def test_no_network_path_reaches_a_channel(
     gateway) shows a marker, and none of the paths of the plan has an entity
     row. The access of the mode read the paths it is offered (app cloud and
     the Open Web API of a K40: the Ethernet port too; K30: the Wi-Fi only);
-    the local access reads none of them."""
+    the local access reads none of them. A marker shown for a moment only (a
+    state or attribute written and replaced again) is found among the state
+    changes of the run (OA-PRIV-N1, W-1)."""
     capture_all_logs(caplog)
     plant = harness_module.PLANTS["k40_cloud"]
     build = plant.build
@@ -208,6 +213,16 @@ async def test_no_network_path_reaches_a_channel(
     offered = [path for path in PATHS if simulator.contract.match(path) is not None]
     for path in offered:
         simulator.gateway.add(_web_document(path))
+    # Every state change of the run, old and new state with their attributes.
+    changes: list[str] = []
+
+    @callback
+    def record(event: Event[Any]) -> None:
+        for key in ("old_state", "new_state"):
+            if (state := event.data.get(key)) is not None:
+                changes.append(json.dumps(state.as_dict(), default=str))
+
+    stop_recording = hass.bus.async_listen(EVENT_STATE_CHANGED, record)
     async with harness:
         await harness.advance(RUN_SECONDS, step=60)
         # Every store writes what it holds, as when Home Assistant stops (the
@@ -235,8 +250,11 @@ async def test_no_network_path_reaches_a_channel(
             path: sum(read.path == path for read in harness.local.reads)
             for path in PATHS
         }
+    stop_recording()
+    assert changes
     channels["storage"] = storage_channel(hass_storage)
     channels["log"] = log_channel(caplog)
+    channels["events"] = "\n".join(changes)
     assert_no_markers(channels)
     assert not simulator.schema_problems
     simulator.assert_only_offered_paths()
