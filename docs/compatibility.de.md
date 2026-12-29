@@ -28,7 +28,23 @@ iCom-Gateway auch nur mit einem lokalen Zugang funktionieren, ohne die Cloud.
 
 <sub>Der lokale Zugang auf K40/K40RF braucht die Gateway-Firmware 15.00.01 oder neuer.</sub>
 
-Die Integration nutzt die Cloud-Schnittstelle, die sich die Heizungs-Apps von
+**Zugänge je Gateway:** Der Cloud-Zugang ist das App-Konto (SingleKey ID) oder
+die Open Web API (ein eigener Schlüssel); jede Anlage nutzt einen davon,
+allein oder zusammen mit dem lokalen Zugang.
+
+| Gateway oder Gerät | App-Konto | Open Web API | Lokaler Zugang |
+|---|:---:|:---:|:---:|
+| K40/K40RF (MX400) | ✅ | ✅ | ✅ |
+| K30/K30RF (MX300) | ✅ | ✅ | – |
+| K21/K21RF (MX210/MX220) | ✅ | – | – |
+| iCom (KM200, IP-Modul und die übrigen oben) | ✅ | – | ✅ |
+| Raumregler, Wallboxen, Klimageräte, Luft und Wasser | ✅ | – | – |
+
+Dieselbe Tabelle entscheidet, welche Zugänge der Einrichtungsdialog anbietet.
+Welcher zu deiner Anlage passt: [Welcher Zugang passt zu mir?](access-guide.de.md);
+Grenzen der Open Web API: [Open Web API](open-web-api.de.md#welche-anlagen).
+
+Die Integration nutzt die Cloud, die sich die Heizungs-Apps von
 Bosch, Buderus und den anderen Marken der Gruppe teilen. Was funktioniert,
 hängt von den Ressourcen ab, die das jeweilige Konto, Gateway, der Regler und
 die Heizungsanlage bereitstellen.

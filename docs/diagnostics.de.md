@@ -177,8 +177,9 @@ Beispiel eines aus der Oberfläche). Ein kurzer Ausfall aller Entitäten zur
 Zeit einer Einrichtung ist dieses Neuladen.
 
 Kann der lokale Zugang eines iCom-Systems nicht für den Abgleich verwendet
-werden, wenn ein Cloud-Zugang zu einem lokal eingerichteten System hinzukommt
-(`cloud_local_first_local_unavailable` oder `cloud_local_first_local_busy`),
+werden, wenn ein Cloud-Zugang (App-Konto) zu einem lokal eingerichteten
+System hinzukommt (`cloud_local_first_local_unavailable` oder
+`cloud_local_first_local_busy`),
 nennt `detail` den Grund als festen Code, zum Beispiel `local_access_off`,
 `local_busy` oder `local_unreachable`, nie einen Wert. Die vollständige Liste
 der Codes steht in der [englischen Fassung](diagnostics.md) (#179).
@@ -193,6 +194,31 @@ Zustand (zum Beispiel `connected: 1` oder `paused: 1`), und
 `last_successful_update` ist die Zeit des letzten erfolgreichen Lesens über
 irgendeinen Zugang oder `none yet`. Sie nennt keine Kennung und keine
 Adresse.
+
+## Open Web API
+
+Ein Eintrag mit Open-Web-API-Zugang meldet ihn unter `connections[].access`:
+
+- die Phase des Zugangs (zum Beispiel `ready`, `unavailable` oder
+  `auth_required`, wenn ein neuer Schlüssel nötig ist), ob ein Schlüssel
+  vorliegt, die Rechte des Schlüssels (`permission`, zum Beispiel nur lesen
+  nach einer abgelehnten Änderung) und ob der Zugang beendet ist;
+- die Liste der Gateways: wie viele der Schlüssel erreicht und welcher Art;
+- je Gateway seinen Zustand, seine Art (K30 oder K40), wie viele Pfade das
+  Gateway nicht anbietet oder ablehnt und wann die nächste Prüfung ansteht;
+- die Anfragen des Tages je Gateway: die Stufe (wie viele der Anfragen des
+  Tages noch frei sind), die geschätzt freien Anfragen, den Anteil für diese
+  Integration, die eigenen Anfragen der letzten 24 Stunden je Zweck (zum
+  Beispiel Werte, Einstellungen, Änderungen, Aufzeichnungen) und ob eine
+  Pause läuft;
+- Zähler der Fehler je Kategorie, die Kategorie des letzten Fehlers und wie
+  oft die Antworten keine brauchbaren `RateLimit`-Werte trugen.
+
+Der Schlüssel steht nie in den Diagnosedaten, ebenso wenig die Anfrage-ID
+(`requestId`) einer Antwort. Jedes Gateway erscheint als laufende Nummer
+(`gateway`) statt mit seiner ID. Das Herunterladen sendet keine Anfrage an
+die Open Web API und braucht keine der Anfragen des Tages
+([Open Web API](open-web-api.de.md#anfragen-des-tages)).
 
 ## Enthaltene Angaben
 
@@ -230,6 +256,8 @@ abzugleichen.
 ## Ausgeschlossene Angaben
 
 - Zugriffs- oder Refresh-Tokens, OAuth-Codes und Weiterleitungsadressen;
+- der Schlüssel der Open Web API und die Anfrage-IDs (`requestId`) ihrer
+  Antworten;
 - Fingerabdrücke von Tokens, ihr Schlüssel, Kontonamen und E-Mail-Adressen;
 - Gateway-IDs, IDs von Konfigurationseinträgen, Seriennummern und UUIDs;
 - IP-Adressen, MAC-Adressen, SSIDs und Standortdaten;

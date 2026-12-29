@@ -92,6 +92,14 @@ einer Wärmepumpe. Urlaubszeiten, Zeitprogramme und die Gateway-Uhr werden nicht
 geschrieben; der Urlaubskalender zeigt die Urlaube des Gateways, bietet aber
 keine Änderung an.
 
+### Kann ich die Open Web API nutzen?
+
+Nein. Die Open Web API bedient nur K30/K30RF- und K40/K40RF-Gateways und lehnt
+iCom-Gateways ab. Eine iCom-Anlage nutzt das App-Konto (SingleKey ID), den
+lokalen Zugang oder beides. In der Einrichtung führt die Antwort **Mein Gerät
+ist ein anderes (iCom, K21) oder ich weiß es nicht** zu diesen Wegen
+([Welcher Zugang passt zu mir?](../access-guide.de.md)).
+
 ### Sehe ich, wann Bosch-Smart-Home-Thermostate Wärme anfordern?
 
 Ja, über den vorübergehenden Raum-Sollwert von Heizkreis 1, den Komfortwärme
@@ -106,5 +114,6 @@ und Energiesparfunktion von Bosch Smart Home ändern. Siehe
   und Sicherheit](../icom-local-access.de.md#datenschutz-und-sicherheit)
 - [Cloud-Zugang, lokaler Zugang und Betrieb ohne
   Cloud](../operation-without-cloud.de.md)
-- [Integration hinzufügen](../setup.de.md#integration-hinzufügen)
+- [Integration hinzufügen](../setup.de.md#integration-hinzufügen) und [Welcher
+  Zugang passt zu mir?](../access-guide.de.md)
 - [Unterstützte Systeme](../compatibility.de.md)

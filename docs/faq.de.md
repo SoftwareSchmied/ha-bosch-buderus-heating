@@ -28,10 +28,56 @@ Zugängen laufen die lokalen Werte weiter, wenn die Cloud nicht erreichbar ist,
 und die Cloud übernimmt dieselben Entitäten, sobald sie zurück ist. Siehe
 [Betrieb ohne Cloud](operation-without-cloud.de.md).
 
+## Was ist die Open Web API?
+
+Ein zweiter Cloud-Zugang für Gateways K30/K30RF (MX300) und K40/K40RF (MX400):
+Home Assistant meldet sich mit einem eigenen Schlüssel aus dem Entwicklerportal
+des Herstellers statt mit dem App-Konto bei der Hersteller-Cloud an. Sie ändert
+bis zu 10 Haupteinstellungen und bietet keine Zeitprogramme und keine Urlaube.
+Andere Gateways und Geräte nutzen das App-Konto. Siehe [Open Web
+API](open-web-api.de.md#open-web-api-grenzen-schlüssel-erneuern-fehlerbilder).
+
+## Welchen Zugang soll ich wählen?
+
+Die Seite [Welcher Zugang passt zu mir?](access-guide.de.md) stellt dieselben
+drei Fragen wie der Einrichtungsdialog (**Unsicher, welcher Zugang? Hier
+klicken**) und gibt eine Empfehlung für dein Gateway ([die
+Empfehlung](access-guide.de.md#die-empfehlung)).
+
+## Kann ich ohne Verlust zwischen App-Konto und Open Web API wechseln?
+
+Ja. Jede Anlage nutzt einen Cloud-Zugang und kann ihn unter **Konfigurieren →
+Verbindungen** ändern; Entitäten, Entity-IDs, Verlauf und Automationen bleiben.
+Siehe [zum App-Konto wechseln](open-web-api.de.md#zum-app-konto-wechseln).
+
+## Enthält eine Sicherung von Home Assistant den Schlüssel?
+
+Ja. Home Assistant speichert den Schlüssel wie ein Passwort im
+Konfigurationseintrag, daher enthält ihn jede Sicherung. Ist eine Sicherung in
+fremde Hände geraten, widerrufe den Schlüssel im Entwicklerportal und gib einen
+neuen ein. Siehe [HA-Sicherungen enthalten den
+Schlüssel](open-web-api.de.md#ha-sicherungen-enthalten-den-schlüssel).
+
+## Warum aktualisieren sich die Werte mit der Open Web API seltener?
+
+Alle Programme mit eigenem Schlüssel am selben Gateway teilen sich seine
+Anfragen des Tages. Die Integration liest die Hauptwerte deshalb etwa alle 15
+Minuten und nutzt nur einen Teil dieser Anfragen. Siehe [wie oft die Werte
+aktualisiert werden](open-web-api.de.md#wie-oft-die-werte-aktualisiert-werden)
+und [Anfragen des Tages](open-web-api.de.md#anfragen-des-tages).
+
+## Kann ich zu einer älteren Version zurück?
+
+Ja, aber eine ältere Version kennt die Open Web API nicht. Stelle vorher jede
+Anlage, die sie nutzt, auf das App-Konto zurück und mach eine Sicherung. Siehe
+[zurück zu einer älteren
+Version](open-web-api.de.md#zurück-zu-einer-älteren-version).
+
 ## Wird mein Gateway unterstützt?
 
 Die Internetmodule MX300 und MX400 und die Gateways K30/K30RF und K40/K40RF
-funktionieren über die Cloud, K40/K40RF auch lokal. Die iCom-Gateways KM200,
+funktionieren über die Cloud (App-Konto oder Open Web API), K40/K40RF auch
+lokal. Die iCom-Gateways KM200,
 KM100, KM50, IP inside, MB LAN 2/LANi und das IVT/Bosch-IP-Modul funktionieren
 über die Cloud und lokal. Raumregler der Plattform RRC 2.0 (TC100.2, CT200)
 funktionieren über die Cloud. Siehe [unterstützte
@@ -82,7 +128,9 @@ und langsamere Informationen alle 15 Minuten; **Cloud-schonend** verdoppelt
 diese Abstände. Bei einem Anfragelimit pausieren die Cloud-Anfragen so lange,
 wie die Cloud verlangt, mindestens eine Minute, auch über einen Neustart
 hinweg. Siehe [Cloud-Pausen](cloud-pauses.md) und [das
-Abfrageprofil](dialogs.de.md#abfrageprofil-der-cloud).
+Abfrageprofil](dialogs.de.md#abfrageprofil-der-cloud). Diese Abstände gelten
+für das App-Konto; die Open Web API liest seltener ([wie oft die Werte
+aktualisiert werden](open-web-api.de.md#wie-oft-die-werte-aktualisiert-werden)).
 
 ## Wo werden die Störungscodes erklärt?
 

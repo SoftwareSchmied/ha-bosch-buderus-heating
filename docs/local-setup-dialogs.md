@@ -52,6 +52,19 @@ gateway set up this way is controlled through its local access instead (see
 [iCom local access](icom-local-access.md#without-a-cloud-account)). Removing its
 local access keeps the entry and the system; the local setup can run again.
 
+The cloud part of **Cloud and local access** can also be the Open Web API:
+the page "How should Home Assistant sign in to the manufacturer's cloud?"
+offers **With a key of my own (Open Web API, only K30/K40 = MX300/MX400)**,
+followed by the key and, for several gateways, their selection (see
+[Open Web API](open-web-api.md#enter-the-key-in-home-assistant)). When a
+K40/K40RF (MX400) gateway is among the selected ones, the new entry's options
+open at the local setup in the same way as after the app account
+(`async_on_create_entry`). When only K30/K30RF (MX300) gateways are
+selected, no local setup follows: the result says that a K30 has no local
+access, so only the Open Web API reads it. A system with an Open Web API
+access and a local access reads its values locally and changes its settings
+through the Open Web API.
+
 The cloud access can join such a system later in the same entry, after a fresh
 comparison of the cloud's system information with the one read through the
 running local access (see

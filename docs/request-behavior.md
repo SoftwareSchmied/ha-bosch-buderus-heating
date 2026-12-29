@@ -111,7 +111,7 @@ A refused directory below `/heatSources` or `/system`
 that is no circuit (for example `/heatSources/compressor`,
 `/heatSources/additionalHeater` or `/system/powerConstraints`, answered with
 HTTP 403 or 406) does not hide its readings: the cloud answers them one by
-one. I read the readings the local API names below such a directory, and a
+one. I read the readings the local access names below such a directory, and a
 few more the cloud offers there (the modulation of the auxiliary heater and
 the control type, low-loss header temperature and outdoor unit pressure of a
 hybrid system), once per discovery, at most 128 per discovery, after every
@@ -1076,6 +1076,51 @@ charge detection. Time programs keep their own minute timer, the expiry of a
 value its own timer. Every other cycle, a pause, an outage, a failed cycle and
 new local values update all entities.
 
+## Open Web API
+
+The paragraphs above describe the app account. A system that uses the Open
+Web API follows rules of its own, because all programs with a key of their own
+on the same gateway share its daily requests:
+
+- **Daily requests:** the specification of the manufacturer names 1,000
+  requests per gateway in 24 hours, shared with the other programs with an
+  Open Web API key on the same gateway. The integration plans with at most
+  60 % of them when the Open Web API supplies the values and 25 % when the
+  local access supplies them. When few requests are left (for example because
+  other programs use many), the values come less often for a while: with less
+  than 30 % left the main values every second time, a refresh reads only the
+  settings, recordings wait and the discovery reads its core only; with less
+  than 15 % left the main values every third time (with the local access none
+  through the Open Web API) and the settings at most once an hour; with less
+  than 5 % left no reading until requests are free again. The usual intervals
+  come back by themselves once 5 % more than the threshold is free. Separately,
+  a large system gets longer intervals when it starts: in steps of five minutes
+  up to four times the table, the hourly containers first, then the slow
+  values, then the main values, until the plan fits its share.
+- **Polling:** with the Open Web API alone, the main values about every 15
+  minutes and the slower values and settings about every 60 minutes
+  (**Cloud-friendly**: 30 and 120 minutes). With the local access, the values
+  come from the local access and the settings of the Open Web API about every
+  30 minutes (**Cloud-friendly**: 60 minutes). A refresh you start yourself
+  takes the place of the next regular reading. Recordings are read once a
+  day, after 01:20.
+- **After a failure:** no immediate repeat and no follow-up reads of single
+  values. Instead, one probe asks for the failed values after about 2 and 5
+  minutes; then the regular polling continues. While the values are
+  unavailable, each cycle asks for one single value until the gateway answers
+  again.
+- **Changes:** each change sends one request (PUT) and is read back after
+  about 3 and 10 seconds; it is never sent again on its own. A setting is
+  blocked only when the gateway reports that it has no changes left; then the
+  control says **next change from** and the time.
+- **Pause:** when the gateway answers with a pause (HTTP 429), the integration
+  sends no further request until the time it names and then continues by
+  itself. This pause belongs to the Open Web API access and is separate from
+  the pause of the app account.
+
+Limits and common problems:
+[Open Web API](open-web-api.md#open-web-api-limits-renewing-the-key-common-problems).
+
 <!-- site:de -->
 
 ## Kurz erklärt
@@ -1303,3 +1348,50 @@ Warmwasserladungserkennung. Zeitprogramme behalten ihren eigenen Minutentimer,
 der Ablauf eines Werts seinen eigenen Timer. Jeder andere Zyklus, eine Pause,
 ein Ausfall, ein gescheiterter Zyklus und neue lokale Werte aktualisieren alle
 Entitäten.
+
+## Open Web API
+
+Die Abschnitte oben beschreiben das App-Konto. Eine Anlage mit der Open Web
+API folgt eigenen Regeln, weil alle Programme mit eigenem Schlüssel am selben
+Gateway dessen Anfragen des Tages teilen:
+
+- **Anfragen des Tages:** Die Spezifikation des Herstellers nennt 1.000
+  Anfragen je Gateway in 24 Stunden, geteilt mit den anderen Programmen mit
+  eigenem Open-Web-API-Schlüssel am selben Gateway. Die Integration plant mit
+  höchstens 60 % davon, wenn die Open Web API die Werte liefert, und mit 25 %,
+  wenn der lokale Zugang sie liefert. Sind nur noch wenige Anfragen frei (etwa
+  weil andere Programme viel verbrauchen), kommen die Werte zeitweise seltener:
+  unter 30 % frei die Hauptwerte jedes zweite Mal, eine Aktualisierung liest
+  nur die Einstellungen, Aufzeichnungen warten und die Entdeckung liest nur
+  ihren Kern; unter 15 % frei die Hauptwerte jedes dritte Mal (mit lokalem
+  Zugang keine über die Open Web API) und die Einstellungen höchstens einmal in
+  der Stunde; unter 5 % frei keine Lesung, bis wieder Anfragen frei sind. Der
+  gewohnte Takt kommt von selbst zurück, sobald 5 % mehr als die Schwelle frei
+  sind. Davon getrennt bekommt eine große Anlage beim Start längere Abstände:
+  in Schritten von fünf Minuten bis zum Vierfachen der Tabelle, zuerst die
+  stündlichen Container, dann die langsamen Werte, dann die Hauptwerte, bis der
+  Plan in ihren Anteil passt.
+- **Abfragetakt:** Mit der Open Web API allein kommen die Hauptwerte etwa alle
+  15 Minuten, langsame Werte und Einstellungen etwa alle 60 Minuten
+  (**Cloud-schonend**: 30 und 120 Minuten). Mit dem lokalen Zugang kommen die
+  Werte vom lokalen Zugang und die Einstellungen der Open Web API etwa alle 30
+  Minuten (**Cloud-schonend**: 60 Minuten). Eine selbst gestartete
+  Aktualisierung ersetzt die nächste Abfrage. Aufzeichnungen werden einmal am
+  Tag gelesen, nach 01:20 Uhr.
+- **Nach einem Fehlschlag:** keine sofortige Wiederholung und keine
+  Folgelesungen einzelner Werte. Stattdessen fragt nach etwa 2 und 5 Minuten
+  je eine Probe die fehlgeschlagenen Werte ab; danach gilt wieder der
+  Abfragetakt. Solange die Werte nicht verfügbar sind, fragt jeder Zyklus nur
+  einen einzelnen Wert, bis das Gateway wieder antwortet.
+- **Änderungen:** Jede Änderung sendet eine Anfrage (PUT) und wird nach etwa 3
+  und 10 Sekunden nachgelesen; sie wird nie von selbst wiederholt. Gesperrt
+  wird eine Einstellung erst, wenn das Gateway meldet, dass für sie keine
+  Änderung übrig ist; dann zeigt das Bedienelement **nächste Änderung ab** und
+  die Uhrzeit.
+- **Pause:** Antwortet das Gateway mit einer Pause (HTTP 429), sendet die
+  Integration bis zur genannten Zeit keine weitere Anfrage und macht danach
+  von selbst weiter. Diese Pause gehört zum Open-Web-API-Zugang und ist von
+  der Pause des App-Kontos getrennt.
+
+Grenzen und Fehlerbilder:
+[Open Web API](open-web-api.de.md#open-web-api-grenzen-schlüssel-erneuern-fehlerbilder).
