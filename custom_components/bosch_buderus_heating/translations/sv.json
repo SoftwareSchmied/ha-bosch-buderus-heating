@@ -2171,6 +2171,26 @@
       "title": "Entiteter tillhandahålls inte längre",
       "description": "{count} molnentiteter tillhandahålls inte längre eftersom en annan entitet i den här integrationen visar samma värde via den lokala åtkomsten (gammal → ny): {entities}. Automationer, skript och instrumentpaneler som använder den gamla entiteten bör använda den nya. Ta bort den gamla entiteten när du inte längre behöver den; dess historik finns kvar tills dess. Du kan ignorera det här meddelandet; det visas igen vid nästa omstart så länge den gamla entiteten finns."
     },
+    "entities_without_source": {
+      "title": "Entiteter utan källa kan tas bort",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Ta bort entiteter utan källa",
+            "description": "{count} entiteter i den här anläggningen har inte längre någon källa: ingen konfigurerad åtkomst till anläggningen kan leverera deras värden. Den första listan visar entiteter som integrationen har inaktiverat och som ingen använder (inget namn, område, etikett, automation eller skript); de är markerade. Den andra listan visar entiteter som inte längre får något värde eftersom en molnsensor med en annan enhet nu visar deras värde; markera en bara om du inte längre behöver den.\n\nVälj **Skicka** för att ta bort de markerade entiteterna. Om ett värde kommer tillbaka senare återställer Home Assistant entiteten med dess entitets-ID och inställningar under en begränsad tid. Välj **Ignorera** för att behålla alla.",
+            "data": {
+              "remove": "Inaktiverade entiteter utan källa",
+              "remove_unit_mismatch": "Entiteter ersatta av en molnsensor (annan enhet eller statistik)"
+            }
+          }
+        },
+        "abort": {
+          "entry_not_found": "Den berörda posten för Bosch/Buderus Home Comfort finns inte längre.",
+          "entities_without_source_gone": "Det finns ingen entitet utan källa kvar. Inget togs bort.",
+          "entities_without_source_unknown": "Anläggningen körs inte just nu eller är inte redo än. Försök igen senare; inget togs bort."
+        }
+      }
+    },
     "sign_in_answer_lost": {
       "title": "Logga in igen: ett svar från SingleKey ID gick förlorat",
       "description": "Medan integrationen förnyade sin inloggning svarade SingleKey ID inte i tid, eller så bröts anslutningen efter att begäran hade skickats. Därefter accepterade SingleKey ID inte längre den sparade inloggningen: den hade med största sannolikhet redan ersatts i svaret som aldrig kom fram. Det beror varken på dina inställningar eller på gatewayen, och integrationen kan inte återställa inloggningen på egen hand. Logga in igen en gång: välj **Konfigurera om** för den här integrationen under Inställningar → Enheter och tjänster. Enheterna och valet av gatewayer behålls. Det här meddelandet försvinner efter den nya inloggningen."

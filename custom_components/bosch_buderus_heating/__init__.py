@@ -25,6 +25,10 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
 
 from . import entry_reloads, rrc_platforms
+
+# E16 (OA-11b): the one cleanup path of local single entities, started by the
+# sensor setup; loaded with the integration, never late in the event loop.
+from . import local_only_cleanup as local_only_cleanup
 from .access_precondition import forget_entry_access
 from .aircon import AirconCoordinator, is_aircon_gateway
 from .auth_diagnostics import async_load_auth_histories

@@ -84,6 +84,8 @@
 
 **3. Connect:** choose *Cloud access*, *Cloud and local access* or *Local access only* and sign in with the SingleKey ID of your app. Home Assistant never sees that password.
 
+**Which access?** The app account (SingleKey ID) works with every gateway and device of the app, the Open Web API with a key of your own serves K30/K30RF and K40/K40RF gateways, and the local access reads K40/K40RF and iCom gateways in your home network. Three questions help you choose: [which access suits me?](https://softwareschmied.github.io/ha-bosch-buderus-heating/get-started/choose-access/)
+
 Every step with screenshots: [setup guide](https://softwareschmied.github.io/ha-bosch-buderus-heating/get-started/install/). Updating from 0.8.x? Make a full backup first – see [updating](https://softwareschmied.github.io/ha-bosch-buderus-heating/get-started/updating/).
 
 ## Documentation

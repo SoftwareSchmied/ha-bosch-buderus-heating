@@ -28,10 +28,55 @@ local readings continue when the cloud is unavailable, and the cloud takes over
 the same entities when it is back. See [operation without the
 cloud](operation-without-cloud.md).
 
+## What is the Open Web API?
+
+A second cloud access for K30/K30RF (MX300) and K40/K40RF (MX400) gateways:
+Home Assistant signs in to the manufacturer's cloud with a key of your own from
+the manufacturer's developer portal instead of the app account. It changes up
+to 10 main settings and offers no time programs and no holidays. Other gateways
+and devices use the app account. See [Open
+Web API](open-web-api.md#open-web-api-limits-renewing-the-key-common-problems).
+
+## Which access should I choose?
+
+The page [Which access suits me?](access-guide.md) asks the same three
+questions as the setup dialog (**Not sure which access? Click here**) and gives
+a recommendation for your gateway ([the
+recommendation](access-guide.md#the-recommendation)).
+
+## Can I change between the app account and the Open Web API without losing anything?
+
+Yes. Each system uses one cloud access at a time and can change it under
+**Configure → Connections**; entities, entity IDs, history and automations
+stay. See [change to the app
+account](open-web-api.md#change-to-the-app-account).
+
+## Does a Home Assistant backup contain the key?
+
+Yes. Home Assistant stores the key in the configuration entry like a password,
+so every backup contains it. If a backup became known to others, revoke the key
+in the developer portal and enter a new one. See [backups contain the
+key](open-web-api.md#home-assistant-backups-contain-the-key).
+
+## Why do the values update less often with the Open Web API?
+
+All programs with a key of their own on the same gateway share its daily
+requests. The integration therefore reads the main values about every 15
+minutes and uses at most part of these requests. See [how often the values
+update](open-web-api.md#how-often-the-values-update) and [daily
+requests](open-web-api.md#daily-requests).
+
+## Can I go back to an older version?
+
+Yes, but an older version does not know the Open Web API. Change every system
+that uses it back to the app account and make a backup first. See [going back
+to an older version](open-web-api.md#going-back-to-an-older-version).
+
 ## Is my gateway supported?
 
 The MX300 and MX400 internet modules and the K30/K30RF and K40/K40RF gateways
-work through the cloud, K40/K40RF also locally. The iCom gateways KM200, KM100,
+work through the cloud (app account or Open Web API), K40/K40RF also locally.
+The iCom gateways KM200, KM100,
 KM50, IP inside, MB LAN 2/LANi and the IVT/Bosch IP module work through the
 cloud and locally. Room controllers of the RRC 2.0 platform (TC100.2, CT200) work
 through the cloud. See [supported
@@ -79,7 +124,9 @@ and slower information every 15 minutes; **Cloud-friendly** doubles these
 intervals. On a rate limit, the cloud requests pause for the time the cloud
 asks, at least a minute, also across a restart. See [cloud
 pauses](cloud-pauses.md) and [the polling
-profile](dialogs.md#cloud-polling-profile).
+profile](dialogs.md#cloud-polling-profile). These intervals apply to the app
+account; the Open Web API reads less often ([how often the values
+update](open-web-api.md#how-often-the-values-update)).
 
 ## Where are the fault codes explained?
 

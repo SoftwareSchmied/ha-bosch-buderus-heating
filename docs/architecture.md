@@ -37,6 +37,10 @@ Config Flow
     -> EntityFactory
 ```
 
+The accesses (app account, Open Web API, local access), their layers and the
+request gate are described in
+[Accesses and the Open Web API](#accesses-and-the-open-web-api).
+
 ## Boundaries
 
 - Home Assistant injects its HTTP session; entity code performs no HTTP calls.
@@ -192,7 +196,9 @@ independent cloud and local connections. Disabling that entire entry
 will still disable the whole setup. Separate connection settings, startup,
 reauthentication and shutdown are implemented. Entry version 4 now activates
 the managed cloud runtime and storage migration. Version 4.2 adds managed local
-access for a retained target. Device evidence rules are unchanged.
+access for a retained target. Minor version 3 holds Open Web API accesses
+and binding roles ([entry format 4.3](configuration-storage.md#entry-format-43)).
+Device evidence rules are unchanged.
 
 The [local resource layer](local-api-resources.md) provides the complete pinned
 K40/MX400 catalog and immutable response contracts. It has no polling loop,
@@ -350,8 +356,10 @@ validation precedes each storage conversion.
 The [configuration storage contract](configuration-storage.md#managed-connection-lifecycle)
 now includes a startable version 4 owner and explicit connection-driver contracts.
 Independent source jobs, retained entity identities and scoped reauthentication
-are exercised through Home Assistant integration tests. All assigned cloud
-targets must be confirmed before replacing a login.
+are exercised through Home Assistant integration tests. A replacement login or
+key is saved once the stored account matches or at least one assigned system
+is visible; missing systems are named first and then rest
+([replacement sign-in](configuration-storage.md#connection-settings-and-replacement-sign-in)).
 
 The [managed PointT adapter](configuration-storage.md#pointt-adapter-in-the-managed-owner)
 reuses the existing discovery, polling and confirmed-write coordinator with
@@ -392,6 +400,265 @@ is connected and tested with the active version 4. The setup flow advertises
 that version and runs these paths without a test override. The
 [cloud management dialogs](configuration-storage.md#cloud-management-dialogs)
 now support new setup, verified reconnection, device selection and polling
-profiles. Additional parallel cloud sign-ins remain temporarily blocked because
-a stable authenticated account identity is not yet established. Existing target
-ownership and exact provider identities govern reconnection.
+profiles. Additional parallel app account sign-ins remain temporarily blocked
+because a stable authenticated account identity is not yet established; an
+Open Web API access is a kind of its own (at most one per entry). Existing
+target ownership and exact provider identities govern reconnection.
+
+## Accesses and the Open Web API
+
+A system is reached through up to three kinds of access: the app account
+(SingleKey ID, kind `singlekey_cloud`, adapters `pointt` and `bacon`),
+the Open Web API (kind `open_web_api`, adapter `open_web_api`, resource
+family `pointt`, a key of the user's own) and the local access (kind
+`k40_local`, markers `local_access` and `icom_access`). "Cloud access" is
+the umbrella term for the app account and the Open Web API. Each system uses
+at most one cloud access, alone or together with its local access; that gives
+the five operating modes L, AL, OL, A and O. One entry may hold an app account
+and an Open Web API access at the same time (for example room controllers
+through the app account and a K30/K40 through the Open Web API); a gateway
+belongs to one entry only. User-facing rules: [Open Web API](open-web-api.md)
+and [Which access suits me?](access-guide.md).
+
+### Layers
+
+```text
+Entities          sensor/number/select/climate …: scheme(), DeviceFacts, neutral reasons
+   ▲  CoordinatorView: data, offers(path), reasons · ControlContext with ViewCapabilities
+Coordinator       runs the ReadPlan; known / offered / read paths; writes with WritePlan
+   ▲  ResourceClient (read / query / write) + PlantAccess
+Polling policy    read_plan.py: ReadPlan per kind × profile; apply_read_plan(plan, path_counts, quota)
+   ▲
+Runtime source    managed_cloud_source.py: gateway list → coordinator → inventory and fault hand-over
+   ▲
+Provider          open_web_api/provider.py, pointt/…: capabilities, discovery, identity, gate policy
+   ▲  GateTicket
+Request gate      gcra.py + request_gate.py (pure core) · request_gate_store.py (store adapter)
+   ▲
+Transport         cloud_http.py: HA session, timeouts, SecretValue, problem+json; rules per provider
+
+Across: access_types.py (registry, data only) · plant_access.py · ConnectionRuntime
+        storage_compat.py · access_commands.py (commands of all flows) · REPAIR_SPECS
+```
+
+- Every request to the Open Web API needs a `GateTicket`; the transport
+  refuses a request without one (R-3).
+- Coordinator, entities and the write path ask `offers()`,
+  `ViewCapabilities` and `scheme()`, never the kind of access (R-4).
+- `open_web_api/`, `gcra.py`, the core of `request_gate.py` and
+  `plant_access.py` import nothing from Home Assistant (R-15).
+- Under the Open Web API the coordinator intervals come from `ReadPlan` and
+  `apply_read_plan` (see [ADR 0007](adr/0007-read-plan-with-request-quota.md));
+  the levels of the request gate are a safety net, they change no interval.
+
+### Access registry and plant_access()
+
+`access_types.py` holds `ACCESS_TYPES`, one frozen row per kind of access:
+data only, no functions, no Home Assistant imports. Behaviour is registered
+apart from it: credential checks and driver factories in
+`access_behaviors.py`, dialog steps by name in the flows (`credential_step`,
+`reauth_step`). `configuration.py` validates credentials through this
+mapping, without a branch per kind.
+
+| Field | `singlekey_cloud` | `open_web_api` | `k40_local` |
+| --- | --- | --- | --- |
+| `role_in_plant` | cloud | cloud | local |
+| adapters (family) | `pointt` (`pointt`), `bacon` (`bacon`) | `open_web_api` (`pointt`) | `k40_local` (`k40_local`) |
+| identity namespaces | `pointt_gateway`, `bacon_device` | `pointt_gateway`, `open_web_api_gateway` | `local_system_gateway` |
+| `seniority` | 10 | 20 | – |
+| `min_minor` | 1 | 3 | 2 |
+| `live_options` | – | `key_expiry`, `key_validity` | `local_fast` |
+| limits | `max_global=1` | `max_per_entry=1` | – |
+| `local_handover` | yes | no | – |
+| `offered` | yes | no until the Open Web API is switched on | yes |
+
+`offered` is the feature switch: only the dialogs read it. A stored entry
+with an Open Web API access always loads. Once a row was offered publicly, it
+is only switched dark, never removed.
+
+`plant_access(snapshot, options)` in `plant_access.py` is a pure function of
+the stored configuration. Per target it returns a `PlantAccess`:
+`active_cloud` (at most one cloud binding: binding and access switched on,
+role missing or `primary`), `local` (at most one local binding), `dormant`
+(stored bindings that rest, with their reason), `conflict`, `cloud_state`,
+`view_mode` (`cloud`, `local_plant`, `icom_tree`, `none`),
+`keep_descriptions` and `reason`. Two active clouds can only appear after a
+downgrade or a restored backup: the kind with the smaller `seniority` serves
+the system (the app account), the other rests, and the reason is
+`two_cloud_accesses`; loading saves nothing. A binding with an unknown role
+rests. `ConnectionRuntime` evaluates `plant_access` in its generation fence
+(`arbiter_epoch`) and starts only `active_cloud` and `local`; resting
+bindings send no request.
+
+### Request gate
+
+`RequestGate` (`request_gate.py`) is the one owner of the daily requests,
+pauses and cooldowns of a cloud with a quota. Producers set a purpose
+(`write`, `explicit`, `poll_core`, `poll_settings`, `discovery`,
+`recording`, `probe_user`, `probe_recovery`, `unclassified`); every
+request is admitted with `async with gate.admit(scope, path, method, purpose)`.
+`scope` is a gateway, or an access for the endpoints of the platform
+(`GET /gateways`). An admission checks, in this order: the positive list
+(else `PathNotOffered` without a request), the pauses of access and gateway
+and the cooldown of a written path, purpose and level against the own request
+book, single flight per scope (`write` first, at most 16 waiting, a read waits
+at most 30 s), and the burst bucket. A request not admitted raises
+`RequestDeferred`: nothing is sent and the old values stay.
+
+The core mirrors the daily rule of each gateway as a GCRA bucket (`gcra.py`)
+and aligns it with every usable `RateLimit` header. Own requests stay below
+0.8 q in 24 hours, reads end at 0.75 q, discovery at 0.2 q. Levels: normal
+from 0.30 q, low, critical, exhausted below 0.05 q, with hysteresis. After
+every start a scope is "unknown" until a usable header arrives. The policy
+of the Open Web API (`open_web_api/policy.py`) supplies positive list, PUT
+list and thresholds through the registry row; without a policy the gate is a
+single flight only. `request_gate_store.py` persists its state
+([stores](configuration-storage.md#stores)).
+
+### ACCESS_MATRIX and recommend()
+
+`access_matrix.py` (no Home Assistant imports) holds the constellation
+matrix as data: `ACCESS_MATRIX` names for each gateway class which of the
+five modes it supports and, when not, why (`no_local_access`,
+`not_offered`, `rejected_by_open_web_api`); `offered_modes()` reads it.
+`recommend(GuideAnswers)` gives the recommendation of the guide **Not sure
+which access? Click here** from the three answers (gateway, in the heating
+app, same home network). The setup dialog (`access_guide_flow.py`), the
+[access guide](access-guide.md#the-recommendation) and the compatibility
+column use the same data; tests check the recommendations against a
+hand-written table, not against the matrix itself.
+
+### Glossary
+
+The words of the user interface and their forbidden variants live in
+`access_matrix.GLOSSARY` (German and English, one meaning each). The wording
+test (`tests/test_public_wording_gate.py`) checks every translation and the
+published documentation with its patterns. Internal terms of the code:
+
+| Term | Identifier | Meaning |
+| --- | --- | --- |
+| entry | `ConfigEntry` | one Home Assistant entry with accesses, targets and bindings |
+| access | `connection` | one sign-in or key of one kind |
+| kind | `kind` | a row of `access_types.py` |
+| marker | `marker` | tells accesses of one kind apart (`local_access`, `icom_access`) |
+| adapter, family | `adapter`, `family` | protocol of a binding; resource namespace several adapters share |
+| target | `target` | a system (a gateway with its devices) |
+| binding | `binding` | access × target × adapter, with `enabled` and optional `role` |
+| active cloud | `PlantAccess.active_cloud` | the one cloud binding that serves a system |
+| dormant | `PlantAccess.dormant` | stored, never started, sends nothing |
+| seniority | `seniority` | rank of a kind in a conflict; the smaller number wins |
+| request gate | `RequestGate` | admission per gateway (and per access for the platform) |
+| budget | – | quota, request book and level of a gateway together; "daily requests" in the user interface |
+| polling plan | `ReadPlan` | intervals per kind × profile; "polling" in the user interface |
+| blocked | `blocked_by_access` | readable, not writable through the active access ("not changeable through this access") |
+| without source | `no_source` | no configured access of the system supplies the path; the entity stays, `unavailable` |
+
+### Architecture decisions
+
+- [ADR 0001](adr/0001-project-identity-and-license.md): repository, domain,
+  display name and MIT license.
+- [ADR 0002](adr/0002-client-boundary-and-config-entry.md): separate client
+  package; superseded by ADR 0005.
+- [ADR 0003](adr/0003-capabilities-polling-and-state.md): curated
+  capabilities, batch-first polling groups.
+- [ADR 0004](adr/0004-writes-enums-and-data-safety.md): every write is
+  validated, sent, read back and compared; unknown enum values stay
+  `unknown`.
+- [ADR 0005](adr/0005-internal-pointt-client.md): the PointT client lives in
+  this repository without Home Assistant imports.
+- [ADR 0006](adr/0006-plant-model.md): one pure resolver for the plant kind.
+- [ADR 0007](adr/0007-read-plan-with-request-quota.md): `ReadPlan` per kind
+  with a share of the quota of the Open Web API (0.6 under O, 0.25 under OL).
+
+Accesses, targets and bindings stay in the 4.x format of the entry; config
+subentries are not used, because they have no reauthentication, reload the
+whole entry and delete their entities with them.
+
+### Architecture rules
+
+Static rules, enforced by tests (AST lint, import and class checks):
+
+| Rule | Content | Test |
+| --- | --- | --- |
+| R-1 | Literal values of kinds, adapters and markers only in `access_types.py`, `access_matrix.py`, the migration modules, `storage_compat.py` and translations; existing places stand in a frozen list that only shrinks | AR-01, `tests/test_access_registry_rules.py` |
+| R-2 | Only `ConfigurationSnapshot`/`ConfigurationManagement` read `connections`, `targets` and `bindings` from the entry (frozen list) | AR-02, `tests/test_access_registry_rules.py` |
+| R-3 | No `aiohttp` import in `open_web_api/`; the transport refuses a request without `GateTicket` | AR-03, `tests/test_request_gate.py` |
+| R-4 | Coordinator, entities and write path never branch on kind or provider class; platforms import nothing from `open_web_api/` | AR-04, `tests/test_capabilities.py` |
+| R-6 | Every repair ID stands in `REPAIR_SPECS` and has English and German texts | AR-06, `tests/test_repair_specs.py` |
+| R-7 | `RequestDeferred` is no `TransportError`; every catcher of `TransportError`/`RateLimited` is listed | AR-07, `tests/test_error_taxonomy.py` |
+| R-15 | No `homeassistant` import in `open_web_api/`, `gcra.py`, the core of `request_gate.py` and `plant_access.py` | AR-15, `tests/test_open_web_api_architecture.py` |
+
+Behavioural rules are invariants (INV-x) and are tested as such.
+
+### Traceability
+
+Each test of this work starts its docstring with the IDs of the test catalog
+it covers (for example `"""OA-U-03: …"""`, `AR-01`, `CH-…`, `MOD-…`).
+`tests/helpers/runtime_rule.py` reads them (`catalog_ids`); a test with a
+catalog ID may not wait in real time (AR-12), and
+`tests/test_open_web_api_infra.py` rejects unknown ID forms. Mutants of each
+package are listed in `tests/mutants/<package>.json`.
+
+### Debt register
+
+| Debt | Why it exists | Removal |
+| --- | --- | --- |
+| Legacy loader: a copy of the loaders of 0.9.5 and 0.9.6-beta.1 (`tests/helpers/legacy_loader/`), and the downgrade with the old code in a separate process | proves that these versions still read every entry this version writes | after the end of the return path |
+| `storage_compat.py`: projections of entry, inventory, counter rows and descriptions, `RULES` with the released versions that need each rule | the return path to 0.9.5 and 0.9.6-beta.1 | each rule goes when no version in its `needed_by` is a version one can go back to; the module goes with the last rule |
+| Transitional structures: the mark `local_plant`, `ADVERTISED_MINOR = 2` in the setup flow (K06), upgrade fixtures from `v0.9.5` and `v0.9.6-beta.1`, the reserved binding `role` while unused | the released versions read them or need them absent | after the end of the return path |
+| Frozen lists of R-1 and R-2 | existing literal values and direct readers of the entry | they only shrink; each place leaves when its code is touched |
+| App account on `RequestGate` | the app cloud does not go through the request gate yet; it keeps its own transport brake and coordinator pause | a package of its own, not part of the Open Web API work |
+
+The return path ends with the first stable version after the stable 0.9.6;
+until then the legacy loader test runs in every suite.
+
+## K30 and K40 in the Open Web API
+
+The Open Web API serves K30/K30RF (MX300) through the specification
+`k30-web` and K40/K40RF (MX400) through `k40-web`. Both are pinned in
+`scripts/api_spec/PIN.json` (commit, `info.version`, SHA-256, Apache-2.0)
+and generated into `open_web_api/_spec_k30_web.py` and `_spec_k40_web.py`.
+
+| | `k30-web` | `k40-web` |
+| --- | --- | --- |
+| `info.version` | v16.00.01 | v16.00.01 |
+| Operations | 370 (360 GET, 10 PUT) | 379 (369 GET, 10 PUT) |
+| Paths only in this specification | none | 9 (all GET, below) |
+| PUT templates | 10 | the same 10 |
+| Write limits | as below | the same |
+| Daily rule (`default`) | 1,000 in 86,400 s | 1,000 in 86,400 s |
+
+GET paths only in `k40-web`:
+
+| Path | Area |
+| --- | --- |
+| `/gateway/eth/ip/ipv4` | gateway network |
+| `/gateway/eth/mac` | gateway network |
+| `/gateway/update/report` | gateway update |
+| `/gateway/update/status` | gateway update |
+| `/heatSources/sensors/evaporatorTemp_tl1` | heat source sensor |
+| `/system/powerLimitation` | power limitation |
+| `/system/powerLimitation/active` | power limitation |
+| `/system/update/report` | system update |
+| `/system/update/status` | system update |
+
+Write limits of the 10 PUT templates, the same in both specifications
+(`x-rate-limits`; changes per time):
+
+| PUT template | Limit |
+| --- | --- |
+| `/dhwCircuits/{id}/charge` | 2 / 28,800 s |
+| `/dhwCircuits/{id}/chargeDuration` | 2 / 1,800 s |
+| `/dhwCircuits/{id}/operationMode` | 2 / 7,200 s |
+| `/heatingCircuits/{id}/cooling/operationMode` | 2 / 7,200 s |
+| `/heatingCircuits/{id}/manualRoomSetpoint` | 10 / 9,000 s |
+| `/heatingCircuits/{id}/operationMode` | 2 / 7,200 s |
+| `/heatingCircuits/{id}/suWiThreshold` | 2 / 86,400 s |
+| `/heatingCircuits/{id}/suWiSwitchMode` | 2 / 86,400 s |
+| `/heatSources/additionalHeater/operationMode` | 1 / 3,600 s |
+| `/system/awayMode/enabled` | 2 / 1,800 s |
+
+The positive list follows the catalog of the gateway type: for a K40 it
+accepts the nine paths above, for a K30 it does not, so a K30 never requests
+them. The write limits are shown and documented only; a setting is held back
+only when the gateway reports that it has no changes left.

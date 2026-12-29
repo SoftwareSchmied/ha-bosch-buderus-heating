@@ -33,7 +33,7 @@ from tests.test_local_backed import GATEWAY, SENSOR, ReadingBackend, state
 from tests.test_local_only_mode import cloud_off, first_run
 from tests.test_local_plant_view import _publish
 from tests.test_managed_local_plant import ROOM, SETPOINT, reading
-from tests.test_managed_platforms import NUMBER, native
+from tests.test_managed_platforms import NUMBER, native, stand_in
 from tests.test_managed_pointt import (
     TEMP,
     binding_for,
@@ -129,15 +129,25 @@ async def test_the_local_plant_view_shows_the_local_entities(hass) -> None:
             assert entity_state(hass, owner, "sensor", setpoint) == "34.5"
             # Disabled by default (a generic reading), but offered.
             assert registry.async_get_entity_id("sensor", DOMAIN, room)
-            # Read-only: no controls from local readings.
+            # Read-only: no controls from local readings. OA-11a (rule of
+            # existence): the registered control is an object without a
+            # source, never a restored entry.
             await settle(hass)
-            assert native(owner, "number", NUMBER) is None
-            attached = {
+            assert stand_in(owner, "number", NUMBER)
+            binding = binding_for(owner, GATEWAY)
+            building = {
                 platform
                 for platform, controller in owner.platforms._platforms.items()
-                if binding_for(owner, GATEWAY) in controller._active
+                if binding in controller._active
+                and controller._active[binding].source.builds
             }
-            assert attached == {Platform.SENSOR, Platform.BINARY_SENSOR, Platform.EVENT}
+            assert building == {Platform.SENSOR, Platform.BINARY_SENSOR, Platform.EVENT}
+            assert all(
+                getattr(entity, "sourceless", False) is True
+                for platform, controller in owner.platforms._platforms.items()
+                if platform not in building and binding in controller._active
+                for entity in controller._active[binding].entities
+            )
             # New readings arrive by themselves.
             await shown(hass, owner, readings(current=22.0))
             # The local access offline: unavailable, but kept.
@@ -233,8 +243,9 @@ async def test_the_same_entity_from_dormant_to_local_to_cloud(hass) -> None:
             plant = retained(owner)
             await shown(hass, owner, readings(current=23.0))
             assert native(owner, "sensor", SENSOR).entity_id == entity_id
-            # The dormant view's controls are gone; nothing else claims the ID.
-            await eventually(lambda: native(owner, "number", NUMBER) is None)
+            # The dormant view's controls are gone; nothing else claims the ID
+            # (OA-11a: the entry stays an object without a source).
+            await eventually(lambda: stand_in(owner, "number", NUMBER))
             assert not dormant.local_retained
             # The cloud switched on again takes over the same entity.
             management = runtime.management
@@ -364,7 +375,8 @@ async def test_the_inventory_expiry_hands_over_to_the_local_readings(hass) -> No
             assert dormant._inventory_expiry is None
             await shown(hass, owner, readings(current=24.0))
             assert native(owner, "sensor", SENSOR).entity_id == entity_id
-            await eventually(lambda: native(owner, "number", NUMBER) is None)
+            # OA-11a: the control stays an object without a source.
+            await eventually(lambda: stand_in(owner, "number", NUMBER))
             await settle(hass)
         assert len(backend.calls) == calls  # not a single cloud request
 
@@ -542,7 +554,8 @@ async def test_a_failing_cloud_after_30_days_starts_the_local_plant_view(
             plant = retained(owner)
             await shown(hass, owner, readings())
             assert native(owner, "sensor", SENSOR).entity_id == entity_id
-            await eventually(lambda: native(owner, "number", NUMBER) is None)
+            # OA-11a: the control stays an object without a source.
+            await eventually(lambda: stand_in(owner, "number", NUMBER))
             runtime = owner.connections
             if failure == "sign_in":
                 # The sign-in stays required (repair), nothing else is tried.

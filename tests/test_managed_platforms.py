@@ -75,6 +75,22 @@ def native(owner, platform, unique_id):
     )
 
 
+def stand_in(owner, platform, unique_id):
+    """OA-11a (rule of existence, LO-3, INV-27): the registered entity
+    is an object without a source: unavailable, never restored, no control
+    of its own (it replaced ``native(...) is None`` for a control no
+    source offers)."""
+    entity = native(owner, platform, unique_id)
+    if entity is None or getattr(entity, "sourceless", False) is not True:
+        return False
+    found = owner.hass.states.get(entity.entity_id)
+    return (
+        found is not None
+        and found.state == "unavailable"
+        and not found.attributes.get("restored")
+    )
+
+
 def available(owner, platform, unique_id):
     entity = native(owner, platform, unique_id)
     return entity if entity and entity.available else None

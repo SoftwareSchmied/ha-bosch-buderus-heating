@@ -16,13 +16,18 @@ An entry in the current format (every new entry, and every entry converted from
 the older format) manages its gateways, polling and searches under the gear icon
 (**Configure**):
 
-- **Connections →** the cloud access **→ Search and select devices** selects
+- **Connections →** the app account **→ Search and select devices** selects
   the gateways and other cloud devices used through it. Deselecting stops
   their queries and keeps their entities.
 - **Connections →** the cloud access **→ Polling frequency** chooses the
   polling profile; a local access has **Local polling frequency and status**
   and, for a K40/MX400, **Fast reads (10 s)**, which changes without a restart
   of the access (see [local polling](local-polling.md#fast-reads-10-s)).
+- **Connections →** the Open Web API has its own menu for its gateways, its
+  polling and its key (see
+  [the settings dialog](dialogs.md#the-open-web-api-under-connections)).
+- *Change the cloud access of a system* moves one system between the app
+  account and the Open Web API (see below).
 - **Search the system again** in the main menu searches every system once more
   for parts and readings, without a reload (see below).
 
@@ -83,6 +88,31 @@ and a new entry in one of them plans the same search by itself, within the
 same limits. Between two such searches there are at least six hours; a
 circuit that disappears from its list starts nothing.
 
+## Change the cloud access of a system
+
+Each system uses at most one cloud access: the app account or, for a
+K30/K30RF or K40/K40RF gateway, the Open Web API. To move a system to the other
+kind, open **Configure → Connections →** the access, then *Change the cloud
+access of a system*. Choose the system and the new kind, sign in or enter the
+key, and read the page *What changes*: which controls become changeable or
+not changeable through this access, how often the values update before and
+after, which settings have limits and which devices stay with the app account.
+Confirm with *Change now*; if the previous access serves nothing else
+afterwards, the confirmation can also remove it. One system changes at a time.
+Entities, entity IDs, history and automations stay. If the new access shows no
+values within an hour, a notice says so. See
+[Change to the app account](open-web-api.md#change-to-the-app-account).
+
+## Replace the key of the Open Web API
+
+When the developer portal no longer accepts the stored key, the entry shows
+**Open Web API: new key needed** under **Attention required**; enter a new key
+there ([Renew the key](open-web-api.md#renew-the-key)). Before the key expires,
+replace it under **Configure → Connections →** the Open Web API *→ Key*; the
+same form corrects the validity you entered. The selected systems, their
+entities and their history stay. Revoke the old key in the portal afterwards
+([Revoke a key](open-web-api.md#revoke-a-key)).
+
 ## Polling profiles
 
 | Profile | Operating values | Controls and energy | Slow counters |
@@ -97,7 +127,9 @@ integration load. An explicit reload starts a fresh metadata session, while an
 automatic retry of unfinished setup preserves it when the configuration and
 credentials are unchanged. An existing account rate-limit pause survives both.
 See [Request behavior and recovery](request-behavior.md) for exact paths,
-retry delays and limits.
+retry delays and limits. The table belongs to the app account; the Open Web API
+reads less often
+([How often the values update](open-web-api.md#how-often-the-values-update)).
 
 Both profiles use batch requests, partial-failure handling, backoff, negative
 caching, and a circuit breaker. The cloud-friendly profile is intended for
@@ -117,7 +149,9 @@ nothing; the pauses themselves still apply.
 Invalid credentials are not treated as a rate limit. Home Assistant then
 shows the entry under **Attention required** with a button that starts the
 sign-in again (not the **Reconfigure** menu described above). The same sign-in
-is under **Configure → Connections →** the cloud access **→ Sign in again**.
+is under **Configure → Connections →** the app account **→ Sign in again**. For
+the Open Web API the entry shows **Open Web API: new key needed** instead (see
+above).
 
 When the gateway of a local access answers at a new address (for example after
 a router restart), a note **Local gateway found at a new address** offers to use

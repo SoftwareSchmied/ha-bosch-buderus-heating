@@ -85,6 +85,14 @@ Recordings, the firmware update list and the optimised tariff hours of a heat
 pump. Holiday periods, time programs and the gateway clock are not written; the
 holiday calendar shows the gateway's holidays without offering a change.
 
+### Can I use the Open Web API?
+
+No. The Open Web API serves only K30/K30RF and K40/K40RF gateways and refuses
+iCom gateways. An iCom system uses the app account (SingleKey ID), the local
+access or both. In the setup, the answer **My device is another one (iCom, K21)
+or I don't know** leads to these ways
+([Which access suits me?](../access-guide.md)).
+
 ### Can I see when Bosch Smart Home thermostats ask for heat?
 
 Yes, through the temporary room setpoint of heating circuit 1, which comfort
@@ -99,5 +107,6 @@ Smart Home thermostats](../bosch-smart-home.md).
   security](../icom-local-access.md#privacy-and-security)
 - [Cloud access, local access and operation without the
   cloud](../operation-without-cloud.md)
-- [Add the integration](../setup.md#add-the-integration)
+- [Add the integration](../setup.md#add-the-integration) and [Which access
+  suits me?](../access-guide.md)
 - [Supported systems](../compatibility.md)

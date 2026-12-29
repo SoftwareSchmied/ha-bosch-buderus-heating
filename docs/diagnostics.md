@@ -1285,6 +1285,30 @@ the connections already know and without a request: `cloud_accesses` and
 `paused: 1`) and `last_successful_update` is the time of the last successful
 reading over any access, or `none yet`. It names no identifier or address.
 
+## Open Web API
+
+An entry with an Open Web API access reports it under `connections[].access`:
+
+- the phase of the access (for example `ready`, `unavailable` or
+  `auth_required` when a new key is needed), whether a key is held, the
+  rights of the key (`permission`, for example read only after a refused
+  change) and whether the access has ended;
+- the list of gateways: how many the key reaches and of which kinds;
+- per gateway its state, its kind (K30 or K40), how many paths the gateway
+  does not offer or refuses and when the next check is due;
+- the daily requests of each gateway: the level (how many of the daily
+  requests are left), the estimated free requests, the share for this
+  integration, the own requests of the last 24 hours per purpose (for example
+  values, settings, changes, recordings) and whether a pause runs;
+- counts of the errors per category, the category of the last error and how
+  often the answers carried no usable `RateLimit` values.
+
+The key never appears in the diagnostics, and neither does the request ID
+(`requestId`) of an answer. Each gateway appears as a running number
+(`gateway`) instead of its ID. Downloading the diagnostics sends no request
+to the Open Web API and uses none of the daily requests
+([Open Web API](open-web-api.md#daily-requests)).
+
 ## Included information
 
 - selected brand and number of configured gateways;
@@ -2398,6 +2422,8 @@ read.
 ## Excluded information
 
 - access or refresh tokens, OAuth codes, and redirect addresses;
+- the key of the Open Web API and the request IDs (`requestId`) of its
+  answers;
 - token fingerprints, their key, account names and e-mail addresses;
 - gateway IDs, config-entry IDs, serial numbers, and UUIDs;
 - IP addresses, MAC addresses, SSIDs, and location data;

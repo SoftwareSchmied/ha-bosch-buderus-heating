@@ -440,6 +440,123 @@ takes over the same entities, and its fault list continues from the local
 one. A fault that changes in the short time between the cloud's start and its
 first answer is announced once, by the cloud.
 
+## The cloud access of a system
+
+A system uses at most one cloud access: the app account (SingleKey ID) or the
+Open Web API, a key of your own for K30/K30RF and K40/K40RF gateways
+([Open Web API](open-web-api.md#open-web-api-limits-renewing-the-key-common-problems)).
+Together with the local access this makes five ways. Which one suits a system:
+[Which access suits me?](access-guide.md).
+
+### The five ways
+
+| Way | Values | Changes | Gateways |
+| --- | --- | --- | --- |
+| **App account and local access** | paired readings by the rules above; everything else through the app account | through the app account (iCom: see [Writes](#writes)) | K40/K40RF, iCom |
+| **Open Web API and local access** | from the local access, by the rules above; the Open Web API reads its settings and stands in for paired readings while the local access is down, at most once per main interval | the up to 10 settings of the Open Web API; everything else is not changeable through this access | K40/K40RF |
+| **App account** | through the app account | through the app account | every gateway and device |
+| **Open Web API** | through the Open Web API within the daily requests of the gateway, main values about every 15 minutes | the up to 10 settings of the Open Web API | K30/K30RF, K40/K40RF |
+| **Local access only** | from the local access | iCom: through the local access; K40/K40RF: none | K40/K40RF, iCom |
+
+Under the Open Web API, local single entities whose path the Open Web API also
+delivers stay fed by it; the others have no source then and keep their entity
+and history. Time programs and holidays have no source under the Open Web API.
+
+### Change the cloud access of a system
+
+Under **Configure → Connections →** the access, *Change the cloud access of a
+system* moves one system between the app account and the Open Web API: choose
+the system and the new kind, sign in or enter the key, read the page *What
+changes*, confirm. The rule "one cloud access per system" holds before and
+after; other systems of the entry keep their access.
+
+- **App account and local access → Open Web API and local access:** the
+  settings of the Open Web API stay changeable, now through it; the other
+  controls of the app account stay readable but are not changeable through
+  this access, or have no source. The thermostat changes its setpoint only in
+  the operating mode manual; the target temperature of the water heater is not
+  changeable. Counters of the app account end, the local ones go on. The
+  bindings of the app account for this system are removed, and with the switch
+  *remove the old sign-in* the sign-in itself, if it serves nothing else.
+- **Open Web API and local access → app account and local access:** all
+  controls, programs and holidays of the app account come back. A stored
+  sign-in of the app account takes one click; otherwise you sign in within the
+  same dialog before anything is saved.
+- **App account → Open Web API** (also K30): readings come through the Open Web
+  API, recordings once a day; the entities, their IDs and the device data stay.
+  The page *What changes* shows how often the values update afterwards.
+- **Open Web API → app account** (also K30): the app account searches the
+  system again; all its controls come back with the descriptions of the app.
+- A K30 can only change between the app account and the Open Web API; it has
+  no local access. Changing back and forth, also on the same day with a
+  restart in between, leaves entities, statistics and the daily requests as
+  they were.
+- A change waits until a running change of a setting is finished and is never
+  done twice. A pause of the old access (for example after its requests of the
+  day were used up) stays with that access; the new access starts at once.
+- One entry can hold both cloud accesses: the app account for room controllers,
+  air conditioners or wallboxes and the Open Web API for a K30/K40. Their pauses
+  are separate, and a gateway that runs through the other access is only named
+  in the selection.
+
+### Add a cloud access to a local system
+
+A system set up with local access only can get a cloud access
+([Adding the cloud later](#adding-the-cloud-later)):
+
+- **with the app account:** the controls of the app account are added; local
+  single entities pass to entities of the app account where the match is
+  unique;
+- **with the Open Web API** (K40): the up to 10 settings become changeable, the
+  values stay local, time programs and holidays still have no source; the
+  system is matched by the modules it reports.
+
+Removing the local access afterwards gives **app account** or **Open Web API**
+alone; local single entities follow the rules of the next section.
+
+### Add or remove the local access
+
+- **Removing the local access** (app account and local → app account; Open Web
+  API and local → Open Web API): readings come from the cloud access. Local
+  single entities stay: with a path of the remaining cloud access they are fed
+  by it, otherwise they keep their entity and history without a value. Entities
+  without a source that the integration disabled and nobody touched can be
+  removed with a button in a repair.
+- **Open Web API and local → Open Web API:** the values formerly read locally
+  are now read through the Open Web API within its daily requests; the polling
+  changes to about every 15 minutes.
+- **Open Web API → Open Web API and local access:** local values are added; the
+  Open Web API then reads only its settings and, while the local access is
+  down, the paired readings, so it uses fewer requests.
+- **Removing the cloud access** (→ local access only): the controls of the
+  cloud access have no source, the values stay local
+  ([Removing the cloud access](#removing-the-cloud-access)). Switching the
+  access off keeps its sign-in or key; removing it deletes them.
+- **App account → app account and local access** and back behave as before.
+
+### Changes in two steps
+
+Some changes are two steps: for example **app account and local access → Open
+Web API** is first a change of the cloud access, then the removal of the local
+access; **Open Web API and local access → app account**, **app account → Open
+Web API and local access** and **Open Web API → app account and local access**
+work the same way. Each step is checked on its own, and the system is complete
+in between.
+
+### What stays after a change
+
+- The entity IDs, their history and automations stay; no device and no entity
+  in use is removed.
+- A value that is readable but not changeable through the active access is not
+  changeable through this access; a function without a source is unavailable.
+  A service call to such a control fails with a message, never silently.
+- No entity that has a value becomes unavailable during the change; counters
+  never count backwards.
+- After **app account → Open Web API → app account**, the descriptions of the
+  app are the same as before; the Open Web API overwrites none of them.
+- Recordings: the coarser source fills only gaps; finer values that are already
+  stored stay.
+
 ## Decision matrix
 
 | Cloud reading | Local reading | Option | Shown |

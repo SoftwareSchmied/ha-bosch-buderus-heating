@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -15,6 +16,7 @@ from .configuration import ConfigurationError
 from .configuration_access import EntryConfiguration
 from .const import CONF_BRAND, DEFAULT_MANUFACTURER, DOMAIN
 from .coordinator import BoschBuderusDataUpdateCoordinator
+from .entity_scheme import cloud_kind
 from .ha_compat import device_by_identifier, via_device
 from .i18n import localize
 from .name_match import same_name
@@ -41,6 +43,48 @@ _GATEWAY_MODEL_PATTERN = re.compile(
     r"(?<![A-Z0-9])K(?:30|40)(?:RF)?(?:[_ -]V\d+)?(?![A-Z0-9])",
     re.IGNORECASE,
 )
+
+
+@dataclass(frozen=True, slots=True)
+class DeviceFacts:
+    """What a source reads about a device (plan 3.16, P11; OA-11a).
+
+    A value the source has no reading for is None. For a device the registry
+    already holds it is left out of the device info, so the registry keeps
+    the value it holds: a change of access (A -> O, O -> A, a local plant
+    view) never clears model, firmware, hardware version or serial number.
+    ``model_read`` is false while ``/system/info`` was not read (a start
+    from the stored inventory, D34): a known device keeps its model then.
+    ``origin`` names the source of the facts (plan 3.16): the access kind of
+    the cloud whose identity readings they are (the app cloud: ``/system/info``
+    and the gateway readings; the Open Web API: ``/system/basicInfo``), None
+    for a source without a cloud. It is never sent to the device registry; it
+    tells a difference in the device data apart from a loss (golden rule
+    class "device data origin", 8.10).
+    """
+
+    model: str | None = None
+    model_id: str | None = None
+    sw_version: str | None = None
+    hw_version: str | None = None
+    serial_number: str | None = None
+    model_read: bool = True
+    origin: str | None = None
+
+    def fields(self, *, known: bool) -> dict[str, Any]:
+        """The device fields to send: for a new device every field, for a
+        known one only those the source read."""
+        fields: dict[str, Any] = {}
+        if self.model_read or not known:
+            fields["model"] = self.model
+            fields["model_id"] = self.model_id
+        if self.sw_version is not None or not known:
+            fields["sw_version"] = self.sw_version
+        if self.hw_version is not None or not known:
+            fields["hw_version"] = self.hw_version
+        if self.serial_number:
+            fields["serial_number"] = self.serial_number
+        return fields
 
 
 def device_info_for_resource(
@@ -100,16 +144,6 @@ def device_fields_for_resource(
     serial_number = _clean_serial(
         _resource_string(coordinator, "/gateway/serialId")
     ) or _first_serial(system_info, "ProductSerialNumber", "ModuleSerialNumber")
-    fields: dict[str, Any] = {
-        "identifiers": identifiers,
-        "manufacturer": manufacturer,
-    }
-    if not (known and _system_info_unread(coordinator, system_info)):
-        # D34: a start from the stored inventory has no values of
-        # ``/system/info``; a known device then keeps the model the registry
-        # holds instead of a fallback from the gateway listing.
-        fields["model"] = model
-        fields["model_id"] = model_id
     sw_version = (
         _resource_string(coordinator, "/gateway/versionFirmware")
         or gateway.firmware_version
@@ -119,15 +153,24 @@ def device_fields_for_resource(
         coordinator, "/gateway/versionHardware"
     ) or _first_value(system_info, "HwVersion", "ModuleHwIdentStr")
     # Without a reading the key is left out for a known device, so the
-    # registry keeps the last known version (as for the serial number).
-    if sw_version is not None or not known:
-        fields["sw_version"] = sw_version
-    if hw_version is not None or not known:
-        fields["hw_version"] = hw_version
-    if serial_number:
-        # D34: without a reading (the stored inventory keeps no serial
-        # number) the key is left out, so the registry keeps the known one.
-        fields["serial_number"] = serial_number
+    # registry keeps the last known value (DeviceFacts, P11). D34: a start
+    # from the stored inventory has no values of ``/system/info`` (a known
+    # device keeps its model instead of a fallback from the gateway listing)
+    # and no serial number.
+    facts = DeviceFacts(
+        model=model,
+        model_id=model_id,
+        sw_version=sw_version,
+        hw_version=hw_version,
+        serial_number=serial_number or None,
+        model_read=not (known and _system_info_unread(coordinator, system_info)),
+        origin=cloud_kind(coordinator),
+    )
+    fields: dict[str, Any] = {
+        "identifiers": identifiers,
+        "manufacturer": manufacturer,
+        **facts.fields(known=known),
+    }
     if not known:
         # C8: a new device gets a name without the brand (the manufacturer
         # field still names it); an existing device keeps its name.

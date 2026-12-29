@@ -215,10 +215,12 @@ class ConnectionInventory:
             context.generation.binding_id or ""
         )
         adapter = item.adapter
+        # OA-U-19: a record names the resource family of its binding's
+        # adapter (the same name for every kind but the Open Web API).
         if binding is None or (item.binding_id, item.target_id, adapter) != (
             context.generation.binding_id,
             binding.target_id,
-            binding.adapter,
+            inventory_family(binding.adapter),
         ):
             raise ConfigurationError("inventory_binding_conflict")
         key = item.platform, item.unique_id
@@ -232,6 +234,29 @@ class ConnectionInventory:
             raise ConfigurationError("inventory_limit")
         if old is not None and not rewrite_binding:
             return True  # kept with the binding that wrote it
+        self._entities[key] = item
+        self._writable = True
+        return True
+
+    @callback
+    def record_view(self, item: RetainedEntity) -> bool:
+        """K-R2-1 of RV-OA-11b: an entity the view of a plant from its local
+        readings shows. The view is no binding's source (no context); plan
+        3.14 records the entity for its plant (a family shown per plant) with
+        the plant's local binding as the one that wrote it last, only while
+        no binding recorded it: a cloud binding that delivers it takes the
+        row over (``record``), a row another binding wrote stays. The caller
+        names the plant's local binding and the family of the plant's cloud
+        (shown per plant). False when nothing was written.
+        """
+        if self._removed:
+            return False
+        item = RetainedEntity.from_data(item.to_data())
+        key = item.platform, item.unique_id
+        if key in self._entities:
+            return False
+        if len(self._entities) >= MAX_ENTITY_RECORDS:
+            raise ConfigurationError("inventory_limit")
         self._entities[key] = item
         self._writable = True
         return True

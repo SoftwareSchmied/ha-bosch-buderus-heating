@@ -526,8 +526,10 @@ wenn sich ihr Wert geändert hat; ein Start oder Stopp des lokalen Zugangs wird
 sofort gezeigt. Sie werden angelegt, sobald ein lokaler Zugang läuft, und sind
 nicht verfügbar, solange er nicht läuft; ein Gateway ohne lokalen
 K40/MX400-Zugang (auch eines mit lokalem iCom-Zugang) bekommt sie nicht. Nach
-dem Entfernen des lokalen Zugangs werden sie beim nächsten Start der
-Integration entfernt. Die [Diagnosedaten](diagnostics.de.md) zeigen dieselben
+dem Entfernen des lokalen Zugangs bleiben sie registriert und nicht verfügbar;
+sie werden erst entfernt, wenn du es in der Reparaturmeldung
+[Entitäten ohne Quelle können entfernt werden](#entities-without-a-source)
+bestätigst. Die [Diagnosedaten](diagnostics.de.md) zeigen dieselben
 Zahlen unter `read_load`.
 
 ## Störungen und Meldungen
@@ -1575,14 +1577,38 @@ gewählte Anzeigeeinheit spielt keine Rolle), die Zustandsklasse gleich bleibt
 oder die rein lokale Entität keine hatte und die rein lokale Entität nicht
 von der Integration deaktiviert wurde. Eine rein lokale Entität, die nie
 einen Wert gezeigt hat, wird nicht fortgesetzt. Sonst, und für einen Pfad,
-den die Cloud anbietet, während Home Assistant läuft, wird die rein lokale
-Entität wie bisher entfernt. Für diesen Vergleich behält ein rein lokaler
-Sensor die native Einheit seines letzten Werts in seinen
-Entitätseinstellungen; der Eintrag verwirft sie, wenn der Sensor der Cloud
-ihn fortsetzt. Nachdem der lokale Zugang entfernt wurde, sind die Entitäten
-nicht verfügbar und werden beim nächsten Neuladen oder Neustart entfernt;
-wird der Zugang vorher wieder hinzugefügt, bleiben ihre Einstellungen
-erhalten. Sie gehören zum Cloud-Zugang der Anlage: Solange dieser Zugang
+den die Cloud anbietet, während Home Assistant läuft (dort gelten dieselben
+Regeln), wird eine rein lokale Entität, die die Integration deaktiviert und
+niemand geändert hat, wie bisher entfernt. Eine Entität in Gebrauch
+(aktiviert, von dir deaktiviert oder ausgeblendet, umbenannt oder sonst
+angepasst, oder von einer Automation oder einem Skript verwendet) bleibt und
+zeigt den Wert weiter, jetzt aus der Cloud. Nur wenn ihre Einheit oder
+Zustandsklasse nicht zum Sensor der Cloud passt, kommt dieser sofort mit
+eigener Entity-ID hinzu, und die alte Entität bleibt nicht verfügbar, bis du
+sie in der Reparaturmeldung entfernst (zweite Liste). Für diesen Vergleich
+behält ein rein lokaler Sensor die native Einheit seines letzten Werts in
+seinen Entitätseinstellungen; der Eintrag verwirft sie, wenn der Sensor der
+Cloud ihn fortsetzt.
+
+<a id="entities-without-a-source"></a>
+Nachdem der lokale Zugang entfernt wurde, bleiben die rein lokalen Entitäten
+registriert; die, die kein anderer Zugang der Anlage liefert, sind nicht
+verfügbar. Sie werden nie automatisch entfernt, ebenso wenig das
+Installationsdatum und die sechs Auslastungssensoren des lokalen Zugangs.
+Entitäten, die die Integration deaktiviert hat, die niemand geändert hat und
+die kein eingerichteter Zugang der Anlage mehr liefern könnte (ein- oder
+ausgeschaltet), stehen in der Reparaturmeldung **Entitäten ohne Quelle können
+entfernt werden**, sobald zwei Prüfungen im Abstand von mindestens 24 Stunden
+sie gefunden haben (bei einem Start und einmal am Tag, nur solange die Anlage
+normal läuft); entfernt werden sie erst, wenn du es dort bestätigst.
+Entitäten in Gebrauch (aktiviert oder von dir geändert) stehen nicht darin:
+Solange die Integration sie bereitstellt, lassen sie sich derzeit nicht
+löschen; deaktivieren oder ausblenden geht, und mit dem lokalen Zugang zeigen
+sie wieder Werte. Home
+Assistant behält einen entfernten Eintrag, solange der Eintrag der Integration
+besteht (und 30 Tage, nachdem dieser entfernt wurde): Wird der Zugang wieder
+hinzugefügt, kommt die Entität mit ihrer Entity-ID und ihren Einstellungen
+zurück. Sie gehören zum Cloud-Zugang der Anlage: Solange dieser Zugang
 gestoppt ist (zum Beispiel beim Warten auf eine neue Anmeldung), werden sie
 ebenfalls nicht bereitgestellt, außer solange die Entitäten der Anlage aus
 dem gespeicherten Bestand oder allein aus ihren lokalen Werten kommen (siehe

@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Home Comfort verbinden",
-        "description": "Wähle, wie Home Assistant deine Anlage verbindet.\n\n**Cloud-Zugang** meldet sich mit deinem Konto an. Er bietet Bedienung, Zeitprogramme, Urlaube und Systeminformationen.\n\n**Lokaler Zugang** verbindet sich mit dem Gateway in deinem Heimnetz. Er liest; nur ein iCom-Gateway nimmt über ihn auch Änderungen seiner Bedienung an (keine Zeitprogramme, keine Urlaube). Er aktualisiert viele Werte häufiger und kann technische Werte ergänzen, die die Cloud nicht bietet, etwa zum Kältekreis, zu Pumpen und internen Signalen.\n\nJeder Zugang hat Werte, die der andere nicht hat. Wenn beides möglich ist, wird **Cloud und lokaler Zugang** empfohlen. Ein iCom-Gateway lässt sich auch ohne Cloud-Konto lokal einrichten und wird dann auch über seinen lokalen Zugang bedient.",
+        "description": "Wähle, wie Home Assistant deine Anlage verbindet.\n\n**Cloud-Zugang** verbindet über die Hersteller-Cloud. Er meldet sich mit dem App-Konto (SingleKey ID) deiner Heizungs-App an und bietet Bedienung, Zeitprogramme, Urlaube und Systeminformationen.\n\n**Lokaler Zugang** verbindet sich mit dem Gateway in deinem Heimnetz. Er liest; nur ein iCom-Gateway nimmt über ihn auch Änderungen seiner Bedienung an (keine Zeitprogramme, keine Urlaube). Er aktualisiert viele Werte häufiger und kann technische Werte ergänzen, die die Cloud nicht bietet, etwa zum Kältekreis, zu Pumpen und internen Signalen.\n\nJeder Zugang hat Werte, die der andere nicht hat. Wenn beides möglich ist, wird **Cloud und lokaler Zugang** empfohlen. Ein iCom-Gateway lässt sich auch ohne Cloud-Zugang lokal einrichten und wird dann auch über seinen lokalen Zugang bedient.",
         "menu_options": {
           "cloud": "Cloud-Zugang",
           "cloud_local": "Cloud und lokaler Zugang (empfohlen)",
@@ -65,6 +65,62 @@
           "brand": "Marke"
         }
       },
+      "cloud_kind": {
+        "title": "Wie soll sich Home Assistant bei der Hersteller-Cloud anmelden?",
+        "description": "Beide Cloud-Wege brauchen eine SingleKey ID und die Anlage in der Heizungs-App.",
+        "menu_options": {
+          "cloud_app": "Mit meinem App-Konto (empfohlen)",
+          "open_web_api_intro": "Mit einem eigenen Schlüssel (Open Web API, nur K30/K40 = MX300/MX400)",
+          "user": "← Zurück"
+        }
+      },
+      "open_web_api_intro": {
+        "title": "Open Web API",
+        "description": "Die Open Web API erreicht {gateways} über die Hersteller-Cloud mit einem eigenen Schlüssel aus dem [Entwicklerportal]({portal_url}). Die Anlage muss auch in der Heizungs-App sein.\n\n- Werte etwa alle {minutes} Minuten.\n- Bis zu {settings} Haupteinstellungen lassen sich ändern, manche nur wenige Male am Tag.\n- Keine Zeitprogramme und keine Urlaube.\n- Alle Programme mit eigenem Schlüssel am selben Gateway teilen sich seine Anfragen des Tages.\n\nWelches Gateway verbindet deine Anlage mit dem Internet?",
+        "menu_options": {
+          "open_web_api_key": "Ich habe K30/K40 und einen Schlüssel",
+          "open_web_api_key_steps": "Ich habe K30/K40, Schritt für Schritt: Schlüssel holen",
+          "open_web_api_other_gateway": "Mein Gerät ist ein anderes (iCom, K21) oder ich weiß es nicht",
+          "cloud_kind": "← Zurück",
+          "access_guide": "← Zurück"
+        }
+      },
+      "open_web_api_other_gateway": {
+        "title": "Anderes Gateway",
+        "description": "Die Open Web API bedient nur {gateways}; einen Schlüssel brauchst du also nicht. Das App-Konto funktioniert mit jedem Gateway, auch mit einem iCom-Gateway oder einem K21; der Modellname steht auf dem Gerät selbst. Ein K40 oder ein iCom-Gateway in deinem Heimnetz lässt sich auch nur mit lokalem Zugang einrichten.",
+        "menu_options": {
+          "cloud_app": "App-Konto einrichten",
+          "local_only": "Nur lokalen Zugang einrichten",
+          "open_web_api_intro": "← Zurück"
+        }
+      },
+      "open_web_api_key_steps": {
+        "title": "Schritt für Schritt: Schlüssel holen",
+        "description": "1. Du brauchst ein K30/K30RF (MX300) oder K40/K40RF (MX400), das mit deiner eigenen SingleKey ID in der Heizungs-App registriert und online ist.\n2. Öffne das [Entwicklerportal]({portal_url}) des Herstellers.\n3. Melde dich mit derselben SingleKey ID an wie in der App.\n4. Nimm die Nutzungsbedingungen an, falls das Portal danach fragt: nur privat, nur eigene oder freigegebene Anlagen, keine Einrichtung für Kunden.\n5. Öffne im Menü „Console“ den Punkt „API Keys“ ([direkt öffnen]({keys_url})). Ein Konto kann bis zu 10 aktive Schlüssel haben.\n6. Trage im Abschnitt „Create API key“ einen Namen in „Key name“ ein. Vorausgewählt ist „Read & write“: Wähle „Read only“, wenn Home Assistant nur anzeigen soll (empfohlen); behalte „Read & write“ nur, wenn Home Assistant die Heizung bedienen soll (Betriebsart, Raumsollwert, Warmwasser, Abwesenheit).\n7. Wähle die Gültigkeit: „7 days“, „30 days“, „90 days“ (vorausgewählt), „180 days“, „365 days“ oder „No expiry“. Empfohlen ist „365 days“; sie lässt sich später nicht ändern. Drücke dann „Create“.\n8. Die grüne Meldung „Copy your API key now. You will not see it again.“ heißt: Kopiere den Schlüssel jetzt, er ist nur einmal sichtbar.\n9. Füge ihn in Home Assistant ein und gib die gewählte Gültigkeit an.\n\nAusführlich, mit Fehlerbildern und zum Erneuern des Schlüssels: [Dokumentation]({key_docs_url}).\n\nMit dem Knopf unten geht es zurück."
+      },
+      "open_web_api_key": {
+        "title": "Schlüssel eingeben",
+        "description": "Füge den Schlüssel ein, den du unter „API Keys“ im [Entwicklerportal]({keys_url}) angelegt hast. Home Assistant speichert ihn wie ein Passwort und zeigt ihn nie wieder an. Die Prüfung braucht 1–2 der Anfragen des Tages.\n\nGib die Gültigkeit an, die du im Portal gewählt hast; Home Assistant erinnert dich, bevor der Schlüssel abläuft.",
+        "data": {
+          "api_key": "Schlüssel",
+          "key_validity": "Gültigkeit"
+        },
+        "data_description": {
+          "api_key": "Der Schlüssel der Open Web API aus dem Entwicklerportal, nicht das Passwort deiner SingleKey ID.",
+          "key_validity": "Wie unter „Create API key“ gewählt; empfohlen ist „365 days“."
+        }
+      },
+      "open_web_api_gateways": {
+        "title": "Gateways auswählen",
+        "description": "Der Schlüssel erreicht diese Gateways der Open Web API. Wähle die, die Home Assistant verwenden soll; die letzten Zeichen helfen beim Unterscheiden.{not_usable}",
+        "data": {
+          "gateway_ids": "Gateways",
+          "back": "← Zurück ohne Speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten auf den Knopf drücken: Der Dialog geht zurück zur Auswahl vor dem Schlüssel."
+        }
+      },
       "auth": {
         "title": "Mit SingleKey ID anmelden",
         "description": "SingleKey ID ist dieselbe Anmeldung, die auch deine Bosch- beziehungsweise Buderus-App verwendet. Nutze dieselbe E-Mail-Adresse oder Mobilnummer und dasselbe Passwort. Du benötigst kein neues Konto; dein Passwort wird **nicht** in Home Assistant eingegeben.\n\nNutze Chrome auf einem Computer: [Mit Tablet oder Telefon funktioniert die Anmeldung nicht]({docs_url}de/help/troubleshooting/#die-anmeldung-mit-tablet-oder-telefon-funktioniert-nicht). Die [bebilderte Anleitung]({docs_url}de/get-started/sign-in/) zeigt jeden Schritt.\n\n1. Lasse diesen Dialog geöffnet. Öffne [SingleKey ID]({authorization_url}) in einem neuen Chrome-Tab und verwende immer diesen neu erzeugten Link.\n   ![Skizze: den Link dieses Dialogs in einem neuen Tab öffnen](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Drücke in diesem Tab `F12` und öffne in den Entwicklertools **Konsole** (**Console**).\n3. Öffne mit dem Zahnrad die Konsoleneinstellungen, schalte **Protokoll beibehalten** (**Preserve log**) ein und leere das Feld **Filter**.\n   ![Skizze: Zahnrad, eingeschaltetes Protokoll beibehalten und leerer Filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Melde dich bei SingleKey ID mit dem Konto deiner Heizungs-App an. Eine Meldung zu Netzwerkproblemen danach bedeutet nur, dass Chrome die `{redirect_scheme}://`-App-Adresse nicht öffnen konnte. Kündigt eine Seite eine Weiterleitung an und es passiert nichts, wähle ihren Link oder ihre Schaltfläche.\n5. Suche in der Konsole die rote Meldung **Failed to launch** beziehungsweise **Connecting to**. Klicke mit der rechten Maustaste auf die blaue `{redirect_scheme}://`-Adresse darin und wähle **Linkadresse kopieren** (**Copy link address**). Zeigt die Meldung nur `{redirect_scheme}:` oder erscheint sie nicht, melde dich mit der [Netzwerk-Methode]({docs_url}de/help/troubleshooting/#netzwerk-methode-firefox-und-chrome) erneut an: Öffne vor der Anmeldung **Netzwerk** (**Network**) und schalte **Protokoll beibehalten** (**Preserve log**) ein; filtere danach nach `callback`, wähle die Anfrage mit Status 302 und kopiere unter Antwort-Header (Response Headers) den Wert von `location`.\n   ![Skizze: Rechtsklick auf die blaue Adresse und Linkadresse kopieren](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Füge die vollständige Adresse unten ein und wähle **OK**. Du kannst auch die ganze Zeile aus der Konsole einfügen; Home Assistant entnimmt ihr die Adresse. Das Eingabefeld zeigt aus Sicherheitsgründen möglicherweise nur Punkte an.\n   ![Skizze: die Adresse in diesen Dialog einfügen und bestätigen](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nVerwende die Adresse aus genau diesem Anmeldeversuch und kopiere nicht nur den Parameter `code`. Die vollständige Adresse enthält einen kurzlebigen Einmalcode und darf niemals in einem Issue, Chat, Screenshot oder Protokoll veröffentlicht werden.",
@@ -95,6 +151,22 @@
       "reauth_confirm": {
         "title": "Erneut anmelden",
         "description": "Die gespeicherte Anmeldung ist nicht mehr gültig. Wiederhole die Anmeldung mit SingleKey ID. Die bestehende Geräteauswahl bleibt erhalten."
+      },
+      "open_web_api_reauth": {
+        "title": "Open Web API: neuer Schlüssel nötig",
+        "description": "Das Entwicklerportal nimmt den gespeicherten Schlüssel nicht mehr an (widerrufen oder abgelaufen). Lege unter „API Keys“ im [Entwicklerportal]({keys_url}) einen neuen Schlüssel an und gib ihn hier ein. Die gewählten Anlagen bleiben erhalten. Mehr dazu: [Dokumentation]({key_docs_url}).",
+        "menu_options": {
+          "open_web_api_key": "Neuen Schlüssel eingeben",
+          "open_web_api_key_steps": "Schritt für Schritt: Schlüssel holen"
+        }
+      },
+      "open_web_api_key_missing": {
+        "title": "Gateways nicht gefunden",
+        "description": "Der neue Schlüssel erreicht diese Gateways des Zugangs nicht: {missing}. Trotzdem speichern? Sie ruhen dann, bis ein Schlüssel sie wieder erreicht; ein Reparaturhinweis nennt sie.",
+        "menu_options": {
+          "open_web_api_key_save": "Schlüssel trotzdem speichern",
+          "open_web_api_key": "← Zurück zum Schlüssel"
+        }
       },
       "reconfigure": {
         "title": "Neu konfigurieren und suchen",
@@ -174,7 +246,7 @@
       },
       "local_token": {
         "title": "Vorhandenen Token verwenden",
-        "description": "Gib einen Zugriffstoken für die lokale API ein. Er wird vorübergehend privat gespeichert, damit du die Einrichtung fortsetzen kannst. Datenzugang und Gateway-Kennung werden anschließend geprüft.",
+        "description": "Gib einen Zugriffstoken des lokalen Zugangs ein. Er wird vorübergehend privat gespeichert, damit du die Einrichtung fortsetzen kannst. Datenzugang und Gateway-Kennung werden anschließend geprüft.",
         "data": {
           "token": "Lokaler Zugriffstoken"
         }
@@ -196,8 +268,8 @@
         "description": "Prüfe den Hinweis unten und versuche es anschließend erneut. Es wird kein Token automatisch erstellt oder ersetzt."
       },
       "p16_icom_local": {
-        "title": "iCom-Gateway ohne Cloud-Konto",
-        "description": "Home Assistant liest das Gateway nur über dein Heimnetz; es wird kein Cloud-Konto verwendet. Die Anlage bekommt dieselben Geräte und Entitäten wie mit einem Cloud-Zugang; Aufzeichnungen, die Liste der Firmware-Updates und die optimierten Tarifstunden brauchen die Cloud. Auch Einstellungen werden über den lokalen Zugang geändert. Gib die Adresse des Gateways, seine Gateway-ID und beide Passwörter ein. Die Passwörter bleiben in diesem Eintrag und werden nirgendwohin gesendet.",
+        "title": "iCom-Gateway ohne Cloud-Zugang",
+        "description": "Home Assistant liest das Gateway nur über dein Heimnetz; es wird kein Cloud-Zugang verwendet. Die Anlage bekommt dieselben Geräte und Entitäten wie mit einem Cloud-Zugang; Aufzeichnungen, die Liste der Firmware-Updates und die optimierten Tarifstunden brauchen die Cloud. Auch Einstellungen werden über den lokalen Zugang geändert. Gib die Adresse des Gateways, seine Gateway-ID und beide Passwörter ein. Die Passwörter bleiben in diesem Eintrag und werden nirgendwohin gesendet.",
         "data": {
           "host": "Adresse",
           "gateway_id": "Gateway-ID",
@@ -225,8 +297,14 @@
       "unknown": "Beim Cloud-Zugang ist ein unerwarteter Fehler aufgetreten. Warte kurz und versuche es erneut.",
       "bacon_unavailable": "Die Liste der weiteren Cloud-Geräte ist derzeit nicht verfügbar. Warte mindestens eine Minute und versuche es erneut.",
       "bacon_selection_unavailable": "Die weiteren Cloud-Geräte konnten derzeit nicht abgefragt werden. Du kannst die erreichbaren Heizungs-Gateways auswählen. Bereits eingerichtete Cloud-Geräte bleiben unverändert ausgewählt.",
-      "reauth_targets_missing": "Mit dieser Anmeldung wurde keine der eingeschalteten Anlagen und Geräte gefunden. Die bisherigen Zugangsdaten bleiben erhalten. Prüfe, ob du dich mit demselben Konto wie bisher angemeldet hast. Wurden die Anlagen aus dem Konto entfernt, öffne Konfigurieren → Verbindungen → den Cloud-Zugang: Schalte unter **Verwendung für Anlagen und Geräte** eine Anlage ein, die noch im Konto ist, oder schalte die entfernten aus und vergiss sie mit **Abgewählte Anlagen vergessen**. Ist keine mehr übrig, entferne den Cloud-Zugang und verbinde ihn neu.",
+      "reauth_targets_missing": "Mit dieser Anmeldung wurde keine der eingeschalteten Anlagen und Geräte gefunden. Die bisherigen Zugangsdaten bleiben erhalten. Prüfe, ob du dich mit demselben Konto wie bisher angemeldet hast. Wurden die Anlagen aus dem Konto entfernt, öffne Konfigurieren → Verbindungen → den Cloud-Zugang (App-Konto): Schalte unter **Verwendung für Anlagen und Geräte** eine Anlage ein, die noch im Konto ist, oder schalte die entfernten aus und vergiss sie mit **Abgewählte Anlagen vergessen**. Ist keine mehr übrig, entferne den Zugang des App-Kontos und verbinde ihn neu.",
       "cloud_rate_limited": "Die Cloud verlangt eine Abfragepause. Bitte warte vor dem nächsten Versuch.",
+      "open_web_api_key_invalid_chars": "Der Schlüssel enthält einen Zeilenumbruch oder ein anderes Zeichen, das ein Schlüssel nie hat. Kopiere ihn erneut aus dem Entwicklerportal.",
+      "open_web_api_invalid_key": "Das Entwicklerportal nimmt diesen Schlüssel nicht an. Prüfe, ob du ihn vollständig kopiert hast und ob er unter „API Keys“ noch aktiv ist.",
+      "open_web_api_no_supported_gateway": "Dieser Schlüssel erreicht kein K30/K30RF- oder K40/K40RF-Gateway. Prüfe, ob die Anlage mit derselben SingleKey ID in der Heizungs-App ist, mit der du dich im Entwicklerportal angemeldet hast.",
+      "open_web_api_gateway_not_in_account": "Dieser Schlüssel erreicht keines der Gateways dieses Zugangs. Prüfe, ob du ihn mit derselben SingleKey ID angelegt hast wie den bisherigen; das Portal zeigt die Gateways des Kontos unter „Gateways“.",
+      "open_web_api_rate_limited": "Zu oft in kurzer Zeit geprüft. Versuche es in einigen Sekunden erneut.",
+      "open_web_api_rate_limited_until": "Das Entwicklerportal verlangt eine Pause. Versuche es nach {retry_time} erneut.",
       "local_invalid_address": "Gib eine IP-Adresse oder einen Hostnamen ohne URL, Pfad oder Zugangsdaten ein.",
       "local_interface_required": "Für diese IPv6-Adresse fehlt die Netzwerkschnittstelle des Home-Assistant-Hosts.",
       "local_invalid_token": "Das Tokenformat ist ungültig. Kopiere den vollständigen Token ohne Leerzeichen.",
@@ -260,7 +338,7 @@
       "local_unexpected": "Die lokale Prüfung konnte nicht abgeschlossen werden. Ein bereits empfangener Token bleibt zur Wiederaufnahme gespeichert.",
       "local_confirmation_required": "Bestätige diese Aktion ausdrücklich, bevor du fortfährst.",
       "local_busy": "Der lokale Zugang ist gerade belegt oder pausiert. Warte, bevor du es erneut versuchst.",
-      "local_cloud_auth_required": "Melde den Cloud-Zugang erneut an, damit die erstmalige Zuordnung geprüft werden kann. Ein bereits bestätigter lokaler Zugang startet unabhängig von der Cloud.",
+      "local_cloud_auth_required": "Der Cloud-Zugang muss erneuert werden, damit die erstmalige Zuordnung geprüft werden kann. Ein bereits bestätigter lokaler Zugang startet unabhängig von der Cloud.",
       "local_cloud_rate_limited": "Die Cloud erlaubt gerade keine weiteren Anfragen. Warte die Pause ab und wiederhole die Zuordnungsprüfung.",
       "local_cloud_unavailable": "Die Cloud-Systeminformationen konnten nicht gelesen werden. Prüfe den Cloud-Zugang und wiederhole die Zuordnungsprüfung.",
       "local_auth_forbidden": "Der Anmeldedienst des Gateways hat die Anfrage abgelehnt. Prüfe, ob der lokale Zugriff am Gateway erlaubt ist, und versuche es dann erneut.",
@@ -287,12 +365,12 @@
       "reauth_required": "Die gespeicherte Anmeldung ist nicht mehr gültig. Schließe diesen Dialog und wähle unter Einstellungen → Geräte & Dienste bei dieser Integration **Neu konfigurieren**.",
       "reauth_successful": "Die Anmeldung wurde erfolgreich erneuert.",
       "reauth_wrong_account": "Das gewählte Konto passt nicht zu den eingerichteten Geräten. Melde dich mit dem ursprünglichen Konto an.",
-      "reauth_no_targets": "Diesem Cloud-Zugang sind keine Anlagen oder Geräte mehr zugeordnet, und das zugehörige Konto lässt sich nicht bestätigen. Die bisherigen Zugangsdaten bleiben erhalten. Um wieder ein Cloud-Konto zu verwenden, entferne den Cloud-Zugang unter Konfigurieren → Verbindungen und verbinde ihn neu.",
+      "reauth_no_targets": "Diesem Zugang mit dem App-Konto sind keine Anlagen oder Geräte mehr zugeordnet, und seine SingleKey ID lässt sich nicht bestätigen. Die bisherigen Zugangsdaten bleiben erhalten. Um das App-Konto wieder zu verwenden, entferne seinen Zugang unter Konfigurieren → Verbindungen und verbinde ihn neu.",
       "reauth_successful_targets_missing": "Die Anmeldung wurde erneuert. {count} eingeschaltete Anlagen oder Geräte wurden im Konto nicht gefunden; sie bleiben eingerichtet. Ein Reparaturhinweis nennt sie und erklärt, wie du sie vergisst.",
       "reconfigure_successful": "Die Einstellungen wurden gespeichert. Bosch/Buderus Home Comfort wird neu geladen und sucht alle verfügbaren Ressourcen erneut.",
       "connection_required": "Wähle zuerst unter **Konfigurieren → Verbindungen** den Zugang, den du neu anmelden willst.",
       "connection_settings_required": "Verwalte diesen Zugang unter **Konfigurieren → Verbindungen**.",
-      "cloud_already_connected": "Es ist bereits ein Cloud-Zugang eingerichtet. Über dessen Einstellungen kannst du weitere Geräte auswählen oder dich erneut anmelden. Eine zweite parallele Cloud-Anmeldung wird vorerst nicht unterstützt.",
+      "cloud_already_connected": "Es ist bereits ein App-Konto (SingleKey ID) eingerichtet. Über dessen Einstellungen kannst du weitere Geräte auswählen oder dich erneut anmelden. Ein zweites App-Konto wird vorerst nicht unterstützt.",
       "cloud_setup_in_progress": "Eine andere Cloud-Einrichtung ist bereits geöffnet. Bitte beende oder schließe zuerst diesen Dialog.",
       "cloud_setup_taken_over": "Ein neuerer Dialog zur Cloud-Einrichtung hat diesen abgelöst. Bitte schließe diesen Dialog und fahre im neueren fort.",
       "cloud_target_owned": "Eine ausgewählte Anlage oder ein Gerät gehört bereits zu einem anderen Eintrag oder Cloud-Zugang. Verbinde es über den vorhandenen Eintrag erneut.",
@@ -316,6 +394,9 @@
       "cloud_local_first_other_entry": "Diese Anlage ist bereits in einem anderen Eintrag dieser Integration über ihren lokalen Zugang eingerichtet. Füge den Cloud-Zugang stattdessen in jenem Eintrag hinzu.",
       "local_entry_not_updated": "Ein vorhandener Eintrag dieser Integration konnte nicht auf die aktuelle Version aktualisiert werden. Repariere oder entferne diesen Eintrag zuerst; danach lässt sich dieses Gateway hinzufügen.",
       "p16_icom_already_configured": "Dieses Gateway ist in Home Assistant bereits eingerichtet."
+    },
+    "create_entry": {
+      "open_web_api_no_local": "Der Eintrag wurde angelegt. Ein K30 hat keinen lokalen Zugang; nur die Open Web API liest ihn."
     },
     "progress": {
       "local_work": "Die lokale Verbindung wird geprüft. Bitte warte einen Moment."
@@ -984,7 +1065,7 @@
       },
       "local_token": {
         "title": "Vorhandenen Token verwenden",
-        "description": "Gib einen Zugriffstoken für die lokale API ein. Er wird vorübergehend privat gespeichert, damit du die Einrichtung fortsetzen kannst. Datenzugang und Gateway-Kennung werden anschließend geprüft.",
+        "description": "Gib einen Zugriffstoken des lokalen Zugangs ein. Er wird vorübergehend privat gespeichert, damit du die Einrichtung fortsetzen kannst. Datenzugang und Gateway-Kennung werden anschließend geprüft.",
         "data": {
           "token": "Lokaler Zugriffstoken"
         }
@@ -1645,7 +1726,7 @@
       "holiday_time_ambiguous": "Die gewählte Start- oder Endzeit kommt wegen der Zeitumstellung in der Zeitzone der Heizungsanlage zweimal vor. Bitte wähle eine eindeutige Uhrzeit.",
       "holiday_dates_out_of_range": "Der Urlaub muss zwischen 2000 und 2100 liegen. Es wurde nichts gesendet.",
       "holiday_dates_before_first_day": "An dieser Anlage beginnt ein Urlaub frühestens am 1. Januar 2009. Es wurde nichts gesendet.",
-      "write_authentication_failed": "Die Cloud-Anmeldung ist nicht mehr gültig. Melde dich unter Konfigurieren → Verbindungen → Cloud-Zugang → **Erneut anmelden** neu an und versuche es dann noch einmal.",
+      "write_authentication_failed": "Der Cloud-Zugang ist nicht mehr gültig. Erneuere ihn unter Konfigurieren → Verbindungen → Cloud-Zugang → **Erneut anmelden** und versuche es dann noch einmal.",
       "write_failed": "Die Urlaubseinstellungen konnten nicht geändert werden.",
       "write_busy": "Die Heizungsanlage wird gerade abgefragt oder eine andere Änderung läuft noch. Es wurde nichts gesendet. Versuche es gleich noch einmal.",
       "write_not_confirmed": "Die Änderung konnte nicht vollständig bestätigt werden. Einzelne Einstellungen können bereits gespeichert sein. Öffne die Urlaubszeit erneut und prüfe die aktuellen Angaben.",
@@ -1691,7 +1772,7 @@
       "controls_failed": "Die Verbindung zur Anlage ist fehlgeschlagen. Die letzte Änderung kann bereits wirksam sein. Bereits bestätigte Änderungen bleiben bestehen. Lade die Werte neu, bevor du es erneut versuchst.",
       "controls_busy": "Die Anlage wird gerade abgefragt oder eine andere Änderung läuft noch. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen. Versuche es gleich noch einmal.",
       "controls_not_sent": "Die Änderung wurde nicht gesendet, weil keine Verbindung zustande kam oder die Anmeldung vorher scheiterte. Bereits bestätigte Änderungen bleiben bestehen. Versuche es gleich noch einmal.",
-      "controls_auth_required": "Der Cloud-Zugang braucht eine neue Anmeldung. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
+      "controls_auth_required": "Der Cloud-Zugang muss erneuert werden. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "controls_cloud_stopped": "Der Cloud-Zugang ist angehalten oder startet neu. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "controls_rate_limited": "Bedienung pausiert bis etwa {until}, weil die Cloud eine Abfragepause verlangt hat. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "controls_protection_pause": "Bedienung nach wiederholten Cloud-Fehlern pausiert bis etwa {until}. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
@@ -1706,7 +1787,7 @@
       "extra_hot_water_full_hours": "Diese Anlage stellt die Dauer von Extra-Warmwasser in vollen Stunden ein. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "controls_wddw2_manual_unknown": "Für diesen Warmwasserbereiter ist noch keine manuelle Temperatur bekannt. Stelle stattdessen die manuelle Temperatur ein; der Warmwasserbereiter wechselt dann in den manuellen Modus. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "controls_rejected": "Die Anlage nimmt diesen Wert gerade nicht an. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen. Prüfe den Wert oder lade die Werte neu.",
-      "cloud_already_connected": "Es ist bereits ein Cloud-Zugang eingerichtet. Über dessen Einstellungen kannst du weitere Geräte auswählen oder dich erneut anmelden. Eine zweite parallele Cloud-Anmeldung wird vorerst nicht unterstützt.",
+      "cloud_already_connected": "Es ist bereits ein App-Konto (SingleKey ID) eingerichtet. Über dessen Einstellungen kannst du weitere Geräte auswählen oder dich erneut anmelden. Ein zweites App-Konto wird vorerst nicht unterstützt.",
       "cloud_setup_in_progress": "Eine andere Cloud-Einrichtung ist bereits geöffnet. Bitte beende oder schließe zuerst diesen Dialog.",
       "cloud_target_owned": "Eine ausgewählte Anlage oder ein Gerät gehört bereits zu einem anderen Eintrag oder Cloud-Zugang. Verbinde es über den vorhandenen Eintrag erneut.",
       "cloud_selection_expired": "Diese Geräteliste ist nicht mehr aktuell. Bitte öffne die Gerätesuche erneut, bevor du speicherst.",
@@ -1715,7 +1796,7 @@
       "cloud_rate_limited": "Die Cloud verlangt eine Abfragepause. Bitte warte vor dem nächsten Versuch.",
       "bacon_selection_unavailable": "Die weiteren Cloud-Geräte konnten derzeit nicht abgefragt werden. Du kannst die erreichbaren Heizungs-Gateways auswählen. Bereits eingerichtete Cloud-Geräte bleiben unverändert ausgewählt.",
       "invalid_auth": "SingleKey ID hat die Autorisierung abgelehnt oder sie ist abgelaufen. Verwende den neu angezeigten SingleKey-ID-Link und wiederhole die Anmeldung.",
-      "reauth_targets_missing": "Mit dieser Anmeldung wurde keine der eingeschalteten Anlagen und Geräte gefunden. Die bisherigen Zugangsdaten bleiben erhalten. Prüfe, ob du dich mit demselben Konto wie bisher angemeldet hast. Wurden die Anlagen aus dem Konto entfernt, öffne Konfigurieren → Verbindungen → den Cloud-Zugang: Schalte unter **Verwendung für Anlagen und Geräte** eine Anlage ein, die noch im Konto ist, oder schalte die entfernten aus und vergiss sie mit **Abgewählte Anlagen vergessen**. Ist keine mehr übrig, entferne den Cloud-Zugang und verbinde ihn neu.",
+      "reauth_targets_missing": "Mit dieser Anmeldung wurde keine der eingeschalteten Anlagen und Geräte gefunden. Die bisherigen Zugangsdaten bleiben erhalten. Prüfe, ob du dich mit demselben Konto wie bisher angemeldet hast. Wurden die Anlagen aus dem Konto entfernt, öffne Konfigurieren → Verbindungen → den Cloud-Zugang (App-Konto): Schalte unter **Verwendung für Anlagen und Geräte** eine Anlage ein, die noch im Konto ist, oder schalte die entfernten aus und vergiss sie mit **Abgewählte Anlagen vergessen**. Ist keine mehr übrig, entferne den Zugang des App-Kontos und verbinde ihn neu.",
       "invalid_redirect": "Home Assistant konnte diese Adresse nicht verwenden. Kopiere in der Chrome-Konsole aus der roten Meldung **Failed to launch** beziehungsweise **Connecting to** die vollständige App-Adresse. Sie muss mit dem oben genannten Schema beginnen und zum aktuellen Anmeldeversuch gehören. Zeigt die Meldung nur `{redirect_scheme}:` oder erscheint sie nicht, nutze die [Netzwerk-Methode]({docs_url}de/help/troubleshooting/#netzwerk-methode-firefox-und-chrome).",
       "code_without_address": "Das ist nur der Code. Home Assistant braucht auch die Kennung dieses Anmeldeversuchs (state), die Teil der App-Adresse ist. Kopiere in der Chrome-Konsole die vollständige `{redirect_scheme}://`-Adresse aus der roten Meldung **Failed to launch** beziehungsweise **Connecting to** oder die ganze Meldungszeile und füge sie hier ein. Zeigt die Konsole keine vollständige Adresse, nutze die [Netzwerk-Methode]({docs_url}de/help/troubleshooting/#netzwerk-methode-firefox-und-chrome).",
       "singlekey_page": "Das ist die Adresse der SingleKey-ID-Seite, nicht die App-Adresse. Kündigt diese Seite eine Weiterleitung an und es passiert nichts, wähle ihren Link oder ihre Schaltfläche. Kopiere danach in der Chrome-Konsole die `{redirect_scheme}://`-Adresse aus der roten Meldung **Failed to launch**. Zeigt die Konsole keine vollständige Adresse, nutze die [Netzwerk-Methode]({docs_url}de/help/troubleshooting/#netzwerk-methode-firefox-und-chrome).",
@@ -1759,7 +1840,7 @@
       "local_fast_too_many": "Höchstens 10 Werte sind wählbar.",
       "local_fast_unsuitable": "Wählbar sind nur die angebotenen Entitäten.",
       "local_fast_overload": "Mit diesen Werten wären die Datenpunkte zu {percent} % ausgelastet, mehr als das Gateway schafft; die Auswahl wurde nicht gespeichert.",
-      "local_cloud_auth_required": "Melde den Cloud-Zugang erneut an, damit die erstmalige Zuordnung geprüft werden kann. Ein bereits bestätigter lokaler Zugang startet unabhängig von der Cloud.",
+      "local_cloud_auth_required": "Der Cloud-Zugang muss erneuert werden, damit die erstmalige Zuordnung geprüft werden kann. Ein bereits bestätigter lokaler Zugang startet unabhängig von der Cloud.",
       "local_cloud_rate_limited": "Die Cloud erlaubt gerade keine weiteren Anfragen. Warte die Pause ab und wiederhole die Zuordnungsprüfung.",
       "local_cloud_unavailable": "Die Cloud-Systeminformationen konnten nicht gelesen werden. Prüfe den Cloud-Zugang und wiederhole die Zuordnungsprüfung.",
       "local_auth_forbidden": "Der Anmeldedienst des Gateways hat die Anfrage abgelehnt. Prüfe, ob der lokale Zugriff am Gateway erlaubt ist, und versuche es dann erneut.",
@@ -1823,7 +1904,7 @@
       "notification_gateways_changed": "Die Anlagenauswahl wurde geändert. Öffne die Einstellungen erneut.",
       "holiday_changed": "Der ausgewählte Urlaub wurde inzwischen geändert oder kann nicht mehr bearbeitet werden. Öffne ihn erneut, um die aktuellen Angaben zu prüfen.",
       "no_writable_holidays": "Die Urlaubsverwaltung ist gerade nicht verfügbar. Warte bitte, bis die Anlage ihre Urlaubseinstellungen bereitgestellt hat.",
-      "needs_cloud_account": "Urlaube und Zeitprogramme sind nur über den Cloud-Zugang möglich: Diese Anlage ist ohne Cloud-Konto eingerichtet.",
+      "needs_cloud_account": "Urlaube und Zeitprogramme sind nur über das App-Konto (SingleKey ID) möglich: Diese Anlage ist ohne App-Konto eingerichtet.",
       "not_loaded": "Bosch/Buderus Home Comfort muss geladen sein, bevor ein Urlaub konfiguriert werden kann.",
       "holiday_previous_request_found": "Der zuvor ungeklärte Auftrag ist jetzt bestätigt. Deine neuen Eingaben wurden nicht gesendet. Prüfe zuerst die vorhandene Urlaubszeit unter Urlaubszeiten verwalten.",
       "holiday_already_exists": "Eine Urlaubszeit mit diesem Beginn und dieser Kreisauswahl ist bereits vorhanden. Es wurde keine weitere angelegt. Öffne Urlaubszeiten verwalten und bearbeite den vorhandenen Eintrag.",
@@ -1836,7 +1917,7 @@
       "no_switch_programs": "Es gibt hier kein aktuelles, änderbares Zeitprogramm eines Heizkreises oder des Warmwassers.",
       "switch_program_changed": "Das Zeitprogramm wurde inzwischen geändert oder ist nicht mehr änderbar. Öffne es erneut, um die aktuellen Schaltpunkte zu sehen.",
       "controls_not_loaded": "Noch ist keine Anlage mit Bedienung geladen. Bedienung braucht einen Cloud-Zugang oder den lokalen Zugang eines iCom-Gateways; jeder andere lokale Zugang liest nur. Verbinde einen solchen Zugang oder warte, bis er geladen ist.",
-      "controls_auth_required": "Bedienung nicht möglich: Der Cloud-Zugang braucht eine neue Anmeldung. Messwerte bleiben sichtbar.",
+      "controls_auth_required": "Bedienung nicht möglich: Der Cloud-Zugang muss erneuert werden. Messwerte bleiben sichtbar.",
       "controls_cloud_stopped": "Bedienung nicht möglich: Der Cloud-Zugang ist angehalten oder startet neu. Messwerte bleiben sichtbar.",
       "controls_rate_limited": "Bedienung pausiert bis etwa {until}, weil die Cloud eine Abfragepause verlangt hat. Messwerte bleiben sichtbar.",
       "controls_protection_pause": "Bedienung nach wiederholten Cloud-Fehlern pausiert bis etwa {until}. Messwerte bleiben sichtbar.",
@@ -1846,9 +1927,9 @@
       "controls_none": "Diese Anlage meldet derzeit keine Einstellungen, die hier geändert werden können.",
       "configuration_changed": "Die Verbindungseinstellungen haben sich geändert, während dieser Dialog geöffnet war. Bitte schließe ihn und versuche es erneut.",
       "reauth_wrong_account": "Das gewählte Konto passt nicht zu den eingerichteten Geräten. Melde dich mit dem ursprünglichen Konto an.",
-      "reauth_no_targets": "Diesem Cloud-Zugang sind keine Anlagen oder Geräte mehr zugeordnet, und das zugehörige Konto lässt sich nicht bestätigen. Die bisherigen Zugangsdaten bleiben erhalten. Um wieder ein Cloud-Konto zu verwenden, entferne den Cloud-Zugang unter Konfigurieren → Verbindungen und verbinde ihn neu.",
+      "reauth_no_targets": "Diesem Zugang mit dem App-Konto sind keine Anlagen oder Geräte mehr zugeordnet, und seine SingleKey ID lässt sich nicht bestätigen. Die bisherigen Zugangsdaten bleiben erhalten. Um das App-Konto wieder zu verwenden, entferne seinen Zugang unter Konfigurieren → Verbindungen und verbinde ihn neu.",
       "no_connections": "Es ist kein Zugang eingerichtet. Vorhandene Anlagen und Entitäten bleiben erhalten.",
-      "cloud_already_connected": "Es ist bereits ein Cloud-Zugang eingerichtet. Über dessen Einstellungen kannst du weitere Geräte auswählen oder dich erneut anmelden. Eine zweite parallele Cloud-Anmeldung wird vorerst nicht unterstützt.",
+      "cloud_already_connected": "Es ist bereits ein App-Konto (SingleKey ID) eingerichtet. Über dessen Einstellungen kannst du weitere Geräte auswählen oder dich erneut anmelden. Ein zweites App-Konto wird vorerst nicht unterstützt.",
       "cloud_setup_in_progress": "Eine andere Cloud-Einrichtung ist bereits geöffnet. Bitte beende oder schließe zuerst diesen Dialog.",
       "cloud_setup_taken_over": "Ein neuerer Dialog zur Cloud-Einrichtung hat diesen abgelöst. Bitte schließe diesen Dialog und fahre im neueren fort.",
       "cloud_target_owned": "Eine ausgewählte Anlage oder ein Gerät gehört bereits zu einem anderen Eintrag oder Cloud-Zugang. Verbinde es über den vorhandenen Eintrag erneut.",
@@ -2238,6 +2319,26 @@
     "local_only_entities_kept": {
       "title": "Entitäten werden nicht mehr bereitgestellt",
       "description": "{count} Cloud-Entitäten werden nicht mehr bereitgestellt, weil eine andere Entität dieser Integration denselben Wert über den lokalen Zugang zeigt (alt → neu): {entities}. Automationen, Skripte und Dashboards, die die alte Entität nutzen, sollten die neue verwenden. Entferne die alte Entität, wenn du sie nicht mehr brauchst; ihr Verlauf bleibt bis dahin erhalten. Du kannst diesen Hinweis ignorieren; er erscheint beim nächsten Neustart wieder, solange die alte Entität existiert."
+    },
+    "entities_without_source": {
+      "title": "Entitäten ohne Quelle können entfernt werden",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Entitäten ohne Quelle entfernen",
+            "description": "{count} Entitäten dieser Anlage haben keine Quelle mehr: Kein eingerichteter Zugang der Anlage kann ihre Werte liefern. Die erste Liste zeigt Entitäten, die die Integration deaktiviert hat und die niemand nutzt (kein Name, Bereich, Label, keine Automation und kein Skript); sie sind angehakt. Die zweite Liste zeigt Entitäten, die keinen Wert mehr bekommen, weil jetzt ein Cloud-Sensor mit anderer Einheit ihren Wert zeigt; hake eine nur an, wenn du sie nicht mehr brauchst.\n\nWähle **OK**, um die angehakten Entitäten zu entfernen. Kommt ein Wert später zurück, stellt Home Assistant die Entität mit ihrer Entitäts-ID und ihren Einstellungen wieder her, für eine begrenzte Zeit. Um alle zu behalten, wähle **Ignorieren**.",
+            "data": {
+              "remove": "Deaktivierte Entitäten ohne Quelle",
+              "remove_unit_mismatch": "Durch einen Cloud-Sensor ersetzte Entitäten (andere Einheit oder Statistik)"
+            }
+          }
+        },
+        "abort": {
+          "entry_not_found": "Der betroffene Eintrag existiert nicht mehr.",
+          "entities_without_source_gone": "Es gibt keine Entität ohne Quelle mehr. Es wurde nichts entfernt.",
+          "entities_without_source_unknown": "Die Anlage läuft gerade nicht oder ist noch nicht bereit. Versuche es später erneut; es wurde nichts entfernt."
+        }
+      }
     },
     "sign_in_answer_lost": {
       "title": "Neu anmelden: Eine Antwort von SingleKey ID ging verloren",

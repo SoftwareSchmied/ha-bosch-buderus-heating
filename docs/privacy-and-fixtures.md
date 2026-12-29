@@ -6,7 +6,8 @@ requirement.
 
 ## Never commit or publish
 
-- access/refresh tokens, OAuth codes, redirect URLs, account subjects, or email;
+- access/refresh tokens, keys of the Open Web API, OAuth codes, redirect URLs,
+  account subjects, or email;
 - gateway IDs, UUIDs, serial numbers, MAC addresses, SSIDs, or IP addresses;
 - location/time-zone data and user-defined circuit or schedule names;
 - complete unreviewed response bodies or detailed usage profiles;
@@ -36,6 +37,28 @@ compares the serial number fields of system information (`No`,
 `ProductSerialNumber`, `ModuleSerialNumber`) and `ProductUuid` with the
 other fields of a row, to leave out a text equal to them; it never keeps or
 shows them. The gateway's own device shows its serial number as before.
+
+## Open Web API specification and key
+
+The contract files of the Open Web API
+(`tests/fixtures/contracts/open-web-api/*.yaml`) and the facts the
+integration extracts from them
+(`custom_components/bosch_buderus_heating/open_web_api/_spec_*.py`) come
+from the specifications of the manufacturer, published under the Apache
+License 2.0. The notice of origin and the license lie next to the files:
+`custom_components/bosch_buderus_heating/open_web_api/NOTICE` (with
+`LICENSE`), `tests/fixtures/contracts/open-web-api/NOTICE` and
+`scripts/api_spec/NOTICE`. The extracts keep paths, schema constraints,
+write limits and rate rules and drop descriptions and examples;
+`scripts/api_spec/` holds unchanged copies as the input of the catalog
+generator and is not part of the release archive. No text or picture of the
+developer portal is part of the repository.
+
+The key of the Open Web API is never part of a fixture, a log or a
+diagnostics export. Test data of the Open Web API use synthetic gateway IDs
+(such as `100000001`); `capture-2026-12-25.json` is synthetic test data in
+the shape of the answers of a real gateway, with constructed values,
+identifiers and times.
 
 ## Stored plant row
 

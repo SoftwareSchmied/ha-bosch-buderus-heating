@@ -20,12 +20,10 @@ fixed seed and a fixed start mode.
 from __future__ import annotations
 
 import asyncio
-import hashlib
-import inspect
 import logging
 import os
 import re
-import textwrap
+from dataclasses import replace
 from typing import Any, Final
 
 import pytest
@@ -38,11 +36,16 @@ from custom_components.bosch_buderus_heating import managed_local
 from custom_components.bosch_buderus_heating.connection_runtime import (
     ConnectionPhase,
 )
+from custom_components.bosch_buderus_heating.coordinator import (
+    BoschBuderusDataUpdateCoordinator,
+)
+from custom_components.bosch_buderus_heating.local_budget import BUDGET_KEY
 from custom_components.bosch_buderus_heating.recordings import (
     manager as recordings_manager,
 )
 from tests.helpers.mode_harness import (
     CHECKS,
+    RESTARTS,
     STEPS,
     Named,
     Register,
@@ -87,11 +90,6 @@ DEEP_TESTS: Final = DEEP.max_examples
 DEEP_STEPS: Final = DEEP.stateful_step_count + 1
 CI_TESTS: Final = 2 * DEEP.max_examples
 CI_STEPS: Final = DEEP.stateful_step_count // 2 + 1
-# The SHA-256 of the source of coordinator._async_recover_manual_setpoint
-# the copy of the model was checked against (OA-MOD4-S19).
-RECOVERY_SOURCE: Final = (
-    "a855c24dd41578b274ec451804407eb2c6714625c82bf3345931a2c888680b13"
-)
 # The seed of hypothesis in the self-test of the shrinking (OA-MOD4-S10).
 SHRINK_SEED: Final = 4_040
 # A failing ci example shrinks in this test: up to this long.
@@ -321,7 +319,80 @@ def _evidence(
     return evidence
 
 
-def test_a_failing_check_names_the_model_the_check_and_the_steps() -> None:
+# The gaps OA-11b settled, as probes of the rules of a gap (owner OA-PROBE):
+# the clean-up of a removed local access with a reload, the late clean-up by
+# a later cloud change and the hand-over when the app joins after a long run
+# of the local plant view with reloads.
+_LONG_LOCAL_VIEW: Final = (
+    "OL",
+    ("reload", "off_open_web_api", "reload", "remove_open_web_api", "add_app"),
+)
+PROBE_CLEAN_UP: Final = ha_chaos.Gap(
+    "P1",
+    "OA-PROBE",
+    "probe: the sensors of a removed local access go with a reload",
+    ("AL", ("remove_local", "reload")),
+    starts=frozenset({"A"}),
+    steps=frozenset({"reload"}),
+    pattern=r"local_(data_points|signals)_|:local_only:",
+)
+PROBE_LATE_CLEAN_UP: Final = ha_chaos.Gap(
+    "P1",
+    "OA-PROBE",
+    "probe: the sensors of a removed local access go with a later cloud change",
+    ("AL", ("remove_local", "cloud_change_to_open_web_api", "cloud_change_to_app")),
+    starts=frozenset({"A", "O"}),
+    absent=frozenset({"L"}),
+    steps=frozenset({"cloud_change_to_app", "cloud_change_to_open_web_api"}),
+    pattern=r"^gone: .*(local_(data_points|signals)_|:local_only:)",
+)
+PROBE_HAND_OVER: Final = ha_chaos.Gap(
+    "P1",
+    "OA-PROBE",
+    "probe: local single entities go when the app joins",
+    _LONG_LOCAL_VIEW,
+    starts=frozenset({"L", "OL"}),
+    steps=frozenset({"add_app"}),
+    ends=frozenset({"AL"}),
+    pattern=r"^gone: .*:local_only:",
+)
+PROBE_CHANGE_BACK: Final = ha_chaos.Gap(
+    "P1",
+    "OA-PROBE",
+    "probe: local single entities go by the cloud change back to the app",
+    (
+        "L",
+        (
+            "add_app",
+            "reload",
+            "reload",
+            "remove_app",
+            "add_open_web_api",
+            "reload",
+            "cloud_change_to_app",
+        ),
+    ),
+    starts=frozenset({"L", "OL"}),
+    steps=frozenset({"add_app", "cloud_change_to_app"}),
+    ends=frozenset({"AL"}),
+    pattern=r"^gone: .*:local_only:",
+    deep=True,
+)
+PROBE_SECOND_CIRCUITS: Final = ha_chaos.Gap(
+    "P1",
+    "OA-PROBE",
+    "probe: the sensors of the second circuits stay placeholders when the app joins",
+    _LONG_LOCAL_VIEW,
+    starts=frozenset({"L", "OL"}),
+    steps=frozenset({"add_app"}),
+    ends=frozenset({"AL"}),
+    pattern=r"^no object: sensor\.heating_(heating_circuit_[2-4]|hot_water_2)_",
+)
+
+
+def test_a_failing_check_names_the_model_the_check_and_the_steps(
+    monkeypatch,
+) -> None:
     """OA-MOD4-S04: a check a step fails fails the example with MOD-04, the
     check, the findings and the named steps; a check the matrix or the model
     names as a known gap for that step passes and is noted (known_hits),
@@ -337,21 +408,25 @@ def test_a_failing_check_names_the_model_the_check_and_the_steps() -> None:
     text = str(caught.value)
     assert text.startswith("MOD-04 P1 ") and "gone: ('sensor', '000123:b')" in text
     assert "AL: remove_local" in text
-    # A known gap of the matrix: T05 (AL -> L by remove_app) P1 is OA-11a,
-    # for the kind of finding the matrix finds today (placeholders) only.
-    assert MATRIX_FOUND[("AL", "remove_app")]["P1"] == "OA-11a"
+    # A known gap of the matrix: T06 (AL -> OL by the cloud change) P1 is
+    # OA-ON (no object while the source of the Open Web API is dark), for the
+    # kind of finding the matrix finds today only.
+    change = "cloud_change_to_open_web_api"
+    assert MATRIX_FOUND[("AL", change)]["P1"] == "OA-ON"
     restored = _register(
         {"000123:a": "sensor.a", "000123:b": "sensor.b"}, placeholders=("sensor.b",)
     )
     machine.verify(
-        "AL", "remove_app", _evidence(before, restored, "L", "AL"), Named(), ("P1",)
+        "AL", change, _evidence(before, restored, "OL", "AL"), Named(), ("P1",)
     )
-    assert ("AL", "remove_app", "P1") in type(machine).known_hits
+    assert ("AL", change, "P1") in type(machine).known_hits
     with pytest.raises(InvariantBroken, match="gone"):
         machine.verify(
-            "AL", "remove_app", _evidence(before, after, "L", "AL"), Named(), ("P1",)
+            "AL", change, _evidence(before, after, "OL", "AL"), Named(), ("P1",)
         )
-    # A gap of the model covers its findings only.
+    # A gap of the model covers its findings only (a probe gap: OA-11b settled
+    # the clean-up of a removed local access with a reload).
+    monkeypatch.setattr(ha_chaos, "MODEL_FOUND", (*MODEL_FOUND, PROBE_CLEAN_UP))
     local = _register({"000123:local_data_points_load": "sensor.load"})
     empty = _register({})
     machine.verify("A", "reload", _evidence(local, empty, "A", "A"), Named(), ("P1",))
@@ -362,8 +437,7 @@ def test_a_failing_check_names_the_model_the_check_and_the_steps() -> None:
             "AL", "reload", _evidence(local, empty, "AL", "AL"), Named(), ("P1",)
         )
     # The replay of a witness takes its gap as known at no step.
-    gap = next(g for g in MODEL_FOUND if (g.check, g.owner) == ("P1", "OA-11b"))
-    machine.open_gap = gap
+    machine.open_gap = PROBE_CLEAN_UP
     machine.index = 3
     with pytest.raises(InvariantBroken):
         machine.verify(
@@ -475,8 +549,8 @@ async def test_an_outage_reaches_the_entry_and_ends_with_the_return(
             assert all(_works(connections, key, server) for key in bindings)
             assert not ha_chaos._placeholders(harness.register())
     if server == "local":
-        assert (tmp_path / ha_chaos.BUDGET_KEY).exists()
-    assert ha_chaos.BUDGET_KEY not in hass.data
+        assert (tmp_path / BUDGET_KEY).exists()
+    assert BUDGET_KEY not in hass.data
 
 
 async def test_the_waits_of_the_recordings_pass_on_the_test_clock(
@@ -485,25 +559,25 @@ async def test_the_waits_of_the_recordings_pass_on_the_test_clock(
     """OA-MOD4-S11: in the model's harness the waits of the local reads of the
     recordings (the turn of a direct read, the retry of a busy access) and of
     the coordinator (only the new read of a missing manual setpoint,
-    coordinator._async_recover_manual_setpoint) wait
-    in test time, without a real wait (TL-20) and without moving the clock
-    themselves: they end once the harness moves the clock past them; outside
-    the harness the modules use asyncio again."""
+    coordinator._recovery_wait of _async_recover_manual_setpoint; the mode
+    harness puts them there since OA-T1d) wait in test time, without a real
+    wait (TL-20) and without moving the clock themselves: they end once the
+    harness moves the clock past them; outside the harness the modules use
+    asyncio again."""
     harness = ChaosHarness(hass, "L", hass_storage=hass_storage, tmp_path=tmp_path)
-    recover = ha_chaos.RECOVERING_COORDINATOR._async_recover_manual_setpoint
+    recover = coordinator_module._recovery_wait
     async with harness:
-        patched = ha_chaos.RECOVERING_COORDINATOR._async_recover_manual_setpoint
-        assert patched is not recover and patched.__code__ is recover.__code__
         # Of the coordinator only that wait: the module keeps asyncio.
         assert coordinator_module.asyncio is asyncio
+        assert coordinator_module._recovery_wait is not recover
         waits = (
-            patched.__globals__["asyncio"],
-            managed_local.asyncio,
-            recordings_manager.asyncio,
+            coordinator_module._recovery_wait,
+            managed_local.asyncio.sleep,
+            recordings_manager.asyncio.sleep,
         )
-        for clocked in waits:
+        for sleep in waits:
             start = harness.clock.monotonic()
-            waiting = asyncio.ensure_future(clocked.sleep(15.0, "slept"))
+            waiting = asyncio.ensure_future(sleep(15.0, "slept"))
             await asyncio.sleep(0)
             # The wait moves no clock and ends once the test time passes it.
             assert harness.clock.monotonic() == start and not waiting.done()
@@ -511,8 +585,8 @@ async def test_the_waits_of_the_recordings_pass_on_the_test_clock(
             assert not waiting.done()
             await harness.advance(10, step=10)
             assert await waiting == "slept"
-            assert await clocked.sleep(0, "yield") == "yield"
-    assert ha_chaos.RECOVERING_COORDINATOR._async_recover_manual_setpoint is recover
+            assert await sleep(0, "yield") == "yield"
+    assert coordinator_module._recovery_wait is recover
     assert managed_local.asyncio is asyncio
     assert recordings_manager.asyncio is asyncio
 
@@ -558,15 +632,17 @@ def _gap_id(gap: Gap) -> str:
 
 
 def _gap_params(deep: bool) -> list[Any]:
+    ids = [_gap_id(gap) for gap in MODEL_FOUND]
     return [
         pytest.param(
             gap,
-            id=_gap_id(gap),
+            # Two gaps of one witness: the second by its number.
+            id=ids[index] + (f"-{index}" if ids.index(ids[index]) != index else ""),
             marks=pytest.mark.xfail(
                 strict=True, raises=GapStillOpen, reason=f"{gap.owner}: {gap.why}"
             ),
         )
-        for gap in MODEL_FOUND
+        for index, gap in enumerate(MODEL_FOUND)
         if gap.deep is deep
     ]
 
@@ -761,6 +837,34 @@ async def test_oa_5a_n3_s09_an_outage_may_log_its_error_line_once(
         assert ("outage_app (down):" in text) == (phase == "down"), text
 
 
+_EMPTY: Final = Register({}, {}, {})
+
+
+def test_oa_t1d_s13_an_outage_line_before_its_time_is_a_finding() -> None:
+    """OA-T1d-S13 (RV-OA-5a-N3 round 2 item 3, #60/AK-63): P7 lets the one
+    outage line of an outage pass only once the outage lasted
+    outage_error_after (test time of the line, stamped by the harness); a
+    line logged earlier stays a finding, as does a line without a time."""
+    line = OUTAGE_LINE
+    evidence = TransitionEvidence(
+        mode="A",
+        before=_EMPTY,
+        after=_EMPTY,
+        warnings=(line,),
+        warning_times=(1300.0,),
+    )
+    kept, left = ha_chaos.outage_line(evidence, 1, 1300.0)
+    assert (kept.warnings, left) == ((), 0)
+    early, left = ha_chaos.outage_line(evidence, 1, 1300.5)
+    assert left == 1 and len(early.warnings) == 1
+    assert "premature" in early.warnings[0] and early.warnings[0].startswith(line)
+    unknown = replace(evidence, warning_times=(None,))
+    assert ha_chaos.outage_line(unknown, 1, 1300.0)[1] == 1
+    # Without a start of the outage (earliest None) only the count holds.
+    assert ha_chaos.outage_line(unknown, 1)[1] == 0
+    assert ha_chaos.OUTAGE_ERROR_AFTER == 300.0
+
+
 async def test_oa_5a_n3_s08_a_finding_ends_the_example_at_once(
     hass, enable_custom_integrations, hass_storage, tmp_path, caplog, monkeypatch
 ) -> None:
@@ -806,14 +910,27 @@ async def test_oa_5a_n3_s08_a_finding_ends_the_example_at_once(
     assert machine.examples == 2, machine.examples  # the example and its report
 
 
-def test_a_gap_of_placeholders_holds_only_while_they_come_back() -> None:
-    """OA-MOD4-S14: the gap of the readings after a new start of the local
-    plant view (OA-11a, RV-OA-MOD4 W-2) is known only while its placeholders
-    become real objects within RECOVER_SECONDS: left over, the step fails
-    with the check and what is still without an object."""
-    gap = next(g for g in MODEL_FOUND if g.check == "P10" and g.owner == "OA-11a")
-    assert gap.recovers and gap.starts == {"L", "AL"}
-    assert gap.deep
+def test_a_gap_of_placeholders_holds_only_while_they_come_back(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-MOD4-S14: a gap of placeholders after a new start of the local
+    plant view (``recovers``, a gap of long sequences; RV-OA-MOD4 W-2, settled
+    by OA-11a and kept here as a probe gap) is known only while its
+    placeholders become real objects within RECOVER_SECONDS: left over, the
+    step fails with the check and what is still without an object."""
+    gap = ha_chaos.Gap(
+        "P10",
+        "OA-PROBE",
+        "a probe gap of placeholders that come back",
+        ("L", ("restart",) * CI_STEPS),
+        starts=frozenset({"L", "AL"}),
+        steps=frozenset(RESTARTS),
+        pattern=r"^(reload|restart): no object \[",
+        recovers=True,
+        deep=True,
+    )
+    # With the probe of the clean-up with a reload, a gap without recovery.
+    monkeypatch.setattr(ha_chaos, "MODEL_FOUND", (*MODEL_FOUND, gap, PROBE_CLEAN_UP))
     machine = type("Probe", (HaChaos,), {"stage": ha_chaos.DEEP_STAGE})()
     machine.step("start in L")
     machine.step("L: restart")
@@ -851,13 +968,13 @@ async def test_a_new_start_builds_the_manager_of_the_local_pauses_anew(
     harness = ChaosHarness(hass, "L", hass_storage=hass_storage, tmp_path=tmp_path)
     async with harness:
         await harness.advance(300, step=60)
-        first = hass.data[ha_chaos.BUDGET_KEY]
+        first = hass.data[BUDGET_KEY]
         await harness.reload_and_restart(("reload",))
-        assert hass.data[ha_chaos.BUDGET_KEY] is first
+        assert hass.data[BUDGET_KEY] is first
         await harness.reload_and_restart(("restart",))
-        fresh = hass.data[ha_chaos.BUDGET_KEY]
+        fresh = hass.data[BUDGET_KEY]
         assert fresh is not first and first._closed
-        assert fresh._path == tmp_path / ha_chaos.BUDGET_KEY
+        assert fresh._path == tmp_path / BUDGET_KEY
         assert fresh._clock() == harness.clock.monotonic()
 
 
@@ -970,12 +1087,45 @@ def test_a_reading_back_late_is_judged_against_its_last_object(step) -> None:
         )
 
 
-def test_a_late_clean_up_is_known_only_without_a_local_access() -> None:
+def test_oa_t1d_s19_the_gaps_of_the_hand_over_cover_only_their_findings(
+    monkeypatch,
+) -> None:
+    """OA-T1d-S19 (RV-OA-T1d K-1, W-1): the gaps of the hand-over when the
+    app joins cover local single entities gone at add_app from L or OL to AL
+    (also by the cloud change back to the app, only in the stages deep and
+    chaos) and placeholders of the local sensors of the second circuits,
+    nothing else: no other placeholder, no other step or mode (the gaps at
+    add_app as probes since OA-11b settled them)."""
+    monkeypatch.setattr(
+        ha_chaos,
+        "MODEL_FOUND",
+        (*MODEL_FOUND, PROBE_HAND_OVER, PROBE_SECOND_CIRCUITS, PROBE_CHANGE_BACK),
+    )
+    gone = "gone: ('sensor', '000123:local_only:notifications')"
+    second = "no object: sensor.heating_heating_circuit_2_target_temperature"
+    cover = ha_chaos.known_cover
+    assert cover("L", "add_app", "AL", "P1", gone) is not None
+    assert cover("OL", "add_app", "AL", "P1", second) is not None
+    for text in (
+        "no object: sensor.heating_outdoor_temperature",
+        "gone: ('sensor', 'x')",
+    ):
+        assert cover("L", "add_app", "AL", "P1", text) is None, text
+    assert cover("A", "add_app", "AL", "P1", gone) is None
+    assert cover("L", "add_app", "A", "P1", gone) is None
+    assert cover("L", "reload", "L", "P1", second) is None
+    change = ("OL", "cloud_change_to_app", "AL", "P1", gone)
+    assert cover(*change) is None
+    assert cover(*change, deep=True) is not None
+
+
+def test_a_late_clean_up_is_known_only_without_a_local_access(monkeypatch) -> None:
     """OA-MOD4-S20: the gap of the late clean-up after remove_local (P1,
-    OA-11b, the cloud change removes the local rows) holds only while no
-    local access is present before the step (RV-OA-MOD4 round 2 item 3):
-    with a local access present, switched off too, the same loss is no known
-    gap."""
+    the cloud change removes the local rows; a probe since OA-11b settled
+    it) holds only while no local access is present before the step
+    (RV-OA-MOD4 round 2 item 3): with a local access present, switched off
+    too, the same loss is no known gap."""
+    monkeypatch.setattr(ha_chaos, "MODEL_FOUND", (*MODEL_FOUND, PROBE_LATE_CLEAN_UP))
     text = "gone: ('sensor', '000123:local_data_points_load')"
     for step in ("cloud_change_to_app", "cloud_change_to_open_web_api"):
         start = "O" if step == "cloud_change_to_app" else "A"
@@ -983,7 +1133,7 @@ def test_a_late_clean_up_is_known_only_without_a_local_access() -> None:
         cover = ha_chaos.known_cover(
             start, step, end, "P1", text, present=frozenset({start})
         )
-        assert cover is not None and cover[0] == "OA-11b", step
+        assert cover is not None and cover[0] == "OA-PROBE", step
         assert (
             ha_chaos.known_cover(
                 start, step, end, "P1", text, present=frozenset({start, "L"})
@@ -993,38 +1143,42 @@ def test_a_late_clean_up_is_known_only_without_a_local_access() -> None:
 
 
 def test_a_reading_back_without_its_schema_is_known_only_when_back() -> None:
-    """OA-MOD4-S21: the gap of a reading the app served that comes back in
-    the local plant view alone without its schema (P3, OA-11a, Gap.back)
-    holds for the entities back in the step only: the same loss of an
-    entity that was a real object before the step is no known gap."""
+    """OA-MOD4-S21: a gap with ``back`` (a reading that comes back in the
+    local plant view alone without its schema) holds for the entities back
+    in the step only: the same loss of an entity that was a real object
+    before the step is not covered. Since OA-11a-N1 no gap of MODEL_FOUND
+    uses it (the unit rule, OA-11c, covers every such loss in L and OL): a
+    probe gap."""
     text = "sensor.heating_supply: unit °C -> None"
     back = frozenset({"sensor.heating_supply"})
-    cover = ha_chaos.known_cover("L", "add_open_web_api", "OL", "P3", text, back=back)
-    assert cover is not None and cover[0] == "OA-11a"
-    assert cover[1] is not None and cover[1].back
-    assert ha_chaos.known_cover("L", "add_open_web_api", "OL", "P3", text) is None
-
-
-def test_the_copy_of_the_recovery_follows_the_product() -> None:
-    """OA-MOD4-S19: the copy of coordinator._async_recover_manual_setpoint
-    with its waits on the test clock (ha_chaos.clocked_recovery) is guarded
-    (RV-OA-MOD4 round 2 item 2): it turns red once the product method changes (its
-    source is the one checked here) or waits without asyncio.sleep; then
-    the model must follow the product (open point of the report: the wait
-    of the product through a function of its module)."""
-    method = ha_chaos.RECOVERING_COORDINATOR._async_recover_manual_setpoint
-    source = textwrap.dedent(inspect.getsource(method))
-    assert hashlib.sha256(source.encode()).hexdigest() == RECOVERY_SOURCE, (
-        "coordinator._async_recover_manual_setpoint changed: check "
-        "ha_chaos.clocked_recovery, then take the new digest"
+    gap = ha_chaos.Gap(
+        "P3",
+        "OA-PROBE",
+        "a probe gap of readings back without their schema",
+        ("AL", ("remove_app", "add_open_web_api")),
+        ends=frozenset({"L", "OL"}),
+        pattern=r": (unit \S+|state_class measurement|device_class \S+) -> None$",
+        back=True,
     )
-    ha_chaos.waits_with_asyncio_sleep(method)
+    assert gap.covers("L", "add_open_web_api", "OL", "P3", [text], back=back)
+    assert not gap.covers("L", "add_open_web_api", "OL", "P3", [text])
+    cover = ha_chaos.known_cover("L", "add_open_web_api", "OL", "P3", text)
+    assert cover is not None and cover[0] == "OA-11c"
 
-    async def without_sleep() -> None:
-        return None
 
-    with pytest.raises(AssertionError, match=r"no longer with asyncio\.sleep"):
-        ha_chaos.waits_with_asyncio_sleep(without_sleep)
+def test_the_wait_of_the_recovery_is_the_one_the_harness_replaces() -> None:
+    """OA-MOD4-S19 (the review of the HA chaos model, round 2; the copy of
+    the method is gone with OA-T1d):
+    coordinator._async_recover_manual_setpoint waits only
+    through coordinator._recovery_wait, which looks asyncio.sleep up when it
+    runs; the mode harness replaces that function with a wait in test time.
+    A wait of the method that goes around it (asyncio.sleep directly) would
+    wait in real time in the harness again: this test turns red then."""
+    method = BoschBuderusDataUpdateCoordinator._async_recover_manual_setpoint
+    names = set(method.__code__.co_names)
+    assert "_recovery_wait" in names, names
+    assert "sleep" not in names, names
+    assert "sleep" in coordinator_module._recovery_wait.__code__.co_names
 
 
 class _Toy(HaChaos):

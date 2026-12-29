@@ -20,7 +20,8 @@ Dialog verhält.
   mehreren Wallboxen zu ihrer Liste), und nichts wird gespeichert. Eine nicht
   gesetzte Bestätigung, etwa beim Entfernen eines Zugangs, führt ebenfalls
   zurück. Die Seiten einer Einrichtung oder Anmeldung behalten ihren eigenen
-  Weg und enden mit X.
+  Weg und enden mit X; die Seiten vor der Anmeldung oder dem Schlüssel haben
+  **← Zurück** (siehe unten).
 - Ein Formular, das aus einer Auswahl geöffnet wird, endet mit demselben
   Schalter: ein Urlaub oder der Urlaubsmodus unter **Urlaubszeiten
   verwalten**; die Woche, ein Schaltpunkt, das Kopieren eines Tages, die Art
@@ -68,6 +69,66 @@ Dialog verhält.
   bei den Heiz- und Warmwasserprogrammen. Vor **OK** auf dieser Seite wird
   nichts gesendet; die Änderung wird einmal gesendet und zurückgelesen.
 
+## Einrichten: die erste Seite und der Assistent
+
+Die erste Seite der Einrichtung bietet **Cloud-Zugang**, **Cloud und lokaler
+Zugang (empfohlen)**, **Nur lokaler Zugang** und **Unsicher, welcher Zugang?
+Hier klicken** an. Der Assistent zeigt die Zugänge mit ihren Vor- und
+Nachteilen, stellt drei freiwillige Fragen (das Gerät, das die Anlage mit dem
+Internet verbindet, ob die Anlage in der Heizungs-App ist, ob sie im selben
+Heimnetz ist) und gibt eine Empfehlung: den empfohlenen Weg zuerst, die
+Alternativen darunter. Ein Klick führt in die Einrichtung dieses Wegs; schon
+Beantwortetes wird nicht noch einmal gefragt. Der Assistent sendet keine
+Anfrage. **← Zurück** führt von jeder Seite des Assistenten zur ersten Seite.
+Siehe [Welcher Zugang passt zu mir?](access-guide.de.md).
+
+## Die Open Web API einrichten
+
+- **Cloud-Zugang** und **Cloud und lokaler Zugang** fragen zuerst **Wie soll
+  sich Home Assistant bei der Hersteller-Cloud anmelden?**: **Mit meinem
+  App-Konto (empfohlen)**, **Mit einem eigenen Schlüssel (Open Web API, nur
+  K30/K40 = MX300/MX400)** oder **← Zurück**. Beide Cloud-Wege brauchen eine
+  SingleKey ID und die Anlage in der Heizungs-App.
+- Die nächste Seite fragt nach dem Gateway: **Ich habe K30/K40 und einen
+  Schlüssel** öffnet das Schlüsselformular, **Ich habe K30/K40, Schritt für
+  Schritt: Schlüssel holen** zeigt die Schritte im Entwicklerportal des
+  Herstellers, und **Mein Gerät ist ein anderes (iCom, K21) oder ich weiß es
+  nicht** endet früh und bietet das App-Konto oder nur den lokalen Zugang an.
+- **Schlüssel eingeben** nimmt den Schlüssel und seine Gültigkeit auf (7, 30,
+  90, 180 oder 365 Tage (empfohlen), kein Ablauf oder weiß ich nicht). Die
+  Prüfung braucht 1–2 der Anfragen des Tages; der Schlüssel wird nie wieder
+  angezeigt. Mit nur einem K30 unter **Cloud und lokaler Zugang** sagt die
+  Seite, dass ein K30 keinen lokalen Zugang hat; mit einem K40 folgt die lokale
+  Einrichtung.
+- Erreicht der Schlüssel mehrere Gateways, listet **Gateways auswählen** sie
+  auf; ein Gateway eines anderen Eintrags wird nur genannt. **← Zurück ohne
+  Speichern** führt zurück, ohne etwas zu behalten.
+
+Jede dieser Seiten hat **← Zurück**; X schließt den Dialog und speichert
+nichts. Siehe [Schlüssel für die Open Web API holen](open-web-api.de.md#schlüssel-für-die-open-web-api-holen).
+
+## Open Web API: neuer Schlüssel nötig
+
+Nimmt das Entwicklerportal den gespeicherten Schlüssel nicht mehr an, zeigt
+Home Assistant den Eintrag unter den Integrationen, die Aufmerksamkeit
+erfordern. Sein Dialog **Open Web API: neuer Schlüssel nötig** bietet **Neuen
+Schlüssel eingeben** und **Schritt für Schritt: Schlüssel holen** an. Die
+gewählten Anlagen, ihre Entitäten und ihr Verlauf bleiben
+([Schlüssel erneuern](open-web-api.de.md#schlüssel-erneuern)).
+
+## Die Open Web API unter Verbindungen
+
+**Konfigurieren → Verbindungen →** die Open Web API öffnet das Menü dieses
+Zugangs: Verbindung testen, ein- oder ausschalten, seine Anlagen, Gateways
+suchen, Abfragetakt, Schlüssel ersetzen oder seine Gültigkeit korrigieren,
+*Cloud-Zugang einer Anlage ändern*, ein Gateway vergessen, den Zugang
+entfernen und **← Zurück**. Seine Statuszeile nennt den Zustand, die freien
+Anfragen des Tages und das Ende der Gültigkeit des Schlüssels.
+**Verbindungen** bietet an, einen Cloud-Zugang jeder Art hinzuzufügen, die der
+Eintrag noch nicht hat. Der Wechsel des Cloud-Zugangs einer Anlage zeigt vor
+*Jetzt wechseln* die Seite *Was sich ändert* (siehe
+[Neukonfiguration](reconfiguration.de.md#cloud-zugang-einer-anlage-ändern)).
+
 ## Sprache der Texte
 
 Feste Texte, einschließlich der Ergebnisseiten, der Ergebnisse des
@@ -103,8 +164,8 @@ angeforderte Pause wird als solche genannt).
 
 ## Erneut anmelden
 
-**Konfigurieren → Verbindungen → Cloud-Zugang → Erneut anmelden** öffnet
-dieselbe Anmeldeseite von SingleKey ID wie ein neuer Cloud-Zugang, im selben
+**Konfigurieren → Verbindungen →** App-Konto **→ Erneut anmelden** öffnet
+dieselbe Anmeldeseite von SingleKey ID wie ein neues App-Konto, im selben
 Dialog. Nach der Anmeldung wird das Konto so geprüft wie bei einer erneuten
 Anmeldung über die Integrationen, die Aufmerksamkeit erfordern (englisch
 „Attention required“): Ein anderes Konto wird abgelehnt, und die bisherige
@@ -214,7 +275,9 @@ die Abfrage von Heizung und Wallbox des ausgewählten Cloud-Zugangs; weitere
 Cloud-Geräte melden Änderungen als Nachrichten. Anmeldung, Geräteprüfungen und
 die Bestätigung nach einer Änderung können außerhalb dieses Plans weitere
 Anfragen auslösen. Dauert ein Abfragezyklus länger als sein Intervall, startet
-der nächste später.
+der nächste später. Diese Intervalle gehören zum App-Konto; die Open Web API
+liest seltener ([Wie oft die Werte aktualisiert
+werden](open-web-api.de.md#wie-oft-die-werte-aktualisiert-werden)).
 
 ## Anlagenkomponenten
 

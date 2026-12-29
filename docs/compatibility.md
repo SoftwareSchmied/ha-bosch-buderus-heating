@@ -38,7 +38,23 @@ gateway also work with a local access only, without the cloud.
 
 <sub>Local access on K40/K40RF needs gateway firmware 15.00.01 or newer.</sub>
 
-The integration uses the cloud interface shared by the heating apps of Bosch,
+**Accesses per gateway:** the cloud access is the app account (SingleKey ID)
+or the Open Web API (a key of your own); each system uses one of them, alone
+or together with the local access.
+
+| Gateway or device | App account | Open Web API | Local access |
+|---|:---:|:---:|:---:|
+| K40/K40RF (MX400) | ✅ | ✅ | ✅ |
+| K30/K30RF (MX300) | ✅ | ✅ | – |
+| K21/K21RF (MX210/MX220) | ✅ | – | – |
+| iCom (KM200, IP module and the others above) | ✅ | – | ✅ |
+| Room controllers, wallboxes, air conditioners, air care and water | ✅ | – | – |
+
+The same table decides which accesses the setup dialog offers. Which one suits
+your system: [Which access suits me?](access-guide.md); limits of the Open Web
+API: [Open Web API](open-web-api.md#which-systems).
+
+The integration uses the cloud shared by the heating apps of Bosch,
 Buderus and the other brands of the group. Compatibility depends on the
 resources exposed for the specific account, gateway, controller and heating
 system.
@@ -199,6 +215,7 @@ its details.
 | Source | Version | Used for |
 | --- | --- | --- |
 | Official Open Local API specification, `openapi/k40-local.yaml` | commit `9b27821` of 2026-12-16, `info.version` `v16.00.01` (pinned with its SHA-256 in `local_api/_data.py`) | paths, response schemas and parameters of the local access |
+| Open Web API specifications, `openapi/k40-web.yaml` and `openapi/k30-web.yaml` | commit `9b27821` of 2026-12-16, `info.version` `v16.00.01` (pinned with their SHA-256 in `open_web_api/_spec_k40_web.py` and `open_web_api/_spec_k30_web.py`) | paths, response schemas, parameters and request limits (`x-rate-limits`) of the Open Web API; the differences of the two: [K30 and K40](architecture.md#k30-and-k40-in-the-open-web-api) |
 | Official guide for creating and revoking the local token | [Developer Portal, Open Local API, authentication](https://developer.bosch-homecomfortgroup.com/developer/k40/open-local-api/authentication/) | sign-in of the local access; checked by hand, see below |
 
 The catalog is generated with `scripts/update_local_api_catalog.py`. A newer
@@ -300,7 +317,7 @@ pinned schema is still rejected.
 | --- | --- | --- |
 | `/system/basicInfo` | a module row without `ModuleSerialNumber`, `ModuleHwIdentStr` or `Ver` (reported for a burner module of a K40RF on firmware 15.00.01) | accepted; the missing value stays missing, nothing is filled in. A module without a serial number is left out of the identity comparison |
 | `/system/basicInfo` | a `null` or another type in a module field, a whole number instead of a text, a row without `Tok` or `Id`, a timestamp of another form (for example in milliseconds), another `writeable` flag, the status in another letter case | accepted: `null`, a fraction or another type counts as a missing field, a whole number as its digits; a module serial number given as a number beyond 2^53 (it may be a rounded double, as `5.703731019068751e+21` in the vendor's own example) is left out of the identity comparison on both sides; a row without place or type is left out; the timestamp (not used) is read as empty. The gateway ID and the module list itself stay strict |
-| any readable resource | a value its pinned schema does not list yet, a unit in a spelling the cloud reads (for example `KWh`, `degC`) | read; such a value is counted as `undeclared_values` (see [local API resources](local-api-resources.md)). The answer of a setting keeps its strict list |
+| any readable resource | a value its pinned schema does not list yet, a unit in a spelling the cloud reads (for example `KWh`, `degC`) | read; such a value is counted as `undeclared_values` (see [resources of the local access](local-api-resources.md)). The answer of a setting keeps its strict list |
 | recordings | a faulty slot, a group whose end lies before its start | only that slot or group is left out (see [recordings](recordings.md)) |
 
 <!-- site:user-2 -->

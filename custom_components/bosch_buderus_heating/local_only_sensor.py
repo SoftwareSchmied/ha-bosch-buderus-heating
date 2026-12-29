@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from datetime import date
@@ -30,6 +31,14 @@ from .device import (
     grouped_entity_name,
     numbered_heat_pump_name,
 )
+from .entity_scheme import (
+    Scheme,
+    app_local_only,
+    cloud_feeds_local_only,
+    moves_entries,
+    resource_unique_id,
+    scheme,
+)
 from .i18n import localize
 from .local_only import (
     CONCENTRATION,
@@ -52,6 +61,7 @@ from .local_only import (
     entity_name,
     group_path_for,
     heat_pump_number,
+    named_spec,
     native_value,
     state_class,
     state_options,
@@ -60,6 +70,7 @@ from .local_only import (
 )
 from .local_only_pair import fixed_definition, paired_reading, reviewed_definition
 from .observations import ValueStatus
+from .resource_catalog import entity_enabled_by_default, resource_name
 from .state_twins import StateTwinName
 from .update_gate import untouched
 
@@ -257,8 +268,43 @@ class BoschBuderusLocalOnlySensor(
 
     @property
     def available(self) -> bool:
-        """Only a current local reading; there is no cloud value to fall back to."""
-        return self._shape() is not None
+        """Only a current local reading; there is no cloud value to fall back
+        to. Never without a source (``sourceless``)."""
+        return self._shape() is not None and not self.sourceless
+
+    @property
+    def sourceless(self) -> bool:
+        """Plan 3.16 (E16, BA-1, OA-11b): no source of the plant delivers this
+        entity any more: no local access is configured, the cloud does not
+        feed local single entities (the app, BA-2) and does not keep it as the
+        entity of a path it offers (D19, ``keeps_local_entity``). It stays
+        unavailable without a source at once, as the stand-in a reload or new
+        start builds for its registry entry (rule of existence), until the
+        user removes it. Within an update pass worked out once."""
+        selection = self.coordinator.local_selection
+        if (
+            selection is None
+            or _plant_view(self.coordinator) is not None
+            or selection.has_configured_local_access
+        ):
+            return False
+        return bool(
+            selection._cached(("local_only_sourceless", id(self)), self._no_source)
+        )
+
+    def _no_source(self) -> bool:
+        # As after a new start (``discover`` of track_local_only_sensors):
+        # without a local access only a cloud that feeds local single
+        # entities, or a path the cloud offers and keeps this entity for (D19)
+        # with a form to show (a fixed one or a number), makes it again.
+        if cloud_feeds_local_only(self.coordinator):
+            return False
+        path = self._path
+        return not (
+            path in self.coordinator.resources
+            and keeps_local_entity(self.coordinator, path)
+            and _cloud_definition(self.coordinator, path) is not None
+        )
 
     @property
     def extra_state_attributes(self) -> dict[str, str] | None:
@@ -515,10 +561,10 @@ def track_local_only_sensors(
 ) -> None:
     """Add an entity for each local-only path the local access could read.
 
-    At setup, entries of a removed local access and of paths the cloud now
-    offers are removed. While running, a removed access only makes the
-    entities unavailable (a reload cleans up), so adding it again restores
-    them with their settings.
+    At setup, entries of paths the cloud now offers are handed over (8C-c);
+    entries of a removed local access stay (E16, ``local_only_cleanup``):
+    unavailable, so adding the access again restores them with their
+    settings.
     """
     seen: set[str] = set()
     superseded: set[str] = set()
@@ -532,16 +578,27 @@ def track_local_only_sensors(
         # 4A (P49b): entities the local plant view created for documented
         # readings without a reviewed entry stay served; none are added.
         selection.serve_registered_local_only(_registered_extended(coordinator))
+    if _installation_date_registered(coordinator):
+        # LO-6: a registered installation date stays an entity object, also
+        # while no source delivers its parts (unavailable until they come).
+        date_added.append(True)
+        async_add_entities([BoschBuderusInstallationDateSensor(coordinator)])
 
     @callback
     def discover() -> None:
         selection = coordinator.local_selection
-        if selection is None or not selection.has_configured_local_access:
+        if selection is None:
+            return
+        local = selection.has_configured_local_access
+        kept = _kept_cloud_paths(coordinator)
+        if not local and not cloud_feeds_local_only(coordinator) and not kept:
+            # BA-2: no active source of the plant delivers such a path; D19:
+            # an entity kept for a path the cloud offers shows its reading.
             return
         with selection.update_pass():
             additions: list[SensorEntity] = []
-            observations = selection.local_only_observations()
-            for path in sorted(set(observations) | _kept_cloud_paths(coordinator)):
+            observations = selection.local_only_observations() if local else {}
+            for path in sorted(set(observations) | kept):
                 if path in seen:
                     continue
                 if path in coordinator.resources and not keeps_local_entity(
@@ -551,8 +608,9 @@ def track_local_only_sensors(
                 observation = observations.get(path)
                 if observation is None:
                     # A kept entity whose reading the cloud offers: added
-                    # before its first local reading when its form is fixed.
-                    if (definition := fixed_definition(path)) is not None:
+                    # before its first local reading when its form is fixed
+                    # (or, fed by a cloud of its own, BA-2, from the cloud's).
+                    if (definition := _cloud_definition(coordinator, path)) is not None:
                         seen.add(path)
                         additions.append(
                             BoschBuderusLocalOnlySensor(coordinator, path, definition)
@@ -581,8 +639,9 @@ def track_local_only_sensors(
                 additions.append(BoschBuderusInstallationDateSensor(coordinator))
         # A path the cloud offers later (for example after a new discovery):
         # its cloud entity takes over; the entry is handed over when that is
-        # unambiguous (8C-c), otherwise removed as before.
-        # A reviewed one stays (``hand_over_while_running`` skips it).
+        # unambiguous (8C-c); one nobody uses goes as before, one in use
+        # stays (``local_only_cleanup.hand_over_verdict``). A reviewed one
+        # stays (``hand_over_while_running`` skips it).
         if taken := (seen & set(coordinator.resources)) - superseded:
             superseded.update(taken)
             hand_over_while_running(coordinator, taken)
@@ -604,20 +663,30 @@ def track_local_only_sensors(
 def clean_registered_local_only(
     coordinator: BoschBuderusDataUpdateCoordinator,
 ) -> None:
-    """At setup, before any entity of the platform is added: hand over or
-    remove the entries of paths the cloud offers, and remove those of a
-    removed local access. Repeating it changes nothing."""
+    """At setup, before any entity of the platform is added: hand over the
+    entries of paths the cloud offers (8C-c) and start the check of the
+    entries without a possible source (E16, the one cleanup path:
+    ``local_only_cleanup``). Nothing in use is removed; entries of a removed
+    local access stay. Repeating it changes nothing."""
     if _plant_view(coordinator) is not None:
         return
-    selection = coordinator.local_selection
-    if selection is not None:
-        from .local_only_heal import heal_registered
+    from .local_only_cleanup import begin_check, finish_check
 
-        # Entries an earlier version removed or handed over come back first.
-        heal_registered(coordinator)
-        _remove_registered(
-            coordinator, everything=not selection.has_configured_local_access
-        )
+    # Rule 4: the registry as this start found it, before its own changes.
+    check = begin_check(coordinator)
+    try:
+        selection = coordinator.local_selection
+        if selection is not None and moves_entries(coordinator):
+            # LO-2: only under a way that moves entries between the forms;
+            # another feeds the local single entities itself (BA-2).
+            from .local_only_heal import heal_registered
+
+            # Entries an earlier version removed or handed over come back
+            # first.
+            heal_registered(coordinator)
+            _remove_registered(coordinator)
+    finally:
+        finish_check(check)
 
 
 @callback
@@ -633,10 +702,20 @@ def keeps_local_entity(
     sensor of its own for the path and nothing is handed over or removed.
     Never for the read-only local plant view.
     """
-    if _plant_view(coordinator) is not None or reviewed_definition(path) is None:
+    if _plant_view(coordinator) is not None:
         return False
     if getattr(coordinator, "config_entry", None) is None:
         return False
+    if not moves_entries(coordinator):
+        # LO-1, LO-2 (INV-01): under a way that moves no entry the form of the
+        # path decides, also for a reading without a reviewed definition.
+        return _scheme(coordinator, path) is Scheme.LOCAL_ONLY
+    if reviewed_definition(path) is None:
+        # D19, BA-3: an entry in use without a unique successor stays the
+        # entity of its reading like a reviewed one (8C-c, rule 7).
+        from .local_only_cleanup import KEEP, verdict_for
+
+        return verdict_for(coordinator, path) == KEEP
     if hand_over_open(coordinator, path):
         return True
     from .local_only_heal import local_claims
@@ -648,14 +727,70 @@ def keeps_local_entity(
 def _kept_cloud_paths(
     coordinator: BoschBuderusDataUpdateCoordinator,
 ) -> frozenset[str]:
-    """Cloud paths whose reviewed local-only entity stays or comes back."""
+    """Cloud paths whose local-only entity stays or comes back: a reviewed
+    one, and one in use without a unique successor (D19, 8C-c)."""
     if coordinator.config_entry is None:
         return frozenset()
     return frozenset(
-        path
-        for path in coordinator.resources
-        if reviewed_definition(path) is not None
-        and keeps_local_entity(coordinator, path)
+        path for path in coordinator.resources if keeps_local_entity(coordinator, path)
+    )
+
+
+def _scheme(coordinator: BoschBuderusDataUpdateCoordinator, path: str) -> Scheme:
+    """LO-1 for a path of this coordinator's gateway (registry and table)."""
+    registry = er.async_get(coordinator.hass)
+    gateway_id = coordinator.gateway.gateway_id
+    return scheme(
+        local_registered=registry.async_get_entity_id(
+            "sensor", DOMAIN, local_only_unique_id(gateway_id, path)
+        )
+        is not None,
+        resource_registered=registry.async_get_entity_id(
+            "sensor", DOMAIN, resource_unique_id(gateway_id, path)
+        )
+        is not None,
+        app_local_only=app_local_only(path),
+    )
+
+
+def _cloud_definition(
+    coordinator: BoschBuderusDataUpdateCoordinator, path: str
+) -> LocalOnlyDefinition | None:
+    """The form of a kept local single entity without a local reading: the
+    fixed reviewed one; fed by a cloud of its own (BA-2) or kept in use
+    without a unique successor (D19), a generic number from the cloud's
+    reading when the path has no reviewed form."""
+    if (definition := fixed_definition(path)) is not None:
+        return definition
+    resource = coordinator.resources.get(path)
+    if (
+        resource is None
+        or reviewed_definition(path) is not None
+        or resource.metadata.resource_type not in NUMBER_TYPES
+    ):
+        return None
+    if not cloud_feeds_local_only(coordinator) and not keeps_local_entity(
+        coordinator, path
+    ):
+        return None
+    return extended_definition(path, GENERIC)
+
+
+def extended_definition(
+    path: str, kind: str, options: tuple[str, ...] = ()
+) -> LocalOnlyDefinition:
+    """A documented reading without a reviewed P45 entry; G2: named after the
+    specification where its meaning is documented."""
+    if (named := named_spec(path)) is not None:
+        return named
+    return LocalOnlyDefinition(
+        re.compile(re.escape(path)),
+        "spec",
+        kind,
+        entity_enabled_by_default(path),
+        (resource_name(path, language="de"), resource_name(path, language="en")),
+        None,
+        options,
     )
 
 
@@ -714,6 +849,16 @@ def _registered_extended(
     )
 
 
+def _installation_date_registered(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> bool:
+    entry = coordinator.config_entry
+    entity_id = er.async_get(coordinator.hass).async_get_entity_id(
+        "sensor", DOMAIN, installation_date_unique_id(coordinator.gateway.gateway_id)
+    )
+    return entry is not None and entity_id is not None
+
+
 def registered_form(hass: HomeAssistant, gateway_id: str, path: str) -> str | None:
     """C10-b: the form a registered entity of a two-form signal has.
 
@@ -737,21 +882,22 @@ def registered_form(hass: HomeAssistant, gateway_id: str, path: str) -> str | No
     return None
 
 
-def _remove_registered(
-    coordinator: BoschBuderusDataUpdateCoordinator,
-    *,
-    everything: bool = False,
-) -> None:
-    """At setup: remove the entries of a removed local access, or of paths
-    the cloud offers.
+def _remove_registered(coordinator: BoschBuderusDataUpdateCoordinator) -> None:
+    """At setup: the hand-over 8C-c of the entries of paths the cloud offers.
 
     8C-c (P49b): the entry of a path the cloud now offers becomes the entry
     of the cloud's sensor when that is unambiguous, so its entity ID, name,
-    area and recorded history continue. Otherwise it is removed as before.
-    While running, ``hand_over_while_running`` applies the same rules.
-    An entry with a reviewed local definition is neither handed over nor
-    removed: it stays the entity of its reading (``local_only_pair``).
+    area and recorded history continue. An entry the integration disabled
+    and nobody touched is removed as before; one in use stays (rule 1, D12):
+    the entity of its reading, or beside the cloud's sensor when its unit
+    does not fit (``local_only_cleanup.hand_over_verdict``). While running,
+    ``hand_over_while_running`` applies the same rules. An entry with a
+    reviewed local definition is neither handed over nor removed: it stays
+    the entity of its reading (``local_only_pair``). Entries of a removed
+    local access are never removed here (E16, ``local_only_cleanup``).
     """
+    from .local_only_cleanup import HAND_OVER, REMOVE, hand_over_verdict
+
     entry = coordinator.config_entry
     if entry is None:
         return
@@ -760,40 +906,30 @@ def _remove_registered(
     cloud = {
         local_only_unique_id(gateway_id, path): path for path in coordinator.resources
     }
-    registry = er.async_get(coordinator.hass)
+    hass = coordinator.hass
+    registry = er.async_get(hass)
     successors: dict[str, list[_CloudSensor]] | None = None
     for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
-        if (
-            everything
-            and entity.domain == "sensor"
-            and entity.unique_id == installation_date_unique_id(gateway_id)
-        ):
-            # C7-3: derived from local readings alone.
-            registry.async_remove(entity.entity_id)
-            continue
         if not (
             entity.domain == "sensor"
             and entity.unique_id.startswith(prefix)
-            and (everything or entity.unique_id in cloud)
+            and entity.unique_id in cloud
         ):
             continue
-        path = cloud.get(entity.unique_id)
-        if path is not None and not everything and reviewed_definition(path):
+        path = cloud[entity.unique_id]
+        if reviewed_definition(path):
             # The reviewed local-only entity stays; the cloud reading becomes
             # its second source (``local_only_pair``).
             continue
-        if path is not None:
-            if successors is None:
-                successors = _cloud_sensors(coordinator)
-            successor = _successor(registry, entity, successors, path)
-            if successor is not None:
-                registry.async_update_entity(entity.entity_id, new_unique_id=successor)
-                # The stored local unit served only this comparison.
-                registry.async_update_entity_options(
-                    entity.entity_id, OPTIONS_KEY, None
-                )
-                continue
-        registry.async_remove(entity.entity_id)
+        if successors is None:
+            successors = _cloud_sensors(coordinator)
+        verdict, successor = hand_over_verdict(hass, registry, entity, successors, path)
+        if verdict == HAND_OVER and successor is not None:
+            registry.async_update_entity(entity.entity_id, new_unique_id=successor)
+            # The stored local unit served only this comparison.
+            registry.async_update_entity_options(entity.entity_id, OPTIONS_KEY, None)
+        elif verdict == REMOVE:
+            registry.async_remove(entity.entity_id)
 
 
 @callback
@@ -804,22 +940,36 @@ def hand_over_while_running(
 
     Each registered local-only entry of them is handed over to the cloud's
     sensor by the same rules as at setup, so entity ID, name, area and
-    recorded history continue; otherwise it is removed as before. The
+    recorded history continue; one nobody uses is removed as before. The
     running local-only entity leaves first, so the cloud's sensor can take
-    its entity ID. Returns the affected paths and what to wait for before
+    its entity ID. An entry in use without a unique successor is left out:
+    it stays the entity of its reading (``keeps_local_entity``) or, when its
+    unit does not fit, stays beside the cloud's sensor, which is added at
+    once (rule 7). Returns the affected paths and what to wait for before
     their cloud sensors are added; ``None`` when no path is affected.
     """
     entry = getattr(coordinator, "config_entry", None)
     if entry is None:
         return None
+    if not moves_entries(coordinator):
+        return None  # LO-2: this way never hands an entry over (8C-c)
     hass = coordinator.hass
     gateway_id = coordinator.gateway.gateway_id
     registry = er.async_get(hass)
     running = hass.data.setdefault(_HAND_OVERS, {}).setdefault(
         (entry.entry_id, gateway_id), {}
     )
-    # A reviewed local-only entity stays the entity of its reading.
-    paths = [path for path in paths if not keeps_local_entity(coordinator, path)]
+    from .local_only_cleanup import ASIDE, verdict_for
+
+    # A reviewed local-only entity stays the entity of its reading; so does
+    # one in use without a unique successor, and one whose unit does not fit
+    # stays beside the cloud's sensor (rule 7, D12).
+    paths = [
+        path
+        for path in paths
+        if not keeps_local_entity(coordinator, path)
+        and verdict_for(coordinator, path) != ASIDE
+    ]
     waiting = {path: running[path] for path in paths if path in running}
     # A local-only entity still being added counts as present: its cloud
     # sensor waits for a later update instead of taking another entity ID.
@@ -864,13 +1014,16 @@ def hand_over_open(coordinator: BoschBuderusDataUpdateCoordinator, path: str) ->
 
     After a hand-over its entry is gone (continued by the cloud sensor or
     removed); if it is still there, the hand-over failed or was skipped and
-    the cloud sensor must not take another entity ID now.
+    the cloud sensor must not take another entity ID now. An entry whose
+    unit does not fit stays beside the cloud's sensor (rule 7): not open.
     """
+    from .local_only_cleanup import ASIDE, verdict_for
+
     registry = er.async_get(coordinator.hass)
     unique_id = local_only_unique_id(coordinator.gateway.gateway_id, path)
-    return registry.async_get_entity_id(
-        "sensor", DOMAIN, unique_id
-    ) is not None or path in _pending_adds(coordinator, (path,))
+    if registry.async_get_entity_id("sensor", DOMAIN, unique_id) is not None:
+        return verdict_for(coordinator, path) != ASIDE
+    return path in _pending_adds(coordinator, (path,))
 
 
 def _adds_key(coordinator: BoschBuderusDataUpdateCoordinator) -> tuple[str | None, str]:
@@ -935,6 +1088,8 @@ async def _async_hand_over(
 ) -> None:
     from homeassistant.helpers.entity_platform import async_get_platforms
 
+    from .local_only_cleanup import HAND_OVER, REMOVE, hand_over_verdict
+
     hass = coordinator.hass
     registry = er.async_get(hass)
     gateway_id = coordinator.gateway.gateway_id
@@ -945,7 +1100,10 @@ async def _async_hand_over(
         entity = registry.async_get(entity_id) if entity_id is not None else None
         if entity_id is None or entity is None:
             continue
-        successor = _successor(registry, entity, successors, path)
+        verdict, successor = hand_over_verdict(hass, registry, entity, successors, path)
+        if verdict not in (HAND_OVER, REMOVE):
+            # Rule 1 (D12): an entry in use is never removed, nor its object.
+            continue
         for platform in async_get_platforms(hass, DOMAIN):
             if platform.domain == "sensor" and (
                 current := platform.entities.get(entity_id)
@@ -961,7 +1119,7 @@ async def _async_hand_over(
             registry.async_update_entity(entity_id, new_unique_id=successor)
             # The stored local unit served only this comparison.
             registry.async_update_entity_options(entity_id, OPTIONS_KEY, None)
-        else:
+        elif verdict == REMOVE:
             registry.async_remove(entity_id)
 
 

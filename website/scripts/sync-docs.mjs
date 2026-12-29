@@ -6,6 +6,11 @@
 // the front matter Starlight needs into src/content/docs/. Links between the
 // files become links between the pages; links to files that are not on the
 // site lead to GitHub. Run with --check to only report problems.
+//
+// A page with "component" (pages.json) is written as index.mdx: the line
+// <!-- component --> of its source becomes the Astro component of that name
+// from src/components/ (the text around it stays the version without
+// JavaScript, which GitHub shows as it is).
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -31,6 +36,9 @@ const CHECK_ONLY = process.argv.includes('--check');
 const DRAFT = process.argv.includes('--draft');
 
 const MARKER = /^<!--\s*site:([\w-]+)\s*-->\s*$/;
+// Where a page with "component" shows its component.
+const COMPONENT_MARK = /^<!--\s*component\s*-->\s*$/;
+const COMPONENTS = path.join(SITE_DIR, 'src', 'components');
 const FENCE = /^\s*(\x60{3,}|~{3,})/;
 const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
 const ALERTS = { NOTE: 'note', TIP: 'tip', IMPORTANT: 'note', WARNING: 'caution', CAUTION: 'danger' };
@@ -342,7 +350,8 @@ function rewriteLinks(items, lang, renderedAnchors) {
   });
 }
 
-/** Characters MDX would read differently are not an issue: pages are .md. */
+/** A page with a component is .mdx; every other page is .md, where
+ * characters MDX would read differently are not an issue. */
 function yamlString(value) {
   return JSON.stringify(value);
 }
@@ -397,17 +406,47 @@ for (const page of pages) {
   if (updated) front.push('lastUpdated: ' + updated);
   if (page.entry.label) front.push('sidebar:', '  label: ' + yamlString(page.entry.label));
   front.push('---', '');
-  const body = items
-    .map((item) => item.line)
+  const target = path.join(CONTENT, page.lang === 'en' ? '' : page.lang, page.slug, page.page.component ? 'index.mdx' : 'index.md');
+  const lines = withComponent(items, page, key, target);
+  const body = lines
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
   if (!body) problem(key + ': empty page');
   if (!CHECK_ONLY) {
-    const target = path.join(CONTENT, page.lang === 'en' ? '' : page.lang, page.slug, 'index.md');
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, front.join('\n') + body + '\n');
   }
+}
+
+/** The lines of a page; for a page with "component" the component in place
+ * of its mark, its import first, and only text MDX reads as Markdown. */
+function withComponent(items, page, key, target) {
+  const name = page.page.component;
+  const marks = items.filter((item) => !item.code && COMPONENT_MARK.test(item.line)).length;
+  if (!name) {
+    if (marks) problem(key + ': <!-- component --> on a page without "component"');
+    return items.map((item) => item.line);
+  }
+  if (!/^[A-Z][A-Za-z]*$/.test(name)) problem(key + ': component name ' + name);
+  const file = path.join(COMPONENTS, name + '.astro');
+  if (!fs.existsSync(file)) problem(key + ': no component src/components/' + name + '.astro');
+  if (marks !== 1) problem(key + ': ' + marks + ' lines <!-- component --> (one expected)');
+  const lines = [];
+  for (const item of items) {
+    if (!item.code && COMPONENT_MARK.test(item.line)) {
+      lines.push('<' + name + ' lang="' + page.lang + '" />');
+      continue;
+    }
+    // MDX reads braces as expressions and needs every tag closed; a comment
+    // would break the page.
+    if (!item.code && /[{}<]/.test(item.line.replace(/`[^`]*`/g, ''))) {
+      problem('docs/' + item.file + ' (' + key + '): MDX reads {, } and < differently: ' + item.line.trim());
+    }
+    lines.push(item.line);
+  }
+  const from = path.relative(path.dirname(target), file).split(path.sep).join('/');
+  return ['import ' + name + " from '" + from + "';", '', ...lines];
 }
 
 // Every marked part is used by a page.

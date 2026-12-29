@@ -15,6 +15,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import EntityPlatform
 
+from .access_types import inventory_family
 from .aircon import AirconCoordinator
 from .bacon.models import device_key
 from .configuration import ConfigurationError
@@ -23,10 +24,12 @@ from .connection_inventory import RetainedEntity
 from .connection_runtime import RepeatedFailure, SourceContext
 from .const import DOMAIN, PLATFORMS
 from .coordinator import BoschBuderusDataUpdateCoordinator
+from .entity_scheme import LOCAL_ONLY_PART, moves_entries, sourceless_entities
 from .entity_use import entity_use
 from .managed_bacon import BaconDeviceAccess
 from .platform_scope import EntityBuilder, Listener, PlatformScope
 from .state_twins import READ_PLATFORMS, note_entity
+from .storage_compat import LEGACY_CLOUD_ADAPTER
 from .wallbox import WallboxCoordinator
 
 if TYPE_CHECKING:
@@ -53,6 +56,22 @@ class _Source:
     scope: PlatformScope
     prefix: str
     context: SourceContext | None = None
+    # Plan 3.16 (OA-11a), rule of existence: the unique-ID prefix of the
+    # registered entities this source stands in for while it does not build
+    # them (a view from local readings alone: all of its plant; any other
+    # view of a plant: its local single entities, LO-3); on a platform a
+    # view offers nothing for, it builds only those stand-ins.
+    stand_in_prefix: str | None = None
+    builds: bool = True
+    # K-R2-1 of RV-OA-11b: under the app (a way that moves entries) also the
+    # registered entities of its plant whose inventory row another binding
+    # of the plant wrote last (a source of the plant delivered them, the app
+    # does not); any other entity the app does not build stays a restored
+    # placeholder Home Assistant lets the user delete.
+    carried: bool = False
+    # K-R2-1: the plant of a view from its local readings alone; its entities
+    # are recorded for the plant with its local binding (``record_view``).
+    view_of: str | None = None
 
 
 @dataclass(slots=True)
@@ -63,6 +82,10 @@ class _Attachment:
     pending: list[Entity] = field(default_factory=list)
     seen: set[str] = field(default_factory=set)
     active: bool = True
+    # Rule of existence: the stand-ins by unique ID, and whether they were
+    # worked out (once, when the attachment first adds).
+    stand_ins: dict[str, Entity] = field(default_factory=dict)
+    stood_in: bool = False
 
     def invalidate(self) -> None:
         self.active = False
@@ -227,14 +250,23 @@ class _Platform:
             scope = PlatformScope(
                 self.owner.entry.entry_id, lambda _: None, current=current
             )
+            stand_in: str | None = None
+            builds = True
+            carried = False
             if isinstance(value, BoschBuderusDataUpdateCoordinator):
-                if (
-                    getattr(value, "read_only_view", False) is True
-                    and self.name not in _READ_ONLY_PLATFORMS
-                ):
-                    continue
+                read_only = getattr(value, "read_only_view", False) is True
+                builds = not read_only or self.name in _READ_ONLY_PLATFORMS
                 scope.coordinators = (value,)
                 prefix = value.gateway.gateway_id + ":"
+                # LO-2, 3.16: a cloud whose way moves no entry (no 8C-c) offers
+                # its paths only; every other registered entity of the plant
+                # stays an object without a source (the app's own controls
+                # under the Open Web API). Under the app only the local single
+                # entities, and what another source of the plant delivered
+                # last (``carried``; OA-11b, K-R2-1 of RV-OA-11b).
+                whole = read_only or not moves_entries(value)
+                stand_in = prefix if whole else prefix + LOCAL_ONLY_PART
+                carried = not whole
                 # The request counts of the app's PointT client; a client
                 # without them (the Open Web API: its own request and quota
                 # sensors are OA-UX1) adds no metric source.
@@ -268,15 +300,20 @@ class _Platform:
                 prefix = device_key(value.client.subject, value.source.serial) + ":"
             else:
                 continue
-            sources[key] = _Source(value, scope, prefix, context)
+            sources[key] = _Source(
+                value, scope, prefix, context, stand_in, builds, carried
+            )
         # R1 (P49b): systems whose cloud access was removed, shown from their
         # local readings. No context: nothing is recorded for a binding.
         for target_id, view in {**trees, **runtime.target_views()}.items():
-            if not isinstance(view, BoschBuderusDataUpdateCoordinator) or (
-                self.name not in _READ_ONLY_PLATFORMS
-                # P16b.2: an iCom system with local control offers controls.
-                and getattr(view, "offers_controls", False) is not True
-            ):
+            if not isinstance(view, BoschBuderusDataUpdateCoordinator):
+                continue
+            # P16b.2: an iCom system with local control offers controls.
+            view_builds = self.name in _READ_ONLY_PLATFORMS or (
+                getattr(view, "offers_controls", False) is True
+            )
+            read_only = getattr(view, "read_only_view", False) is True
+            if not view_builds and not read_only:
                 continue
 
             def shown(target_id: str = target_id, value: object = view) -> bool:
@@ -290,8 +327,16 @@ class _Platform:
             )
             scope.coordinators = (view,)
             # NUL cannot occur in a target identifier.
+            prefix = view.gateway.gateway_id + ":"
             sources["\0target:" + target_id] = _Source(
-                view, scope, view.gateway.gateway_id + ":"
+                view,
+                scope,
+                prefix,
+                stand_in_prefix=prefix if read_only else prefix + LOCAL_ONLY_PART,
+                builds=view_builds,
+                view_of=(
+                    target_id if runtime.target_views().get(target_id) is view else None
+                ),
             )
         return sources
 
@@ -419,7 +464,8 @@ class _Platform:
                 self._active.pop(key, None)
             raise
 
-    async def _remove(self, attached: _Attachment) -> None:
+    async def _remove(self, attached: _Attachment) -> frozenset[str]:
+        """Remove the attachment's entities; the unique IDs it removed."""
         attached.invalidate()
         entities = [
             item
@@ -428,6 +474,59 @@ class _Platform:
         ]
         await asyncio.gather(*(item.async_remove() for item in entities))
         attached.entities.clear()
+        attached.stand_ins.clear()
+        return frozenset(item.unique_id for item in entities if item.unique_id)
+
+    async def _stand_in_for(self, key: str, removed: frozenset[str]) -> None:
+        """Rule of existence across sources (plan 3.16, OA-11a-N1 KL-1): an
+        entity a replaced attachment removed that its successor under the same
+        key does not build (outside its unique-ID prefix; the key gone) stays
+        an object: a stand-in of another active attachment whose prefix covers
+        it, until a real entity of any attachment takes its unique ID
+        (``_give_way``). Example: the local plant view of a plant leaves when
+        the app access joins, and the app reads a circuit only later."""
+        if self._suspended or self._closed or not removed:
+            return
+        desired = self._sources().get(key)
+        left = {
+            unique_id
+            for unique_id in removed
+            if desired is None or not unique_id.startswith(desired.prefix)
+        }
+        present = {
+            entity.unique_id
+            for entity in self.platform.entities.values()
+            if entity.unique_id
+        }
+        for attached in tuple(self._active.values()):
+            if not left:
+                return
+            if not attached.active or not attached.source.scope.current():
+                continue
+            prefix = attached.source.prefix
+            covered = {unique_id for unique_id in left if unique_id.startswith(prefix)}
+            if not covered:
+                continue
+            found = [
+                entity
+                for entity in sourceless_entities(
+                    self.owner.hass,
+                    self.owner.entry.entry_id,
+                    self.name,
+                    prefix,
+                    present,
+                )
+                if entity.unique_id in covered
+            ]
+            left -= covered
+            if not found:
+                continue
+            for entity in found:
+                assert entity.unique_id is not None
+                attached.stand_ins[entity.unique_id] = entity
+                present.add(entity.unique_id)
+            attached.entities.extend(found)
+            await self.platform.async_add_entities(found)
 
     async def _reconcile(self, key: str) -> None:
         while True:
@@ -440,8 +539,9 @@ class _Platform:
                 or desired is None
                 or attached.source.value is not desired.value
             ):
-                await self._remove(attached)
+                removed = await self._remove(attached)
                 self._active.pop(key, None)
+                await self._stand_in_for(key, removed)
                 # Removing entity listeners can yield; re-read current ownership.
                 continue
             if desired is None:
@@ -481,12 +581,15 @@ class _Platform:
                     self._wake(key)
 
                 try:
-                    self.build(desired.scope, add)
+                    if desired.builds:
+                        self.build(desired.scope, add)
                 except Exception:
                     attached.invalidate()
                     self._active.pop(key, None)
                     raise
-            if not attached.pending:
+            if not attached.pending and (
+                attached.stood_in or attached.source.stand_in_prefix is None
+            ):
                 return
             if not await self._others_removed(key, attached):
                 if attached.active:
@@ -502,11 +605,113 @@ class _Platform:
             entities = [
                 entity for entity in entities if self._record(entity, attached.source)
             ]
+            entities += self._stand_ins(attached, entities)
+            await self._give_way(attached, entities)
             if not entities:
                 continue
             attached.entities.extend(entities)
             await self.platform.async_add_entities(entities)
             await self.owner.inventory.save()
+
+    def _stand_ins(self, attached: _Attachment, entities: list[Entity]) -> list[Entity]:
+        """Plan 3.16: once, when a source first adds, a stand-in for each
+        registered entity under its stand-in prefix on this platform that no
+        source built (no object would show "no longer provided")."""
+        prefix = attached.source.stand_in_prefix
+        if attached.stood_in or prefix is None:
+            return []
+        attached.stood_in = True
+        present = {
+            entity.unique_id
+            for entity in (*self.platform.entities.values(), *entities)
+            if entity.unique_id
+        } | attached.seen
+        # KL-1: a stand-in another attachment holds (``_stand_in_for``) counts as
+        # present, also while it is still being added.
+        held = {
+            unique_id
+            for other in self._active.values()
+            for unique_id in other.stand_ins
+        }
+        present |= held
+        found = sourceless_entities(
+            self.owner.hass,
+            self.owner.entry.entry_id,
+            self.name,
+            prefix,
+            present,
+        )
+        if carried := self._carried(attached.source):
+            present |= {entity.unique_id for entity in found if entity.unique_id}
+            found += [
+                entity
+                for entity in sourceless_entities(
+                    self.owner.hass,
+                    self.owner.entry.entry_id,
+                    self.name,
+                    attached.source.prefix,
+                    present,
+                )
+                if entity.unique_id in carried
+            ]
+        for entity in found:
+            assert entity.unique_id is not None
+            # One stand-in per unique ID across the attachments (KL-1).
+            assert entity.unique_id not in held, entity.unique_id
+            attached.stand_ins[entity.unique_id] = entity
+        return list(found)
+
+    def _carried(self, source: _Source) -> frozenset[str]:
+        """K-R2-1 of RV-OA-11b: the unique IDs on this platform under the
+        source's prefix whose inventory row another binding of its plant
+        wrote last (plan 3.14: a binding takes over the rows it delivers),
+        so a source of the plant delivered them and this one does not (a
+        circuit of the local plant view or the Open Web API the app plant
+        lacks; OA-T1d 10a(b)). Empty unless the source carries them."""
+        context = source.context
+        if not source.carried or context is None:
+            return frozenset()
+        binding_id = context.generation.binding_id
+        binding = context.runtime.snapshot.bindings.get(binding_id or "")
+        if binding is None:
+            return frozenset()
+        # Also a binding removed since (the local access of the plant view):
+        # what it delivered last stays an object (rule of existence).
+        return frozenset(
+            item.unique_id
+            for item in self.owner.inventory.entities
+            if item.platform == self.name
+            and item.target_id == binding.target_id
+            and item.binding_id != binding_id
+            and item.unique_id.startswith(source.prefix)
+        )
+
+    async def _give_way(self, attached: _Attachment, entities: list[Entity]) -> None:
+        """A stand-in leaves before the real entity of its unique ID is added
+        (the registry entry, so the entity ID and history, stays), whichever
+        attachment holds it (``_stand_in_for``)."""
+        holders = (
+            attached,
+            *(item for item in self._active.values() if item is not attached),
+        )
+        leaving: list[tuple[_Attachment, Entity]] = []
+        for entity in entities:
+            if getattr(entity, "sourceless", False) or not entity.unique_id:
+                continue
+            for holder in holders:
+                if (
+                    stand_in := holder.stand_ins.pop(entity.unique_id, None)
+                ) is not None:
+                    leaving.append((holder, stand_in))
+                    break
+        for holder, stand_in in leaving:
+            if stand_in in holder.entities:
+                holder.entities.remove(stand_in)
+            if (
+                stand_in.entity_id
+                and self.platform.entities.get(stand_in.entity_id) is stand_in
+            ):
+                await stand_in.async_remove()
 
     def _record(self, entity: Entity, source: _Source) -> bool:
         """Record an entity before it is added; False: it is not added.
@@ -531,6 +736,8 @@ class _Platform:
                 return False
         context = source.context
         if context is None:
+            if source.view_of is not None:
+                self._record_view(entity, source.view_of)
             # Account statistics belong to a connection, never to an appliance target.
             return True
         binding_id = context.generation.binding_id
@@ -545,7 +752,10 @@ class _Platform:
                     entity.unique_id,
                     binding.target_id,
                     binding_id,
-                    binding.adapter,
+                    # OA-U-19: the resource family, as the released code reads
+                    # it (the Open Web API's bindings belong to "pointt"); an
+                    # unknown adapter has none and is refused by the record.
+                    inventory_family(binding.adapter) or "",
                     entity.unique_id,
                     path,
                 ),
@@ -558,6 +768,38 @@ class _Platform:
                 "added anyway",
             )
         return True
+
+    def _record_view(self, entity: Entity, target_id: str) -> None:
+        """K-R2-1 of RV-OA-11b: an entity of the view of a plant from its
+        local readings, recorded for the plant with its local binding
+        (``ConnectionInventory.record_view``), so after a new start under the
+        app it still counts as delivered by another source of the plant
+        (``_carried``). The view's coordinator reads the plant's resources."""
+        assert entity.unique_id is not None
+        local = self.owner.connections.plant_access(target_id).local
+        if local is None:
+            return
+        description = getattr(entity, "entity_description", None)
+        try:
+            self.owner.inventory.record_view(
+                RetainedEntity(
+                    self.name,
+                    entity.unique_id,
+                    target_id,
+                    local,
+                    # The view's coordinator reads PointT resources, the
+                    # family of the cloud adapter of a plant.
+                    inventory_family(LEGACY_CLOUD_ADAPTER) or "",
+                    entity.unique_id,
+                    getattr(description, "resource_path", None),
+                )
+            )
+        except ConfigurationError as error:
+            self._record_problem(
+                str(error),  # a static code
+                "An entity could not be recorded in the entity inventory; it is "
+                "added anyway",
+            )
 
     def _record_problem(self, code: str, message: str) -> None:
         if code in self._record_logged:
