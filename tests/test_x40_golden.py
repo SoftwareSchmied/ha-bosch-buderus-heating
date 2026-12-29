@@ -4608,7 +4608,9 @@ async def _run_open_web_api(
     from tests.helpers.fake_clock import LoopBridge, SteadyClock
     from tests.helpers.mode_harness import GoldenRequests, SharedClock
     from tests.helpers.open_web_api_server import SimulatedOpenWebApi
+    from tests.helpers.published_inventory import published_local_inventory
     from tests.models.configuration_model import KEY
+    from tests.test_local_capture import observations
 
     start = dt_util.parse_datetime(FROZEN)
     assert start is not None
@@ -4659,6 +4661,16 @@ async def _run_open_web_api(
                         property(lambda _source: True),
                     )
                 )
+                if plant.options.get("local_inventory", True):
+                    # PREMERGE-J1: its local source has published its
+                    # inventory, as in operation shortly after the start: the
+                    # settled OL plan without the paired readings it gives
+                    # (B2 of OA-5a-N4). Without it the plan counts them all.
+                    stack.enter_context(
+                        published_local_inventory(
+                            item.request.path for item in observations()
+                        )
+                    )
             # The state writes of the setup are not recorded: the source
             # publishes each bulk query of its discovery and of its new start
             # as it comes, and how many of them Home Assistant writes one by
@@ -5360,6 +5372,50 @@ async def test_the_plant_matches_the_state_before_the_plant_model(
     for key, state in actual["states"].items():
         if key.endswith(":heat_generator"):
             check_contract(state["attributes"])
+
+
+@pytest.mark.parametrize(
+    ("inventory", "main", "slow"), [(True, 25, 90), (False, 35, 240)]
+)
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_the_ol_capture_plans_by_the_published_local_inventory(
+    hass: HomeAssistant,
+    freezer: Any,
+    request: pytest.FixtureRequest,
+    inventory: bool,
+    main: int,
+    slow: int,
+) -> None:
+    """PREMERGE-J1: k40_open_web_api_local measures the settled OL plan, the
+    one after the local source published its inventory (B2 of OA-5a-N4):
+    without the paired readings it gives, but with the ones the cloud reads
+    anyway (the cloud copies a control or a calculation reads, the adjustable
+    ones), the main readings every 25 min and the energy and slow readings
+    every 90 min. Without the published inventory the same capture shows the
+    careful plan that counts every paired reading (main readings every
+    35 min, energy and slow every 4 h)."""
+    from custom_components.bosch_buderus_heating import managed_open_web_api
+    from custom_components.bosch_buderus_heating.poll_group import PollGroup
+
+    freezer.move_to(FROZEN)
+    request.getfixturevalue("socket_enabled")
+    plant = GOLDEN_PLANTS["k40_open_web_api_local"]
+    plant = replace(plant, options={**plant.options, "local_inventory": inventory})
+    source_class = managed_open_web_api.OpenWebApiSource
+    original = source_class.read_plan
+    plans: list[Any] = []
+
+    def read_plan(self: Any, gateway: Gateway, counts: Any = None) -> Any:
+        plan = original(self, gateway, counts)
+        plans.append(plan)
+        return plan
+
+    with patch.object(source_class, "read_plan", read_plan):
+        await build_snapshot(hass, plant)
+    intervals = plans[-1].intervals
+    assert intervals[PollGroup.FAST] == timedelta(minutes=main)
+    assert intervals[PollGroup.ENERGY] == timedelta(minutes=slow)
+    assert intervals[PollGroup.SLOW] == timedelta(minutes=slow)
 
 
 def test_every_plant_has_its_golden_file_and_nothing_else() -> None:

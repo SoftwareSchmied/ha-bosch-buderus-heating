@@ -5952,7 +5952,7 @@
   "local": null,
   "open_web_api": {
    "cycle": {
-    "bulk_count": 4,
+    "bulk_count": 2,
     "bulks": [
      [
       "/dhwCircuits/dhw1/charge",
@@ -5967,46 +5967,20 @@
       "/system/awayMode/enabled"
      ],
      [
-      "/gateway/tzInfo/timeZone",
-      "/heatSources/emon/chConsumption",
-      "/heatSources/emon/coolingConsumption",
-      "/heatSources/emon/dhwConsumption",
-      "/heatSources/emon/totalConsumption",
-      "/heatSources/hs1/numberOfStarts",
-      "/heatSources/hs1/workingTime",
-      "/heatSources/numberOfStarts",
-      "/heatSources/workingTime/totalSystem",
-      "/heatingCircuits/hc1/maxFlowTemp"
-     ],
-     [
-      "/gateway/update/status"
-     ],
-     [
       "/notifications"
      ]
     ],
     "platform": 0,
-    "read_count": 22,
+    "read_count": 11,
     "reads": {
      "/dhwCircuits/dhw1/charge": 1,
      "/dhwCircuits/dhw1/chargeDuration": 1,
      "/dhwCircuits/dhw1/currentSetpoint": 1,
      "/dhwCircuits/dhw1/operationMode": 1,
-     "/gateway/tzInfo/timeZone": 1,
-     "/gateway/update/status": 1,
      "/heatSources/additionalHeater/operationMode": 1,
-     "/heatSources/emon/chConsumption": 1,
-     "/heatSources/emon/coolingConsumption": 1,
-     "/heatSources/emon/dhwConsumption": 1,
-     "/heatSources/emon/totalConsumption": 1,
-     "/heatSources/hs1/numberOfStarts": 1,
-     "/heatSources/hs1/workingTime": 1,
-     "/heatSources/numberOfStarts": 1,
      "/heatSources/systemPressure": 1,
-     "/heatSources/workingTime/totalSystem": 1,
      "/heatingCircuits/hc1/currentSuWiMode": 1,
      "/heatingCircuits/hc1/manualRoomSetpoint": 1,
-     "/heatingCircuits/hc1/maxFlowTemp": 1,
      "/heatingCircuits/hc1/operationMode": 1,
      "/notifications": 1,
      "/system/awayMode/enabled": 1
