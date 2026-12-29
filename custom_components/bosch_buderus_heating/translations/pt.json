@@ -2540,11 +2540,11 @@
         "step": {
           "confirm": {
             "title": "Remover entidades sem fonte",
-            "description": "{count} entidades desta instalação já não têm fonte: nenhum acesso configurado da instalação consegue fornecer os seus valores. A primeira lista mostra entidades que a integração desativou e que ninguém usa (sem nome, área, etiqueta, automatização ou script); estão assinaladas. A segunda lista mostra entidades que já não recebem valor porque agora um sensor da nuvem com outra unidade mostra o seu valor; assinale uma apenas se já não precisar dela. A terceira lista mostra entidades ativadas sem fonte que ninguém personalizou (sem nome, área ou etiqueta) e que nenhuma automatização ou script usa; nenhuma está assinalada. O Home Assistant não consegue saber se um painel mostra alguma delas, por isso assinale uma apenas se nenhum painel a usar.\n\nSelecione **Submeter** para remover as entidades assinaladas. Se um valor voltar mais tarde, o Home Assistant restaura a entidade com o seu ID de entidade e as suas definições durante um tempo limitado. Para as manter todas, selecione **Ignorar**.",
+            "description": "{count} entidades desta instalação já não têm fonte: nenhum acesso configurado da instalação consegue fornecer os seus valores. A primeira lista mostra entidades que a integração desativou e que ninguém usa (sem nome, área, etiqueta, automatização ou script); estão assinaladas. A segunda lista mostra entidades que já não recebem valor porque agora um sensor da nuvem com outra unidade mostra o seu valor; assinale uma apenas se já não precisar dela. A terceira lista mostra entidades ativadas sem fonte que ninguém personalizou (sem nome, área ou etiqueta) e que nenhuma automatização, script, cena ou grupo usa; nenhuma está assinalada. O Home Assistant não consegue saber se um painel, um modelo ou um auxiliar usa alguma delas, por isso assinale uma apenas se nenhum destes a usar.\n\nSelecione **Submeter** para remover as entidades assinaladas. Se um valor voltar mais tarde, o Home Assistant restaura a entidade com o seu ID de entidade e as suas definições durante um tempo limitado. Para as manter todas, selecione **Ignorar**.",
             "data": {
               "remove": "Entidades desativadas sem fonte",
               "remove_unit_mismatch": "Entidades substituídas por um sensor da nuvem (outra unidade ou estatísticas)",
-              "remove_active": "Entidades ativadas sem fonte (em nenhuma automatização ou script)"
+              "remove_active": "Entidades ativadas sem fonte (em nenhuma automatização, script, cena ou grupo)"
             }
           }
         },
@@ -2594,12 +2594,11 @@
     },
     "open_web_api_key_expires_soon": {
       "title": "A chave da Open Web API expira em breve",
-      "description": "De acordo com a validade indicada com ela, a chave do acesso Open Web API em \"{title}\" tem {days} dias restantes. Depois disso, o acesso não envia nada até ser introduzida uma nova chave. Substitua-a a tempo; este aviso desaparece assim que for guardada uma nova chave.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Substituir a chave",
-            "description": "Crie uma nova chave em \"API Keys\" no [portal de programadores]({keys_url}) e introduza-a aqui; as instalações do acesso mantêm-se como estão. Escolha \"Read & write\" apenas se o Home Assistant deve controlar o aquecimento. Mais informações: [documentação]({key_docs_url}).",
+            "description": "De acordo com a validade indicada com ela, a chave do acesso Open Web API em \"{title}\" tem {days} dias restantes. Depois disso, o acesso não envia nada até ser introduzida uma nova chave. Substitua-a a tempo; este aviso desaparece assim que for guardada uma nova chave.\n\nCrie uma nova chave em \"API Keys\" no [portal de programadores]({keys_url}) e introduza-a aqui; as instalações do acesso mantêm-se como estão. Escolha \"Read & write\" apenas se o Home Assistant deve controlar o aquecimento. Mais informações: [documentação]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Introduzir uma nova chave",
               "open_web_api_key_steps": "Obter uma chave passo a passo"
@@ -2648,12 +2647,11 @@
     },
     "open_web_api_key_read_only": {
       "title": "A chave da Open Web API só permite ler",
-      "description": "O portal de programadores recusou uma alteração feita com a chave do acesso Open Web API em \"{title}\": a chave só permite ler. Os valores continuam a chegar; as definições das instalações mantêm-se bloqueadas. Para controlar o aquecimento a partir do Home Assistant, crie uma chave com \"Read & write\" no portal de programadores e introduza-a aqui, ou introduza novamente a mesma chave se alterou a respetiva permissão. Este aviso desaparece com a próxima chave introduzida.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Substituir a chave",
-            "description": "Crie uma chave com \"Read & write\" em \"API Keys\" no [portal de programadores]({keys_url}) e introduza-a aqui, ou introduza novamente a mesma chave se a respetiva permissão foi alterada. As instalações do acesso mantêm-se como estão. Mais informações: [documentação]({key_docs_url}).",
+            "description": "O portal de programadores recusou uma alteração feita com a chave do acesso Open Web API em \"{title}\": a chave só permite ler. Os valores continuam a chegar; as definições das instalações mantêm-se bloqueadas. Este aviso desaparece com a próxima chave introduzida.\n\nCrie uma chave com \"Read & write\" em \"API Keys\" no [portal de programadores]({keys_url}) e introduza-a aqui, ou introduza novamente a mesma chave se a respetiva permissão foi alterada. As instalações do acesso mantêm-se como estão. Mais informações: [documentação]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Introduzir uma nova chave",
               "open_web_api_key_steps": "Obter uma chave passo a passo"
@@ -2702,11 +2700,11 @@
     },
     "open_web_api_gateway_not_supported": {
       "title": "Gateway não servido pela Open Web API",
-      "description": "A Open Web API não serve o gateway terminado em {gateway} em \"{title}\": voltou a responder \"not supported\" nas verificações após 15 minutos, 1 hora e 6 horas. A instalação mantém-se configurada, mas não recebe valores atuais através deste acesso. Utilize para ela a conta da aplicação ou um acesso local: **Configurar → Ligações → Alterar o acesso à cloud de uma instalação**. O Home Assistant verifica novamente todos os dias; este aviso desaparece assim que o gateway responder ou a instalação for desmarcada."
+      "description": "A Open Web API não serve o gateway terminado em {gateway} em \"{title}\": voltou a responder \"não suportado\" nas verificações após 15 minutos, 1 hora e 6 horas. A instalação mantém-se configurada, mas não recebe valores atuais através deste acesso. Utilize para ela a conta da aplicação ou um acesso local: **Configurar → Ligações → Alterar o acesso à cloud de uma instalação**. O Home Assistant verifica novamente todos os dias; este aviso desaparece assim que o gateway responder ou a instalação for desmarcada."
     },
     "open_web_api_access_ended": {
       "title": "A Open Web API já não responde",
-      "description": "A Open Web API já não serve a chave de \"{title}\": todos os valores deram \"not found\" em duas pesquisas com uma hora de intervalo e a lista da chave confirmou-o. A Open Web API pode ter terminado ou o acesso desta chave foi retirado. Mude as instalações para a conta da aplicação: **Configurar → Ligações → Alterar o acesso à cloud de uma instalação**. Este aviso desaparece com a primeira resposta válida."
+      "description": "A Open Web API já não serve a chave de \"{title}\": todos os valores deram \"não encontrado\" em duas pesquisas com uma hora de intervalo e a lista da chave confirmou-o. A Open Web API pode ter terminado ou o acesso desta chave foi retirado. Mude as instalações para a conta da aplicação: **Configurar → Ligações → Alterar o acesso à cloud de uma instalação**. Este aviso desaparece com a primeira resposta válida."
     }
   },
   "exceptions": {

@@ -24,6 +24,7 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
     SelectSelectorMode,
 )
+from homeassistant.util import dt as dt_util
 
 if TYPE_CHECKING:
     # Home Assistant 2026.3 has no runtime alias; annotations stay lazy.
@@ -110,6 +111,7 @@ from .open_web_api_repairs import (
     NOT_SUPPORTED_PREFIX,
     READ_ONLY_PREFIX,
     TRANSLATION_KEYS,
+    days_left,
 )
 from .repair_scope import repair_id
 
@@ -865,12 +867,26 @@ class OpenWebApiKeyRepairFlow(OpenWebApiKeyPages, RepairsFlow):  # type: ignore[
             )
         self._entry, self._managed_edit = found
         self.open_key_pages(self._point, STEP_INIT)
+        # The page says why the note came (RV-OA-UX3 round 3: a fixable note
+        # has no description of its own): the title and, for "expires soon",
+        # the days left as the note names them (counted like the note when
+        # it is gone).
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self._issue_id)
+        days = dict(issue.translation_placeholders or {}).get("days") if issue else None
+        if days is None:
+            settings = section(
+                ConfigurationManagement(self.hass, found[0]).current().to_options(),
+                "connections",
+            ).get(self._connection_id, {})
+            left = days_left(settings, dt_util.now().date())
+            days = str(left if left is not None else 0)
         return self.async_show_menu(
             step_id=STEP_INIT,
             menu_options=[STEP_KEY, STEP_KEY_STEPS],
             description_placeholders={
                 **link_placeholders(self.hass.config.language),
                 "title": found[0].title,
+                "days": days,
             },
         )
 

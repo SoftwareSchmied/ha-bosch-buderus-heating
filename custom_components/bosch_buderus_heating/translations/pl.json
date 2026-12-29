@@ -2540,11 +2540,11 @@
         "step": {
           "confirm": {
             "title": "Usuń encje bez źródła",
-            "description": "{count} encji tej instalacji nie ma już źródła: żaden skonfigurowany dostęp instalacji nie może dostarczyć ich wartości. Pierwsza lista pokazuje encje, które integracja wyłączyła i których nikt nie używa (bez nazwy, obszaru, etykiety, automatyzacji ani skryptu); są zaznaczone. Druga lista pokazuje encje, które nie otrzymują już wartości, ponieważ teraz ich wartość pokazuje czujnik w chmurze z inną jednostką; zaznacz którąś tylko wtedy, gdy już jej nie potrzebujesz. Trzecia lista pokazuje włączone encje bez źródła, których nikt nie dostosował (bez nazwy, obszaru ani etykiety) i których nie używa żadna automatyzacja ani skrypt; żadna nie jest zaznaczona. Home Assistant nie może stwierdzić, czy któraś z nich jest pokazywana na pulpicie, więc zaznacz którąś tylko wtedy, gdy nie używa jej żaden pulpit.\n\nWybierz **Prześlij**, aby usunąć zaznaczone encje. Jeśli wartość wróci później, Home Assistant przez ograniczony czas przywraca encję z jej identyfikatorem encji i ustawieniami. Aby zachować wszystkie, wybierz **Ignoruj**.",
+            "description": "{count} encji tej instalacji nie ma już źródła: żaden skonfigurowany dostęp instalacji nie może dostarczyć ich wartości. Pierwsza lista pokazuje encje, które integracja wyłączyła i których nikt nie używa (bez nazwy, obszaru, etykiety, automatyzacji ani skryptu); są zaznaczone. Druga lista pokazuje encje, które nie otrzymują już wartości, ponieważ teraz ich wartość pokazuje czujnik w chmurze z inną jednostką; zaznacz którąś tylko wtedy, gdy już jej nie potrzebujesz. Trzecia lista pokazuje włączone encje bez źródła, których nikt nie dostosował (bez nazwy, obszaru ani etykiety) i których nie używa żadna automatyzacja, skrypt, scena ani grupa; żadna nie jest zaznaczona. Home Assistant nie może stwierdzić, czy którejś z nich używa pulpit, szablon lub pomocnik, więc zaznacz którąś tylko wtedy, gdy nic z tego jej nie używa.\n\nWybierz **Prześlij**, aby usunąć zaznaczone encje. Jeśli wartość wróci później, Home Assistant przez ograniczony czas przywraca encję z jej identyfikatorem encji i ustawieniami. Aby zachować wszystkie, wybierz **Ignoruj**.",
             "data": {
               "remove": "Wyłączone encje bez źródła",
               "remove_unit_mismatch": "Encje zastąpione czujnikiem w chmurze (inna jednostka lub statystyki)",
-              "remove_active": "Włączone encje bez źródła (w żadnej automatyzacji ani skrypcie)"
+              "remove_active": "Włączone encje bez źródła (w żadnej automatyzacji, skrypcie, scenie ani grupie)"
             }
           }
         },
@@ -2594,12 +2594,11 @@
     },
     "open_web_api_key_expires_soon": {
       "title": "Klucz Open Web API wkrótce wygaśnie",
-      "description": "Według ważności podanej przy jego wprowadzeniu klucz dostępu Open Web API we wpisie \"{title}\" jest ważny jeszcze {days} dni. Potem dostęp nic nie wysyła, dopóki nie zostanie wprowadzony nowy klucz. Wymień go na czas; to powiadomienie zniknie po zapisaniu nowego klucza.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Wymień klucz",
-            "description": "Utwórz nowy klucz w sekcji \"API Keys\" w [portalu deweloperskim]({keys_url}) i wprowadź go tutaj; instalacje dostępu pozostają bez zmian. Wybierz \"Read & write\" tylko wtedy, gdy Home Assistant ma sterować ogrzewaniem. Więcej: [dokumentacja]({key_docs_url}).",
+            "description": "Według ważności podanej przy jego wprowadzeniu klucz dostępu Open Web API we wpisie \"{title}\" jest ważny jeszcze {days} dni. Potem dostęp nic nie wysyła, dopóki nie zostanie wprowadzony nowy klucz. Wymień go na czas; to powiadomienie zniknie po zapisaniu nowego klucza.\n\nUtwórz nowy klucz w sekcji \"API Keys\" w [portalu deweloperskim]({keys_url}) i wprowadź go tutaj; instalacje dostępu pozostają bez zmian. Wybierz \"Read & write\" tylko wtedy, gdy Home Assistant ma sterować ogrzewaniem. Więcej: [dokumentacja]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Wprowadź nowy klucz",
               "open_web_api_key_steps": "Uzyskaj klucz krok po kroku"
@@ -2648,12 +2647,11 @@
     },
     "open_web_api_key_read_only": {
       "title": "Klucz Open Web API może tylko odczytywać",
-      "description": "Portal deweloperski odrzucił zmianę wykonaną kluczem dostępu Open Web API we wpisie \"{title}\": klucz może tylko odczytywać. Wartości nadal napływają; ustawienia instalacji pozostają zablokowane. Aby sterować ogrzewaniem z Home Assistant, utwórz w portalu deweloperskim klucz z \"Read & write\" i wprowadź go tutaj albo wprowadź ponownie ten sam klucz, jeśli zmieniłeś jego uprawnienia. To powiadomienie zniknie po wprowadzeniu kolejnego klucza.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Wymień klucz",
-            "description": "Utwórz klucz z \"Read & write\" w sekcji \"API Keys\" w [portalu deweloperskim]({keys_url}) i wprowadź go tutaj albo wprowadź ponownie ten sam klucz, jeśli jego uprawnienia się zmieniły. Instalacje dostępu pozostają bez zmian. Więcej: [dokumentacja]({key_docs_url}).",
+            "description": "Portal deweloperski odrzucił zmianę wykonaną kluczem dostępu Open Web API we wpisie \"{title}\": klucz może tylko odczytywać. Wartości nadal napływają; ustawienia instalacji pozostają zablokowane. To powiadomienie zniknie po wprowadzeniu kolejnego klucza.\n\nUtwórz klucz z \"Read & write\" w sekcji \"API Keys\" w [portalu deweloperskim]({keys_url}) i wprowadź go tutaj albo wprowadź ponownie ten sam klucz, jeśli jego uprawnienia się zmieniły. Instalacje dostępu pozostają bez zmian. Więcej: [dokumentacja]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Wprowadź nowy klucz",
               "open_web_api_key_steps": "Uzyskaj klucz krok po kroku"

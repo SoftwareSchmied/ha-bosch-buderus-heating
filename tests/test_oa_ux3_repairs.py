@@ -543,6 +543,8 @@ async def test_oa_ux3_s06_replace_key_names_the_missing_and_saves_once(
     assert menu["type"] == "menu" and menu["step_id"] == "init", menu
     assert menu["menu_options"] == ["open_web_api_key", "open_web_api_key_steps"]
     assert menu["description_placeholders"]["title"] == "Heating"
+    # RV-OA-UX3 round 3: the reason of the note stands on this page.
+    assert menu["description_placeholders"]["days"] == ("10" if settings else "0")
     steps = await dialog.choose(menu, "open_web_api_key_steps")
     assert steps["step_id"] == "open_web_api_key_steps"
     menu = await dialog.send(steps, {})
@@ -814,7 +816,7 @@ def test_oa_ux3_s12_every_new_text_is_in_english_and_german() -> None:
             )
         )
     }
-    assert len(new) == 69
+    assert len(new) == 67
     languages = sorted(path.stem for path in (PACKAGE / "translations").glob("*.json"))
     assert len(languages) == 19
     for language in languages:

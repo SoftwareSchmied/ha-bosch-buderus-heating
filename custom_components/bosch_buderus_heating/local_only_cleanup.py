@@ -62,6 +62,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import sys
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -207,13 +208,34 @@ def entity_in_use(hass: HomeAssistant, entity: er.RegistryEntry) -> bool:
 
 def active_untouched(hass: HomeAssistant, entity: er.RegistryEntry) -> bool:
     """AENDERUNGEN 0f no. 23: an enabled entry nobody customised (no name,
-    icon, area or label, not hidden by the user) that no automation or
-    script uses (dashboards Home Assistant does not tell)."""
+    icon, area or label, not hidden by the user) that no automation, script,
+    scene or group uses (RV-OA-UX3 round 3 W-1; dashboards, templates and
+    helpers Home Assistant does not tell)."""
     from . import _user_customised
 
     if entity.disabled_by is not None or _user_customised(entity):
         return False
-    return not _referenced(hass, entity.entity_id)
+    return not (_referenced(hass, entity.entity_id) or _grouped(hass, entity.entity_id))
+
+
+def _grouped(hass: HomeAssistant, entity_id: str) -> bool:
+    """A scene or a group uses the entity (asked only when their component
+    runs; the scenes of Home Assistant are read from their loaded platform
+    module, so nothing is imported in the event loop; in doubt in use)."""
+    components = hass.config.components
+    try:
+        if "scene" in components:
+            scenes = sys.modules.get("homeassistant.components.homeassistant.scene")
+            if scenes is None or scenes.scenes_with_entity(hass, entity_id):
+                return True
+        if "group" in components:
+            from homeassistant.components.group import groups_with_entity
+
+            if groups_with_entity(hass, entity_id):
+                return True
+    except Exception:  # in doubt the entity is in use
+        return True
+    return False
 
 
 def _referenced(hass: HomeAssistant, entity_id: str) -> bool:

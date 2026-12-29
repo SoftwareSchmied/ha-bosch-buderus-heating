@@ -2540,11 +2540,11 @@
         "step": {
           "confirm": {
             "title": "Bain aonáin gan foinse",
-            "description": "Níl foinse ag {count} aonán den chóras seo a thuilleadh: ní féidir le haon rochtain chumraithe den chóras a luachanna a sholáthar. Taispeánann an chéad liosta aonáin a dhíchumasaigh an comhtháthú agus nach n-úsáideann aon duine (gan ainm, limistéar, lipéad, uathoibriú ná script); tá tic leo. Taispeánann an dara liosta aonáin nach bhfaigheann luach a thuilleadh mar go dtaispeánann braiteoir néil le haonad eile a luach anois; cuir tic le ceann acu ach amháin mura bhfuil sé uait a thuilleadh. Taispeánann an tríú liosta aonáin chumasaithe gan foinse nár shaincheap aon duine (gan ainm, limistéar ná lipéad) agus nach n-úsáideann aon uathoibriú ná script; níl tic le haon cheann acu. Ní féidir le Home Assistant a fháil amach an dtaispeánann painéal ceann acu, mar sin cuir tic le ceann acu ach amháin mura n-úsáideann aon phainéal é.\n\nRoghnaigh **Cuir isteach** chun na haonáin a bhfuil tic leo a bhaint. Má thagann luach ar ais níos déanaí, athbhunaíonn Home Assistant an t-aonán lena aitheantas aonáin agus a shocruithe ar feadh tréimhse teoranta. Chun iad go léir a choinneáil, roghnaigh **Neamhaird**.",
+            "description": "Níl foinse ag {count} aonán den chóras seo a thuilleadh: ní féidir le haon rochtain chumraithe den chóras a luachanna a sholáthar. Taispeánann an chéad liosta aonáin a dhíchumasaigh an comhtháthú agus nach n-úsáideann aon duine (gan ainm, limistéar, lipéad, uathoibriú ná script); tá tic leo. Taispeánann an dara liosta aonáin nach bhfaigheann luach a thuilleadh mar go dtaispeánann braiteoir néil le haonad eile a luach anois; cuir tic le ceann acu ach amháin mura bhfuil sé uait a thuilleadh. Taispeánann an tríú liosta aonáin chumasaithe gan foinse nár shaincheap aon duine (gan ainm, limistéar ná lipéad) agus nach n-úsáideann aon uathoibriú, script, radharc ná grúpa; níl tic le haon cheann acu. Ní féidir le Home Assistant a fháil amach an n-úsáideann painéal, teimpléad nó cúntóir ceann acu, mar sin cuir tic le ceann acu ach amháin mura n-úsáideann aon cheann díobh sin é.\n\nRoghnaigh **Cuir isteach** chun na haonáin a bhfuil tic leo a bhaint. Má thagann luach ar ais níos déanaí, athbhunaíonn Home Assistant an t-aonán lena aitheantas aonáin agus a shocruithe ar feadh tréimhse teoranta. Chun iad go léir a choinneáil, roghnaigh **Neamhaird**.",
             "data": {
               "remove": "Aonáin díchumasaithe gan foinse",
               "remove_unit_mismatch": "Aonáin a ghlac braiteoir néil a n-áit (aonad eile nó staitisticí)",
-              "remove_active": "Aonáin chumasaithe gan foinse (nach bhfuil in aon uathoibriú ná script)"
+              "remove_active": "Aonáin chumasaithe gan foinse (nach bhfuil in aon uathoibriú, script, radharc ná grúpa)"
             }
           }
         },
@@ -2594,12 +2594,11 @@
     },
     "open_web_api_key_expires_soon": {
       "title": "Rachaidh eochair an Open Web API in éag go luath",
-      "description": "De réir na bailíochta a iontráladh léi, tá {days} lá fágtha ag eochair na rochtana Open Web API in \"{title}\". Ina dhiaidh sin ní sheolann an rochtain aon rud go dtí go gcuirtear eochair nua isteach. Cuir ceann eile ina háit in am; imíonn an nóta seo nuair a shábháiltear eochair nua.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Athsholáthair an eochair",
-            "description": "Cruthaigh eochair nua faoi \"API Keys\" sa [tairseach forbróirí]({keys_url}) agus cuir isteach anseo í; fanann córais na rochtana mar atá siad. Roghnaigh \"Read & write\" ach amháin más ceart do Home Assistant an téamh a oibriú. Tuilleadh: [doiciméadú]({key_docs_url}).",
+            "description": "De réir na bailíochta a iontráladh léi, tá {days} lá fágtha ag eochair na rochtana Open Web API in \"{title}\". Ina dhiaidh sin ní sheolann an rochtain aon rud go dtí go gcuirtear eochair nua isteach. Cuir ceann eile ina háit in am; imíonn an nóta seo nuair a shábháiltear eochair nua.\n\nCruthaigh eochair nua faoi \"API Keys\" sa [tairseach forbróirí]({keys_url}) agus cuir isteach anseo í; fanann córais na rochtana mar atá siad. Roghnaigh \"Read & write\" ach amháin más ceart do Home Assistant an téamh a oibriú. Tuilleadh: [doiciméadú]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Cuir isteach eochair nua",
               "open_web_api_key_steps": "Faigh eochair céim ar chéim"
@@ -2648,12 +2647,11 @@
     },
     "open_web_api_key_read_only": {
       "title": "Ní féidir le heochair an Open Web API ach léamh",
-      "description": "Dhiúltaigh an tairseach forbróirí d'athrú a rinneadh le heochair na rochtana Open Web API in \"{title}\": ní féidir leis an eochair ach léamh. Leanann luachanna ag teacht; fanann socruithe na gcóras faoi ghlas. Chun an téamh a oibriú ó Home Assistant, cruthaigh eochair le \"Read & write\" sa tairseach forbróirí agus cuir isteach anseo í, nó cuir an eochair chéanna isteach arís má d'athraigh tú a cead. Imíonn an nóta seo leis an gcéad eochair eile a chuirtear isteach.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Athsholáthair an eochair",
-            "description": "Cruthaigh eochair le \"Read & write\" faoi \"API Keys\" sa [tairseach forbróirí]({keys_url}) agus cuir isteach anseo í, nó cuir an eochair chéanna isteach arís má athraíodh a cead. Fanann córais na rochtana mar atá siad. Tuilleadh: [doiciméadú]({key_docs_url}).",
+            "description": "Dhiúltaigh an tairseach forbróirí d'athrú a rinneadh le heochair na rochtana Open Web API in \"{title}\": ní féidir leis an eochair ach léamh. Leanann luachanna ag teacht; fanann socruithe na gcóras faoi ghlas. Imíonn an nóta seo leis an gcéad eochair eile a chuirtear isteach.\n\nCruthaigh eochair le \"Read & write\" faoi \"API Keys\" sa [tairseach forbróirí]({keys_url}) agus cuir isteach anseo í, nó cuir an eochair chéanna isteach arís má athraíodh a cead. Fanann córais na rochtana mar atá siad. Tuilleadh: [doiciméadú]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Cuir isteach eochair nua",
               "open_web_api_key_steps": "Faigh eochair céim ar chéim"

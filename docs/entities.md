@@ -1435,11 +1435,12 @@ not) are listed in the repair notice **Entities without a source can be
 removed** once two checks at least 24 hours apart found them (at a start and
 once a day, only while the system runs normally); they are removed only when
 you confirm it there. Enabled entities without a source that nobody customised
-(no name, area or label) and no automation or script uses are listed there
-too, in a third list where nothing is ticked: Home Assistant cannot tell
-whether a dashboard shows them, so tick one only if no dashboard uses it.
-Entities you changed (renamed, given an area or a label, disabled or hidden)
-or that an automation or a script uses are not listed; you can disable or hide
+(no name, icon, area or label) and no automation, script, scene or group uses
+are listed there too, in a third list where nothing is ticked: Home Assistant
+cannot tell whether a dashboard, a template or a helper uses them, so tick one
+only if none of these uses it. Entities you changed (renamed, given an icon,
+an area or a label, disabled or hidden), entities a device disabled, and
+entities that an automation, a script, a scene or a group uses are not listed; you can disable or hide
 them, and with the local access they show values again. Home Assistant keeps a
 removed entry while the
 integration's entry exists (and 30 days after that entry is removed): when the

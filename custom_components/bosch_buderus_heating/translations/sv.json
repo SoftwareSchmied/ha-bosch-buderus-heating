@@ -2540,11 +2540,11 @@
         "step": {
           "confirm": {
             "title": "Ta bort entiteter utan källa",
-            "description": "{count} entiteter i den här anläggningen har inte längre någon källa: ingen konfigurerad åtkomst till anläggningen kan leverera deras värden. Den första listan visar entiteter som integrationen har inaktiverat och som ingen använder (inget namn, område, etikett, automation eller skript); de är markerade. Den andra listan visar entiteter som inte längre får något värde eftersom en molnsensor med en annan enhet nu visar deras värde; markera en bara om du inte längre behöver den. Den tredje listan visar aktiverade entiteter utan källa som ingen har anpassat (inget namn, område eller etikett) och som ingen automation eller skript använder; ingen är markerad. Home Assistant kan inte avgöra om en instrumentpanel visar någon av dem, så markera en bara om ingen instrumentpanel använder den.\n\nVälj **Skicka** för att ta bort de markerade entiteterna. Om ett värde kommer tillbaka senare återställer Home Assistant entiteten med dess entitets-ID och inställningar under en begränsad tid. Välj **Ignorera** för att behålla alla.",
+            "description": "{count} entiteter i den här anläggningen har inte längre någon källa: ingen konfigurerad åtkomst till anläggningen kan leverera deras värden. Den första listan visar entiteter som integrationen har inaktiverat och som ingen använder (inget namn, område, etikett, automation eller skript); de är markerade. Den andra listan visar entiteter som inte längre får något värde eftersom en molnsensor med en annan enhet nu visar deras värde; markera en bara om du inte längre behöver den. Den tredje listan visar aktiverade entiteter utan källa som ingen har anpassat (inget namn, område eller etikett) och som ingen automation, skript, scen eller grupp använder; ingen är markerad. Home Assistant kan inte avgöra om en instrumentpanel, en mall eller en hjälpare använder någon av dem, så markera en bara om ingen av dessa använder den.\n\nVälj **Skicka** för att ta bort de markerade entiteterna. Om ett värde kommer tillbaka senare återställer Home Assistant entiteten med dess entitets-ID och inställningar under en begränsad tid. Välj **Ignorera** för att behålla alla.",
             "data": {
               "remove": "Inaktiverade entiteter utan källa",
               "remove_unit_mismatch": "Entiteter ersatta av en molnsensor (annan enhet eller statistik)",
-              "remove_active": "Aktiverade entiteter utan källa (i ingen automation eller skript)"
+              "remove_active": "Aktiverade entiteter utan källa (i ingen automation, skript, scen eller grupp)"
             }
           }
         },
@@ -2594,12 +2594,11 @@
     },
     "open_web_api_key_expires_soon": {
       "title": "Nyckeln för Open Web API går snart ut",
-      "description": "Enligt den giltighet som angavs med den har nyckeln för Open Web API-åtkomsten i \"{title}\" {days} dagar kvar. Därefter skickar åtkomsten ingenting förrän en ny nyckel anges. Byt ut den i tid; den här notisen försvinner när en ny nyckel har sparats.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Byt ut nyckeln",
-            "description": "Skapa en ny nyckel under \"API Keys\" i [utvecklarportalen]({keys_url}) och ange den här; åtkomstens anläggningar förblir som de är. Välj \"Read & write\" bara om Home Assistant ska styra värmen. Mer: [dokumentation]({key_docs_url}).",
+            "description": "Enligt den giltighet som angavs med den har nyckeln för Open Web API-åtkomsten i \"{title}\" {days} dagar kvar. Därefter skickar åtkomsten ingenting förrän en ny nyckel anges. Byt ut den i tid; den här notisen försvinner när en ny nyckel har sparats.\n\nSkapa en ny nyckel under \"API Keys\" i [utvecklarportalen]({keys_url}) och ange den här; åtkomstens anläggningar förblir som de är. Välj \"Read & write\" bara om Home Assistant ska styra värmen. Mer: [dokumentation]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Ange en ny nyckel",
               "open_web_api_key_steps": "Skaffa en nyckel steg för steg"
@@ -2648,12 +2647,11 @@
     },
     "open_web_api_key_read_only": {
       "title": "Nyckeln för Open Web API får bara läsa",
-      "description": "Utvecklarportalen avvisade en ändring som gjordes med nyckeln för Open Web API-åtkomsten i \"{title}\": nyckeln får bara läsa. Värdena fortsätter att komma; anläggningarnas inställningar förblir låsta. För att styra värmen från Home Assistant, skapa en nyckel med \"Read & write\" i utvecklarportalen och ange den här, eller ange samma nyckel igen om du har ändrat dess behörighet. Den här notisen försvinner med nästa nyckel som anges.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Byt ut nyckeln",
-            "description": "Skapa en nyckel med \"Read & write\" under \"API Keys\" i [utvecklarportalen]({keys_url}) och ange den här, eller ange samma nyckel igen om dess behörighet har ändrats. Åtkomstens anläggningar förblir som de är. Mer: [dokumentation]({key_docs_url}).",
+            "description": "Utvecklarportalen avvisade en ändring som gjordes med nyckeln för Open Web API-åtkomsten i \"{title}\": nyckeln får bara läsa. Värdena fortsätter att komma; anläggningarnas inställningar förblir låsta. Den här notisen försvinner med nästa nyckel som anges.\n\nSkapa en nyckel med \"Read & write\" under \"API Keys\" i [utvecklarportalen]({keys_url}) och ange den här, eller ange samma nyckel igen om dess behörighet har ändrats. Åtkomstens anläggningar förblir som de är. Mer: [dokumentation]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Ange en ny nyckel",
               "open_web_api_key_steps": "Skaffa en nyckel steg för steg"

@@ -2540,11 +2540,11 @@
         "step": {
           "confirm": {
             "title": "Remove entities without a source",
-            "description": "{count} entities of this system have no source any more: no configured access of the system can deliver their readings. The first list shows entities the integration disabled and nobody uses (no name, area, label, automation or script); they are ticked. The second list shows entities that no longer get a value because a cloud sensor with another unit now shows their reading; tick one only if you no longer need it. The third list shows enabled entities without a source that nobody customised (no name, area or label) and no automation or script uses; none is ticked. Home Assistant cannot tell whether a dashboard shows one of them, so tick one only if no dashboard uses it.\n\nSelect **Submit** to remove the ticked entities. If a reading comes back later, Home Assistant restores the entity with its entity ID and settings, for a limited time. To keep all of them, select **Ignore**.",
+            "description": "{count} entities of this system have no source any more: no configured access of the system can deliver their readings. The first list shows entities the integration disabled and nobody uses (no name, area, label, automation or script); they are ticked. The second list shows entities that no longer get a value because a cloud sensor with another unit now shows their reading; tick one only if you no longer need it. The third list shows enabled entities without a source that nobody customised (no name, area or label) and no automation, script, scene or group uses; none is ticked. Home Assistant cannot tell whether a dashboard, a template or a helper uses one of them, so tick one only if none of these uses it.\n\nSelect **Submit** to remove the ticked entities. If a reading comes back later, Home Assistant restores the entity with its entity ID and settings, for a limited time. To keep all of them, select **Ignore**.",
             "data": {
               "remove": "Disabled entities without a source",
               "remove_unit_mismatch": "Entities a cloud sensor replaced (other unit or statistics)",
-              "remove_active": "Enabled entities without a source (in no automation or script)"
+              "remove_active": "Enabled entities without a source (in no automation, script, scene or group)"
             }
           }
         },
@@ -2594,12 +2594,11 @@
     },
     "open_web_api_key_expires_soon": {
       "title": "Open Web API key expires soon",
-      "description": "By the validity entered with it, the key of the Open Web API access in \"{title}\" has {days} days left. After that the access sends nothing until a new key is entered. Replace it in time; this note disappears once a new key is saved.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Replace the key",
-            "description": "Create a new key under \"API Keys\" in the [developer portal]({keys_url}) and enter it here; the systems of the access stay as they are. Choose \"Read & write\" only if Home Assistant should operate the heating. More: [documentation]({key_docs_url}).",
+            "description": "By the validity entered with it, the key of the Open Web API access in \"{title}\" has {days} days left. After that the access sends nothing until a new key is entered. Replace it in time; this note disappears once a new key is saved.\n\nCreate a new key under \"API Keys\" in the [developer portal]({keys_url}) and enter it here; the systems of the access stay as they are. Choose \"Read & write\" only if Home Assistant should operate the heating. More: [documentation]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Enter a new key",
               "open_web_api_key_steps": "Get a key step by step"
@@ -2648,12 +2647,11 @@
     },
     "open_web_api_key_read_only": {
       "title": "Open Web API key may only read",
-      "description": "The developer portal refused a change made with the key of the Open Web API access in \"{title}\": the key may only read. Values keep coming; the settings of the systems stay locked. To operate the heating from Home Assistant, create a key with \"Read & write\" in the developer portal and enter it here, or enter the same key again if you changed its permission. This note disappears with the next key entered.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Replace the key",
-            "description": "Create a key with \"Read & write\" under \"API Keys\" in the [developer portal]({keys_url}) and enter it here, or enter the same key again if its permission changed. The systems of the access stay as they are. More: [documentation]({key_docs_url}).",
+            "description": "The developer portal refused a change made with the key of the Open Web API access in \"{title}\": the key may only read. Values keep coming; the settings of the systems stay locked. This note disappears with the next key entered.\n\nCreate a key with \"Read & write\" under \"API Keys\" in the [developer portal]({keys_url}) and enter it here, or enter the same key again if its permission changed. The systems of the access stay as they are. More: [documentation]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Enter a new key",
               "open_web_api_key_steps": "Get a key step by step"

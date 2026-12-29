@@ -2540,11 +2540,11 @@
         "step": {
           "confirm": {
             "title": "Entitäten ohne Quelle entfernen",
-            "description": "{count} Entitäten dieser Anlage haben keine Quelle mehr: Kein eingerichteter Zugang der Anlage kann ihre Werte liefern. Die erste Liste zeigt Entitäten, die die Integration deaktiviert hat und die niemand nutzt (kein Name, Bereich, Label, keine Automation und kein Skript); sie sind angehakt. Die zweite Liste zeigt Entitäten, die keinen Wert mehr bekommen, weil jetzt ein Cloud-Sensor mit anderer Einheit ihren Wert zeigt; hake eine nur an, wenn du sie nicht mehr brauchst. Die dritte Liste zeigt aktive Entitäten ohne Quelle, die niemand angepasst hat (kein Name, Bereich, Label) und die keine Automation und kein Skript nutzt; keine ist angehakt. Ob ein Dashboard eine davon zeigt, kann Home Assistant nicht prüfen; hake eine nur an, wenn kein Dashboard sie nutzt.\n\nWähle **OK**, um die angehakten Entitäten zu entfernen. Kommt ein Wert später zurück, stellt Home Assistant die Entität mit ihrer Entitäts-ID und ihren Einstellungen wieder her, für eine begrenzte Zeit. Um alle zu behalten, wähle **Ignorieren**.",
+            "description": "{count} Entitäten dieser Anlage haben keine Quelle mehr: Kein eingerichteter Zugang der Anlage kann ihre Werte liefern. Die erste Liste zeigt Entitäten, die die Integration deaktiviert hat und die niemand nutzt (kein Name, Bereich, Label, keine Automation und kein Skript); sie sind angehakt. Die zweite Liste zeigt Entitäten, die keinen Wert mehr bekommen, weil jetzt ein Cloud-Sensor mit anderer Einheit ihren Wert zeigt; hake eine nur an, wenn du sie nicht mehr brauchst. Die dritte Liste zeigt aktive Entitäten ohne Quelle, die niemand angepasst hat (kein Name, Bereich, Label) und die keine Automation, kein Skript, keine Szene und keine Gruppe nutzt; keine ist angehakt. Ob ein Dashboard, eine Vorlage oder ein Helfer eine davon nutzt, kann Home Assistant nicht prüfen; hake eine nur an, wenn nichts davon sie nutzt.\n\nWähle **OK**, um die angehakten Entitäten zu entfernen. Kommt ein Wert später zurück, stellt Home Assistant die Entität mit ihrer Entitäts-ID und ihren Einstellungen wieder her, für eine begrenzte Zeit. Um alle zu behalten, wähle **Ignorieren**.",
             "data": {
               "remove": "Deaktivierte Entitäten ohne Quelle",
               "remove_unit_mismatch": "Durch einen Cloud-Sensor ersetzte Entitäten (andere Einheit oder Statistik)",
-              "remove_active": "Aktive Entitäten ohne Quelle (in keiner Automation und keinem Skript)"
+              "remove_active": "Aktive Entitäten ohne Quelle (in keiner Automation, keinem Skript, keiner Szene und keiner Gruppe)"
             }
           }
         },
@@ -2594,12 +2594,11 @@
     },
     "open_web_api_key_expires_soon": {
       "title": "Schlüssel der Open Web API läuft bald ab",
-      "description": "Nach der eingegebenen Gültigkeit hat der Schlüssel des Open-Web-API-Zugangs in „{title}“ noch {days} Tage. Danach sendet der Zugang nichts mehr, bis ein neuer Schlüssel eingegeben ist. Ersetze ihn rechtzeitig; dieser Hinweis verschwindet, sobald ein neuer Schlüssel gespeichert ist.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Schlüssel ersetzen",
-            "description": "Lege unter „API Keys“ im [Entwicklerportal]({keys_url}) einen neuen Schlüssel an und gib ihn hier ein; die Anlagen des Zugangs bleiben, wie sie sind. Wähle „Read & write“ nur, wenn Home Assistant die Heizung bedienen soll. Mehr dazu: [Dokumentation]({key_docs_url}).",
+            "description": "Nach der eingegebenen Gültigkeit hat der Schlüssel des Open-Web-API-Zugangs in „{title}“ noch {days} Tage. Danach sendet der Zugang nichts mehr, bis ein neuer Schlüssel eingegeben ist. Ersetze ihn rechtzeitig; dieser Hinweis verschwindet, sobald ein neuer Schlüssel gespeichert ist.\n\nLege unter „API Keys“ im [Entwicklerportal]({keys_url}) einen neuen Schlüssel an und gib ihn hier ein; die Anlagen des Zugangs bleiben, wie sie sind. Wähle „Read & write“ nur, wenn Home Assistant die Heizung bedienen soll. Mehr dazu: [Dokumentation]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Neuen Schlüssel eingeben",
               "open_web_api_key_steps": "Schritt für Schritt: Schlüssel holen"
@@ -2648,12 +2647,11 @@
     },
     "open_web_api_key_read_only": {
       "title": "Schlüssel der Open Web API darf nur lesen",
-      "description": "Das Entwicklerportal hat eine Änderung mit dem Schlüssel des Open-Web-API-Zugangs in „{title}“ abgelehnt: Der Schlüssel darf nur lesen. Werte kommen weiter; die Einstellungen der Anlagen bleiben gesperrt. Soll Home Assistant die Heizung bedienen, lege im Entwicklerportal einen Schlüssel mit „Read & write“ an und gib ihn hier ein, oder gib denselben Schlüssel erneut ein, wenn du seine Berechtigung geändert hast. Dieser Hinweis verschwindet mit dem nächsten eingegebenen Schlüssel.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Schlüssel ersetzen",
-            "description": "Lege unter „API Keys“ im [Entwicklerportal]({keys_url}) einen Schlüssel mit „Read & write“ an und gib ihn hier ein, oder gib denselben Schlüssel erneut ein, wenn sich seine Berechtigung geändert hat. Die Anlagen des Zugangs bleiben, wie sie sind. Mehr dazu: [Dokumentation]({key_docs_url}).",
+            "description": "Das Entwicklerportal hat eine Änderung mit dem Schlüssel des Open-Web-API-Zugangs in „{title}“ abgelehnt: Der Schlüssel darf nur lesen. Werte kommen weiter; die Einstellungen der Anlagen bleiben gesperrt. Dieser Hinweis verschwindet mit dem nächsten eingegebenen Schlüssel.\n\nLege unter „API Keys“ im [Entwicklerportal]({keys_url}) einen Schlüssel mit „Read & write“ an und gib ihn hier ein, oder gib denselben Schlüssel erneut ein, wenn sich seine Berechtigung geändert hat. Die Anlagen des Zugangs bleiben, wie sie sind. Mehr dazu: [Dokumentation]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Neuen Schlüssel eingeben",
               "open_web_api_key_steps": "Schritt für Schritt: Schlüssel holen"

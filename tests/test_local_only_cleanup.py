@@ -12,13 +12,16 @@ hand-over 8C-c with its real sensors is in test_local_first_merge.
 from __future__ import annotations
 
 import logging
+import sys
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
+from homeassistant.components.homeassistant import scene as ha_scene
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers import label_registry as lr
@@ -794,42 +797,80 @@ async def test_the_repair_aborts_when_nothing_is_left_or_unknown(
 
 
 def _touch(hass, entity_id: str, use: str) -> list:
-    """Customise the enabled entry or use it in an automation or a script;
-    the patches to start (Home Assistant's helpers)."""
+    """Customise the enabled entry, disable it by its device or use it in an
+    automation, a script, a scene or a group; the patches to start (Home
+    Assistant's helpers)."""
     registry = er.async_get(hass)
-    if use == "renamed":
-        registry.async_update_entity(entity_id, name="My reading")
+    changes = {
+        "renamed": {"name": "My reading"},
+        "icon": {"icon": "mdi:flash"},
+        "hidden": {"hidden_by": er.RegistryEntryHider.USER},
+    }
     if use == "area":
-        area = ar.async_get(hass).async_create("Cellar").id
-        registry.async_update_entity(entity_id, area_id=area)
+        changes[use] = {"area_id": ar.async_get(hass).async_create("Cellar").id}
     if use == "labelled":
         label = lr.async_get(hass).async_create("Heating").label_id
-        registry.async_update_entity(entity_id, labels={label})
-    lookups = {"automation": "automations_with_entity", "script": "scripts_with_entity"}
-    if use not in lookups:
-        return []
-    hass.config.components.add(use)
-    return [
-        patch(
-            f"homeassistant.components.{use}.{lookups[use]}",
-            side_effect=lambda _hass, found: (
-                [f"{use}.heating"] if found == entity_id else []
-            ),
+        changes[use] = {"labels": {label}}
+    if use in changes:
+        registry.async_update_entity(entity_id, **changes[use])
+    if use == "device":  # Home Assistant derives the disabler from the device
+        devices = dr.async_get(hass)
+        device = devices.async_get_or_create(
+            config_entry_id=registry.async_get(entity_id).config_entry_id,
+            identifiers={(DOMAIN, "e16-device")},
         )
-    ]
+        registry.async_update_entity(entity_id, device_id=device.id)
+        devices.async_update_device(device.id, disabled_by=dr.DeviceEntryDisabler.USER)
+        disabled = registry.async_get(entity_id).disabled_by
+        assert disabled is er.RegistryEntryDisabler.DEVICE
+
+    def users(_hass, found):
+        return [f"{use}.heating"] if found == entity_id else []
+
+    lookups = {
+        "automation": "homeassistant.components.automation.automations_with_entity",
+        "script": "homeassistant.components.script.scripts_with_entity",
+        "group": "homeassistant.components.group.groups_with_entity",
+    }
+    if use in lookups:
+        hass.config.components.add(use)
+        return [patch(lookups[use], side_effect=users)]
+    if use == "scene":
+        hass.config.components.add(use)
+        return [patch.object(ha_scene, "scenes_with_entity", side_effect=users)]
+    if use == "scene_unknown":  # the scenes run, their platform is not loaded
+        hass.config.components.add("scene")
+        return [patch.dict(sys.modules, {ha_scene.__name__: None})]
+    return []
 
 
 @pytest.mark.parametrize(
-    "use", ["active", "renamed", "area", "labelled", "automation", "script"]
+    "use",
+    [
+        "active",
+        "renamed",
+        "icon",
+        "hidden",
+        "area",
+        "labelled",
+        "device",
+        "automation",
+        "script",
+        "scene",
+        "scene_unknown",
+        "group",
+    ],
 )
 async def test_an_active_untouched_entry_is_the_third_group(
     hass, plant, freezer, use
 ) -> None:
-    """OA-UX3-S17 (AENDERUNGEN 0f no. 23): an enabled entry without a source
-    that nobody named, put in an area or labelled and that no automation or
-    script uses is offered in the third group, after two healthy checks at
-    least 24 h apart like the other groups; a name, an area, a label, an
-    automation or a script keeps it out (in use, never offered)."""
+    """OA-UX3-S17 (AENDERUNGEN 0f no. 23, RV-OA-UX3 round 3 W-1, W-2): an
+    enabled entry without a source that nobody named, gave an icon, hid, put
+    in an area or labelled and that no automation, script, scene or group
+    uses is offered in the third group, after two healthy checks at least
+    24 h apart like the other groups; each of these keeps it out (in use,
+    never offered), so does a device that disabled it and scenes whose
+    platform is not loaded (in doubt in use)."""
     item = plant()
     entity_id = item.register(single(APP_ONLY), "active")
     patches = _touch(hass, entity_id, use)
@@ -945,6 +986,29 @@ async def test_without_candidates_the_repair_has_no_third_group(
     registry = er.async_get(hass)
     assert registry.async_get(lone) is None and registry.async_get(used)
     assert cleanup.diagnostics(item.coordinator)["active_untouched"] == 0
+
+
+async def test_a_later_active_candidate_needs_its_own_two_checks(
+    hass, plant, freezer
+) -> None:
+    """OA-UX3-S21 (RV-OA-UX3 round 3 W-2, rule 5 per entry): an enabled,
+    untouched entry that comes while another one of the third group is
+    offered waits for its own two checks 24 h apart, in the notice and in
+    the repair."""
+    item = plant()
+    first = item.register(single(APP_ONLY), "active")
+    await item.start()
+    await later(hass, freezer, cleanup.CHECK_INTERVAL.total_seconds())
+    assert item.issue.translation_placeholders == {"count": "1"}
+    second = item.register(single("/heatSources/eHeater/powerElecActual"), "active")
+    await later(hass, freezer, cleanup.CHECK_INTERVAL.total_seconds())
+    offered = await cleanup.async_offered(hass, ENTRY, TARGET)
+    assert offered.active_untouched == (first,)
+    assert item.issue.translation_placeholders == {"count": "1"}
+    await later(hass, freezer, cleanup.CHECK_INTERVAL.total_seconds())
+    offered = await cleanup.async_offered(hass, ENTRY, TARGET)
+    assert offered.active_untouched == tuple(sorted((first, second)))
+    assert item.issue.translation_placeholders == {"count": "2"}
 
 
 # ------------------------------------------------------------- RV-OA-11b

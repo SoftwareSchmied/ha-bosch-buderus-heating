@@ -2540,11 +2540,11 @@
         "step": {
           "confirm": {
             "title": "Rimuovi le entità senza fonte",
-            "description": "{count} entità di questo impianto non hanno più una fonte: nessun accesso configurato dell'impianto può fornire i loro valori. Il primo elenco mostra le entità che l'integrazione ha disattivato e che nessuno usa (nessun nome, area, etichetta, automazione o script); sono selezionate. Il secondo elenco mostra le entità che non ricevono più un valore perché ora un sensore cloud con un'altra unità mostra il loro valore; selezionane una solo se non ti serve più. Il terzo elenco mostra le entità attive senza fonte che nessuno ha personalizzato (nessun nome, area o etichetta) e che nessuna automazione o script usa; nessuna è selezionata. Home Assistant non può sapere se una dashboard ne mostra una, quindi selezionane una solo se nessuna dashboard la usa.\n\nSeleziona **Invia** per rimuovere le entità selezionate. Se un valore torna più tardi, Home Assistant ripristina l'entità con il suo ID entità e le sue impostazioni per un tempo limitato. Per conservarle tutte, seleziona **Ignora**.",
+            "description": "{count} entità di questo impianto non hanno più una fonte: nessun accesso configurato dell'impianto può fornire i loro valori. Il primo elenco mostra le entità che l'integrazione ha disattivato e che nessuno usa (nessun nome, area, etichetta, automazione o script); sono selezionate. Il secondo elenco mostra le entità che non ricevono più un valore perché ora un sensore cloud con un'altra unità mostra il loro valore; selezionane una solo se non ti serve più. Il terzo elenco mostra le entità attive senza fonte che nessuno ha personalizzato (nessun nome, area o etichetta) e che nessuna automazione, script, scena o gruppo usa; nessuna è selezionata. Home Assistant non può sapere se una dashboard, un template o un aiutante ne usa una, quindi selezionane una solo se nessuno di questi la usa.\n\nSeleziona **Invia** per rimuovere le entità selezionate. Se un valore torna più tardi, Home Assistant ripristina l'entità con il suo ID entità e le sue impostazioni per un tempo limitato. Per conservarle tutte, seleziona **Ignora**.",
             "data": {
               "remove": "Entità disattivate senza fonte",
               "remove_unit_mismatch": "Entità sostituite da un sensore cloud (altra unità o statistiche)",
-              "remove_active": "Entità attive senza fonte (in nessuna automazione o script)"
+              "remove_active": "Entità attive senza fonte (in nessuna automazione, script, scena o gruppo)"
             }
           }
         },
@@ -2594,12 +2594,11 @@
     },
     "open_web_api_key_expires_soon": {
       "title": "La chiave Open Web API scade presto",
-      "description": "In base alla validità inserita, alla chiave dell'accesso Open Web API in “{title}” restano {days} giorni. Dopodiché l'accesso non invia più nulla finché non viene inserita una nuova chiave. Sostituiscila in tempo; questa nota scompare appena viene salvata una nuova chiave.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Sostituisci la chiave",
-            "description": "Crea una nuova chiave in “API Keys” nel [portale sviluppatori]({keys_url}) e inseriscila qui; gli impianti dell'accesso restano invariati. Scegli “Read & write” solo se Home Assistant deve comandare il riscaldamento. Altro: [documentazione]({key_docs_url}).",
+            "description": "In base alla validità inserita, alla chiave dell'accesso Open Web API in “{title}” restano {days} giorni. Dopodiché l'accesso non invia più nulla finché non viene inserita una nuova chiave. Sostituiscila in tempo; questa nota scompare appena viene salvata una nuova chiave.\n\nCrea una nuova chiave in “API Keys” nel [portale sviluppatori]({keys_url}) e inseriscila qui; gli impianti dell'accesso restano invariati. Scegli “Read & write” solo se Home Assistant deve comandare il riscaldamento. Altro: [documentazione]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Inserisci una nuova chiave",
               "open_web_api_key_steps": "Ottieni una chiave passo dopo passo"
@@ -2648,12 +2647,11 @@
     },
     "open_web_api_key_read_only": {
       "title": "La chiave Open Web API può solo leggere",
-      "description": "Il portale sviluppatori ha rifiutato una modifica fatta con la chiave dell'accesso Open Web API in “{title}”: la chiave può solo leggere. I valori continuano ad arrivare; le impostazioni degli impianti restano bloccate. Per comandare il riscaldamento da Home Assistant, crea una chiave con “Read & write” nel portale sviluppatori e inseriscila qui, oppure inserisci di nuovo la stessa chiave se ne hai cambiato il permesso. Questa nota scompare con la prossima chiave inserita.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Sostituisci la chiave",
-            "description": "Crea una chiave con “Read & write” in “API Keys” nel [portale sviluppatori]({keys_url}) e inseriscila qui, oppure inserisci di nuovo la stessa chiave se il suo permesso è cambiato. Gli impianti dell'accesso restano invariati. Altro: [documentazione]({key_docs_url}).",
+            "description": "Il portale sviluppatori ha rifiutato una modifica fatta con la chiave dell'accesso Open Web API in “{title}”: la chiave può solo leggere. I valori continuano ad arrivare; le impostazioni degli impianti restano bloccate. Questa nota scompare con la prossima chiave inserita.\n\nCrea una chiave con “Read & write” in “API Keys” nel [portale sviluppatori]({keys_url}) e inseriscila qui, oppure inserisci di nuovo la stessa chiave se il suo permesso è cambiato. Gli impianti dell'accesso restano invariati. Altro: [documentazione]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Inserisci una nuova chiave",
               "open_web_api_key_steps": "Ottieni una chiave passo dopo passo"
@@ -2702,11 +2700,11 @@
     },
     "open_web_api_gateway_not_supported": {
       "title": "Gateway non servito dall'Open Web API",
-      "description": "L'Open Web API non serve il gateway che termina con {gateway} in “{title}”: ha risposto di nuovo “not supported” nelle verifiche dopo 15 minuti, 1 ora e 6 ore. L'impianto resta configurato ma non riceve valori attuali tramite questo accesso. Usa per esso l'account dell'app o un accesso locale: **Configura → Connessioni → Cambia l'accesso cloud di un impianto**. Home Assistant verifica di nuovo ogni giorno; questa nota scompare appena il gateway risponde o l'impianto viene deselezionato."
+      "description": "L'Open Web API non serve il gateway che termina con {gateway} in “{title}”: ha risposto di nuovo “non supportato” nelle verifiche dopo 15 minuti, 1 ora e 6 ore. L'impianto resta configurato ma non riceve valori attuali tramite questo accesso. Usa per esso l'account dell'app o un accesso locale: **Configura → Connessioni → Cambia l'accesso cloud di un impianto**. Home Assistant verifica di nuovo ogni giorno; questa nota scompare appena il gateway risponde o l'impianto viene deselezionato."
     },
     "open_web_api_access_ended": {
       "title": "L'Open Web API non risponde più",
-      "description": "L'Open Web API non serve più la chiave di “{title}”: ogni valore era “not found” in due ricerche a un'ora di distanza, e l'elenco della chiave lo ha confermato. L'Open Web API potrebbe essere stata dismessa, oppure l'accesso di questa chiave è stato revocato. Passa gli impianti all'account dell'app: **Configura → Connessioni → Cambia l'accesso cloud di un impianto**. Questa nota scompare alla prima risposta valida."
+      "description": "L'Open Web API non serve più la chiave di “{title}”: ogni valore era “non trovato” in due ricerche a un'ora di distanza, e l'elenco della chiave lo ha confermato. L'Open Web API potrebbe essere stata dismessa, oppure l'accesso di questa chiave è stato revocato. Passa gli impianti all'account dell'app: **Configura → Connessioni → Cambia l'accesso cloud di un impianto**. Questa nota scompare alla prima risposta valida."
     }
   },
   "exceptions": {

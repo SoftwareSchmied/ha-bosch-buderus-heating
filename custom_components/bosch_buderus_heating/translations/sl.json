@@ -2540,11 +2540,11 @@
         "step": {
           "confirm": {
             "title": "Odstrani entitete brez vira",
-            "description": "{count} entitet tega sistema nima več vira: noben nastavljen dostop sistema ne more dostaviti njihovih vrednosti. Prvi seznam prikazuje entitete, ki jih je integracija onemogočila in jih nihče ne uporablja (brez imena, območja, oznake, avtomatizacije ali skripta); označene so. Drugi seznam prikazuje entitete, ki ne dobivajo več vrednosti, ker njihovo vrednost zdaj prikazuje senzor v oblaku z drugo enoto; označite katero samo, če je ne potrebujete več. Tretji seznam prikazuje omogočene entitete brez vira, ki jih nihče ni prilagodil (brez imena, območja ali oznake) in jih ne uporablja nobena avtomatizacija ali skript; nobena ni označena. Home Assistant ne more ugotoviti, ali katero od njih prikazuje nadzorna plošča, zato označite katero samo, če je ne uporablja nobena nadzorna plošča.\n\nIzberite **Pošlji**, da odstranite označene entitete. Če se vrednost pozneje vrne, Home Assistant za omejen čas obnovi entiteto z njenim ID-jem entitete in nastavitvami. Če jih želite obdržati vse, izberite **Prezri**.",
+            "description": "{count} entitet tega sistema nima več vira: noben nastavljen dostop sistema ne more dostaviti njihovih vrednosti. Prvi seznam prikazuje entitete, ki jih je integracija onemogočila in jih nihče ne uporablja (brez imena, območja, oznake, avtomatizacije ali skripta); označene so. Drugi seznam prikazuje entitete, ki ne dobivajo več vrednosti, ker njihovo vrednost zdaj prikazuje senzor v oblaku z drugo enoto; označite katero samo, če je ne potrebujete več. Tretji seznam prikazuje omogočene entitete brez vira, ki jih nihče ni prilagodil (brez imena, območja ali oznake) in jih ne uporablja nobena avtomatizacija, skript, scena ali skupina; nobena ni označena. Home Assistant ne more ugotoviti, ali katero od njih uporablja nadzorna plošča, predloga ali pomočnik, zato označite katero samo, če je nič od tega ne uporablja.\n\nIzberite **Pošlji**, da odstranite označene entitete. Če se vrednost pozneje vrne, Home Assistant za omejen čas obnovi entiteto z njenim ID-jem entitete in nastavitvami. Če jih želite obdržati vse, izberite **Prezri**.",
             "data": {
               "remove": "Onemogočene entitete brez vira",
               "remove_unit_mismatch": "Entitete, ki jih je nadomestil senzor v oblaku (druga enota ali statistika)",
-              "remove_active": "Omogočene entitete brez vira (v nobeni avtomatizaciji ali skriptu)"
+              "remove_active": "Omogočene entitete brez vira (v nobeni avtomatizaciji, skriptu, sceni ali skupini)"
             }
           }
         },
@@ -2594,12 +2594,11 @@
     },
     "open_web_api_key_expires_soon": {
       "title": "Ključ Open Web API kmalu poteče",
-      "description": "Glede na veljavnost, vneseno skupaj z njim, ima ključ dostopa Open Web API v \"{title}\" še {days} dni veljavnosti. Nato dostop ne pošilja ničesar, dokler ni vnesen nov ključ. Pravočasno ga zamenjajte; ta opomba izgine, ko je shranjen nov ključ.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Zamenjajte ključ",
-            "description": "Ustvarite nov ključ pod \"API Keys\" v [portalu za razvijalce]({keys_url}) in ga vnesite tukaj; sistemi dostopa ostanejo nespremenjeni. \"Read & write\" izberite samo, če naj Home Assistant upravlja ogrevanje. Več: [dokumentacija]({key_docs_url}).",
+            "description": "Glede na veljavnost, vneseno skupaj z njim, ima ključ dostopa Open Web API v \"{title}\" še {days} dni veljavnosti. Nato dostop ne pošilja ničesar, dokler ni vnesen nov ključ. Pravočasno ga zamenjajte; ta opomba izgine, ko je shranjen nov ključ.\n\nUstvarite nov ključ pod \"API Keys\" v [portalu za razvijalce]({keys_url}) in ga vnesite tukaj; sistemi dostopa ostanejo nespremenjeni. \"Read & write\" izberite samo, če naj Home Assistant upravlja ogrevanje. Več: [dokumentacija]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Vnesi nov ključ",
               "open_web_api_key_steps": "Pridobi ključ korak za korakom"
@@ -2648,12 +2647,11 @@
     },
     "open_web_api_key_read_only": {
       "title": "Ključ Open Web API sme samo brati",
-      "description": "Portal za razvijalce je zavrnil spremembo, narejeno s ključem dostopa Open Web API v \"{title}\": ključ sme samo brati. Vrednosti še naprej prihajajo; nastavitve sistemov ostanejo zaklenjene. Če želite ogrevanje upravljati iz Home Assistant, v portalu za razvijalce ustvarite ključ z \"Read & write\" in ga vnesite tukaj ali znova vnesite isti ključ, če ste spremenili njegovo dovoljenje. Ta opomba izgine ob naslednjem vnesenem ključu.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Zamenjajte ključ",
-            "description": "Ustvarite ključ z \"Read & write\" pod \"API Keys\" v [portalu za razvijalce]({keys_url}) in ga vnesite tukaj ali znova vnesite isti ključ, če se je njegovo dovoljenje spremenilo. Sistemi dostopa ostanejo nespremenjeni. Več: [dokumentacija]({key_docs_url}).",
+            "description": "Portal za razvijalce je zavrnil spremembo, narejeno s ključem dostopa Open Web API v \"{title}\": ključ sme samo brati. Vrednosti še naprej prihajajo; nastavitve sistemov ostanejo zaklenjene. Ta opomba izgine ob naslednjem vnesenem ključu.\n\nUstvarite ključ z \"Read & write\" pod \"API Keys\" v [portalu za razvijalce]({keys_url}) in ga vnesite tukaj ali znova vnesite isti ključ, če se je njegovo dovoljenje spremenilo. Sistemi dostopa ostanejo nespremenjeni. Več: [dokumentacija]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Vnesi nov ključ",
               "open_web_api_key_steps": "Pridobi ključ korak za korakom"

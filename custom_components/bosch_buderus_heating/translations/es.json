@@ -2540,11 +2540,11 @@
         "step": {
           "confirm": {
             "title": "Eliminar entidades sin fuente",
-            "description": "{count} entidades de esta instalación ya no tienen fuente: ningún acceso configurado de la instalación puede proporcionar sus valores. La primera lista muestra entidades que la integración desactivó y que nadie usa (sin nombre, área, etiqueta, automatización ni script); están marcadas. La segunda lista muestra entidades que ya no reciben valor porque ahora un sensor de la nube con otra unidad muestra su valor; marca una solo si ya no la necesitas. La tercera lista muestra entidades activadas sin fuente que nadie ha personalizado (sin nombre, área ni etiqueta) y que no usa ninguna automatización ni script; ninguna está marcada. Home Assistant no puede saber si un panel muestra alguna de ellas, así que marca una solo si ningún panel la usa.\n\nSelecciona **Enviar** para eliminar las entidades marcadas. Si un valor vuelve más tarde, Home Assistant restaura la entidad con su ID de entidad y su configuración durante un tiempo limitado. Para conservarlas todas, selecciona **Ignorar**.",
+            "description": "{count} entidades de esta instalación ya no tienen fuente: ningún acceso configurado de la instalación puede proporcionar sus valores. La primera lista muestra entidades que la integración desactivó y que nadie usa (sin nombre, área, etiqueta, automatización ni script); están marcadas. La segunda lista muestra entidades que ya no reciben valor porque ahora un sensor de la nube con otra unidad muestra su valor; marca una solo si ya no la necesitas. La tercera lista muestra entidades activadas sin fuente que nadie ha personalizado (sin nombre, área ni etiqueta) y que no usa ninguna automatización, script, escena ni grupo; ninguna está marcada. Home Assistant no puede saber si un panel, una plantilla o un ayudante usa alguna de ellas, así que marca una solo si ninguno de ellos la usa.\n\nSelecciona **Enviar** para eliminar las entidades marcadas. Si un valor vuelve más tarde, Home Assistant restaura la entidad con su ID de entidad y su configuración durante un tiempo limitado. Para conservarlas todas, selecciona **Ignorar**.",
             "data": {
               "remove": "Entidades desactivadas sin fuente",
               "remove_unit_mismatch": "Entidades sustituidas por un sensor de la nube (otra unidad o estadísticas)",
-              "remove_active": "Entidades activadas sin fuente (en ninguna automatización ni script)"
+              "remove_active": "Entidades activadas sin fuente (en ninguna automatización, script, escena ni grupo)"
             }
           }
         },
@@ -2594,12 +2594,11 @@
     },
     "open_web_api_key_expires_soon": {
       "title": "La clave de la Open Web API caduca pronto",
-      "description": "Según la validez indicada con ella, a la clave del acceso Open Web API de \"{title}\" le quedan {days} días. Después, el acceso no envía nada hasta que haya una clave nueva. Sustitúyela a tiempo; este aviso desaparece en cuanto se guarde una clave nueva.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Sustituir la clave",
-            "description": "Crea una clave nueva en \"API Keys\" en el [portal para desarrolladores]({keys_url}) e introdúcela aquí; las instalaciones del acceso se quedan como están. Elige \"Read & write\" solo si Home Assistant debe manejar la calefacción. Más información: [documentación]({key_docs_url}).",
+            "description": "Según la validez indicada con ella, a la clave del acceso Open Web API de \"{title}\" le quedan {days} días. Después, el acceso no envía nada hasta que haya una clave nueva. Sustitúyela a tiempo; este aviso desaparece en cuanto se guarde una clave nueva.\n\nCrea una clave nueva en \"API Keys\" en el [portal para desarrolladores]({keys_url}) e introdúcela aquí; las instalaciones del acceso se quedan como están. Elige \"Read & write\" solo si Home Assistant debe manejar la calefacción. Más información: [documentación]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Introducir una clave nueva",
               "open_web_api_key_steps": "Obtener una clave paso a paso"
@@ -2648,12 +2647,11 @@
     },
     "open_web_api_key_read_only": {
       "title": "La clave de la Open Web API solo permite leer",
-      "description": "El portal para desarrolladores rechazó un cambio hecho con la clave del acceso Open Web API de \"{title}\": la clave solo permite leer. Los valores siguen llegando; los ajustes de las instalaciones siguen bloqueados. Para manejar la calefacción desde Home Assistant, crea una clave con \"Read & write\" en el portal para desarrolladores e introdúcela aquí, o vuelve a introducir la misma clave si has cambiado su permiso. Este aviso desaparece en cuanto se guarde una clave nueva.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Sustituir la clave",
-            "description": "Crea una clave con \"Read & write\" en \"API Keys\" en el [portal para desarrolladores]({keys_url}) e introdúcela aquí, o vuelve a introducir la misma clave si ha cambiado su permiso. Las instalaciones del acceso se quedan como están. Más información: [documentación]({key_docs_url}).",
+            "description": "El portal para desarrolladores rechazó un cambio hecho con la clave del acceso Open Web API de \"{title}\": la clave solo permite leer. Los valores siguen llegando; los ajustes de las instalaciones siguen bloqueados. Este aviso desaparece en cuanto se guarde una clave nueva.\n\nCrea una clave con \"Read & write\" en \"API Keys\" en el [portal para desarrolladores]({keys_url}) e introdúcela aquí, o vuelve a introducir la misma clave si ha cambiado su permiso. Las instalaciones del acceso se quedan como están. Más información: [documentación]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Introducir una clave nueva",
               "open_web_api_key_steps": "Obtener una clave paso a paso"
@@ -2702,11 +2700,11 @@
     },
     "open_web_api_gateway_not_supported": {
       "title": "Pasarela sin servicio de la Open Web API",
-      "description": "La Open Web API no da servicio a la pasarela terminada en {gateway} de \"{title}\": volvió a responder \"not supported\" en las comprobaciones tras 15 minutos, 1 hora y 6 horas. La instalación sigue configurada, pero no recibe valores actuales a través de este acceso. Usa para ella la cuenta de la aplicación o un acceso local: **Configurar → Conexiones → Cambiar el acceso a la nube de una instalación**. Home Assistant vuelve a comprobarlo cada día; este aviso desaparece en cuanto la pasarela responda o se deseleccione la instalación."
+      "description": "La Open Web API no da servicio a la pasarela terminada en {gateway} de \"{title}\": volvió a responder \"no compatible\" en las comprobaciones tras 15 minutos, 1 hora y 6 horas. La instalación sigue configurada, pero no recibe valores actuales a través de este acceso. Usa para ella la cuenta de la aplicación o un acceso local: **Configurar → Conexiones → Cambiar el acceso a la nube de una instalación**. Home Assistant vuelve a comprobarlo cada día; este aviso desaparece en cuanto la pasarela responda o se deseleccione la instalación."
     },
     "open_web_api_access_ended": {
       "title": "La Open Web API ya no responde",
-      "description": "La Open Web API ya no da servicio a la clave de \"{title}\": todos los valores dieron \"not found\" en dos búsquedas con una hora de diferencia, y la lista de la clave lo confirmó. Puede que la Open Web API haya terminado o que se haya retirado el acceso de esta clave. Cambia las instalaciones a la cuenta de la aplicación: **Configurar → Conexiones → Cambiar el acceso a la nube de una instalación**. Este aviso desaparece con la primera respuesta correcta."
+      "description": "La Open Web API ya no da servicio a la clave de \"{title}\": todos los valores dieron \"no encontrado\" en dos búsquedas con una hora de diferencia, y la lista de la clave lo confirmó. Puede que la Open Web API haya terminado o que se haya retirado el acceso de esta clave. Cambia las instalaciones a la cuenta de la aplicación: **Configurar → Conexiones → Cambiar el acceso a la nube de una instalación**. Este aviso desaparece con la primera respuesta correcta."
     }
   },
   "exceptions": {

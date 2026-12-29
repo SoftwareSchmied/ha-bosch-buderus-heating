@@ -2540,11 +2540,11 @@
         "step": {
           "confirm": {
             "title": "Ukloni entitete bez izvora",
-            "description": "{count} entiteta ovog sustava više nema izvor: nijedan postavljeni pristup sustava ne može isporučiti njihove vrijednosti. Prvi popis prikazuje entitete koje je integracija onemogućila i koje nitko ne koristi (bez naziva, područja, oznake, automatizacije ili skripte); označeni su. Drugi popis prikazuje entitete koji više ne dobivaju vrijednost jer njihovu vrijednost sada prikazuje senzor u oblaku s drugom jedinicom; označite neki samo ako vam više nije potreban. Treći popis prikazuje omogućene entitete bez izvora koje nitko nije prilagodio (bez naziva, područja ili oznake) i koje ne koristi nijedna automatizacija ni skripta; nijedan nije označen. Home Assistant ne može utvrditi prikazuje li ih neka nadzorna ploča, pa označite neki samo ako ga ne koristi nijedna nadzorna ploča.\n\nOdaberite **Podnijeti** da uklonite označene entitete. Ako se vrijednost kasnije vrati, Home Assistant ograničeno vrijeme vraća entitet s njegovim ID-om entiteta i postavkama. Da ih zadržite sve, odaberite **Zanemari**.",
+            "description": "{count} entiteta ovog sustava više nema izvor: nijedan postavljeni pristup sustava ne može isporučiti njihove vrijednosti. Prvi popis prikazuje entitete koje je integracija onemogućila i koje nitko ne koristi (bez naziva, područja, oznake, automatizacije ili skripte); označeni su. Drugi popis prikazuje entitete koji više ne dobivaju vrijednost jer njihovu vrijednost sada prikazuje senzor u oblaku s drugom jedinicom; označite neki samo ako vam više nije potreban. Treći popis prikazuje omogućene entitete bez izvora koje nitko nije prilagodio (bez naziva, područja ili oznake) i koje ne koristi nijedna automatizacija, skripta, scena ni grupa; nijedan nije označen. Home Assistant ne može utvrditi koristi li neki od njih nadzorna ploča, predložak ili pomoćnik, pa označite neki samo ako ga ništa od toga ne koristi.\n\nOdaberite **Podnijeti** da uklonite označene entitete. Ako se vrijednost kasnije vrati, Home Assistant ograničeno vrijeme vraća entitet s njegovim ID-om entiteta i postavkama. Da ih zadržite sve, odaberite **Zanemari**.",
             "data": {
               "remove": "Onemogućeni entiteti bez izvora",
               "remove_unit_mismatch": "Entiteti zamijenjeni senzorom u oblaku (druga jedinica ili statistika)",
-              "remove_active": "Omogućeni entiteti bez izvora (ni u jednoj automatizaciji ili skripti)"
+              "remove_active": "Omogućeni entiteti bez izvora (ni u jednoj automatizaciji, skripti, sceni ili grupi)"
             }
           }
         },
@@ -2594,12 +2594,11 @@
     },
     "open_web_api_key_expires_soon": {
       "title": "Ključ za Open Web API uskoro istječe",
-      "description": "Prema valjanosti unesenoj uz njega, ključu pristupa Open Web API u „{title}” preostaje još {days} dana. Nakon toga pristup ništa ne šalje dok se ne unese novi ključ. Zamijenite ga na vrijeme; ova obavijest nestaje čim se spremi novi ključ.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Zamijenite ključ",
-            "description": "Izradite novi ključ pod „API Keys” na [portalu za razvojne programere]({keys_url}) i unesite ga ovdje; sustavi pristupa ostaju nepromijenjeni. „Read & write” odaberite samo ako Home Assistant treba upravljati grijanjem. Više: [dokumentacija]({key_docs_url}).",
+            "description": "Prema valjanosti unesenoj uz njega, ključu pristupa Open Web API u „{title}” preostaje još {days} dana. Nakon toga pristup ništa ne šalje dok se ne unese novi ključ. Zamijenite ga na vrijeme; ova obavijest nestaje čim se spremi novi ključ.\n\nIzradite novi ključ pod „API Keys” na [portalu za razvojne programere]({keys_url}) i unesite ga ovdje; sustavi pristupa ostaju nepromijenjeni. „Read & write” odaberite samo ako Home Assistant treba upravljati grijanjem. Više: [dokumentacija]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Unesite novi ključ",
               "open_web_api_key_steps": "Nabavi ključ korak po korak"
@@ -2648,12 +2647,11 @@
     },
     "open_web_api_key_read_only": {
       "title": "Ključ za Open Web API smije samo čitati",
-      "description": "Portal za razvojne programere odbio je promjenu izvršenu ključem pristupa Open Web API u „{title}”: ključ smije samo čitati. Vrijednosti i dalje stižu; postavke sustava ostaju zaključane. Da biste grijanjem upravljali iz Home Assistanta, izradite ključ s „Read & write” na portalu za razvojne programere i unesite ga ovdje ili ponovno unesite isti ključ ako ste mu promijenili dopuštenje. Ova obavijest nestaje sa sljedećim unesenim ključem.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Zamijenite ključ",
-            "description": "Izradite ključ s „Read & write” pod „API Keys” na [portalu za razvojne programere]({keys_url}) i unesite ga ovdje ili ponovno unesite isti ključ ako mu se dopuštenje promijenilo. Sustavi pristupa ostaju nepromijenjeni. Više: [dokumentacija]({key_docs_url}).",
+            "description": "Portal za razvojne programere odbio je promjenu izvršenu ključem pristupa Open Web API u „{title}”: ključ smije samo čitati. Vrijednosti i dalje stižu; postavke sustava ostaju zaključane. Ova obavijest nestaje sa sljedećim unesenim ključem.\n\nIzradite ključ s „Read & write” pod „API Keys” na [portalu za razvojne programere]({keys_url}) i unesite ga ovdje ili ponovno unesite isti ključ ako mu se dopuštenje promijenilo. Sustavi pristupa ostaju nepromijenjeni. Više: [dokumentacija]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Unesite novi ključ",
               "open_web_api_key_steps": "Nabavi ključ korak po korak"
@@ -2702,11 +2700,11 @@
     },
     "open_web_api_gateway_not_supported": {
       "title": "Open Web API ne poslužuje pristupnik",
-      "description": "Open Web API ne poslužuje pristupnik koji završava na {gateway} u „{title}”: ponovno je odgovorio „not supported” u provjerama nakon 15 minuta, 1 sata i 6 sati. Sustav ostaje konfiguriran, ali putem ovog pristupa ne dobiva trenutne vrijednosti. Za njega upotrijebite račun aplikacije ili lokalni pristup: **Konfiguriraj → Veze → Promijeni pristup putem oblaka za sustav**. Home Assistant ponovno provjerava svaki dan; ova obavijest nestaje čim pristupnik odgovori ili se sustav ukloni iz odabira."
+      "description": "Open Web API ne poslužuje pristupnik koji završava na {gateway} u „{title}”: ponovno je odgovorio „nije podržano” u provjerama nakon 15 minuta, 1 sata i 6 sati. Sustav ostaje konfiguriran, ali putem ovog pristupa ne dobiva trenutne vrijednosti. Za njega upotrijebite račun aplikacije ili lokalni pristup: **Konfiguriraj → Veze → Promijeni pristup putem oblaka za sustav**. Home Assistant ponovno provjerava svaki dan; ova obavijest nestaje čim pristupnik odgovori ili se sustav ukloni iz odabira."
     },
     "open_web_api_access_ended": {
       "title": "Open Web API više ne odgovara",
-      "description": "Open Web API više ne poslužuje ključ unosa „{title}”: svaka je vrijednost u dvije pretrage u razmaku od sat vremena bila „not found”, a popis ključa to je potvrdio. Open Web API je možda ukinut ili je pristup ovog ključa povučen. Prebacite sustave na račun aplikacije: **Konfiguriraj → Veze → Promijeni pristup putem oblaka za sustav**. Ova obavijest nestaje s prvim ispravnim odgovorom."
+      "description": "Open Web API više ne poslužuje ključ unosa „{title}”: svaka je vrijednost u dvije pretrage u razmaku od sat vremena bila „nije pronađeno”, a popis ključa to je potvrdio. Open Web API je možda ukinut ili je pristup ovog ključa povučen. Prebacite sustave na račun aplikacije: **Konfiguriraj → Veze → Promijeni pristup putem oblaka za sustav**. Ova obavijest nestaje s prvim ispravnim odgovorom."
     }
   },
   "exceptions": {

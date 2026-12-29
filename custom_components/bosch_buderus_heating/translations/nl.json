@@ -2540,11 +2540,11 @@
         "step": {
           "confirm": {
             "title": "Entiteiten zonder bron verwijderen",
-            "description": "{count} entiteiten van deze installatie hebben geen bron meer: geen enkele ingestelde toegang van de installatie kan hun waarden leveren. De eerste lijst toont entiteiten die de integratie heeft uitgeschakeld en die niemand gebruikt (geen naam, ruimte, label, automatisering of script); ze zijn aangevinkt. De tweede lijst toont entiteiten die geen waarde meer krijgen, omdat nu een cloudsensor met een andere eenheid hun waarde toont; vink er een alleen aan als je die niet meer nodig hebt. De derde lijst toont ingeschakelde entiteiten zonder bron die niemand heeft aangepast (geen naam, ruimte of label) en die geen automatisering of script gebruikt; er is er geen aangevinkt. Home Assistant kan niet zien of een dashboard er een van toont, dus vink er een alleen aan als geen enkel dashboard die gebruikt.\n\nKies **Verzenden** om de aangevinkte entiteiten te verwijderen. Komt een waarde later terug, dan herstelt Home Assistant de entiteit met haar entiteits-ID en instellingen, voor een beperkte tijd. Kies **Negeren** om ze allemaal te bewaren.",
+            "description": "{count} entiteiten van deze installatie hebben geen bron meer: geen enkele ingestelde toegang van de installatie kan hun waarden leveren. De eerste lijst toont entiteiten die de integratie heeft uitgeschakeld en die niemand gebruikt (geen naam, ruimte, label, automatisering of script); ze zijn aangevinkt. De tweede lijst toont entiteiten die geen waarde meer krijgen, omdat nu een cloudsensor met een andere eenheid hun waarde toont; vink er een alleen aan als je die niet meer nodig hebt. De derde lijst toont ingeschakelde entiteiten zonder bron die niemand heeft aangepast (geen naam, ruimte of label) en die geen automatisering, script, scène of groep gebruikt; er is er geen aangevinkt. Home Assistant kan niet zien of een dashboard, een sjabloon of een helper er een van gebruikt, dus vink er een alleen aan als geen van deze die gebruikt.\n\nKies **Verzenden** om de aangevinkte entiteiten te verwijderen. Komt een waarde later terug, dan herstelt Home Assistant de entiteit met haar entiteits-ID en instellingen, voor een beperkte tijd. Kies **Negeren** om ze allemaal te bewaren.",
             "data": {
               "remove": "Uitgeschakelde entiteiten zonder bron",
               "remove_unit_mismatch": "Entiteiten vervangen door een cloudsensor (andere eenheid of statistiek)",
-              "remove_active": "Ingeschakelde entiteiten zonder bron (in geen automatisering of script)"
+              "remove_active": "Ingeschakelde entiteiten zonder bron (in geen automatisering, script, scène of groep)"
             }
           }
         },
@@ -2594,12 +2594,11 @@
     },
     "open_web_api_key_expires_soon": {
       "title": "Open Web API-sleutel verloopt binnenkort",
-      "description": "Volgens de geldigheid die ermee is ingevoerd, heeft de sleutel van de Open Web API-toegang in \"{title}\" nog {days} dagen. Daarna verzendt de toegang niets meer tot er een nieuwe sleutel is ingevoerd. Vervang hem op tijd; deze melding verdwijnt zodra een nieuwe sleutel is opgeslagen.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Sleutel vervangen",
-            "description": "Maak een nieuwe sleutel aan onder \"API Keys\" in het [ontwikkelaarsportaal]({keys_url}) en voer die hier in; de installaties van de toegang blijven zoals ze zijn. Kies \"Read & write\" alleen als Home Assistant de verwarming moet bedienen. Meer: [documentatie]({key_docs_url}).",
+            "description": "Volgens de geldigheid die ermee is ingevoerd, heeft de sleutel van de Open Web API-toegang in \"{title}\" nog {days} dagen. Daarna verzendt de toegang niets meer tot er een nieuwe sleutel is ingevoerd. Vervang hem op tijd; deze melding verdwijnt zodra een nieuwe sleutel is opgeslagen.\n\nMaak een nieuwe sleutel aan onder \"API Keys\" in het [ontwikkelaarsportaal]({keys_url}) en voer die hier in; de installaties van de toegang blijven zoals ze zijn. Kies \"Read & write\" alleen als Home Assistant de verwarming moet bedienen. Meer: [documentatie]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Nieuwe sleutel invoeren",
               "open_web_api_key_steps": "Stap voor stap een sleutel verkrijgen"
@@ -2648,12 +2647,11 @@
     },
     "open_web_api_key_read_only": {
       "title": "Open Web API-sleutel mag alleen lezen",
-      "description": "Het ontwikkelaarsportaal heeft een wijziging geweigerd die met de sleutel van de Open Web API-toegang in \"{title}\" is gemaakt: de sleutel mag alleen lezen. Er blijven waarden binnenkomen; de instellingen van de installaties blijven vergrendeld. Om de verwarming vanuit Home Assistant te bedienen, maak je in het ontwikkelaarsportaal een sleutel met \"Read & write\" aan en voer je die hier in, of voer je dezelfde sleutel opnieuw in als je de rechten ervan hebt gewijzigd. Deze melding verdwijnt bij de volgende ingevoerde sleutel.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Sleutel vervangen",
-            "description": "Maak een sleutel met \"Read & write\" aan onder \"API Keys\" in het [ontwikkelaarsportaal]({keys_url}) en voer die hier in, of voer dezelfde sleutel opnieuw in als de rechten ervan zijn gewijzigd. De installaties van de toegang blijven zoals ze zijn. Meer: [documentatie]({key_docs_url}).",
+            "description": "Het ontwikkelaarsportaal heeft een wijziging geweigerd die met de sleutel van de Open Web API-toegang in \"{title}\" is gemaakt: de sleutel mag alleen lezen. Er blijven waarden binnenkomen; de instellingen van de installaties blijven vergrendeld. Deze melding verdwijnt bij de volgende ingevoerde sleutel.\n\nMaak een sleutel met \"Read & write\" aan onder \"API Keys\" in het [ontwikkelaarsportaal]({keys_url}) en voer die hier in, of voer dezelfde sleutel opnieuw in als de rechten ervan zijn gewijzigd. De installaties van de toegang blijven zoals ze zijn. Meer: [documentatie]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Nieuwe sleutel invoeren",
               "open_web_api_key_steps": "Stap voor stap een sleutel verkrijgen"

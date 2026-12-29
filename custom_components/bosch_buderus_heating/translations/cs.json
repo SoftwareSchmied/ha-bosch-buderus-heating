@@ -2540,11 +2540,11 @@
         "step": {
           "confirm": {
             "title": "Odstranit entity bez zdroje",
-            "description": "{count} entit tohoto systému už nemá zdroj: žádný nastavený přístup systému nemůže dodat jejich hodnoty. První seznam ukazuje entity, které integrace deaktivovala a které nikdo nepoužívá (bez názvu, oblasti, štítku, automatizace či skriptu); jsou zaškrtnuté. Druhý seznam ukazuje entity, které už nedostávají hodnotu, protože jejich hodnotu nyní ukazuje cloudový senzor s jinou jednotkou; zaškrtněte některou jen tehdy, když ji už nepotřebujete. Třetí seznam ukazuje aktivní entity bez zdroje, které nikdo neupravil (bez názvu, oblasti či štítku) a které nepoužívá žádná automatizace ani skript; žádná není zaškrtnutá. Home Assistant nedokáže zjistit, zda některou z nich zobrazuje ovládací panel, proto zaškrtněte některou jen tehdy, když ji žádný ovládací panel nepoužívá.\n\nZvolte **Odeslat**, chcete-li zaškrtnuté entity odstranit. Pokud se hodnota později vrátí, Home Assistant entitu po omezenou dobu obnoví s jejím ID entity a nastavením. Chcete-li je ponechat všechny, zvolte **Ignorovat**.",
+            "description": "{count} entit tohoto systému už nemá zdroj: žádný nastavený přístup systému nemůže dodat jejich hodnoty. První seznam ukazuje entity, které integrace deaktivovala a které nikdo nepoužívá (bez názvu, oblasti, štítku, automatizace či skriptu); jsou zaškrtnuté. Druhý seznam ukazuje entity, které už nedostávají hodnotu, protože jejich hodnotu nyní ukazuje cloudový senzor s jinou jednotkou; zaškrtněte některou jen tehdy, když ji už nepotřebujete. Třetí seznam ukazuje aktivní entity bez zdroje, které nikdo neupravil (bez názvu, oblasti či štítku) a které nepoužívá žádná automatizace, skript, scéna ani skupina; žádná není zaškrtnutá. Home Assistant nedokáže zjistit, zda některou z nich používá ovládací panel, šablona nebo pomocník, proto zaškrtněte některou jen tehdy, když ji nic z toho nepoužívá.\n\nZvolte **Odeslat**, chcete-li zaškrtnuté entity odstranit. Pokud se hodnota později vrátí, Home Assistant entitu po omezenou dobu obnoví s jejím ID entity a nastavením. Chcete-li je ponechat všechny, zvolte **Ignorovat**.",
             "data": {
               "remove": "Deaktivované entity bez zdroje",
               "remove_unit_mismatch": "Entity nahrazené cloudovým senzorem (jiná jednotka nebo statistika)",
-              "remove_active": "Aktivní entity bez zdroje (v žádné automatizaci ani skriptu)"
+              "remove_active": "Aktivní entity bez zdroje (v žádné automatizaci, skriptu, scéně ani skupině)"
             }
           }
         },
@@ -2594,12 +2594,11 @@
     },
     "open_web_api_key_expires_soon": {
       "title": "Klíč Open Web API brzy vyprší",
-      "description": "Podle platnosti zadané s klíčem přístupu Open Web API v „{title}“ zbývá do jeho vypršení počet dní: {days}. Poté přístup nic neodesílá, dokud nebude zadán nový klíč. Vyměňte jej včas; toto oznámení zmizí, jakmile bude uložen nový klíč.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Výměna klíče",
-            "description": "Vytvořte nový klíč v části „API Keys“ v [portálu pro vývojáře]({keys_url}) a zadejte jej zde; soustavy přístupu zůstanou beze změny. „Read & write“ zvolte jen tehdy, má-li Home Assistant ovládat topení. Více: [dokumentace]({key_docs_url}).",
+            "description": "Podle platnosti zadané s klíčem přístupu Open Web API v „{title}“ zbývá do jeho vypršení počet dní: {days}. Poté přístup nic neodesílá, dokud nebude zadán nový klíč. Vyměňte jej včas; toto oznámení zmizí, jakmile bude uložen nový klíč.\n\nVytvořte nový klíč v části „API Keys“ v [portálu pro vývojáře]({keys_url}) a zadejte jej zde; soustavy přístupu zůstanou beze změny. „Read & write“ zvolte jen tehdy, má-li Home Assistant ovládat topení. Více: [dokumentace]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Zadat nový klíč",
               "open_web_api_key_steps": "Získat klíč krok za krokem"
@@ -2648,12 +2647,11 @@
     },
     "open_web_api_key_read_only": {
       "title": "Klíč Open Web API smí pouze číst",
-      "description": "Portál pro vývojáře odmítl změnu provedenou klíčem přístupu Open Web API v „{title}“: klíč smí pouze číst. Hodnoty přicházejí dál; nastavení soustav zůstávají uzamčena. Chcete-li ovládat topení z Home Assistantu, vytvořte v portálu pro vývojáře klíč s „Read & write“ a zadejte jej zde, nebo zadejte znovu stejný klíč, pokud jste změnili jeho oprávnění. Toto oznámení zmizí s dalším zadaným klíčem.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Výměna klíče",
-            "description": "Vytvořte klíč s „Read & write“ v části „API Keys“ v [portálu pro vývojáře]({keys_url}) a zadejte jej zde, nebo zadejte znovu stejný klíč, pokud se změnilo jeho oprávnění. Soustavy přístupu zůstanou beze změny. Více: [dokumentace]({key_docs_url}).",
+            "description": "Portál pro vývojáře odmítl změnu provedenou klíčem přístupu Open Web API v „{title}“: klíč smí pouze číst. Hodnoty přicházejí dál; nastavení soustav zůstávají uzamčena. Toto oznámení zmizí s dalším zadaným klíčem.\n\nVytvořte klíč s „Read & write“ v části „API Keys“ v [portálu pro vývojáře]({keys_url}) a zadejte jej zde, nebo zadejte znovu stejný klíč, pokud se změnilo jeho oprávnění. Soustavy přístupu zůstanou beze změny. Více: [dokumentace]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Zadat nový klíč",
               "open_web_api_key_steps": "Získat klíč krok za krokem"
@@ -2702,11 +2700,11 @@
     },
     "open_web_api_gateway_not_supported": {
       "title": "Bránu Open Web API neobsluhuje",
-      "description": "Open Web API neobsluhuje bránu končící na {gateway} v „{title}“: při kontrolách po 15 minutách, 1 hodině a 6 hodinách znovu odpovědělo „not supported“. Soustava zůstává nakonfigurovaná, ale přes tento přístup nedostává aktuální hodnoty. Použijte pro ni účet aplikace nebo místní přístup: **Konfigurovat → Připojení → Změnit cloudový přístup soustavy**. Home Assistant to každý den kontroluje znovu; toto oznámení zmizí, jakmile brána odpoví nebo bude soustava odznačena."
+      "description": "Open Web API neobsluhuje bránu končící na {gateway} v „{title}“: při kontrolách po 15 minutách, 1 hodině a 6 hodinách znovu odpovědělo „nepodporováno“. Soustava zůstává nakonfigurovaná, ale přes tento přístup nedostává aktuální hodnoty. Použijte pro ni účet aplikace nebo místní přístup: **Konfigurovat → Připojení → Změnit cloudový přístup soustavy**. Home Assistant to každý den kontroluje znovu; toto oznámení zmizí, jakmile brána odpoví nebo bude soustava odznačena."
     },
     "open_web_api_access_ended": {
       "title": "Open Web API už neodpovídá",
-      "description": "Open Web API již neobsluhuje klíč položky „{title}“: každá hodnota byla při dvou hledáních s hodinovým odstupem „not found“ a seznam klíče to potvrdil. Open Web API mohlo být ukončeno, nebo byl přístup tohoto klíče odebrán. Přepněte soustavy na účet aplikace: **Konfigurovat → Připojení → Změnit cloudový přístup soustavy**. Toto oznámení zmizí s první úspěšnou odpovědí."
+      "description": "Open Web API již neobsluhuje klíč položky „{title}“: každá hodnota byla při dvou hledáních s hodinovým odstupem „nenalezeno“ a seznam klíče to potvrdil. Open Web API mohlo být ukončeno, nebo byl přístup tohoto klíče odebrán. Přepněte soustavy na účet aplikace: **Konfigurovat → Připojení → Změnit cloudový přístup soustavy**. Toto oznámení zmizí s první úspěšnou odpovědí."
     }
   },
   "exceptions": {

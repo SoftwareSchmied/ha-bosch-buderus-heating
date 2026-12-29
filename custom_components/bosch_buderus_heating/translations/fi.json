@@ -2540,11 +2540,11 @@
         "step": {
           "confirm": {
             "title": "Poista lähteettömät entiteetit",
-            "description": "{count} tämän järjestelmän entiteetillä ei ole enää lähdettä: mikään järjestelmän määritetty yhteys ei voi toimittaa niiden arvoja. Ensimmäinen luettelo näyttää entiteetit, jotka integraatio on poistanut käytöstä ja joita kukaan ei käytä (ei nimeä, aluetta, tunnistetta, automaatiota tai skriptiä); ne on valittu. Toinen luettelo näyttää entiteetit, jotka eivät enää saa arvoa, koska pilven anturi toisella yksiköllä näyttää nyt niiden arvon; valitse sellainen vain, jos et enää tarvitse sitä. Kolmas luettelo näyttää käytössä olevat lähteettömät entiteetit, joita kukaan ei ole mukauttanut (ei nimeä, aluetta tai tunnistetta) ja joita mikään automaatio tai skripti ei käytä; mitään niistä ei ole valittu. Home Assistant ei voi tietää, näyttääkö jokin kojelauta jonkin niistä, joten valitse sellainen vain, jos mikään kojelauta ei käytä sitä.\n\nValitse **Lähetä** poistaaksesi valitut entiteetit. Jos arvo palaa myöhemmin, Home Assistant palauttaa entiteetin sen entiteettitunnuksella ja asetuksilla rajoitetun ajan. Jos haluat säilyttää kaikki, valitse **Ohita**.",
+            "description": "{count} tämän järjestelmän entiteetillä ei ole enää lähdettä: mikään järjestelmän määritetty yhteys ei voi toimittaa niiden arvoja. Ensimmäinen luettelo näyttää entiteetit, jotka integraatio on poistanut käytöstä ja joita kukaan ei käytä (ei nimeä, aluetta, tunnistetta, automaatiota tai skriptiä); ne on valittu. Toinen luettelo näyttää entiteetit, jotka eivät enää saa arvoa, koska pilven anturi toisella yksiköllä näyttää nyt niiden arvon; valitse sellainen vain, jos et enää tarvitse sitä. Kolmas luettelo näyttää käytössä olevat lähteettömät entiteetit, joita kukaan ei ole mukauttanut (ei nimeä, aluetta tai tunnistetta) ja joita mikään automaatio, skripti, kohtaus tai ryhmä ei käytä; mitään niistä ei ole valittu. Home Assistant ei voi tietää, käyttääkö jokin kojelauta, malli tai apuväline jotakin niistä, joten valitse sellainen vain, jos mikään näistä ei käytä sitä.\n\nValitse **Lähetä** poistaaksesi valitut entiteetit. Jos arvo palaa myöhemmin, Home Assistant palauttaa entiteetin sen entiteettitunnuksella ja asetuksilla rajoitetun ajan. Jos haluat säilyttää kaikki, valitse **Ohita**.",
             "data": {
               "remove": "Käytöstä poistetut lähteettömät entiteetit",
               "remove_unit_mismatch": "Entiteetit, jotka pilven anturi korvasi (toinen yksikkö tai tilastot)",
-              "remove_active": "Käytössä olevat lähteettömät entiteetit (ei missään automaatiossa tai skriptissä)"
+              "remove_active": "Käytössä olevat lähteettömät entiteetit (ei missään automaatiossa, skriptissä, kohtauksessa tai ryhmässä)"
             }
           }
         },
@@ -2594,12 +2594,11 @@
     },
     "open_web_api_key_expires_soon": {
       "title": "Open Web API -avain vanhenee pian",
-      "description": "Avaimen kanssa annetun voimassaoloajan mukaan merkinnän ”{title}” Open Web API -yhteyden avaimella on jäljellä {days} päivää. Sen jälkeen yhteys ei lähetä mitään, ennen kuin uusi avain annetaan. Vaihda se ajoissa; tämä ilmoitus katoaa, kun uusi avain on tallennettu.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Vaihda avain",
-            "description": "Luo uusi avain kohdassa ”API Keys” [kehittäjäportaalissa]({keys_url}) ja anna se tässä; yhteyden järjestelmät pysyvät ennallaan. Valitse ”Read & write” vain, jos Home Assistantin tulee ohjata lämmitystä. Lisää: [dokumentaatio]({key_docs_url}).",
+            "description": "Avaimen kanssa annetun voimassaoloajan mukaan merkinnän ”{title}” Open Web API -yhteyden avaimella on jäljellä {days} päivää. Sen jälkeen yhteys ei lähetä mitään, ennen kuin uusi avain annetaan. Vaihda se ajoissa; tämä ilmoitus katoaa, kun uusi avain on tallennettu.\n\nLuo uusi avain kohdassa ”API Keys” [kehittäjäportaalissa]({keys_url}) ja anna se tässä; yhteyden järjestelmät pysyvät ennallaan. Valitse ”Read & write” vain, jos Home Assistantin tulee ohjata lämmitystä. Lisää: [dokumentaatio]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Anna uusi avain",
               "open_web_api_key_steps": "Hanki avain vaihe vaiheelta"
@@ -2648,12 +2647,11 @@
     },
     "open_web_api_key_read_only": {
       "title": "Open Web API -avain saa vain lukea",
-      "description": "Kehittäjäportaali hylkäsi muutoksen, joka tehtiin merkinnän ”{title}” Open Web API -yhteyden avaimella: avain saa vain lukea. Arvoja tulee edelleen; järjestelmien asetukset pysyvät lukittuina. Jos haluat ohjata lämmitystä Home Assistantista, luo kehittäjäportaalissa avain, jolla on oikeus ”Read & write”, ja anna se tässä, tai anna sama avain uudelleen, jos muutit sen oikeutta. Tämä ilmoitus katoaa, kun seuraava avain annetaan.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Vaihda avain",
-            "description": "Luo avain, jolla on oikeus ”Read & write”, kohdassa ”API Keys” [kehittäjäportaalissa]({keys_url}) ja anna se tässä, tai anna sama avain uudelleen, jos sen oikeus muuttui. Yhteyden järjestelmät pysyvät ennallaan. Lisää: [dokumentaatio]({key_docs_url}).",
+            "description": "Kehittäjäportaali hylkäsi muutoksen, joka tehtiin merkinnän ”{title}” Open Web API -yhteyden avaimella: avain saa vain lukea. Arvoja tulee edelleen; järjestelmien asetukset pysyvät lukittuina. Tämä ilmoitus katoaa, kun seuraava avain annetaan.\n\nLuo avain, jolla on oikeus ”Read & write”, kohdassa ”API Keys” [kehittäjäportaalissa]({keys_url}) ja anna se tässä, tai anna sama avain uudelleen, jos sen oikeus muuttui. Yhteyden järjestelmät pysyvät ennallaan. Lisää: [dokumentaatio]({key_docs_url}).",
             "menu_options": {
               "open_web_api_key": "Anna uusi avain",
               "open_web_api_key_steps": "Hanki avain vaihe vaiheelta"
