@@ -106,7 +106,10 @@ INTERIM_WAY_TEXTS = (
     "options.error.reauth_targets_missing",
     "options.error.write_authentication_failed",
 )
-_QUOTED = re.compile(r'"([^"\n]+)"|„([^“”\n]+)[“”]|«\s?([^»\n]+?)\s?»|“([^”\n]+)”')
+# Straight quotes, „…“, «…», “…” and ”…” (Finnish, Swedish).
+_QUOTED = re.compile(
+    r'"([^"\n]+)"|„([^“”\n]+)[“”]|«\s?([^»\n]+?)\s?»|“([^”\n]+)”|”([^”\n]+)”'
+)
 
 
 # ------------------------------------------------------------- fixtures
@@ -865,7 +868,7 @@ def _quoted(text: str) -> set[str]:
 def test_oa_ux_17_portal_labels_stay_english_in_quotes(language: str) -> None:
     """OA-UX-17: each label of the developer portal that an English text of
     these pages names stands in English and in quotes in every language
-    that has the text (the others follow in OA-UX3); so do the notes of the
+    (translated with OA-UX3); so do the notes of the
     Open Web API with their repair flow and the pages that end a key in the
     options (RV-OA-UX3 KL-6)."""
     english, texts = _texts("en")["config"], _texts(language)["config"]

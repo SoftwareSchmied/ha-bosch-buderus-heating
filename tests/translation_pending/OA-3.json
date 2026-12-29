@@ -1,9 +1,0 @@
-{
-  "package": "OA-3",
-  "keys": [
-    "issues.unknown_access.title",
-    "issues.unknown_access.description",
-    "issues.two_cloud_accesses.title",
-    "issues.two_cloud_accesses.description"
-  ]
-}

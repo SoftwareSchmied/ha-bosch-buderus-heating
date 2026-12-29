@@ -715,12 +715,15 @@ class EntitiesWithoutSourceRepairFlow(RepairsFlow):
 
     The list appears only here: the entries the integration disabled that
     nobody uses (selected) and the entries beside a cloud sensor with
-    another unit (8C-c, rule 7; removed only when selected). Each is checked
-    again right before it is removed.
+    another unit (8C-c, rule 7; removed only when selected), and the enabled
+    entries nobody touched (AENDERUNGEN 0f no. 23; never selected, Home
+    Assistant cannot tell about dashboards). Each is checked again right
+    before it is removed.
     """
 
     REMOVE = "remove"
     REMOVE_UNIT_MISMATCH = "remove_unit_mismatch"
+    REMOVE_ACTIVE = "remove_active"
 
     def __init__(self, entry_id: str, target_id: str, issue_id: str) -> None:
         self._entry_id, self._target_id = entry_id, target_id
@@ -752,6 +755,10 @@ class EntitiesWithoutSourceRepairFlow(RepairsFlow):
                 fields[vol.Optional(self.REMOVE_UNIT_MISMATCH, default=[])] = (
                     _entity_choice(offered.unit_mismatch)
                 )
+            if offered.active_untouched:
+                fields[vol.Optional(self.REMOVE_ACTIVE, default=[])] = _entity_choice(
+                    offered.active_untouched
+                )
             return self.async_show_form(
                 step_id="confirm",
                 data_schema=vol.Schema(fields),
@@ -767,6 +774,11 @@ class EntitiesWithoutSourceRepairFlow(RepairsFlow):
                 item
                 for item in user_input.get(self.REMOVE_UNIT_MISMATCH, ())
                 if item in offered.unit_mismatch
+            ),
+            *(
+                item
+                for item in user_input.get(self.REMOVE_ACTIVE, ())
+                if item in offered.active_untouched
             ),
         }
         await async_remove_selected(

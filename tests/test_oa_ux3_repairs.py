@@ -789,22 +789,15 @@ async def test_oa_ux3_s11_system_health_counts_the_api_as_cloud_with_budget(
 # ---------------------------------------------------------- texts, options
 def test_oa_ux3_s12_every_new_text_is_in_english_and_german() -> None:
     """OA-UX3-S12 (OA-UX-08, B-030, OA-UX2 part B): the texts of the notes,
-    of "Replace key", of the removal of an access with a key and of system
-    health stand in English and German; the other languages follow from
-    tests/translation_pending/OA-UX3.json. Every end of a key (replaced in a
-    repair or the options, an access removed) reminds to revoke it with the
+    of "Replace key", of the removal of an access with a key, of the third
+    group of the cleanup (AENDERUNGEN 0f no. 23) and of system health stand
+    in English, German and every other language of the integration. Every
+    end of a key (replaced in a repair or the options, an access removed)
+    reminds to revoke it with the
     link to the portal; the note "no values after the change" names the menu
     as the menu itself is called."""
     english, german = dict(_flat(_texts("en"))), dict(_flat(_texts("de")))
     assert dict(_flat(_texts("strings"))) == english
-    pending = json.loads(
-        (PACKAGE.parents[1] / "tests/translation_pending/OA-UX3.json").read_text(
-            "utf-8"
-        )
-    )
-    assert pending["package"] == "OA-UX3" and set(pending) == {"package", "keys"}
-    for key in pending["keys"]:
-        assert english.get(key) and german.get(key), key
     issues = {f"issues.{name}." for name in TRANSLATION_KEYS.values()}
     new = {
         key
@@ -816,10 +809,19 @@ def test_oa_ux3_s12_every_new_text_is_in_english_and_german() -> None:
                 "options.step.result_connection_removed_key.",
                 "system_health.info.open_web_api_budget",
                 "issues.entities_without_source.fix_flow.abort.entities_without_source_kept",
+                "issues.entities_without_source.fix_flow.step.confirm.description",
+                "issues.entities_without_source.fix_flow.step.confirm.data.remove_active",
             )
         )
     }
-    assert set(pending["keys"]) == new
+    assert len(new) == 69
+    languages = sorted(path.stem for path in (PACKAGE / "translations").glob("*.json"))
+    assert len(languages) == 19
+    for language in languages:
+        texts = dict(_flat(_texts(language)))
+        for key in sorted(new):
+            assert texts.get(key), (language, key)
+    assert not (PACKAGE.parents[1] / "tests/translation_pending/OA-UX3.json").exists()
     revoke = [
         "issues.open_web_api_key_expires_soon.fix_flow.abort.open_web_api_key_replaced",
         "issues.open_web_api_key_read_only.fix_flow.abort.open_web_api_key_replaced",
@@ -922,6 +924,33 @@ async def test_oa_ux3_s14_an_ignored_note_survives_a_reload_and_a_restart(
     runtime.facts = AccessFacts(permission="read_write")
     runtime.notify()
     assert _issue(hass, issue_id) is None
+    stop()
+
+
+async def test_oa_ux3_s14_a_switched_off_system_loses_its_note_without_facts(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OA-UX3-S14 (RV-OA-UX3 round 2, RV2-1): while the access has no facts
+    the note "not supported" stays only for a system that is still switched
+    on; a system switched off in the meantime loses its note at once."""
+    monkeypatch.setattr(open_web_api_repairs, "access_facts", lambda driver, _: driver)
+    entry = _owa_entry(hass)
+    runtime = _Running(hass, entry)
+    runtime.facts = AccessFacts(
+        permission="read_write",
+        unsupported=frozenset({_gateway(entry), _gateway(entry, "web-two")}),
+    )
+    first = repair_id(NOT_SUPPORTED_PREFIX, entry, WEB, WEB)
+    second = repair_id(NOT_SUPPORTED_PREFIX, entry, WEB, "web-two")
+    stop = OpenWebApiNotes(hass, entry, runtime, today=lambda: TODAY).start()  # type: ignore[arg-type]
+    assert _issue(hass, first) is not None and _issue(hass, second) is not None
+    options = deepcopy(dict(entry.options))
+    options["bindings"]["web-two"]["enabled"] = False
+    hass.config_entries.async_update_entry(entry, options=options)
+    runtime.facts = None
+    runtime.notify()
+    assert _issue(hass, first) is not None
+    assert _issue(hass, second) is None
     stop()
 
 

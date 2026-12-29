@@ -4,11 +4,50 @@
     "step": {
       "user": {
         "title": "Anslut Home Comfort",
-        "description": "Välj hur Home Assistant ansluter till din anläggning.\n\n**Molnåtkomst** loggar in på ditt konto. Den erbjuder styrning, tidsprogram, semester och anläggningsinformation.\n\n**Lokal åtkomst** ansluter till gatewayen i ditt hemnätverk. Den läser; bara en iCom-gateway tar också emot ändringar av sin styrning genom den (inga tidsprogram, ingen semester). Många mätvärden uppdateras oftare, och tekniska mätvärden som molnet inte erbjuder kan läggas till, till exempel köldmediekretsen, pumpar och interna signaler.\n\nVarje åtkomst har mätvärden som den andra saknar. Om båda är möjliga rekommenderas **moln och lokal åtkomst**. En iCom-gateway kan också konfigureras lokalt utan molnkonto och styrs då också via sin lokala åtkomst.",
+        "description": "Välj hur Home Assistant ansluter till din anläggning.\n\n**Molnåtkomst** ansluter via tillverkarens moln. Den loggar in med appkontot (SingleKey ID) för din värmeapp och erbjuder styrning, tidsprogram, semester och anläggningsinformation.\n\n**Lokal åtkomst** ansluter till gatewayen i ditt hemnätverk. Den läser; bara en iCom-gateway tar också emot ändringar av sin styrning genom den (inga tidsprogram, ingen semester). Många mätvärden uppdateras oftare, och tekniska mätvärden som molnet inte erbjuder kan läggas till, till exempel köldmediekretsen, pumpar och interna signaler.\n\nVarje åtkomst har mätvärden som den andra saknar. Om båda är möjliga rekommenderas **moln och lokal åtkomst**. En iCom-gateway kan också konfigureras lokalt utan molnkonto och styrs då också via sin lokala åtkomst.",
         "menu_options": {
           "cloud": "Molnåtkomst",
           "cloud_local": "Moln och lokal åtkomst (rekommenderas)",
-          "local_only": "Endast lokal åtkomst"
+          "local_only": "Endast lokal åtkomst",
+          "access_guide": "Osäker på vilken åtkomst? Klicka här"
+        }
+      },
+      "access_guide": {
+        "title": "Osäker på vilken åtkomst?",
+        "description": "De här åtkomsterna når din anläggning. I korthet:\n\n**Appkonto (SingleKey ID)**: loggar in via tillverkarens moln med kontot för din värmeapp.\n- Fördel: Styrning, tidsprogram, semester och anläggningsinformation.\n- Fördel: Fungerar med alla gatewayer och enheter som värmeappen visar.\n- Nackdel: Kräver att anläggningen finns i värmeappen och internet.{app_account_hints}\n\n{open_web_api}**Endast lokal åtkomst**: läser i ditt hemnätverk, utan tillverkarens moln.\n- Fördel: Uppdaterar många värden oftare och lägger till tekniska värden.\n- Nackdel: Bara med {local_gateways}; visar mest värden (en iCom-gateway kan också styras via den).\n- Nackdel: Inga tidsprogram och ingen semester.{local_hints}\n\n[Mer med en bild]({explainer_url})",
+        "menu_options": {
+          "access_guide_questions": "Tre korta frågor",
+          "go_app": "Konfigurera appkontot",
+          "go_open_web_api": "Konfigurera Open Web API",
+          "go_local": "Konfigurera endast lokal åtkomst",
+          "user": "← Tillbaka"
+        }
+      },
+      "access_guide_questions": {
+        "title": "Tre korta frågor",
+        "description": "Dina svar leder till en rekommendation; de skickas inte någonstans.",
+        "data": {
+          "gateway": "Vilken enhet ansluter anläggningen till internet?",
+          "in_app": "Finns anläggningen i värmeappen?",
+          "home_network": "Finns anläggningen i samma hemnätverk som Home Assistant?",
+          "back": "← Tillbaka till första sidan"
+        },
+        "data_description": {
+          "gateway": "Modellnamnet står tryckt på själva enheten.",
+          "home_network": "Spelar bara roll för en gateway med lokal åtkomst.",
+          "back": "Slå på och tryck på knappen nedan: dialogen går tillbaka till första sidan."
+        }
+      },
+      "access_guide_result": {
+        "title": "Vår rekommendation",
+        "description": "**{recommendation}**\n\n{reason}{hints}\n\nDet första valet nedan leder direkt till dess konfiguration; de andra är alternativ.",
+        "menu_options": {
+          "go_app_local": "Konfigurera moln och lokal åtkomst med appkontot",
+          "go_app": "Konfigurera appkontot",
+          "go_open_web_api_local": "Konfigurera moln och lokal åtkomst med Open Web API",
+          "go_open_web_api": "Konfigurera Open Web API",
+          "go_local": "Konfigurera endast lokal åtkomst",
+          "user": "← Tillbaka"
         }
       },
       "local_only": {
@@ -24,6 +63,62 @@
         "description": "Välj märket på den mobilapp som redan är kopplad till värmesystemet. Välj **Bosch** för Bosch-appen eller **Buderus** för Buderus-appen. Appens märke är viktigare än logotypen på apparaten.",
         "data": {
           "brand": "Märke"
+        }
+      },
+      "cloud_kind": {
+        "title": "Hur ska Home Assistant logga in i tillverkarens moln?",
+        "description": "Båda molnvägarna kräver ett SingleKey ID och att anläggningen finns i värmeappen.",
+        "menu_options": {
+          "cloud_app": "Med mitt appkonto (rekommenderas)",
+          "open_web_api_intro": "Med en egen nyckel (Open Web API, bara K30/K40 = MX300/MX400)",
+          "user": "← Tillbaka"
+        }
+      },
+      "open_web_api_intro": {
+        "title": "Open Web API",
+        "description": "Open Web API når {gateways} via tillverkarens moln med en egen nyckel från [utvecklarportalen]({portal_url}). Anläggningen måste också finnas i värmeappen.\n\n- Värden med ungefär {minutes} minuters intervall.\n- Upp till {settings} huvudinställningar kan ändras, vissa bara några gånger om dagen.\n- Inga tidsprogram och ingen semester.\n- Alla program med en egen nyckel på samma gateway delar gatewayens dagliga förfrågningar.\n\nVilken gateway ansluter din anläggning till internet?",
+        "menu_options": {
+          "open_web_api_key": "Jag har en K30/K40 och en nyckel",
+          "open_web_api_key_steps": "Jag har en K30/K40: skaffa en nyckel steg för steg",
+          "open_web_api_other_gateway": "Min enhet är en annan (iCom, K21) eller jag vet inte",
+          "cloud_kind": "← Tillbaka",
+          "access_guide": "← Tillbaka"
+        }
+      },
+      "open_web_api_other_gateway": {
+        "title": "En annan gateway",
+        "description": "Open Web API betjänar bara {gateways}, så du behöver ingen nyckel. Appkontot fungerar med alla gatewayer, även med en iCom-gateway eller en K21; modellnamnet står tryckt på själva enheten. En K40 eller en iCom-gateway i ditt hemnätverk kan också konfigureras med endast lokal åtkomst.",
+        "menu_options": {
+          "cloud_app": "Konfigurera appkontot",
+          "local_only": "Konfigurera endast lokal åtkomst",
+          "open_web_api_intro": "← Tillbaka"
+        }
+      },
+      "open_web_api_key_steps": {
+        "title": "Skaffa en nyckel steg för steg",
+        "description": "1. Du behöver en K30/K30RF (MX300) eller K40/K40RF (MX400) som är registrerad i värmeappen med ditt eget SingleKey ID och är online.\n2. Öppna tillverkarens [utvecklarportal]({portal_url}).\n3. Logga in med samma SingleKey ID som i appen.\n4. Godkänn användarvillkoren om portalen ber om det: endast privat användning, endast dina egna anläggningar eller anläggningar som du får använda, ingen konfiguration för kunder.\n5. Öppna \"API Keys\" i menyn \"Console\" ([öppna direkt]({keys_url})). Ett konto kan ha upp till 10 aktiva nycklar.\n6. Ange ett namn i \"Key name\" under \"Create API key\". \"Read & write\" är förvalt: välj \"Read only\" om Home Assistant bara ska visa värden (rekommenderas); behåll \"Read & write\" bara om Home Assistant ska styra värmen (driftläge, rumsbörvärde, varmvatten, frånvaro).\n7. Välj giltighet: \"7 days\", \"30 days\", \"90 days\" (förvalt), \"180 days\", \"365 days\" eller \"No expiry\". \"365 days\" rekommenderas; den kan inte ändras senare. Tryck sedan på \"Create\".\n8. Det gröna meddelandet \"Copy your API key now. You will not see it again.\" betyder: kopiera nyckeln nu, den visas bara en gång.\n9. Klistra in den i Home Assistant och ange den giltighet du valde.\n\nFler detaljer med skärmbilder av felmeddelandena och hur du förnyar nyckeln: [dokumentation]({key_docs_url}).\n\nKnappen nedan leder tillbaka."
+      },
+      "open_web_api_key": {
+        "title": "Ange nyckeln",
+        "description": "Klistra in nyckeln som du skapade under \"API Keys\" i [utvecklarportalen]({keys_url}). Home Assistant sparar den som ett lösenord och visar den aldrig igen. Kontrollen använder 1–2 av de dagliga förfrågningarna.\n\nAnge den giltighet du valde i portalen; Home Assistant påminner dig innan nyckeln går ut.",
+        "data": {
+          "api_key": "Nyckel",
+          "key_validity": "Giltighet"
+        },
+        "data_description": {
+          "api_key": "Nyckeln till Open Web API från utvecklarportalen, inte lösenordet till ditt SingleKey ID.",
+          "key_validity": "Som valt under \"Create API key\"; \"365 days\" rekommenderas."
+        }
+      },
+      "open_web_api_gateways": {
+        "title": "Välj gatewayer",
+        "description": "Nyckeln når de här gatewayerna i Open Web API. Välj de som Home Assistant ska använda; de sista tecknen hjälper dig att skilja dem åt.{not_usable}",
+        "data": {
+          "gateway_ids": "Gatewayer",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går tillbaka till valet före nyckeln."
         }
       },
       "auth": {
@@ -56,6 +151,22 @@
       "reauth_confirm": {
         "title": "Logga in igen",
         "description": "Den sparade auktoriseringen är inte längre giltig. Upprepa inloggningen med SingleKey ID. Ditt befintliga enhetsval behålls."
+      },
+      "open_web_api_reauth": {
+        "title": "Open Web API: ny nyckel behövs",
+        "description": "Utvecklarportalen godtar inte längre den sparade nyckeln (återkallad eller utgången). Skapa en ny nyckel under \"API Keys\" i [utvecklarportalen]({keys_url}) och ange den här. De valda anläggningarna behålls. Mer: [dokumentation]({key_docs_url}).",
+        "menu_options": {
+          "open_web_api_key": "Ange en ny nyckel",
+          "open_web_api_key_steps": "Skaffa en nyckel steg för steg"
+        }
+      },
+      "open_web_api_key_missing": {
+        "title": "Gatewayer hittades inte",
+        "description": "Den nya nyckeln når inte de här gatewayerna för åtkomsten: {missing}. Spara den ändå? De vilar då tills en nyckel når dem igen; en reparationsnotis namnger dem.",
+        "menu_options": {
+          "open_web_api_key_save": "Spara nyckeln ändå",
+          "open_web_api_key": "← Tillbaka till nyckeln"
+        }
       },
       "reconfigure": {
         "title": "Konfigurera om och sök igen",
@@ -135,7 +246,7 @@
       },
       "local_token": {
         "title": "Använd en befintlig token",
-        "description": "Ange en åtkomsttoken för det lokala API:et. Den sparas privat så att den här konfigurationen kan återupptas. Dataanslutningen och gatewayens identitet måste fortfarande kontrolleras.",
+        "description": "Ange en åtkomsttoken för den lokala åtkomsten. Den sparas privat så att den här konfigurationen kan återupptas. Dataanslutningen och gatewayens identitet måste fortfarande kontrolleras.",
         "data": {
           "token": "Token för lokal åtkomst"
         }
@@ -186,8 +297,14 @@
       "unknown": "Ett oväntat fel inträffade i molnåtkomsten. Vänta en stund och försök igen.",
       "bacon_unavailable": "Listan över ytterligare molnenheter är inte tillgänglig just nu. Vänta minst en minut och försök igen.",
       "bacon_selection_unavailable": "Ytterligare molnenheter kunde inte frågas just nu. Du kan välja värmegateways som går att nå. Befintliga val av molnenheter behålls.",
-      "reauth_targets_missing": "Den här inloggningen hittade inga av de aktiverade anläggningarna och enheterna. De tidigare inloggningsuppgifterna behålls. Kontrollera att du loggade in med samma konto som tidigare. Om anläggningarna har tagits bort från kontot, öppna Konfigurera → Anslutningar → molnåtkomsten: aktivera en anläggning som fortfarande finns i kontot under **Använd för anläggningar och enheter**, eller inaktivera de borttagna och ta bort dem med **Glöm bortvalda anläggningar**. Om ingen finns kvar, ta bort molnåtkomsten och anslut den igen.",
+      "reauth_targets_missing": "Den här inloggningen hittade inga av de aktiverade anläggningarna och enheterna. De tidigare inloggningsuppgifterna behålls. Kontrollera att du loggade in med samma konto som tidigare. Om anläggningarna har tagits bort från kontot, öppna Konfigurera → Anslutningar → molnåtkomsten (appkonto): aktivera en anläggning som fortfarande finns i kontot under **Använd för anläggningar och enheter**, eller inaktivera de borttagna och ta bort dem med **Glöm bortvalda anläggningar**. Om ingen finns kvar, ta bort appkontots åtkomst och anslut den igen.",
       "cloud_rate_limited": "Molnet har begärt en paus. Vänta innan du försöker igen.",
+      "open_web_api_key_invalid_chars": "Nyckeln innehåller en radbrytning eller ett annat tecken som en nyckel aldrig har. Kopiera den igen från utvecklarportalen.",
+      "open_web_api_invalid_key": "Utvecklarportalen godtar inte den här nyckeln. Kontrollera att du kopierade den fullständigt och att den fortfarande är aktiv under \"API Keys\".",
+      "open_web_api_no_supported_gateway": "Den här nyckeln når ingen K30/K30RF- eller K40/K40RF-gateway. Kontrollera att anläggningen finns i värmeappen med samma SingleKey ID som du använde i utvecklarportalen.",
+      "open_web_api_gateway_not_in_account": "Den här nyckeln når ingen av gatewayerna för den här åtkomsten. Kontrollera att du skapade den med samma SingleKey ID som den tidigare nyckeln; portalen listar kontots gatewayer under \"Gateways\".",
+      "open_web_api_rate_limited": "Kontrollerat för ofta på kort tid. Försök igen om några sekunder.",
+      "open_web_api_rate_limited_until": "Utvecklarportalen ber om en paus. Försök igen efter {retry_time}.",
       "local_invalid_address": "Ange en IP-adress eller ett värdnamn utan URL, sökväg eller inloggningsuppgifter.",
       "local_interface_required": "Den här IPv6-adressen kräver nätverksgränssnittet på Home Assistant-värden.",
       "local_invalid_token": "Tokenformatet är ogiltigt. Kopiera hela tokenen utan mellanslag.",
@@ -248,12 +365,12 @@
       "reauth_required": "Den sparade inloggningen är inte längre giltig. Stäng den här dialogrutan och välj **Konfigurera om** för den här integrationen under Inställningar → Enheter och tjänster.",
       "reauth_successful": "Inloggningen förnyades.",
       "reauth_wrong_account": "Det valda kontot stämmer inte med de konfigurerade enheterna. Logga in med det ursprungliga kontot.",
-      "reauth_no_targets": "Den här molnåtkomsten har inga anläggningar eller enheter kvar, och kontot den tillhör kan inte bekräftas. De tidigare inloggningsuppgifterna behålls. Om du vill använda ett molnkonto igen, ta bort molnåtkomsten under Konfigurera → Anslutningar och anslut den igen.",
+      "reauth_no_targets": "Den här åtkomsten med appkontot har inga anläggningar eller enheter kvar, och dess SingleKey ID kan inte bekräftas. De tidigare inloggningsuppgifterna behålls. Om du vill använda appkontot igen, ta bort dess åtkomst under Konfigurera → Anslutningar och anslut den igen.",
       "reauth_successful_targets_missing": "Inloggningen förnyades. {count} aktiverade anläggningar eller enheter hittades inte i kontot. De förblir konfigurerade. En reparationsnotis namnger dem och förklarar hur du glömmer dem.",
       "reconfigure_successful": "Inställningarna sparades. Bosch/Buderus Home Comfort läses in på nytt och söker igen efter alla tillgängliga resurser.",
       "connection_required": "Välj först under **Konfigurera → Anslutningar** den åtkomst du vill logga in på igen.",
       "connection_settings_required": "Hantera den här åtkomsten under **Konfigurera → Anslutningar**.",
-      "cloud_already_connected": "En molnanslutning är redan konfigurerad. Använd dess anslutningsinställningar för att välja fler enheter eller logga in igen. En andra parallell molninloggning stöds inte ännu.",
+      "cloud_already_connected": "Ett appkonto (SingleKey ID) är redan konfigurerat. Använd dess anslutningsinställningar för att välja fler enheter eller logga in igen. Ett andra appkonto stöds inte ännu.",
       "cloud_setup_in_progress": "En annan molnkonfiguration är redan öppen. Slutför eller stäng den dialogrutan först.",
       "cloud_setup_taken_over": "En nyare molnkonfigurationsdialog har ersatt den här. Stäng den här dialogrutan och fortsätt i den nyare.",
       "cloud_target_owned": "En vald anläggning eller enhet tillhör en annan konfigurerad post eller molnanslutning. Anslut den på nytt via dess befintliga post.",
@@ -276,7 +393,11 @@
       "already_in_progress": "Konfigurationen av den här lokala gatewayen pågår redan.",
       "cloud_local_first_other_entry": "Den här anläggningen är redan konfigurerad via sin lokala åtkomst i en annan post för den här integrationen. Lägg till molnåtkomsten i den posten i stället.",
       "local_entry_not_updated": "En befintlig post för den här integrationen kunde inte uppdateras till den aktuella versionen. Reparera eller ta bort den posten först; därefter kan den här gatewayen läggas till.",
-      "p16_icom_already_configured": "Den här gatewayen är redan konfigurerad i Home Assistant."
+      "p16_icom_already_configured": "Den här gatewayen är redan konfigurerad i Home Assistant.",
+      "reconfigure_access_menu": "Ändra åtkomsterna under **Konfigurera → Anslutningar**: lägg till en molnåtkomst, byt molnåtkomst för en anläggning eller hantera nyckeln där."
+    },
+    "create_entry": {
+      "open_web_api_no_local": "Posten har skapats. En K30 har ingen lokal åtkomst, så den läses bara via Open Web API."
     },
     "progress": {
       "local_work": "Kontrollerar den lokala anslutningen. Vänta."
@@ -688,6 +809,7 @@
           "connection_open_10": "{connection_open_10}",
           "connection_open_11": "{connection_open_11}",
           "connection_open_12": "{connection_open_12}",
+          "cloud_change": "Byt molnåtkomst för en anläggning",
           "local_setup": "Konfigurera lokal åtkomst",
           "icom_setup": "Konfigurera lokal åtkomst (iCom-gateway)",
           "back": "← Tillbaka"
@@ -781,6 +903,8 @@
           "local_fast_load": "Snabbläsning (10 s): tills vidare med det vanliga intervallet (datapunkter fullt belastade)",
           "local_values": "Använd lokala värden för befintliga entiteter",
           "icom_setup": "Ändra iCom-åtkomstuppgifter",
+          "open_web_api_key_manage": "Hantera nyckel",
+          "cloud_change": "Byt molnåtkomst för en anläggning",
           "back": "← Tillbaka"
         }
       },
@@ -817,9 +941,27 @@
           "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
+      "connection_targets_mixed": {
+        "title": "Anläggningar och enheter",
+        "description": "Välj de mål som ska använda den här åtkomsten. Andra mål fortsätter att använda sina anslutningar oberoende av den.\n\n**På en annan molnåtkomst** (ändra det under **Byt molnåtkomst för en anläggning**):\n{notes}",
+        "data": {
+          "targets": "Använd för",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
+      },
       "connection_remove_cloud": {
         "title": "Ta bort molnåtkomst",
         "description": "Inloggningen tas bort. Valda anläggningar med aktiverad lokal åtkomst fortsätter visa sina lokala mätvärden (räknare fortsätter från det senast visade värdet); en iCom-anläggning behåller dessutom sin styrning via den lokala åtkomsten, alla andra anläggningar är skrivskyddade. Anläggningar utan sådan åtkomst behåller sina entiteter utan aktuella värden. Om du loggar in igen senare fortsätter samma entiteter. För en paus, stäng i stället av åtkomsten: inloggningen förblir sparad. En iCom-anläggning med aktiverad lokal åtkomst fungerar då också fullt ut via den, även varaktigt.",
+        "data": {
+          "confirm": "Ta bort den här åtkomsten"
+        }
+      },
+      "connection_remove_key": {
+        "title": "Ta bort molnåtkomst",
+        "description": "Nyckeln tas bort från Home Assistant. Anläggningar och entiteter behålls, även om detta är den sista åtkomsten; utan en tillgänglig åtkomst visar de inga aktuella värden. Själva nyckeln förblir giltig i utvecklarportalen: om inget annat program behöver den, återkalla den där ([öppna listan över nycklar]({keys_url})). Låt reglaget vara avslaget för att gå tillbaka utan ändringar.",
         "data": {
           "confirm": "Ta bort den här åtkomsten"
         }
@@ -945,7 +1087,7 @@
       },
       "local_token": {
         "title": "Använd en befintlig token",
-        "description": "Ange en åtkomsttoken för det lokala API:et. Den sparas privat så att den här konfigurationen kan återupptas. Dataanslutningen och gatewayens identitet måste fortfarande kontrolleras.",
+        "description": "Ange en åtkomsttoken för den lokala åtkomsten. Den sparas privat så att den här konfigurationen kan återupptas. Dataanslutningen och gatewayens identitet måste fortfarande kontrolleras.",
         "data": {
           "token": "Token för lokal åtkomst"
         }
@@ -1144,6 +1286,10 @@
       "result_connection_removed": {
         "title": "Resultat",
         "description": "Åtkomsten togs bort."
+      },
+      "result_connection_removed_key": {
+        "title": "Resultat",
+        "description": "Åtkomsten har tagits bort. Om inget annat program behöver dess nyckel, återkalla den i utvecklarportalen: [öppna listan över nycklar]({keys_url})."
       },
       "result_connection_saved": {
         "title": "Resultat",
@@ -1591,6 +1737,176 @@
       "result_rrc_installer_ems_interface_changed": {
         "title": "Resultat",
         "description": "Regulatorn har bekräftat den nya inställningen för EMS-gränssnittet."
+      },
+      "connection_add_cloud_kind": {
+        "title": "Lägg till molnåtkomst",
+        "description": "Vilken molnåtkomst vill du lägga till? Att lägga till flyttar aldrig en anläggning: direkt efter nyckelkontrollen erbjuder nästa sida att byta molnåtkomst för en anläggning.",
+        "menu_options": {
+          "connection_add_cloud_app": "Appkonto",
+          "open_web_api_intro": "Open Web API (egen nyckel)",
+          "back": "← Tillbaka"
+        }
+      },
+      "open_web_api_intro": {
+        "title": "Open Web API",
+        "description": "Open Web API når {gateways} via tillverkarens moln med en egen nyckel från [utvecklarportalen]({portal_url}).\n\n- Värden med ungefär {minutes} minuters intervall.\n- Upp till {settings} huvudinställningar kan ändras, vissa bara några gånger om dagen.\n- Inga tidsprogram och ingen semester.",
+        "menu_options": {
+          "open_web_api_key": "Ange nyckeln",
+          "open_web_api_key_steps": "Skaffa en nyckel steg för steg",
+          "back": "← Tillbaka"
+        }
+      },
+      "open_web_api_key_steps": {
+        "title": "Skaffa en nyckel steg för steg",
+        "description": "1. Du behöver en K30/K30RF (MX300) eller K40/K40RF (MX400) som är registrerad i värmeappen med ditt eget SingleKey ID och är online.\n2. Öppna tillverkarens [utvecklarportal]({portal_url}).\n3. Logga in med samma SingleKey ID som i appen.\n4. Godkänn användarvillkoren om portalen ber om det: endast privat användning, endast dina egna anläggningar eller anläggningar som du får använda, ingen konfiguration för kunder.\n5. Öppna \"API Keys\" i menyn \"Console\" ([öppna direkt]({keys_url})). Ett konto kan ha upp till 10 aktiva nycklar.\n6. Ange ett namn i \"Key name\" under \"Create API key\". \"Read & write\" är förvalt: välj \"Read only\" om Home Assistant bara ska visa värden (rekommenderas); behåll \"Read & write\" bara om Home Assistant ska styra värmen (driftläge, rumsbörvärde, varmvatten, frånvaro).\n7. Välj giltighet: \"7 days\", \"30 days\", \"90 days\" (förvalt), \"180 days\", \"365 days\" eller \"No expiry\". \"365 days\" rekommenderas; den kan inte ändras senare. Tryck sedan på \"Create\".\n8. Det gröna meddelandet \"Copy your API key now. You will not see it again.\" betyder: kopiera nyckeln nu, den visas bara en gång.\n9. Klistra in den i Home Assistant och ange den giltighet du valde.\n\nFler detaljer med skärmbilder av felmeddelandena och hur du förnyar nyckeln: [dokumentation]({key_docs_url}).\n\nKnappen nedan leder tillbaka."
+      },
+      "open_web_api_key": {
+        "title": "Ange nyckeln",
+        "description": "Klistra in nyckeln som du skapade under \"API Keys\" i [utvecklarportalen]({keys_url}). Home Assistant sparar den som ett lösenord och visar den aldrig igen. Kontrollen använder 1–2 av de dagliga förfrågningarna.\n\nAnge den giltighet du valde i portalen; Home Assistant påminner dig innan nyckeln går ut.",
+        "data": {
+          "api_key": "Nyckel",
+          "key_validity": "Giltighet"
+        },
+        "data_description": {
+          "api_key": "Nyckeln till Open Web API från utvecklarportalen, inte lösenordet till ditt SingleKey ID.",
+          "key_validity": "Som valt under \"Create API key\"; \"365 days\" rekommenderas."
+        }
+      },
+      "open_web_api_key_missing": {
+        "title": "Gatewayer hittades inte",
+        "description": "Den nya nyckeln når inte de här gatewayerna för åtkomsten: {missing}. Spara den ändå? De vilar då tills en nyckel når dem igen; en reparationsnotis namnger dem.",
+        "menu_options": {
+          "open_web_api_key_save": "Spara nyckeln ändå",
+          "open_web_api_key": "← Tillbaka till nyckeln"
+        }
+      },
+      "open_web_api_key_manage": {
+        "title": "Hantera nyckel",
+        "description": "Byt ut den här åtkomstens nyckel mot en ny, eller korrigera bara dess giltighet. En ny nyckel kontrolleras först (1–2 av de dagliga förfrågningarna) och sparas först därefter.",
+        "menu_options": {
+          "open_web_api_key": "Ange en ny nyckel",
+          "open_web_api_key_validity": "Ändra bara giltigheten",
+          "open_web_api_key_steps": "Skaffa en ny nyckel steg för steg",
+          "back": "← Tillbaka"
+        }
+      },
+      "open_web_api_key_validity": {
+        "title": "Nyckelns giltighet",
+        "description": "Som valt under \"Create API key\" i utvecklarportalen. Utgångsdatumet räknas från den dag nyckeln skapades, inte från i dag. För en nyckel som sparats utan utgångsdatum, eller för det exakta datumet, ange datumet i kolumnen \"Expires\" i listan över dina nycklar. Home Assistant påminner dig innan nyckeln går ut; ingenting skickas.",
+        "data": {
+          "key_validity": "Giltighet",
+          "key_expires": "Går ut (datum från portalen, valfritt)",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "key_expires": "Datumet i kolumnen \"Expires\" i listan över nycklar i utvecklarportalen. Tomt: räknas från den dag nyckeln skapades.",
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
+      },
+      "open_web_api_added": {
+        "title": "Nyckeln kontrollerad",
+        "description": "Nyckeln fungerar. Anläggningar i den här posten på appkontot som nyckeln når: {systems}.\n\nByt en av dem nu, eller spara åtkomsten utan anläggning: den vilar och skickar ingenting förrän en anläggning använder den.",
+        "menu_options": {
+          "open_web_api_add_switch": "Byt molnåtkomst för en anläggning nu",
+          "open_web_api_add_only": "Spara bara åtkomsten (den vilar)",
+          "open_web_api_intro": "← Tillbaka"
+        }
+      },
+      "open_web_api_add_switch": {
+        "title": "Byt en anläggning",
+        "description": "Välj den anläggning som ska få Open Web API. Nästa sida visar vad som ändras innan något sparas.",
+        "data": {
+          "target": "Anläggning",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
+      },
+      "open_web_api_rescan": {
+        "title": "Nya gatewayer",
+        "description": "Nyckeln listar de här gatewayerna som ännu inte är en anläggning i den här posten. De valda läggs till som anläggningar för den här åtkomsten.",
+        "data": {
+          "gateway_ids": "Gatewayer",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
+      },
+      "cloud_change": {
+        "title": "Byt molnåtkomst för en anläggning",
+        "description": "Välj anläggningen och det moln den använder från och med nu. Dess entiteter och deras historik finns kvar. Nästa sida visar vad som ändras innan något sparas.",
+        "data": {
+          "target": "Anläggning",
+          "to_kind": "Moln",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
+      },
+      "cloud_change_confirm": {
+        "title": "Vad som ändras",
+        "description": "Anläggning {system}:\n\n{notes}",
+        "menu_options": {
+          "cloud_change_switch": "Byt nu",
+          "cloud_change_switch_remove": "Byt nu och ta bort den gamla inloggningen från Home Assistant",
+          "cloud_change_switch_remove_key": "Byt nu och ta bort nyckeln (återkalla den i portalen om den inte längre behövs)",
+          "back": "← Tillbaka"
+        }
+      },
+      "result_cloud_changed": {
+        "title": "Molnåtkomst bytt",
+        "description": "Anläggningen använder det valda molnet från och med nu. Dess första värden kan ta några minuter; tills dess anger dess status att den väntar på dem."
+      },
+      "result_cloud_changed_key_removed": {
+        "title": "Molnåtkomst bytt, nyckel borttagen",
+        "description": "Anläggningen använder det valda molnet från och med nu. Dess första värden kan ta några minuter; tills dess anger dess status att den väntar på dem.\n\nNyckeln har tagits bort från Home Assistant. Om inget annat program behöver den, återkalla den i utvecklarportalen: [öppna listan över nycklar]({keys_url})."
+      },
+      "result_key_replaced": {
+        "title": "Nyckeln utbytt",
+        "description": "Den nya nyckeln är sparad och används från och med nu. Gatewayer som den inte når: {count}; en reparationsnotis namnger dem.\n\nOm inget annat program använder den gamla nyckeln, återkalla den i utvecklarportalen: [öppna listan över nycklar]({keys_url})."
+      },
+      "result_key_validity_saved": {
+        "title": "Giltighet sparad",
+        "description": "Påminnelsen innan nyckeln går ut följer den nya giltigheten."
+      },
+      "result_open_web_api_added": {
+        "title": "Open Web API tillagt",
+        "description": "Åtkomsten är sparad och vilar tills en anläggning använder den: använd \"Byt molnåtkomst för en anläggning\" i anslutningarna, eller \"Sök och välj enheter\" i dess meny."
+      },
+      "result_open_web_api_rescan_added": {
+        "title": "Gatewayer tillagda",
+        "description": "Gatewayer som lagts till som anläggningar: {count}; deras värden kommer inom några minuter."
+      },
+      "result_open_web_api_rescan_failed": {
+        "title": "Sökning inte möjlig",
+        "description": "Open Web API svarade inte. Försök igen senare; inget ändrades."
+      },
+      "result_open_web_api_rescan_held": {
+        "title": "Sökningen tillbakahållen",
+        "description": "De dagliga förfrågningarna eller en paus i Open Web API håller tillbaka sökningen. Försök igen senare; inget skickades."
+      },
+      "result_open_web_api_rescan_none": {
+        "title": "Inga nya gatewayer",
+        "description": "Nyckeln listar ingen gateway som inte redan är en anläggning i den här posten. Anläggningar på appkontot som nyckeln når: {systems}. De byts via \"Byt molnåtkomst för en anläggning\"."
+      },
+      "connection_test_ok_open_web_api": {
+        "title": "Anslutningstest",
+        "description": "OK, nyckeln fungerar: svar efter {ms} ms; användbara gatewayer i listan: {count}. Inställningarna förblir oförändrade."
+      },
+      "connection_test_auth_open_web_api": {
+        "title": "Anslutningstest",
+        "description": "Open Web API avvisar nyckeln. Ange en ny nyckel under **Hantera nyckel**."
+      },
+      "connection_test_budget_low": {
+        "title": "Anslutningstest",
+        "description": "Nyckeln fungerar, men bara {available} av {quota} dagliga förfrågningar är lediga. Värden kommer mer sällan tills tillräckligt många är lediga igen."
+      },
+      "connection_test_not_listed_open_web_api": {
+        "title": "Anslutningstest",
+        "description": "Nyckeln fungerar, men dess lista saknar den här åtkomstens gatewayer (svar efter {ms} ms). Kontrollera i appen att anläggningen fortfarande finns i ditt konto, eller ange en nyckel för det kontot under **Hantera nyckel**."
       }
     },
     "error": {
@@ -1667,7 +1983,7 @@
       "extra_hot_water_full_hours": "Den här anläggningen ställer in varaktigheten för extra varmvatten i hela timmar. Den här ändringen skickades inte. Tidigare bekräftade ändringar gäller fortfarande.",
       "controls_wddw2_manual_unknown": "Ingen manuell temperatur för den här varmvattenberedaren är känd ännu. Ställ in den manuella temperaturen i stället; varmvattenberedaren går då över till manuellt läge. Den här ändringen skickades inte. Tidigare bekräftade ändringar gäller fortfarande.",
       "controls_rejected": "Apparaten godtar inte det här värdet just nu. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade. Kontrollera värdet eller läs in värdena igen.",
-      "cloud_already_connected": "En molnanslutning är redan konfigurerad. Använd dess anslutningsinställningar för att välja fler enheter eller logga in igen. En andra parallell molninloggning stöds inte ännu.",
+      "cloud_already_connected": "Ett appkonto (SingleKey ID) är redan konfigurerat. Använd dess anslutningsinställningar för att välja fler enheter eller logga in igen. Ett andra appkonto stöds inte ännu.",
       "cloud_setup_in_progress": "En annan molnkonfiguration är redan öppen. Slutför eller stäng den dialogrutan först.",
       "cloud_target_owned": "En vald anläggning eller enhet tillhör en annan konfigurerad post eller molnanslutning. Anslut den på nytt via dess befintliga post.",
       "cloud_selection_expired": "Den här enhetslistan är inte längre aktuell. Öppna enhetssökningen igen innan du sparar.",
@@ -1676,7 +1992,7 @@
       "cloud_rate_limited": "Molnet har begärt en paus. Vänta innan du försöker igen.",
       "bacon_selection_unavailable": "Ytterligare molnenheter kunde inte frågas just nu. Du kan välja värmegateways som går att nå. Befintliga val av molnenheter behålls.",
       "invalid_auth": "SingleKey ID avvisade auktoriseringen eller lät den gå ut. Använd den nya SingleKey ID-länken som visas ovan och upprepa inloggningen.",
-      "reauth_targets_missing": "Den här inloggningen hittade inga av de aktiverade anläggningarna och enheterna. De tidigare inloggningsuppgifterna behålls. Kontrollera att du loggade in med samma konto som tidigare. Om anläggningarna har tagits bort från kontot, öppna Konfigurera → Anslutningar → molnåtkomsten: aktivera en anläggning som fortfarande finns i kontot under **Använd för anläggningar och enheter**, eller inaktivera de borttagna och ta bort dem med **Glöm bortvalda anläggningar**. Om ingen finns kvar, ta bort molnåtkomsten och anslut den igen.",
+      "reauth_targets_missing": "Den här inloggningen hittade inga av de aktiverade anläggningarna och enheterna. De tidigare inloggningsuppgifterna behålls. Kontrollera att du loggade in med samma konto som tidigare. Om anläggningarna har tagits bort från kontot, öppna Konfigurera → Anslutningar → molnåtkomsten (appkonto): aktivera en anläggning som fortfarande finns i kontot under **Använd för anläggningar och enheter**, eller inaktivera de borttagna och ta bort dem med **Glöm bortvalda anläggningar**. Om ingen finns kvar, ta bort appkontots åtkomst och anslut den igen.",
       "invalid_redirect": "Home Assistant kunde inte använda den här adressen. Kopiera hela appadressen från det röda meddelandet **Failed to launch** eller **Connecting to** i Chromes konsol. Den måste börja med schemat som visas ovan och höra till det aktuella inloggningsförsöket. Om meddelandet bara visar `{redirect_scheme}:` eller inte visas använder du [nätverksmetoden]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "code_without_address": "Det här är bara koden. Home Assistant behöver också tillståndsvärdet för det här inloggningsförsöket, som ingår i appadressen. Kopiera hela `{redirect_scheme}://`-adressen från det röda meddelandet **Failed to launch** eller **Connecting to** i Chromes konsol, eller hela meddelanderaden, och klistra in den här. Om konsolen inte visar en fullständig adress använder du [nätverksmetoden]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "singlekey_page": "Det här är adressen till SingleKey ID-sidan, inte appadressen. Om sidan säger att du omdirigeras och ingenting händer väljer du sidans länk eller knapp. Kopiera sedan `{redirect_scheme}://`-adressen från det röda meddelandet **Failed to launch** i Chromes konsol. Om konsolen inte visar en fullständig adress använder du [nätverksmetoden]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
@@ -1777,14 +2093,32 @@
       "rrc_program_last": "Det här är nu rumsregulatorns enda värmeprogram. Att ta bort det kräver en egen bekräftelse: öppna borttagningen igen. Ingenting skickades.",
       "rrc_installer_changed": "Inställningen har ändrats på regulatorn eller erbjuds inte längre; ingenting skickades. Välj den igen.",
       "rrc_installer_value_invalid": "Välj ett av de erbjudna värdena.",
-      "rrc_installer_confirm_required": "Bekräfta ändringen för att skicka den."
+      "rrc_installer_confirm_required": "Bekräfta ändringen för att skicka den.",
+      "cloud_change_same_kind": "Anläggningen använder redan det här molnet.",
+      "cloud_change_access_first": "Lägg först till den här molnåtkomsten under **Lägg till molnåtkomst**.",
+      "write_in_flight": "En ändring för den här anläggningen skickas just nu. Försök igen om en stund.",
+      "authentication_in_progress": "En inloggning för den här posten pågår. Försök igen om en stund.",
+      "cloud_change_not_offered": "Det här molnet stöder inte anläggningens gateway.",
+      "cloud_change_check_expired": "Kontrollen är äldre än 5 minuter. Välj anläggningen igen.",
+      "cloud_targets_not_listed": "Molnåtkomsten listar inte den här anläggningens gateway.",
+      "gateway_modules_differ": "Gatewayen rapporterar andra enheter än den här anläggningen: det är förmodligen en annan anläggning. Inget ändrades.",
+      "old_access_in_use": "Den gamla inloggningen betjänar fortfarande andra anläggningar eller enheter och finns kvar.",
+      "cloud_change_no_access_left": "Den här anläggningen har ingen lokal åtkomst: utan sin molnåtkomst skulle den inte ha någon åtkomst alls. Lägg till den lokala åtkomsten först, eller ta bort anläggningen med dess molnåtkomst.",
+      "configuration_changed": "Anslutningsinställningarna ändrades medan den här dialogrutan var öppen. Stäng den och försök igen.",
+      "open_web_api_key_invalid_chars": "Nyckeln innehåller en radbrytning eller ett annat tecken som en nyckel aldrig har. Kopiera den igen från utvecklarportalen.",
+      "open_web_api_invalid_key": "Utvecklarportalen godtar inte den här nyckeln. Kontrollera att du kopierade den fullständigt och att den fortfarande är aktiv under \"API Keys\".",
+      "open_web_api_no_supported_gateway": "Den här nyckeln når ingen K30/K30RF- eller K40/K40RF-gateway. Kontrollera att anläggningen finns i värmeappen med samma SingleKey ID som du använde i utvecklarportalen.",
+      "open_web_api_gateway_not_in_account": "Den här nyckeln når ingen av gatewayerna för den här åtkomsten. Kontrollera att du skapade den med samma SingleKey ID som den tidigare nyckeln; portalen listar kontots gatewayer under \"Gateways\".",
+      "open_web_api_rate_limited": "Kontrollerat för ofta på kort tid. Försök igen om några sekunder.",
+      "open_web_api_rate_limited_until": "Utvecklarportalen ber om en paus. Försök igen efter {retry_time}.",
+      "open_web_api_expires_required": "Dagen då nyckeln skapades är inte sparad. Ange datumet i kolumnen \"Expires\" från utvecklarportalen."
     },
     "abort": {
       "no_notification_gateways": "Inget värmesystem är konfigurerat.",
       "notification_gateways_changed": "Valet av installation ändrades. Öppna inställningarna igen.",
       "holiday_changed": "Den valda semestern har ändrats eller kan inte längre redigeras. Öppna semestern igen för att granska dess aktuella uppgifter.",
       "no_writable_holidays": "Semesterhanteringen är inte tillgänglig just nu. Vänta tills installationen har levererat sina semesterinställningar.",
-      "needs_cloud_account": "Semester och tidsprogram är endast möjliga via molnåtkomsten: det här systemet är konfigurerat utan molnkonto.",
+      "needs_cloud_account": "Semester och tidsprogram är endast möjliga via appkontot (SingleKey ID): den här anläggningen är konfigurerad utan det.",
       "not_loaded": "Bosch/Buderus Home Comfort måste vara inläst innan en semester kan konfigureras.",
       "holiday_previous_request_found": "Den tidigare olösta förfrågan är nu bekräftad. Dina nya uppgifter skickades inte. Kontrollera först den befintliga semestern under Hantera semesterperioder.",
       "holiday_already_exists": "Det finns redan en semester med den här starten och kretsvalet. Ingen ytterligare semester skapades. Öppna Hantera semesterperioder och redigera den befintliga posten.",
@@ -1807,9 +2141,9 @@
       "controls_none": "Den här apparaten rapporterar för närvarande inga inställningar som kan ändras här.",
       "configuration_changed": "Anslutningsinställningarna ändrades medan den här dialogrutan var öppen. Stäng den och försök igen.",
       "reauth_wrong_account": "Det valda kontot stämmer inte med de konfigurerade enheterna. Logga in med det ursprungliga kontot.",
-      "reauth_no_targets": "Den här molnåtkomsten har inga anläggningar eller enheter kvar, och kontot den tillhör kan inte bekräftas. De tidigare inloggningsuppgifterna behålls. Om du vill använda ett molnkonto igen, ta bort molnåtkomsten under Konfigurera → Anslutningar och anslut den igen.",
+      "reauth_no_targets": "Den här åtkomsten med appkontot har inga anläggningar eller enheter kvar, och dess SingleKey ID kan inte bekräftas. De tidigare inloggningsuppgifterna behålls. Om du vill använda appkontot igen, ta bort dess åtkomst under Konfigurera → Anslutningar och anslut den igen.",
       "no_connections": "Ingen åtkomst är konfigurerad. Befintliga anläggningar och entiteter behålls.",
-      "cloud_already_connected": "En molnanslutning är redan konfigurerad. Använd dess anslutningsinställningar för att välja fler enheter eller logga in igen. En andra parallell molninloggning stöds inte ännu.",
+      "cloud_already_connected": "Ett appkonto (SingleKey ID) är redan konfigurerat. Använd dess anslutningsinställningar för att välja fler enheter eller logga in igen. Ett andra appkonto stöds inte ännu.",
       "cloud_setup_in_progress": "En annan molnkonfiguration är redan öppen. Slutför eller stäng den dialogrutan först.",
       "cloud_setup_taken_over": "En nyare molnkonfigurationsdialog har ersatt den här. Stäng den här dialogrutan och fortsätt i den nyare.",
       "cloud_target_owned": "En vald anläggning eller enhet tillhör en annan konfigurerad post eller molnanslutning. Anslut den på nytt via dess befintliga post.",
@@ -1836,13 +2170,19 @@
       "local_target_unavailable": "Den valda anläggningen är inte längre tillgänglig.",
       "local_identity_conflict": "Den lokala gatewayen motsvarar inte anläggningen.",
       "identity_contract_scope_changed": "Anläggningen ändrades medan dialogrutan var öppen. Stäng dialogrutan och försök igen.",
-      "no_rrc_installer_settings": "Ingen rumsregulator erbjuder just nu en installatörsinställning som kan ändras (den måste rapporteras som skrivbar med sina värden; EMS-gränssnittet kräver fast programvara 1.7.1 eller senare)."
+      "no_rrc_installer_settings": "Ingen rumsregulator erbjuder just nu en installatörsinställning som kan ändras (den måste rapporteras som skrivbar med sina värden; EMS-gränssnittet kräver fast programvara 1.7.1 eller senare).",
+      "two_cloud_accesses": "Den här ändringen skulle låta två molnåtkomster betjäna samma anläggning. Bara en molnåtkomst per anläggning kan vara aktiv: stäng av den andra först, eller använd **Konfigurera → Anslutningar → Byt molnåtkomst för en anläggning**.",
+      "cloud_change_no_access_left": "Den här anläggningen har ingen lokal åtkomst: utan sin molnåtkomst skulle den inte ha någon åtkomst alls. Lägg till den lokala åtkomsten först, eller ta bort anläggningen med dess molnåtkomst."
     },
     "progress": {
       "local_work": "Kontrollerar den lokala anslutningen. Vänta."
     }
   },
   "issues": {
+    "cloud_change_no_values": {
+      "title": "Inga värden från den nya molnåtkomsten",
+      "description": "Anläggningen i \"{title}\" flyttades till en annan molnåtkomst, men den åtkomsten har inte levererat några värden ännu. Inget har ångrats: anläggningen stannar på den nya åtkomsten. Kontrollera åtkomsten under **Konfigurera → Anslutningar**, eller gå tillbaka med **Konfigurera → Anslutningar → Byt molnåtkomst för en anläggning**; den här notisen försvinner när värden kommer eller åtkomsten ändras igen."
+    },
     "fault_source_removed": {
       "title": "En felkälla finns inte längre",
       "description": "Integrationen väntar inte längre på {count} felkälla/felkällor i ett värmesystem som inte längre finns, till exempel felloggen från en borttagen eller utbytt trådlös rumsenhet. Hittills hindrade en sådan källa att alla fel kunde upphöra. Fel som bara den rapporterade upphör nu efter de två närmaste kompletta avläsningarna med en normal “löst”-händelse. Om enheten fortfarande är installerad, kontrollera dess anslutning till systemet. Dess fellogg räknas igen så snart systemet rapporterar den på nytt. Du kan ignorera den här notisen. Den försvinner efter nästa omstart."
@@ -1858,6 +2198,21 @@
         },
         "abort": {
           "entry_not_found": "Den berörda posten för Bosch/Buderus Home Comfort finns inte längre."
+        }
+      }
+    },
+    "reauth_waiting": {
+      "title": "En andra åtkomst väntar på en ny inloggning: {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Logga in på den väntande åtkomsten nu",
+            "description": "Två åtkomster i den här posten behöver en ny inloggning. Home Assistant frågar efter en i taget, så den här åtkomsten väntar tills den andra inloggningen är klar eller avbruten. Välj **Skicka** för att logga in på den här åtkomsten nu i stället; den andra inloggningen erbjuds igen efteråt."
+          }
+        },
+        "abort": {
+          "entry_not_found": "Den berörda posten för Bosch/Buderus Home Comfort finns inte längre.",
+          "not_waiting": "Den här åtkomsten väntar inte längre på en ny inloggning."
         }
       }
     },
@@ -2163,6 +2518,14 @@
       "title": "Lokal åtkomst från en nyare version",
       "description": "Posten “{title}” har en lokal åtkomst som en nyare version av den här integrationen har konfigurerat. Den här versionen känner inte till den här typen av åtkomst: den förblir sparad men används inte, och de andra åtkomsterna fortsätter att fungera. Uppdatera integrationen för att använda den igen, eller ta bort åtkomsten under **Konfigurera → Anslutningar**."
     },
+    "unknown_access": {
+      "title": "Åtkomst eller inställning från en nyare version",
+      "description": "Posten \"{title}\" har en åtkomst eller en inställning för en åtkomst som en nyare version av den här integrationen har sparat. Den här versionen känner inte till den: den förblir sparad men oanvänd, och de andra åtkomsterna fortsätter att fungera. Uppdatera integrationen för att använda den igen, eller ta bort åtkomsten under **Konfigurera → Anslutningar**."
+    },
+    "two_cloud_accesses": {
+      "title": "Två molnåtkomster för en anläggning",
+      "description": "Posten \"{title}\" har två aktiverade molnåtkomster för samma anläggning, till exempel efter att ha gått tillbaka till en äldre version eller återställt en säkerhetskopia. Bara en av dem används, appkontot först; den andra förblir sparad men oanvänd. För att bara behålla en, byt anläggningens molnåtkomst under **Konfigurera → Anslutningar**."
+    },
     "local_only_entities_continued": {
       "title": "Entiteter läser nu via den lokala åtkomsten",
       "description": "{count} entiteter som används visar nu sitt värde via den lokala åtkomsten, med molnvärdet som andra källa: {entities}. Deras entitets-ID:n, inställningar och historik finns kvar, så automationer, skript och instrumentpaneler fortsätter att fungera. Deras namn, kategorier och tillstånd följer nu det lokala värdet. Du kan ignorera det här meddelandet; det försvinner efter nästa omstart."
@@ -2177,17 +2540,19 @@
         "step": {
           "confirm": {
             "title": "Ta bort entiteter utan källa",
-            "description": "{count} entiteter i den här anläggningen har inte längre någon källa: ingen konfigurerad åtkomst till anläggningen kan leverera deras värden. Den första listan visar entiteter som integrationen har inaktiverat och som ingen använder (inget namn, område, etikett, automation eller skript); de är markerade. Den andra listan visar entiteter som inte längre får något värde eftersom en molnsensor med en annan enhet nu visar deras värde; markera en bara om du inte längre behöver den.\n\nVälj **Skicka** för att ta bort de markerade entiteterna. Om ett värde kommer tillbaka senare återställer Home Assistant entiteten med dess entitets-ID och inställningar under en begränsad tid. Välj **Ignorera** för att behålla alla.",
+            "description": "{count} entiteter i den här anläggningen har inte längre någon källa: ingen konfigurerad åtkomst till anläggningen kan leverera deras värden. Den första listan visar entiteter som integrationen har inaktiverat och som ingen använder (inget namn, område, etikett, automation eller skript); de är markerade. Den andra listan visar entiteter som inte längre får något värde eftersom en molnsensor med en annan enhet nu visar deras värde; markera en bara om du inte längre behöver den. Den tredje listan visar aktiverade entiteter utan källa som ingen har anpassat (inget namn, område eller etikett) och som ingen automation eller skript använder; ingen är markerad. Home Assistant kan inte avgöra om en instrumentpanel visar någon av dem, så markera en bara om ingen instrumentpanel använder den.\n\nVälj **Skicka** för att ta bort de markerade entiteterna. Om ett värde kommer tillbaka senare återställer Home Assistant entiteten med dess entitets-ID och inställningar under en begränsad tid. Välj **Ignorera** för att behålla alla.",
             "data": {
               "remove": "Inaktiverade entiteter utan källa",
-              "remove_unit_mismatch": "Entiteter ersatta av en molnsensor (annan enhet eller statistik)"
+              "remove_unit_mismatch": "Entiteter ersatta av en molnsensor (annan enhet eller statistik)",
+              "remove_active": "Aktiverade entiteter utan källa (i ingen automation eller skript)"
             }
           }
         },
         "abort": {
           "entry_not_found": "Den berörda posten för Bosch/Buderus Home Comfort finns inte längre.",
           "entities_without_source_gone": "Det finns ingen entitet utan källa kvar. Inget togs bort.",
-          "entities_without_source_unknown": "Anläggningen körs inte just nu eller är inte redo än. Försök igen senare; inget togs bort."
+          "entities_without_source_unknown": "Anläggningen körs inte just nu eller är inte redo än. Försök igen senare; inget togs bort.",
+          "entities_without_source_kept": "{count} entiteter utan källa listas fortfarande, så den här notisen finns kvar. Välj **Ignorera** i notisen för att behålla dem."
         }
       }
     },
@@ -2226,6 +2591,122 @@
     "missing_controls_pages": {
       "title": "Styrningar saknas ({page}/{pages})",
       "description": "{count} styrningar har varit otillgängliga i mer än en timme eftersom gatewayen inte längre erbjuder deras inställningar (namn (entitets-ID): saknas sedan): {entities}. Entiteterna finns kvar. Så snart gatewayen erbjuder en inställning igen kommer styrningen tillbaka med samma entitets-ID, efter integrationens nästa sökning, en omstart eller Konfigurera → Sök igen i anläggningen, och det här meddelandet försvinner. Det kan hända efter ett strömavbrott eller en firmwareuppdatering av värmesystemet. Om en inställning uteblir, kontrollera den på regulatorn eller i appen; om du inte längre behöver en styrning kan du ta bort dess entitet."
+    },
+    "open_web_api_key_expires_soon": {
+      "title": "Nyckeln för Open Web API går snart ut",
+      "description": "Enligt den giltighet som angavs med den har nyckeln för Open Web API-åtkomsten i \"{title}\" {days} dagar kvar. Därefter skickar åtkomsten ingenting förrän en ny nyckel anges. Byt ut den i tid; den här notisen försvinner när en ny nyckel har sparats.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Byt ut nyckeln",
+            "description": "Skapa en ny nyckel under \"API Keys\" i [utvecklarportalen]({keys_url}) och ange den här; åtkomstens anläggningar förblir som de är. Välj \"Read & write\" bara om Home Assistant ska styra värmen. Mer: [dokumentation]({key_docs_url}).",
+            "menu_options": {
+              "open_web_api_key": "Ange en ny nyckel",
+              "open_web_api_key_steps": "Skaffa en nyckel steg för steg"
+            }
+          },
+          "open_web_api_key_steps": {
+            "title": "Skaffa en nyckel steg för steg",
+            "description": "1. Du behöver en K30/K30RF (MX300) eller K40/K40RF (MX400) som är registrerad i värmeappen med ditt eget SingleKey ID och är online.\n2. Öppna tillverkarens [utvecklarportal]({portal_url}).\n3. Logga in med samma SingleKey ID som i appen.\n4. Godkänn användarvillkoren om portalen ber om det: endast privat användning, endast dina egna anläggningar eller anläggningar som du får använda, ingen konfiguration för kunder.\n5. Öppna \"API Keys\" i menyn \"Console\" ([öppna direkt]({keys_url})). Ett konto kan ha upp till 10 aktiva nycklar.\n6. Ange ett namn i \"Key name\" under \"Create API key\". \"Read & write\" är förvalt: välj \"Read only\" om Home Assistant bara ska visa värden (rekommenderas); behåll \"Read & write\" bara om Home Assistant ska styra värmen (driftläge, rumsbörvärde, varmvatten, frånvaro).\n7. Välj giltighet: \"7 days\", \"30 days\", \"90 days\" (förvalt), \"180 days\", \"365 days\" eller \"No expiry\". \"365 days\" rekommenderas; den kan inte ändras senare. Tryck sedan på \"Create\".\n8. Det gröna meddelandet \"Copy your API key now. You will not see it again.\" betyder: kopiera nyckeln nu, den visas bara en gång.\n9. Klistra in den i Home Assistant och ange den giltighet du valde.\n\nFler detaljer med skärmbilder av felmeddelandena och hur du förnyar nyckeln: [dokumentation]({key_docs_url}).\n\nKnappen nedan leder tillbaka."
+          },
+          "open_web_api_key": {
+            "title": "Ange nyckeln",
+            "description": "Klistra in nyckeln som du skapade under \"API Keys\" i [utvecklarportalen]({keys_url}). Home Assistant sparar den som ett lösenord och visar den aldrig igen. Kontrollen använder 1–2 av de dagliga förfrågningarna.\n\nAnge den giltighet du valde i portalen; Home Assistant påminner dig innan nyckeln går ut.",
+            "data": {
+              "api_key": "Nyckel",
+              "key_validity": "Giltighet"
+            },
+            "data_description": {
+              "api_key": "Nyckeln till Open Web API från utvecklarportalen, inte lösenordet till ditt SingleKey ID.",
+              "key_validity": "Som valt under \"Create API key\"; \"365 days\" rekommenderas."
+            }
+          },
+          "open_web_api_key_missing": {
+            "title": "Gatewayer hittades inte",
+            "description": "Den nya nyckeln når inte de här gatewayerna för åtkomsten: {missing}. Spara den ändå? De vilar då tills en nyckel når dem igen; en reparationsnotis namnger dem.",
+            "menu_options": {
+              "open_web_api_key_save": "Spara nyckeln ändå",
+              "open_web_api_key": "← Tillbaka till nyckeln"
+            }
+          }
+        },
+        "error": {
+          "open_web_api_key_invalid_chars": "Nyckeln innehåller en radbrytning eller ett annat tecken som en nyckel aldrig har. Kopiera den igen från utvecklarportalen.",
+          "open_web_api_invalid_key": "Utvecklarportalen godtar inte den här nyckeln. Kontrollera att du kopierade den fullständigt och att den fortfarande är aktiv under \"API Keys\".",
+          "open_web_api_no_supported_gateway": "Den här nyckeln når ingen K30/K30RF- eller K40/K40RF-gateway. Kontrollera att anläggningen finns i värmeappen med samma SingleKey ID som du använde i utvecklarportalen.",
+          "open_web_api_gateway_not_in_account": "Den här nyckeln når ingen av gatewayerna för den här åtkomsten. Kontrollera att du skapade den med samma SingleKey ID som den tidigare nyckeln; portalen listar kontots gatewayer under \"Gateways\".",
+          "open_web_api_rate_limited": "Kontrollerat för ofta på kort tid. Försök igen om några sekunder.",
+          "open_web_api_rate_limited_until": "Utvecklarportalen ber om en paus. Försök igen efter {retry_time}.",
+          "cannot_connect": "Open Web API kan inte nås. Kontrollera internetanslutningen, vänta en stund och försök igen."
+        },
+        "abort": {
+          "entry_not_found": "Den berörda posten för Bosch/Buderus Home Comfort finns inte längre.",
+          "configuration_changed": "Åtkomsten ändrades medan den här dialogrutan var öppen, eller så använder den inte längre någon nyckel. Inget sparades. Stäng dialogrutan och försök igen.",
+          "open_web_api_key_replaced": "Den nya nyckeln är sparad och används från och med nu. Gatewayer som den inte når: {count}; en reparationsnotis namnger dem.\n\nOm inget annat program använder den gamla nyckeln, återkalla den i utvecklarportalen: [öppna listan över nycklar]({keys_url})."
+        }
+      }
+    },
+    "open_web_api_key_read_only": {
+      "title": "Nyckeln för Open Web API får bara läsa",
+      "description": "Utvecklarportalen avvisade en ändring som gjordes med nyckeln för Open Web API-åtkomsten i \"{title}\": nyckeln får bara läsa. Värdena fortsätter att komma; anläggningarnas inställningar förblir låsta. För att styra värmen från Home Assistant, skapa en nyckel med \"Read & write\" i utvecklarportalen och ange den här, eller ange samma nyckel igen om du har ändrat dess behörighet. Den här notisen försvinner med nästa nyckel som anges.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Byt ut nyckeln",
+            "description": "Skapa en nyckel med \"Read & write\" under \"API Keys\" i [utvecklarportalen]({keys_url}) och ange den här, eller ange samma nyckel igen om dess behörighet har ändrats. Åtkomstens anläggningar förblir som de är. Mer: [dokumentation]({key_docs_url}).",
+            "menu_options": {
+              "open_web_api_key": "Ange en ny nyckel",
+              "open_web_api_key_steps": "Skaffa en nyckel steg för steg"
+            }
+          },
+          "open_web_api_key_steps": {
+            "title": "Skaffa en nyckel steg för steg",
+            "description": "1. Du behöver en K30/K30RF (MX300) eller K40/K40RF (MX400) som är registrerad i värmeappen med ditt eget SingleKey ID och är online.\n2. Öppna tillverkarens [utvecklarportal]({portal_url}).\n3. Logga in med samma SingleKey ID som i appen.\n4. Godkänn användarvillkoren om portalen ber om det: endast privat användning, endast dina egna anläggningar eller anläggningar som du får använda, ingen konfiguration för kunder.\n5. Öppna \"API Keys\" i menyn \"Console\" ([öppna direkt]({keys_url})). Ett konto kan ha upp till 10 aktiva nycklar.\n6. Ange ett namn i \"Key name\" under \"Create API key\". \"Read & write\" är förvalt: välj \"Read only\" om Home Assistant bara ska visa värden (rekommenderas); behåll \"Read & write\" bara om Home Assistant ska styra värmen (driftläge, rumsbörvärde, varmvatten, frånvaro).\n7. Välj giltighet: \"7 days\", \"30 days\", \"90 days\" (förvalt), \"180 days\", \"365 days\" eller \"No expiry\". \"365 days\" rekommenderas; den kan inte ändras senare. Tryck sedan på \"Create\".\n8. Det gröna meddelandet \"Copy your API key now. You will not see it again.\" betyder: kopiera nyckeln nu, den visas bara en gång.\n9. Klistra in den i Home Assistant och ange den giltighet du valde.\n\nFler detaljer med skärmbilder av felmeddelandena och hur du förnyar nyckeln: [dokumentation]({key_docs_url}).\n\nKnappen nedan leder tillbaka."
+          },
+          "open_web_api_key": {
+            "title": "Ange nyckeln",
+            "description": "Klistra in nyckeln som du skapade under \"API Keys\" i [utvecklarportalen]({keys_url}). Home Assistant sparar den som ett lösenord och visar den aldrig igen. Kontrollen använder 1–2 av de dagliga förfrågningarna.\n\nAnge den giltighet du valde i portalen; Home Assistant påminner dig innan nyckeln går ut.",
+            "data": {
+              "api_key": "Nyckel",
+              "key_validity": "Giltighet"
+            },
+            "data_description": {
+              "api_key": "Nyckeln till Open Web API från utvecklarportalen, inte lösenordet till ditt SingleKey ID.",
+              "key_validity": "Som valt under \"Create API key\"; \"365 days\" rekommenderas."
+            }
+          },
+          "open_web_api_key_missing": {
+            "title": "Gatewayer hittades inte",
+            "description": "Den nya nyckeln når inte de här gatewayerna för åtkomsten: {missing}. Spara den ändå? De vilar då tills en nyckel når dem igen; en reparationsnotis namnger dem.",
+            "menu_options": {
+              "open_web_api_key_save": "Spara nyckeln ändå",
+              "open_web_api_key": "← Tillbaka till nyckeln"
+            }
+          }
+        },
+        "error": {
+          "open_web_api_key_invalid_chars": "Nyckeln innehåller en radbrytning eller ett annat tecken som en nyckel aldrig har. Kopiera den igen från utvecklarportalen.",
+          "open_web_api_invalid_key": "Utvecklarportalen godtar inte den här nyckeln. Kontrollera att du kopierade den fullständigt och att den fortfarande är aktiv under \"API Keys\".",
+          "open_web_api_no_supported_gateway": "Den här nyckeln når ingen K30/K30RF- eller K40/K40RF-gateway. Kontrollera att anläggningen finns i värmeappen med samma SingleKey ID som du använde i utvecklarportalen.",
+          "open_web_api_gateway_not_in_account": "Den här nyckeln når ingen av gatewayerna för den här åtkomsten. Kontrollera att du skapade den med samma SingleKey ID som den tidigare nyckeln; portalen listar kontots gatewayer under \"Gateways\".",
+          "open_web_api_rate_limited": "Kontrollerat för ofta på kort tid. Försök igen om några sekunder.",
+          "open_web_api_rate_limited_until": "Utvecklarportalen ber om en paus. Försök igen efter {retry_time}.",
+          "cannot_connect": "Open Web API kan inte nås. Kontrollera internetanslutningen, vänta en stund och försök igen."
+        },
+        "abort": {
+          "entry_not_found": "Den berörda posten för Bosch/Buderus Home Comfort finns inte längre.",
+          "configuration_changed": "Åtkomsten ändrades medan den här dialogrutan var öppen, eller så använder den inte längre någon nyckel. Inget sparades. Stäng dialogrutan och försök igen.",
+          "open_web_api_key_replaced": "Den nya nyckeln är sparad och används från och med nu. Gatewayer som den inte når: {count}; en reparationsnotis namnger dem.\n\nOm inget annat program använder den gamla nyckeln, återkalla den i utvecklarportalen: [öppna listan över nycklar]({keys_url})."
+        }
+      }
+    },
+    "open_web_api_gateway_not_supported": {
+      "title": "Gatewayen betjänas inte av Open Web API",
+      "description": "Open Web API betjänar inte gatewayen som slutar på {gateway} i \"{title}\": den svarade \"stöds inte\" igen vid kontrollerna efter 15 minuter, 1 timme och 6 timmar. Anläggningen förblir konfigurerad men får inga aktuella värden via den här åtkomsten. Använd appkontot eller en lokal åtkomst för den: **Konfigurera → Anslutningar → Byt molnåtkomst för en anläggning**. Home Assistant kontrollerar igen varje dag; den här notisen försvinner när gatewayen svarar eller anläggningen väljs bort."
+    },
+    "open_web_api_access_ended": {
+      "title": "Open Web API svarar inte längre",
+      "description": "Open Web API betjänar inte längre nyckeln för \"{title}\": varje värde gav \"hittades inte\" i två sökningar med en timmes mellanrum, och nyckelns lista bekräftade det. Open Web API kan ha upphört, eller så har åtkomsten för den här nyckeln dragits tillbaka. Byt anläggningarna till appkontot: **Konfigurera → Anslutningar → Byt molnåtkomst för en anläggning**. Den här notisen försvinner vid första korrekta svar."
     }
   },
   "exceptions": {
@@ -2351,6 +2832,36 @@
     },
     "write_busy": {
       "message": "Värmesystemet läses av eller en annan ändring pågår fortfarande. Inget skickades. Försök igen om en stund."
+    },
+    "blocked_by_access": {
+      "message": "Den åtkomst som används kan inte göra den här ändringen. Inget skickades."
+    },
+    "key_read_only": {
+      "message": "Nyckeln som används får bara läsa. Inget skickades; ange en nyckel med skrivbehörighet för att göra ändringar."
+    },
+    "write_throttled": {
+      "message": "Åtkomstens förfrågningskvot är förbrukad för i dag, så inga ändringar skickas. Inget skickades; läsningen fortsätter."
+    },
+    "path_not_offered": {
+      "message": "Den åtkomst som används erbjuder inte den här inställningen. Inget skickades."
+    },
+    "cloud_rate_limited": {
+      "message": "Molnet begränsar förfrågningar. Inget skickades; nästa ändring är möjlig från {time}."
+    },
+    "write_limited": {
+      "message": "Den här inställningen kan bara ändras ett begränsat antal gånger. Inget skickades; nästa ändring från {time}."
+    },
+    "write_limited_later": {
+      "message": "Den här inställningen kan bara ändras ett begränsat antal gånger. Inget skickades; försök igen senare."
+    },
+    "cloud_rate_limited_later": {
+      "message": "Molnet begränsar förfrågningar. Inget skickades; försök med ändringen igen senare."
+    },
+    "cloud_unavailable": {
+      "message": "Molnåtkomsten kan inte skicka ändringar just nu. Inget skickades. Försök igen senare."
+    },
+    "write_unconfirmed": {
+      "message": "Ändringen skickades, men åtkomsten ändrades innan den kunde bekräftas. Det visade värdet uppdateras vid nästa avläsning."
     },
     "write_not_sent": {
       "message": "Ändringen skickades inte eftersom ingen anslutning kunde upprättas eller inloggningen misslyckades först. Inget ändrades; det aktuella värdet visas fortfarande. Försök igen om en stund."
@@ -3120,6 +3631,40 @@
       "options": {
         "true": "På",
         "false": "Av"
+      }
+    },
+    "access_guide_gateway": {
+      "options": {
+        "k40": "K40 eller K40RF (MX400)",
+        "k30": "K30 eller K30RF (MX300)",
+        "k21": "K21 eller K21RF",
+        "icom": "iCom-gateway (till exempel KM200, IP inside, MB LAN 2 eller en IP-modul)",
+        "unknown": "Jag vet inte"
+      }
+    },
+    "access_guide_answer": {
+      "options": {
+        "yes": "Ja",
+        "no": "Nej",
+        "unknown": "Jag vet inte"
+      }
+    },
+    "key_validity": {
+      "options": {
+        "7": "7 dagar",
+        "30": "30 dagar",
+        "90": "90 dagar",
+        "180": "180 dagar",
+        "365": "365 dagar (rekommenderas)",
+        "never": "Inget utgångsdatum (No expiry)",
+        "unknown": "Jag vet inte"
+      }
+    },
+    "cloud_change_kind": {
+      "options": {
+        "singlekey_cloud": "Appkonto",
+        "open_web_api": "Open Web API (egen nyckel)",
+        "none": "Inget moln (endast lokal åtkomst)"
       }
     }
   },
@@ -6366,7 +6911,8 @@
     "info": {
       "cloud_accesses": "Molnåtkomster",
       "local_accesses": "Lokala åtkomster",
-      "last_successful_update": "Senaste lyckade uppdatering"
+      "last_successful_update": "Senaste lyckade uppdatering",
+      "open_web_api_budget": "Open Web API-budget"
     }
   },
   "services": {

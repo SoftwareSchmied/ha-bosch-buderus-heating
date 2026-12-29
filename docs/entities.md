@@ -1434,10 +1434,14 @@ and no configured access of the system could deliver any more (switched off or
 not) are listed in the repair notice **Entities without a source can be
 removed** once two checks at least 24 hours apart found them (at a start and
 once a day, only while the system runs normally); they are removed only when
-you confirm it there. Entities in use (enabled, or changed by you) are not
-listed: as long as the integration provides them, they cannot be deleted at the
-moment; you can disable or hide them, and with the local access they show
-values again. Home Assistant keeps a removed entry while the
+you confirm it there. Enabled entities without a source that nobody customised
+(no name, area or label) and no automation or script uses are listed there
+too, in a third list where nothing is ticked: Home Assistant cannot tell
+whether a dashboard shows them, so tick one only if no dashboard uses it.
+Entities you changed (renamed, given an area or a label, disabled or hidden)
+or that an automation or a script uses are not listed; you can disable or hide
+them, and with the local access they show values again. Home Assistant keeps a
+removed entry while the
 integration's entry exists (and 30 days after that entry is removed): when the
 access is added again, the entity comes back with its entity ID and settings.
 They belong to the system's cloud

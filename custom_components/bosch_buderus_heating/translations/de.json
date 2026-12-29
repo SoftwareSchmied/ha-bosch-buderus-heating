@@ -2540,10 +2540,11 @@
         "step": {
           "confirm": {
             "title": "Entitäten ohne Quelle entfernen",
-            "description": "{count} Entitäten dieser Anlage haben keine Quelle mehr: Kein eingerichteter Zugang der Anlage kann ihre Werte liefern. Die erste Liste zeigt Entitäten, die die Integration deaktiviert hat und die niemand nutzt (kein Name, Bereich, Label, keine Automation und kein Skript); sie sind angehakt. Die zweite Liste zeigt Entitäten, die keinen Wert mehr bekommen, weil jetzt ein Cloud-Sensor mit anderer Einheit ihren Wert zeigt; hake eine nur an, wenn du sie nicht mehr brauchst.\n\nWähle **OK**, um die angehakten Entitäten zu entfernen. Kommt ein Wert später zurück, stellt Home Assistant die Entität mit ihrer Entitäts-ID und ihren Einstellungen wieder her, für eine begrenzte Zeit. Um alle zu behalten, wähle **Ignorieren**.",
+            "description": "{count} Entitäten dieser Anlage haben keine Quelle mehr: Kein eingerichteter Zugang der Anlage kann ihre Werte liefern. Die erste Liste zeigt Entitäten, die die Integration deaktiviert hat und die niemand nutzt (kein Name, Bereich, Label, keine Automation und kein Skript); sie sind angehakt. Die zweite Liste zeigt Entitäten, die keinen Wert mehr bekommen, weil jetzt ein Cloud-Sensor mit anderer Einheit ihren Wert zeigt; hake eine nur an, wenn du sie nicht mehr brauchst. Die dritte Liste zeigt aktive Entitäten ohne Quelle, die niemand angepasst hat (kein Name, Bereich, Label) und die keine Automation und kein Skript nutzt; keine ist angehakt. Ob ein Dashboard eine davon zeigt, kann Home Assistant nicht prüfen; hake eine nur an, wenn kein Dashboard sie nutzt.\n\nWähle **OK**, um die angehakten Entitäten zu entfernen. Kommt ein Wert später zurück, stellt Home Assistant die Entität mit ihrer Entitäts-ID und ihren Einstellungen wieder her, für eine begrenzte Zeit. Um alle zu behalten, wähle **Ignorieren**.",
             "data": {
               "remove": "Deaktivierte Entitäten ohne Quelle",
-              "remove_unit_mismatch": "Durch einen Cloud-Sensor ersetzte Entitäten (andere Einheit oder Statistik)"
+              "remove_unit_mismatch": "Durch einen Cloud-Sensor ersetzte Entitäten (andere Einheit oder Statistik)",
+              "remove_active": "Aktive Entitäten ohne Quelle (in keiner Automation und keinem Skript)"
             }
           }
         },

@@ -4,11 +4,50 @@
     "step": {
       "user": {
         "title": "Conectar Home Comfort",
-        "description": "Elige cómo se conecta Home Assistant a tu instalación.\n\n**El acceso a la nube** inicia sesión en tu cuenta. Ofrece controles, programas horarios, vacaciones e información de la instalación.\n\n**El acceso local** se conecta a la pasarela de tu red doméstica. Lee; solo una pasarela iCom acepta además a través de él cambios en sus controles (sin programas horarios ni vacaciones). Actualiza muchos valores con más frecuencia y puede añadir valores técnicos que la nube no ofrece, como el circuito frigorífico, las bombas y las señales internas.\n\nCada acceso tiene valores que el otro no tiene. Si ambos son posibles, se recomienda **acceso a la nube y local**. Una pasarela iCom también se puede configurar de forma local sin cuenta en la nube y entonces se maneja también a través de su acceso local.",
+        "description": "Elige cómo se conecta Home Assistant a tu instalación.\n\n**El acceso a la nube** se conecta a través de la nube del fabricante. Inicia sesión con la cuenta de la aplicación (SingleKey ID) de tu aplicación de calefacción y ofrece controles, programas horarios, vacaciones e información de la instalación.\n\n**El acceso local** se conecta a la pasarela de tu red doméstica. Lee; solo una pasarela iCom acepta además a través de él cambios en sus controles (sin programas horarios ni vacaciones). Actualiza muchos valores con más frecuencia y puede añadir valores técnicos que la nube no ofrece, como el circuito frigorífico, las bombas y las señales internas.\n\nCada acceso tiene valores que el otro no tiene. Si ambos son posibles, se recomienda **acceso a la nube y local**. Una pasarela iCom también se puede configurar de forma local sin acceso a la nube y entonces se maneja también a través de su acceso local.",
         "menu_options": {
           "cloud": "Acceso a la nube",
           "cloud_local": "Acceso a la nube y local (recomendado)",
-          "local_only": "Solo acceso local"
+          "local_only": "Solo acceso local",
+          "access_guide": "¿No sabes qué acceso elegir? Haz clic aquí"
+        }
+      },
+      "access_guide": {
+        "title": "¿No sabes qué acceso elegir?",
+        "description": "Estos accesos llegan a tu instalación. En resumen:\n\n**Cuenta de la aplicación (SingleKey ID)**: inicia sesión a través de la nube del fabricante con la cuenta de tu aplicación de calefacción.\n- Ventaja: controles, programas horarios, vacaciones e información de la instalación.\n- Ventaja: funciona con todas las pasarelas y dispositivos que muestra la aplicación de calefacción.\n- Inconveniente: necesita la instalación en la aplicación de calefacción e internet.{app_account_hints}\n\n{open_web_api}**Solo acceso local**: lee en tu red doméstica, sin la nube del fabricante.\n- Ventaja: actualiza muchos valores con más frecuencia y añade valores técnicos.\n- Inconveniente: solo con {local_gateways}; sobre todo muestra valores (una pasarela iCom también se puede manejar a través de él).\n- Inconveniente: sin programas horarios ni vacaciones.{local_hints}\n\n[Más información con una imagen]({explainer_url})",
+        "menu_options": {
+          "access_guide_questions": "Tres preguntas breves",
+          "go_app": "Configurar la cuenta de la aplicación",
+          "go_open_web_api": "Configurar la Open Web API",
+          "go_local": "Configurar solo el acceso local",
+          "user": "← Atrás"
+        }
+      },
+      "access_guide_questions": {
+        "title": "Tres preguntas breves",
+        "description": "Tus respuestas llevan a una recomendación; no se envían a ningún sitio.",
+        "data": {
+          "gateway": "¿Qué dispositivo conecta la instalación a internet?",
+          "in_app": "¿Está la instalación en la aplicación de calefacción?",
+          "home_network": "¿Está la instalación en la misma red doméstica que Home Assistant?",
+          "back": "← Volver a la primera página"
+        },
+        "data_description": {
+          "gateway": "El nombre del modelo está impreso en el propio dispositivo.",
+          "home_network": "Solo importa para una pasarela con acceso local.",
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve a la primera página."
+        }
+      },
+      "access_guide_result": {
+        "title": "Nuestra recomendación",
+        "description": "**{recommendation}**\n\n{reason}{hints}\n\nLa primera opción de abajo lleva directamente a su configuración; las demás son alternativas.",
+        "menu_options": {
+          "go_app_local": "Configurar acceso a la nube y local con la cuenta de la aplicación",
+          "go_app": "Configurar la cuenta de la aplicación",
+          "go_open_web_api_local": "Configurar acceso a la nube y local con la Open Web API",
+          "go_open_web_api": "Configurar la Open Web API",
+          "go_local": "Configurar solo el acceso local",
+          "user": "← Atrás"
         }
       },
       "local_only": {
@@ -24,6 +63,62 @@
         "description": "Elige la marca de la aplicación móvil que ya está vinculada a la instalación de calefacción. Selecciona **Bosch** para la aplicación de Bosch o **Buderus** para la aplicación de Buderus. La marca de la aplicación importa más que el logotipo del equipo.",
         "data": {
           "brand": "Marca"
+        }
+      },
+      "cloud_kind": {
+        "title": "¿Cómo debe iniciar sesión Home Assistant en la nube del fabricante?",
+        "description": "Ambas vías por la nube necesitan un SingleKey ID y la instalación en la aplicación de calefacción.",
+        "menu_options": {
+          "cloud_app": "Con mi cuenta de la aplicación (recomendado)",
+          "open_web_api_intro": "Con una clave propia (Open Web API, solo K30/K40 = MX300/MX400)",
+          "user": "← Atrás"
+        }
+      },
+      "open_web_api_intro": {
+        "title": "Open Web API",
+        "description": "La Open Web API llega a {gateways} a través de la nube del fabricante con una clave propia del [portal para desarrolladores]({portal_url}). La instalación también debe estar en la aplicación de calefacción.\n\n- Valores aproximadamente cada {minutes} minutos.\n- Se pueden cambiar hasta {settings} ajustes principales, algunos solo unas pocas veces al día.\n- Sin programas horarios ni vacaciones.\n- Todos los programas con clave propia en la misma pasarela comparten sus consultas diarias.\n\n¿Qué pasarela conecta tu instalación a internet?",
+        "menu_options": {
+          "open_web_api_key": "Tengo una K30/K40 y una clave",
+          "open_web_api_key_steps": "Tengo una K30/K40: obtener una clave paso a paso",
+          "open_web_api_other_gateway": "Mi dispositivo es otro (iCom, K21) o no lo sé",
+          "cloud_kind": "← Atrás",
+          "access_guide": "← Atrás"
+        }
+      },
+      "open_web_api_other_gateway": {
+        "title": "Otra pasarela",
+        "description": "La Open Web API solo da servicio a {gateways}, así que no necesitas una clave. La cuenta de la aplicación funciona con todas las pasarelas, también con una pasarela iCom o una K21; el nombre del modelo está impreso en el propio dispositivo. Una K40 o una pasarela iCom en tu red doméstica también se puede configurar solo con acceso local.",
+        "menu_options": {
+          "cloud_app": "Configurar la cuenta de la aplicación",
+          "local_only": "Configurar solo el acceso local",
+          "open_web_api_intro": "← Atrás"
+        }
+      },
+      "open_web_api_key_steps": {
+        "title": "Obtener una clave paso a paso",
+        "description": "1. Necesitas una K30/K30RF (MX300) o K40/K40RF (MX400) registrada en la aplicación de calefacción con tu propio SingleKey ID y en línea.\n2. Abre el [portal para desarrolladores]({portal_url}) del fabricante.\n3. Inicia sesión con el mismo SingleKey ID que en la aplicación.\n4. Acepta las condiciones de uso si el portal lo pide: solo uso privado, solo tus propias instalaciones o instalaciones que puedas usar, ninguna configuración para clientes.\n5. En el menú \"Console\", abre \"API Keys\" ([abrir directamente]({keys_url})). Una cuenta puede tener hasta 10 claves activas.\n6. En \"Create API key\", introduce un nombre en \"Key name\". \"Read & write\" viene preseleccionado: elige \"Read only\" si Home Assistant solo debe mostrar valores (recomendado); deja \"Read & write\" solo si Home Assistant debe manejar la calefacción (modo de funcionamiento, consigna de temperatura ambiente, agua caliente, ausencia).\n7. Elige la validez: \"7 days\", \"30 days\", \"90 days\" (preseleccionado), \"180 days\", \"365 days\" o \"No expiry\". Se recomienda \"365 days\"; no se puede cambiar después. Luego pulsa \"Create\".\n8. El mensaje verde \"Copy your API key now. You will not see it again.\" significa: copia la clave ahora, solo se muestra una vez.\n9. Pégala en Home Assistant e indica la validez que elegiste.\n\nMás detalles con capturas de pantalla de los mensajes de error y cómo renovar la clave: [documentación]({key_docs_url}).\n\nEl botón de abajo lleva de vuelta."
+      },
+      "open_web_api_key": {
+        "title": "Introducir la clave",
+        "description": "Pega la clave que creaste en \"API Keys\" en el [portal para desarrolladores]({keys_url}). Home Assistant la guarda como una contraseña y no vuelve a mostrarla nunca. La comprobación usa 1–2 de las consultas diarias.\n\nIndica la validez que elegiste en el portal; Home Assistant te avisa antes de que caduque la clave.",
+        "data": {
+          "api_key": "Clave",
+          "key_validity": "Validez"
+        },
+        "data_description": {
+          "api_key": "La clave de la Open Web API del portal para desarrolladores, no la contraseña de tu SingleKey ID.",
+          "key_validity": "La elegida en \"Create API key\"; se recomienda \"365 days\"."
+        }
+      },
+      "open_web_api_gateways": {
+        "title": "Seleccionar pasarelas",
+        "description": "La clave llega a estas pasarelas de la Open Web API. Selecciona las que debe usar Home Assistant; los últimos caracteres ayudan a distinguirlas.{not_usable}",
+        "data": {
+          "gateway_ids": "Pasarelas",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve a la elección anterior a la clave."
         }
       },
       "auth": {
@@ -56,6 +151,22 @@
       "reauth_confirm": {
         "title": "Volver a iniciar sesión",
         "description": "La autorización guardada ya no es válida. Repite el inicio de sesión con SingleKey ID. Se conservará la selección de dispositivos actual."
+      },
+      "open_web_api_reauth": {
+        "title": "Open Web API: se necesita una clave nueva",
+        "description": "El portal para desarrolladores ya no acepta la clave guardada (revocada o caducada). Crea una clave nueva en \"API Keys\" en el [portal para desarrolladores]({keys_url}) e introdúcela aquí. Las instalaciones seleccionadas se conservan. Más información: [documentación]({key_docs_url}).",
+        "menu_options": {
+          "open_web_api_key": "Introducir una clave nueva",
+          "open_web_api_key_steps": "Obtener una clave paso a paso"
+        }
+      },
+      "open_web_api_key_missing": {
+        "title": "Pasarelas no encontradas",
+        "description": "La nueva clave no llega a estas pasarelas del acceso: {missing}. ¿Guardarla de todos modos? Entonces quedarán en reposo hasta que una clave vuelva a llegar a ellas; un aviso de reparación las nombra.",
+        "menu_options": {
+          "open_web_api_key_save": "Guardar la clave de todos modos",
+          "open_web_api_key": "← Volver a la clave"
+        }
       },
       "reconfigure": {
         "title": "Volver a configurar y volver a detectar",
@@ -135,7 +246,7 @@
       },
       "local_token": {
         "title": "Usar un token existente",
-        "description": "Introduce un token de acceso a la API local. Se conservará de forma privada para poder reanudar esta configuración. Aún hay que comprobar la conexión de datos y la identidad de la pasarela.",
+        "description": "Introduce un token de acceso para el acceso local. Se conservará de forma privada para poder reanudar esta configuración. Aún hay que comprobar la conexión de datos y la identidad de la pasarela.",
         "data": {
           "token": "Token de acceso local"
         }
@@ -157,8 +268,8 @@
         "description": "Lee el mensaje de abajo e inténtalo de nuevo cuando estés listo. No se crea ni se sustituye ningún token de forma automática."
       },
       "p16_icom_local": {
-        "title": "Pasarela iCom sin cuenta en la nube",
-        "description": "Home Assistant lee la pasarela solo a través de tu red doméstica; no se usa ninguna cuenta en la nube. La instalación recibe los mismos dispositivos y entidades que con un acceso a la nube; los registros, la lista de actualizaciones de firmware y las horas de tarifa optimizadas necesitan la nube. Los ajustes también se cambian a través del acceso local. Introduce la dirección de la pasarela, su ID de pasarela y ambas contraseñas. Las contraseñas se quedan en esta entrada y no se envían a ningún sitio.",
+        "title": "Pasarela iCom sin acceso a la nube",
+        "description": "Home Assistant lee la pasarela solo a través de tu red doméstica; no se usa ningún acceso a la nube. La instalación recibe los mismos dispositivos y entidades que con un acceso a la nube; los registros, la lista de actualizaciones de firmware y las horas de tarifa optimizadas necesitan la nube. Sus ajustes también se cambian a través del acceso local. Introduce la dirección de la pasarela, su ID de pasarela y ambas contraseñas. Las contraseñas se quedan en esta entrada y no se envían nunca a ningún sitio.",
         "data": {
           "host": "Dirección",
           "gateway_id": "ID de la pasarela",
@@ -186,8 +297,14 @@
       "unknown": "Se ha producido un error inesperado en el acceso a la nube. Espera un momento e inténtalo de nuevo.",
       "bacon_unavailable": "La lista de dispositivos adicionales en la nube no está disponible en este momento. Espera al menos un minuto e inténtalo de nuevo.",
       "bacon_selection_unavailable": "No se pudieron consultar los dispositivos adicionales en la nube en este momento. Puedes seleccionar pasarelas de calefacción accesibles. Se conservarán las selecciones existentes de dispositivos en la nube.",
-      "reauth_targets_missing": "Este inicio de sesión no encontró ninguna de las instalaciones y dispositivos activados. Se conservan las credenciales anteriores. Comprueba que has iniciado sesión con la misma cuenta que antes. Si las instalaciones se eliminaron de la cuenta, abre Configurar → Conexiones → el acceso a la nube: activa una instalación que siga en la cuenta en **Usar para instalaciones y dispositivos**, o desactiva las eliminadas y quítalas con **Olvidar las instalaciones desmarcadas**. Si no queda ninguna, elimina el acceso a la nube y vuelve a conectarlo.",
+      "reauth_targets_missing": "Este inicio de sesión no encontró ninguna de las instalaciones y dispositivos activados. Se conservan las credenciales anteriores. Comprueba que has iniciado sesión con la misma cuenta que antes. Si las instalaciones se eliminaron de la cuenta, abre Configurar → Conexiones → el acceso a la nube (cuenta de la aplicación): activa una instalación que siga en la cuenta en **Usar para instalaciones y dispositivos**, o desactiva las eliminadas y quítalas con **Olvidar las instalaciones desmarcadas**. Si no queda ninguna, elimina el acceso de la cuenta de la aplicación y vuelve a conectarlo.",
       "cloud_rate_limited": "La nube ha solicitado una pausa. Espera antes de volver a intentarlo.",
+      "open_web_api_key_invalid_chars": "La clave contiene un salto de línea u otro carácter que una clave nunca tiene. Vuelve a copiarla desde el portal para desarrolladores.",
+      "open_web_api_invalid_key": "El portal para desarrolladores no acepta esta clave. Comprueba que la has copiado completa y que sigue activa en \"API Keys\".",
+      "open_web_api_no_supported_gateway": "Esta clave no llega a ninguna pasarela K30/K30RF ni K40/K40RF. Comprueba que la instalación está en la aplicación de calefacción con el mismo SingleKey ID que usaste en el portal para desarrolladores.",
+      "open_web_api_gateway_not_in_account": "Esta clave no llega a ninguna de las pasarelas de este acceso. Comprueba que la creaste con el mismo SingleKey ID que la clave anterior; el portal muestra las pasarelas de la cuenta en \"Gateways\".",
+      "open_web_api_rate_limited": "Se ha comprobado demasiadas veces en poco tiempo. Vuelve a intentarlo dentro de unos segundos.",
+      "open_web_api_rate_limited_until": "El portal para desarrolladores pide una pausa. Vuelve a intentarlo después de {retry_time}.",
       "local_invalid_address": "Introduce una dirección IP o un nombre de host sin URL, ruta ni credenciales.",
       "local_interface_required": "Esta dirección IPv6 necesita la interfaz de red del host de Home Assistant.",
       "local_invalid_token": "El formato del token no es válido. Copia el token completo sin espacios.",
@@ -221,7 +338,7 @@
       "local_unexpected": "No se pudo completar la comprobación local. El token pendiente, si se recibió, se conserva para su recuperación.",
       "local_confirmation_required": "Confirma esta acción de forma explícita antes de continuar.",
       "local_busy": "El acceso local está ocupado o en pausa en este momento. Espera antes de volver a intentarlo.",
-      "local_cloud_auth_required": "Vuelve a iniciar sesión en el acceso a la nube para poder verificar el primer vínculo. Un acceso local ya verificado se inicia de forma independiente de la nube.",
+      "local_cloud_auth_required": "Hay que renovar el acceso a la nube para poder verificar el primer vínculo. Un acceso local ya verificado se inicia de forma independiente de la nube.",
       "local_cloud_rate_limited": "La nube está limitando las solicitudes en este momento. Espera a que termine su pausa y vuelve a intentar la comparación de identidades.",
       "local_cloud_unavailable": "No se pudo leer la información de la instalación de la nube. Comprueba el acceso a la nube y vuelve a intentar la comparación de identidades.",
       "local_auth_forbidden": "El servicio de inicio de sesión de la pasarela rechazó la solicitud. Comprueba que el acceso local esté permitido en la pasarela e inténtalo de nuevo.",
@@ -248,12 +365,12 @@
       "reauth_required": "El inicio de sesión guardado ya no es válido. Cierra este cuadro de diálogo y selecciona **Reconfigurar** para esta integración en Ajustes → Dispositivos y servicios.",
       "reauth_successful": "El inicio de sesión se ha renovado correctamente.",
       "reauth_wrong_account": "La cuenta seleccionada no coincide con los dispositivos configurados. Inicia sesión con la cuenta original.",
-      "reauth_no_targets": "Este acceso a la nube ya no tiene instalaciones ni dispositivos, y no se puede confirmar la cuenta a la que pertenece. Se conservan las credenciales anteriores. Para volver a usar una cuenta en la nube, elimina el acceso a la nube en Configurar → Conexiones y vuelve a conectarlo.",
+      "reauth_no_targets": "Este acceso con la cuenta de la aplicación ya no tiene instalaciones ni dispositivos, y no se puede confirmar su SingleKey ID. Se conservan las credenciales anteriores. Para volver a usar la cuenta de la aplicación, elimina su acceso en Configurar → Conexiones y vuelve a conectarlo.",
       "reauth_successful_targets_missing": "El inicio de sesión se ha renovado. {count} instalaciones o dispositivos activados no se encontraron en la cuenta; siguen configurados. Una nota de reparación los nombra y explica cómo olvidarlos.",
       "reconfigure_successful": "Los ajustes se han guardado. Bosch/Buderus Home Comfort se está volviendo a cargar y está detectando de nuevo todos los recursos disponibles.",
       "connection_required": "Elige primero en **Configurar → Conexiones** el acceso en el que quieres volver a iniciar sesión.",
       "connection_settings_required": "Gestiona este acceso en **Configurar → Conexiones**.",
-      "cloud_already_connected": "Ya hay una conexión a la nube configurada. Usa sus ajustes de conexión para seleccionar más dispositivos o volver a iniciar sesión. Todavía no se admite un segundo inicio de sesión paralelo en la nube.",
+      "cloud_already_connected": "Ya hay una cuenta de la aplicación (SingleKey ID) configurada. Usa sus ajustes de conexión para seleccionar más dispositivos o volver a iniciar sesión. Todavía no se admite una segunda cuenta de la aplicación.",
       "cloud_setup_in_progress": "Ya hay otra configuración de la nube abierta. Termina o cierra primero ese cuadro de diálogo.",
       "cloud_setup_taken_over": "Un cuadro de diálogo de configuración de la nube más reciente ha sustituido a este. Cierra este cuadro de diálogo y continúa en el más reciente.",
       "cloud_target_owned": "Una instalación o un dispositivo seleccionado pertenece a otra entrada configurada o a otra conexión a la nube. Vuelve a conectarlo a través de su entrada existente.",
@@ -276,7 +393,11 @@
       "already_in_progress": "La configuración de esta pasarela local ya está en curso.",
       "cloud_local_first_other_entry": "Esta instalación ya está configurada mediante su acceso local en otra entrada de esta integración. Añade el acceso a la nube en esa entrada.",
       "local_entry_not_updated": "Una entrada existente de esta integración no se pudo actualizar a la versión actual. Repara o elimina primero esa entrada; después se podrá añadir esta pasarela.",
-      "p16_icom_already_configured": "Esta pasarela ya está configurada en Home Assistant."
+      "p16_icom_already_configured": "Esta pasarela ya está configurada en Home Assistant.",
+      "reconfigure_access_menu": "Cambia los accesos en **Configurar → Conexiones**: allí puedes añadir un acceso a la nube, cambiar el acceso a la nube de una instalación o gestionar la clave."
+    },
+    "create_entry": {
+      "open_web_api_no_local": "Se ha creado la entrada. Una K30 no tiene acceso local, así que solo la lee la Open Web API."
     },
     "progress": {
       "local_work": "Comprobando la conexión local. Espera, por favor."
@@ -688,6 +809,7 @@
           "connection_open_10": "{connection_open_10}",
           "connection_open_11": "{connection_open_11}",
           "connection_open_12": "{connection_open_12}",
+          "cloud_change": "Cambiar el acceso a la nube de una instalación",
           "local_setup": "Configurar el acceso local",
           "icom_setup": "Configurar el acceso local (pasarela iCom)",
           "back": "← Atrás"
@@ -781,6 +903,8 @@
           "local_fast_load": "Lectura rápida (10 s): de momento con el intervalo habitual (puntos de datos totalmente cargados)",
           "local_values": "Usar valores locales para las entidades existentes",
           "icom_setup": "Cambiar los datos de acceso iCom",
+          "open_web_api_key_manage": "Gestionar la clave",
+          "cloud_change": "Cambiar el acceso a la nube de una instalación",
           "back": "← Atrás"
         }
       },
@@ -817,9 +941,27 @@
           "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
+      "connection_targets_mixed": {
+        "title": "Instalaciones y dispositivos",
+        "description": "Elige los destinos que deben usar este acceso. Los demás destinos siguen usando sus conexiones de forma independiente.\n\n**En otro acceso a la nube** (cámbialo en **Cambiar el acceso a la nube de una instalación**):\n{notes}",
+        "data": {
+          "targets": "Usar para",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
+        }
+      },
       "connection_remove_cloud": {
         "title": "Eliminar el acceso a la nube",
         "description": "Se eliminará el inicio de sesión. Las instalaciones seleccionadas con un acceso local activado siguen mostrando sus valores locales (los contadores continúan desde el último valor mostrado); una instalación iCom conserva además sus controles a través del acceso local, cualquier otra instalación queda en solo lectura. Las instalaciones sin ese acceso conservan sus entidades sin valores actuales. Si vuelves a iniciar sesión más adelante, las mismas entidades continúan. Para una pausa, desactiva el acceso en su lugar: el inicio de sesión se conserva. Una instalación iCom con un acceso local activado funciona entonces también por completo a través de él, incluso de forma permanente.",
+        "data": {
+          "confirm": "Eliminar este acceso"
+        }
+      },
+      "connection_remove_key": {
+        "title": "Eliminar el acceso a la nube",
+        "description": "La clave se elimina de Home Assistant. Las instalaciones y entidades se conservan, aunque este sea el último acceso; sin un acceso disponible no muestran valores actuales. La clave en sí sigue siendo válida en el portal para desarrolladores: si ningún otro programa la necesita, revócala allí ([abrir la lista de claves]({keys_url})). Deja el interruptor desactivado para volver sin cambios.",
         "data": {
           "confirm": "Eliminar este acceso"
         }
@@ -945,7 +1087,7 @@
       },
       "local_token": {
         "title": "Usar un token existente",
-        "description": "Introduce un token de acceso a la API local. Se conservará de forma privada para poder reanudar esta configuración. Aún hay que comprobar la conexión de datos y la identidad de la pasarela.",
+        "description": "Introduce un token de acceso para el acceso local. Se conservará de forma privada para poder reanudar esta configuración. Aún hay que comprobar la conexión de datos y la identidad de la pasarela.",
         "data": {
           "token": "Token de acceso local"
         }
@@ -1144,6 +1286,10 @@
       "result_connection_removed": {
         "title": "Resultado",
         "description": "El acceso se eliminó."
+      },
+      "result_connection_removed_key": {
+        "title": "Resultado",
+        "description": "Se ha eliminado el acceso. Si ningún otro programa necesita su clave, revócala en el portal para desarrolladores: [abrir la lista de claves]({keys_url})."
       },
       "result_connection_saved": {
         "title": "Resultado",
@@ -1591,6 +1737,176 @@
       "result_rrc_installer_ems_interface_changed": {
         "title": "Resultado",
         "description": "El regulador ha confirmado el nuevo ajuste de la interfaz EMS."
+      },
+      "connection_add_cloud_kind": {
+        "title": "Añadir acceso a la nube",
+        "description": "¿Qué acceso a la nube quieres añadir? Añadir nunca mueve una instalación: justo después de comprobar la clave, la página siguiente ofrece cambiar el acceso a la nube de una instalación.",
+        "menu_options": {
+          "connection_add_cloud_app": "Cuenta de la aplicación",
+          "open_web_api_intro": "Open Web API (clave propia)",
+          "back": "← Atrás"
+        }
+      },
+      "open_web_api_intro": {
+        "title": "Open Web API",
+        "description": "La Open Web API llega a {gateways} a través de la nube del fabricante con una clave propia del [portal para desarrolladores]({portal_url}).\n\n- Valores aproximadamente cada {minutes} minutos.\n- Se pueden cambiar hasta {settings} ajustes principales, algunos solo unas pocas veces al día.\n- Sin programas horarios ni vacaciones.",
+        "menu_options": {
+          "open_web_api_key": "Introducir la clave",
+          "open_web_api_key_steps": "Obtener una clave paso a paso",
+          "back": "← Atrás"
+        }
+      },
+      "open_web_api_key_steps": {
+        "title": "Obtener una clave paso a paso",
+        "description": "1. Necesitas una K30/K30RF (MX300) o K40/K40RF (MX400) registrada en la aplicación de calefacción con tu propio SingleKey ID y en línea.\n2. Abre el [portal para desarrolladores]({portal_url}) del fabricante.\n3. Inicia sesión con el mismo SingleKey ID que en la aplicación.\n4. Acepta las condiciones de uso si el portal lo pide: solo uso privado, solo tus propias instalaciones o instalaciones que puedas usar, ninguna configuración para clientes.\n5. En el menú \"Console\", abre \"API Keys\" ([abrir directamente]({keys_url})). Una cuenta puede tener hasta 10 claves activas.\n6. En \"Create API key\", introduce un nombre en \"Key name\". \"Read & write\" viene preseleccionado: elige \"Read only\" si Home Assistant solo debe mostrar valores (recomendado); deja \"Read & write\" solo si Home Assistant debe manejar la calefacción (modo de funcionamiento, consigna de temperatura ambiente, agua caliente, ausencia).\n7. Elige la validez: \"7 days\", \"30 days\", \"90 days\" (preseleccionado), \"180 days\", \"365 days\" o \"No expiry\". Se recomienda \"365 days\"; no se puede cambiar después. Luego pulsa \"Create\".\n8. El mensaje verde \"Copy your API key now. You will not see it again.\" significa: copia la clave ahora, solo se muestra una vez.\n9. Pégala en Home Assistant e indica la validez que elegiste.\n\nMás detalles con capturas de pantalla de los mensajes de error y cómo renovar la clave: [documentación]({key_docs_url}).\n\nEl botón de abajo lleva de vuelta."
+      },
+      "open_web_api_key": {
+        "title": "Introducir la clave",
+        "description": "Pega la clave que creaste en \"API Keys\" en el [portal para desarrolladores]({keys_url}). Home Assistant la guarda como una contraseña y no vuelve a mostrarla nunca. La comprobación usa 1–2 de las consultas diarias.\n\nIndica la validez que elegiste en el portal; Home Assistant te avisa antes de que caduque la clave.",
+        "data": {
+          "api_key": "Clave",
+          "key_validity": "Validez"
+        },
+        "data_description": {
+          "api_key": "La clave de la Open Web API del portal para desarrolladores, no la contraseña de tu SingleKey ID.",
+          "key_validity": "La elegida en \"Create API key\"; se recomienda \"365 days\"."
+        }
+      },
+      "open_web_api_key_missing": {
+        "title": "Pasarelas no encontradas",
+        "description": "La nueva clave no llega a estas pasarelas del acceso: {missing}. ¿Guardarla de todos modos? Entonces quedarán en reposo hasta que una clave vuelva a llegar a ellas; un aviso de reparación las nombra.",
+        "menu_options": {
+          "open_web_api_key_save": "Guardar la clave de todos modos",
+          "open_web_api_key": "← Volver a la clave"
+        }
+      },
+      "open_web_api_key_manage": {
+        "title": "Gestionar la clave",
+        "description": "Sustituye la clave de este acceso por una nueva, o corrige solo su validez. Una clave nueva se comprueba primero (1–2 de las consultas diarias) y solo entonces se guarda.",
+        "menu_options": {
+          "open_web_api_key": "Introducir una clave nueva",
+          "open_web_api_key_validity": "Cambiar solo la validez",
+          "open_web_api_key_steps": "Obtener una clave nueva paso a paso",
+          "back": "← Atrás"
+        }
+      },
+      "open_web_api_key_validity": {
+        "title": "Validez de la clave",
+        "description": "La elegida en \"Create API key\" en el portal para desarrolladores. La fecha de caducidad se cuenta desde el día en que se creó la clave, no desde hoy. Para una clave guardada sin caducidad, o para la fecha exacta, introduce la fecha de la columna \"Expires\" de la lista de tus claves. Home Assistant te avisa antes de que caduque la clave; no se envía nada.",
+        "data": {
+          "key_validity": "Validez",
+          "key_expires": "Caduca (fecha del portal, opcional)",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "key_expires": "La fecha de la columna \"Expires\" de la lista de claves del portal para desarrolladores. Vacío: se cuenta desde el día en que se creó la clave.",
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
+        }
+      },
+      "open_web_api_added": {
+        "title": "Clave comprobada",
+        "description": "La clave funciona. Instalaciones de esta entrada en la cuenta de la aplicación a las que llega la clave: {systems}.\n\nCambia ahora una de ellas, o guarda el acceso sin instalación: queda en reposo y no envía nada hasta que una instalación lo use.",
+        "menu_options": {
+          "open_web_api_add_switch": "Cambiar ahora el acceso a la nube de una instalación",
+          "open_web_api_add_only": "Guardar solo el acceso (queda en reposo)",
+          "open_web_api_intro": "← Atrás"
+        }
+      },
+      "open_web_api_add_switch": {
+        "title": "Cambiar una instalación",
+        "description": "Elige la instalación que recibe la Open Web API. La página siguiente muestra qué cambia antes de guardar nada.",
+        "data": {
+          "target": "Instalación",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
+        }
+      },
+      "open_web_api_rescan": {
+        "title": "Pasarelas nuevas",
+        "description": "La clave muestra estas pasarelas que todavía no son una instalación de esta entrada. Las seleccionadas se añaden como instalaciones de este acceso.",
+        "data": {
+          "gateway_ids": "Pasarelas",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
+        }
+      },
+      "cloud_change": {
+        "title": "Cambiar el acceso a la nube de una instalación",
+        "description": "Elige la instalación y la nube que usará a partir de ahora. Sus entidades y su historial se conservan. La página siguiente muestra qué cambia antes de guardar nada.",
+        "data": {
+          "target": "Instalación",
+          "to_kind": "Nube",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
+        }
+      },
+      "cloud_change_confirm": {
+        "title": "Qué cambia",
+        "description": "Instalación {system}:\n\n{notes}",
+        "menu_options": {
+          "cloud_change_switch": "Cambiar ahora",
+          "cloud_change_switch_remove": "Cambiar ahora y eliminar de Home Assistant el inicio de sesión antiguo",
+          "cloud_change_switch_remove_key": "Cambiar ahora y eliminar la clave (revócala en el portal si ya no la necesitas)",
+          "back": "← Atrás"
+        }
+      },
+      "result_cloud_changed": {
+        "title": "Acceso a la nube cambiado",
+        "description": "La instalación usa la nube elegida a partir de ahora. Sus primeros valores pueden tardar unos minutos; hasta entonces, su estado indica que los está esperando."
+      },
+      "result_cloud_changed_key_removed": {
+        "title": "Acceso a la nube cambiado, clave eliminada",
+        "description": "La instalación usa la nube elegida a partir de ahora. Sus primeros valores pueden tardar unos minutos; hasta entonces, su estado indica que los está esperando.\n\nLa clave se ha eliminado de Home Assistant. Si ningún otro programa la necesita, revócala en el portal para desarrolladores: [abrir la lista de claves]({keys_url})."
+      },
+      "result_key_replaced": {
+        "title": "Clave sustituida",
+        "description": "La nueva clave se ha guardado y se usa a partir de ahora. Pasarelas a las que no llega: {count}; un aviso de reparación las nombra.\n\nSi ningún otro programa usa la clave antigua, revócala en el portal para desarrolladores: [abrir la lista de claves]({keys_url})."
+      },
+      "result_key_validity_saved": {
+        "title": "Validez guardada",
+        "description": "El aviso antes de que caduque la clave sigue la nueva validez."
+      },
+      "result_open_web_api_added": {
+        "title": "Open Web API añadida",
+        "description": "El acceso se ha guardado y queda en reposo hasta que una instalación lo use: usa \"Cambiar el acceso a la nube de una instalación\" en las conexiones, o \"Buscar y seleccionar dispositivos\" en su menú."
+      },
+      "result_open_web_api_rescan_added": {
+        "title": "Pasarelas añadidas",
+        "description": "{count} pasarela(s) añadida(s) como instalaciones; sus valores llegan en unos minutos."
+      },
+      "result_open_web_api_rescan_failed": {
+        "title": "Búsqueda no posible",
+        "description": "La Open Web API no ha respondido. Vuelve a intentarlo más tarde; no se ha cambiado nada."
+      },
+      "result_open_web_api_rescan_held": {
+        "title": "Búsqueda retenida",
+        "description": "Las consultas diarias o una pausa de la Open Web API retienen la búsqueda. Vuelve a intentarlo más tarde; no se ha enviado nada."
+      },
+      "result_open_web_api_rescan_none": {
+        "title": "No hay pasarelas nuevas",
+        "description": "La clave no muestra ninguna pasarela que no sea ya una instalación de esta entrada. Instalaciones en la cuenta de la aplicación a las que llega la clave: {systems}. Se cambian con \"Cambiar el acceso a la nube de una instalación\"."
+      },
+      "connection_test_ok_open_web_api": {
+        "title": "Prueba de conexión",
+        "description": "Correcto, la clave funciona: respuesta tras {ms} ms; {count} pasarela(s) utilizable(s) en la lista. Los ajustes no cambian."
+      },
+      "connection_test_auth_open_web_api": {
+        "title": "Prueba de conexión",
+        "description": "La Open Web API rechaza la clave. Introduce una clave nueva en **Gestionar la clave**."
+      },
+      "connection_test_budget_low": {
+        "title": "Prueba de conexión",
+        "description": "La clave funciona, pero solo quedan libres {available} de {quota} consultas diarias. Los valores llegan con menos frecuencia hasta que vuelva a haber suficientes libres."
+      },
+      "connection_test_not_listed_open_web_api": {
+        "title": "Prueba de conexión",
+        "description": "La clave funciona, pero en su lista faltan las pasarelas de este acceso (respuesta tras {ms} ms). Comprueba en la aplicación que la instalación sigue en tu cuenta, o introduce una clave de esa cuenta en **Gestionar la clave**."
       }
     },
     "error": {
@@ -1606,7 +1922,7 @@
       "holiday_time_ambiguous": "La hora de inicio o de fin seleccionada se produce dos veces porque el reloj se atrasa en la zona horaria de la instalación de calefacción. Elige una hora inequívoca.",
       "holiday_dates_out_of_range": "Las vacaciones deben estar entre 2000 y 2100. No se envió nada.",
       "holiday_dates_before_first_day": "En este sistema, unas vacaciones empiezan como pronto el 1 de enero de 2009. No se ha enviado nada.",
-      "write_authentication_failed": "El inicio de sesión en la nube ya no es válido. Vuelve a iniciar sesión en Configurar → Conexiones → acceso a la nube → **Volver a iniciar sesión** y vuelve a intentarlo.",
+      "write_authentication_failed": "El acceso a la nube ya no es válido. Renuévalo en Configurar → Conexiones → acceso a la nube → **Volver a iniciar sesión** y vuelve a intentarlo.",
       "write_failed": "No se pudieron cambiar los ajustes de las vacaciones.",
       "write_busy": "Se está leyendo la instalación de calefacción o todavía hay otro cambio en curso. No se envió nada. Inténtalo de nuevo dentro de un momento.",
       "write_not_confirmed": "No se pudo confirmar el cambio por completo. Puede que algunos ajustes ya se hayan guardado. Vuelve a abrir las vacaciones y comprueba sus ajustes actuales.",
@@ -1652,7 +1968,7 @@
       "controls_failed": "Falló la comunicación con el equipo. Puede que el último cambio ya haya surtido efecto. Los cambios confirmados anteriormente siguen aplicados. Vuelve a cargar los valores antes de volver a intentarlo.",
       "controls_busy": "Se está leyendo el equipo o todavía hay otro cambio en curso. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados. Inténtalo de nuevo dentro de un momento.",
       "controls_not_sent": "El cambio no se envió porque no se pudo establecer la conexión o antes falló el inicio de sesión. Los cambios confirmados anteriormente siguen aplicados. Inténtalo de nuevo dentro de un momento.",
-      "controls_auth_required": "El acceso a la nube necesita un nuevo inicio de sesión. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
+      "controls_auth_required": "Hay que renovar el acceso a la nube. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "controls_cloud_stopped": "El acceso a la nube está detenido o se está reiniciando. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "controls_rate_limited": "Los controles están en pausa tras un límite de solicitudes de la nube hasta aproximadamente las {until}. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "controls_protection_pause": "Los controles están en pausa tras errores repetidos de la nube hasta aproximadamente las {until}. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
@@ -1667,7 +1983,7 @@
       "extra_hot_water_full_hours": "Esta instalación define la duración del agua caliente extra en horas completas. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "controls_wddw2_manual_unknown": "Todavía no se conoce ninguna temperatura manual de este calentador de agua. Ajusta en su lugar la temperatura manual; el calentador de agua pasa entonces al modo manual. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "controls_rejected": "El equipo no acepta este valor en este momento. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados. Comprueba el valor o vuelve a cargar los valores.",
-      "cloud_already_connected": "Ya hay una conexión a la nube configurada. Usa sus ajustes de conexión para seleccionar más dispositivos o volver a iniciar sesión. Todavía no se admite un segundo inicio de sesión paralelo en la nube.",
+      "cloud_already_connected": "Ya hay una cuenta de la aplicación (SingleKey ID) configurada. Usa sus ajustes de conexión para seleccionar más dispositivos o volver a iniciar sesión. Todavía no se admite una segunda cuenta de la aplicación.",
       "cloud_setup_in_progress": "Ya hay otra configuración de la nube abierta. Termina o cierra primero ese cuadro de diálogo.",
       "cloud_target_owned": "Una instalación o un dispositivo seleccionado pertenece a otra entrada configurada o a otra conexión a la nube. Vuelve a conectarlo a través de su entrada existente.",
       "cloud_selection_expired": "Esta lista de dispositivos ya no está actualizada. Vuelve a abrir la detección de dispositivos antes de guardar.",
@@ -1676,7 +1992,7 @@
       "cloud_rate_limited": "La nube ha solicitado una pausa. Espera antes de volver a intentarlo.",
       "bacon_selection_unavailable": "No se pudieron consultar los dispositivos adicionales en la nube en este momento. Puedes seleccionar pasarelas de calefacción accesibles. Se conservarán las selecciones existentes de dispositivos en la nube.",
       "invalid_auth": "SingleKey ID ha rechazado la autorización o ha caducado. Usa el nuevo enlace de SingleKey ID que aparece arriba y repite el inicio de sesión.",
-      "reauth_targets_missing": "Este inicio de sesión no encontró ninguna de las instalaciones y dispositivos activados. Se conservan las credenciales anteriores. Comprueba que has iniciado sesión con la misma cuenta que antes. Si las instalaciones se eliminaron de la cuenta, abre Configurar → Conexiones → el acceso a la nube: activa una instalación que siga en la cuenta en **Usar para instalaciones y dispositivos**, o desactiva las eliminadas y quítalas con **Olvidar las instalaciones desmarcadas**. Si no queda ninguna, elimina el acceso a la nube y vuelve a conectarlo.",
+      "reauth_targets_missing": "Este inicio de sesión no encontró ninguna de las instalaciones y dispositivos activados. Se conservan las credenciales anteriores. Comprueba que has iniciado sesión con la misma cuenta que antes. Si las instalaciones se eliminaron de la cuenta, abre Configurar → Conexiones → el acceso a la nube (cuenta de la aplicación): activa una instalación que siga en la cuenta en **Usar para instalaciones y dispositivos**, o desactiva las eliminadas y quítalas con **Olvidar las instalaciones desmarcadas**. Si no queda ninguna, elimina el acceso de la cuenta de la aplicación y vuelve a conectarlo.",
       "invalid_redirect": "Home Assistant no pudo usar esta dirección. Copia la dirección completa de la aplicación del mensaje rojo **Failed to launch** o **Connecting to** de la consola de Chrome. Debe empezar con el esquema indicado arriba y pertenecer al intento de inicio de sesión actual. Si el mensaje solo muestra `{redirect_scheme}:` o no aparece, usa el [método de red]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "code_without_address": "Esto es solo el código. Home Assistant también necesita el estado de este intento de inicio de sesión, que forma parte de la dirección de la aplicación. Copia la dirección completa `{redirect_scheme}://` del mensaje rojo **Failed to launch** o **Connecting to** de la consola de Chrome, o la línea entera del mensaje, y pégala aquí. Si la consola no muestra una dirección completa, usa el [método de red]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "singlekey_page": "Esta es la dirección de la página de SingleKey ID, no la dirección de la aplicación. Si esa página indica que serás redirigido y no ocurre nada, selecciona su enlace o botón. Después copia, en la consola de Chrome, la dirección `{redirect_scheme}://` del mensaje rojo **Failed to launch**. Si la consola no muestra una dirección completa, usa el [método de red]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
@@ -1720,7 +2036,7 @@
       "local_fast_too_many": "Se pueden elegir como máximo 10 valores.",
       "local_fast_unsuitable": "Solo se pueden elegir las entidades ofrecidas.",
       "local_fast_overload": "Con estos valores, los puntos de datos estarían cargados al {percent} %, más de lo que la pasarela puede asumir; la elección no se ha guardado.",
-      "local_cloud_auth_required": "Vuelve a iniciar sesión en el acceso a la nube para poder verificar el primer vínculo. Un acceso local ya verificado se inicia de forma independiente de la nube.",
+      "local_cloud_auth_required": "Hay que renovar el acceso a la nube para poder verificar el primer vínculo. Un acceso local ya verificado se inicia de forma independiente de la nube.",
       "local_cloud_rate_limited": "La nube está limitando las solicitudes en este momento. Espera a que termine su pausa y vuelve a intentar la comparación de identidades.",
       "local_cloud_unavailable": "No se pudo leer la información de la instalación de la nube. Comprueba el acceso a la nube y vuelve a intentar la comparación de identidades.",
       "local_auth_forbidden": "El servicio de inicio de sesión de la pasarela rechazó la solicitud. Comprueba que el acceso local esté permitido en la pasarela e inténtalo de nuevo.",
@@ -1777,14 +2093,32 @@
       "rrc_program_last": "Este es ahora el único programa horario de calefacción del regulador de ambiente. Eliminarlo requiere una confirmación propia: abra de nuevo la eliminación. No se ha enviado nada.",
       "rrc_installer_changed": "El ajuste ha cambiado en el regulador o ya no se ofrece; no se ha enviado nada. Elígelo de nuevo.",
       "rrc_installer_value_invalid": "Elige uno de los valores ofrecidos.",
-      "rrc_installer_confirm_required": "Confirma el cambio para enviarlo."
+      "rrc_installer_confirm_required": "Confirma el cambio para enviarlo.",
+      "cloud_change_same_kind": "La instalación ya usa esta nube.",
+      "cloud_change_access_first": "Añade primero este acceso a la nube en **Añadir acceso a la nube**.",
+      "write_in_flight": "Ahora mismo se está enviando un cambio de esta instalación. Vuelve a intentarlo en un momento.",
+      "authentication_in_progress": "Hay un inicio de sesión de esta entrada en curso. Vuelve a intentarlo en un momento.",
+      "cloud_change_not_offered": "Esta nube no admite la pasarela de la instalación.",
+      "cloud_change_check_expired": "La comprobación tiene más de 5 minutos. Vuelve a elegir la instalación.",
+      "cloud_targets_not_listed": "El acceso a la nube no muestra la pasarela de esta instalación.",
+      "gateway_modules_differ": "La pasarela indica dispositivos distintos de los de esta instalación: probablemente es otra instalación. No se ha cambiado nada.",
+      "old_access_in_use": "El inicio de sesión antiguo sigue dando servicio a otras instalaciones o dispositivos y se mantiene.",
+      "cloud_change_no_access_left": "Esta instalación no tiene acceso local: sin su acceso a la nube no le quedaría ningún acceso. Añade primero el acceso local, o elimina la instalación junto con su acceso a la nube.",
+      "configuration_changed": "Los ajustes de conexión cambiaron mientras este cuadro de diálogo estaba abierto. Ciérralo e inténtalo de nuevo.",
+      "open_web_api_key_invalid_chars": "La clave contiene un salto de línea u otro carácter que una clave nunca tiene. Vuelve a copiarla desde el portal para desarrolladores.",
+      "open_web_api_invalid_key": "El portal para desarrolladores no acepta esta clave. Comprueba que la has copiado completa y que sigue activa en \"API Keys\".",
+      "open_web_api_no_supported_gateway": "Esta clave no llega a ninguna pasarela K30/K30RF ni K40/K40RF. Comprueba que la instalación está en la aplicación de calefacción con el mismo SingleKey ID que usaste en el portal para desarrolladores.",
+      "open_web_api_gateway_not_in_account": "Esta clave no llega a ninguna de las pasarelas de este acceso. Comprueba que la creaste con el mismo SingleKey ID que la clave anterior; el portal muestra las pasarelas de la cuenta en \"Gateways\".",
+      "open_web_api_rate_limited": "Se ha comprobado demasiadas veces en poco tiempo. Vuelve a intentarlo dentro de unos segundos.",
+      "open_web_api_rate_limited_until": "El portal para desarrolladores pide una pausa. Vuelve a intentarlo después de {retry_time}.",
+      "open_web_api_expires_required": "No está guardado el día en que se creó la clave. Introduce la fecha de la columna \"Expires\" del portal para desarrolladores."
     },
     "abort": {
       "no_notification_gateways": "No hay ninguna instalación de calefacción configurada.",
       "notification_gateways_changed": "La selección de instalaciones ha cambiado. Vuelve a abrir los ajustes.",
       "holiday_changed": "Las vacaciones seleccionadas han cambiado o ya no se pueden editar. Vuelve a abrir las vacaciones para revisar sus datos actuales.",
       "no_writable_holidays": "La gestión de vacaciones no está disponible en este momento. Espera hasta que la instalación haya proporcionado sus ajustes de vacaciones.",
-      "needs_cloud_account": "Las vacaciones y los programas horarios solo son posibles a través del acceso a la nube: este sistema está configurado sin cuenta en la nube.",
+      "needs_cloud_account": "Las vacaciones y los programas horarios solo son posibles a través de la cuenta de la aplicación (SingleKey ID): esta instalación está configurada sin ella.",
       "not_loaded": "Bosch/Buderus Home Comfort debe estar cargado antes de poder configurar unas vacaciones.",
       "holiday_previous_request_found": "La solicitud anterior sin resolver ya está confirmada. Tus nuevos datos no se enviaron. Comprueba primero las vacaciones existentes en Gestionar períodos de vacaciones.",
       "holiday_already_exists": "Ya existen unas vacaciones con este inicio y esta selección de circuitos. No se creó ninguna vacación adicional. Abre Gestionar períodos de vacaciones y edita la entrada existente.",
@@ -1797,7 +2131,7 @@
       "no_switch_programs": "Aquí no se puede cambiar ningún programa horario actual de un circuito de calefacción ni del agua caliente.",
       "switch_program_changed": "El programa horario ha cambiado entretanto o ya no se puede cambiar. Vuelve a abrirlo para ver los puntos de conmutación actuales.",
       "controls_not_loaded": "Todavía no se ha cargado ninguna instalación con controles. Los controles necesitan un acceso a la nube o el acceso local de una pasarela iCom; cualquier otro acceso local solo lee. Conecta un acceso así o espera a que se haya cargado.",
-      "controls_auth_required": "Los controles no están disponibles: el acceso a la nube necesita un nuevo inicio de sesión. Los valores siguen visibles.",
+      "controls_auth_required": "Los controles no están disponibles: hay que renovar el acceso a la nube. Los valores siguen visibles.",
       "controls_cloud_stopped": "Los controles no están disponibles: el acceso a la nube está detenido o se está reiniciando. Los valores siguen visibles.",
       "controls_rate_limited": "Los controles están en pausa tras un límite de solicitudes de la nube hasta aproximadamente las {until}. Los valores siguen visibles.",
       "controls_protection_pause": "Los controles están en pausa tras errores repetidos de la nube hasta aproximadamente las {until}. Los valores siguen visibles.",
@@ -1807,9 +2141,9 @@
       "controls_none": "Este equipo no informa actualmente de ningún ajuste que se pueda cambiar aquí.",
       "configuration_changed": "Los ajustes de conexión cambiaron mientras este cuadro de diálogo estaba abierto. Ciérralo e inténtalo de nuevo.",
       "reauth_wrong_account": "La cuenta seleccionada no coincide con los dispositivos configurados. Inicia sesión con la cuenta original.",
-      "reauth_no_targets": "Este acceso a la nube ya no tiene instalaciones ni dispositivos, y no se puede confirmar la cuenta a la que pertenece. Se conservan las credenciales anteriores. Para volver a usar una cuenta en la nube, elimina el acceso a la nube en Configurar → Conexiones y vuelve a conectarlo.",
+      "reauth_no_targets": "Este acceso con la cuenta de la aplicación ya no tiene instalaciones ni dispositivos, y no se puede confirmar su SingleKey ID. Se conservan las credenciales anteriores. Para volver a usar la cuenta de la aplicación, elimina su acceso en Configurar → Conexiones y vuelve a conectarlo.",
       "no_connections": "No hay ningún acceso configurado. Se conservan las instalaciones y las entidades existentes.",
-      "cloud_already_connected": "Ya hay una conexión a la nube configurada. Usa sus ajustes de conexión para seleccionar más dispositivos o volver a iniciar sesión. Todavía no se admite un segundo inicio de sesión paralelo en la nube.",
+      "cloud_already_connected": "Ya hay una cuenta de la aplicación (SingleKey ID) configurada. Usa sus ajustes de conexión para seleccionar más dispositivos o volver a iniciar sesión. Todavía no se admite una segunda cuenta de la aplicación.",
       "cloud_setup_in_progress": "Ya hay otra configuración de la nube abierta. Termina o cierra primero ese cuadro de diálogo.",
       "cloud_setup_taken_over": "Un cuadro de diálogo de configuración de la nube más reciente ha sustituido a este. Cierra este cuadro de diálogo y continúa en el más reciente.",
       "cloud_target_owned": "Una instalación o un dispositivo seleccionado pertenece a otra entrada configurada o a otra conexión a la nube. Vuelve a conectarlo a través de su entrada existente.",
@@ -1836,13 +2170,19 @@
       "local_target_unavailable": "La instalación seleccionada ya no está disponible.",
       "local_identity_conflict": "La pasarela local no coincide con la instalación.",
       "identity_contract_scope_changed": "La instalación cambió mientras el cuadro de diálogo estaba abierto. Ciérralo e inténtalo de nuevo.",
-      "no_rrc_installer_settings": "Ningún regulador de ambiente ofrece ahora un ajuste de instalador modificable (debe notificarse como modificable con sus valores; la interfaz EMS requiere el firmware 1.7.1 o posterior)."
+      "no_rrc_installer_settings": "Ningún regulador de ambiente ofrece ahora un ajuste de instalador modificable (debe notificarse como modificable con sus valores; la interfaz EMS requiere el firmware 1.7.1 o posterior).",
+      "two_cloud_accesses": "Este cambio haría que dos accesos a la nube dieran servicio a la misma instalación. Solo puede estar activo un acceso a la nube por instalación: desactiva primero el otro, o usa **Configurar → Conexiones → Cambiar el acceso a la nube de una instalación**.",
+      "cloud_change_no_access_left": "Esta instalación no tiene acceso local: sin su acceso a la nube no le quedaría ningún acceso. Añade primero el acceso local, o elimina la instalación junto con su acceso a la nube."
     },
     "progress": {
       "local_work": "Comprobando la conexión local. Espera, por favor."
     }
   },
   "issues": {
+    "cloud_change_no_values": {
+      "title": "Sin valores del nuevo acceso a la nube",
+      "description": "La instalación de \"{title}\" se movió a otro acceso a la nube, pero ese acceso aún no ha proporcionado ningún valor. No se ha deshecho nada: la instalación sigue en el nuevo acceso. Comprueba el acceso en **Configurar → Conexiones**, o vuelve atrás con **Configurar → Conexiones → Cambiar el acceso a la nube de una instalación**; este aviso desaparece en cuanto lleguen valores o el acceso vuelva a cambiar."
+    },
     "fault_source_removed": {
       "title": "Una fuente de averías ya no existe",
       "description": "La integración ya no espera a {count} fuente(s) de averías de una instalación de calefacción que ya no existen, por ejemplo la lista de errores de una unidad de ambiente por radio que se quitó o se sustituyó. Hasta ahora, una fuente así impedía que terminara cualquier avería. Las averías que solo ella notificaba terminan ahora tras las dos siguientes lecturas completas con un evento normal de «resuelto». Si el dispositivo sigue instalado, comprueba su conexión con la instalación; su lista de errores vuelve a contar en cuanto la instalación la notifique de nuevo. Puedes ignorar este aviso; desaparece tras el próximo reinicio."
@@ -1858,6 +2198,21 @@
         },
         "abort": {
           "entry_not_found": "La entrada afectada de Bosch/Buderus Home Comfort ya no existe."
+        }
+      }
+    },
+    "reauth_waiting": {
+      "title": "Un segundo acceso espera un nuevo inicio de sesión: {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Iniciar sesión ahora en el acceso en espera",
+            "description": "Dos accesos de esta entrada necesitan un nuevo inicio de sesión. Home Assistant los pide de uno en uno, así que este acceso espera hasta que el otro inicio de sesión termine o se cancele. Selecciona **Enviar** para iniciar sesión ahora en este acceso; el otro inicio de sesión se vuelve a ofrecer después."
+          }
+        },
+        "abort": {
+          "entry_not_found": "La entrada afectada de Bosch/Buderus Home Comfort ya no existe.",
+          "not_waiting": "Este acceso ya no espera un nuevo inicio de sesión."
         }
       }
     },
@@ -2163,6 +2518,14 @@
       "title": "Acceso local de una versión más reciente",
       "description": "La entrada «{title}» tiene un acceso local que configuró una versión más reciente de esta integración. Esta versión no conoce este tipo de acceso: sigue guardado, pero no se usa, y los demás accesos siguen funcionando. Actualiza la integración para volver a usarlo o elimina el acceso en **Configurar → Conexiones**."
     },
+    "unknown_access": {
+      "title": "Acceso o ajuste de una versión más reciente",
+      "description": "La entrada \"{title}\" tiene un acceso o un ajuste de un acceso que guardó una versión más reciente de esta integración. Esta versión no lo conoce: sigue guardado pero sin usar, y los demás accesos siguen funcionando. Actualiza la integración para volver a usarlo, o elimina el acceso en **Configurar → Conexiones**."
+    },
+    "two_cloud_accesses": {
+      "title": "Dos accesos a la nube para una instalación",
+      "description": "La entrada \"{title}\" tiene dos accesos a la nube activados para la misma instalación, por ejemplo después de volver a una versión anterior o de restaurar una copia de seguridad. Solo se usa uno de ellos, primero la cuenta de la aplicación; el otro sigue guardado pero sin usar. Para conservar solo uno, cambia el acceso a la nube de la instalación en **Configurar → Conexiones**."
+    },
     "local_only_entities_continued": {
       "title": "Las entidades leen ahora a través del acceso local",
       "description": "{count} entidades en uso muestran ahora su valor a través del acceso local, con el valor de la nube como segunda fuente: {entities}. Sus ID de entidad, ajustes e historial se mantienen, así que las automatizaciones, los scripts y los paneles siguen funcionando. Sus nombres, categorías y estados siguen ahora el valor local. Puedes ignorar este aviso; desaparece tras el siguiente reinicio."
@@ -2177,17 +2540,19 @@
         "step": {
           "confirm": {
             "title": "Eliminar entidades sin fuente",
-            "description": "{count} entidades de esta instalación ya no tienen fuente: ningún acceso configurado de la instalación puede proporcionar sus valores. La primera lista muestra entidades que la integración desactivó y que nadie usa (sin nombre, área, etiqueta, automatización ni script); están marcadas. La segunda lista muestra entidades que ya no reciben valor porque ahora un sensor de la nube con otra unidad muestra su valor; marca una solo si ya no la necesitas.\n\nSelecciona **Enviar** para eliminar las entidades marcadas. Si un valor vuelve más tarde, Home Assistant restaura la entidad con su ID de entidad y su configuración durante un tiempo limitado. Para conservarlas todas, selecciona **Ignorar**.",
+            "description": "{count} entidades de esta instalación ya no tienen fuente: ningún acceso configurado de la instalación puede proporcionar sus valores. La primera lista muestra entidades que la integración desactivó y que nadie usa (sin nombre, área, etiqueta, automatización ni script); están marcadas. La segunda lista muestra entidades que ya no reciben valor porque ahora un sensor de la nube con otra unidad muestra su valor; marca una solo si ya no la necesitas. La tercera lista muestra entidades activadas sin fuente que nadie ha personalizado (sin nombre, área ni etiqueta) y que no usa ninguna automatización ni script; ninguna está marcada. Home Assistant no puede saber si un panel muestra alguna de ellas, así que marca una solo si ningún panel la usa.\n\nSelecciona **Enviar** para eliminar las entidades marcadas. Si un valor vuelve más tarde, Home Assistant restaura la entidad con su ID de entidad y su configuración durante un tiempo limitado. Para conservarlas todas, selecciona **Ignorar**.",
             "data": {
               "remove": "Entidades desactivadas sin fuente",
-              "remove_unit_mismatch": "Entidades sustituidas por un sensor de la nube (otra unidad o estadísticas)"
+              "remove_unit_mismatch": "Entidades sustituidas por un sensor de la nube (otra unidad o estadísticas)",
+              "remove_active": "Entidades activadas sin fuente (en ninguna automatización ni script)"
             }
           }
         },
         "abort": {
           "entry_not_found": "La entrada afectada de Bosch/Buderus Home Comfort ya no existe.",
           "entities_without_source_gone": "No queda ninguna entidad sin fuente. No se ha eliminado nada.",
-          "entities_without_source_unknown": "La instalación no está funcionando o aún no está lista. Inténtalo más tarde; no se ha eliminado nada."
+          "entities_without_source_unknown": "La instalación no está funcionando o aún no está lista. Inténtalo más tarde; no se ha eliminado nada.",
+          "entities_without_source_kept": "Todavía aparecen {count} entidades sin fuente, así que este aviso se mantiene. Para conservarlas, selecciona **Ignorar** en el aviso."
         }
       }
     },
@@ -2226,6 +2591,122 @@
     "missing_controls_pages": {
       "title": "Faltan controles ({page}/{pages})",
       "description": "{count} controles llevan más de una hora no disponibles porque la pasarela ya no ofrece sus ajustes (nombre (ID de entidad): falta desde): {entities}. Las entidades se conservan. En cuanto la pasarela vuelva a ofrecer un ajuste, el control vuelve con el mismo ID de entidad, tras la siguiente búsqueda de la integración, un reinicio o Configurar → Volver a buscar en la instalación, y este aviso desaparece. Puede ocurrir tras un corte de corriente o una actualización de firmware de la instalación de calefacción. Si un ajuste no vuelve, compruébalo en el regulador o en la app; si ya no necesitas un control, puedes eliminar su entidad."
+    },
+    "open_web_api_key_expires_soon": {
+      "title": "La clave de la Open Web API caduca pronto",
+      "description": "Según la validez indicada con ella, a la clave del acceso Open Web API de \"{title}\" le quedan {days} días. Después, el acceso no envía nada hasta que haya una clave nueva. Sustitúyela a tiempo; este aviso desaparece en cuanto se guarde una clave nueva.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Sustituir la clave",
+            "description": "Crea una clave nueva en \"API Keys\" en el [portal para desarrolladores]({keys_url}) e introdúcela aquí; las instalaciones del acceso se quedan como están. Elige \"Read & write\" solo si Home Assistant debe manejar la calefacción. Más información: [documentación]({key_docs_url}).",
+            "menu_options": {
+              "open_web_api_key": "Introducir una clave nueva",
+              "open_web_api_key_steps": "Obtener una clave paso a paso"
+            }
+          },
+          "open_web_api_key_steps": {
+            "title": "Obtener una clave paso a paso",
+            "description": "1. Necesitas una K30/K30RF (MX300) o K40/K40RF (MX400) registrada en la aplicación de calefacción con tu propio SingleKey ID y en línea.\n2. Abre el [portal para desarrolladores]({portal_url}) del fabricante.\n3. Inicia sesión con el mismo SingleKey ID que en la aplicación.\n4. Acepta las condiciones de uso si el portal lo pide: solo uso privado, solo tus propias instalaciones o instalaciones que puedas usar, ninguna configuración para clientes.\n5. En el menú \"Console\", abre \"API Keys\" ([abrir directamente]({keys_url})). Una cuenta puede tener hasta 10 claves activas.\n6. En \"Create API key\", introduce un nombre en \"Key name\". \"Read & write\" viene preseleccionado: elige \"Read only\" si Home Assistant solo debe mostrar valores (recomendado); deja \"Read & write\" solo si Home Assistant debe manejar la calefacción (modo de funcionamiento, consigna de temperatura ambiente, agua caliente, ausencia).\n7. Elige la validez: \"7 days\", \"30 days\", \"90 days\" (preseleccionado), \"180 days\", \"365 days\" o \"No expiry\". Se recomienda \"365 days\"; no se puede cambiar después. Luego pulsa \"Create\".\n8. El mensaje verde \"Copy your API key now. You will not see it again.\" significa: copia la clave ahora, solo se muestra una vez.\n9. Pégala en Home Assistant e indica la validez que elegiste.\n\nMás detalles con capturas de pantalla de los mensajes de error y cómo renovar la clave: [documentación]({key_docs_url}).\n\nEl botón de abajo lleva de vuelta."
+          },
+          "open_web_api_key": {
+            "title": "Introducir la clave",
+            "description": "Pega la clave que creaste en \"API Keys\" en el [portal para desarrolladores]({keys_url}). Home Assistant la guarda como una contraseña y no vuelve a mostrarla nunca. La comprobación usa 1–2 de las consultas diarias.\n\nIndica la validez que elegiste en el portal; Home Assistant te avisa antes de que caduque la clave.",
+            "data": {
+              "api_key": "Clave",
+              "key_validity": "Validez"
+            },
+            "data_description": {
+              "api_key": "La clave de la Open Web API del portal para desarrolladores, no la contraseña de tu SingleKey ID.",
+              "key_validity": "La elegida en \"Create API key\"; se recomienda \"365 days\"."
+            }
+          },
+          "open_web_api_key_missing": {
+            "title": "Pasarelas no encontradas",
+            "description": "La nueva clave no llega a estas pasarelas del acceso: {missing}. ¿Guardarla de todos modos? Entonces quedarán en reposo hasta que una clave vuelva a llegar a ellas; un aviso de reparación las nombra.",
+            "menu_options": {
+              "open_web_api_key_save": "Guardar la clave de todos modos",
+              "open_web_api_key": "← Volver a la clave"
+            }
+          }
+        },
+        "error": {
+          "open_web_api_key_invalid_chars": "La clave contiene un salto de línea u otro carácter que una clave nunca tiene. Vuelve a copiarla desde el portal para desarrolladores.",
+          "open_web_api_invalid_key": "El portal para desarrolladores no acepta esta clave. Comprueba que la has copiado completa y que sigue activa en \"API Keys\".",
+          "open_web_api_no_supported_gateway": "Esta clave no llega a ninguna pasarela K30/K30RF ni K40/K40RF. Comprueba que la instalación está en la aplicación de calefacción con el mismo SingleKey ID que usaste en el portal para desarrolladores.",
+          "open_web_api_gateway_not_in_account": "Esta clave no llega a ninguna de las pasarelas de este acceso. Comprueba que la creaste con el mismo SingleKey ID que la clave anterior; el portal muestra las pasarelas de la cuenta en \"Gateways\".",
+          "open_web_api_rate_limited": "Se ha comprobado demasiadas veces en poco tiempo. Vuelve a intentarlo dentro de unos segundos.",
+          "open_web_api_rate_limited_until": "El portal para desarrolladores pide una pausa. Vuelve a intentarlo después de {retry_time}.",
+          "cannot_connect": "No se puede acceder a la Open Web API. Comprueba la conexión a internet, espera un momento y vuelve a intentarlo."
+        },
+        "abort": {
+          "entry_not_found": "La entrada afectada de Bosch/Buderus Home Comfort ya no existe.",
+          "configuration_changed": "El acceso cambió mientras este diálogo estaba abierto, o ya no usa una clave. No se ha guardado nada. Cierra este diálogo y vuelve a intentarlo.",
+          "open_web_api_key_replaced": "La nueva clave se ha guardado y se usa a partir de ahora. Pasarelas a las que no llega: {count}; un aviso de reparación las nombra.\n\nSi ningún otro programa usa la clave antigua, revócala en el portal para desarrolladores: [abrir la lista de claves]({keys_url})."
+        }
+      }
+    },
+    "open_web_api_key_read_only": {
+      "title": "La clave de la Open Web API solo permite leer",
+      "description": "El portal para desarrolladores rechazó un cambio hecho con la clave del acceso Open Web API de \"{title}\": la clave solo permite leer. Los valores siguen llegando; los ajustes de las instalaciones siguen bloqueados. Para manejar la calefacción desde Home Assistant, crea una clave con \"Read & write\" en el portal para desarrolladores e introdúcela aquí, o vuelve a introducir la misma clave si has cambiado su permiso. Este aviso desaparece en cuanto se guarde una clave nueva.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Sustituir la clave",
+            "description": "Crea una clave con \"Read & write\" en \"API Keys\" en el [portal para desarrolladores]({keys_url}) e introdúcela aquí, o vuelve a introducir la misma clave si ha cambiado su permiso. Las instalaciones del acceso se quedan como están. Más información: [documentación]({key_docs_url}).",
+            "menu_options": {
+              "open_web_api_key": "Introducir una clave nueva",
+              "open_web_api_key_steps": "Obtener una clave paso a paso"
+            }
+          },
+          "open_web_api_key_steps": {
+            "title": "Obtener una clave paso a paso",
+            "description": "1. Necesitas una K30/K30RF (MX300) o K40/K40RF (MX400) registrada en la aplicación de calefacción con tu propio SingleKey ID y en línea.\n2. Abre el [portal para desarrolladores]({portal_url}) del fabricante.\n3. Inicia sesión con el mismo SingleKey ID que en la aplicación.\n4. Acepta las condiciones de uso si el portal lo pide: solo uso privado, solo tus propias instalaciones o instalaciones que puedas usar, ninguna configuración para clientes.\n5. En el menú \"Console\", abre \"API Keys\" ([abrir directamente]({keys_url})). Una cuenta puede tener hasta 10 claves activas.\n6. En \"Create API key\", introduce un nombre en \"Key name\". \"Read & write\" viene preseleccionado: elige \"Read only\" si Home Assistant solo debe mostrar valores (recomendado); deja \"Read & write\" solo si Home Assistant debe manejar la calefacción (modo de funcionamiento, consigna de temperatura ambiente, agua caliente, ausencia).\n7. Elige la validez: \"7 days\", \"30 days\", \"90 days\" (preseleccionado), \"180 days\", \"365 days\" o \"No expiry\". Se recomienda \"365 days\"; no se puede cambiar después. Luego pulsa \"Create\".\n8. El mensaje verde \"Copy your API key now. You will not see it again.\" significa: copia la clave ahora, solo se muestra una vez.\n9. Pégala en Home Assistant e indica la validez que elegiste.\n\nMás detalles con capturas de pantalla de los mensajes de error y cómo renovar la clave: [documentación]({key_docs_url}).\n\nEl botón de abajo lleva de vuelta."
+          },
+          "open_web_api_key": {
+            "title": "Introducir la clave",
+            "description": "Pega la clave que creaste en \"API Keys\" en el [portal para desarrolladores]({keys_url}). Home Assistant la guarda como una contraseña y no vuelve a mostrarla nunca. La comprobación usa 1–2 de las consultas diarias.\n\nIndica la validez que elegiste en el portal; Home Assistant te avisa antes de que caduque la clave.",
+            "data": {
+              "api_key": "Clave",
+              "key_validity": "Validez"
+            },
+            "data_description": {
+              "api_key": "La clave de la Open Web API del portal para desarrolladores, no la contraseña de tu SingleKey ID.",
+              "key_validity": "La elegida en \"Create API key\"; se recomienda \"365 days\"."
+            }
+          },
+          "open_web_api_key_missing": {
+            "title": "Pasarelas no encontradas",
+            "description": "La nueva clave no llega a estas pasarelas del acceso: {missing}. ¿Guardarla de todos modos? Entonces quedarán en reposo hasta que una clave vuelva a llegar a ellas; un aviso de reparación las nombra.",
+            "menu_options": {
+              "open_web_api_key_save": "Guardar la clave de todos modos",
+              "open_web_api_key": "← Volver a la clave"
+            }
+          }
+        },
+        "error": {
+          "open_web_api_key_invalid_chars": "La clave contiene un salto de línea u otro carácter que una clave nunca tiene. Vuelve a copiarla desde el portal para desarrolladores.",
+          "open_web_api_invalid_key": "El portal para desarrolladores no acepta esta clave. Comprueba que la has copiado completa y que sigue activa en \"API Keys\".",
+          "open_web_api_no_supported_gateway": "Esta clave no llega a ninguna pasarela K30/K30RF ni K40/K40RF. Comprueba que la instalación está en la aplicación de calefacción con el mismo SingleKey ID que usaste en el portal para desarrolladores.",
+          "open_web_api_gateway_not_in_account": "Esta clave no llega a ninguna de las pasarelas de este acceso. Comprueba que la creaste con el mismo SingleKey ID que la clave anterior; el portal muestra las pasarelas de la cuenta en \"Gateways\".",
+          "open_web_api_rate_limited": "Se ha comprobado demasiadas veces en poco tiempo. Vuelve a intentarlo dentro de unos segundos.",
+          "open_web_api_rate_limited_until": "El portal para desarrolladores pide una pausa. Vuelve a intentarlo después de {retry_time}.",
+          "cannot_connect": "No se puede acceder a la Open Web API. Comprueba la conexión a internet, espera un momento y vuelve a intentarlo."
+        },
+        "abort": {
+          "entry_not_found": "La entrada afectada de Bosch/Buderus Home Comfort ya no existe.",
+          "configuration_changed": "El acceso cambió mientras este diálogo estaba abierto, o ya no usa una clave. No se ha guardado nada. Cierra este diálogo y vuelve a intentarlo.",
+          "open_web_api_key_replaced": "La nueva clave se ha guardado y se usa a partir de ahora. Pasarelas a las que no llega: {count}; un aviso de reparación las nombra.\n\nSi ningún otro programa usa la clave antigua, revócala en el portal para desarrolladores: [abrir la lista de claves]({keys_url})."
+        }
+      }
+    },
+    "open_web_api_gateway_not_supported": {
+      "title": "Pasarela sin servicio de la Open Web API",
+      "description": "La Open Web API no da servicio a la pasarela terminada en {gateway} de \"{title}\": volvió a responder \"not supported\" en las comprobaciones tras 15 minutos, 1 hora y 6 horas. La instalación sigue configurada, pero no recibe valores actuales a través de este acceso. Usa para ella la cuenta de la aplicación o un acceso local: **Configurar → Conexiones → Cambiar el acceso a la nube de una instalación**. Home Assistant vuelve a comprobarlo cada día; este aviso desaparece en cuanto la pasarela responda o se deseleccione la instalación."
+    },
+    "open_web_api_access_ended": {
+      "title": "La Open Web API ya no responde",
+      "description": "La Open Web API ya no da servicio a la clave de \"{title}\": todos los valores dieron \"not found\" en dos búsquedas con una hora de diferencia, y la lista de la clave lo confirmó. Puede que la Open Web API haya terminado o que se haya retirado el acceso de esta clave. Cambia las instalaciones a la cuenta de la aplicación: **Configurar → Conexiones → Cambiar el acceso a la nube de una instalación**. Este aviso desaparece con la primera respuesta correcta."
     }
   },
   "exceptions": {
@@ -2351,6 +2832,36 @@
     },
     "write_busy": {
       "message": "Se está leyendo la instalación de calefacción o todavía hay otro cambio en curso. No se envió nada. Inténtalo de nuevo dentro de un momento."
+    },
+    "blocked_by_access": {
+      "message": "El acceso en uso no puede hacer este cambio. No se ha enviado nada."
+    },
+    "key_read_only": {
+      "message": "La clave en uso solo permite leer. No se ha enviado nada; introduce una clave con permiso de escritura para hacer cambios."
+    },
+    "write_throttled": {
+      "message": "La cuota de solicitudes del acceso se ha agotado por hoy, así que no se envían cambios. No se ha enviado nada; la lectura continúa."
+    },
+    "path_not_offered": {
+      "message": "El acceso en uso no ofrece este ajuste. No se ha enviado nada."
+    },
+    "cloud_rate_limited": {
+      "message": "La nube está limitando las solicitudes. No se ha enviado nada; el próximo cambio es posible a partir de {time}."
+    },
+    "write_limited": {
+      "message": "Este ajuste solo se puede cambiar un número limitado de veces. No se ha enviado nada; próximo cambio a partir de {time}."
+    },
+    "write_limited_later": {
+      "message": "Este ajuste solo se puede cambiar un número limitado de veces. No se ha enviado nada; vuelve a intentarlo más tarde."
+    },
+    "cloud_rate_limited_later": {
+      "message": "La nube está limitando las solicitudes. No se ha enviado nada; vuelve a intentar el cambio más tarde."
+    },
+    "cloud_unavailable": {
+      "message": "El acceso a la nube no puede enviar cambios en este momento. No se ha enviado nada. Vuelve a intentarlo más tarde."
+    },
+    "write_unconfirmed": {
+      "message": "El cambio se envió, pero el acceso cambió antes de poder confirmarlo. El valor mostrado se actualiza con la próxima lectura."
     },
     "write_not_sent": {
       "message": "El cambio no se envió porque no se pudo establecer la conexión o antes falló el inicio de sesión. No se cambió nada; se sigue mostrando el valor actual. Inténtalo de nuevo dentro de un momento."
@@ -3120,6 +3631,40 @@
       "options": {
         "true": "Encendido",
         "false": "Apagado"
+      }
+    },
+    "access_guide_gateway": {
+      "options": {
+        "k40": "K40 o K40RF (MX400)",
+        "k30": "K30 o K30RF (MX300)",
+        "k21": "K21 o K21RF",
+        "icom": "Pasarela iCom (por ejemplo KM200, IP inside, MB LAN 2 o un módulo IP)",
+        "unknown": "No lo sé"
+      }
+    },
+    "access_guide_answer": {
+      "options": {
+        "yes": "Sí",
+        "no": "No",
+        "unknown": "No lo sé"
+      }
+    },
+    "key_validity": {
+      "options": {
+        "7": "7 días",
+        "30": "30 días",
+        "90": "90 días",
+        "180": "180 días",
+        "365": "365 días (recomendado)",
+        "never": "Sin caducidad (No expiry)",
+        "unknown": "No lo sé"
+      }
+    },
+    "cloud_change_kind": {
+      "options": {
+        "singlekey_cloud": "Cuenta de la aplicación",
+        "open_web_api": "Open Web API (clave propia)",
+        "none": "Sin nube (solo acceso local)"
       }
     }
   },
@@ -6366,7 +6911,8 @@
     "info": {
       "cloud_accesses": "Accesos a la nube",
       "local_accesses": "Accesos locales",
-      "last_successful_update": "Última actualización correcta"
+      "last_successful_update": "Última actualización correcta",
+      "open_web_api_budget": "Presupuesto de la Open Web API"
     }
   },
   "services": {

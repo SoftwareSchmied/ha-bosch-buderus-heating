@@ -601,9 +601,9 @@ async def test_every_removal_path_waits_for_the_button(
     """OA-I-28, OA-11b-S12 (rule 6, LO-6, BA-1): the local single entities,
     the installation date and the six load sensors of a removed local
     access are never removed automatically (setup, start, daily check);
-    only an untouched one is offered, and the button removes it (the paths
-    of the installation date are local readings the app cloud does not
-    deliver)."""
+    only an untouched one is offered, also an enabled one (OA-UX3-S17,
+    AENDERUNGEN 0f no. 23), and the button removes it (the paths of the
+    installation date are local readings the app cloud does not deliver)."""
     item = plant()
     unique_id = {
         "single": single(APP_ONLY),
@@ -617,7 +617,7 @@ async def test_every_removal_path_waits_for_the_button(
         await later(hass, freezer, cleanup.CHECK_INTERVAL.total_seconds())
     registry = er.async_get(hass)
     assert registry.async_get(entity_id) is not None
-    offered = use == "untouched"
+    offered = use in {"untouched", "active"}
     assert (item.issue is not None) is offered
     removed = await cleanup.async_remove_selected(hass, ENTRY, TARGET, [entity_id])
     assert removed == int(offered)
@@ -636,10 +636,12 @@ async def test_three_entries_after_a_change_to_the_app(
 ) -> None:
     """OA-I-18, OA-11b-S13 (BA-1, changed expectation for L→A and AL→A):
     after O→A, OL→A, L→A and AL→A an active, a renamed and an untouched
-    local single entry stay registered; only the untouched one is offered
-    and removed with the button. When the local access comes back (A→AL)
-    its entry returns under the same entity ID (Home Assistant keeps
-    deleted entries for a limited time)."""
+    local single entry stay registered; the untouched one is offered
+    ticked, the active one untouched by anybody in the third group (OA-UX3,
+    AENDERUNGEN 0f no. 23, not ticked), and the button removes only the
+    selection. When the local access comes back (A→AL) its entry returns
+    under the same entity ID (Home Assistant keeps deleted entries for a
+    limited time)."""
     item = plant(before)
     lists = SimpleNamespace(read_paths=frozenset({APP_ONLY}))
     active = item.register(single(APP_ONLY), "active")
@@ -653,8 +655,9 @@ async def test_three_entries_after_a_change_to_the_app(
         await later(hass, freezer, cleanup.CHECK_INTERVAL.total_seconds())
         found = await cleanup.async_offered(hass, ENTRY, TARGET)
         assert found.no_source == (untouched,)
-        assert item.issue.translation_placeholders == {"count": "1"}
-        await cleanup.async_remove_selected(hass, ENTRY, TARGET, [active, untouched])
+        assert found.active_untouched == (active,)
+        assert item.issue.translation_placeholders == {"count": "2"}
+        await cleanup.async_remove_selected(hass, ENTRY, TARGET, [untouched])
     registry = er.async_get(hass)
     assert registry.async_get(active) and registry.async_get(renamed)
     assert registry.async_get(untouched) is None
@@ -785,6 +788,163 @@ async def test_the_repair_aborts_when_nothing_is_left_or_unknown(
     er.async_get(hass).async_remove(entity_id)
     assert (await flow.async_step_init())["reason"] == "entities_without_source_gone"
     assert item.issue is None
+
+
+# ------------------------------------------- OA-UX3: active, but untouched
+
+
+def _touch(hass, entity_id: str, use: str) -> list:
+    """Customise the enabled entry or use it in an automation or a script;
+    the patches to start (Home Assistant's helpers)."""
+    registry = er.async_get(hass)
+    if use == "renamed":
+        registry.async_update_entity(entity_id, name="My reading")
+    if use == "area":
+        area = ar.async_get(hass).async_create("Cellar").id
+        registry.async_update_entity(entity_id, area_id=area)
+    if use == "labelled":
+        label = lr.async_get(hass).async_create("Heating").label_id
+        registry.async_update_entity(entity_id, labels={label})
+    lookups = {"automation": "automations_with_entity", "script": "scripts_with_entity"}
+    if use not in lookups:
+        return []
+    hass.config.components.add(use)
+    return [
+        patch(
+            f"homeassistant.components.{use}.{lookups[use]}",
+            side_effect=lambda _hass, found: (
+                [f"{use}.heating"] if found == entity_id else []
+            ),
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    "use", ["active", "renamed", "area", "labelled", "automation", "script"]
+)
+async def test_an_active_untouched_entry_is_the_third_group(
+    hass, plant, freezer, use
+) -> None:
+    """OA-UX3-S17 (AENDERUNGEN 0f no. 23): an enabled entry without a source
+    that nobody named, put in an area or labelled and that no automation or
+    script uses is offered in the third group, after two healthy checks at
+    least 24 h apart like the other groups; a name, an area, a label, an
+    automation or a script keeps it out (in use, never offered)."""
+    item = plant()
+    entity_id = item.register(single(APP_ONLY), "active")
+    patches = _touch(hass, entity_id, use)
+    for item_patch in patches:
+        item_patch.start()
+    try:
+        await item.start()
+        assert item.issue is None  # the first check only counts
+        await later(hass, freezer, cleanup.CHECK_INTERVAL.total_seconds())
+        found = await cleanup.async_offered(hass, ENTRY, TARGET)
+    finally:
+        for item_patch in patches:
+            item_patch.stop()
+    offered = use == "active"
+    assert found is not None and found.no_source == ()
+    assert found.active_untouched == ((entity_id,) if offered else ())
+    assert (item.issue is not None) is offered
+    if offered:
+        assert item.issue.translation_placeholders == {"count": "1"}
+    assert cleanup.diagnostics(item.coordinator)["active_untouched"] == int(offered)
+    assert er.async_get(hass).async_get(entity_id) is not None
+
+
+async def test_the_third_group_is_never_ticked(hass, plant, freezer) -> None:
+    """OA-UX3-S18 (AENDERUNGEN 0f no. 23): the repair lists the third group
+    with nothing ticked; Submit without a choice removes none of it, and
+    only the ticked entry of the group is removed (the rest keeps the
+    note)."""
+    item = plant()
+    lone = item.register(single(APP_ONLY))
+    first = item.register(single("/heatSources/eHeater/powerElecActual"), "active")
+    second = item.register(single("/heatSources/dhw/cylinderTemperature"), "active")
+    await item.start()
+    await later(hass, freezer, cleanup.CHECK_INTERVAL.total_seconds())
+    issue = item.issue
+    assert issue.translation_placeholders == {"count": "3"}
+    flow = await async_create_fix_flow(hass, issue.issue_id, issue.data)
+    flow.hass = hass
+    form = await flow.async_step_init()
+    defaults = {str(key): key.default() for key in form["data_schema"].schema}
+    assert defaults == {"remove": [lone], "remove_active": []}
+    done = await flow.async_step_confirm({"remove": [lone], "remove_active": []})
+    registry = er.async_get(hass)
+    assert registry.async_get(lone) is None
+    assert registry.async_get(first) and registry.async_get(second)
+    assert done["reason"] == "entities_without_source_kept"
+    assert done["description_placeholders"] == {"count": "2"}
+    flow = await async_create_fix_flow(hass, issue.issue_id, issue.data)
+    flow.hass = hass
+    done = await flow.async_step_confirm(
+        {"remove_active": [first, "sensor.not_offered"]}
+    )
+    assert registry.async_get(first) is None and registry.async_get(second)
+    assert done["description_placeholders"] == {"count": "1"}
+    assert item.issue.translation_placeholders == {"count": "1"}
+    assert cleanup.diagnostics(item.coordinator)["removed"] == 2
+
+
+async def test_a_selection_outside_the_third_group_removes_nothing(
+    hass, plant, freezer
+) -> None:
+    """OA-UX3-S19 (AENDERUNGEN 0f no. 23): an entry in use that is named in
+    the field of the third group is not removed (only what the group
+    offers), and an entry that became used after the offer is checked again
+    right before it is removed."""
+    item = plant()
+    first = item.register(single(APP_ONLY), "active")
+    second = item.register(single("/heatSources/eHeater/powerElecActual"), "active")
+    named = item.register(single("/heatSources/dhw/cylinderTemperature"), "renamed")
+    await item.start()
+    await later(hass, freezer, cleanup.CHECK_INTERVAL.total_seconds())
+    issue = item.issue
+    flow = await async_create_fix_flow(hass, issue.issue_id, issue.data)
+    flow.hass = hass
+    await flow.async_step_init()
+    er.async_get(hass).async_update_entity(second, name="Now mine")
+    await flow.async_step_confirm({"remove_active": [first, second, named]})
+    registry = er.async_get(hass)
+    assert registry.async_get(first) is None
+    assert registry.async_get(second) and registry.async_get(named)
+    assert item.issue is None
+
+
+async def test_without_candidates_the_repair_has_no_third_group(
+    hass, plant, freezer
+) -> None:
+    """OA-UX3-S20 (AENDERUNGEN 0f no. 23, BA-1): an enabled entry an
+    automation uses is no candidate: the notice and the repair stay as they
+    were (one group, count of the untouched entries, no field of the third
+    group)."""
+    item = plant()
+    lone = item.register(single(APP_ONLY))
+    used = item.register(single("/heatSources/eHeater/powerElecActual"), "active")
+    patches = _touch(hass, used, "automation")
+    for item_patch in patches:
+        item_patch.start()
+    try:
+        await item.start()
+        await later(hass, freezer, cleanup.CHECK_INTERVAL.total_seconds())
+        issue = item.issue
+        assert issue.translation_placeholders == {"count": "1"}
+        flow = await async_create_fix_flow(hass, issue.issue_id, issue.data)
+        flow.hass = hass
+        form = await flow.async_step_init()
+        assert [str(key) for key in form["data_schema"].schema] == ["remove"]
+        done = await flow.async_step_confirm(
+            {"remove": [lone], "remove_active": [used]}
+        )
+    finally:
+        for item_patch in patches:
+            item_patch.stop()
+    assert done["type"] is FlowResultType.CREATE_ENTRY
+    registry = er.async_get(hass)
+    assert registry.async_get(lone) is None and registry.async_get(used)
+    assert cleanup.diagnostics(item.coordinator)["active_untouched"] == 0
 
 
 # ------------------------------------------------------------- RV-OA-11b

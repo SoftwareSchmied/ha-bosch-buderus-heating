@@ -244,6 +244,88 @@
       "killers": [
         "tests/test_oa_ux3_repairs.py::test_oa_ux3_s09_the_redirect_starts_the_sign_in_of_another_access"
       ]
+    },
+    {
+      "id": "M-OA-UX3-23",
+      "description": "the third group is ticked beforehand (AENDERUNGEN 0f no. 23)",
+      "file": "custom_components/bosch_buderus_heating/repairs.py",
+      "search": "                fields[vol.Optional(self.REMOVE_ACTIVE, default=[])] = _entity_choice(\n",
+      "replace": "                fields[vol.Optional(self.REMOVE_ACTIVE, default=list(offered.active_untouched))] = _entity_choice(\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_the_third_group_is_never_ticked"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-24",
+      "description": "a name, an area or a label does not keep an enabled entry out of the third group",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "    if entity.disabled_by is not None or _user_customised(entity):\n",
+      "replace": "    if entity.disabled_by is not None:\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_an_active_untouched_entry_is_the_third_group"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-25",
+      "description": "an automation or a script does not keep an enabled entry out of the third group",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "    return not _referenced(hass, entity.entity_id)\n",
+      "replace": "    return True\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_an_active_untouched_entry_is_the_third_group",
+        "tests/test_local_only_cleanup.py::test_without_candidates_the_repair_has_no_third_group"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-26",
+      "description": "no third group: enabled entries are never offered",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "        if in_use and not active_untouched(hass, entity):\n",
+      "replace": "        if in_use:\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_an_active_untouched_entry_is_the_third_group",
+        "tests/test_local_only_cleanup.py::test_the_third_group_is_never_ticked"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-27",
+      "description": "the ticked entries of the third group are not removed",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "    allowed = {*offered.no_source, *offered.unit_mismatch, *offered.active_untouched}\n",
+      "replace": "    allowed = {*offered.no_source, *offered.unit_mismatch}\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_the_third_group_is_never_ticked"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-28",
+      "description": "the third group does not count for the notice",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "            len(self.no_source) + len(self.unit_mismatch) + len(self.active_untouched)\n",
+      "replace": "            len(self.no_source) + len(self.unit_mismatch)\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_an_active_untouched_entry_is_the_third_group"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-29",
+      "description": "the field of the third group misses in the repair",
+      "file": "custom_components/bosch_buderus_heating/repairs.py",
+      "search": "            if offered.active_untouched:\n",
+      "replace": "            if False:\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_the_third_group_is_never_ticked"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-30",
+      "description": "mutant RV2-1 of the review (round 2): without facts the note \"not supported\" stays for every bound system, also a switched-off one (RV-OA-UX3 round 2)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_repairs.py",
+      "search": "            for binding, _gateway in switched_on:\n                keep(key, binding, NOT_SUPPORTED_PREFIX)\n",
+      "replace": "            for binding in bound_gateways(snapshot, key):\n                keep(key, binding, NOT_SUPPORTED_PREFIX)\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s14_a_switched_off_system_loses_its_note_without_facts"
+      ]
     }
   ]
 }
