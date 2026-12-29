@@ -15,9 +15,10 @@ access of a plant, managing the key and the two repairs "expires soon" and
   ``open_web_api_key_invalid_chars``, without a request and without echo.
 - ``check_key``: one ``GET /gateways`` through the platform gate, each page
   of the list with its own ticket; for a stored access in the scope of the
-  access on the gate of the stored accesses, for a new access on a gate of
-  its own without the store. The result names each bound gateway (listed,
-  not listed, not served) and has one fixed error code at most.
+  access on the gate of the stored accesses, for a new access on the one
+  gate of new keys (``new_key_gate``, without the store; RV-OA-4b W-1).
+  The result names each bound gateway (listed, not listed, not served) and
+  has one fixed error code at most.
 - ``apply_key``: the command ``replace_key`` under the lock of the entry that
   the local setup takes as well: tolerant like the sign-in of the app, a
   key that sees at least one bound gateway is saved once the missing ones
@@ -44,7 +45,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from enum import StrEnum
 from types import MappingProxyType
-from typing import Any, Final
+from typing import Any, Final, cast
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
@@ -98,7 +99,7 @@ from .pointt.exceptions import (
     RequestDeferred,
     ResourceForbidden,
 )
-from .request_gate import Purpose
+from .request_gate import Purpose, RequestGate
 from .request_gate_store import gate_store
 
 _LOGGER = logging.getLogger(__name__)
@@ -116,6 +117,8 @@ VALIDITY_CHOICES: Final = (*VALIDITY_DAYS, NEVER, UNKNOWN)
 ASSUMED_DAYS: Final = 90
 # The scope of a new key on its own gate (no access yet).
 NEW_KEY_SCOPE: Final = "new_key"
+# RV-OA-4b W-1: the one gate of new keys of this run of Home Assistant.
+NEW_KEY_GATE: Final = f"{DOMAIN}_open_web_api_new_key_gate"
 
 # The fixed error codes of a key (Plan 6.3); the form shows them as they are.
 KEY_INVALID_CHARS: Final = "open_web_api_key_invalid_chars"
@@ -164,7 +167,9 @@ class ListResult(StrEnum):
 class KeyCheck:
     """The result of one check of a key: at most one fixed error code, the
     gateways of the key, the result per bound gateway and the fingerprint of
-    the checked key (``key_fingerprint``). Never the key."""
+    the checked key (``key_fingerprint``) and, for a check held back by a
+    pause, the wall time it ends (``retry_at``, RV-OA-4b K-5). Never the
+    key."""
 
     error: str | None
     gateways: tuple[GatewayEntry, ...] = field(default=(), repr=False)
@@ -172,6 +177,7 @@ class KeyCheck:
         default_factory=lambda: MappingProxyType({}), repr=False
     )
     fingerprint: str = field(default="", repr=False)
+    retry_at: float | None = field(default=None, repr=False)
 
     @property
     def offered(self) -> tuple[GatewayEntry, ...]:
@@ -276,7 +282,7 @@ async def check_key(
         return KeyCheck(error.code)
     catalogs = await async_web_catalogs(hass)
     if access is None:
-        gate, scope = await async_new_key_gate(hass), NEW_KEY_SCOPE
+        gate, scope = await new_key_gate(hass), NEW_KEY_SCOPE
     else:
         gate, scope = await async_open_web_api_gate(hass), access_scope(*access)
     integration = await async_get_integration(hass, DOMAIN)
@@ -301,14 +307,41 @@ async def check_key(
     except ApiKeyRejected:
         return KeyCheck(INVALID_KEY)
     except RateLimited, RequestDeferred:
-        return KeyCheck(RATE_LIMITED)
+        # Held back without a request (spacing, pause) or refused with 429:
+        # the end of a pause, if any, for "try again after".
+        return KeyCheck(RATE_LIMITED, retry_at=gate.paused_until(scope))
     except ResourceForbidden:
         # A key of another account: 403 or an empty list (phase 0).
         entries = ()
     except PointTError as error:
         _LOGGER.debug("The key check got no answer (%s)", type(error).__name__)
+        if access is None and gate.paused_until(scope) is None:
+            # A list without an answer (an outage, a 5xx, no connection)
+            # leaves no spacing behind: the next check once the platform
+            # answers again goes out (OA-MOD4-S06). A pause stays held.
+            forget_new_key_gate(hass)
         return KeyCheck(CANNOT_CONNECT)
     return evaluate(entries, bound, key_fingerprint(text))
+
+
+def forget_new_key_gate(hass: HomeAssistant) -> None:
+    """Drop the gate of new keys; the next check builds a fresh one."""
+    hass.data.pop(NEW_KEY_GATE, None)
+
+
+async def new_key_gate(hass: HomeAssistant) -> RequestGate:
+    """The gate of new keys (RV-OA-4b W-1): one per run of Home Assistant in
+    ``hass.data``, without the store, so that its spacing and its pauses
+    hold every check of a new key, also the next one at once. It is not
+    removed when an entry unloads: it belongs to no entry (a new key has
+    none yet), holds no task or timer, only the times of its scope, and a
+    pause after a 429 has to outlast the reload of an entry; a restart of
+    Home Assistant starts it anew."""
+    gate = hass.data.get(NEW_KEY_GATE)
+    if gate is None:
+        built = await async_new_key_gate(hass)
+        gate = hass.data.setdefault(NEW_KEY_GATE, built)
+    return cast(RequestGate, gate)
 
 
 async def check_plant(

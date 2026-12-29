@@ -290,23 +290,30 @@ async def test_oa_4b_s02_the_fixed_errors_of_a_check(
 ) -> None:
     """OA-4b-S02: the fixed codes of a check, each from a real answer: a key
     with a line break (nothing sent), 401, 5xx, 429 without header, a key of
-    another account (empty list) and a list without a served type."""
+    another account (empty list) and a list without a served type. Each
+    check starts with a new gate of new keys: the one gate of a run holds a
+    second check at once (OA-UX1-S07)."""
     sim = wired
-    assert (await check_key(hass, f"{DEFAULT_KEY}\n")).error == KEY_INVALID_CHARS
+
+    async def fresh(key: str) -> KeyCheck:
+        hass.data.pop(entry_key.NEW_KEY_GATE, None)
+        return await check_key(hass, key)
+
+    assert (await fresh(f"{DEFAULT_KEY}\n")).error == KEY_INVALID_CHARS
     assert sim.journal == []
     sim.set_key("owa-test-key-revoked", "revoked")
-    assert (await check_key(hass, "owa-test-key-revoked")).error == INVALID_KEY
-    assert (await check_key(hass, "owa-test-key-unknown")).error == INVALID_KEY
+    assert (await fresh("owa-test-key-revoked")).error == INVALID_KEY
+    assert (await fresh("owa-test-key-unknown")).error == INVALID_KEY
     sim.platform_status_next = [500]
-    assert (await check_key(hass, DEFAULT_KEY)).error == CANNOT_CONNECT
+    assert (await fresh(DEFAULT_KEY)).error == CANNOT_CONNECT
     sim.platform_status_next = [429]
-    assert (await check_key(hass, DEFAULT_KEY)).error == RATE_LIMITED
+    assert (await fresh(DEFAULT_KEY)).error == RATE_LIMITED
     sim.set_key("owa-test-key-other", "other_account")
-    other = await check_key(hass, "owa-test-key-other")
+    other = await fresh("owa-test-key-other")
     assert other.error == NO_SUPPORTED_GATEWAY and other.gateways == ()
     sim.gateways.clear()
     sim.add_gateway(default_gateway(OTHER, gateway_type="icom"))
-    icom = await check_key(hass, DEFAULT_KEY)
+    icom = await fresh(DEFAULT_KEY)
     assert icom.error == NO_SUPPORTED_GATEWAY and icom.offered == ()
     assert {entry.path for entry in sim.journal} == {GATEWAYS}
 
