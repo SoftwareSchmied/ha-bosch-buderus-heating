@@ -350,8 +350,8 @@
       "id": "M-OA-LL-29",
       "description": "every cycle of the coordinator keeps 4 KB it never drops (a book without trimming): the memory of the integration grows over the week (OA-P-21, RV-OA-LL round 7 W-2)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "    async def _async_update_data(self) -> Any:\n        data = await super()._async_update_data()\n",
-      "replace": "    async def _async_update_data(self) -> Any:\n        globals().setdefault(\"_KEPT\", []).append(bytearray(4096))\n        data = await super()._async_update_data()\n",
+      "search": "    async def _async_update_data(self) -> Any:\n        if self._look_now():\n",
+      "replace": "    async def _async_update_data(self) -> Any:\n        globals().setdefault(\"_KEPT\", []).append(bytearray(4096))\n        if self._look_now():\n",
       "killers": [
         "tests/test_open_web_api_long_runs.py::test_oa_p21_a_week_holds_its_memory"
       ]
