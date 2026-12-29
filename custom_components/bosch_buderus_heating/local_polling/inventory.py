@@ -701,19 +701,24 @@ class ResourceInventory:
             and interval is not None
             and category(record.request) is not PollClass.DISCOVERY
         ):
-            late = late_after(interval)
+            # The freshness and the time it changes come from the same sums:
+            # now - observed can round below a limit the clock has reached,
+            # and the reading stayed late with its change behind the clock
+            # (one more wake of the ageing loop per limit, FIX-LP).
+            late_at = observation.observed_monotonic + late_after(interval)
+            expired_at = observation.observed_monotonic + 3 * interval
             freshness = (
                 Freshness.EXPIRED
-                if age >= 3 * interval
+                if now >= expired_at
                 else Freshness.LATE
-                if age >= late
+                if now >= late_at
                 else Freshness.FRESH
             )
             # A little early: rounding never keeps an outdated freshness.
             if freshness is Freshness.FRESH:
-                renew = observation.observed_monotonic + late - RENEW_MARGIN
+                renew = late_at - RENEW_MARGIN
             elif freshness is Freshness.LATE:
-                renew = observation.observed_monotonic + 3 * interval - RENEW_MARGIN
+                renew = expired_at - RENEW_MARGIN
         available = (
             source_ready
             and record.active

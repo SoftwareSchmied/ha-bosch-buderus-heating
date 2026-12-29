@@ -1,0 +1,37 @@
+{
+  "package": "FIX-LP",
+  "note": "Mutants of FIX-LP and its follow-up FIX-LP-N1 (freshness of a local reading at the exact boundary): 1 the freshness worked out from the age again (now - observed against the limits), 2 the expiry only after the clock passed observed + three intervals, 3 lateness only after the clock passed observed + the late limit. Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
+  "mutants": [
+    {
+      "id": "M-FIX-LP-1",
+      "description": "timed_view decides the freshness from the age (now - observed) again, while its next change stays observed + limit",
+      "file": "custom_components/bosch_buderus_heating/local_polling/inventory.py",
+      "search": "                if now >= expired_at\n                else Freshness.LATE\n                if now >= late_at\n",
+      "replace": "                if age >= 3 * interval\n                else Freshness.LATE\n                if age >= late_after(interval)\n",
+      "killers": [
+        "tests/test_local_expiry_boundary.py::test_a_reading_at_its_boundary_has_expired_without_another_wake",
+        "tests/test_local_expiry_boundary.py::test_a_reading_at_its_late_limit_is_late_without_another_wake"
+      ]
+    },
+    {
+      "id": "M-FIX-LP-2",
+      "description": "a reading expires only once the clock has passed observed + three intervals (> instead of >=)",
+      "file": "custom_components/bosch_buderus_heating/local_polling/inventory.py",
+      "search": "                if now >= expired_at\n",
+      "replace": "                if now > expired_at\n",
+      "killers": [
+        "tests/test_local_expiry_boundary.py::test_a_reading_at_its_boundary_has_expired_without_another_wake"
+      ]
+    },
+    {
+      "id": "M-FIX-LP-3",
+      "description": "a reading is late only once the clock has passed observed + the late limit (> instead of >=)",
+      "file": "custom_components/bosch_buderus_heating/local_polling/inventory.py",
+      "search": "                if now >= late_at\n",
+      "replace": "                if now > late_at\n",
+      "killers": [
+        "tests/test_local_expiry_boundary.py::test_a_reading_at_its_late_limit_is_late_without_another_wake"
+      ]
+    }
+  ]
+}
