@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="330" viewBox="0 0 760 330" role="img" aria-labelledby="title">
+  <title id="title">The accesses of the integration</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3f3d9b"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="758" height="328" rx="14" fill="#ffffff" stroke="#d0d4e4"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" fill="#1f2340">
+    <rect x="24" y="118" width="170" height="84" rx="10" fill="#eef0fb" stroke="#3f3d9b" stroke-width="1.5"/>
+    <text x="109" y="156" font-size="17" font-weight="600" text-anchor="middle">Home Assistant</text>
+    <text x="109" y="180" font-size="13" text-anchor="middle">with the integration</text>
+    <rect x="566" y="118" width="170" height="84" rx="10" fill="#eef0fb" stroke="#3f3d9b" stroke-width="1.5"/>
+    <text x="651" y="152" font-size="17" font-weight="600" text-anchor="middle">Gateway</text>
+    <text x="651" y="174" font-size="13" text-anchor="middle">K40, K30, K21, iCom</text>
+    <text x="651" y="192" font-size="13" text-anchor="middle">and devices of the app</text>
+    <rect x="236" y="18" width="288" height="132" rx="40" fill="#f5f7ff" stroke="#8c90c8" stroke-dasharray="5 4"/>
+    <text x="380" y="44" font-size="15" font-weight="600" text-anchor="middle">Manufacturer's cloud</text>
+    <text x="380" y="62" font-size="12" text-anchor="middle" fill="#4a4f6e">one cloud access per system</text>
+    <path d="M194 140 C 230 140, 230 88, 262 88 L 498 88 C 530 88, 530 140, 566 140" fill="none" stroke="#3f3d9b" stroke-width="2.5" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <text x="380" y="82" font-size="13" font-weight="600" text-anchor="middle">App account (SingleKey ID)</text>
+    <path d="M194 160 C 236 160, 236 126, 270 126 L 490 126 C 524 126, 524 160, 566 160" fill="none" stroke="#3f3d9b" stroke-width="2.5" stroke-dasharray="8 5" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <text x="380" y="120" font-size="13" font-weight="600" text-anchor="middle">Open Web API (key of your own)</text>
+    <text x="380" y="143" font-size="12" text-anchor="middle" fill="#4a4f6e">K30 and K40 only</text>
+    <path d="M194 186 C 240 186, 240 250, 290 250 L 470 250 C 520 250, 520 186, 566 186" fill="none" stroke="#2f7d5b" stroke-width="2.5" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <text x="380" y="244" font-size="13" font-weight="600" text-anchor="middle">Local access</text>
+    <text x="380" y="270" font-size="12" text-anchor="middle" fill="#4a4f6e">home network, K40 and iCom</text>
+    <text x="380" y="308" font-size="12" text-anchor="middle" fill="#4a4f6e">Recommended where possible: a cloud access together with the local access.</text>
+  </g>
+</svg>

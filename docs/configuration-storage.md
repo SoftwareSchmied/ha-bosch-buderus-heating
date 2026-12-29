@@ -6,7 +6,8 @@ The active Home Assistant entry version is **4**, with minor version **2**
 (since 0.9.0-alpha.1). Normal HA setup migrates existing entries, including
 version 4.1, before starting the managed runtime; new configuration writes the
 new format directly. Minor version 2 adds the
-[local credential contract](local-credentials.md). Migration, cloud dialogs and
+[local credential contract](local-credentials.md); minor version 3 holds
+Open Web API accesses ([entry format 4.3](#entry-format-43)). Migration, cloud dialogs and
 lifecycle tests run without a version override.
 
 ## Contracts
@@ -64,6 +65,83 @@ brings a marker of its own; a known marker always wins.
 This covers only the configuration entry: a later version may also change
 other data stored by the integration, so make a backup before you go back to
 an earlier version, also within 0.9.x.
+
+## Entry format 4.3
+
+Minor version 3 marks an entry with Open Web API content: an access of the
+kind `open_web_api` (its registry row has `min_minor = 3`) or a binding with
+a `role` in `options.bindings`. `storage_compat.project_entry` raises the
+entry to 4.3 at the first save of such content, also right after the entry
+was created, and never lowers it. An entry without such content stays on 4.2.
+The setup flow still advertises 4.2 (`ADVERTISED_MINOR`, K06); this version
+knows 4.3 (`KNOWN_MAX_MINOR`), so reading it is no migration and logs no
+warning.
+
+0.9.5 and 0.9.6-beta.1, the versions one can go back to, read a 4.3 entry
+like this:
+
+- they load the entry and log at every start that the configuration was
+  saved by a newer version;
+- the Open Web API access has no driver factory there: it stays
+  unsupported, does not start and sends no request; app account and local
+  access keep working;
+- a system with a local access and the mark `local_plant` shows its local
+  readings read-only under the same entities; a system with only the Open
+  Web API shows no values;
+- `key_expiry`, `key_validity` and `role` are ignored and kept.
+
+The user documentation therefore asks to change every system back to the app
+account and to make a backup before going back
+([going back to an older version](open-web-api.md#going-back-to-an-older-version)).
+
+An Open Web API access stores its key as `credentials.api_key` together with
+`auth_epoch`; account evidence, permission and expiry are not stored in the
+credentials. Example:
+
+```json
+"connections": { "<cid>": {
+  "kind": "open_web_api", "auth_epoch": 0, "config_revision": 0,
+  "credentials": { "api_key": "<secret>" } } },
+"bindings": { "<bid>": {
+  "connection_id": "<cid>", "target_id": "<tid>", "adapter": "open_web_api",
+  "locator": { "namespace": "pointt_gateway", "value": "<gateway-id>" } } }
+options.connections["<cid>"] = { "enabled": true, "polling_profile": "standard",
+                                 "key_expiry": "2027-03-24", "key_validity": "365" }
+options.bindings["<bid>"]    = { "enabled": true }   // no role = primary
+```
+
+### Live options
+
+Options of an access whose change needs no restart, as the registry
+(`access_types.py`, `live_options`) declares them:
+
+| Kind of access | Live options | Meaning |
+| --- | --- | --- |
+| `singlekey_cloud` (app account) | – | – |
+| `open_web_api` | `key_expiry`, `key_validity` | stored end of the key (for the reminder) and the validity entered with it |
+| `k40_local` | `local_fast` | pace of single readings of a running local access |
+
+The change distribution (`configuration_changes`) exempts `local_fast`
+from a restart; every other option of an access restarts that access.
+
+## Stores
+
+| Store | Content | Lifetime |
+| --- | --- | --- |
+| Configuration entry 4.x | accesses (the key as `credentials.api_key`), targets, bindings, options (`polling_profile`, `key_expiry`, `key_validity`, `enabled`, optional `role`), marks of `storage_compat` | as the entry |
+| `bosch_buderus_heating.request_gate` (one per Home Assistant, version 1, only writer `request_gate_store.py`) | per gateway, named by a hash of its ID: the GCRA state of the daily rule, the request book (96 quarter hours per purpose), the gateway pause and the cooldowns of written paths · per request gate: the step of the access pause · per access (`<entry_id>:<connection_id>`): sign-in epoch, permission, discovery progress · per system (`<entry_id>:<target_id>`): the marker of the cleanup of local single entities (E16) | a gateway expires 24 h after its last update; access data goes with a new epoch, the access or the entry; system data only with the entry; a higher store version is never overwritten |
+| `cloud_pauses` | existing rows; the access pause of the Open Web API (429 without a header) as one row per access (`request_gate` service) | as before (version 1, at most 256 rows) |
+| Entity inventory | the existing field set, family `pointt` also for Open Web API bindings | as before |
+| Discovery inventory | descriptions with `origin` (`open_web_api` for descriptions the Open Web API wrote; none for the app cloud) | as before |
+
+The file `request_gate` is created with its first content. With the
+accesses L, A and AL it appears only through the cleanup of local single
+entities (E16, change BA-1 for existing installations); an installation
+without such content never gets the file. Pauses, cooldowns, the permission
+and a new marker are saved at once, the request book, the discovery progress
+and marker updates at most 60 s later and when Home Assistant stops. A
+missing or damaged file starts empty: the request gate is then in its state
+"unknown", never locked.
 
 ## Preparing an existing entry
 
@@ -284,14 +362,20 @@ rotation and changes to another connection do not invalidate it. Changing its
 login epoch, connection settings or target assignments does. A successful save
 updates the latest stored data rather than replacing an older dialog snapshot.
 
-Replacement cloud credentials are accepted only after **every assigned target**
-has been confirmed with the new authenticated session, including disabled
-bindings. PointT gateway and wallbox IDs and standalone cloud device IDs are
-checked through their respective backends; the existing standalone account
-namespace must also match. A missing target or unavailable service leaves the
-previous credentials intact. Rate-limit pauses also apply to verification.
-This is a conservative check of existing assignments, not proof of a permanent
-account identity. Adding further cloud accounts still needs that separate proof.
+Replacement credentials are checked with the new session before they are
+saved, tolerant like the app. For the app account a stored account must
+match; without one, at least one assigned system must be visible. PointT
+gateway and wallbox IDs and standalone cloud device IDs are checked through
+their respective backends; the existing standalone account namespace must
+also match. A new key of the Open Web API is saved when it reaches at least
+one bound gateway: the gateways it does not reach are named and confirmed
+first. In both cases missing switched-on systems then rest (`not_listed`) and
+the repair note `cloud_targets_not_found_` names them. If no assigned system
+is visible, the sign-in or key is refused (`reauth_wrong_account`,
+`reauth_targets_missing`) and the previous credentials stay. An unavailable
+service also leaves them intact. Rate-limit pauses also apply to verification.
+This is a check of existing assignments, not proof of a permanent account
+identity. Adding further app accounts still needs that separate proof.
 
 The Home Assistant reauthentication flow records the explicit connection ID.
 Successful sign-in replaces that connection without a global entry reload.
@@ -601,9 +685,10 @@ access, selection of existing targets, discovery of additional devices and a
 polling profile for the selected cloud connection. HA's reconfigure action points
 to these settings; it does not start an unsupported options-flow redirect.
 
-Additional parallel cloud sign-ins are temporarily blocked across all entries,
-including disabled ones. Different gateway lists or brand choices do not prove
-different accounts. Existing multiple connections remain manageable; they are
+Additional parallel app account sign-ins are temporarily blocked across all
+entries, including disabled ones (`max_global = 1` in the registry); an Open
+Web API access is a kind of its own, at most one per entry. Different gateway
+lists or brand choices do not prove different accounts. Existing multiple connections remain manageable; they are
 not deleted or combined. A registration in progress also reserves the sign-in
 flow until completion or cancellation. This is an interim restriction pending
 a verified account-identity contract.
@@ -635,8 +720,8 @@ keys do not establish a common real-world account identity.
 Waiting checks revalidate the selected access, dialog lifetime and account pause
 after acquiring a slot. Cancelling a waiter sends no HTTP request and records no
 request attempt. Results from closed dialogs or changed access cannot replace
-credentials. Replacement credentials are still accepted only after every assigned
-target has been confirmed, including disabled targets.
+credentials. Replacement credentials follow the tolerant check described in
+[replacement sign-in](#connection-settings-and-replacement-sign-in).
 
 OAuth exchange and token renewal do not consume resource slots. The retained
 token manager serializes renewal and preserves a completed rotation even if its

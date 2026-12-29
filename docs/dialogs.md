@@ -18,7 +18,8 @@ the dialog behaves.
   Switched on, the button of the form goes one step back, to that menu (with
   several wallboxes to their list), and nothing is saved. A confirmation left
   off, such as removing an access, leads back as well. The pages of a setup
-  or a sign-in keep their own way through and end with X.
+  or a sign-in keep their own way through and end with X; the pages before
+  the sign-in or the key have **← Back** (see below).
 - A form opened from a selection ends with the same switch: a holiday or
   the holiday mode under **Manage holiday periods**; the week, a switch
   point, copying a day, the program type and resetting a room controller's
@@ -62,6 +63,63 @@ the dialog behaves.
   for the heating and hot water schedules. Nothing is sent before **OK** on
   that page; the change is sent once and read back.
 
+## Setting up: the first page and the guide
+
+The first page of the setup offers **Cloud access**, **Cloud and local access
+(recommended)**, **Local access only** and **Not sure which access? Click
+here**. The guide shows the accesses with their pros and cons, asks three
+optional questions (the device that connects the system to the internet,
+whether the system is in the heating app, whether it is in the same home
+network) and gives a recommendation: the recommended way first, the
+alternatives below. One click leads into the setup of that way; what was
+answered is not asked again. The guide sends no request. **← Back** leads from
+every page of the guide to the first page. See
+[Which access suits me?](access-guide.md).
+
+## Setting up the Open Web API
+
+- **Cloud access** and **Cloud and local access** first ask **How should Home
+  Assistant sign in to the manufacturer's cloud?**: **With my app account
+  (recommended)**, **With a key of my own (Open Web API, only K30/K40 =
+  MX300/MX400)** or **← Back**. Both cloud ways need a SingleKey ID and the
+  system in the heating app.
+- The next page asks for the gateway: *I have a K30/K40 and a key* opens the
+  key form, *I have a K30/K40: get a key step by step* shows the steps in the
+  manufacturer's developer portal, and **My device is another one (iCom, K21)
+  or I don't know** ends early and offers the app account or the local access
+  only.
+- *Enter the key* takes the key and its validity (7, 30, 90, 180 or
+  365 days (recommended), no expiry, or I don't know). The check uses 1–2 of
+  the daily requests; the key is never shown again. With only a K30 under
+  **Cloud and local access** the page notes that a K30 has no local access;
+  with a K40 the local setup follows.
+- When the key reaches several gateways, *Select gateways* lists them; a
+  gateway of another entry is only named. **← Back without saving** returns
+  without keeping anything.
+
+Every one of these pages has **← Back**; X closes the dialog and saves
+nothing. See [Get a key for the Open Web API](open-web-api.md#get-a-key-for-the-open-web-api).
+
+## Open Web API: new key needed
+
+When the developer portal no longer accepts the stored key, Home Assistant
+shows the entry under **Attention required**. Its dialog **Open Web API: new
+key needed** offers **Enter a new key** and **Get a key step by step**. The
+selected systems, their entities and their history stay
+([Renew the key](open-web-api.md#renew-the-key)).
+
+## The Open Web API under Connections
+
+**Configure → Connections →** the Open Web API opens the menu of that access:
+test the connection, switch it on or off, its systems, search gateways,
+polling, replace the key or correct its validity, **Change the cloud access of
+a system**, forget a gateway, remove the access and **← Back**. Its status line
+names the state, the free daily requests and the end of the key's validity.
+**Connections** offers to add a cloud access of each kind the entry does not
+have yet. Changing the cloud access of a system shows the page **What
+changes** before **Change now** (see
+[reconfiguration](reconfiguration.md#change-the-cloud-access-of-a-system)).
+
 ## Language of the texts
 
 Fixed texts, including the outcome pages, the connection test results, the
@@ -95,8 +153,8 @@ the reason (a requested pause is named as such).
 
 ## Signing in again
 
-**Configure → Connections → cloud access → Sign in again** opens the same
-SingleKey ID sign-in page as a new cloud access, in the same dialog. After
+**Configure → Connections →** the app account **→ Sign in again** opens the
+same SingleKey ID sign-in page as a new app account, in the same dialog. After
 the sign-in, the account is checked as for a renewed sign-in under
 **Attention required**: another account is refused and the previous sign-in
 is kept. A renewed sign-in that waits under **Attention required** for this
@@ -192,7 +250,9 @@ maintenance or information message alone keeps the 5 minutes. The profile applie
 polling of the selected cloud access; additional cloud devices report changes
 as messages. Sign-in, device checks and the confirmation after a change can
 add requests outside this schedule. If a polling cycle takes longer than its
-interval, the next one starts later.
+interval, the next one starts later. These intervals belong to the app
+account; the Open Web API reads less often
+([How often the values update](open-web-api.md#how-often-the-values-update)).
 
 ## System components
 

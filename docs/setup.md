@@ -149,8 +149,10 @@ using that installation; reinstalling the integration is not required.
 5. Confirm the Home Assistant prompt with **OK**.
 6. Choose how Home Assistant connects to the system:
 
-   - **Cloud access** signs in to your account. It offers controls, time
-     programs, holidays and system information.
+   - **Cloud access** connects through the manufacturer's cloud, with the app
+     account (SingleKey ID) or with the Open Web API (next page). With the app
+     account it offers controls, time programs, holidays and system
+     information.
    - **Cloud and local access** (recommended when both are possible) first
      sets up the cloud access and then continues directly with the local
      access to the gateway in your home network. With an iCom gateway it
@@ -165,6 +167,12 @@ using that installation; reinstalling the integration is not required.
      gateway reports. An iCom gateway set up this way is read in full from the
      gateway and controlled through its local access
      ([without a cloud account](icom-local-access.md#without-a-cloud-account)).
+   - **Not sure which access? Click here** asks three short questions and
+     recommends a way; one click leads into its setup
+     ([Which access suits me?](access-guide.md)).
+
+   The pages of the guide, of the choice of the cloud way and of the Open Web
+   API offer **← Back**; closing the dialog with X saves nothing.
 
    If the local setup is cancelled, the entry stays and a repair note asks to
    finish it with **Set up local access** in the entry's options. The cloud
@@ -173,7 +181,23 @@ using that installation; reinstalling the integration is not required.
    continues as the same system (see
    [adding the cloud later](source-selection.md#adding-the-cloud-later)).
 
-For the cloud access:
+With **Cloud access** or **Cloud and local access**, the next page asks **How
+should Home Assistant sign in to the manufacturer's cloud?**
+
+- **With my app account (recommended)** continues below with the brand and the
+  SingleKey ID sign-in.
+- **With a key of my own (Open Web API, only K30/K40 = MX300/MX400)** asks for
+  the gateway and then for the key from the manufacturer's developer portal:
+  **I have a K30/K40 and a key** opens the form, **I have a K30/K40: get a key
+  step by step** shows how to create one, and **My device is another one
+  (iCom, K21) or I don't know** recommends the app account or the local access
+  instead. See [Get a key for the Open Web API](open-web-api.md#get-a-key-for-the-open-web-api).
+  With **Cloud and local access**, the local setup of a K40 follows; a K30 has
+  no local access.
+
+Both cloud ways need a SingleKey ID and the system in the heating app.
+
+For the app account:
 
 ![Setup prompt using the former Bosch/Buderus Heating display name](images/setup/02-start-integration.jpg)
 
@@ -189,6 +213,10 @@ alone is not sufficient.
 <!-- site:sign-in -->
 
 ## Sign in with SingleKey ID
+
+This sign-in belongs to the app account. The Open Web API, the second cloud
+way, needs no sign-in here; you paste a key instead
+([Get a key for the Open Web API](open-web-api.md#get-a-key-for-the-open-web-api)).
 
 Home Assistant now shows a **SingleKey ID** link and an empty input field below
 it.
@@ -379,8 +407,8 @@ are in [operation without the cloud](operation-without-cloud.md).
 
 ### Load on the gateway
 
-The manufacturer's local API documentation names no load or rate limits, so
-the integration paces itself. It reads in two tracks, one for the controller
+The manufacturer's documentation of the local access names no load or rate
+limits, so the integration paces itself. It reads in two tracks, one for the controller
 signals and one for all other readings. Each track starts its next read only
 after the average answer time of its last reads plus a margin, at least 100 ms
 after the previous start. After a timeout or a server error the spacing
@@ -490,6 +518,11 @@ Marketplace update a repair reminds you and can restart for you. Reload the
 browser after an update that changes the dialogs. Reinstalling the integration
 or deleting existing entities is not necessary.
 
+Before you go back to an older version: an older version does not know the
+Open Web API, so change every system that uses it back to the app account
+first and make a backup
+([Going back to an older version](open-web-api.md#going-back-to-an-older-version)).
+
 <a id="beta-versions"></a>
 
 ### Test versions (pre-releases)
@@ -564,12 +597,19 @@ What removal does and does not do:
   on a real installation.
 - **Heat counters dip while defrosting.** The produced heat of a heat pump falls
   briefly during a defrost; see [energy dashboard](entities.md#energy-dashboard).
-- **One cloud access per Home Assistant.** A second cloud access, for example
-  for a second account or a second house, cannot be set up yet, also not in
-  another entry: its setup stops as soon as **Cloud access** or **Cloud and
-  local access** is chosen, before the brand is asked. Select more
+- **One app account per Home Assistant.** A second app account, for example
+  for a second house, cannot be set up yet, also not in another entry: its setup stops before the brand is asked. Select more
   gateways and devices of the account under **Configure → Connections →** the
-  cloud access **→ Search and select devices**.
+  app account **→ Search and select devices**. One entry can hold the app
+  account and the Open Web API side by side; each system uses one cloud access
+  and each gateway belongs to one entry
+  ([Which systems](open-web-api.md#which-systems)).
+- **Open Web API: less often and fewer settings.** The Open Web API serves
+  only K30/K30RF and K40/K40RF gateways. It reads less often than the app
+  account, because all programs with a key of their own on the same gateway
+  share its daily requests, and it changes up to 10 main settings; time
+  programs and holidays are not changeable through this access
+  ([limits of the Open Web API](open-web-api.md#open-web-api-limits-renewing-the-key-error-pictures)).
 - **Shown as cloud polling.** Home Assistant allows one connection class per
   integration, and this one is listed as *cloud polling*. A K40/MX400 or an
   iCom gateway also works with a local access only, without the cloud.
@@ -824,6 +864,15 @@ Check the Home Assistant internet connection and wait briefly. If Home
 Assistant displays **Retry gateway discovery**, select **Submit** again; no new
 sign-in is required. The same applies when the step says that the cloud has
 requested a pause: wait, then select **Submit**.
+
+### Open Web API
+
+A key that is refused, a key that reaches no gateway, values that pause, a
+control that is not changeable through this access or **next change from**
+with a time: the causes and what helps are listed under
+[Error pictures](open-web-api.md#error-pictures). An expired or revoked key
+shows **Open Web API: new key needed**
+([Renew the key](open-web-api.md#renew-the-key)).
 
 <!-- site:ts-sign-in -->
 

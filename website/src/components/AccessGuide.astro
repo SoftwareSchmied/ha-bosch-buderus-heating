@@ -1,0 +1,215 @@
+---
+/**
+ * The explainer "Which access suits me?" (Plan 6.9): the same three questions
+ * and the same recommendation as the guide of the setup dialog, from
+ * ../data/access-matrix.json. That file is written from access_matrix.py and
+ * the texts of the dialog; tests/test_docs_access_guide.py keeps it equal.
+ * The optional fourth question changes only the order of the alternatives.
+ * Nothing is sent anywhere; without JavaScript the page shows its text
+ * version below.
+ */
+import data from '../data/access-matrix.json';
+
+interface Props {
+  lang: 'en' | 'de';
+}
+
+const { lang } = Astro.props;
+const t = data.texts[lang];
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const root = base + (lang === 'en' ? '' : '/' + lang) + '/';
+const id = 'access-guide-' + lang;
+const guide = { ...data.guide, pages: data.setup_pages, texts: t, root };
+const answers = t.answers as Record<string, string>;
+const preferences = t.preferences as Record<string, string>;
+const gateways = t.gateways as Record<string, string>;
+const choices = [
+  { name: 'gateway', values: data.guide.gateways, labels: gateways, hint: t.hints.gateway },
+  { name: 'in_app', values: data.guide.in_app, labels: answers, hint: '' },
+  { name: 'home_network', values: data.guide.home_network, labels: answers, hint: t.hints.home_network },
+];
+const questions = t.questions as Record<string, string>;
+const defaults = data.guide.default as Record<string, string>;
+---
+
+<div class="access-guide not-content" data-component="AccessGuide" data-guide={JSON.stringify(guide)}>
+  <p class="access-guide-title"><strong>{t.title}</strong></p>
+  <p class="access-guide-note">{t.description}</p>
+  {
+    choices.map((choice) => (
+      <fieldset>
+        <legend>{questions[choice.name]}</legend>
+        <div class="access-guide-options">
+          {choice.values.map((value) => (
+            <label>
+              <input type="radio" name={id + '-' + choice.name} data-question={choice.name} value={value} checked={value === defaults[choice.name]} />
+              <span>{choice.labels[value]}</span>
+            </label>
+          ))}
+        </div>
+        {choice.hint && <p class="access-guide-hint">{choice.hint}</p>}
+      </fieldset>
+    ))
+  }
+  <details>
+    <summary>{t.optional}</summary>
+    <fieldset>
+      <legend>{t.preference}</legend>
+      <div class="access-guide-options">
+        {data.guide.preferences.map((value) => (
+          <label>
+            <input type="radio" name={id + '-preference'} data-question="preference" value={value} checked={value === defaults.preference} />
+            <span>{preferences[value]}</span>
+          </label>
+        ))}
+      </div>
+      <p class="access-guide-hint">{t.preference_hint}</p>
+    </fieldset>
+  </details>
+  <div class="access-guide-result" aria-live="polite">
+    <p class="access-guide-recommendation"><strong data-recommendation></strong></p>
+    <p data-reason></p>
+    <p><a data-setup href={root + 'get-started/add-integration/'}></a></p>
+    <div data-alternatives-block hidden>
+      <p class="access-guide-alternatives-title">{t.alternatives}</p>
+      <ul data-alternatives></ul>
+    </div>
+  </div>
+</div>
+
+<script>
+  type Guide = {
+    recommendations: Record<string, { mode: string; reason: string; hint: string | null; alternatives: Record<string, string[]> }>;
+    pages: Record<string, string | Record<string, string>>;
+    texts: {
+      recommendation: Record<string, string>;
+      reasons: Record<string, string>;
+      hint_texts: Record<string, string>;
+      setup: Record<string, string>;
+    };
+    root: string;
+  };
+
+  const QUESTIONS = ['gateway', 'in_app', 'home_network', 'preference'];
+
+  function page(guide: Guide, mode: string, gateway: string): string {
+    const target = guide.pages[mode];
+    if (typeof target === 'string') return guide.root + target;
+    return guide.root + (target[gateway] ?? target.default);
+  }
+
+  function link(guide: Guide, mode: string, gateway: string): HTMLAnchorElement {
+    const anchor = document.createElement('a');
+    anchor.href = page(guide, mode, gateway);
+    anchor.textContent = guide.texts.setup[mode];
+    return anchor;
+  }
+
+  function show(root: HTMLElement): void {
+    const guide = JSON.parse(root.dataset.guide ?? '{}') as Guide;
+    const answer = (name: string): string =>
+      root.querySelector<HTMLInputElement>('input[data-question="' + name + '"]:checked')?.value ?? '';
+    const update = (): void => {
+      const [gateway, inApp, home, preference] = QUESTIONS.map(answer);
+      const found = guide.recommendations[[gateway, inApp, home].join('|')];
+      if (!found) return;
+      const hint = found.hint ? guide.texts.hint_texts[found.hint] : undefined;
+      root.querySelector('[data-recommendation]')!.textContent = guide.texts.recommendation[found.mode];
+      root.querySelector('[data-reason]')!.textContent = guide.texts.reasons[found.reason] + (hint ? ' ' + hint : '');
+      const setup = root.querySelector<HTMLAnchorElement>('[data-setup]')!;
+      setup.href = page(guide, found.mode, gateway);
+      setup.textContent = guide.texts.setup[found.mode];
+      const others = found.alternatives[preference] ?? found.alternatives[''];
+      const list = root.querySelector('[data-alternatives]')!;
+      list.replaceChildren(
+        ...others.map((mode) => {
+          const item = document.createElement('li');
+          item.append(link(guide, mode, gateway));
+          return item;
+        }),
+      );
+      root.querySelector<HTMLElement>('[data-alternatives-block]')!.hidden = others.length === 0;
+    };
+    root.addEventListener('change', update);
+    update();
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-component="AccessGuide"]').forEach(show);
+</script>
+
+<style>
+  .access-guide {
+    --guide-border: #d0d4e4;
+    --guide-surface: #f5f7ff;
+    --guide-result: #eef0fb;
+    --guide-accent: #3f3d9b;
+    --guide-text: #1f2340;
+    --guide-muted: #4a4f6e;
+    margin: 1.5rem 0;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--guide-border);
+    border-radius: 0.75rem;
+    background: var(--guide-surface);
+    color: var(--guide-text);
+  }
+  :root[data-theme='dark'] .access-guide {
+    --guide-border: #3a3f5c;
+    --guide-surface: #1c1f33;
+    --guide-result: #262a45;
+    --guide-accent: #a9a7ff;
+    --guide-text: #e8e9f3;
+    --guide-muted: #b5b8cf;
+  }
+  .access-guide p {
+    margin: 0.25rem 0;
+  }
+  .access-guide-note,
+  .access-guide-hint {
+    color: var(--guide-muted);
+    font-size: 0.9em;
+  }
+  .access-guide fieldset {
+    margin: 0.75rem 0;
+    padding: 0;
+    border: 0;
+  }
+  .access-guide legend {
+    font-weight: 600;
+    margin-bottom: 0.35rem;
+  }
+  .access-guide-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+  }
+  .access-guide label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    cursor: pointer;
+  }
+  .access-guide input {
+    accent-color: var(--guide-accent);
+  }
+  .access-guide details {
+    margin: 0.5rem 0;
+  }
+  .access-guide summary {
+    cursor: pointer;
+    color: var(--guide-accent);
+  }
+  .access-guide-result {
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    border-left: 4px solid var(--guide-accent);
+    border-radius: 0.5rem;
+    background: var(--guide-result);
+  }
+  .access-guide a {
+    color: var(--guide-accent);
+  }
+  .access-guide ul {
+    margin: 0.25rem 0 0;
+    padding-left: 1.25rem;
+  }
+</style>

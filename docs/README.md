@@ -8,6 +8,12 @@ page of the site to its file or to the parts of a file marked with
 English text and its German counterpart (a `.de.md` file or the "Deutsch"
 part of the same file). The tests check that every page has both.
 
+The pages about the accesses are
+[Which access suits me?](access-guide.md) ([German](access-guide.de.md)) and
+[Open Web API](open-web-api.md) ([German](open-web-api.de.md)): choosing
+between the app account, the Open Web API and the local access, getting and
+renewing the key, limits and error pictures.
+
 The files below are for development and stay in the repository only.
 
 ## Architecture and decisions

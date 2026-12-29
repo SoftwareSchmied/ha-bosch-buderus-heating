@@ -43,6 +43,30 @@
           }
         },
         {
+          "slug": "get-started/choose-access",
+          "component": "AccessGuide",
+          "en": {
+            "title": "Which access suits me?",
+            "description": "Three short questions recommend the app account, the Open Web API or the local access for your gateway, the same way as the setup dialog.",
+            "label": "Choose an access",
+            "sources": [
+              {
+                "file": "access-guide.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Welcher Zugang passt zu mir?",
+            "description": "Drei kurze Fragen empfehlen für dein Gateway das App-Konto, die Open Web API oder den lokalen Zugang, genau wie der Einrichtungsdialog.",
+            "label": "Zugang wählen",
+            "sources": [
+              {
+                "file": "access-guide.de.md"
+              }
+            ]
+          }
+        },
+        {
           "slug": "get-started/add-integration",
           "en": {
             "title": "Add the integration",
@@ -91,6 +115,35 @@
                 "file": "setup.de.md",
                 "parts": [
                   "sign-in"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "get-started/open-web-api-key",
+          "en": {
+            "title": "Get a key for the Open Web API",
+            "description": "Create a key of your own in the developer portal for a K30/K40 gateway, enter it in Home Assistant, renew it and revoke it.",
+            "label": "Open Web API key",
+            "sources": [
+              {
+                "file": "open-web-api.md",
+                "parts": [
+                  "key"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Schlüssel für die Open Web API holen",
+            "description": "Einen eigenen Schlüssel im Entwicklerportal für ein K30/K40-Gateway anlegen, in Home Assistant eingeben, erneuern und widerrufen.",
+            "label": "Schlüssel für die Open Web API",
+            "sources": [
+              {
+                "file": "open-web-api.de.md",
+                "parts": [
+                  "key"
                 ]
               }
             ]
@@ -1376,6 +1429,35 @@
                 "file": "setup.de.md",
                 "parts": [
                   "ts-428"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "help/open-web-api",
+          "en": {
+            "title": "Open Web API: limits, renewing the key, error pictures",
+            "description": "How often the Open Web API reads, the shared daily requests of a gateway, the settings and their limits, error pictures and the key in backups.",
+            "label": "Open Web API",
+            "sources": [
+              {
+                "file": "open-web-api.md",
+                "parts": [
+                  "help"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Open Web API: Grenzen, Schlüssel erneuern, Fehlerbilder",
+            "description": "Wie oft die Open Web API liest, die geteilten Anfragen des Tages eines Gateways, Einstellungen und Grenzen, Fehlerbilder und der Schlüssel in Sicherungen.",
+            "label": "Open Web API",
+            "sources": [
+              {
+                "file": "open-web-api.de.md",
+                "parts": [
+                  "help"
                 ]
               }
             ]

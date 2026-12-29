@@ -12,10 +12,13 @@ const sidebar = config.groups.map((group) => ({
   translations: { de: group.label.de },
   items: [
     // A page left out by a draft sync (scripts/sync-docs.mjs --draft) has no
-    // entry; a full sync writes every page or stops.
+    // entry; a full sync writes every page or stops. A page with a component
+    // is index.mdx, every other one index.md.
     ...group.pages
       .map((page) => page.slug)
-      .filter((slug) => fs.existsSync(new URL('./src/content/docs/' + slug + '/index.md', import.meta.url))),
+      .filter((slug) =>
+        ['index.md', 'index.mdx'].some((name) => fs.existsSync(new URL('./src/content/docs/' + slug + '/' + name, import.meta.url))),
+      ),
     ...(config.links ?? [])
       .filter((link) => link.group === group.id)
       .map((link) => ({ label: link.label.en, translations: { de: link.label.de }, link: link.href, attrs: { rel: 'noopener' } })),

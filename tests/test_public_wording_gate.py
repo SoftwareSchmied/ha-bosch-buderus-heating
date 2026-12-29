@@ -371,16 +371,10 @@ KNOWN_TRANSLATIONS: dict[tuple[str, str], int] = {
     (f"{_TRANSLATIONS}/en.json", "local_access"): 2,
 }
 KNOWN_DOCUMENTS: dict[tuple[str, str], int] = {
-    # "cloud interface" for the cloud of the heating apps
-    ("docs/compatibility.de.md", "app_account"): 1,
-    ("docs/compatibility.md", "app_account"): 1,
-    # "local API" for the Open Local API of the manufacturer
-    ("docs/compatibility.md", "local_access"): 1,
+    # "local API" for the Open Local API of the manufacturer; OA-11b owns
+    # these files until it is merged
     ("docs/entities.de.md", "local_access"): 2,
     ("docs/entities.md", "local_access"): 2,
-    ("docs/request-behavior.md", "local_access"): 1,
-    ("docs/setup.de.md", "local_access"): 1,
-    ("docs/setup.md", "local_access"): 1,
 }
 
 

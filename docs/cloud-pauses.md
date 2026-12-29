@@ -56,6 +56,27 @@ sign-in service), each with `active`, `remaining_seconds`,
 `restored_after_restart` and `persistence_available`. Diagnostics make no
 cloud request and contain no account identifiers.
 
+## Open Web API
+
+An Open Web API access has a pause of its own, separate from the pauses of the
+app account: a rate limit of the app account never pauses the Open Web API, and
+a rate limit of the Open Web API never pauses the app account.
+
+- When the daily requests of a gateway are used up, the gateway answers with
+  HTTP 429. The integration then sends no request to this gateway through the
+  Open Web API until the time the answer names; the other gateways go on. An
+  answer 429 without rate limit information pauses every Open Web API
+  access.
+- A 429 that only concerns the rule per second is sent once more after its
+  short wait.
+- The requested time is honored up to one day. The pause is stored like the
+  other pauses, survives a restart and ends by itself; the requests continue
+  without any action.
+
+Before the requests of the day run out, the integration stretches its intervals
+when other programs with a key of their own use many requests of the same
+gateway ([daily requests](open-web-api.md#daily-requests)).
+
 <!-- site:de -->
 
 ## Deutsch
@@ -121,3 +142,24 @@ Jede Cloud-Verbindung meldet `cloud_pause` (die Heizungs-Cloud),
 Anmeldedienst), jeweils mit `active`, `remaining_seconds`,
 `restored_after_restart` und `persistence_available`. Die Diagnose stellt keine
 Cloud-Anfrage und enthält keine Kontokennungen.
+
+### Open Web API
+
+Ein Zugang über die Open Web API hat eine eigene Pause, getrennt von den Pausen
+des App-Kontos: Ein Anfragelimit des App-Kontos pausiert nie die Open Web API,
+und ein Anfragelimit der Open Web API pausiert nie das App-Konto.
+
+- Sind die Anfragen des Tages eines Gateways verbraucht, antwortet das Gateway
+  mit HTTP 429. Die Integration sendet dann bis zu der genannten Zeit keine
+  Anfrage über die Open Web API an dieses Gateway; die anderen Gateways laufen
+  weiter. Eine Antwort 429 ohne Angaben zum Anfragelimit pausiert jeden
+  Zugang über die Open Web API.
+- Ein 429, das nur die Regel je Sekunde betrifft, wird nach seiner kurzen
+  Wartezeit noch einmal gesendet.
+- Die verlangte Zeit wird bis zu einem Tag eingehalten. Die Pause wird wie die
+  anderen Pausen gespeichert, übersteht einen Neustart und endet von selbst;
+  die Anfragen laufen ohne dein Zutun weiter.
+
+Bevor die Anfragen des Tages ausgehen, streckt die Integration ihre Abstände,
+wenn andere Programme mit eigenem Schlüssel viele Anfragen am selben Gateway
+verbrauchen ([Anfragen des Tages](open-web-api.de.md#anfragen-des-tages)).

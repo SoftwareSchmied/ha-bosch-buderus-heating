@@ -162,8 +162,10 @@ der Integration ist nicht nötig.
 5. Bestätige die Rückfrage von Home Assistant mit **OK**.
 6. Wähle, wie Home Assistant die Anlage verbindet:
 
-   - **Cloud-Zugang** meldet sich mit deinem Konto an. Er bietet Bedienung,
-     Zeitprogramme, Urlaube und Systeminformationen.
+   - **Cloud-Zugang** verbindet über die Hersteller-Cloud, mit dem App-Konto
+     (SingleKey ID) oder mit der Open Web API (nächste Seite). Mit dem
+     App-Konto bietet er Bedienung, Zeitprogramme, Urlaube und
+     Systeminformationen.
    - **Cloud und lokaler Zugang** (empfohlen, wenn beides möglich ist) richtet
      zuerst den Cloud-Zugang ein und macht dann direkt mit dem lokalen Zugang
      zum Gateway in deinem Heimnetz weiter. Bei einem iCom-Gateway geht es mit
@@ -178,6 +180,12 @@ der Integration ist nicht nötig.
      Gateway meldet. Ein so eingerichtetes iCom-Gateway wird vollständig vom
      Gateway gelesen und über seinen lokalen Zugang bedient ([ohne
      Cloud-Konto](icom-local-access.de.md#ohne-cloud-konto)).
+   - **Unsicher, welcher Zugang? Hier klicken** stellt drei kurze Fragen und
+     empfiehlt einen Weg; ein Klick führt in seine Einrichtung
+     ([Welcher Zugang passt zu mir?](access-guide.de.md)).
+
+   Die Seiten des Assistenten, der Wahl des Cloud-Wegs und der Open Web API
+   bieten **← Zurück**; das Schließen des Dialogs mit X speichert nichts.
 
    Wird die lokale Einrichtung abgebrochen, bleibt der Eintrag bestehen, und ein
    Reparaturhinweis bittet darum, sie mit **Lokalen Zugang einrichten** in den
@@ -187,7 +195,24 @@ der Integration ist nicht nötig.
    abgeglichen und dann als dieselbe Anlage weitergeführt (siehe [Cloud später
    hinzufügen](source-selection.de.md#die-cloud-später-hinzufügen)).
 
-Für den Cloud-Zugang:
+Mit **Cloud-Zugang** oder **Cloud und lokaler Zugang** fragt die nächste Seite
+**Wie soll sich Home Assistant bei der Hersteller-Cloud anmelden?**
+
+- **Mit meinem App-Konto (empfohlen)** geht unten mit der Marke und der
+  Anmeldung mit SingleKey ID weiter.
+- **Mit einem eigenen Schlüssel (Open Web API, nur K30/K40 = MX300/MX400)**
+  fragt nach dem Gateway und dann nach dem Schlüssel aus dem Entwicklerportal
+  des Herstellers: **Ich habe K30/K40 und einen Schlüssel** öffnet das
+  Formular, **Ich habe K30/K40, Schritt für Schritt: Schlüssel holen** zeigt,
+  wie du einen anlegst, und **Mein Gerät ist ein anderes (iCom, K21) oder ich
+  weiß es nicht** empfiehlt stattdessen das App-Konto oder den lokalen Zugang.
+  Siehe [Schlüssel für die Open Web API holen](open-web-api.de.md#schlüssel-für-die-open-web-api-holen).
+  Bei **Cloud und lokaler Zugang** folgt bei einem K40 die lokale Einrichtung;
+  ein K30 hat keinen lokalen Zugang.
+
+Beide Cloud-Wege brauchen eine SingleKey ID und die Anlage in der Heizungs-App.
+
+Für das App-Konto:
 
 ![Einrichtungsdialog mit dem früheren Anzeigenamen Bosch/Buderus Heating](images/setup/02-start-integration.jpg)
 
@@ -205,6 +230,10 @@ Inneneinheit allein reicht nicht.
 ## Mit SingleKey ID anmelden
 
 <a id="sign-in-with-singlekey-id"></a>
+
+Diese Anmeldung gehört zum App-Konto. Die Open Web API, der zweite Cloud-Weg,
+braucht hier keine Anmeldung; du fügst stattdessen einen Schlüssel ein
+([Schlüssel für die Open Web API holen](open-web-api.de.md#schlüssel-für-die-open-web-api-holen)).
 
 Home Assistant zeigt jetzt einen Link **SingleKey ID** und darunter ein leeres
 Eingabefeld.
@@ -415,7 +444,7 @@ lokale Werte angezeigt, egal was diese Option sagt. Details stehen unter
 
 ### Last auf dem Gateway
 
-Die lokale API-Dokumentation des Herstellers nennt keine Last- oder
+Die Dokumentation des Herstellers zum lokalen Zugang nennt keine Last- oder
 Ratengrenzen, deshalb taktet sich die Integration selbst. Sie liest in zwei
 Spuren, eine für die Reglersignale und eine für alle anderen Werte. Jede Spur
 startet den nächsten Lesevorgang erst nach der mittleren Antwortzeit ihrer
@@ -542,6 +571,11 @@ Reparaturmeldung daran und kann den Neustart für dich auslösen. Lade den Brows
 nach einem Update neu, das die Dialoge ändert. Die Integration neu zu
 installieren oder vorhandene Entitäten zu löschen ist nicht nötig.
 
+Bevor du zu einer älteren Version zurückgehst: Eine ältere Version kennt die
+Open Web API nicht. Stelle deshalb vorher jede Anlage, die sie nutzt, auf das
+App-Konto zurück und lege eine Sicherung an
+([Zurück zu einer älteren Version](open-web-api.de.md#zurück-zu-einer-älteren-version)).
+
 <a id="beta-versions"></a>
 
 ### Testversionen (Vorabversionen)
@@ -625,13 +659,21 @@ Was das Entfernen bewirkt und was nicht:
 - **Wärmezähler fallen beim Abtauen kurz.** Die erzeugte Wärme einer Wärmepumpe
   sinkt während einer Abtauung kurz; siehe
   [Energie-Dashboard](entities.md#energy-dashboard).
-- **Ein Cloud-Zugang je Home Assistant.** Einen zweiten Cloud-Zugang, etwa für
-  ein zweites Konto oder ein zweites Haus, kannst du noch nicht einrichten, auch
-  nicht in einem weiteren Eintrag: Seine Einrichtung endet, sobald
-  **Cloud-Zugang** oder **Cloud und lokaler Zugang** gewählt ist, noch vor der
-  Frage nach der Marke. Weitere Gateways und Geräte des Kontos wählst du unter
-  **Konfigurieren → Verbindungen →** Cloud-Zugang
-  **→ Geräte suchen und auswählen** aus.
+- **Ein App-Konto je Home Assistant.** Ein zweites App-Konto, etwa für ein
+  zweites Haus, kannst du noch nicht einrichten, auch nicht in einem weiteren
+  Eintrag: Seine Einrichtung endet noch vor der Frage
+  nach der Marke. Weitere Gateways und Geräte des Kontos wählst du unter
+  **Konfigurieren → Verbindungen →** App-Konto
+  **→ Geräte suchen und auswählen** aus. Ein Eintrag kann das App-Konto und die
+  Open Web API nebeneinander haben; jede Anlage nutzt einen Cloud-Zugang, und
+  jedes Gateway gehört zu einem Eintrag
+  ([Welche Anlagen](open-web-api.de.md#welche-anlagen)).
+- **Open Web API: seltener und weniger Einstellungen.** Die Open Web API
+  bedient nur K30/K30RF- und K40/K40RF-Gateways. Sie liest seltener als das
+  App-Konto, weil alle Programme mit eigenem Schlüssel am selben Gateway seine
+  Anfragen des Tages teilen, und sie ändert bis zu 10 Haupteinstellungen;
+  Zeitprogramme und Urlaube sind über diesen Zugang gesperrt
+  ([Grenzen der Open Web API](open-web-api.de.md#open-web-api-grenzen-schlüssel-erneuern-fehlerbilder)).
 - **Als Cloud-Abfrage angezeigt.** Home Assistant erlaubt je Integration eine
   Verbindungsklasse, und diese Integration ist als *Cloud-Abfrage* (cloud
   polling) eingetragen. Ein K40/MX400- oder iCom-Gateway funktioniert auch nur
@@ -919,6 +961,15 @@ Prüfe die Internetverbindung von Home Assistant und warte kurz. Zeigt Home
 Assistant **Gateway-Suche wiederholen**, wähle erneut **OK**; eine neue
 Anmeldung ist nicht nötig. Dasselbe gilt, wenn der Schritt meldet, dass die
 Cloud um eine Pause gebeten hat: Warte und wähle dann **OK**.
+
+### Open Web API
+
+Ein abgelehnter Schlüssel, ein Schlüssel, der kein Gateway erreicht, Werte, die
+pausieren, ein Bedienelement, das über diesen Zugang gesperrt ist, oder
+**nächste Änderung ab** mit einer Uhrzeit: Ursachen und was hilft, stehen unter
+[Fehlerbilder](open-web-api.de.md#fehlerbilder). Ein abgelaufener oder
+widerrufener Schlüssel zeigt **Open Web API: neuer Schlüssel nötig**
+([Schlüssel erneuern](open-web-api.de.md#schlüssel-erneuern)).
 
 <!-- site:ts-sign-in -->
 

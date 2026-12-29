@@ -1,0 +1,612 @@
+{
+  "comment": "Written from access_matrix.py and the texts of the setup dialog by tests/test_docs_access_guide.py; do not edit by hand.",
+  "modes": [
+    "L",
+    "AL",
+    "OL",
+    "A",
+    "O"
+  ],
+  "matrix": {
+    "k40": {
+      "L": true,
+      "AL": true,
+      "OL": true,
+      "A": true,
+      "O": true
+    },
+    "k30": {
+      "L": false,
+      "AL": false,
+      "OL": false,
+      "A": true,
+      "O": true
+    },
+    "k21": {
+      "L": false,
+      "AL": false,
+      "OL": false,
+      "A": true,
+      "O": false
+    },
+    "icom": {
+      "L": true,
+      "AL": true,
+      "OL": false,
+      "A": true,
+      "O": false
+    },
+    "other": {
+      "L": false,
+      "AL": false,
+      "OL": false,
+      "A": true,
+      "O": false
+    }
+  },
+  "guide": {
+    "gateways": [
+      "k40",
+      "k30",
+      "k21",
+      "icom",
+      "unknown"
+    ],
+    "in_app": [
+      "yes",
+      "no"
+    ],
+    "home_network": [
+      "yes",
+      "no",
+      "unknown"
+    ],
+    "preferences": [
+      "",
+      "app",
+      "key",
+      "none"
+    ],
+    "default": {
+      "gateway": "unknown",
+      "in_app": "yes",
+      "home_network": "unknown",
+      "preference": ""
+    },
+    "recommendations": {
+      "k40|yes|yes": {
+        "mode": "AL",
+        "reason": "app_and_local",
+        "hint": null,
+        "alternatives": {
+          "": [
+            "OL",
+            "L"
+          ],
+          "app": [
+            "OL",
+            "L"
+          ],
+          "key": [
+            "OL",
+            "L"
+          ],
+          "none": [
+            "L",
+            "OL"
+          ]
+        }
+      },
+      "k40|yes|no": {
+        "mode": "A",
+        "reason": "other_network",
+        "hint": null,
+        "alternatives": {
+          "": [
+            "O"
+          ],
+          "app": [
+            "O"
+          ],
+          "key": [
+            "O"
+          ],
+          "none": [
+            "O"
+          ]
+        }
+      },
+      "k40|yes|unknown": {
+        "mode": "A",
+        "reason": "other_network",
+        "hint": null,
+        "alternatives": {
+          "": [
+            "O"
+          ],
+          "app": [
+            "O"
+          ],
+          "key": [
+            "O"
+          ],
+          "none": [
+            "O"
+          ]
+        }
+      },
+      "k40|no|yes": {
+        "mode": "L",
+        "reason": "local_without_app",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      },
+      "k40|no|no": {
+        "mode": "A",
+        "reason": "register_first",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      },
+      "k40|no|unknown": {
+        "mode": "A",
+        "reason": "register_first",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      },
+      "k30|yes|yes": {
+        "mode": "A",
+        "reason": "no_local_access",
+        "hint": null,
+        "alternatives": {
+          "": [
+            "O"
+          ],
+          "app": [
+            "O"
+          ],
+          "key": [
+            "O"
+          ],
+          "none": [
+            "O"
+          ]
+        }
+      },
+      "k30|yes|no": {
+        "mode": "A",
+        "reason": "no_local_access",
+        "hint": null,
+        "alternatives": {
+          "": [
+            "O"
+          ],
+          "app": [
+            "O"
+          ],
+          "key": [
+            "O"
+          ],
+          "none": [
+            "O"
+          ]
+        }
+      },
+      "k30|yes|unknown": {
+        "mode": "A",
+        "reason": "no_local_access",
+        "hint": null,
+        "alternatives": {
+          "": [
+            "O"
+          ],
+          "app": [
+            "O"
+          ],
+          "key": [
+            "O"
+          ],
+          "none": [
+            "O"
+          ]
+        }
+      },
+      "k30|no|yes": {
+        "mode": "A",
+        "reason": "register_first",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      },
+      "k30|no|no": {
+        "mode": "A",
+        "reason": "register_first",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      },
+      "k30|no|unknown": {
+        "mode": "A",
+        "reason": "register_first",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      },
+      "k21|yes|yes": {
+        "mode": "A",
+        "reason": "no_local_access",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      },
+      "k21|yes|no": {
+        "mode": "A",
+        "reason": "no_local_access",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      },
+      "k21|yes|unknown": {
+        "mode": "A",
+        "reason": "no_local_access",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      },
+      "k21|no|yes": {
+        "mode": "A",
+        "reason": "register_first",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      },
+      "k21|no|no": {
+        "mode": "A",
+        "reason": "register_first",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      },
+      "k21|no|unknown": {
+        "mode": "A",
+        "reason": "register_first",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      },
+      "icom|yes|yes": {
+        "mode": "AL",
+        "reason": "app_and_local",
+        "hint": null,
+        "alternatives": {
+          "": [
+            "L"
+          ],
+          "app": [
+            "L"
+          ],
+          "key": [
+            "L"
+          ],
+          "none": [
+            "L"
+          ]
+        }
+      },
+      "icom|yes|no": {
+        "mode": "A",
+        "reason": "other_network",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      },
+      "icom|yes|unknown": {
+        "mode": "A",
+        "reason": "other_network",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      },
+      "icom|no|yes": {
+        "mode": "L",
+        "reason": "local_without_app",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      },
+      "icom|no|no": {
+        "mode": "A",
+        "reason": "register_first",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      },
+      "icom|no|unknown": {
+        "mode": "A",
+        "reason": "register_first",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      },
+      "unknown|yes|yes": {
+        "mode": "A",
+        "reason": "unknown_gateway",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      },
+      "unknown|yes|no": {
+        "mode": "A",
+        "reason": "unknown_gateway",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      },
+      "unknown|yes|unknown": {
+        "mode": "A",
+        "reason": "unknown_gateway",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      },
+      "unknown|no|yes": {
+        "mode": "A",
+        "reason": "unknown_gateway",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      },
+      "unknown|no|no": {
+        "mode": "A",
+        "reason": "unknown_gateway",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      },
+      "unknown|no|unknown": {
+        "mode": "A",
+        "reason": "unknown_gateway",
+        "hint": null,
+        "alternatives": {
+          "": [],
+          "app": [],
+          "key": [],
+          "none": []
+        }
+      }
+    }
+  },
+  "setup_pages": {
+    "AL": "get-started/add-integration/",
+    "A": "get-started/add-integration/",
+    "OL": "get-started/open-web-api-key/",
+    "O": "get-started/open-web-api-key/",
+    "L": {
+      "k40": "local/k40/",
+      "icom": "local/icom/",
+      "default": "local/"
+    }
+  },
+  "texts": {
+    "en": {
+      "title": "Three short questions",
+      "description": "Your answers lead to a recommendation; they are not sent anywhere.",
+      "questions": {
+        "gateway": "Which device connects the system to the internet?",
+        "in_app": "Is the system in the heating app?",
+        "home_network": "Is the system in the same home network as Home Assistant?"
+      },
+      "hints": {
+        "gateway": "The model name is printed on the device itself.",
+        "home_network": "Matters only for a gateway with a local access."
+      },
+      "gateways": {
+        "k40": "K40 or K40RF (MX400)",
+        "k30": "K30 or K30RF (MX300)",
+        "k21": "K21 or K21RF",
+        "icom": "iCom gateway (for example KM200, IP inside, MB LAN 2 or an IP module)",
+        "unknown": "I don't know"
+      },
+      "answers": {
+        "yes": "Yes",
+        "no": "No",
+        "unknown": "I don't know"
+      },
+      "recommendation": {
+        "L": "Recommended: local access only",
+        "AL": "Recommended: cloud and local access with the app account",
+        "OL": "Recommended: cloud and local access with the Open Web API",
+        "A": "Recommended: the app account",
+        "O": "Recommended: the Open Web API"
+      },
+      "reasons": {
+        "app_and_local": "Your gateway can use both: the app account for all functions, the local access for more frequent and additional values.",
+        "other_network": "The local access needs the gateway in the same home network as Home Assistant; the app account works through the internet.",
+        "no_local_access": "This gateway has no local access; the app account offers the most functions.",
+        "local_without_app": "Without the system in the heating app only the local access works. To control the system through the cloud, register it in the heating app first.",
+        "register_first": "Both cloud accesses need the system in the heating app: register it there first, then set up the app account.",
+        "unknown_gateway": "The app account works with every gateway, so it fits without knowing the device. The model name is printed on the device itself."
+      },
+      "hint_texts": {},
+      "setup": {
+        "L": "Set up local access only",
+        "AL": "Set up cloud and local access with the app account",
+        "OL": "Set up cloud and local access with the Open Web API",
+        "A": "Set up the app account",
+        "O": "Set up the Open Web API"
+      },
+      "optional": "Optional: how should Home Assistant sign in?",
+      "preference": "How should Home Assistant sign in to the manufacturer's cloud?",
+      "preference_hint": "Both cloud ways need a SingleKey ID and the system in the heating app. The answer changes only the order of the alternatives.",
+      "preferences": {
+        "": "No preference",
+        "app": "With my app account",
+        "key": "With a key of my own (Open Web API)",
+        "none": "Not at all"
+      },
+      "alternatives": "Alternatives",
+      "mode_names": {
+        "L": "local access only",
+        "AL": "app account and local access",
+        "OL": "Open Web API and local access",
+        "A": "app account",
+        "O": "Open Web API"
+      }
+    },
+    "de": {
+      "title": "Drei kurze Fragen",
+      "description": "Deine Antworten führen zu einer Empfehlung; sie werden nirgendwohin gesendet.",
+      "questions": {
+        "gateway": "Welches Gerät verbindet die Anlage mit dem Internet?",
+        "in_app": "Ist die Anlage in der Heizungs-App?",
+        "home_network": "Ist die Anlage im selben Heimnetz wie Home Assistant?"
+      },
+      "hints": {
+        "gateway": "Der Modellname steht auf dem Gerät selbst.",
+        "home_network": "Zählt nur bei einem Gateway mit lokalem Zugang."
+      },
+      "gateways": {
+        "k40": "K40 oder K40RF (MX400)",
+        "k30": "K30 oder K30RF (MX300)",
+        "k21": "K21 oder K21RF",
+        "icom": "iCom-Gateway (zum Beispiel KM200, IP inside, MB LAN 2 oder IP-Modul)",
+        "unknown": "Weiß ich nicht"
+      },
+      "answers": {
+        "yes": "Ja",
+        "no": "Nein",
+        "unknown": "Weiß ich nicht"
+      },
+      "recommendation": {
+        "L": "Empfohlen: nur lokaler Zugang",
+        "AL": "Empfohlen: Cloud und lokaler Zugang mit dem App-Konto",
+        "OL": "Empfohlen: Cloud und lokaler Zugang mit der Open Web API",
+        "A": "Empfohlen: das App-Konto",
+        "O": "Empfohlen: die Open Web API"
+      },
+      "reasons": {
+        "app_and_local": "Dein Gateway kann beides: das App-Konto für alle Funktionen, den lokalen Zugang für häufigere und zusätzliche Werte.",
+        "other_network": "Der lokale Zugang braucht das Gateway im selben Heimnetz wie Home Assistant; das App-Konto arbeitet über das Internet.",
+        "no_local_access": "Dieses Gateway hat keinen lokalen Zugang; das App-Konto bietet die meisten Funktionen.",
+        "local_without_app": "Ohne die Anlage in der Heizungs-App geht nur der lokale Zugang. Für die Bedienung über die Cloud zuerst die Anlage in der Heizungs-App registrieren.",
+        "register_first": "Beide Cloud-Zugänge brauchen die Anlage in der Heizungs-App: zuerst dort registrieren, dann das App-Konto einrichten.",
+        "unknown_gateway": "Das App-Konto funktioniert mit jedem Gateway und passt deshalb auch ohne bekanntes Gerät. Der Modellname steht auf dem Gerät selbst."
+      },
+      "hint_texts": {},
+      "setup": {
+        "L": "Nur lokalen Zugang einrichten",
+        "AL": "Cloud und lokalen Zugang mit dem App-Konto einrichten",
+        "OL": "Cloud und lokalen Zugang mit der Open Web API einrichten",
+        "A": "App-Konto einrichten",
+        "O": "Open Web API einrichten"
+      },
+      "optional": "Optional: Wie soll sich Home Assistant anmelden?",
+      "preference": "Wie soll sich Home Assistant bei der Hersteller-Cloud anmelden?",
+      "preference_hint": "Beide Cloud-Wege brauchen eine SingleKey ID und die Anlage in der Heizungs-App. Die Antwort ändert nur die Reihenfolge der Alternativen.",
+      "preferences": {
+        "": "Keine Vorliebe",
+        "app": "Mit meinem App-Konto",
+        "key": "Mit einem eigenen Schlüssel (Open Web API)",
+        "none": "Gar nicht"
+      },
+      "alternatives": "Alternativen",
+      "mode_names": {
+        "L": "nur lokaler Zugang",
+        "AL": "App-Konto und lokaler Zugang",
+        "OL": "Open Web API und lokaler Zugang",
+        "A": "App-Konto",
+        "O": "Open Web API"
+      }
+    }
+  }
+}
