@@ -750,7 +750,8 @@ def test_a_gap_bound_to_releases_is_strict_only_on_them() -> None:
     assert f"{MAJOR_VERSION}.{MINOR_VERSION}" == ha_chaos.HA_RELEASE
     assert ha_chaos.HA_RELEASE in ha_chaos.MEASURED_RELEASES, (
         f"Home Assistant {ha_chaos.HA_RELEASE} is no measured release: run the "
-        "stage deep there and set Gap.releases and MEASURED_RELEASES"
+        "stage deep there and set Gap.releases and MEASURED_RELEASES "
+        "(tests/models/ha_chaos.py)"
     )
     (gap,) = [item for item in MODEL_FOUND if item.releases is not None]
     assert gap.releases is not None and gap.releases <= ha_chaos.MEASURED_RELEASES

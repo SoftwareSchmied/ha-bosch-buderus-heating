@@ -445,10 +445,11 @@ def _entity_of(text: str) -> str:
 _O_MODES: Final = frozenset({"O", "OL"})
 # The release of Home Assistant under test (Gap.releases).
 HA_RELEASE: Final = f"{MAJOR_VERSION}.{MINOR_VERSION}"
-# The releases the gaps bound to releases were measured on (the two of the
-# CI): on another release OA-11c-S27 fails until deep[4] is measured there
-# and Gap.releases is set, so a new release never makes a pin silent.
-MEASURED_RELEASES: Final = frozenset({"2026.5", "2026.12"})
+# The releases the gaps bound to releases were measured on (the three of the
+# CI: minimum 2026.5, compatibility 2026.9, quality 2026.12): on another
+# release OA-11c-S27 fails until deep[4] is measured there and Gap.releases
+# is set, so a new release never makes a pin silent.
+MEASURED_RELEASES: Final = frozenset({"2026.5", "2026.9", "2026.12"})
 # A long run of the local plant view with reloads before the app joins (the
 # first five steps of deep[4] of MOD-04).
 _LONG_LOCAL_VIEW: Final = (
@@ -583,7 +584,7 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         "leaves it without its unit; the base without the read order after a "
         "start is green. Whether the reading is still current depends on the "
         "pace of the bridge under the Home Assistant release (on 2026.12 in "
-        "every run, on 2026.5 in about 2 of 10 runs of deep[4]): a gap of the "
+        "every run, on 2026.5 and 2026.9 now and then): a gap of the "
         "long sequence of deep[4], at its fifth step, strict on 2026.12 only",
         _DEEP_4,
         starts=frozenset({"L"}),
