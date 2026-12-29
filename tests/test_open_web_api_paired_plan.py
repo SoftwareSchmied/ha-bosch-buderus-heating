@@ -22,7 +22,8 @@ from typing import Any
 from unittest.mock import Mock, patch
 
 import pytest
-from homeassistant.core import HomeAssistant
+from homeassistant.const import EVENT_STATE_CHANGED
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from custom_components.bosch_buderus_heating import coordinator as plant_coordinator
@@ -42,6 +43,7 @@ from custom_components.bosch_buderus_heating.local_selection import (
     eligible_path,
 )
 from custom_components.bosch_buderus_heating.managed_open_web_api import (
+    LOCAL_EQUAL_SECONDS,
     LOCAL_FIRST_INTERVALS,
     LOCAL_REBUILD_SECONDS,
     REBUILD_LOCAL_READINGS,
@@ -222,27 +224,53 @@ def _coordinator(
 
 
 def test_oa_5a_n4_s03_a_new_plan_follows_a_change_that_holds_for_a_day() -> None:
-    """OA-5a-N4-S03 (B2, as with q): other paired readings offered by the
-    local access start a new plan (REBUILD_LOCAL_READINGS) only once the
-    difference has held for 24 h; one that ends before starts the time anew;
+    """OA-5a-N4-S03 (B2, as with q; K-6 of RV-OA-5a-N4): other paired
+    readings offered by the local access start a new plan
+    (REBUILD_LOCAL_READINGS) once the difference has held for 24 h. Only
+    readings equal to the plan's for LOCAL_EQUAL_SECONDS end a difference
+    (asymmetric): equal for a moment, or for less than that, it goes on;
     the new start is asked for once."""
-    skipped = {"now": frozenset({RETURN})}
-    coordinator = _coordinator(skipped)
     assert LOCAL_REBUILD_SECONDS == 86400
-    assert coordinator._follow_plan(0.0) is None
-    skipped["now"] = frozenset({RETURN, OUTDOOR})
+    assert LOCAL_EQUAL_SECONDS == 3600
+    same, other = frozenset({RETURN}), frozenset({RETURN, OUTDOOR})
+    day, equal = LOCAL_REBUILD_SECONDS, LOCAL_EQUAL_SECONDS
+    for back_for in (0.5, equal - 1):
+        skipped = {"now": same}
+        coordinator = _coordinator(skipped)
+        assert coordinator._follow_plan(0.0) is None
+        skipped["now"] = other
+        assert coordinator._follow_plan(10.0) is None
+        skipped["now"] = same  # in time again, not long enough
+        assert coordinator._follow_plan(100.0) is None
+        assert coordinator._follow_plan(100.0 + back_for) is None
+        skipped["now"] = other
+        assert coordinator._follow_plan(101.0 + back_for) is None
+        # Equal again for a moment, an hour after the first moment.
+        skipped["now"] = same
+        assert coordinator._follow_plan(101.0 + back_for + equal) is None
+        skipped["now"] = other
+        assert coordinator._follow_plan(102.0 + back_for + equal) is None
+        assert coordinator._follow_plan(10.0 + day - 1) is None
+        assert coordinator.asked == []
+        assert coordinator._follow_plan(10.0 + day) == REBUILD_LOCAL_READINGS
+        assert coordinator._follow_plan(10.0 + day + 60) is None
+        assert coordinator.asked == [REBUILD_LOCAL_READINGS]
+    # Equal for LOCAL_EQUAL_SECONDS: the difference ended, a new one counts
+    # from its own start.
+    skipped = {"now": same}
+    coordinator = _coordinator(skipped)
+    skipped["now"] = other
     assert coordinator._follow_plan(10.0) is None
-    assert coordinator._follow_plan(10.0 + LOCAL_REBUILD_SECONDS - 1) is None
-    skipped["now"] = frozenset({RETURN})  # back before the day is over
-    assert coordinator._follow_plan(10.0 + LOCAL_REBUILD_SECONDS - 0.5) is None
-    skipped["now"] = frozenset()
-    start = 10.0 + LOCAL_REBUILD_SECONDS
+    skipped["now"] = same
+    assert coordinator._follow_plan(100.0) is None
+    assert coordinator._follow_plan(100.0 + equal) is None
+    skipped["now"] = other
+    start = 101.0 + equal
     assert coordinator._follow_plan(start) is None
-    assert coordinator._follow_plan(start + LOCAL_REBUILD_SECONDS - 1) is None
+    assert coordinator._follow_plan(10.0 + day) is None
+    assert coordinator._follow_plan(start + day - 1) is None
     assert coordinator.asked == []
-    end = start + LOCAL_REBUILD_SECONDS
-    assert coordinator._follow_plan(end) == REBUILD_LOCAL_READINGS
-    assert coordinator._follow_plan(end + 60) is None
+    assert coordinator._follow_plan(start + day) == REBUILD_LOCAL_READINGS
     assert coordinator.asked == [REBUILD_LOCAL_READINGS]
 
 
@@ -674,15 +702,79 @@ def _current(harness: ChaosHarness) -> OpenWebApiCoordinator | None:
 
 
 DOWN = frozenset({"unavailable", "unknown"})
-K4_GAP = (
-    "OA-5a-N4 K-4, owner OA-5a-N4 (point 4): the new plan of the look starts "
-    "the source anew; restart_source drops the values of the binding "
-    "(_data.pop) and the new coordinator starts from the inventory with every "
-    "reading unavailable (start_from_inventory), also the locally shown ones"
+# The fault counters show a state once the new source read the fault list.
+FAULT_COUNTERS = ("active_faults", "active_notifications")
+K4_REST = (
+    "RV-OA-5a-N4 K-4, the rest outside this package (managed_platforms.py, a "
+    "file of OA-11c): the entity platform removes the entities of the old "
+    "source and adds those of the new one when the published source changes, "
+    "so every entity writes the state unavailable for a moment (no time of "
+    "the clock passes)"
 )
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=K4_GAP)
+async def _through_the_new_plan(
+    hass: HomeAssistant, harness: ChaosHarness, monkeypatch: pytest.MonkeyPatch
+) -> tuple[float, dict[str, tuple[str, Any]], dict[str, list[tuple[float, str]]], Any]:
+    """An OL entry whose first look starts a new plan (B2 acts), up to one
+    main interval after the look: the time of the look, the sensors shown
+    right before it (state, source), every change of a sensor state after
+    it (time of the clock, state) and the coordinator before the look."""
+    rebuilds = _active_b2(harness, monkeypatch)
+    changes: dict[str, list[tuple[float, str]]] = {}
+
+    @callback
+    def record(event: Event[Any]) -> None:
+        new = event.data.get("new_state")
+        if new is not None and new.domain == "sensor":
+            changes.setdefault(new.entity_id, []).append(
+                (harness.clock.monotonic(), new.state)
+            )
+
+    def shown() -> dict[str, tuple[str, Any]]:
+        return {
+            state.entity_id: (state.state, state.attributes.get("source"))
+            for state in hass.states.async_all("sensor")
+        }
+
+    stop = hass.bus.async_listen(EVENT_STATE_CHANGED, record)
+    before = shown()
+    end = harness.clock.monotonic() + 2 * SETTLE
+    previous = None
+    while not _looks(rebuilds) and harness.clock.monotonic() < end:
+        before = shown()
+        previous = _current(harness)
+        changes.clear()
+        await run_for(harness, STEP)
+    if not _looks(rebuilds):
+        pytest.fail(f"no look started a new plan: {rebuilds}")
+    look = _looks(rebuilds)[0]
+    main = None
+    while main is None or harness.clock.monotonic() < look + main:
+        await run_for(harness, STEP)
+        coordinator = _current(harness)
+        if main is None and coordinator is not None:
+            main = coordinator.read_plan.intervals[PollGroup.FAST].total_seconds()
+    stop()
+    return look, before, changes, previous
+
+
+def _down_seconds(changes: list[tuple[float, str]], end: float) -> list[float]:
+    """How long each spell of unavailable or unknown lasted (time of the
+    clock; 0 for a state written and replaced at the same moment)."""
+    spells: list[float] = []
+    since: float | None = None
+    for at, state in changes:
+        if state in DOWN and since is None:
+            since = at
+        elif state not in DOWN and since is not None:
+            spells.append(at - since)
+            since = None
+    if since is not None:
+        spells.append(end - since)
+    return spells
+
+
 async def test_oa_5a_n4_s18_the_display_holds_through_the_new_plan_of_the_look(
     hass: HomeAssistant,
     enable_custom_integrations: None,
@@ -691,60 +783,66 @@ async def test_oa_5a_n4_s18_the_display_holds_through_the_new_plan_of_the_look(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """OA-5a-N4-S18 (RV-OA-5a-N4 K-4): an OL entry whose first look starts a
-    new plan (B2 acts). Through the new start of the source every sensor
-    that showed a local value right before the look stays available; the
-    other sensors shown before are unavailable at most one wake-up, as at a
-    start. A strict gap until point 4 carries the values over the new
-    start (K4_GAP)."""
+    new plan (B2 acts). Every state change after the look is recorded, not
+    only the state at each wake-up (a state shown for a moment counts).
+    The view of the old source stays shown until the new source publishes
+    and the new source shows the values read so far until it read them
+    itself (K-4): no sensor shown right before the look, from the local
+    access or from the cloud, is unavailable for any time of the clock;
+    the fault counters at most until the new source read the fault list
+    (less than a wake-up). Before, every sensor went unavailable at the new
+    start and those of the cloud stayed so until the first reading of the
+    new source."""
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
     async with ChaosHarness(
         hass, "OL", hass_storage=hass_storage, tmp_path=tmp_path
     ) as harness:
-        rebuilds = _active_b2(harness, monkeypatch)
+        look, before, changes, previous = await _through_the_new_plan(
+            hass, harness, monkeypatch
+        )
+        end = harness.clock.monotonic()
+        # The view handed over ended when the new source published: no value
+        # of it stays current, no timer of it runs.
+        assert previous is not None and previous is not running(harness)
+        assert previous._validity_unsub is None
+        assert all(snapshot.ended for snapshot in (previous.data or {}).values())
+    shown = {entity for entity, (state, _) in before.items() if state not in DOWN}
+    local = {entity for entity in shown if before[entity][1] == "local"}
+    if not local or not shown - local:
+        pytest.fail(f"no sensor shown locally and from the cloud: {before}")
+    assert look < end
+    for entity in sorted(shown):
+        spells = _down_seconds(changes.get(entity, []), end)
+        if entity.endswith(FAULT_COUNTERS):
+            assert all(spell < STEP for spell in spells), (entity, spells)
+        else:
+            assert all(spell == 0 for spell in spells), (entity, spells)
 
-        def shown() -> dict[str, tuple[str, Any]]:
-            return {
-                state.entity_id: (state.state, state.attributes.get("source"))
-                for state in hass.states.async_all("sensor")
-            }
 
-        seen: list[tuple[float, dict[str, tuple[str, Any]]]] = []
-        end = harness.clock.monotonic() + 2 * SETTLE
-        while not _looks(rebuilds) and harness.clock.monotonic() < end:
-            await run_for(harness, STEP)
-            seen.append((harness.clock.monotonic(), shown()))
-        if not _looks(rebuilds) or len(seen) < 2:
-            pytest.fail(f"no look started a new plan: {rebuilds}")
-        look = _looks(rebuilds)[0]
-        before = seen[-2][1]
-        main = None
-        while main is None or harness.clock.monotonic() < look + main:
-            await run_for(harness, STEP)
-            seen.append((harness.clock.monotonic(), shown()))
-            coordinator = _current(harness)
-            if main is None and coordinator is not None:
-                main = coordinator.read_plan.intervals[PollGroup.FAST].total_seconds()
-        after = [states for at, states in seen if at >= look]
-        local = {
-            entity
-            for entity, (state, source) in before.items()
-            if state not in DOWN and source == "local"
-        }
-        cloud = {
-            entity
-            for entity, (state, source) in before.items()
-            if state not in DOWN and source != "local"
-        }
-        if not local or not cloud:
-            pytest.fail(f"no sensor shown locally and from the cloud: {before}")
-        for entity in sorted(cloud):
-            down = sum(
-                states.get(entity, ("unavailable",))[0] in DOWN for states in after
-            )
-            assert down <= 1, (entity, down)
-        for entity in sorted(local):
-            shown_after = [states.get(entity, ("unavailable",))[0] for states in after]
-            assert not DOWN & set(shown_after), (entity, shown_after)
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason=K4_REST)
+async def test_oa_5a_n4_s18_no_sensor_is_unavailable_for_a_moment(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-5a-N4-S18 (RV-OA-5a-N4 K-4, the rest): through the new plan of the
+    look no sensor shown before writes the state unavailable at all, also
+    not for a moment (K4_REST)."""
+    monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
+    async with ChaosHarness(
+        hass, "OL", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        _, before, changes, _ = await _through_the_new_plan(hass, harness, monkeypatch)
+    down = sorted(
+        entity
+        for entity, (state, _) in before.items()
+        if state not in DOWN
+        and not entity.endswith(FAULT_COUNTERS)
+        and any(new in DOWN for _, new in changes.get(entity, []))
+    )
+    assert down == [], down
 
 
 async def test_oa_5a_n4_s19_no_look_in_an_outage_of_the_cloud(

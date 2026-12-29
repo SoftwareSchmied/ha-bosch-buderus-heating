@@ -30,6 +30,8 @@ from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE, EVENT_STATE_CHA
 from homeassistant.core import Event, callback
 from homeassistant.helpers import entity_registry as er
 
+from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.entity_keys import semantic_key
 from custom_components.bosch_buderus_heating.open_web_api import (
     _spec_k30_web,
     _spec_k40_web,
@@ -39,6 +41,7 @@ from custom_components.bosch_buderus_heating.pointt.parsers import parse_resourc
 from custom_components.bosch_buderus_heating.resource_privacy import is_private_path
 from tests.helpers import local_answers
 from tests.helpers import mode_harness as harness_module
+from tests.helpers.oa_ll_runs import RequestBook
 from tests.helpers.open_web_api_server import SimulatedOpenWebApi, default_gateway
 from tests.helpers.privacy_markers import (
     MARKER,
@@ -53,6 +56,7 @@ from tests.helpers.privacy_markers import (
     storage_channel,
 )
 from tests.models.configuration_model import KEY
+from tests.test_open_web_api_recovery import running
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -279,3 +283,84 @@ async def test_no_network_path_reaches_a_channel(
     else:
         assert not any(web.values()), web
     assert not any(local.values()), local
+
+
+# OA-5a-N4 (plan 3.19, AENDERUNGEN 0f Nr. 19): three hours of a mode.
+QUIET_RUN: Final = 3 * 3600.0
+
+
+@pytest.mark.parametrize("mode", ["O", "OL", "A"])
+async def test_the_open_web_api_reads_a_private_path_once(
+    hass: Any,
+    enable_custom_integrations: Any,
+    hass_storage: Any,
+    tmp_path: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    mode: str,
+) -> None:
+    """OA-5a-N4-S22 (plan 3.19, the quota): nothing of the plant needs the Ethernet
+    address of a K40 gateway, so the Open Web API reads it once, with the
+    discovery, and no cycle of three hours reads it again (before: every
+    cycle of the settings). An enabled entity of a private path (the Wi-Fi
+    opt-in, R-39) brings it back into the groups. The app cloud reads as
+    before: periodically."""
+    plant = harness_module.PLANTS["k40_cloud"]
+    build = plant.build
+
+    def marked_plant() -> Any:
+        cloud = build()
+        cloud.tree = _with_marked_paths(cloud.tree)
+        return cloud
+
+    monkeypatch.setitem(
+        harness_module.PLANTS,
+        "k40_cloud",
+        dataclasses.replace(plant, build=marked_plant),
+    )
+    harness = harness_module.mode_harness(
+        hass, mode, hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
+    )
+    simulator = harness.simulator
+    for path in PATHS:
+        if simulator.contract.match(path) is not None:
+            simulator.gateway.add(_web_document(path))
+    book = RequestBook.attach(harness)
+    async with harness:
+        await harness.advance(QUIET_RUN, step=60)
+        reads = {
+            path: [row.purpose for row in book.rows if path in (row.path, *row.paths)]
+            for path in PATHS
+        }
+        if "O" not in mode:
+            assert harness.app is not None
+            assert harness.app.requested(ETH_MAC) > 1
+            assert not any(reads.values()), reads
+            return
+        assert reads[ETH_MAC] == reads[ETH_IPV4] == ["discovery"], reads
+        assert all(len(purposes) <= 1 for purposes in reads.values()), reads
+        coordinator = running(harness)
+        grouped = {
+            path for paths in coordinator._paths_by_group.values() for path in paths
+        }
+        assert not {ETH_MAC, ETH_IPV4} & grouped
+        assert harness.entry is not None
+        er.async_get(hass).async_get_or_create(
+            "sensor",
+            DOMAIN,
+            f"{coordinator.gateway.gateway_id}:{semantic_key(ETH_MAC, None)}",
+            config_entry=harness.entry,
+        )
+        # A disabled entity does not count (the opt-in rows are created so).
+        er.async_get(hass).async_get_or_create(
+            "sensor",
+            DOMAIN,
+            f"{coordinator.gateway.gateway_id}:{semantic_key(ETH_IPV4, None)}",
+            config_entry=harness.entry,
+            disabled_by=er.RegistryEntryDisabler.USER,
+        )
+        coordinator._rebuild_poll_groups()
+        grouped = {
+            path for paths in coordinator._paths_by_group.values() for path in paths
+        }
+        assert ETH_MAC in grouped
+        assert ETH_IPV4 not in grouped

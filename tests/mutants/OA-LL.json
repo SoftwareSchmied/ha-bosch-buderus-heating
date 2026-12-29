@@ -249,8 +249,8 @@
       "id": "M-OA-LL-19",
       "description": "every cycle of the coordinator computes 150 ms in the event loop before its readings: a blockade even on a loaded machine (OA-P-20, normalized or twice; RV-OA-LL round 5 W-1)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "    async def _async_update_data(self) -> Any:\n        data = await super()._async_update_data()\n",
-      "replace": "    async def _async_update_data(self) -> Any:\n        end = time.thread_time() + 0.15\n        while time.thread_time() < end:\n            pass\n        data = await super()._async_update_data()\n",
+      "search": "        data = await super()._async_update_data()\n        self._hold_unoffered()\n",
+      "replace": "        end = time.thread_time() + 0.15\n        while time.thread_time() < end:\n            pass\n        data = await super()._async_update_data()\n        self._hold_unoffered()\n",
       "killers": [
         "tests/test_open_web_api_long_runs.py::test_oa_p20_no_callback_blocks_the_loop"
       ]
@@ -259,8 +259,8 @@
       "id": "M-OA-LL-20",
       "description": "every cycle of the coordinator sleeps 150 ms in the event loop (three waits of 50 ms: TL-20 fails a single one over 0.1 s): the wall criterion of OA-P-20 finds it whatever the load (RV-OA-LL round 5 W-1)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "    async def _async_update_data(self) -> Any:\n        data = await super()._async_update_data()\n",
-      "replace": "    async def _async_update_data(self) -> Any:\n        for _ in range(3):\n            time.sleep(0.05)\n        data = await super()._async_update_data()\n",
+      "search": "        data = await super()._async_update_data()\n        self._hold_unoffered()\n",
+      "replace": "        for _ in range(3):\n            time.sleep(0.05)\n        data = await super()._async_update_data()\n        self._hold_unoffered()\n",
       "killers": [
         "tests/test_open_web_api_long_runs.py::test_oa_p20_no_callback_blocks_the_loop"
       ]

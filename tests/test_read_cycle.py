@@ -321,7 +321,8 @@ def test_oa_5a_n4_s15_a_partial_answer_reads_only_complete_groups() -> None:
     earlier cycle: an explicit refresh then reads the group again. Only the
     first error of a run of errors of a path does so (W-3, round 3): one
     read again at once per fault, then the path counts as done until it
-    answers."""
+    answers; an answer for good (404) ends the run as a value does, so the
+    next error takes the group back again (K-7, round 4)."""
     assert {403, 404} == SETTLED_STATUSES
     cycle = ReadCycle(O_PLAN)
     fast, control, slow = PollGroup.FAST, PollGroup.CONTROL, PollGroup.SLOW
@@ -366,6 +367,13 @@ def test_oa_5a_n4_s15_a_partial_answer_reads_only_complete_groups() -> None:
     cycle.begin(now=1500.0)
     cycle._answered(("/f1", "/f2"), (fast, fast), (_item("/f1"), _item("/f2", 500)))
     assert not cycle.read_lately(fast, 1501.0)
+    # K-7: 500, then 404, then 500: the answer for good ends the run of errors.
+    cycle.begin(now=1600.0)
+    cycle._answered(("/f1", "/f2"), (fast, fast), (_item("/f1"), _item("/f2", 404)))
+    assert cycle.read_lately(fast, 1601.0)
+    cycle.begin(now=1700.0)
+    cycle._answered(("/f1", "/f2"), (fast, fast), (_item("/f1"), _item("/f2", 500)))
+    assert not cycle.read_lately(fast, 1701.0)
 
 
 def test_oa_5a_s22_only_settings_ask_again_when_the_level_holds_them_back() -> None:

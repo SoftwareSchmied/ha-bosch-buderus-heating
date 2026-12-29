@@ -278,13 +278,15 @@ def test_oa_5a_s15_a_new_plan_is_a_new_start_of_the_source() -> None:
     context = object()
     runtime.source_context = Mock(return_value=context)
     runtime.restart_source = Mock()
+    runtime.source_data = Mock(return_value=None)
     hass = Mock()
     connection = _connection(runtime, hass)
     assert connection.rebuild_read_plan("plant-1", REBUILD_LOCAL_READINGS)
     runtime.restart_source.assert_not_called()  # after the running cycle
     (restart,) = hass.loop.call_soon.call_args.args
     restart()
-    runtime.restart_source.assert_called_once_with(context)
+    # K-4 (OA-5a-N4): the view stays shown until the new source publishes.
+    runtime.restart_source.assert_called_once_with(context, keep_view=True)
     assert connection.rebuild_read_plan("plant-1", REBUILD_QUOTA)
     runtime.source_context.return_value = object()  # another source meanwhile
     hass.loop.call_soon.call_args.args[0]()

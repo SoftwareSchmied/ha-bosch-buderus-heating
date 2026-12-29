@@ -2215,16 +2215,31 @@ class ConnectionRuntime:
         return run.driver if run is not None and self._active(run) else None
 
     @callback
-    def restart_source(self, context: SourceContext) -> None:
-        """Rediscover one currently published source after explicit repair."""
+    def restart_source(
+        self, context: SourceContext, *, keep_view: bool = False
+    ) -> None:
+        """Rediscover one currently published source after explicit repair.
+
+        ``keep_view`` (RV-OA-5a-N4 K-4, a new read plan of the same plant):
+        the view of the stopping source stays shown with its local readings
+        until the new source publishes (P40), so the new start leaves no
+        entity unavailable for a moment."""
         key = context.generation.binding_id
         if key is None or self.source_context(key) is not context:
             raise ConfigurationError("binding_unavailable")
         run = self._runs[context.generation.connection_id]
         self._source_starts.note(key, StartReason.REQUESTED)
         self._generations.invalidate_binding(key)
+        if keep_view:
+            self._retain(key, context)
         self._data.pop(key, None)
-        self._synchronize_sources(run)
+        # The view kept for the new source is not released by the stop.
+        handing = self._handing
+        self._handing = handing | ({key} & self._retained.keys())
+        try:
+            self._synchronize_sources(run)
+        finally:
+            self._handing = handing
         self._notify()
 
     @property

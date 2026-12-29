@@ -869,3 +869,84 @@ async def test_oa_5a_s11_paired_readings_are_skipped_while_the_local_value_is_va
         selection = LocalSelection(Mock(), "target")
         selection.paired_reads = PairedReads.SKIP_WHILE_LOCAL
         assert selection.enabled
+
+
+def _grid_coordinator(tick: float = 60.0) -> Any:
+    """An Open Web API coordinator with only what the deadlines read: a fast
+    group of 300 s and a slow group of 3600 s, a wake-up of ``tick``."""
+    coordinator = object.__new__(OpenWebApiCoordinator)
+    coordinator._poll_intervals = {
+        PollGroup.FAST: timedelta(seconds=300),
+        PollGroup.SLOW: timedelta(seconds=3600),
+    }
+    coordinator._tick_seconds = tick
+    coordinator._next_update = {}
+    coordinator._spread_progress = {}
+    coordinator._interrupted_progress = {}
+    return coordinator
+
+
+def test_oa_5a_n4_s20_the_deadlines_lie_on_one_grid() -> None:
+    """OA-5a-N4-S20 (RV-OA-LL round 6 W-1): the next deadline of a group is
+    the deadline it had, moved on by whole intervals to the first one more
+    than half an interval after the reading: a reading a wake-up or more
+    late, a reading outside the wake-ups (the read-back of a change, an
+    explicit refresh) or a later new start keep the grid of the group, and
+    a group read late keeps its next deadline (no interval skipped)."""
+    coordinator = _grid_coordinator()
+    fast, slow = PollGroup.FAST, PollGroup.SLOW
+    coordinator._advance_groups((fast, slow), 1000.0)
+    assert coordinator._next_update == {fast: 1300.0, slow: 4600.0}
+    # A wake-up late (1340 instead of 1300): 1600, not 1640.
+    coordinator._advance_groups((fast,), 1340.0)
+    assert coordinator._next_update[fast] == 1600.0
+    # 110 s after its deadline: 1900, no interval skipped.
+    coordinator._advance_groups((fast,), 1710.0)
+    assert coordinator._next_update[fast] == 1900.0
+    # Read outside the wake-ups 200 s before its deadline: it stays.
+    coordinator._advance_groups((fast,), 1700.0)
+    assert coordinator._next_update[fast] == 1900.0
+    coordinator._advance_groups((slow,), 4620.0)
+    assert coordinator._next_update == {fast: 1900.0, slow: 8200.0}
+    # More than half an interval late: the next point of the grid after it.
+    coordinator._advance_groups((fast,), 2100.0)
+    assert coordinator._next_update[fast] == 2500.0
+    # Every reading moment: on the grid of the group, more than half an
+    # interval after the reading and at most one and a half (or the deadline
+    # it had, read early).
+    for moment in (2401.0, 2549.9, 2650.0, 2651.0, 2899.0, 7777.7, 8200.0):
+        for group, interval in ((fast, 300.0), (slow, 3600.0)):
+            before = coordinator._next_update[group]
+            coordinator._advance_groups((group,), moment)
+            deadline = coordinator._next_update[group]
+            assert (deadline - before) % interval == 0, (group, moment, deadline)
+            assert moment + interval / 2 < deadline, (group, moment)
+            assert deadline <= max(before, moment + 1.5 * interval), (group, moment)
+    # A new period: the slots of the group are due again.
+    coordinator._spread_progress[fast] = {"/a": 1.0}
+    coordinator._advance_groups((fast,), 9000.0)
+    assert fast not in coordinator._spread_progress
+
+
+def test_oa_5a_n4_s20_a_slot_waits_for_a_cycle_with_a_due_group() -> None:
+    """OA-5a-N4-S20 (RV-OA-LL round 6 W-1): the paths of a slot (O41) are
+    read only in a cycle that reads a due group anyway; a wake-up with no
+    group due, or with every path of the due groups already read in their
+    period, reads no slot (it would cost a request of its own)."""
+    coordinator = _grid_coordinator()
+    fast, slow = PollGroup.FAST, PollGroup.SLOW
+    paths = {fast: ("/a", "/b"), slow: ("/c",)}
+    done: dict[PollGroup, set[str]] = {fast: set(), slow: set()}
+    coordinator._progress = lambda group, now: done[group]
+    slot = ((slow, "/c"),)
+    with patch.object(
+        BoschBuderusDataUpdateCoordinator, "_early_reads", return_value=slot
+    ) as base:
+        assert coordinator._early_reads(paths, (), 100.0) == ()
+        base.assert_not_called()
+        assert coordinator._early_reads(paths, (fast,), 100.0) == slot
+        done[fast] = {"/a"}
+        assert coordinator._early_reads(paths, (fast,), 100.0) == slot
+        done[fast] = {"/a", "/b"}
+        assert coordinator._early_reads(paths, (fast,), 100.0) == ()
+        assert base.call_count == 2
