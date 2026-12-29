@@ -1,0 +1,631 @@
+"""ON-4: acceptance tests of the Open Web API at runtime (OA-ON-A T5 to
+T8; AK-11, AK-60, AENDERUNGEN 0f Nr. 11).
+
+Real cycles of the mode harness with the matrix plant of
+tests/helpers/oa_on4_matrix.py (the source of the Open Web API switched on
+for the test, Home Assistant's time on the test clock):
+
+- OA-T-24 at runtime: a cloud change back to the app in a 429 pause of the
+  Open Web API access leaves the pause behind, the app serves at once;
+- the new read plan of the Open Web API on a change between O and OL
+  (connection_runtime._rebuild_read_plan, reason LOCAL_READINGS_CHANGED);
+- the failure cases OA-F-06, OA-F-15, OA-F-20, OA-F-22, OA-I-16 and OA-I-29
+  (OA-F-21 is the substitute matrix, tests/test_oa_on4_substitute_matrix.py);
+- the counters on a change from A to O: the same contract of type and unit
+  in both clouds, the same value and unit at runtime, no jump.
+"""
+
+from __future__ import annotations
+
+import itertools
+import json
+import logging
+from dataclasses import replace
+from pathlib import Path
+from typing import Any, Final
+
+import pytest
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import Event, HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
+
+from custom_components.bosch_buderus_heating import managed_open_web_api
+from custom_components.bosch_buderus_heating.cloud_pauses import (
+    GATE_SERVICE,
+    cloud_pause_store,
+    service_key,
+)
+from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.target_views import (
+    LOCAL_READINGS_CHANGED,
+)
+from tests.helpers.mode_harness import GATEWAY_ID, ModeHarness
+from tests.helpers.oa_on4_matrix import (
+    PAIRED,
+    PAIRED_ENTITY,
+    PRESSURE,
+    PRESSURE_ENTITY,
+    SHOWN_LOCAL,
+    STEP,
+    MatrixLocal,
+    Run,
+    cloud_down,
+    cloud_value,
+    couple_gate_clock,
+    main_interval,
+    matrix_harness,
+    plant_coordinator,
+)
+from tests.models.configuration_model import WEB
+from tests.test_oa_on4_substitute_matrix import (
+    LARGE_QUOTA,
+    SETTLE_LIMIT,
+    local_expiry,
+    settled,
+)
+
+pytestmark = pytest.mark.usefixtures("socket_enabled")
+
+FIXTURES: Final = Path(__file__).parent / "fixtures"
+# The app's answers of a K40 plant (anonymised capture) and the examples of
+# the Open Web API (k40-web profile of the published contract).
+APP_CAPTURE: Final = FIXTURES / "contracts" / "captures" / "k40-cloud-2026-11-05.json"
+OPEN_WEB_API_EXAMPLES: Final = FIXTURES / "open_web_api_examples.json"
+# The readings of a main cycle of the Open Web API (FAST group of the plan).
+MAIN_READINGS: Final = (
+    "/dhwCircuits/dhw1/actualTemp",
+    "/heatSources/returnTemperature",
+    "/heatSources/systemPressure",
+    "/heatSources/hs1/refrigerant/compressorElecPowerActual",
+)
+SETPOINT: Final = "number.heating_heating_circuit_1_manual_setpoint"
+NOTIFICATIONS: Final = "/notifications"
+NOTIFICATION_ENTITIES: Final = (
+    "event.heating_system_notifications",
+    "binary_sensor.heating_system_fault",
+    "sensor.heating_active_faults",
+    "sensor.heating_active_notifications",
+)
+# A fault the integration cannot explain (it gets the link to the official
+# code search).
+FAULT: Final[dict[str, Any]] = {"ccd": 4711, "dcd": "Z1", "fc": "3"}
+# The answers of a slow server (OA-F-15: 3 to 8 s).
+SLOW: Final = 5.0
+# Main readings at most their interval and 10 % old (AK-16).
+AGE_TOLERANCE: Final = 1.1
+# Counters both clouds answer, with the unit a unitless answer of the app
+# stands for (energy in kWh, working time in seconds, starts without unit).
+COUNTER_CONTRACT: Final = {
+    "/heatSources/emon/chConsumption": "kWh",
+    "/heatSources/emon/coolingConsumption": "kWh",
+    "/heatSources/emon/dhwConsumption": "kWh",
+    "/heatSources/emon/totalConsumption": "kWh",
+    "/heatSources/numberOfStarts": None,
+    "/heatSources/workingTime/totalSystem": "s",
+    "/heatSources/hs1/workingTime": "s",
+}
+
+
+async def steady(run: Run) -> Any:
+    """Run until one and the same cloud coordinator ran for three steps in a
+    row (after the first complete discovery); returns it."""
+    seen: list[int] = []
+
+    def same() -> bool:
+        try:
+            seen.append(id(plant_coordinator(run.harness)))
+        except AssertionError:  # a new source starts
+            seen.clear()
+            return False
+        return len(seen) >= 3 and len(set(seen[-3:])) == 1
+
+    await run.run_until(same, SETTLE_LIMIT, "the cloud coordinator never settled")
+    return plant_coordinator(run.harness)
+
+
+def web_binding(harness: ModeHarness) -> str:
+    assert harness.entry is not None
+    snapshot = harness.entry.runtime_data.connections.snapshot
+    (binding_id,) = [
+        key for key, item in snapshot.bindings.items() if item.connection_id == WEB
+    ]
+    return str(binding_id)
+
+
+def integration_lines(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
+    return [
+        record
+        for record in caplog.records
+        if record.name.startswith(f"custom_components.{DOMAIN}")
+        and record.levelno >= logging.WARNING
+    ]
+
+
+async def test_oa_on_4_s07_a_change_in_a_429_pause_leaves_the_pause_behind(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-ON-4-S07 (OA-T-24 at runtime, FR-04, NFR-ZU-02): an OL entry; the
+    Open Web API answers a main cycle with 429, its access pauses (the row of
+    the access in cloud_pauses). The plant changes back to the app within the
+    pause: the pause stays with the Open Web API access, the app access
+    carries none and asks the app within the change (no wait), and the Open
+    Web API is not asked again."""
+    local = MatrixLocal()
+    async with matrix_harness(
+        hass,
+        "OL",
+        hass_storage=hass_storage,
+        tmp_path=tmp_path,
+        monkeypatch=monkeypatch,
+        local=local,
+    ) as harness:
+        couple_gate_clock(hass, harness, monkeypatch)
+        run = Run.watch(hass, harness, [PAIRED_ENTITY], [PAIRED])
+        coordinator = await settled(run)
+        assert harness.entry is not None and harness.app is not None
+        entry_id = harness.entry.entry_id
+        pauses = cloud_pause_store(hass)
+        web = service_key((entry_id, WEB), GATE_SERVICE)
+        assert not pauses.diagnostics(web)["active"]
+        harness.simulator.status_next = [429]
+        await run.run_until(
+            lambda: pauses.diagnostics(web)["active"],
+            main_interval(coordinator) + 2 * STEP,
+            "no access pause after the 429",
+        )
+        journal = len(harness.simulator.journal)
+        asked = sum(harness.app.calls.values())
+        changed_at = harness.clock.monotonic()
+        await harness.run_step("cloud_change_to_app")
+        assert harness.current_mode() == "AL"
+        # The app is asked within the change itself, in no test time.
+        assert sum(harness.app.calls.values()) > asked
+        assert harness.clock.monotonic() == changed_at
+        assert pauses.diagnostics(web)["active"]
+        connections = harness.management().current().connections
+        assert WEB in connections
+        for connection_id in connections:
+            if connection_id == WEB:
+                continue
+            for key in (
+                (entry_id, connection_id),
+                service_key((entry_id, connection_id), GATE_SERVICE),
+            ):
+                assert not pauses.diagnostics(key)["active"], connection_id
+        await run.run_for(10 * STEP)
+        assert len(harness.simulator.journal) == journal
+        assert run.last(PAIRED_ENTITY).source == "local"
+
+
+async def test_oa_on_4_s08_a_change_between_o_and_ol_computes_the_read_plan_anew(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-ON-4-S08 (plan 3.9, connection_runtime._rebuild_read_plan against
+    OpenWebApiConnection): the local access of an OL entry is removed, then
+    added again. Each change asks the Open Web API connection once for a new
+    read plan of its binding with the reason LOCAL_READINGS_CHANGED; a new
+    coordinator runs the new plan: under O the gate scope has no local
+    readings and the shorter main interval, under OL the local readings and
+    the longer one again, with the paired reading shown locally."""
+    calls: list[tuple[str, str]] = []
+    original = managed_open_web_api.OpenWebApiConnection.rebuild_read_plan
+
+    def spy(self: Any, binding_id: str, reason: str) -> bool:
+        calls.append((binding_id, reason))
+        return original(self, binding_id, reason)
+
+    monkeypatch.setattr(
+        managed_open_web_api.OpenWebApiConnection, "rebuild_read_plan", spy
+    )
+    local = MatrixLocal()
+    async with matrix_harness(
+        hass,
+        "OL",
+        hass_storage=hass_storage,
+        tmp_path=tmp_path,
+        monkeypatch=monkeypatch,
+        local=local,
+    ) as harness:
+        run = Run.watch(hass, harness, [PAIRED_ENTITY], [PAIRED])
+        ol = await settled(run)
+        binding_id = web_binding(harness)
+        scopes = hass.data[managed_open_web_api.GATE]._scopes
+        assert LOCAL_READINGS_CHANGED not in {reason for _id, reason in calls}
+        assert scopes[GATEWAY_ID].local_readings is True
+        before = len(calls)
+        await harness.run_step("remove_local")
+        assert harness.current_mode() == "O"
+        assert calls[before:] == [(binding_id, LOCAL_READINGS_CHANGED)]
+        o = await steady(run)
+        assert o is not ol
+        assert scopes[GATEWAY_ID].local_readings is False
+        assert main_interval(o) < main_interval(ol)
+        before = len(calls)
+        await harness.run_step("add_local")
+        assert harness.current_mode() == "OL"
+        assert calls[before:] == [(binding_id, LOCAL_READINGS_CHANGED)]
+        back = await settled(run)
+        assert back is not o
+        assert scopes[GATEWAY_ID].local_readings is True
+        assert main_interval(back) == main_interval(ol)
+        assert run.last(PAIRED_ENTITY).source == "local"
+
+
+async def test_oa_on_4_s09_a_reading_not_found_in_the_bulk_leaves_the_others(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-ON-4-S09 (OA-F-06, FR-14): an O entry; the bulk answer of a main
+    cycle carries statusCode 404 for the system pressure. The pressure is
+    unavailable from that cycle (not-found rule, http_404), the return
+    temperature of the same answer shows its new value, and the mirror of the
+    gate stands where the RateLimit header of the answer put it."""
+    local = MatrixLocal()
+    async with matrix_harness(
+        hass,
+        "O",
+        hass_storage=hass_storage,
+        tmp_path=tmp_path,
+        monkeypatch=monkeypatch,
+        local=local,
+    ) as harness:
+        run = Run.watch(hass, harness, [PAIRED_ENTITY, PRESSURE_ENTITY], [PAIRED])
+        coordinator = await steady(run)
+        assert run.last(PRESSURE_ENTITY).state == cloud_value(harness, PRESSURE)
+        gateway = harness.simulator.gateway
+        gateway.entry_status[PRESSURE] = 404
+        gateway.value(PAIRED, 23.5)
+        start = harness.clock.monotonic()
+        await run.run_until(
+            lambda: run.read_times(PAIRED, start) != [],
+            main_interval(coordinator) + STEP,
+            "no main cycle",
+        )
+        assert run.last(PAIRED_ENTITY).state == "23.5"
+        assert run.last(PRESSURE_ENTITY).unavailable, run.last(PRESSURE_ENTITY)
+        snapshot = coordinator.data[PRESSURE]
+        assert not snapshot.available
+        assert snapshot.last_error_category == "http_404"
+        scopes: Any = hass.data[managed_open_web_api.GATE].diagnostics()["scopes"]
+        (scope,) = scopes
+        available, _wait = gateway.buckets["default"].state(
+            harness.simulator.clock.monotonic()
+        )
+        assert abs(scope["available"] - available) <= 1, (scope, available)
+
+
+async def test_oa_on_4_s10_slow_answers_never_overlap_and_keep_the_main_readings(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-ON-4-S10 (OA-F-15, FR-13, NFR-ZU-06): an O entry whose Open Web
+    API answers every request after 5 s. Over two main intervals no request
+    starts before the one before it was answered, and no main reading is
+    ever older than its interval and 10 %."""
+    local = MatrixLocal()
+    async with matrix_harness(
+        hass,
+        "O",
+        hass_storage=hass_storage,
+        tmp_path=tmp_path,
+        monkeypatch=monkeypatch,
+        local=local,
+    ) as harness:
+        run = Run.watch(hass, harness, [PAIRED_ENTITY], [PAIRED])
+        coordinator = await steady(run)
+        main = main_interval(coordinator)
+        harness.simulator.latency = SLOW
+        journal = len(harness.simulator.journal)
+        ages: list[float] = []
+        for _ in range(int(2 * main // STEP)):
+            await run.run_for(STEP)
+            now = dt_util.utcnow()
+            ages.extend(
+                (now - coordinator.data[path].last_success).total_seconds()
+                for path in MAIN_READINGS
+                if path in coordinator.data
+            )
+        starts = [entry.monotonic for entry in harness.simulator.journal[journal:]]
+        assert len(starts) >= 2, starts
+        assert all(
+            later - earlier >= SLOW - 1e-6
+            for earlier, later in itertools.pairwise(starts)
+        ), starts
+        assert ages and max(ages) <= main * AGE_TOLERANCE, (max(ages), main)
+
+
+async def test_oa_on_4_s11_the_open_web_api_fails_local_values_go_on_controls_locked(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-ON-4-S11 (OA-F-20, FR-28, NFR-ZU-02, NFR-ZU-08): the Open Web API of
+    an OL entry fails. The return temperature goes on with the local value
+    in every step; from the first failed main cycle the controls are locked
+    with the reason cloud_unreachable: a change is refused with that reason
+    and nothing is sent."""
+    local = MatrixLocal()
+    async with matrix_harness(
+        hass,
+        "OL",
+        hass_storage=hass_storage,
+        tmp_path=tmp_path,
+        monkeypatch=monkeypatch,
+        local=local,
+    ) as harness:
+        run = Run.watch(hass, harness, [PAIRED_ENTITY], [PAIRED])
+        coordinator = await settled(run)
+        assert coordinator.control_status() == (None, None)
+        cloud_down(harness, True)
+        down = harness.clock.monotonic()
+        await run.run_until(
+            lambda: coordinator.control_status()[0] is not None,
+            main_interval(coordinator) + 2 * STEP,
+            "the controls were never locked",
+        )
+        assert coordinator.control_status()[0] == "cloud_unreachable"
+        shown = run.since(PAIRED_ENTITY, down)
+        assert shown and [(item.state, item.source) for item in shown] == [
+            (SHOWN_LOCAL[PAIRED], "local")
+        ] * len(shown), shown
+        journal = len(harness.simulator.journal)
+        with pytest.raises(HomeAssistantError) as refused:
+            await hass.services.async_call(
+                "number",
+                "set_value",
+                {"entity_id": SETPOINT, "value": 19.5},
+                blocking=True,
+            )
+        assert refused.value.translation_key == "command_cloud_unreachable"
+        assert [
+            entry.method
+            for entry in harness.simulator.journal[journal:]
+            if entry.method != "GET"
+        ] == []
+
+
+async def test_oa_on_4_s12_both_fail_unavailable_after_the_age_limit_one_message(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """OA-ON-4-S12 (OA-F-22, FR-44): the local access and the Open Web API of
+    an OL entry fail at once. The return temperature shows the local value
+    until it expires, then the last cloud value; it turns unavailable once
+    that outlived its validity and the hold over failed refreshes, never
+    before the local value expired. The integration reports the outage
+    without a flood: no line twice, at most one error."""
+    caplog.set_level(logging.WARNING)
+    local = MatrixLocal()
+    async with matrix_harness(
+        hass,
+        "OL",
+        hass_storage=hass_storage,
+        tmp_path=tmp_path,
+        monkeypatch=monkeypatch,
+        local=local,
+        quota=LARGE_QUOTA,
+    ) as harness:
+        run = Run.watch(hass, harness, [PAIRED_ENTITY], [PAIRED])
+        coordinator = await settled(run)
+        main = main_interval(coordinator)
+        limit = coordinator.validity_limit(coordinator.data[PAIRED])
+        assert limit is not None
+        expiry = local_expiry(harness, PAIRED)
+        hold = coordinator.read_plan.hold_max.total_seconds()
+        caplog.clear()
+        cloud_down(harness, True)
+        local.down = True
+        down = harness.clock.monotonic()
+        gone = await run.run_until(
+            lambda: run.last(PAIRED_ENTITY).unavailable,
+            expiry + limit.total_seconds() + hold + main + STEP,
+            "the reading outlived the age limit",
+        )
+        assert gone - down > expiry, (gone - down, expiry)
+        shown = run.since(PAIRED_ENTITY, down)[:-1]
+        assert shown and not [item for item in shown if item.unavailable], shown
+        assert {item.source for item in shown} == {"local", "cloud"}, shown
+        lines = integration_lines(caplog)
+        messages = [record.getMessage() for record in lines]
+        assert lines, "the outage was not reported"
+        assert len(messages) == len(set(messages)), messages
+        assert len([r for r in lines if r.levelno >= logging.ERROR]) <= 1, messages
+
+
+async def test_oa_on_4_s13_a_change_with_an_active_fault_one_event_same_identity(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-ON-4-S13 (OA-I-16, OA-I-29, FR-16): an A entry with an active fault
+    the integration cannot explain, which both clouds report. The change to
+    the Open Web API keeps the event entity, the fault binary sensor and the
+    fault sensors (same entity and unique IDs, same states), the event is
+    fired exactly once over both clouds, and the event and the fault binary
+    sensor carry the link to the code search."""
+    local = MatrixLocal()
+    async with matrix_harness(
+        hass,
+        "A",
+        hass_storage=hass_storage,
+        tmp_path=tmp_path,
+        monkeypatch=monkeypatch,
+        local=local,
+    ) as harness:
+        assert harness.app is not None
+        resource = harness.app.tree[NOTIFICATIONS]
+        harness.app.tree[NOTIFICATIONS] = replace(resource, values=(dict(FAULT),))
+        harness.simulator.gateway.documents[NOTIFICATIONS]["values"] = [dict(FAULT)]
+        fired: list[str] = []
+
+        def note(event: Event[Any]) -> None:
+            new = event.data.get("new_state")
+            if (
+                event.data.get("entity_id") == NOTIFICATION_ENTITIES[0]
+                and new is not None
+                and new.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+            ):
+                fired.append(new.state)
+
+        hass.bus.async_listen("state_changed", note)
+        run = Run.watch(hass, harness, [], [])
+        await run.run_until(
+            lambda: bool(fired), 2 * SETTLE_LIMIT, "the fault was never reported"
+        )
+        await run.run_for(5 * STEP)
+        registry = er.async_get(hass)
+
+        def identity() -> dict[str, tuple[str | None, str | None]]:
+            found = {}
+            for entity_id in NOTIFICATION_ENTITIES:
+                entry = registry.async_get(entity_id)
+                state = hass.states.get(entity_id)
+                found[entity_id] = (
+                    None if entry is None else entry.unique_id,
+                    None if state is None else state.state,
+                )
+            return found
+
+        via_app = identity()
+        assert all(item[0] and item[1] for item in via_app.values()), via_app
+        await harness.run_step("cloud_change_to_open_web_api")
+        assert harness.current_mode() == "O"
+        await run.run_for(1800.0)
+        assert identity() == via_app
+        assert len(set(fired)) == 1, fired
+        for entity_id in NOTIFICATION_ENTITIES[:2]:
+            state = hass.states.get(entity_id)
+            assert state is not None
+            assert str(state.attributes.get("code_search_url", "")).startswith(
+                "https://"
+            ), (entity_id, state.attributes)
+
+
+def test_oa_on_4_s14_counters_carry_the_same_type_and_unit_in_both_clouds() -> None:
+    """OA-ON-4-S14 (0f Nr. 11, risk A to O): every counter that the app of a
+    K40 plant (anonymised capture) and the Open Web API (examples of the
+    published contract) both answer has the same type in both, and the same
+    unit: where the app answers without a unit, the Open Web API names the
+    unit the integration takes for it (energy kWh, working time seconds,
+    starts none). Same unit, same scale: a change counts nothing twice."""
+    app = json.loads(APP_CAPTURE.read_text(encoding="utf-8"))["resources"]
+    examples = json.loads(OPEN_WEB_API_EXAMPLES.read_text(encoding="utf-8"))
+    web = {
+        item["response"]["id"]: item["response"]
+        for item in examples["profiles"]["k40-web"]["examples"]
+        if isinstance(item.get("response"), dict) and "id" in item["response"]
+    }
+    compared = {}
+    for path, unit in COUNTER_CONTRACT.items():
+        answer, resource = web[path], app[path]
+        metadata = resource["metadata"]
+        assert answer["type"] == metadata["resource_type"], path
+        web_unit = answer.get("unit", answer.get("unitOfMeasure"))
+        assert web_unit == (
+            metadata["unit"] if metadata["unit"] is not None else unit
+        ), (
+            path,
+            web_unit,
+            metadata["unit"],
+        )
+        compared[path] = web_unit
+    assert compared == COUNTER_CONTRACT
+
+
+async def test_oa_on_4_s15_a_change_from_the_app_to_the_open_web_api_keeps_counters(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-ON-4-S15 (0f Nr. 11, NFR-ZU-04): an A entry changes to the Open Web
+    API (the simulator answers the app's counts, working times in seconds
+    with a unit, energy in kWh). Every total_increasing counter the Open Web
+    API answers shows the same value in the same unit as via the app, never
+    lower on the way: no jump that would count as consumption. Only the
+    starts of the heat pump stay unavailable: the simulator has no such
+    document (a gap of the test plant, not of the integration)."""
+    local = MatrixLocal()
+    async with matrix_harness(
+        hass,
+        "A",
+        hass_storage=hass_storage,
+        tmp_path=tmp_path,
+        monkeypatch=monkeypatch,
+        local=local,
+    ) as harness:
+        registry = er.async_get(hass)
+        run = Run.watch(hass, harness, [], [])
+        await steady(run)
+
+        def counters() -> dict[str, tuple[str, Any]]:
+            found = {}
+            for entry in registry.entities.values():
+                state = hass.states.get(entry.entity_id)
+                if (
+                    entry.platform == DOMAIN
+                    and state is not None
+                    and state.attributes.get("state_class") == "total_increasing"
+                ):
+                    found[entry.unique_id] = (
+                        state.state,
+                        state.attributes.get("unit_of_measurement"),
+                    )
+            return found
+
+        via_app = {
+            key: item
+            for key, item in counters().items()
+            if item[0] not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+        }
+        assert len(via_app) >= 10, via_app
+        history: dict[str, list[float]] = {key: [] for key in via_app}
+        await harness.run_step("cloud_change_to_open_web_api")
+        assert harness.current_mode() == "O"
+        for _ in range(30):
+            await run.run_for(STEP)
+            for key, (state, _unit) in counters().items():
+                if key in history and state not in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+                    history[key].append(float(state))
+        via_web = {key: item for key, item in counters().items() if key in via_app}
+        assert via_web.keys() == via_app.keys()
+        missing = {
+            key for key, (state, _unit) in via_web.items() if state == STATE_UNAVAILABLE
+        }
+        assert {key for key in missing if ":numberOfStarts:" not in key} == set()
+        assert (
+            "/heatSources/hs1/numberOfStarts" not in harness.simulator.gateway.documents
+        )
+        for key, (state, unit) in via_web.items():
+            if key in missing:
+                continue
+            assert (state, unit) == via_app[key], key
+            values = [float(via_app[key][0]), *history[key]]
+            assert all(
+                later >= earlier for earlier, later in itertools.pairwise(values)
+            ), (key, values)
