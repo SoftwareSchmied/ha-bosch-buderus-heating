@@ -26,6 +26,7 @@ from .const import DOMAIN, PLATFORMS
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .entity_scheme import LOCAL_ONLY_PART, moves_entries, sourceless_entities
 from .entity_use import entity_use
+from .local_only_cleanup import remove_orphaned_connection_entities
 from .managed_bacon import BaconDeviceAccess
 from .platform_scope import EntityBuilder, Listener, PlatformScope
 from .state_twins import READ_PLATFORMS, note_entity
@@ -112,6 +113,16 @@ class ManagedPlatforms:
         controller = _Platform(self.owner, name, platform, build)
         self._platforms[name] = controller
         self.owner.entry.async_on_unload(controller.stop)
+        if name is Platform.SENSOR:
+            # B-080 (plan 3.16): the entities of a removed access go with it,
+            # never one in use; at each start, before the sources build.
+            entry_id = self.owner.entry.entry_id
+            remove_orphaned_connection_entities(
+                self.owner.hass,
+                entry_id,
+                tuple(self.owner.connections.snapshot.connections),
+                legacy_cloud_connection_id(entry_id),
+            )
         controller.changed()
         if set(PLATFORMS) <= set(self._platforms):
             self._registered.set()

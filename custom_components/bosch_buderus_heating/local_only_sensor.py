@@ -249,7 +249,7 @@ class BoschBuderusLocalOnlySensor(
         return selection._cached(("local_only_shape", id(self)), self._current_shape)
 
     def _current_shape(self) -> _Shape | None:
-        reading = self._reading()
+        reading, source = self._sourced_reading()
         if reading is None:
             return None
         definition = self._definition
@@ -261,10 +261,32 @@ class BoschBuderusLocalOnlySensor(
         if reading.status is ValueStatus.UNKNOWN_UNIT:
             return value, None, None  # C7: the number, without an unknown unit
         mapped = unit_and_class(definition, reading.unit)
+        if (
+            reading.unit is None
+            and source == "cloud"
+            and (mapped is None or mapped[0] is None)
+            and (kept := self._stored_shape()) is not None
+        ):
+            # OA-U-24 (plan 3.16): a reading of another source than the local
+            # access that registered the entity, without a unit, takes the
+            # unit stored with the last reading where the quantity fits;
+            # class and state class stay with it.
+            mapped = kept
         if mapped is None:
             return None, None, None  # another quantity: never shown
         unit, device_class = mapped
         return value, unit, device_class
+
+    def _stored_shape(self) -> tuple[str | None, SensorDeviceClass | None] | None:
+        """Unit and class of the unit stored with the last reading (8C-c), if
+        it fits this entity's quantity; None otherwise."""
+        entry = self.registry_entry
+        stored = entry.options.get(OPTIONS_KEY) if entry is not None else None
+        unit = stored.get(NATIVE_UNIT) if stored is not None else None
+        if not isinstance(unit, str):
+            return None
+        mapped = unit_and_class(self._definition, unit)
+        return mapped if mapped is not None and mapped[0] is not None else None
 
     @property
     def available(self) -> bool:

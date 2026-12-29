@@ -16,6 +16,7 @@ from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
+from .access_types import counter_origin
 from .aircon import is_aircon_gateway
 from .configuration import ConfigurationError, JsonObject, StoredBinding
 from .connection_runtime import (
@@ -30,7 +31,12 @@ from .coordinator import (
     ResourceSnapshot,
     SourceOwnedCoordinator,
 )
-from .counter_selection import CounterGuard, counter_source_store
+from .counter_selection import (
+    BASELINE_SOURCE,
+    CounterGuard,
+    counter_source_store,
+    legacy_counter_rows,
+)
 from .discovery_inventory import DiscoveryInventory
 from .icom_profile import is_icom_gateway
 from .icom_write import WriteRoute, write_route
@@ -258,6 +264,8 @@ class ManagedPointTCoordinator(
             counter_source_store(connection.hass),
             connection.runtime.snapshot.owner_id,
             source.binding.target_id,
+            origin=self._counter_origin,
+            legacy=legacy_counter_rows(connection.entry),
         )
         self._local_fault_failure = RepeatedFailure(
             _LOGGER, "The local error list could not be applied"
@@ -279,6 +287,18 @@ class ManagedPointTCoordinator(
         # (every entity looks again) in every other update pass.
         self.local_changed_paths: frozenset[str] | None = None
         self._local_pass_context: tuple[bool, bool] | None = None
+
+    def _counter_origin(self, source: str) -> str | None:
+        """B-079 (plan 3.15): the adapter the counters of ``source`` are read
+        through now: this coordinator's own binding for the cloud, the local
+        binding that shows the plant for the local access."""
+        if source == BASELINE_SOURCE:
+            return counter_origin(self.source.binding)
+        runtime = self.source.connection.runtime
+        if (access := getattr(runtime, "plant_access", None)) is None:
+            return None  # a runtime that cannot tell: no origin, as before
+        local = access(self.source.binding.target_id).local
+        return counter_origin(runtime.snapshot.bindings.get(local or ""))
 
     def _partial_allowed(self) -> bool:
         return self.source.current()
