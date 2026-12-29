@@ -77,6 +77,20 @@ def test_oa_11c_s15_registered_paths_go_first_among_the_reads_due_together():
     assert _order(earlier, 1) == [PATHS[0], PATHS[2], PATHS[1]]
 
 
+def test_oa_11c_s18_a_registered_path_goes_first_only_until_its_first_read():
+    """OA-11c-S18 (AENDERUNGEN 0f no. 4): the preference holds after the
+    start, until a registered path has been read once; due together again
+    later, the reads keep the order of before (by creation), so the running
+    plan is the one of before."""
+    planner = _planner({})
+    planner.preferred = lambda: frozenset({PATHS[2]})
+    assert _order(planner, 1) == [PATHS[2], PATHS[0], PATHS[1]]
+    assert planner.read_after_start == set(PATHS)
+    for record in planner.inventory.records.values():
+        record.due = 1000
+    assert _order(planner, 1000) == list(PATHS)
+
+
 async def test_oa_11c_s16_the_paths_of_switched_on_registered_entities(hass):
     """OA-11c-S16 (AENDERUNGEN 0f no. 4): the paths the switched-on registry
     entries of one gateway name: a value of a path (and the path itself), a

@@ -235,6 +235,16 @@
         "tests/test_counter_origin.py::test_every_stored_row_names_its_origin",
         "tests/test_storage_compat.py::test_an_upgrade_keeps_the_entry_and_the_stored_files"
       ]
+    },
+    {
+      "id": "M-OA-11c-20",
+      "description": "a registered path keeps going first after its first read since the start",
+      "file": "custom_components/bosch_buderus_heating/local_polling/planner.py",
+      "search": "            self.read_after_start.add(request.path)\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_read_order.py::test_oa_11c_s18_a_registered_path_goes_first_only_until_its_first_read"
+      ]
     }
   ]
 }
