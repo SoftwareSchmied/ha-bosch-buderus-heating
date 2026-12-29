@@ -295,6 +295,26 @@
       "killers": [
         "tests/test_open_web_api_golden.py::test_the_open_web_api_plant_with_local_readings_differs_in_five_classes"
       ]
+    },
+    {
+      "id": "M-OA-11c-26",
+      "description": "the witness of a gap bound to releases is a strict xfail on every release (2026.5 too, where the finding shows now and then); killed on 2026.5",
+      "file": "tests/models/test_ha_chaos.py",
+      "search": "                strict=gap.strict_here,\n",
+      "replace": "                strict=True,\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_gap_bound_to_releases_is_strict_only_on_them"
+      ]
+    },
+    {
+      "id": "M-OA-11c-27",
+      "description": "the witness of a gap bound to releases is no strict xfail on its own release (2026.12); killed on 2026.12",
+      "file": "tests/models/ha_chaos.py",
+      "search": "        return self.releases is None or HA_RELEASE in self.releases\n",
+      "replace": "        return self.releases is None\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_gap_bound_to_releases_is_strict_only_on_them"
+      ]
     }
   ]
 }

@@ -27,6 +27,7 @@ from dataclasses import replace
 from typing import Any, Final
 
 import pytest
+from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
 from homeassistant.helpers import entity_registry as er
 from hypothesis import Phase, seed, settings
 from hypothesis.stateful import run_state_machine_as_test
@@ -638,13 +639,16 @@ def _gap_params(deep: bool) -> list[Any]:
             gap,
             # Two gaps of one witness: the second by its number.
             id=ids[index] + (f"-{index}" if ids.index(ids[index]) != index else ""),
-            # On a release of Home Assistant the gap does not hold on
-            # (Gap.releases) its witness is a plain test that must pass.
+            # On a release of Home Assistant outside Gap.releases the witness
+            # runs as a non-strict xfail: judged, a finding allowed.
             marks=pytest.mark.xfail(
-                strict=True, raises=GapStillOpen, reason=f"{gap.owner}: {gap.why}"
-            )
-            if gap.holds_here
-            else (),
+                strict=gap.strict_here,
+                raises=GapStillOpen,
+                reason=f"{gap.owner}: {gap.why}"
+                + (
+                    "" if gap.strict_here else f" (not strict on {ha_chaos.HA_RELEASE})"
+                ),
+            ),
         )
         for index, gap in enumerate(MODEL_FOUND)
         if gap.deep is deep
@@ -736,23 +740,33 @@ def test_every_gap_names_a_package_a_check_and_a_way() -> None:
         ), gap
 
 
-def test_a_gap_bound_to_releases_holds_only_on_them() -> None:
+def test_a_gap_bound_to_releases_is_strict_only_on_them() -> None:
     """OA-11c-S27: a gap with ``releases`` (a finding of the pace of the old
-    test bridge under one release of Home Assistant) covers its findings only
-    on those releases; on another one it covers nothing and its witness is a
-    plain test (no strict xfail), so a finding there fails."""
+    test bridge, in every run on one release of Home Assistant, now and then
+    on others) covers its findings on every release; its witness is a strict
+    xfail only on those releases, a non-strict one elsewhere (it runs and is
+    judged). The release under test is major.minor and one the gaps were
+    measured on: a new release fails here until it is measured."""
+    assert f"{MAJOR_VERSION}.{MINOR_VERSION}" == ha_chaos.HA_RELEASE
+    assert ha_chaos.HA_RELEASE in ha_chaos.MEASURED_RELEASES, (
+        f"Home Assistant {ha_chaos.HA_RELEASE} is no measured release: run the "
+        "stage deep there and set Gap.releases and MEASURED_RELEASES"
+    )
     (gap,) = [item for item in MODEL_FOUND if item.releases is not None]
+    assert gap.releases is not None and gap.releases <= ha_chaos.MEASURED_RELEASES
     text = "sensor.heating_heating_circuit_1_current_humidity: unit % -> None"
     here = replace(gap, releases=frozenset({ha_chaos.HA_RELEASE}))
     elsewhere = replace(gap, releases=frozenset({"1999.1"}))
-    assert here.holds_here and here.covers("L", "add_app", "AL", "P3", [text])
-    assert not elsewhere.holds_here
-    assert not elsewhere.covers("L", "add_app", "AL", "P3", [text])
-    assert replace(gap, releases=None).holds_here
+    assert here.strict_here and here.covers("L", "add_app", "AL", "P3", [text])
+    assert not elsewhere.strict_here
+    assert elsewhere.covers("L", "add_app", "AL", "P3", [text])
+    assert replace(gap, releases=None).strict_here
     (marks,) = [
         param.marks for param in _gap_params(deep=True) if param.values[0] is gap
     ]
-    assert bool(marks) is gap.holds_here
+    (mark,) = marks
+    assert mark.kwargs["strict"] is (ha_chaos.HA_RELEASE in gap.releases), mark
+    assert mark.kwargs["raises"] is GapStillOpen, mark
 
 
 async def test_a_new_start_that_loses_an_entity_fails_p10(

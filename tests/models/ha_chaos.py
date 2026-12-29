@@ -398,15 +398,17 @@ class Gap:
     # Only findings of entities back in the step (a placeholder before it,
     # a real object after it: judged against their last real object, R2-1).
     back: bool = False
-    # The releases of Home Assistant (major.minor) on which the gap holds
-    # (None: every one): a finding that depends on the pace of the old test
-    # bridge under one release. On another release the gap covers nothing
-    # and its witness runs as a plain test that must pass.
+    # The releases of Home Assistant (major.minor) on which the witness must
+    # fail (None: every one): a finding of the pace of the old test bridge
+    # that shows on one release in every run and on others now and then. The
+    # gap covers its findings on every release; only on these its witness is
+    # a strict xfail, elsewhere a non-strict one (it runs and is judged, a
+    # finding is allowed).
     releases: frozenset[str] | None = None
 
     @property
-    def holds_here(self) -> bool:
-        """The gap holds on the release of Home Assistant under test."""
+    def strict_here(self) -> bool:
+        """The witness must fail on the release of Home Assistant under test."""
         return self.releases is None or HA_RELEASE in self.releases
 
     @property
@@ -426,7 +428,6 @@ class Gap:
     ) -> bool:
         return (
             check == self.check
-            and self.holds_here
             and not self.absent & present
             and (not self.back or all(_entity_of(text) in back for text in found))
             and (self.starts is None or start in self.starts)
@@ -444,6 +445,10 @@ def _entity_of(text: str) -> str:
 _O_MODES: Final = frozenset({"O", "OL"})
 # The release of Home Assistant under test (Gap.releases).
 HA_RELEASE: Final = f"{MAJOR_VERSION}.{MINOR_VERSION}"
+# The releases the gaps bound to releases were measured on (the two of the
+# CI): on another release OA-11c-S27 fails until deep[4] is measured there
+# and Gap.releases is set, so a new release never makes a pin silent.
+MEASURED_RELEASES: Final = frozenset({"2026.5", "2026.12"})
 # A long run of the local plant view with reloads before the app joins (the
 # first five steps of deep[4] of MOD-04).
 _LONG_LOCAL_VIEW: Final = (
@@ -543,9 +548,8 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         "is still lost while the local plant view serves them alone. "
         "A reading that had its unit, state class or device class (from a "
         "cloud, or kept by its object without a source) loses it in the local "
-        "plant view once the view serves it alone (the unit rule of local "
-        "single values, plan 3.16: a reading without a unit keeps the stored "
-        "one, class and state class stay); at whatever step, also an outage "
+        "plant view once the view serves it alone (plan 3.16: class and state "
+        "class stay); at whatever step, also an outage "
         "or the final hour (OA-11a-N1: with objects without a source the "
         "readings are no placeholders before they come back)",
         # AL -> OL: the local plant view serves the readings of the app alone
@@ -578,9 +582,9 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         "3 x 60 s) is no longer current, so the app's view, which lacks it, "
         "leaves it without its unit; the base without the read order after a "
         "start is green. Whether the reading is still current depends on the "
-        "pace of the bridge under the Home Assistant release (on 2026.5 neither "
-        "the same five steps nor deep[4] show it): a gap of the long sequence "
-        "of deep[4], at its fifth step, on 2026.12 only",
+        "pace of the bridge under the Home Assistant release (on 2026.12 in "
+        "every run, on 2026.5 in about 2 of 10 runs of deep[4]): a gap of the "
+        "long sequence of deep[4], at its fifth step, strict on 2026.12 only",
         _DEEP_4,
         starts=frozenset({"L"}),
         steps=frozenset({"add_app"}),
