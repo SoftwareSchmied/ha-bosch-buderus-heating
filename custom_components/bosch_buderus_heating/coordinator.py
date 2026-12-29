@@ -6028,6 +6028,7 @@ class BoschBuderusDataUpdateCoordinator(
                 successful_resources, device_type=self.gateway.device_type
             )
             if path not in successful_resources
+            and (self.offered_path is None or self.offered_path(path))
         )
         probe_results: tuple[BatchItemResult, ...] = ()
         self._keep_fault_candidates((), rate_limited=False)
@@ -6505,12 +6506,12 @@ class BoschBuderusDataUpdateCoordinator(
         return profile_evidence(self.gateway.device_type, {**stored, **self.resources})
 
     def _expected_resources(self) -> dict[str, Resource]:
-        """The inventory's parts the active access offers (Plan 3.5: filtered
-        once, here; the search and the missing controls inherit it)."""
+        """The inventory's parts of this origin the access offers (Plan 3.5:
+        filtered once, here; the search and missing controls inherit it)."""
         if self.inventory is None:
             return {}
         return self.view_capabilities.gateway.offered(
-            self.inventory.resources(self.gateway.gateway_id)
+            self.inventory.expected(self.gateway.gateway_id, self.inventory_origin)
         )
 
     def _missing_reason(self, path: str) -> str:
