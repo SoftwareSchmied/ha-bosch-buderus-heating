@@ -2540,11 +2540,11 @@
         "step": {
           "confirm": {
             "title": "Fjern enheter uten kilde",
-            "description": "{count} entiteter i dette anlegget har ikke lenger en kilde: ingen konfigurert tilgang til anlegget kan levere verdiene deres. Den første listen viser entiteter som integrasjonen har deaktivert og som ingen bruker (ikke noe navn, område, etikett, automatisering eller skript); de er avkrysset. Den andre listen viser entiteter som ikke lenger får en verdi fordi en skysensor med en annen enhet nå viser verdien deres; kryss av for en bare hvis du ikke lenger trenger den. Den tredje listen viser aktiverte entiteter uten kilde som ingen har tilpasset (ikke noe navn, område eller etikett) og som ingen automatisering, skript, scene eller gruppe bruker; ingen er avkrysset. Home Assistant kan ikke avgjøre om et dashbord, en mal eller en hjelper bruker en av dem, så kryss av for en bare hvis ingen av disse bruker den.\n\nVelg **Send** for å fjerne de avkryssede entitetene. Kommer en verdi tilbake senere, gjenoppretter Home Assistant entiteten med entitets-ID og innstillinger i en begrenset periode. Velg **Ignorer** for å beholde alle.",
+            "description": "{count} entiteter i dette anlegget har ikke lenger en kilde: ingen konfigurert tilgang til anlegget kan levere verdiene deres. Den første listen viser entiteter som integrasjonen har deaktivert og som ingen bruker (ikke noe navn, område, etikett, automasjon eller skript); de er avkrysset. Den andre listen viser entiteter som ikke lenger får en verdi fordi en skysensor med en annen enhet nå viser verdien deres; kryss av for en bare hvis du ikke lenger trenger den. Den tredje listen viser aktiverte entiteter uten kilde som ingen har tilpasset (ikke noe navn, område eller etikett) og som ingen automasjon, skript, scene eller gruppe bruker; ingen er avkrysset. Home Assistant kan ikke avgjøre om et dashbord, en mal eller en hjelper bruker en av dem, så kryss av for en bare hvis ingen av disse bruker den.\n\nVelg **Send** for å fjerne de avkryssede entitetene. Kommer en verdi tilbake senere, gjenoppretter Home Assistant entiteten med entitets-ID og innstillinger i en begrenset periode. Velg **Ignorer** for å beholde alle.",
             "data": {
               "remove": "Deaktiverte enheter uten kilde",
               "remove_unit_mismatch": "Enheter erstattet av en skysensor (annen enhet eller statistikk)",
-              "remove_active": "Aktiverte entiteter uten kilde (i ingen automatisering, skript, scene eller gruppe)"
+              "remove_active": "Aktiverte entiteter uten kilde (i ingen automasjon, skript, scene eller gruppe)"
             }
           }
         },

@@ -2540,11 +2540,11 @@
         "step": {
           "confirm": {
             "title": "Ta bort entiteter utan källa",
-            "description": "{count} entiteter i den här anläggningen har inte längre någon källa: ingen konfigurerad åtkomst till anläggningen kan leverera deras värden. Den första listan visar entiteter som integrationen har inaktiverat och som ingen använder (inget namn, område, etikett, automation eller skript); de är markerade. Den andra listan visar entiteter som inte längre får något värde eftersom en molnsensor med en annan enhet nu visar deras värde; markera en bara om du inte längre behöver den. Den tredje listan visar aktiverade entiteter utan källa som ingen har anpassat (inget namn, område eller etikett) och som ingen automation, skript, scen eller grupp använder; ingen är markerad. Home Assistant kan inte avgöra om en instrumentpanel, en mall eller en hjälpare använder någon av dem, så markera en bara om ingen av dessa använder den.\n\nVälj **Skicka** för att ta bort de markerade entiteterna. Om ett värde kommer tillbaka senare återställer Home Assistant entiteten med dess entitets-ID och inställningar under en begränsad tid. Välj **Ignorera** för att behålla alla.",
+            "description": "{count} entiteter i den här anläggningen har inte längre någon källa: ingen konfigurerad åtkomst till anläggningen kan leverera deras värden. Den första listan visar entiteter som integrationen har inaktiverat och som ingen använder (inget namn, område, etikett, automatisering eller skript); de är markerade. Den andra listan visar entiteter som inte längre får något värde eftersom en molnsensor med en annan enhet nu visar deras värde; markera en bara om du inte längre behöver den. Den tredje listan visar aktiverade entiteter utan källa som ingen har anpassat (inget namn, område eller etikett) och som ingen automatisering, skript, scen eller grupp använder; ingen är markerad. Home Assistant kan inte avgöra om en instrumentpanel, en mall eller en hjälpare använder någon av dem, så markera en bara om ingen av dessa använder den.\n\nVälj **Skicka** för att ta bort de markerade entiteterna. Om ett värde kommer tillbaka senare återställer Home Assistant entiteten med dess entitets-ID och inställningar under en begränsad tid. Välj **Ignorera** för att behålla alla.",
             "data": {
               "remove": "Inaktiverade entiteter utan källa",
               "remove_unit_mismatch": "Entiteter ersatta av en molnsensor (annan enhet eller statistik)",
-              "remove_active": "Aktiverade entiteter utan källa (i ingen automation, skript, scen eller grupp)"
+              "remove_active": "Aktiverade entiteter utan källa (i ingen automatisering, skript, scen eller grupp)"
             }
           }
         },

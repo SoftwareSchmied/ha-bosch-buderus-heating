@@ -396,6 +396,26 @@
       "killers": [
         "tests/test_oa_ux3_repairs.py::test_oa_ux3_s06_replace_key_names_the_missing_and_saves_once"
       ]
+    },
+    {
+      "id": "M-OA-UX3-38",
+      "description": "a group helper made in the user interface does not keep an enabled entry out of the third group (RV-OA-UX3 round 4 W-1)",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "        if entity_id in _group_members(hass):\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_an_active_untouched_entry_is_the_third_group"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-39",
+      "description": "mutant RV4-1 of the review (round 4): a failing lookup of scenes, groups or group helpers counts as not in use",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "    except Exception:  # in doubt the entity is in use\n        return True\n    return False\n\n\ndef _group_members",
+      "replace": "    except Exception:  # in doubt the entity is in use\n        return False\n    return False\n\n\ndef _group_members",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_an_active_untouched_entry_is_the_third_group"
+      ]
     }
   ]
 }

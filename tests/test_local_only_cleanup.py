@@ -841,6 +841,21 @@ def _touch(hass, entity_id: str, use: str) -> list:
     if use == "scene_unknown":  # the scenes run, their platform is not loaded
         hass.config.components.add("scene")
         return [patch.dict(sys.modules, {ha_scene.__name__: None})]
+    if use == "group_helper":  # a group made in the user interface
+        MockConfigEntry(
+            domain="group",
+            title="Heating sensors",
+            options={"group_type": "sensor", "entities": [entity_id], "type": "max"},
+        ).add_to_hass(hass)
+    # In doubt in use: a lookup that fails keeps the entry out.
+    if use == "scene_fails":
+        hass.config.components.add("scene")
+        return [patch.object(ha_scene, "scenes_with_entity", side_effect=RuntimeError)]
+    if use == "group_fails":
+        hass.config.components.add("group")
+        return [patch(lookups["group"], side_effect=RuntimeError)]
+    if use == "helper_fails":
+        return [patch.object(cleanup, "_group_members", side_effect=RuntimeError)]
     return []
 
 
@@ -859,6 +874,10 @@ def _touch(hass, entity_id: str, use: str) -> list:
         "scene",
         "scene_unknown",
         "group",
+        "group_helper",
+        "scene_fails",
+        "group_fails",
+        "helper_fails",
     ],
 )
 async def test_an_active_untouched_entry_is_the_third_group(
@@ -869,8 +888,10 @@ async def test_an_active_untouched_entry_is_the_third_group(
     in an area or labelled and that no automation, script, scene or group
     uses is offered in the third group, after two healthy checks at least
     24 h apart like the other groups; each of these keeps it out (in use,
-    never offered), so does a device that disabled it and scenes whose
-    platform is not loaded (in doubt in use)."""
+    never offered), so does a device that disabled it, a group helper made
+    in the user interface on every release (RV-OA-UX3 round 4 W-1), scenes
+    whose platform is not loaded and a lookup of scenes, groups or group
+    helpers that fails (in doubt in use)."""
     item = plant()
     entity_id = item.register(single(APP_ONLY), "active")
     patches = _touch(hass, entity_id, use)

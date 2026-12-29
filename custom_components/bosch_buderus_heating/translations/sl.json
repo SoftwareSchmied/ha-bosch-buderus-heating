@@ -2540,11 +2540,11 @@
         "step": {
           "confirm": {
             "title": "Odstrani entitete brez vira",
-            "description": "{count} entitet tega sistema nima več vira: noben nastavljen dostop sistema ne more dostaviti njihovih vrednosti. Prvi seznam prikazuje entitete, ki jih je integracija onemogočila in jih nihče ne uporablja (brez imena, območja, oznake, avtomatizacije ali skripta); označene so. Drugi seznam prikazuje entitete, ki ne dobivajo več vrednosti, ker njihovo vrednost zdaj prikazuje senzor v oblaku z drugo enoto; označite katero samo, če je ne potrebujete več. Tretji seznam prikazuje omogočene entitete brez vira, ki jih nihče ni prilagodil (brez imena, območja ali oznake) in jih ne uporablja nobena avtomatizacija, skript, scena ali skupina; nobena ni označena. Home Assistant ne more ugotoviti, ali katero od njih uporablja nadzorna plošča, predloga ali pomočnik, zato označite katero samo, če je nič od tega ne uporablja.\n\nIzberite **Pošlji**, da odstranite označene entitete. Če se vrednost pozneje vrne, Home Assistant za omejen čas obnovi entiteto z njenim ID-jem entitete in nastavitvami. Če jih želite obdržati vse, izberite **Prezri**.",
+            "description": "{count} entitet tega sistema nima več vira: noben nastavljen dostop sistema ne more dostaviti njihovih vrednosti. Prvi seznam prikazuje entitete, ki jih je integracija onemogočila in jih nihče ne uporablja (brez imena, območja, oznake, avtomatizacije ali skripte); označene so. Drugi seznam prikazuje entitete, ki ne dobivajo več vrednosti, ker njihovo vrednost zdaj prikazuje senzor v oblaku z drugo enoto; označite katero samo, če je ne potrebujete več. Tretji seznam prikazuje omogočene entitete brez vira, ki jih nihče ni prilagodil (brez imena, območja ali oznake) in jih ne uporablja nobena avtomatizacija, skripta, scena ali skupina; nobena ni označena. Home Assistant ne more ugotoviti, ali katero od njih uporablja nadzorna plošča, predloga ali pomočnik, zato označite katero samo, če je nič od tega ne uporablja.\n\nIzberite **Pošlji**, da odstranite označene entitete. Če se vrednost pozneje vrne, Home Assistant za omejen čas obnovi entiteto z njenim ID-jem entitete in nastavitvami. Če jih želite obdržati vse, izberite **Prezri**.",
             "data": {
               "remove": "Onemogočene entitete brez vira",
               "remove_unit_mismatch": "Entitete, ki jih je nadomestil senzor v oblaku (druga enota ali statistika)",
-              "remove_active": "Omogočene entitete brez vira (v nobeni avtomatizaciji, skriptu, sceni ali skupini)"
+              "remove_active": "Omogočene entitete brez vira (v nobeni avtomatizaciji, skripti, sceni ali skupini)"
             }
           }
         },

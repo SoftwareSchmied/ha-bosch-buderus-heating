@@ -221,9 +221,12 @@ def active_untouched(hass: HomeAssistant, entity: er.RegistryEntry) -> bool:
 def _grouped(hass: HomeAssistant, entity_id: str) -> bool:
     """A scene or a group uses the entity (asked only when their component
     runs; the scenes of Home Assistant are read from their loaded platform
-    module, so nothing is imported in the event loop; in doubt in use)."""
+    module, so nothing is imported in the event loop; the group helpers from
+    their entries on every release; in doubt in use)."""
     components = hass.config.components
     try:
+        if entity_id in _group_members(hass):
+            return True
         if "scene" in components:
             scenes = sys.modules.get("homeassistant.components.homeassistant.scene")
             if scenes is None or scenes.scenes_with_entity(hass, entity_id):
@@ -236,6 +239,18 @@ def _grouped(hass: HomeAssistant, entity_id: str) -> bool:
     except Exception:  # in doubt the entity is in use
         return True
     return False
+
+
+def _group_members(hass: HomeAssistant) -> set[str]:
+    """The members of the group helpers made in the user interface (entries
+    of the domain group, option "entities"; RV-OA-UX3 round 4 W-1: older
+    releases leave them out of groups_with_entity)."""
+    return {
+        member
+        for entry in hass.config_entries.async_entries("group")
+        for member in entry.options.get("entities", ())
+        if isinstance(member, str)
+    }
 
 
 def _referenced(hass: HomeAssistant, entity_id: str) -> bool:
