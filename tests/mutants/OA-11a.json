@@ -99,7 +99,8 @@
       "search": "                whole = read_only or not moves_entries(value)\n",
       "replace": "                whole = read_only\n",
       "killers": [
-        "tests/test_entity_scheme.py::test_ar_08_registered_entities_are_real_objects"
+        "tests/test_entity_scheme.py::test_ar_08_registered_entities_are_real_objects",
+        "tests/test_mode_harness.py::test_oa_11b_s25_an_entry_the_app_no_longer_delivers_stays_a_placeholder"
       ]
     },
     {

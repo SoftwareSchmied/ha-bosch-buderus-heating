@@ -2120,7 +2120,8 @@ async def test_oa_11b_s21_the_local_access_takes_over_a_value_of_the_open_web_ap
 
         for step in steps[:-1]:
             await harness.run_step(step)
-        assert await _until_read(harness, HOT_GAS, 45), "the local access never read it"
+        # The ordered bridge reads it within a few minutes (TL-20).
+        assert await _until_read(harness, HOT_GAS, 10), "the local access never read it"
         before = harness.register()
         unsub = async_track_state_change_event(hass, [HOT_GAS_ENTITY], note)
         try:
@@ -2181,17 +2182,25 @@ async def test_oa_11b_s23_sensors_the_app_plant_lacks_stay_objects(
 
 
 RETIRED: Final = {
-    kind: f"{GATEWAY_ID}:oa11b:retired:{kind}" for kind in ("none", "app", "other")
+    kind: f"{GATEWAY_ID}:oa11b:retired:{kind}" for kind in ("none", "own", "other")
 }
 
 
-@pytest.mark.parametrize("mode", ["A", "AL"])
+@pytest.mark.parametrize(
+    ("mode", "kept"),
+    [
+        pytest.param("A", {"other"}, id="A"),
+        pytest.param("AL", {"other"}, id="AL"),
+        pytest.param("O", {"none", "own", "other"}, id="O"),
+    ],
+)
 async def test_oa_11b_s25_an_entry_the_app_no_longer_delivers_stays_a_placeholder(
     hass: Any,
     enable_custom_integrations: Any,
     hass_storage: Any,
     tmp_path: Any,
     mode: str,
+    kept: set[str],
 ) -> None:
     """OA-11b-S25 (K-R2-1 of RV-OA-11b, plan 7.1 and 3.16): under the app (A,
     AL) a registered cloud entry the app no longer delivers (no inventory
@@ -2199,25 +2208,41 @@ async def test_oa_11b_s25_an_entry_the_app_no_longer_delivers_stays_a_placeholde
     placeholder after a new start, without an entity object, so Home
     Assistant offers to delete it as before; only an entry whose row another
     binding of the plant wrote last (the local access in AL, a removed one in
-    A; OA-T1d 10a(b)) gets a stand-in without a source."""
+    A; OA-T1d 10a(b)) gets a stand-in without a source. Under the Open Web
+    API (O) every one of them stays an object without a source (E16, rule of
+    existence; OA-11a)."""
     registry = er.async_get(hass)
     async with mode_harness(
-        hass, mode, hass_storage=hass_storage, tmp_path=tmp_path
+        hass,
+        mode,
+        hass_storage=hass_storage,
+        tmp_path=tmp_path,
+        source_on=mode == "O",
     ) as harness:
         await harness.advance(300, step=60)
         entry = harness.entry
         assert entry is not None
         owner = entry.runtime_data
-        app = next(
+        cloud = CLOUD_OF[mode]
+        assert cloud is not None
+        # The cloud binding that delivers the entries: the app's or the Open
+        # Web API's.
+        own = next(
             key
             for key, source in harness.sources().items()
-            if isinstance(source, BoschBuderusDataUpdateCoordinator)
+            if isinstance(
+                source,
+                (
+                    BoschBuderusDataUpdateCoordinator,
+                    managed_open_web_api.OpenWebApiCoordinator,
+                ),
+            )
         )
         bindings = owner.connections.snapshot.bindings
-        binding = bindings[app]
+        binding = bindings[own]
         # Another binding of the plant: the local access in AL; in A one of a
         # removed access (the plant view's local access, OA-T1d 10a(b)).
-        other = next((key for key in bindings if key != app), "removed-binding")
+        other = next((key for key in bindings if key != own), "removed-binding")
         ids: dict[str, str] = {}
         for kind, unique_id in RETIRED.items():
             ids[kind] = registry.async_get_or_create(
@@ -2230,12 +2255,12 @@ async def test_oa_11b_s25_an_entry_the_app_no_longer_delivers_stays_a_placeholde
             if kind == "none":
                 continue
             # The row the inventory keeps (plan 3.14): the binding that wrote
-            # it last, the app's own or one of a removed access.
+            # it last, the cloud binding's own or another one.
             owner.inventory._entities[("sensor", unique_id)] = RetainedEntity(
                 "sensor",
                 unique_id,
                 binding.target_id,
-                app if kind == "app" else other,
+                own if kind == "own" else other,
                 inventory_family(binding.adapter) or "",
                 unique_id,
                 "/system/retired",
@@ -2250,7 +2275,7 @@ async def test_oa_11b_s25_an_entry_the_app_no_longer_delivers_stays_a_placeholde
         components = hass.data["entity_components"]
         mark = harness.counts()
         for _ in range(int(RESTART_LIMIT / RESTART_STEP)):
-            if harness.counts().of("app") > mark.of("app") and components[
+            if harness.counts().of(cloud) > mark.of(cloud) and components[
                 "sensor"
             ].get_entity("sensor.heating_outdoor_temperature"):
                 break
@@ -2261,7 +2286,7 @@ async def test_oa_11b_s25_an_entry_the_app_no_longer_delivers_stays_a_placeholde
     for kind, entity_id in ids.items():
         state = register.states.get(entity_id)
         assert state is not None, (kind, state)
-        if kind == "other":
+        if kind in kept:
             assert state["sourceless"] and not state["restored"], (kind, state)
             continue
         assert state["restored"] and not state["sourceless"], (kind, state)
