@@ -638,9 +638,13 @@ def _gap_params(deep: bool) -> list[Any]:
             gap,
             # Two gaps of one witness: the second by its number.
             id=ids[index] + (f"-{index}" if ids.index(ids[index]) != index else ""),
+            # On a release of Home Assistant the gap does not hold on
+            # (Gap.releases) its witness is a plain test that must pass.
             marks=pytest.mark.xfail(
                 strict=True, raises=GapStillOpen, reason=f"{gap.owner}: {gap.why}"
-            ),
+            )
+            if gap.holds_here
+            else (),
         )
         for index, gap in enumerate(MODEL_FOUND)
         if gap.deep is deep
@@ -725,6 +729,30 @@ def test_every_gap_names_a_package_a_check_and_a_way() -> None:
         # A gap whose witness needs more steps than a ci example has is one
         # of long sequences (stage deep), and only such a gap.
         assert gap.deep is (len(steps) > CI_STEPS - 1), gap
+        # A gap bound to releases of Home Assistant names them as major.minor.
+        assert gap.releases is None or (
+            gap.releases
+            and all(re.fullmatch(r"\d{4}\.\d{1,2}", item) for item in gap.releases)
+        ), gap
+
+
+def test_a_gap_bound_to_releases_holds_only_on_them() -> None:
+    """OA-11c-S27: a gap with ``releases`` (a finding of the pace of the old
+    test bridge under one release of Home Assistant) covers its findings only
+    on those releases; on another one it covers nothing and its witness is a
+    plain test (no strict xfail), so a finding there fails."""
+    (gap,) = [item for item in MODEL_FOUND if item.releases is not None]
+    text = "sensor.heating_heating_circuit_1_current_humidity: unit % -> None"
+    here = replace(gap, releases=frozenset({ha_chaos.HA_RELEASE}))
+    elsewhere = replace(gap, releases=frozenset({"1999.1"}))
+    assert here.holds_here and here.covers("L", "add_app", "AL", "P3", [text])
+    assert not elsewhere.holds_here
+    assert not elsewhere.covers("L", "add_app", "AL", "P3", [text])
+    assert replace(gap, releases=None).holds_here
+    (marks,) = [
+        param.marks for param in _gap_params(deep=True) if param.values[0] is gap
+    ]
+    assert bool(marks) is gap.holds_here
 
 
 async def test_a_new_start_that_loses_an_entity_fails_p10(
@@ -1147,8 +1175,9 @@ def test_a_reading_back_without_its_schema_is_known_only_when_back() -> None:
     local plant view alone without its schema) holds for the entities back
     in the step only: the same loss of an entity that was a real object
     before the step is not covered. Since OA-11a-N1 no gap of MODEL_FOUND
-    uses it (the unit rule, OA-11c, covers every such loss in L and OL): a
-    probe gap."""
+    uses it (the gap of the local plant view serving alone covers every such
+    loss in L and OL, a product finding of OA-ON with its reason): a probe
+    gap."""
     text = "sensor.heating_supply: unit °C -> None"
     back = frozenset({"sensor.heating_supply"})
     gap = ha_chaos.Gap(
@@ -1163,7 +1192,10 @@ def test_a_reading_back_without_its_schema_is_known_only_when_back() -> None:
     assert gap.covers("L", "add_open_web_api", "OL", "P3", [text], back=back)
     assert not gap.covers("L", "add_open_web_api", "OL", "P3", [text])
     cover = ha_chaos.known_cover("L", "add_open_web_api", "OL", "P3", text)
-    assert cover is not None and cover[0] == "OA-11c"
+    assert cover is not None, text
+    owner, known = cover
+    assert owner == "OA-ON" and known is not None and known.owner == owner, cover
+    assert known.pattern == ha_chaos._LOST_SCHEMA and known.why, known
 
 
 def test_the_wait_of_the_recovery_is_the_one_the_harness_replaces() -> None:

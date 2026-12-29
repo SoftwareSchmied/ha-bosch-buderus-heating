@@ -1058,10 +1058,13 @@ ADDED_LOCAL_LOST: Final = Found(
     ADDED_LOCAL_STALLS,
     r"^lost its value: sensor\.heating_heat_generator_1_hot_gas_temperature_tr6$",
 )
-# OA-11c: the unit rule of local single values.
+# The documents of the test plant carry no type and no unitOfMeasure: a
+# local reading without a unit loses the unit and classes of its cloud
+# (OA-T1d, follow-up OA-T1d-N7; with both in the documents it is gone).
 LOCAL_SCHEMA_LOST: Final = Found(
-    "OA-11c",
-    "a local reading without a unit loses the unit and classes of its cloud",
+    "OA-T1d",
+    "a local reading without a unit loses the unit and classes of its cloud "
+    "(the documents of the test plant carry no type and no unitOfMeasure)",
     r"^sensor\.\w+: (unit \S+|state_class \S+|device_class \S+) -> None$",
 )
 _LOGGED: Final = (FAULT_DISCOVERY, FIRMWARE_LIST)

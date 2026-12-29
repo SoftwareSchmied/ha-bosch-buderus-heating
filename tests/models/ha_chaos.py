@@ -67,6 +67,7 @@ from collections.abc import Awaitable, Callable, Coroutine
 from dataclasses import dataclass, field, replace
 from typing import Any, ClassVar, Final, TypeVar
 
+from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
 from homeassistant.helpers import entity_registry as er
 from hypothesis import note
 from hypothesis import strategies as st
@@ -397,6 +398,16 @@ class Gap:
     # Only findings of entities back in the step (a placeholder before it,
     # a real object after it: judged against their last real object, R2-1).
     back: bool = False
+    # The releases of Home Assistant (major.minor) on which the gap holds
+    # (None: every one): a finding that depends on the pace of the old test
+    # bridge under one release. On another release the gap covers nothing
+    # and its witness runs as a plain test that must pass.
+    releases: frozenset[str] | None = None
+
+    @property
+    def holds_here(self) -> bool:
+        """The gap holds on the release of Home Assistant under test."""
+        return self.releases is None or HA_RELEASE in self.releases
 
     @property
     def witness_step(self) -> int:
@@ -415,6 +426,7 @@ class Gap:
     ) -> bool:
         return (
             check == self.check
+            and self.holds_here
             and not self.absent & present
             and (not self.back or all(_entity_of(text) in back for text in found))
             and (self.starts is None or start in self.starts)
@@ -430,6 +442,8 @@ def _entity_of(text: str) -> str:
 
 
 _O_MODES: Final = frozenset({"O", "OL"})
+# The release of Home Assistant under test (Gap.releases).
+HA_RELEASE: Final = f"{MAJOR_VERSION}.{MINOR_VERSION}"
 # A long run of the local plant view with reloads before the app joins (the
 # first five steps of deep[4] of MOD-04).
 _LONG_LOCAL_VIEW: Final = (
@@ -451,10 +465,11 @@ _DEEP_4: Final = (
     ),
 )
 # Checks this model finds today beyond the matrix, with the package that
-# settles each (the source of the Open Web API stays dark until OA-ON; the
-# unit rule of local single values is OA-11c; the clean-up of the sensors of
-# a removed access and the hand-over of local single entities in a long
-# sequence are OA-11b).
+# settles each (the source of the Open Web API stays dark until OA-ON, which
+# also keeps the classes of the readings the local plant view serves alone;
+# the documents of the test plant without type and unit and the pace of the
+# old test bridge are OA-T1d; the clean-up of the sensors of a removed access
+# and the hand-over of local single entities in a long sequence are OA-11b).
 MODEL_FOUND: Final[tuple[Gap, ...]] = (
     Gap(
         "register",
@@ -499,10 +514,10 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
     # a local single entity no source delivers any more is a stand-in at once.
     Gap(
         "P3",
-        "OA-11c",
+        "OA-T1d",
         "a reading of the local plant view gets a state class once the app "
-        "serves it (the unit rule of local single values, plan 3.16: class "
-        "and state class stay)",
+        "serves it: the documents of the test plant carry no type and no "
+        "unitOfMeasure (follow-up OA-T1d-N7; with both the gap is gone)",
         # The cloud change lets the local plant view serve the readings alone
         # (they lose the state class, the next gap); the app that joins later
         # gives it back. After remove_app and a reload or new start the same
@@ -522,8 +537,11 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
     ),
     Gap(
         "P3",
-        "OA-11c",
-        "a reading that had its unit, state class or device class (from a "
+        "OA-ON",
+        "product finding (plan 3.16, AENDERUNGEN 0f no. 22): with the units "
+        "in the documents of the test plant the state class of five sensors "
+        "is still lost while the local plant view serves them alone. "
+        "A reading that had its unit, state class or device class (from a "
         "cloud, or kept by its object without a source) loses it in the local "
         "plant view once the view serves it alone (the unit rule of local "
         "single values, plan 3.16: a reading without a unit keeps the stored "
@@ -560,9 +578,9 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         "3 x 60 s) is no longer current, so the app's view, which lacks it, "
         "leaves it without its unit; the base without the read order after a "
         "start is green. Whether the reading is still current depends on the "
-        "pace of the bridge under the Home Assistant version (in the stage ci "
-        "the same five steps show it on 2026.12 only): a gap of the long "
-        "sequence of deep[4], at its fifth step",
+        "pace of the bridge under the Home Assistant release (on 2026.5 neither "
+        "the same five steps nor deep[4] show it): a gap of the long sequence "
+        "of deep[4], at its fifth step, on 2026.12 only",
         _DEEP_4,
         starts=frozenset({"L"}),
         steps=frozenset({"add_app"}),
@@ -570,6 +588,7 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         pattern=r"^sensor\.heating_heating_circuit_1_current_humidity: unit % -> None$",
         at=5,
         deep=True,
+        releases=frozenset({"2026.12"}),
     ),
     # OA-11b settled the gaps of the hand-over when the app joins after a long
     # run of the local plant view with reloads (OL, reload, off_open_web_api,

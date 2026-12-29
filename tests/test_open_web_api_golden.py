@@ -88,6 +88,8 @@ LOCKED: Final = "locked"
 DEVICE_FACTS: Final = "device data origin"
 ACCESS_OWN: Final = "access-own entity"
 PAIRED_SOURCE: Final = "paired reading source"
+# The entities of k40_cloud_local written twice in the cycle, once in OL (S21).
+PAIRED_REWRITES: Final = 94
 CLASSES: Final = (NOT_OFFERED, LOCKED, DEVICE_FACTS, ACCESS_OWN, PAIRED_SOURCE)
 STATE: Final = "<state>"
 CATALOGS: Final[Mapping[str, WebCatalog]] = {
@@ -495,6 +497,13 @@ async def test_the_open_web_api_plant_with_local_readings_differs_in_five_classe
     found, other = compare(
         app, web, offer_of("k40_open_web_api_local"), paired_local=True
     )
+    # The local pass the cloud answers of the paired paths start in AL writes
+    # every entity it reaches twice: 94 lines "2 -> 1" (measured on 2026.12
+    # and 2026.5), so the class cannot grow or shrink unnoticed.
+    rewritten = [
+        line for line in found[PAIRED_SOURCE] if line.startswith("state writes ")
+    ]
+    assert len(rewritten) == PAIRED_REWRITES, len(rewritten)
     assert not other, "\n".join(other)
     counts = _report(found)
     assert counts[NOT_OFFERED] and counts[LOCKED] and counts[ACCESS_OWN], counts

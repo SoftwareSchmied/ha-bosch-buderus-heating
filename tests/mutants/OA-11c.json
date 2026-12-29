@@ -285,6 +285,16 @@
       "killers": [
         "tests/test_open_web_api_golden.py::test_the_paired_reading_source_holds_only_its_source_and_writes"
       ]
+    },
+    {
+      "id": "M-OA-11c-25",
+      "description": "one entity fewer in the class of the paired reading source (its two state writes of the cycle no longer count)",
+      "file": "tests/test_open_web_api_golden.py",
+      "search": "            elif paired_local and (old_writes, new_writes) == (2, 1):\n",
+      "replace": "            elif (\n                paired_local\n                and (old_writes, new_writes) == (2, 1)\n                and not key.startswith(\"climate \")\n            ):\n",
+      "killers": [
+        "tests/test_open_web_api_golden.py::test_the_open_web_api_plant_with_local_readings_differs_in_five_classes"
+      ]
     }
   ]
 }
