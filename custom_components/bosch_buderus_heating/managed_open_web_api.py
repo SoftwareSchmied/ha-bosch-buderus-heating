@@ -132,7 +132,7 @@ from .request_gate import (
     request_purpose,
 )
 from .request_gate_store import GateBinding, gate_store
-from .resource_catalog import poll_group
+from .resource_catalog import is_opt_in_diagnostic_resource, poll_group
 from .resource_privacy import is_private_path
 from .startup_data import StartupSession
 from .write_policies import OPEN_WEB_API_WRITE_PLAN
@@ -959,7 +959,8 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         the groups of the Open Web API unless an enabled entity reads it
         (the opt-in diagnostics of the Wi-Fi, R-39): the discovery reads it
         once, no cycle reads it again, which saves quota. The app cloud
-        reads as before."""
+        reads as before. R-39 holds for every source: an enabled opt-in
+        diagnostic is read periodically (``_read_opted_in``)."""
         super()._rebuild_poll_groups(unread)
         self._drop_private_reads()
 
@@ -971,6 +972,34 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             self._paths_by_group = {
                 group: tuple(path for path in paths if path not in quiet)
                 for group, paths in self._paths_by_group.items()
+            }
+        self._read_opted_in(quiet)
+
+    def _read_opted_in(self, quiet: frozenset[str]) -> None:
+        """R-39 under the Open Web API: an enabled opt-in diagnostic whose
+        path the catalog reads only at the start (the Wi-Fi addresses) is
+        read with the hourly readings (the first time with the start reads
+        of the reload that enabling an entity starts). Its value is never
+        stored, so the enabled entity would otherwise stay without a
+        reading; a disabled one stays at the one reading of the discovery."""
+        hourly = self._paths_by_group.get(PollGroup.HOURLY)
+        if hourly is None:
+            return
+        grouped = {path for paths in self._paths_by_group.values() for path in paths}
+        offered = self.offered_path
+        opted = tuple(
+            path
+            for path in self.resources
+            if is_opt_in_diagnostic_resource(path)
+            and is_private_path(path)
+            and path not in quiet
+            and path not in grouped
+            and (offered is None or offered(path))
+        )
+        if opted:
+            self._paths_by_group = {
+                **self._paths_by_group,
+                PollGroup.HOURLY: (*hourly, *opted),
             }
 
     def _private_unread(self) -> frozenset[str]:
@@ -1374,10 +1403,25 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         stored = (
             self.inventory.resources(self.gateway.gateway_id) if self.inventory else {}
         )
-        discovered = {**stored, **result.found}
+        discovered = {**stored, **self._opted_in_shown(stored), **result.found}
         if result.state == "complete":
             self._plan_after_discovery(discovered, result.shape)
         return discovered
+
+    def _opted_in_shown(self, stored: Mapping[str, Resource]) -> dict[str, Resource]:
+        """R-39: the inventory keeps no value of an opt-in diagnostic. Where
+        the stored descriptions stand for a discovery, the value an enabled
+        entity of one shows stays (otherwise every start would wipe it until
+        its next reading)."""
+        shown = getattr(self, "data", None) or {}
+        return {
+            path: snapshot.resource
+            for path, resource in stored.items()
+            if not resource.has_value
+            and is_opt_in_diagnostic_resource(path)
+            and (snapshot := shown.get(path)) is not None
+            and snapshot.resource.has_value
+        }
 
     def _discovery_answered(self, resources: Mapping[str, Resource]) -> None:
         """OA-LL-N2: a block of the running discovery answered now; the

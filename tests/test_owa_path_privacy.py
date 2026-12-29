@@ -38,6 +38,7 @@ from custom_components.bosch_buderus_heating.open_web_api import (
 )
 from custom_components.bosch_buderus_heating.pointt import Resource
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
+from custom_components.bosch_buderus_heating.poll_group import PollGroup
 from custom_components.bosch_buderus_heating.resource_privacy import is_private_path
 from tests.helpers import local_answers
 from tests.helpers import mode_harness as harness_module
@@ -364,3 +365,126 @@ async def test_the_open_web_api_reads_a_private_path_once(
         }
         assert ETH_MAC in grouped
         assert ETH_IPV4 not in grouped
+
+
+# R-39 (source-neutral): the Wi-Fi opt-in rows and the time after the switch;
+# the hourly group is read every hour under O, every four hours under OL.
+WIFI_PATHS: Final = ("/gateway/wifi/ip/ipv4", "/gateway/wifi/mac")
+WIFI_RUN: Final = 3 * 3600.0
+# The first reading of a switched-on row comes with the start reads of the
+# reload that switching it on starts.
+WIFI_FIRST_SECONDS: Final = 1800.0
+
+
+def _assert_wifi_shown(shown: dict[str, list[str]]) -> None:
+    """Each switched-on row shows its value and keeps it: once shown, no
+    start wipes it again (its value is never stored)."""
+    for entity_id, states in shown.items():
+        values = [state for state in states if state.startswith(MARKER)]
+        assert values, (entity_id, states)
+        after = states[states.index(values[0]) :]
+        assert set(after) == {values[0]}, (entity_id, states)
+
+
+@pytest.mark.parametrize("wifi", [False, True], ids=["wifi_off", "wifi_on"])
+@pytest.mark.parametrize("mode", ["O", "OL", "A"])
+async def test_a_switched_on_wifi_row_is_read_periodically(
+    hass: Any,
+    enable_custom_integrations: Any,
+    hass_storage: Any,
+    tmp_path: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    mode: str,
+    wifi: bool,
+) -> None:
+    """OA-5a-N4-S22 (R-39 for every source): a switched-on Wi-Fi opt-in row
+    is read under O and OL with the next cycle and then periodically (the
+    hourly group), and keeps showing its value; switched off, its path stays
+    at the one reading of the discovery. Under A the app reads it as
+    before."""
+    plant = harness_module.PLANTS["k40_cloud"]
+    build = plant.build
+
+    def marked_plant() -> Any:
+        cloud = build()
+        cloud.tree = _with_marked_paths(cloud.tree)
+        return cloud
+
+    monkeypatch.setitem(
+        harness_module.PLANTS,
+        "k40_cloud",
+        dataclasses.replace(plant, build=marked_plant),
+    )
+    harness = harness_module.mode_harness(
+        hass, mode, hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
+    )
+    simulator = harness.simulator
+    for path in PATHS:
+        if simulator.contract.match(path) is not None:
+            simulator.gateway.add(_web_document(path))
+    book = RequestBook.attach(harness)
+    async with harness:
+        await harness.advance(RUN_SECONDS, step=60)
+        assert harness.entry is not None
+        registry = er.async_get(hass)
+        rows = [
+            item
+            for item in er.async_entries_for_config_entry(
+                registry, harness.entry.entry_id
+            )
+            if item.unique_id.endswith(OPT_IN_ROWS)
+        ]
+        assert len(rows) == len(OPT_IN_ROWS), rows
+        shown: dict[str, list[str]] = {item.entity_id: [] for item in rows}
+
+        @callback
+        def record(event: Event[Any]) -> None:
+            new = event.data.get("new_state")
+            if event.data.get("entity_id") in shown and new is not None:
+                shown[event.data["entity_id"]].append(new.state)
+
+        app = harness.app
+        before = {path: app.requested(path) for path in WIFI_PATHS} if app else {}
+        first = len(book.rows)
+        switched = book.rows[-1].at if book.rows else 0.0
+        stop = hass.bus.async_listen(EVENT_STATE_CHANGED, record)
+        try:
+            if wifi:
+                for item in rows:
+                    registry.async_update_entity(item.entity_id, disabled_by=None)
+            await harness.advance(WIFI_RUN, step=60)
+        finally:
+            stop()
+        reads = {
+            path: [
+                row.at - switched
+                for row in book.rows[first:]
+                if path in (row.path, *row.paths)
+            ]
+            for path in WIFI_PATHS
+        }
+        if "O" not in mode:
+            assert app is not None
+            requested = {path: app.requested(path) - before[path] for path in before}
+            assert not any(reads.values()), reads
+            if wifi:
+                assert all(requested.values()), requested
+                _assert_wifi_shown(shown)
+            else:
+                assert not any(requested.values()), requested
+                assert not any(shown.values()), shown
+            return
+        hourly = running(harness)._paths_by_group.get(PollGroup.HOURLY, ())
+        if not wifi:
+            assert not any(reads.values()), reads
+            assert not set(WIFI_PATHS) & set(hourly), hourly
+            assert not any(shown.values()), shown
+            return
+        assert set(WIFI_PATHS) <= set(hourly), hourly
+        assert all(
+            times and times[0] <= WIFI_FIRST_SECONDS for times in reads.values()
+        ), reads
+        if mode == "O":
+            # Every hour: three hours hold more than the first reading.
+            assert all(len(times) >= 3 for times in reads.values()), reads
+        _assert_wifi_shown(shown)

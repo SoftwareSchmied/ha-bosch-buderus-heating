@@ -633,6 +633,26 @@
       "killers": [
         "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s03_a_new_plan_follows_a_change_that_holds_for_a_day"
       ]
+    },
+    {
+      "id": "M-OA-5a-154",
+      "description": "R-39 under O/OL: an enabled Wi-Fi entity gets no reading (its path stays out of the groups)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._read_opted_in(quiet)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_owa_path_privacy.py::test_a_switched_on_wifi_row_is_read_periodically"
+      ]
+    },
+    {
+      "id": "M-OA-5a-155",
+      "description": "R-39 under O/OL: the stored descriptions of a discovery wipe the value an enabled Wi-Fi entity shows",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        discovered = {**stored, **self._opted_in_shown(stored), **result.found}\n",
+      "replace": "        discovered = {**stored, **result.found}\n",
+      "killers": [
+        "tests/test_owa_path_privacy.py::test_a_switched_on_wifi_row_is_read_periodically"
+      ]
     }
   ]
 }

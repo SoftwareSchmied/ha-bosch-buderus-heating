@@ -705,11 +705,10 @@ DOWN = frozenset({"unavailable", "unknown"})
 # The fault counters show a state once the new source read the fault list.
 FAULT_COUNTERS = ("active_faults", "active_notifications")
 K4_REST = (
-    "RV-OA-5a-N4 K-4, the rest outside this package (managed_platforms.py, a "
-    "file of OA-11c): the entity platform removes the entities of the old "
-    "source and adds those of the new one when the published source changes, "
-    "so every entity writes the state unavailable for a moment (no time of "
-    "the clock passes)"
+    "RV-OA-5a-N4 K-4, the rest, owned by OA-ON (managed_platforms.py): the "
+    "entity platform removes the entities of the old source and adds those "
+    "of the new one when the published source changes, so every entity "
+    "writes the state unavailable for a moment (no time of the clock passes)"
 )
 
 
