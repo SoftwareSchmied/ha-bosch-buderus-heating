@@ -33,9 +33,11 @@ name. ``assert_transition`` checks
 the evidence of a change with P1-P11 of plan 8.5 (a two-step way: the
 state in between with P1-P8, P10a the rows a reload adds); a change from
 an empty register fails ("nothing to check"). After a reload or restart
-the harness waits in steps of 5 s until the mode's servers were asked
-again (``settle``); the hour after a change runs in steps of 60 s (steps
-of 600 s let chained stages wait for the next step, RV-OA-T1c W2). With a
+the harness waits in steps of 5 s, each timer at its own test time (the
+chaos model keeps the old bridge there), until the mode's servers were
+asked again (``settle``); the hour after a change runs in steps of 60 s
+(steps of 600 s let chained stages wait for the next step, RV-OA-T1c W2).
+With a
 local access at the end, the rows the slow local reads add one by one are
 left out of P10a and checked by OA-T1c-S25.
 ``GoldenRequests`` turns the journal of the simulator into the
@@ -76,6 +78,7 @@ import json
 import logging
 import re
 import weakref
+from collections import deque
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import ExitStack, contextmanager
 from copy import deepcopy
@@ -84,7 +87,7 @@ from datetime import date, datetime, timedelta
 from itertools import pairwise
 from pathlib import Path
 from time import monotonic
-from typing import Any, Final
+from typing import Any, ClassVar, Final
 from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigEntryState
@@ -123,6 +126,7 @@ from custom_components.bosch_buderus_heating.configuration_management import (
     ConfigurationManagement,
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.flow_range import FLOW_RANGES
 from custom_components.bosch_buderus_heating.local_pacing import LocalPassPacer
 from custom_components.bosch_buderus_heating.local_polling import (
     policy as local_policy,
@@ -199,6 +203,18 @@ AT_ONCE_REPEATS: Final = 10
 # A loop parked so in this many clock states in a row (bridge steps) without a
 # real wait in between would spin on a running system: the test fails.
 AT_ONCE_SPIN_STEPS: Final = 3
+# A loop whose last WAKE_WINDOW waits ask for less than one second per
+# MAX_WAKES_PER_SECOND wakes would wake that often in operation (the product
+# waits at least its 0.01 s): the test fails. Waits just above 0.01 s, or 0 s
+# and 0.011 s by turns, end the count of wakes at once each time, and with
+# the old bridge such a loop wakes once a step (RV-OA-T1d round 6). Measured
+# over the harness, the models and the deep runs: at most 21 a second (the
+# reads of the local scheduler in a burst, bridge ordered), the ageing loop
+# about 1 a second.
+WAKE_WINDOW: Final = 50
+MAX_WAKES_PER_SECOND: Final = 40
+# A step lets at most this many parked wakes at once end on their way.
+MAX_SHORT_WAITS_PER_STEP: Final = 100
 _OPEN_WEB_API_CLIENT: Final = managed_open_web_api.OpenWebApiClient
 _OPEN_WEB_API_GATE: Final = managed_open_web_api.RequestGate
 _BUDGET_MANAGER: Final = local_budget.LocalBudgetManager
@@ -247,6 +263,17 @@ CHECKS_BETWEEN: Final = ("P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8")
 # the per-source pairs (local_scan): the heat demand of the local plant view
 # comes about an hour into the view (report OA-MOD4, finding 3).
 SLOW_LOCAL_ROWS: Final = (":heatSources:actualHeatDemand:values",)
+# Rows calculated from local readings, by the end of their unique ID: the
+# paths they follow. A row whose path the local access reads first while a
+# reload or new start settles is no row the reload adds (added_rows), like a
+# local single entity of such a path: since settle reads at the pace of the
+# plant (ordered), a new start reads paths the live entry reads only later in
+# its slow reads (OA-T1d-N6; the flow sensor of the primary circuit also needs
+# the realistic unit of the local test plant, l/h, for its binary sensor).
+DERIVED_LOCAL_ROWS: Final[dict[str, tuple[str, ...]]] = {
+    **{f":{flow.key}": flow.paths for flow in FLOW_RANGES},
+    ":heatSources:calculated_supply_overshoot": ("/heatSources/currentSupplySetpoint",),
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -449,6 +476,7 @@ def clocked_service_wait(
     clock: SteadyClock,
     parked: weakref.WeakKeyDictionary[Any, list[Callable[[], bool]]] | None = None,
     spinning: list[str] | None = None,
+    short: list[float] | None = None,
 ) -> Callable[..., Any]:
     """LocalPollingService._wait on the test clock: the scheduler of the
     local reads works out its next wake on the test clock but waited for it
@@ -466,7 +494,11 @@ def clocked_service_wait(
     without a real wait in between would spin in operation: the wait raises
     an AssertionError that names the loop (its task) and adds the message to
     ``spinning`` (ModeHarness.local_busy fails the step with it, since the
-    product's loops do not catch it; RV-OA-T1d round 5). ``parked``
+    product's loops do not catch it; RV-OA-T1d round 5). So does a loop whose
+    last WAKE_WINDOW waits ask for too little time (MAX_WAKES_PER_SECOND), as
+    waits of 0 s and 0.011 s by turns would (RV-OA-T1d round 6). ``short``
+    holds the due test times of the parked wakes at once (ShortWaitBridge).
+    ``parked``
     holds the waits on the clock per service, each asked whether it still
     sleeps (ModeHarness.local_busy): one the clock or the event woke counts
     as at work at once. Counted off only when the loop ran again, a step
@@ -478,8 +510,38 @@ def clocked_service_wait(
     repeats: weakref.WeakKeyDictionary[asyncio.Event, tuple[float, int, int]] = (
         weakref.WeakKeyDictionary()
     )
+    # Per event: the waits of the last WAKE_WINDOW calls as the product would
+    # wait them (at least its 0.01 s), and their sum.
+    waits_asked: weakref.WeakKeyDictionary[
+        asyncio.Event, tuple[deque[float], list[float]]
+    ] = weakref.WeakKeyDictionary()
+
+    def fail(event: asyncio.Event, text: str) -> None:
+        task = asyncio.current_task()
+        name = task.get_name() if task is not None else repr(event)
+        message = f"{name!r} {text} - would spin in operation"
+        if spinning is not None:
+            spinning.append(message)
+        raise AssertionError(message)
+
+    def rate(event: asyncio.Event, delay: float) -> None:
+        recent, total = waits_asked.setdefault(
+            event, (deque(maxlen=WAKE_WINDOW), [0.0])
+        )
+        if len(recent) == WAKE_WINDOW:
+            total[0] -= recent[0]
+        asked = max(_AT_ONCE, delay)
+        recent.append(asked)
+        total[0] += asked
+        if len(recent) == WAKE_WINDOW and total[0] * MAX_WAKES_PER_SECOND < WAKE_WINDOW:
+            fail(
+                event,
+                f"asks for {total[0]:.2f} s in {WAKE_WINDOW} waits"
+                f" ({WAKE_WINDOW / total[0]:.0f} wakes a second)",
+            )
 
     async def wait(service: Any, event: asyncio.Event, delay: float) -> None:
+        rate(event, delay)
         if delay <= _AT_ONCE:
             now = clock.monotonic()
             at, count, streak = repeats.get(event, (now, 0, 0))
@@ -489,15 +551,7 @@ def clocked_service_wait(
             if count == AT_ONCE_REPEATS:
                 streak += 1
                 if streak >= AT_ONCE_SPIN_STEPS:
-                    task = asyncio.current_task()
-                    name = task.get_name() if task is not None else repr(event)
-                    message = (
-                        f"{name!r} wakes at once in {streak} steps in a row"
-                        " - would spin in operation"
-                    )
-                    if spinning is not None:
-                        spinning.append(message)
-                    raise AssertionError(message)
+                    fail(event, f"wakes at once in {streak} steps in a row")
             repeats[event] = (now, count, streak)
             if count < AT_ONCE_REPEATS:
                 try:
@@ -516,6 +570,11 @@ def clocked_service_wait(
                 due.set_result(None)
 
         timer = clock.call_later(delay, wake)
+        # A parked wake at once: the bridge lets it end at its own test time
+        # within a step (ShortWaitBridge).
+        at_once = short if short is not None and delay <= _AT_ONCE else None
+        if at_once is not None:
+            at_once.append(timer.due)
         waiter = asyncio.ensure_future(event.wait())
         waits = None if parked is None else parked.setdefault(service, [])
 
@@ -531,11 +590,60 @@ def clocked_service_wait(
         finally:
             if waits is not None:
                 waits.remove(asleep)
+            if at_once is not None:
+                at_once.remove(timer.due)
             timer.cancel()
             waiter.cancel()
             due.cancel()
 
     return wait
+
+
+class ShortWaitBridge(LoopBridge):
+    """The bridge of the harness: with ordered=False a parked wake at once of
+    the local scheduler (clocked_service_wait, its 0.01 s on the test clock)
+    ends at its own test time within the step, as on a running system, not
+    at the end of the next step. Else a value of the local plant at its
+    freshness boundary (renew a rounding step before the clock) went on at
+    the next step end, where the next path stood on its boundary, and the
+    count of the spin guard ran on over three single wakes of different
+    paths (FIX-LP). ordered=True fires every timer at its own time anyway."""
+
+    def __init__(
+        self, hass: Any, clock: SteadyClock, *, short: list[float], **kwargs: Any
+    ) -> None:
+        super().__init__(hass, clock, **kwargs)
+        # The test times (clock.monotonic) the parked wakes at once are due.
+        self.short = short
+
+    def _short_ahead(self) -> float | None:
+        if not self.short:
+            return None
+        return max(1e-6, min(self.short) - self.clock.monotonic())
+
+    async def advance(self, seconds: float, *, step: float | None = None) -> None:
+        if self.ordered:
+            await super().advance(seconds, step=step)
+            return
+        remaining = seconds
+        step = seconds if step is None or step <= 0 else step
+        while remaining > 1e-9:
+            part = min(step, remaining)
+            await self.quiet()
+            for _ in range(MAX_SHORT_WAITS_PER_STEP):
+                ahead = self._short_ahead()
+                if ahead is None or ahead >= part - 1e-9:
+                    break
+                await super().advance(ahead)
+                part -= ahead
+                remaining -= ahead
+            else:
+                raise AssertionError(
+                    f"more than {MAX_SHORT_WAITS_PER_STEP} parked wakes at once"
+                    " in one step"
+                )
+            await super().advance(part)
+            remaining -= part
 
 
 def clocked_time_change(clock: SteadyClock) -> Callable[..., Callable[[], None]]:
@@ -601,6 +709,10 @@ class ModeHarness:
     between two reads (the heat demand turns unavailable now and then, it
     never does with ordered=True; OA-T1d-N4, RV-OA-T1d round 4 KL-R4-1)."""
 
+    # settle() runs ordered (each timer at its own test time) whatever the
+    # bridge does otherwise; False keeps the old bridge there too.
+    ordered_settle: ClassVar[bool] = True
+
     def __init__(
         self,
         hass: HomeAssistant,
@@ -640,9 +752,12 @@ class ModeHarness:
         self.parked: weakref.WeakKeyDictionary[Any, list[Callable[[], bool]]] = (
             weakref.WeakKeyDictionary()
         )
-        self.bridge = LoopBridge(
+        # The parked wakes at once of the local scheduler, by due test time.
+        self.short_waits: list[float] = []
+        self.bridge = ShortWaitBridge(
             hass,
             self.clock,
+            short=self.short_waits,
             busy=(self.simulator.busy, self.recordings_busy, self.local_busy),
         )
         # Loops of the local scheduler that would spin (clocked_service_wait).
@@ -706,7 +821,9 @@ class ModeHarness:
                 _attribute(
                     _LOCAL_SERVICE,
                     "_wait",
-                    clocked_service_wait(self.clock, self.parked, self.spinning),
+                    clocked_service_wait(
+                        self.clock, self.parked, self.spinning, self.short_waits
+                    ),
                 )
             )
             stack.enter_context(_attribute(LocalPassPacer, "_now", self._pacer_now()))
@@ -1435,7 +1552,26 @@ class ModeHarness:
         await self.hass.async_block_till_done()
         await self.sources_started()
         servers = _servers(self.current_mode())
-        waited = self.waited_for_objects = self.waited_for_real = 0.0
+        self.waited_for_objects = self.waited_for_real = 0.0
+        ordered = self.bridge.ordered
+        # Each timer at its own test time while the entry comes up: with the
+        # old bridge the local scheduler read about one path per step, and
+        # the stand-ins of the local plant view were back only after 255 to
+        # 295 of the 300 s (RESTART_LIMIT), which made each half of P10 of
+        # T06 and T17 take 14 to 19 s (TL-20; OA-T1d-N6). Ordered they are
+        # back after 10 to 15 s, as on a running system.
+        self.bridge.ordered = ordered or self.ordered_settle
+        try:
+            waited = await self._settle_steps(since, real, servers)
+        finally:
+            self.bridge.ordered = ordered
+        return waited
+
+    async def _settle_steps(
+        self, since: Counts, real: Register | None, servers: Iterable[str]
+    ) -> float:
+        """The fine steps of settle (see there)."""
+        waited = 0.0
         while waited < RESTART_LIMIT:
             asked = self.counts() - since
             if all(asked.of(name) for name in servers):
@@ -2154,7 +2290,8 @@ def added_rows(e: TransitionEvidence, *, scan: bool = False) -> list[str]:
     """Rows a reload or restart adds to the register of the live entry right
     before the reload (``live``, else the one after the change), less the
     local single entities of paths first read after the reload began (the
-    live entry reads them at the same time, ``read_later``); with a local
+    live entry reads them at the same time, ``read_later``) and the rows
+    calculated from such paths (DERIVED_LOCAL_ROWS); with a local
     access at the end, without those of the slow local reads unless
     ``scan``."""
     found = []
@@ -2166,6 +2303,10 @@ def added_rows(e: TransitionEvidence, *, scan: bool = False) -> list[str]:
             key
             for key in register.entities.keys() - live.entities.keys()
             if _local_path(key[1]) not in e.read_later
+            and not any(
+                key[1].endswith(end) and set(paths) & e.read_later
+                for end, paths in DERIVED_LOCAL_ROWS.items()
+            )
         }
         if "L" in e.mode and not scan:
             added = {key for key in added if not local_scan(key, added)}
