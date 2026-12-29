@@ -1,6 +1,6 @@
 {
   "package": "FIX-LP",
-  "note": "Mutants of FIX-LP and its follow-up FIX-LP-N1 (freshness of a local reading at the exact boundary): 1 the freshness worked out from the age again (now - observed against the limits), 2 the expiry only after the clock passed observed + three intervals, 3 lateness only after the clock passed observed + the late limit. Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
+  "note": "Mutants of FIX-LP and its follow-up FIX-LP-N1 (freshness of a local reading at the exact boundary): 1 the freshness worked out from the age again (now - observed against the limits), 2 the expiry only after the clock passed observed + three intervals, 3 lateness only after the clock passed observed + the late limit, 4 a fresh reading worked out again only at its late limit instead of a little before it. Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
   "mutants": [
     {
       "id": "M-FIX-LP-1",
@@ -29,6 +29,16 @@
       "file": "custom_components/bosch_buderus_heating/local_polling/inventory.py",
       "search": "                if now >= late_at\n",
       "replace": "                if now > late_at\n",
+      "killers": [
+        "tests/test_local_expiry_boundary.py::test_a_reading_at_its_late_limit_is_late_without_another_wake"
+      ]
+    },
+    {
+      "id": "M-FIX-LP-4",
+      "description": "the view of a fresh reading is worked out again only at its late limit, not a little before it (renew without RENEW_MARGIN)",
+      "file": "custom_components/bosch_buderus_heating/local_polling/inventory.py",
+      "search": "                renew = late_at - RENEW_MARGIN\n",
+      "replace": "                renew = late_at\n",
       "killers": [
         "tests/test_local_expiry_boundary.py::test_a_reading_at_its_late_limit_is_late_without_another_wake"
       ]

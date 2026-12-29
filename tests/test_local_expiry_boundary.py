@@ -81,7 +81,8 @@ def test_a_reading_at_its_boundary_has_expired_without_another_wake() -> None:
 def test_a_reading_at_its_late_limit_is_late_without_another_wake() -> None:
     """FIX-LP-S03: on a clock that has reached observed + the late limit,
     while now - observed rounds below it, the reading is late and its next
-    change (expiry) lies ahead of the clock, not behind it."""
+    change (expiry) lies ahead of the clock, not behind it; a moment before,
+    it is fresh and changes a little before the late limit."""
     inventory, record = _inventory(LATE_OBSERVED)
     assert LATE_BOUNDARY - LATE_OBSERVED < 70
     assert LATE_BOUNDARY >= LATE_OBSERVED + 70
@@ -92,6 +93,13 @@ def test_a_reading_at_its_late_limit_is_late_without_another_wake() -> None:
     assert view.freshness is Freshness.LATE and view.available
     assert renew > LATE_BOUNDARY
     assert renew == LATE_OBSERVED + 3 * INTERVAL - 0.001
+
+    before = LATE_BOUNDARY - SHORTEST_WAIT
+    view, renew = inventory.timed_view(
+        record, before, source_ready=True, interval=INTERVAL
+    )
+    assert view.freshness is Freshness.FRESH and view.available
+    assert renew == LATE_OBSERVED + 70 - 0.001
 
 
 async def test_a_wake_due_at_once_still_waits_the_shortest_wait() -> None:
@@ -106,6 +114,7 @@ async def test_a_wake_due_at_once_still_waits_the_shortest_wait() -> None:
 
 
 @pytest.mark.multiday
+@pytest.mark.timeout(300)
 @pytest.mark.usefixtures("socket_enabled")
 async def test_a_day_in_ol_never_wakes_the_ageing_loop_at_once(
     hass: Any,
