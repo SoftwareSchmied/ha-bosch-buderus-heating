@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from .entity_use import EntityUse
     from .local_pacing import LocalPassPacer
     from .local_selection import LocalSelection
+    from .plant_model import PlantModel
     from .pointt import Gateway, Resource
     from .update_gate import PassMemo
     from .write_confirmation import AwaitingConfirmations
@@ -97,6 +98,11 @@ class CoordinatorView(Protocol):
     _hold_task: asyncio.Task[None] | None
     _inventory_expiry: Callable[[], None] | None
     _local_passes: LocalPassPacer
+
+    # The cloud coordinators; read by the clean-up of entries without a
+    # source (``local_only_cleanup``): the plant and the pause after a 429.
+    plant_model: PlantModel
+    _cloud_backoff_until: float
 
     # Only a plant without a cloud account (iCom).
     without_cloud: bool
