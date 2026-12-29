@@ -11,9 +11,11 @@ helper that runs in the event loop imports nothing late.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any, Final
 
 from custom_components.bosch_buderus_heating.local_api.decoder import decode_resource
@@ -53,10 +55,68 @@ HOT_GAS: Final = "/heatSources/hs1/refrigerant/hotGasTemp"
 # series of their own.
 
 
+# Units as a K40 sends them, by the kind of the path (OA-T1d-N6, RV-OA-11b
+# round 3): before, every path answered in "C", also the volume flow of a heat
+# source, and the unit rule of local single values then dropped the unit and
+# class its cloud gives it (primary_flow_rate_pc0 without L/h). The paths of
+# the redacted capture of a K40 heat pump keep its unit (also for the other
+# circuits, sources and devices of the same kind); every other path takes the
+# unit its name says, and a state, a status or a text none.
+_CAPTURE: Final = (
+    Path(__file__).parents[1]
+    / "fixtures"
+    / "local_capture"
+    / "k40rf-heat-pump-2026-11-08.jsonl"
+)
+_NUMBERED: Final = re.compile(r"/(hs|hc|dhw|zone|device|sc|input)\d+(?=/|$)")
+
+
+def _template(path: str) -> str:
+    return _NUMBERED.sub(lambda match: f"/{match.group(1)}N", path)
+
+
+def _captured_units() -> dict[str, str]:
+    units: dict[str, str] = {}
+    for line in _CAPTURE.read_text(encoding="utf-8").splitlines():
+        body = json.loads(line).get("body") or {}
+        unit = body.get("unitOfMeasure")
+        if isinstance(unit, str) and isinstance(body.get("id"), str):
+            units.setdefault(_template(body["id"]), unit)
+    return units
+
+
+CAPTURED_UNITS: Final = _captured_units()
+# The unit a path's last part says, in this order (the first match counts).
+KIND_UNITS: Final[tuple[tuple[str, str], ...]] = (
+    (r"humidity", "%"),
+    (r"airquality", "ppm"),
+    (r"volumeflow", "l/h"),
+    (r"temp|setpoint", "C"),
+    (r"pressure", "bar"),
+    (r"modulation|speed|position", "%"),
+    (r"power$", "W"),
+    (r"consumption|yield", "kWh"),
+    (r"remainingtime", "mins"),
+    (r"runtime", "h"),
+)
+
+
 def unit_of(path: str) -> str | None:
-    """The unit of the synthetic answer of a path: none for a count."""
-    count = path.endswith("/numberOfStarts") and not path.startswith("/recordings/")
-    return None if count else "C"
+    """The unit of the synthetic answer of a path: the unit of its kind as
+    the plant sends it; none for a count, a state or a text. A recording
+    keeps "C" (its series are not single values)."""
+    if path.startswith("/recordings/"):
+        return "C"
+    if path.endswith("/numberOfStarts"):
+        return None
+    captured = CAPTURED_UNITS.get(_template(path))
+    if captured is not None:
+        return captured
+    leaf = path.rsplit("/", 1)[-1].lower()
+    for pattern, unit in KIND_UNITS:
+        if re.search(pattern, leaf):
+            return unit
+    return None
 
 
 VALUES: Final[dict[str, float]] = {HOT_GAS: 41.5}

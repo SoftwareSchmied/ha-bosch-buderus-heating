@@ -99,6 +99,7 @@ from tests.helpers.mode_harness import (
     Named,
     Register,
     TransitionEvidence,
+    _paths,
     _placeholders,
     local_scan,
     transition_failures,
@@ -656,6 +657,14 @@ class ChaosHarness(ModeHarness):
     """The mode harness with outages of its servers and the evidence of one
     step of any kind (``observe``)."""
 
+    # A new start settles on the old bridge as every other part of a step:
+    # ordered, it read every path of the local plant within seconds while the
+    # live entry before and the hour after read about one path per step, and
+    # the sequences then judged the end of the slow reads against the start
+    # of a fast one (OA-T1d-N6: derived rows added by a reload, the readings
+    # the app plant lacks after add_app; ModeHarness.change keeps it ordered).
+    ordered_settle: ClassVar[bool] = False
+
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.local = OutageLocal()
@@ -1175,8 +1184,10 @@ class HaChaos(ModelMachine):
         harness = self.harness
         assert harness is not None
         registers: dict[str, Any] = {}
+        first: list[int] = []
 
         async def again() -> None:
+            first.append(len(harness.local.reads))
             (
                 registers["reloaded"],
                 registers["restarted"],
@@ -1188,11 +1199,15 @@ class HaChaos(ModelMachine):
         # slow local reads at once: P10a judges added rows), P10 and P10a of
         # the half against the register before it.
         self.verify(state.mode, half, evidence, Named(grows=True), CHANGE_CHECKS)
+        # The paths first read after the new start (as ModeHarness.change):
+        # P10a excuses the rows that follow them.
+        reads = harness.local.reads
         kept = replace(
             evidence,
             after=evidence.before,
             reloaded=registers["reloaded"],
             restarted=registers["restarted"],
+            read_later=_paths(reads[first[0] :]) - _paths(reads[: first[0]]),
         )
         self.verify(state.mode, half, kept, Named(), RESTART_CHECKS, half=half)
 

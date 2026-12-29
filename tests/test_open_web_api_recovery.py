@@ -67,6 +67,14 @@ async def run_for(harness: ModeHarness, seconds: float) -> None:
         await harness.advance(min(STEP, left), step=STEP)
 
 
+def measured(harness: ModeHarness) -> ModeHarness:
+    """The harness with the ordered bridge, set before ``async with``
+    (OA-T1d-S21): a test that counts requests or measures times sees every
+    timer fire at its own test time (RV-OA-T1d round 2, 3b)."""
+    harness.bridge.ordered = True
+    return harness
+
+
 def running(harness: ModeHarness) -> OpenWebApiCoordinator:
     """The coordinator of the running source of the Open Web API."""
     assert harness.entry is not None
@@ -114,8 +122,8 @@ async def test_oa_5a_n3_s01_an_o_entry_recovers_after_an_outage_past_the_hold(
     the probes of the window as probe_recovery (K-c)."""
     caplog.set_level(logging.DEBUG, logger=INTEGRATION)
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
-    async with mode_harness(
-        hass, "O", hass_storage=hass_storage, tmp_path=tmp_path
+    async with measured(
+        mode_harness(hass, "O", hass_storage=hass_storage, tmp_path=tmp_path)
     ) as harness:
         await run_for(harness, SETTLE)
         coordinator = running(harness)
@@ -205,8 +213,8 @@ async def test_oa_5a_n3_s10_an_unexpected_error_of_the_probe_is_shown_once(
     recovers once the probe answers."""
     caplog.set_level(logging.DEBUG, logger=INTEGRATION)
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
-    async with mode_harness(
-        hass, "O", hass_storage=hass_storage, tmp_path=tmp_path
+    async with measured(
+        mode_harness(hass, "O", hass_storage=hass_storage, tmp_path=tmp_path)
     ) as harness:
         await run_for(harness, SETTLE)
         coordinator = running(harness)
@@ -275,8 +283,8 @@ async def test_oa_5a_n3_s02_explicit_refreshes_follow_the_main_interval_of_the_p
     interval (explicit refreshes and cycles together), never as a write."""
     assert await async_setup_component(hass, "homeassistant", {})
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
-    async with mode_harness(
-        hass, "O", hass_storage=hass_storage, tmp_path=tmp_path
+    async with measured(
+        mode_harness(hass, "O", hass_storage=hass_storage, tmp_path=tmp_path)
     ) as harness:
         assert harness.entry is not None
         await run_for(harness, SETTLE)

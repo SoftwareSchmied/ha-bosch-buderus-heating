@@ -1,0 +1,299 @@
+{
+  "package": "OA-LL",
+  "note": "Killer mutants of package OA-LL (budget runs of the coordinator of the Open Web API on the test clock, plan 8.1, gate G-W5). M-04-1, M-63-1, M-03-1, M-23-1, M-36-1 and M-62-2 repeat catalog mutants of OA-2a, OA-2b, OA-5a and OA-1b with the long runs as killers; M-OA-LL-1 breaks the O plan, M-OA-LL-9 and -10 the outage log, M-OA-LL-11 the paired readings of OL, M-OA-LL-13 the local read rate of OL (a refresh of every locally shown reading in each update pass, about 2 % more: killed by LOCAL_ABOVE of 1 %), M-OA-LL-14 the slower cloud rate of locally shown readings, M-OA-LL-18 the local poller of the paired readings (ten minutes without reads while the access stays ready), M-OA-LL-19 and -20 the event loop (150 ms of computation or of sleep in every cycle); M-OA-LL-2 to -8, -12, -15 to -17 and -21 to -23 break the tools of the runs (killed by their self-tests). Applied only to a private copy, never to the repository; the long-run killers need BBH_MULTIDAY=1.",
+  "mutants": [
+    {
+      "id": "M-04-1",
+      "description": "as M-04 (OA-2a): the gate books a bulk query by its size; the long runs find the book of the gate above the requests sent",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "            state.book.add(now, ticket.purpose)\n            state.mirror.take(now)\n        self._observe_budget",
+      "replace": "            state.book.add(now, ticket.purpose, ticket.size)\n            state.mirror.take(now, ticket.size)\n        self._observe_budget",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p01_p03_a_day_of_a_large_plant_in_o_stays_within_its_share",
+        "tests/test_open_web_api_long_runs.py::test_oa_p16_five_reloads_in_ten_minutes"
+      ]
+    },
+    {
+      "id": "M-63-1",
+      "description": "as M-63 (OA-2a): old slots of the book are never dropped; over a week the book grows past 24 h",
+      "file": "custom_components/bosch_buderus_heating/gcra.py",
+      "search": "for index in [index for index in self._slots if index <= current - BOOK_SLOTS]:",
+      "replace": "for index in []:",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p05_a_week_with_restarts_and_writes",
+        "tests/test_open_web_api_long_runs.py::test_oa_p21_a_week_holds_its_memory"
+      ]
+    },
+    {
+      "id": "M-03-1",
+      "description": "as M-03 (OA-2b): the book of the gate is not saved; after a restart the gate has forgotten the requests of the last 24 h",
+      "file": "custom_components/bosch_buderus_heating/request_gate_store.py",
+      "search": "self._store.async_delay_save(self._write_data, SAVE_DELAY_SECONDS)",
+      "replace": "pass",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p05_a_week_with_restarts_and_writes"
+      ]
+    },
+    {
+      "id": "M-23-1",
+      "description": "as M-23 (OA-2a): the a of an answer of a known scope is ignored, the estimate of the gate follows only its own book (OA-P-04)",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "        else:\n            state.mirror.observe(now, budget.available)\n",
+      "replace": "        else:\n            pass\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p04_foreign_use_of_0_3_q_changes_nothing"
+      ]
+    },
+    {
+      "id": "M-36-1",
+      "description": "as M-36 (OA-5a): an explicit refresh is booked as a write; update_entity every minute fills the write budget",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        elif self.explicit:\n            purpose = Purpose.EXPLICIT\n",
+      "replace": "        elif self.explicit:\n            purpose = Purpose.WRITE\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p13_update_entity_every_minute_for_a_day"
+      ]
+    },
+    {
+      "id": "M-62-2",
+      "description": "as M-62 (OA-1b catalog M-62): the web catalog loads in the event loop instead of the import executor",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/_spec_catalog.py",
+      "search": "    return await hass.async_add_import_executor_job(load_web_catalog, profile)\n",
+      "replace": "    return load_web_catalog(profile)\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p20_no_callback_blocks_the_loop"
+      ]
+    },
+    {
+      "id": "M-OA-LL-1",
+      "description": "the O plan aims at 0.9 q instead of 0.6 q: the large plant is no longer stretched (OA-P-01/03)",
+      "file": "custom_components/bosch_buderus_heating/read_plan.py",
+      "search": "            _MINUTES_15, _HOUR, _MINUTES_15, 0.6, O_RESERVE, local=False\n",
+      "replace": "            _MINUTES_15, _HOUR, _MINUTES_15, 0.9, O_RESERVE, local=False\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p01_p03_a_day_of_a_large_plant_in_o_stays_within_its_share"
+      ]
+    },
+    {
+      "id": "M-OA-LL-2",
+      "description": "tool: the sliding window also counts a request exactly 24 h after the first",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "bisect.bisect_left(ordered, moment + width, lo=index)",
+      "replace": "bisect.bisect_right(ordered, moment + width, lo=index)",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s01_the_window_of_24_h_slides_over_every_request"
+      ]
+    },
+    {
+      "id": "M-OA-LL-3",
+      "description": "tool: every failed answer counts as a 429",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "if entry.status == 429 and",
+      "replace": "if entry.status != 200 and",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s02_429_and_the_age_of_each_reading"
+      ]
+    },
+    {
+      "id": "M-OA-LL-4",
+      "description": "tool: the age of a reading ignores the time from its last answer to the end of the run",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "points = [since, *sorted(moments), until]",
+      "replace": "points = [since, *sorted(moments), max(moments, default=until)]",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s02_429_and_the_age_of_each_reading"
+      ]
+    },
+    {
+      "id": "M-OA-LL-5",
+      "description": "tool: the book loses the purpose of the ticket",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "purpose = None if ticket is None else str(ticket.purpose)",
+      "replace": "purpose = None",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s03_the_book_keeps_the_purpose_of_each_ticket"
+      ]
+    },
+    {
+      "id": "M-OA-LL-6",
+      "description": "tool: a closed known gap stays an expected failure (not strict)",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "        if closed:\n            pytest.fail(",
+      "replace": "        if False:\n            pytest.fail(",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s05_a_known_gap_is_strict"
+      ]
+    },
+    {
+      "id": "M-OA-LL-7",
+      "description": "tool: the measure of a blockade finds no slow callback",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "            if computed + held > limit and not _steps_of(handle, caller):\n",
+      "replace": "            if computed + held > limit * 100 and not _steps_of(handle, caller):\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s06_a_callback_that_holds_the_loop_is_found"
+      ]
+    },
+    {
+      "id": "M-OA-LL-8",
+      "description": "tool: a callback that runs others inline is charged with their time as well",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "            computed = max(0.0, used - nested_cpu)\n",
+      "replace": "            computed = max(0.0, used)\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s06_a_callback_that_holds_the_loop_is_found"
+      ]
+    },
+    {
+      "id": "M-OA-LL-9",
+      "description": "the outage log reports every failure after its error at ERROR again (the reported branch skipped); killed by OA-F-38 (a second ERROR line in the outage)",
+      "file": "custom_components/bosch_buderus_heating/refresh_outage.py",
+      "search": "        if self.reported:\n            self._logger.debug(",
+      "replace": "        if False:\n            self._logger.debug(",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_f38_a_day_of_outage_logs_one_error"
+      ]
+    },
+    {
+      "id": "M-OA-LL-10",
+      "description": "the outage log reports each failure of a short outage at ERROR instead of DEBUG",
+      "file": "custom_components/bosch_buderus_heating/refresh_outage.py",
+      "search": "        self._logger.debug(\n            \"Error fetching %s data: %s. Logged as an error if it lasts %d minutes\",",
+      "replace": "        self._logger.error(\n            \"Error fetching %s data: %s. Logged as an error if it lasts %d minutes\",",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_f38_a_day_of_outage_logs_one_error"
+      ]
+    },
+    {
+      "id": "M-OA-LL-11",
+      "description": "OL never counts a paired reading as shown locally: the cloud keeps reading the paired readings at their own rate (OA-P-02, OA-P-23)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                            served.add(path)\n",
+      "replace": "                            pass\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p23_a_day_without_the_local_access_in_ol",
+        "tests/test_open_web_api_long_runs.py::test_oa_p02_a_day_in_ol_stays_within_a_quarter_of_q"
+      ]
+    },
+    {
+      "id": "M-OA-LL-12",
+      "description": "tool: the local interface answers numbers as floats, which no local reading accepts as a measurement",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "                    value = Decimal(str(value))\n",
+      "replace": "                    value = float(value)\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s08_the_local_interface_answers_its_paired_readings"
+      ]
+    },
+    {
+      "id": "M-OA-LL-13",
+      "description": "OL asks a refresh of every locally shown reading in each update pass: the local access reads its paired readings more often than in L (OA-P-02 local, LOCAL_ABOVE 1 %)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                        if shown is not None and shown.source is SnapshotSource.LOCAL:\n                            served.add(path)\n",
+      "replace": "                        if shown is not None and shown.source is SnapshotSource.LOCAL:\n                            served.add(path)\n                            selection.request_refresh(path)\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p02_ol_reads_locally_as_in_l"
+      ]
+    },
+    {
+      "id": "M-OA-LL-14",
+      "description": "a reading shown from the local access is never skipped at the slower cloud rate: the cloud reads it at the rate of its group while its local value is fresh (OA-P-02, unexplained cloud reads)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        due = self._local_served.get(path)\n        if due is None:\n            return False\n        if self.read_plan.paired_reads is PairedReads.SKIP_WHILE_LOCAL:",
+      "replace": "        due = self._local_served.get(path)\n        if due is None or due is not None:\n            return False\n        if self.read_plan.paired_reads is PairedReads.SKIP_WHILE_LOCAL:",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p02_a_day_in_ol_stays_within_a_quarter_of_q"
+      ]
+    },
+    {
+      "id": "M-OA-LL-15",
+      "description": "tool: a late local value of a healthy, ready local access explains an exit from the slower cloud rate again (RV-OA-LL round 4 K-1)",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "        return self.failing or self.condition != \"ready\"\n",
+      "replace": "        return self.stale or self.failing or self.condition != \"ready\"\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s09_a_reading_leaves_the_slower_rate_only_for_a_reason"
+      ]
+    },
+    {
+      "id": "M-OA-LL-16",
+      "description": "tool: a long run moves the clock with the old bridge (every timer due in a step fires at its end)",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "    harness.bridge.ordered = True\n",
+      "replace": "    harness.bridge.ordered = False\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s10_a_long_run_moves_the_clock_in_order"
+      ]
+    },
+    {
+      "id": "M-OA-LL-17",
+      "description": "tool: the bridge of a run with its own simulator waits only for the simulator, not for a run of the recordings or the local scheduler (RV-OA-T1d W-3)",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "        busy=(simulator.busy, harness.recordings_busy, harness.local_busy),\n",
+      "replace": "        busy=(simulator.busy,),\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s10_a_long_run_moves_the_clock_in_order"
+      ]
+    },
+    {
+      "id": "M-OA-LL-18",
+      "description": "the local poller stops for ten minutes every two hours while its access stays ready: the paired readings of OL age, the cloud reads them at the rate of their group without a reason (OA-P-02 day, RV-OA-LL round 5 KL-3)",
+      "file": "custom_components/bosch_buderus_heating/local_polling/service.py",
+      "search": "        \"\"\"One pass of the scheduler; returns how long to wait at most.\"\"\"\n        now = self._clock()\n",
+      "replace": "        \"\"\"One pass of the scheduler; returns how long to wait at most.\"\"\"\n        now = self._clock()\n        if 3600 <= now % 7200 < 4200:\n            return 4200 - now % 7200\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p02_a_day_in_ol_stays_within_a_quarter_of_q"
+      ]
+    },
+    {
+      "id": "M-OA-LL-19",
+      "description": "every cycle of the coordinator computes 150 ms in the event loop before its readings: a blockade even on a loaded machine (OA-P-20, normalized or twice; RV-OA-LL round 5 W-1)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "    async def _async_update_data(self) -> Any:\n        data = await super()._async_update_data()\n",
+      "replace": "    async def _async_update_data(self) -> Any:\n        end = time.thread_time() + 0.15\n        while time.thread_time() < end:\n            pass\n        data = await super()._async_update_data()\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p20_no_callback_blocks_the_loop"
+      ]
+    },
+    {
+      "id": "M-OA-LL-20",
+      "description": "every cycle of the coordinator sleeps 150 ms in the event loop (three waits of 50 ms: TL-20 fails a single one over 0.1 s): the wall criterion of OA-P-20 finds it whatever the load (RV-OA-LL round 5 W-1)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "    async def _async_update_data(self) -> Any:\n        data = await super()._async_update_data()\n",
+      "replace": "    async def _async_update_data(self) -> Any:\n        for _ in range(3):\n            time.sleep(0.05)\n        data = await super()._async_update_data()\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p20_no_callback_blocks_the_loop"
+      ]
+    },
+    {
+      "id": "M-OA-LL-21",
+      "description": "tool: the ordered bridge steps on while the loop still has work ready: a background task (the new start of a source) ends with the turns of later steps (RV-OA-LL round 5 K-1)",
+      "file": "tests/helpers/fake_clock.py",
+      "search": "        ready = getattr(loop, \"_ready\", None)\n        if ready is None:\n            return\n",
+      "replace": "        ready = getattr(loop, \"_ready\", None)\n        if ready is not None:\n            return\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s12_the_ordered_bridge_lets_ready_work_end_before_a_step"
+      ]
+    },
+    {
+      "id": "M-OA-LL-22",
+      "description": "tool: a slow callback is not measured against the load (the slowdown of the reference work stays 1)",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "                slowdown = max(1.0, runs[len(runs) // 2] / base)\n",
+      "replace": "                slowdown = 1.0\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s11_a_slow_callback_is_measured_against_the_load"
+      ]
+    },
+    {
+      "id": "M-OA-LL-23",
+      "description": "tool: a callback that held the loop twice is no blockade unless it did so a third time",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "        entry for entry in entries if entry.normalized > limit or seen[entry.name] > 1\n",
+      "replace": "        entry for entry in entries if entry.normalized > limit or seen[entry.name] > 2\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s11_a_slow_callback_is_measured_against_the_load"
+      ]
+    }
+  ]
+}
