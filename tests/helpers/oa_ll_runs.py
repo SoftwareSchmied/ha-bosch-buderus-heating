@@ -31,9 +31,9 @@ A larger plant (4 heating circuits, 2 hot water circuits, zones) comes from
 ``large_plant``: the synthetic K40 plant of the simulator with its circuits
 copied under other IDs (no value of a real plant). ``PairedLocal`` is the
 local interface of a plant as the gateway has it (its paired readings);
-in a run with it the reads due within a step run in that step (draining:
-the time change fires again at the same instant; the local scheduler starts
-each next pass with a timer of its own).
+in a run with it the local scheduler waits on the test clock, the ordered
+bridge fires each of its wakes at its own test time, and a reading answered
+again and again at one time fails the step (checked_steps).
 
 The tools of the runs: ``known_gap`` (a strict expected failure with its
 owner) and ``slow_callbacks`` (the callbacks that hold the event loop).
@@ -64,7 +64,6 @@ from collections.abc import (
 )
 from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass, field
-from datetime import timedelta
 from decimal import Decimal
 from itertools import pairwise
 from pathlib import Path
@@ -80,7 +79,6 @@ from homeassistant.helpers import frame
 
 from custom_components.bosch_buderus_heating import (
     cloud_pauses,
-    local_budget,
     managed_open_web_api,
     request_gate,
     request_gate_store,
@@ -95,7 +93,6 @@ from custom_components.bosch_buderus_heating.managed_open_web_api import (
     OpenWebApiCoordinator,
     OpenWebApiSource,
 )
-from tests.ha_test_helpers import async_fire_time_changed
 from tests.helpers.fake_clock import LoopBridge
 from tests.helpers.mode_harness import (
     GATEWAY_ID,
@@ -116,10 +113,14 @@ from tests.test_local_polling import missing, success
 DAY: Final = 86400.0
 # q of the pinned contracts (default: 1000 per 24 h).
 QUOTA: Final = 1000
-# The clock step of a long run: the wake-up of every read plan (60 s).
+# The clock step of a long run: the wake-up of every read plan (60 s). Every
+# long run moves the clock with the ordered bridge (long_run): each timer due
+# within a step fires at its own test time, so the step size changes no
+# count, rate or time (OA-T1d-S21).
 STEP: Final = 60.0
-# The clock step of a run with a local access: the reads due within a step
-# run in it (draining), so the step of the read plans serves as well.
+# The clock step of a run with a local access: the local scheduler waits on
+# the test clock and its wakes within a step fire in order, so the step of
+# the read plans serves as well.
 LOCAL_STEP: Final = STEP
 REPORT: Final = "BBH_LONG_RUN_REPORT"
 # The test plugin of Home Assistant (renamed with HA 2026.12).
@@ -152,14 +153,8 @@ SOURCE_READINGS: Final = (
     "/heatSources/sensors/evaporatorTemp_tl1",
     "/heatSources/sensors/evaporatorTemp_tl2",
 )
-# The most rounds of firing the time change again within one step
-# (draining); a round that starts no local read ends it. An entry in L
-# still searching its local catalog starts several hundred reads a step;
-# a lower bound would hold back its regular reads.
-DRAIN_ROUNDS: Final = 1000
-DRAIN_SLACK: Final = timedelta(milliseconds=10)
 # The most answers of one reading at one time of the clock (a regular read
-# and a refresh may meet within one step).
+# and a refresh may meet at one time).
 SAME_TIME_ANSWERS: Final = 3
 
 
@@ -518,9 +513,11 @@ class ServedExit:
 
     @property
     def explained(self) -> bool:
-        """The cloud may read it again: the local value was late, or the
-        local access failed or was not ready."""
-        return self.stale or self.failing or self.condition != "ready"
+        """The cloud may read it again: the local access failed or was not
+        ready (a pause, a search). A late local value of a healthy, ready
+        access explains nothing: it is a fault of its own, of the product or
+        of the run (RV-OA-LL round 4 K-1)."""
+        return self.failing or self.condition != "ready"
 
 
 def local_targets(harness: ModeHarness) -> tuple[dict[str, int], str | None]:
@@ -609,7 +606,9 @@ def simulator_for(
     harness: ModeHarness, plant: SimGateway, profile: str = "k40-web"
 ) -> SimulatedOpenWebApi:
     """Give the harness a simulator with this plant and contract profile
-    (before it starts); the bridge waits for its requests in flight."""
+    (before it starts). Its new bridge runs ordered and waits, as the one of
+    the harness, for the requests to the simulator in flight, a run of the
+    recordings and the local scheduler at work (RV-OA-T1d W-3)."""
     simulator = SimulatedOpenWebApi(
         profile=profile,
         clock=harness.clock,
@@ -617,8 +616,39 @@ def simulator_for(
         keys={KEY: "valid"},
     )
     harness.simulator = simulator
-    harness.bridge = LoopBridge(harness.hass, harness.clock, busy=(simulator.busy,))
+    harness.bridge = LoopBridge(
+        harness.hass,
+        harness.clock,
+        busy=(simulator.busy, harness.recordings_busy, harness.local_busy),
+        ordered=True,
+    )
     return simulator
+
+
+def long_run_harness(
+    hass: HomeAssistant,
+    mode: str,
+    *,
+    hass_storage: dict[str, Any],
+    tmp_path: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    plant: SimGateway | None = None,
+    profile: str = "k40-web",
+    local: LocalServer | None = None,
+) -> ModeHarness:
+    """The harness of a long run, not started yet (long_run). Every long run
+    measures counts, rates or times, so its bridge runs ordered (set before
+    ``async with``, OA-T1d-S21) and waits for the simulator, the
+    recordings and the local scheduler (RV-OA-T1d W-3)."""
+    harness = mode_harness(hass, mode, hass_storage=hass_storage, tmp_path=tmp_path)
+    if plant is not None or profile != "k40-web":
+        simulator_for(harness, plant or default_gateway(GATEWAY_ID), profile)
+    harness.bridge.ordered = True
+    if local is not None:
+        harness.local = local
+    if isinstance(local, PairedLocal):
+        monkeypatch.setattr(harness, "advance", checked_steps(harness, local))
+    return harness
 
 
 @asynccontextmanager
@@ -640,19 +670,16 @@ async def long_run(
     ``own_task`` the harness starts and stops in a task of its own (the
     measure of a blockade leaves out the steps of the test itself)."""
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
-    harness = mode_harness(hass, mode, hass_storage=hass_storage, tmp_path=tmp_path)
-    if plant is not None or profile != "k40-web":
-        simulator_for(harness, plant or default_gateway(GATEWAY_ID), profile)
-    if local is not None:
-        harness.local = local
-    if isinstance(local, PairedLocal):
-        # Within a step the test clock stands still: any spacing of the local
-        # budget (0.1 s to 1 s between two starts of a track) would let one
-        # read through per pass, where a minute allows dozens; the reads due
-        # within a step then run in it, one after the other.
-        monkeypatch.setattr(local_budget, "MINIMUM_START_GAP", 0.0)
-        monkeypatch.setattr(local_budget, "MAXIMUM_START_GAP", 0.0)
-        monkeypatch.setattr(harness, "advance", draining(harness, local))
+    harness = long_run_harness(
+        hass,
+        mode,
+        hass_storage=hass_storage,
+        tmp_path=tmp_path,
+        monkeypatch=monkeypatch,
+        plant=plant,
+        profile=profile,
+        local=local,
+    )
     book = RequestBook.attach(harness)
     if not own_task:
         async with harness:
@@ -667,52 +694,26 @@ async def long_run(
     await asyncio.create_task(harness.__aexit__(None, None, None))
 
 
-def draining(
+def checked_steps(
     harness: ModeHarness, local: PairedLocal
 ) -> Callable[..., Coroutine[Any, Any, None]]:
-    """The step of the harness for a run with a local interface: after each
-    step the time change fires again at the same instant until no further
-    local read starts (at most DRAIN_ROUNDS times). A pass of the local
-    service starts the next one with a timer of its own, which a step of the
-    bridge fires only once; the clock stands still within the step, so the
-    reads due in it would otherwise wait for the next step (one per track
-    and step, far below the reads a minute allows). Before each round the
-    requests to the simulator in flight end (LoopBridge.quiet, as before a
-    step of the bridge): the time change fires every timer that is due
-    within the test time, also the time-out of a request in flight. The
-    local interface answers in the loop without a socket (PairedLocal), so
-    nothing of it is in flight between two rounds. A reading answered more
-    than SAME_TIME_ANSWERS times at one time of the clock fails the step at
-    once: no local period is 0 (a regular read and a refresh may meet in one
-    step), so a fault that reads it again and again within one step would
-    only end after DRAIN_ROUNDS rounds of every step."""
+    """The step of the harness for a run with a local interface: a reading
+    answered more than SAME_TIME_ANSWERS times at one time of the clock
+    fails the step. No local period is 0 (a regular read and a refresh may
+    meet at one time), so a fault that reads a reading again and again
+    without the clock moving is caught at its first step. The local
+    scheduler waits on the test clock and the ordered bridge fires each of
+    its wakes at its own test time (OA-T1d), so the reads due within a step
+    run in it without any help of the run."""
     advance = harness.advance
-    bridge = harness.bridge
 
-    async def step_and_drain(seconds: float, *, step: float | None = None) -> None:
-        remaining = seconds
-        size = seconds if step is None or step <= 0 else step
-        while remaining > 1e-9:
-            part = min(size, remaining)
-            await advance(part)
-            remaining -= part
-            for _ in range(DRAIN_ROUNDS):
-                before = len(local.reads)
-                await bridge.quiet()
-                async_fire_time_changed(
-                    harness.hass,
-                    bridge.start + timedelta(seconds=bridge.elapsed) + DRAIN_SLACK,
-                )
-                await harness.hass.async_block_till_done()
-                await bridge.quiet()
-                if len(local.reads) == before:
-                    break
-            assert not local.repeated, (
-                "read again and again at the same time of the clock:"
-                f" {local.repeated[:5]}"
-            )
+    async def checked(seconds: float, *, step: float | None = None) -> None:
+        await advance(seconds, step=step)
+        assert not local.repeated, (
+            f"read again and again at the same time of the clock: {local.repeated[:5]}"
+        )
 
-    return step_and_drain
+    return checked
 
 
 @asynccontextmanager

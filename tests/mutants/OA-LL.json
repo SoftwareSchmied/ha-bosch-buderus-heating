@@ -1,6 +1,6 @@
 {
   "package": "OA-LL",
-  "note": "Killer mutants of package OA-LL (budget runs of the coordinator of the Open Web API on the test clock, plan 8.1, gate G-W5). M-04-1, M-63-1, M-03-1, M-23-1, M-36-1 and M-62-2 repeat catalog mutants of OA-2a, OA-2b, OA-5a and OA-1b with the long runs as killers; M-OA-LL-1 breaks the O plan, M-OA-LL-9 and -10 the outage log, M-OA-LL-11 the paired readings of OL, M-OA-LL-13 the local reads of OL (upper bound), M-OA-LL-14 the slower cloud rate of locally shown readings; M-OA-LL-2 to -8 and -12 break the tools of the runs (killed by their self-tests). Applied only to a private copy, never to the repository; the long-run killers need BBH_MULTIDAY=1.",
+  "note": "Killer mutants of package OA-LL (budget runs of the coordinator of the Open Web API on the test clock, plan 8.1, gate G-W5). M-04-1, M-63-1, M-03-1, M-23-1, M-36-1 and M-62-2 repeat catalog mutants of OA-2a, OA-2b, OA-5a and OA-1b with the long runs as killers; M-OA-LL-1 breaks the O plan, M-OA-LL-9 and -10 the outage log, M-OA-LL-11 the paired readings of OL, M-OA-LL-14 the slower cloud rate of locally shown readings; M-OA-LL-2 to -8, -12 and -15 to -17 break the tools of the runs (killed by their self-tests). Applied only to a private copy, never to the repository; the long-run killers need BBH_MULTIDAY=1. M-OA-LL-13 (a refresh of every locally shown reading in each update pass of OL) is dropped since the runs use the ordered bridge: the explicit-read limits of the local access fold the refreshes, OL then reads 249 instead of 245 times an hour locally (+1.8 %, below LOCAL_ABOVE); with the old step it had looked like a loop only because the time change was fired again at the same instant.",
   "mutants": [
     {
       "id": "M-04-1",
@@ -186,16 +186,6 @@
       ]
     },
     {
-      "id": "M-OA-LL-13",
-      "description": "the coordinator of OL asks the local access to read each locally shown reading again in every update pass: OL reads its readings locally again and again (OA-P-02 local; draining fails the step at the first reading answered twice at one time of the clock)",
-      "file": "custom_components/bosch_buderus_heating/coordinator.py",
-      "search": "                        if shown is not None and shown.source is SnapshotSource.LOCAL:\n                            served.add(path)\n",
-      "replace": "                        if shown is not None and shown.source is SnapshotSource.LOCAL:\n                            served.add(path)\n                            selection.request_refresh(path)\n",
-      "killers": [
-        "tests/test_open_web_api_long_runs.py::test_oa_p02_ol_reads_locally_as_in_l"
-      ]
-    },
-    {
       "id": "M-OA-LL-14",
       "description": "a reading shown from the local access is never skipped at the slower cloud rate: the cloud reads it at the rate of its group while its local value is fresh (OA-P-02, unexplained cloud reads)",
       "file": "custom_components/bosch_buderus_heating/coordinator.py",
@@ -203,6 +193,36 @@
       "replace": "        due = self._local_served.get(path)\n        if due is None or due is not None:\n            return False\n        if self.read_plan.paired_reads is PairedReads.SKIP_WHILE_LOCAL:",
       "killers": [
         "tests/test_open_web_api_long_runs.py::test_oa_p02_a_day_in_ol_stays_within_a_quarter_of_q"
+      ]
+    },
+    {
+      "id": "M-OA-LL-15",
+      "description": "tool: a late local value of a healthy, ready local access explains an exit from the slower cloud rate again (RV-OA-LL round 4 K-1)",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "        return self.failing or self.condition != \"ready\"\n",
+      "replace": "        return self.stale or self.failing or self.condition != \"ready\"\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s09_a_reading_leaves_the_slower_rate_only_for_a_reason"
+      ]
+    },
+    {
+      "id": "M-OA-LL-16",
+      "description": "tool: a long run moves the clock with the old bridge (every timer due in a step fires at its end)",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "    harness.bridge.ordered = True\n",
+      "replace": "    harness.bridge.ordered = False\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s10_a_long_run_moves_the_clock_in_order"
+      ]
+    },
+    {
+      "id": "M-OA-LL-17",
+      "description": "tool: the bridge of a run with its own simulator waits only for the simulator, not for a run of the recordings or the local scheduler (RV-OA-T1d W-3)",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "        busy=(simulator.busy, harness.recordings_busy, harness.local_busy),\n",
+      "replace": "        busy=(simulator.busy,),\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s10_a_long_run_moves_the_clock_in_order"
       ]
     }
   ]

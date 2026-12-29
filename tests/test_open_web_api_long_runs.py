@@ -41,6 +41,7 @@ from homeassistant.const import EVENT_STATE_CHANGED, STATE_UNAVAILABLE
 from homeassistant.core import Event, HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating import (
     connection_status,
@@ -52,6 +53,7 @@ from custom_components.bosch_buderus_heating import (
 from custom_components.bosch_buderus_heating.open_web_api import _spec_catalog
 from custom_components.bosch_buderus_heating.poll_group import PollGroup
 from custom_components.bosch_buderus_heating.read_plan import (
+    OPEN_WEB_API_RECORDINGS,
     apply_read_plan,
     daily_requests,
     open_web_api_read_plan,
@@ -66,7 +68,12 @@ from custom_components.bosch_buderus_heating.request_gate import (
     Level,
     Purpose,
 )
-from tests.helpers.mode_harness import GATEWAY_ID, WEB_KIND, ModeHarness
+from tests.helpers.mode_harness import (
+    GATEWAY_ID,
+    WEB_KIND,
+    ModeHarness,
+    recordings_read,
+)
 from tests.helpers.oa_ll_runs import (
     DAY,
     LOCAL_STEP,
@@ -97,6 +104,10 @@ from tests.helpers.open_web_api_server import default_gateway
 # A run of days takes minutes (the week with tracemalloc about 6 on a
 # loaded machine); the time-out of the suite (120 s) is for unit tests.
 LONG_RUN_TIMEOUT = 1500
+# The week with tracemalloc (OA-P-21) fires every timer at its own test time
+# on the ordered bridge: about 24 min under load (-n 3), close to the time-out
+# of a long run.
+WEEK_TIMEOUT = 2700
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 HOUR = 3600.0
 INTEGRATION = "custom_components.bosch_buderus_heating"
@@ -124,6 +135,33 @@ def multiday_run[F: Callable[..., Any]](test: F) -> F:
     """The marks of a run of hours or days: only with --multiday, with the
     time-out of a long run."""
     marked: F = pytest.mark.multiday(pytest.mark.timeout(LONG_RUN_TIMEOUT)(test))
+    return marked
+
+
+def recordings_by_day(harness: ModeHarness) -> dict[str, int]:
+    """The reads of recordings the simulator answered on each day of the
+    test date so far (recordings_read), and none of them above the limit of
+    a day of the plan (OPEN_WEB_API_RECORDINGS.reads_per_day): 14 series at
+    the start of a run, then 7 in the daily run at 01:20 (the series the
+    simulator offers)."""
+    journal = harness.simulator.journal
+    days = sorted(
+        {
+            dt_util.as_local(dt_util.utc_from_timestamp(entry.wall)).date()
+            for entry in journal
+        }
+    )
+    found = {str(day): len(recordings_read(journal, day)) for day in days}
+    limit = OPEN_WEB_API_RECORDINGS.reads_per_day
+    assert limit is not None
+    assert all(reads <= limit for reads in found.values()), (limit, found)
+    return found
+
+
+def week_run[F: Callable[..., Any]](test: F) -> F:
+    """The marks of the week with tracemalloc: as multiday_run, with the
+    time-out of a week (WEEK_TIMEOUT)."""
+    marked: F = pytest.mark.multiday(pytest.mark.timeout(WEEK_TIMEOUT)(test))
     return marked
 
 
@@ -264,16 +302,14 @@ async def test_oa_p01_p03_a_day_of_a_large_plant_in_o_stays_within_its_share(
     the simulator got (a bulk query is one request); the plan comes from q
     and the paths per group (apply_read_plan), the main readings are
     stretched for this plant and never older than their interval + 10 %
-    from two main intervals after the start on. From the first answer on
-    (the discovery included, review K-a) the oldest goes to the report
-    only: on steps of a minute the first cycle after the discovery can end
-    after its first bulk query (a waiting read gives up at the next step,
-    queue_timeout), then the oldest is 1450 s instead of 1265 s, depending
-    on the real time of the start (a matter of the clock of the harness,
-    owner OA-T1d). The start phase itself is checked strictly in
-    test_oa_p01_the_main_readings_stay_fresh_from_the_discovery_on (steps
-    of START_STEP). The day with the discovery is measured for the reserve
-    (report)."""
+    from their first answer on (the discovery included, review K-a). The
+    ordered bridge fires each timer at its own test time: on steps of a
+    minute the old bridge fired the 30 s limit of a waiting read together
+    with the end of the burst wait before it (queue_timeout), and the
+    oldest came to 1450 s instead of 1265 s depending on the real time of
+    the start (RV-OA-LL round 4 W-1, OA-T1d). The start phase in steps of
+    START_STEP is test_oa_p01_the_main_readings_stay_fresh_from_the_discovery_on.
+    The day with the discovery is measured for the reserve (report)."""
     async with long_run(
         hass,
         "O",
@@ -308,6 +344,8 @@ async def test_oa_p01_p03_a_day_of_a_large_plant_in_o_stays_within_its_share(
         steady = freshness_gaps(
             harness.simulator, wanted, since=start + 2 * main, until=start + DAY
         )
+        oldest = max(gaps, key=gaps.__getitem__)
+        assert gaps[oldest] <= 1.1 * main, (oldest, gaps[oldest], first - start)
         assert steady and max(steady.values()) <= 1.1 * main, steady
         day = book.by_purpose(start, start + DAY)
         planned = daily_requests(
@@ -347,14 +385,9 @@ async def test_oa_p01_the_main_readings_stay_fresh_from_the_discovery_on(
     OA-P-01 (K40) in O with its first discovery through the simulator, as in
     every run, then the first two cycles in steps of START_STEP: from the
     first answer of every main reading on (the discovery included) none is
-    older than the main interval + 10 %. With steps of a minute the first
-    cycle can end after its first bulk query: the next one waits for the
-    burst bucket, and the step of the bridge that ends that wait also fires
-    the 30 s limit of the read waiting behind it (queue_timeout); the next
-    full cycle then comes at about 1440 s and the oldest main reading is
-    1450 s old. That is the clock of the harness (owner OA-T1d), the same
-    with and without the plan fix: OA-P-01 reports it only. Seconds on the
-    test clock: it runs in every suite."""
+    older than the main interval + 10 %. The day of OA-P-01 checks the same
+    in steps of a minute (the ordered bridge makes the step size change
+    nothing); this run sees the start in every suite."""
     async with long_run(
         hass,
         "O",
@@ -436,12 +469,10 @@ async def test_oa_p01_the_reserve_at_the_border_plant(
     0.045 q the day always stays within 0.6 q. With 0.005 q a day above
     0.6 q is a known gap only while the product keeps that reserve
     (read_plan.O_RESERVE); once it holds another, the run with 0.005 q is a
-    comparison for the report. The recordings of the plan (30 a day) are
-    not reached on the test clock: the hourly run of the recordings fires
-    in every hour of the test clock, but the manager of the recordings
-    takes the real date as its now (dt_util.utcnow) and finds every
-    recording current, so it ends without a request and only the 14 of the
-    start are read (a matter of the harness, owner OA-T1d)."""
+    comparison for the report. The recordings run on the test clock and its
+    date (OA-T1d): the simulator offers 14 series, read at the start, then
+    7 in the daily run at 01:20; no day reads more than the limit of the
+    plan (reads_per_day, 30; recordings_by_day)."""
     plans = dict(read_plan.OPEN_WEB_API_READ_PLANS)
     plans[("standard", False)] = dataclasses.replace(
         plans[("standard", False)], quota_reserve=reserve
@@ -475,8 +506,10 @@ async def test_oa_p01_the_reserve_at_the_border_plant(
         # differ between the two reserves by the plan itself (slow 3600 s
         # against 7200 s, hourly 8100 s against 14400 s).
         polls = day[str(Purpose.POLL_CORE)] + day[str(Purpose.POLL_SETTINGS)]
+        recorded = recordings_by_day(harness)
         report(
             f"OA-P-01 K3 {reserve}",
+            recordings_by_day=recorded,
             own=sum(day.values()),
             most_24h=most,
             purposes=dict(day),
@@ -555,9 +588,9 @@ def unexplained_cloud_reads(
     """The cloud reads of ``paths`` from ``since`` on (times of the test
     clock) that came sooner than the slower rate allows (one step of slack)
     after a read while the reading was at that rate, without a reason: no
-    exit of the reading from the slower rate in between whose local value
-    was late or whose local access failed (ServedExit.explained). A cloud
-    read while the local value was fresh is a fault of the product."""
+    exit of the reading from the slower rate in between whose local access
+    failed or was not ready (ServedExit.explained). A late local value of a
+    healthy access is no reason (RV-OA-LL round 4 K-1)."""
     found: dict[str, list[float]] = {}
     for path in paths:
         period = coordinator._served_period(path)
@@ -606,12 +639,12 @@ async def test_oa_p02_a_day_in_ol_stays_within_a_quarter_of_q(
     answers the paired readings of the plant (PairedLocal, review W-1):
     every own request carries its purpose, no 429, within the limits of the
     gate, the readings the cloud reads at the slower rate of the plan
-    (slowed, sampled every hour) are shown from the local access, and the
-    cloud reads one of them sooner than that rate only after it left that
-    rate because its local value was late (older than late_after of its
-    local interval) or the local access failed or was not ready (every exit
-    is recorded in the pass that drops it, track_served_exits; a cloud read
-    while the local value was fresh is a fault of the product), and own
+    (slowed, sampled every hour) are shown from the local access, none of
+    them leaves that rate while the local access is healthy and ready (the
+    day has no local outage: an exit then, also one with a late local value,
+    is a fault, of the product or of the run; every exit is recorded in the
+    pass that drops it, track_served_exits; RV-OA-LL round 4 K-1), the cloud
+    reads none of them sooner than that rate without such a reason, and own
     requests stay at most 0.25 q in every window of 24 h (known gap B2
     while above: the plan of OL leaves out every paired path, also those
     the local access does not read and those whose group is read no faster
@@ -679,6 +712,15 @@ async def test_oa_p02_a_day_in_ol_stays_within_a_quarter_of_q(
         )
         assert served, "no paired reading is read at the slower rate"
         assert served <= shown_locally(coordinator, local), served
+        healthy_exits = [
+            (round(gone.at - start, 1), gone.path, gone.local_age)
+            for gone in log.exits
+            if not gone.explained
+        ]
+        assert healthy_exits == [], (
+            "left the slower rate while the local access was healthy and ready"
+            f" (time, path, age of the local value): {healthy_exits}"
+        )
         assert unexplained == {}, unexplained
         known_gap(
             most <= 0.25 * QUOTA,
@@ -999,7 +1041,7 @@ async def test_oa_p19_heavy_foreign_use_for_three_days(
 PRODUCT_FILES = f"*{Path('custom_components', 'bosch_buderus_heating')}*"
 WEEK_STEP = 300.0
 # OA-P-21: steps of 5 minutes and 4 frames (review W-4; tracing every
-# allocation makes the week take about 16 min, so the slots of M-63 are
+# allocation makes the week take about 24 min, so the slots of M-63 are
 # checked by OA-P-05 as well), the warm-up to the end of day 3 (a whole day
 # after the first new start).
 MEMORY_STEP = 300.0
@@ -1013,6 +1055,9 @@ ASSESSED_KEEP = 16
 # The hours of one series in the ledger: its window (HOUR_KEEP) and the day
 # until the next pruning.
 LEDGER_HOURS_BOUND = round(ledger.HOUR_KEEP / HOUR) + 24
+# The days of one series in the ledger: its window (DAY_KEEP) and the day
+# until the next pruning.
+LEDGER_DAYS_BOUND = ledger.DAY_KEEP.days + 1
 
 
 def product_memory(snapshot: tracemalloc.Snapshot) -> int:
@@ -1035,9 +1080,9 @@ async def test_oa_p05_a_week_with_restarts_and_writes(
     3 new starts of Home Assistant: no window of 24 h over 0.8 q, no 429;
     after each start the book of the gateway comes back from the store (it
     holds the requests of the last 24 h) and the estimate follows the a of
-    the first answers; the book keeps at most 97 slots. Steps of 5 minutes
-    (the readings are due every 15 minutes; a timer fires at the end of its
-    step)."""
+    the first answers; the book keeps at most 97 slots; no day reads more
+    recordings than the plan allows (recordings_by_day). Steps of 5 minutes
+    (the ordered bridge fires each timer at its own test time)."""
     async with long_run(
         hass, "O", hass_storage=hass_storage, tmp_path=tmp_path, monkeypatch=monkeypatch
     ) as (harness, book):
@@ -1057,8 +1102,10 @@ async def test_oa_p05_a_week_with_restarts_and_writes(
                 sent = len(book.times(now - DAY + 900, now))
                 await restart_home_assistant(harness)
                 restored.append((sent, sum(gate_book(hass).values())))
+        recorded = recordings_by_day(harness)
         report(
             "OA-P-05",
+            recordings_by_day=recorded,
             most_24h=sliding_max(book.times())[0],
             purposes=dict(book.by_purpose()),
             restored=restored,
@@ -1075,7 +1122,7 @@ async def test_oa_p05_a_week_with_restarts_and_writes(
         assert abs(view.available - harness.simulator.default_state()[0]) <= 15
 
 
-@multiday_run
+@week_run
 async def test_oa_p21_a_week_holds_its_memory(
     hass: HomeAssistant,
     enable_custom_integrations: None,
@@ -1092,12 +1139,12 @@ async def test_oa_p21_a_week_holds_its_memory(
     memory (tracemalloc.get_traced_memory) and the part with one of its 4
     innermost frames in the integration (review W-4).
 
-    What is kept on purpose is no drift: the hours of the recordings ledger
-    hold what the start read and stay within their window (HOUR_KEEP; the
-    hourly run of the recordings fires in every hour of the test clock, but
-    the manager takes the real date as its now, dt_util.utcnow, finds every
-    recording current and ends without a request, so a long run adds no
-    hours: a matter of the harness, owner OA-T1d), and the cache of the
+    What is kept on purpose is no drift: the recordings run on the test
+    clock and its date (OA-T1d; 14 series at each start, 7 in the daily run
+    at 01:20, no day above reads_per_day), so the hours of the ledger stay
+    within their window (HOUR_KEEP), and its days and the recorded days of
+    the performance history grow by a day each day, each within its window
+    (DAY_KEEP; from 1 January of the year before), and the cache of the
     energy assessments keeps 16 instead of 256 (ASSESSED_KEEP), so it is
     full before the warm-up ends and never holds more; the requests the
     simulator and the book of the run keep are dropped before each measurement; the
@@ -1113,6 +1160,7 @@ async def test_oa_p21_a_week_holds_its_memory(
     sizes: list[dict[str, int]] = []
     snapshots: list[tracemalloc.Snapshot] = []
     purposes: Counter[str] = Counter()
+    recorded: dict[str, int] = {}
     # Traced from before the first start: what the setup builds is held too,
     # with the web catalogs a worker may hold from another test already.
     monkeypatch.setattr(_spec_catalog, "_LOADED", {})
@@ -1133,6 +1181,8 @@ async def test_oa_p21_a_week_holds_its_memory(
                 assert view is not None
                 slots.append(view.book_slots)
                 purposes.update(book.by_purpose())
+                for day_of, reads in recordings_by_day(harness).items():
+                    recorded[day_of] = recorded.get(day_of, 0) + reads
                 book.rows.clear()
                 harness.simulator.journal.clear()
                 caplog.clear()
@@ -1162,6 +1212,7 @@ async def test_oa_p21_a_week_holds_its_memory(
     report(
         "OA-P-21",
         purposes=dict(purposes),
+        recordings_by_day=recorded,
         total=totals,
         total_drift=total_drift,
         memory=samples,
@@ -1174,14 +1225,21 @@ async def test_oa_p21_a_week_holds_its_memory(
         ],
     )
     assert max(slots) <= 97, slots
+    limit = OPEN_WEB_API_RECORDINGS.reads_per_day
+    assert limit is not None and max(recorded.values(), default=0) <= limit, recorded
     # The bounded structures stay within their bound, and hold something.
     hours = [size["ledger_hours"] for size in sizes]
     assert min(hours) > 0 and max(hours) <= LEDGER_HOURS_BOUND, sizes
     assert max(size["assessed"] for size in sizes) <= ASSESSED_KEEP, sizes
-    # Kept on purpose: the windows of the performance history and the data
-    # of the entry stay as large as at the end of the warm-up.
-    for key in ("recorded_days", "data"):
-        assert {size[key] for size in sizes} == {sizes[0][key]}, (key, sizes)
+    # Kept on purpose: the days of the ledger and of the performance history
+    # stay within their windows, the data of the entry as large as at the
+    # end of the warm-up.
+    for key in ("recorded_days", "ledger_days"):
+        assert all(0 < size[key] <= size[f"{key}_bound"] for size in sizes), (
+            key,
+            sizes,
+        )
+    assert {size["data"] for size in sizes} == {sizes[0]["data"]}, sizes
     assert total_drift <= 0.05, (
         f"all traced memory drifts {total_drift:.1%} from the end of day"
         f" {WARM_UP_DAYS} to the end of day 7 ({totals[0]} -> {totals[-1]} bytes)"
@@ -1203,13 +1261,20 @@ def held_sizes(harness: ModeHarness) -> dict[str, int]:
         harness.hass, harness.entry.entry_id, GATEWAY_ID
     )
     recorded = 0 if engine is None else sum(map(len, engine._recorded.values()))
+    today = dt_util.as_local(harness.clock.now()).date()
+    # Each series of the performance history holds the days from 1 January
+    # of the year before to yesterday.
+    window = (today - performance_history.history_start(today)).days
+    series = 0 if engine is None else len(engine._recorded)
     manager = manager_of_gateway(harness.hass, GATEWAY_ID)
     ledgers = [] if manager is None else list(manager.ledgers.values())
     return {
         "ledger_hours": max((len(item.hours) for item in ledgers), default=0),
         "ledger_days": sum(len(item.days) for item in ledgers),
+        "ledger_days_bound": len(ledgers) * LEDGER_DAYS_BOUND,
         "ledgers": len(ledgers),
         "recorded_days": recorded,
+        "recorded_days_bound": series * window,
         "data": len(coordinator.data or {}),
         "assessed": len(energy_contracts._ASSESSED),
     }

@@ -31,6 +31,7 @@ from tests.helpers.oa_ll_runs import (
     freshness_gaps,
     known_gap,
     large_plant,
+    long_run_harness,
     paired_paths,
     sliding_max,
     slow_callbacks,
@@ -201,7 +202,7 @@ async def test_oa_ll_s08_the_local_interface_answers_its_paired_readings() -> No
     decimals, as the gateway sends them) and the identity paths; every other
     path is not found; while it is down nothing answers in time; a reading
     answered more than SAME_TIME_ANSWERS times at one time of the clock is
-    noted once (draining fails the step on it)."""
+    noted once (checked_steps fails the step on it)."""
     plant = default_gateway()
     local = PairedLocal(plant)
     paired = paired_paths(plant)
@@ -253,21 +254,21 @@ def test_oa_ll_s07_the_ids_of_the_package_count_for_the_rule() -> None:
 
 
 def test_oa_ll_s09_a_reading_leaves_the_slower_rate_only_for_a_reason() -> None:
-    """OA-LL-S09: an exit from the slower cloud rate explains a cloud read
-    when the local value was late (older than late_after of its interval, or
-    never answered) or the local access failed or was not ready; a fresh
-    value of a ready access explains nothing. Whether a reading was at the
-    slower rate at a time follows from the readings at the start of the log
-    and its exits and entries up to that time."""
+    """OA-LL-S09: an exit from the slower cloud rate is explained only when
+    the local access failed or was not ready; a value of a healthy, ready
+    access explains nothing, fresh or late (older than late_after of its
+    interval, or never answered: stale). Whether a reading was at the slower
+    rate at a time follows from the readings at the start of the log and its
+    exits and entries up to that time."""
 
     def gone(
         at: float, age: float | None, *, condition: str = "ready", failing: bool = False
     ) -> ServedExit:
         return ServedExit(at, "/a", "cloud", age, 330.0, condition, failing)
 
-    assert not gone(0.0, 330.0).explained
-    assert gone(0.0, 330.5).explained
-    assert gone(0.0, None).explained
+    assert not gone(0.0, 330.0).explained and not gone(0.0, 330.0).stale
+    assert gone(0.0, 330.5).stale and not gone(0.0, 330.5).explained
+    assert gone(0.0, None).stale and not gone(0.0, None).explained
     assert gone(0.0, 10.0, failing=True).explained
     assert gone(0.0, 10.0, condition="unavailable").explained
     log = ServedLog(frozenset({"/a"}), [gone(100.0, 400.0)], [(200.0, "/a")])
@@ -278,3 +279,40 @@ def test_oa_ll_s09_a_reading_leaves_the_slower_rate_only_for_a_reason() -> None:
         True,
     ]
     assert not log.served_at("/b", 300.0)
+
+
+async def test_oa_ll_s10_a_long_run_moves_the_clock_in_order(
+    hass: Any, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OA-LL-S10: the harness of a long run, with its own simulator or not,
+    moves the clock with the ordered bridge (every timer at its own test
+    time), and that bridge waits for the requests to the simulator, a run of
+    the recordings and the local scheduler, as the one of the harness
+    (RV-OA-T1d W-3); with the local interface of a plant each step checks
+    the answers at one time (checked_steps)."""
+    for plant in (None, large_plant()):
+        harness = long_run_harness(
+            hass,
+            "O",
+            hass_storage={},
+            tmp_path=tmp_path,
+            monkeypatch=monkeypatch,
+            plant=plant,
+        )
+        assert harness.bridge.ordered
+        assert harness.bridge.busy == [
+            harness.simulator.busy,
+            harness.recordings_busy,
+            harness.local_busy,
+        ]
+    local = PairedLocal(default_gateway())
+    harness = long_run_harness(
+        hass,
+        "OL",
+        hass_storage={},
+        tmp_path=tmp_path,
+        monkeypatch=monkeypatch,
+        local=local,
+    )
+    assert harness.bridge.ordered and harness.local is local
+    assert harness.advance.__name__ == "checked"
