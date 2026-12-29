@@ -170,7 +170,7 @@ async def test_no_network_path_reaches_a_channel(
     the Open Web API of a K40: the Ethernet port too; K30: the Wi-Fi only);
     the local access reads none of them. A marker shown for a moment only (a
     state or attribute written and replaced again) is found among the state
-    changes of the run (OA-PRIV-N1, W-1)."""
+    changes of the run (Nachrunde 1)."""
     capture_all_logs(caplog)
     plant = harness_module.PLANTS["k40_cloud"]
     build = plant.build
