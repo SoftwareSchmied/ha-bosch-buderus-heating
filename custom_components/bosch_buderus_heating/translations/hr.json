@@ -2180,7 +2180,7 @@
             "description": "{count} entiteta ovog sustava više nema izvor: nijedan postavljeni pristup sustava ne može isporučiti njihove vrijednosti. Prvi popis prikazuje entitete koje je integracija onemogućila i koje nitko ne koristi (bez naziva, područja, oznake, automatizacije ili skripte); označeni su. Drugi popis prikazuje entitete koji više ne dobivaju vrijednost jer njihovu vrijednost sada prikazuje senzor u oblaku s drugom jedinicom; označite neki samo ako vam više nije potreban.\n\nOdaberite **Podnijeti** da uklonite označene entitete. Ako se vrijednost kasnije vrati, Home Assistant ograničeno vrijeme vraća entitet s njegovim ID-om entiteta i postavkama. Da ih zadržite sve, odaberite **Zanemari**.",
             "data": {
               "remove": "Onemogućeni entiteti bez izvora",
-              "remove_unit_mismatch": "Entiteti zamijenjeni senzorom u oblaku s drugom jedinicom"
+              "remove_unit_mismatch": "Entiteti zamijenjeni senzorom u oblaku (druga jedinica ili statistika)"
             }
           }
         },

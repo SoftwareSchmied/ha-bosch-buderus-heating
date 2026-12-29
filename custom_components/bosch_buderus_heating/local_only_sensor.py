@@ -268,8 +268,43 @@ class BoschBuderusLocalOnlySensor(
 
     @property
     def available(self) -> bool:
-        """Only a current local reading; there is no cloud value to fall back to."""
-        return self._shape() is not None
+        """Only a current local reading; there is no cloud value to fall back
+        to. Never without a source (``sourceless``)."""
+        return self._shape() is not None and not self.sourceless
+
+    @property
+    def sourceless(self) -> bool:
+        """Plan 3.16 (E16, BA-1, OA-11b): no source of the plant delivers this
+        entity any more: no local access is configured, the cloud does not
+        feed local single entities (the app, BA-2) and does not keep it as the
+        entity of a path it offers (D19, ``keeps_local_entity``). It stays
+        unavailable without a source at once, as the stand-in a reload or new
+        start builds for its registry entry (rule of existence), until the
+        user removes it. Within an update pass worked out once."""
+        selection = self.coordinator.local_selection
+        if (
+            selection is None
+            or _plant_view(self.coordinator) is not None
+            or selection.has_configured_local_access
+        ):
+            return False
+        return bool(
+            selection._cached(("local_only_sourceless", id(self)), self._no_source)
+        )
+
+    def _no_source(self) -> bool:
+        # As after a new start (``discover`` of track_local_only_sensors):
+        # without a local access only a cloud that feeds local single
+        # entities, or a path the cloud offers and keeps this entity for (D19)
+        # with a form to show (a fixed one or a number), makes it again.
+        if cloud_feeds_local_only(self.coordinator):
+            return False
+        path = self._path
+        return not (
+            path in self.coordinator.resources
+            and keeps_local_entity(self.coordinator, path)
+            and _cloud_definition(self.coordinator, path) is not None
+        )
 
     @property
     def extra_state_attributes(self) -> dict[str, str] | None:

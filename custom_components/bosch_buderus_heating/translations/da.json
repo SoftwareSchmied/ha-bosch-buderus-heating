@@ -2180,7 +2180,7 @@
             "description": "{count} enheder i dette anlæg har ikke længere en kilde: ingen konfigureret adgang til anlægget kan levere deres værdier. Den første liste viser enheder, som integrationen har deaktiveret, og som ingen bruger (intet navn, område, etiket, automatisering eller script); de er markeret. Den anden liste viser enheder, der ikke længere får en værdi, fordi en cloud-sensor med en anden enhed nu viser deres værdi; markér kun en, hvis du ikke længere har brug for den.\n\nVælg **Send** for at fjerne de markerede enheder. Kommer en værdi tilbage senere, gendanner Home Assistant enheden med dens entitets-ID og indstillinger i en begrænset periode. Vælg **Ignorer** for at beholde dem alle.",
             "data": {
               "remove": "Deaktiverede enheder uden kilde",
-              "remove_unit_mismatch": "Enheder erstattet af en cloud-sensor med en anden enhed"
+              "remove_unit_mismatch": "Enheder erstattet af en cloud-sensor (anden enhed eller statistik)"
             }
           }
         },

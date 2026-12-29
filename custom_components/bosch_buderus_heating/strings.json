@@ -2248,7 +2248,7 @@
             "description": "{count} entities of this system have no source any more: no configured access of the system can deliver their readings. The first list shows entities the integration disabled and nobody uses (no name, area, label, automation or script); they are ticked. The second list shows entities that no longer get a value because a cloud sensor with another unit now shows their reading; tick one only if you no longer need it.\n\nSelect **Submit** to remove the ticked entities. If a reading comes back later, Home Assistant restores the entity with its entity ID and settings, for a limited time. To keep all of them, select **Ignore**.",
             "data": {
               "remove": "Disabled entities without a source",
-              "remove_unit_mismatch": "Entities replaced by a cloud sensor with another unit"
+              "remove_unit_mismatch": "Entities a cloud sensor replaced (other unit or statistics)"
             }
           }
         },

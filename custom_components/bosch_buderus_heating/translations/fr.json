@@ -2180,7 +2180,7 @@
             "description": "{count} entités de cette installation n'ont plus de source : aucun accès configuré de l'installation ne peut fournir leurs valeurs. La première liste montre les entités que l'intégration a désactivées et que personne n'utilise (ni nom, ni pièce, ni étiquette, ni automatisation, ni script) ; elles sont cochées. La seconde liste montre les entités qui ne reçoivent plus de valeur, car un capteur cloud avec une autre unité affiche désormais leur valeur ; n'en cochez une que si vous n'en avez plus besoin.\n\nSélectionnez **Valider** pour supprimer les entités cochées. Si une valeur revient plus tard, Home Assistant restaure l'entité avec son identifiant d'entité et ses réglages pendant une durée limitée. Pour toutes les conserver, sélectionnez **Ignorer**.",
             "data": {
               "remove": "Entités désactivées sans source",
-              "remove_unit_mismatch": "Entités remplacées par un capteur cloud avec une autre unité"
+              "remove_unit_mismatch": "Entités remplacées par un capteur cloud (autre unité ou statistiques)"
             }
           }
         },

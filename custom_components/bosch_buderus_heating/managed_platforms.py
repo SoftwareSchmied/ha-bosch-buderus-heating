@@ -24,7 +24,7 @@ from .connection_inventory import RetainedEntity
 from .connection_runtime import RepeatedFailure, SourceContext
 from .const import DOMAIN, PLATFORMS
 from .coordinator import BoschBuderusDataUpdateCoordinator
-from .entity_scheme import LOCAL_ONLY_PART, moves_entries, sourceless_entities
+from .entity_scheme import LOCAL_ONLY_PART, sourceless_entities
 from .entity_use import entity_use
 from .managed_bacon import BaconDeviceAccess
 from .platform_scope import EntityBuilder, Listener, PlatformScope
@@ -250,9 +250,12 @@ class _Platform:
                 # LO-2, 3.16: a cloud whose way moves no entry (no 8C-c) offers
                 # its paths only; every other registered entity of the plant
                 # stays an object without a source (the app's own controls
-                # under the Open Web API).
-                whole = read_only or not moves_entries(value)
-                stand_in = prefix if whole else prefix + LOCAL_ONLY_PART
+                # under the Open Web API). Under the app as well (OA-11b): an
+                # entity of the plant it does not build (a circuit the local
+                # plant view showed that the app plant lacks, when the app
+                # joins and after a new start) stays an object until a source
+                # builds it.
+                stand_in = prefix
                 # The request counts of the app's PointT client; a client
                 # without them (the Open Web API: its own request and quota
                 # sensors are OA-UX1) adds no metric source.

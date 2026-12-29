@@ -2180,7 +2180,7 @@
             "description": "Níl foinse ag {count} aonán den chóras seo a thuilleadh: ní féidir le haon rochtain chumraithe den chóras a luachanna a sholáthar. Taispeánann an chéad liosta aonáin a dhíchumasaigh an comhtháthú agus nach n-úsáideann aon duine (gan ainm, limistéar, lipéad, uathoibriú ná script); tá tic leo. Taispeánann an dara liosta aonáin nach bhfaigheann luach a thuilleadh mar go dtaispeánann braiteoir néil le haonad eile a luach anois; cuir tic le ceann acu ach amháin mura bhfuil sé uait a thuilleadh.\n\nRoghnaigh **Cuir isteach** chun na haonáin a bhfuil tic leo a bhaint. Má thagann luach ar ais níos déanaí, athbhunaíonn Home Assistant an t-aonán lena aitheantas aonáin agus a shocruithe ar feadh tréimhse teoranta. Chun iad go léir a choinneáil, roghnaigh **Neamhaird**.",
             "data": {
               "remove": "Aonáin díchumasaithe gan foinse",
-              "remove_unit_mismatch": "Aonáin a ghlac braiteoir néil le haonad eile a n-áit"
+              "remove_unit_mismatch": "Aonáin a ghlac braiteoir néil a n-áit (aonad eile nó staitisticí)"
             }
           }
         },

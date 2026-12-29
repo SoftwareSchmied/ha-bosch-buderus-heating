@@ -49,10 +49,10 @@
       "id": "M-76",
       "description": "the hand-over 8C-c without a unique successor removes an entry in use",
       "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
-      "search": "    if not entity_in_use(hass, entity):\n        return REMOVE, None\n",
-      "replace": "    if True:\n        return REMOVE, None\n",
+      "search": "    if not entity_in_use(hass, entity):\n        # BA-3 \"as before\" only where a cloud sensor shows the reading now\n",
+      "replace": "    if True:\n        # BA-3 \"as before\" only where a cloud sensor shows the reading now\n",
       "killers": [
-        "tests/test_local_first_merge.py::test_a_local_only_entry_is_removed_when_unclear",
+        "tests/test_local_first_merge.py::test_a_local_only_entry_without_a_unique_successor_stays_in_use",
         "tests/test_local_only.py::test_a_cloud_resource_still_takes_over_a_registered_reading"
       ]
     },
@@ -68,10 +68,10 @@
     },
     {
       "id": "M-77",
-      "description": "the count of rule 5 runs from the last start or last_seen instead of the first finding",
+      "description": "the count of rule 5 runs from last_seen (the last check or start) instead of the first finding",
       "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
-      "search": "        first = marker.first_finding\n",
-      "replace": "        first = marker.last_seen\n",
+      "search": "            if key in first and now - first[key] >= CONFIRM_SECONDS\n",
+      "replace": "            if key in first and now - marker.last_seen >= CONFIRM_SECONDS\n",
       "killers": [
         "tests/test_local_only_cleanup.py::test_ten_days_running_offer_it_and_a_restart_keeps_the_count"
       ]
@@ -187,6 +187,166 @@
       "killers": [
         "tests/test_local_only_cleanup.py::test_a_possible_source_is_any_binding_that_could_deliver",
         "tests/test_local_only_cleanup.py::test_every_removal_path_waits_for_the_button"
+      ]
+    },
+    {
+      "id": "M-OA-11b-12",
+      "description": "rule 5 per plant: a later candidate inherits the first finding of the plant (W-2 of RV-OA-11b)",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "        findings = {key: known.get(key, now) for key in found_keys}\n",
+      "replace": "        findings = {key: known.get(key, marker.first_finding or now) for key in found_keys}\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_a_later_candidate_needs_its_own_two_checks"
+      ]
+    },
+    {
+      "id": "M-OA-11b-13",
+      "description": "a pending fingerprint refresh is dropped at a reload (KL-2 of RV-OA-11b)",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "            # an unload keeps the count.\n            self.write_marker()\n",
+      "replace": "            # an unload keeps the count.\n            pass\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_own_registry_changes_keep_the_count"
+      ]
+    },
+    {
+      "id": "M-OA-11b-14",
+      "description": "a view from local readings alone counts as healthy (KL-1 of RV-OA-11b)",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "        # view never removes anything (KL-1 of RV-OA-11b).\n        return False\n",
+      "replace": "        # view never removes anything (KL-1 of RV-OA-11b).\n        return True\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_only_a_healthy_plant_is_checked"
+      ]
+    },
+    {
+      "id": "M-OA-11b-15",
+      "description": "8C-c removes an unused entry also when no cloud sensor shows its reading (KL-6 of RV-OA-11b)",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "        return (REMOVE if successors.get(path) else KEEP), None\n",
+      "replace": "        return REMOVE, None\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_an_unused_entry_goes_only_when_a_cloud_sensor_shows_it"
+      ]
+    },
+    {
+      "id": "M-OA-11b-16",
+      "description": "task 3: an entry in use without a unique successor (a count without a unit) is removed at the hand-over, the cloud sensor comes with a new entity ID (KL-7 of RV-OA-11b)",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "    return (ASIDE if _unit_differs(registry, entity, successors, path) else KEEP), None\n",
+      "replace": "    return (ASIDE if _unit_differs(registry, entity, successors, path) else REMOVE), None\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_a_count_without_a_unit_stays_with_its_entity_id"
+      ]
+    },
+    {
+      "id": "M-OA-11b-17",
+      "description": "the successors of a path are built again at every call (W-1 of RV-OA-11b)",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "    if hit is not None and hit[0] is resource and hit[1] == len(resources):\n",
+      "replace": "    if False:\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_the_successors_of_a_path_are_built_once"
+      ]
+    },
+    {
+      "id": "M-OA-11b-18",
+      "description": "a local single entity counts as without a source although a local access is configured (plan 3.16, E16)",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "            or selection.has_configured_local_access\n        ):\n            return False\n        return bool(\n",
+      "replace": "        ):\n            return False\n        return bool(\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_a_local_single_entity_without_any_source_says_so"
+      ]
+    },
+    {
+      "id": "M-OA-11b-19",
+      "description": "a kept local single entity counts as having a source although the cloud offers no form to show it (a list of parts; a new start does not build it, D19)",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "            and _cloud_definition(self.coordinator, path) is not None\n",
+      "replace": "",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_a_local_single_entity_without_any_source_says_so"
+      ]
+    },
+    {
+      "id": "M-OA-11b-20",
+      "description": "the local test plant does not offer the hot gas temperature among its anchors: the hand-over to the local access is not tested (task 2)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "LOCAL_AFTER: Final = ((\"/heatSources/hs1/numberOfStarts\", HOT_GAS),)\n",
+      "replace": "LOCAL_AFTER: Final = ()\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_11b_s21_the_local_access_takes_over_a_value_of_the_open_web_api"
+      ]
+    },
+    {
+      "id": "M-OA-11b-21",
+      "description": "the kind of the hot gas temperature a local access added to O does not take over covers every lost value",
+      "file": "tests/test_mode_harness.py",
+      "search": "    r\"^lost its value: sensor\\.heating_heat_generator_1_hot_gas_temperature_tr6$\",\n",
+      "replace": "    r\"^lost its value: \",\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_rows_found_with_the_source_on_name_real_checks"
+      ]
+    },
+    {
+      "id": "M-OA-11b-22",
+      "description": "under the app only the local single entities get stand-ins again: sensors of circuits the app plant lacks stay placeholders after add_app and a new start (task 3, rule of existence)",
+      "file": "custom_components/bosch_buderus_heating/managed_platforms.py",
+      "search": "                stand_in = prefix\n",
+      "replace": "                stand_in = prefix if read_only else prefix + LOCAL_ONLY_PART\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_11b_s23_sensors_the_app_plant_lacks_stay_objects"
+      ]
+    },
+    {
+      "id": "M-OA-11b-23",
+      "description": "a local single entity without a source still shows a reading (it is unavailable only after a reload or new start)",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "        return self._shape() is not None and not self.sourceless\n",
+      "replace": "        return self._shape() is not None\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_a_local_single_entity_without_any_source_says_so"
+      ]
+    },
+    {
+      "id": "M-OA-11b-24",
+      "description": "a local single entity whose path the cloud offers counts as having a source although the cloud does not keep it (BA-1)",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "            and keeps_local_entity(self.coordinator, path)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_a_local_single_entity_without_any_source_says_so"
+      ]
+    },
+    {
+      "id": "M-OA-11b-25",
+      "description": "a coordinator its managed source shut down still gets a start check (B04: the check would keep it in memory)",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "    if _stopped(coordinator):\n        return None\n",
+      "replace": "",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_a_coordinator_its_source_stopped_is_not_checked"
+      ]
+    },
+    {
+      "id": "M-OA-11b-26",
+      "description": "a coordinator stopped during the first check gets a listener waiting for a healthy update (B04)",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "        if _stopped(self.coordinator):\n            return\n\n        @callback\n",
+      "replace": "        @callback\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_a_coordinator_its_source_stopped_is_not_checked"
+      ]
+    },
+    {
+      "id": "M-OA-11b-27",
+      "description": "the listener waiting for a healthy update stays on a coordinator stopped meanwhile and checks it (B04)",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "            if _stopped(self.coordinator):\n                # B04: its source stopped it; the listener would keep it.\n                self._retry()\n                self._retry = None\n                return\n",
+      "replace": "",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_a_coordinator_its_source_stopped_is_not_checked"
       ]
     }
   ]

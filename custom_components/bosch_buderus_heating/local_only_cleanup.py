@@ -134,6 +134,16 @@ _TRACKERS: HassKey[dict[tuple[str, str], PlantCleanup]] = HassKey(
 _COUNTS: HassKey[dict[tuple[str, str], dict[str, int]]] = HassKey(
     f"{DOMAIN}.local_only_cleanup_counts"
 )
+# W-1: the cloud's sensors of one path, by gateway and path.
+_SUCCESSORS: HassKey[
+    dict[str, dict[str, tuple[object, int, tuple[_CloudSensor, ...]]]]
+] = HassKey(f"{DOMAIN}.local_only_successors")
+
+
+def candidate_key(unique_id: str) -> str:
+    """The name of a candidate in the marker: a hash of its unique ID (the
+    unique ID names the gateway, the store never does)."""
+    return hashlib.sha256(unique_id.encode()).hexdigest()[:16]
 
 
 def wall_time() -> float:
@@ -194,8 +204,44 @@ def _referenced(hass: HomeAssistant, entity_id: str) -> bool:
 def path_successors(
     coordinator: BoschBuderusDataUpdateCoordinator,
 ) -> dict[str, list[_CloudSensor]]:
-    """The cloud's sensors by path."""
+    """The cloud's sensors by path (all of them: the setup and the check)."""
     return _cloud_sensors(coordinator)
+
+
+def successors_of(
+    coordinator: BoschBuderusDataUpdateCoordinator, path: str
+) -> list[_CloudSensor]:
+    """The cloud's sensors of one path, built from that resource alone (with
+    the plant as context) and kept while the resource object and the number
+    of resources stay the same (W-1 of RV-OA-11b): ``keeps_local_entity``
+    asks for every resource at every update, and building the descriptions
+    of the whole plant each time cost about 100 ms per call at 1000
+    resources. A new catalog or another binding brings new resource
+    objects, so the entry is built again."""
+    resources = getattr(coordinator, "resources", None) or {}
+    resource = resources.get(path)
+    if resource is None:
+        return []
+    gateway_id = coordinator.gateway.gateway_id
+    cache = coordinator.hass.data.setdefault(_SUCCESSORS, {}).setdefault(gateway_id, {})
+    hit = cache.get(path)
+    if hit is not None and hit[0] is resource and hit[1] == len(resources):
+        return list(hit[2])
+    from .sensor import build_sensor_descriptions, sensor_unique_suffix
+
+    found = tuple(
+        _CloudSensor(
+            f"{gateway_id}:{sensor_unique_suffix(description)}",
+            description.native_unit_of_measurement,
+            _text(description.state_class),
+        )
+        for description in build_sensor_descriptions(
+            {path: resource}, context=resources
+        )
+        if description.resource_path == path
+    )
+    cache[path] = (resource, len(resources), found)
+    return list(found)
 
 
 def hand_over_verdict(
@@ -215,7 +261,12 @@ def hand_over_verdict(
     if successor is not None:
         return HAND_OVER, successor
     if not entity_in_use(hass, entity):
-        return REMOVE, None
+        # BA-3 "as before" only where a cloud sensor shows the reading now
+        # (KL-6 of RV-OA-11b): without any (notifications, a structure the
+        # app reads but shows as no sensor) the entry stays; its deletion is
+        # E16's button. With several, the cloud's split sensors show it (one
+        # kept entry would hide them).
+        return (REMOVE if successors.get(path) else KEEP), None
     return (ASIDE if _unit_differs(registry, entity, successors, path) else KEEP), None
 
 
@@ -260,7 +311,7 @@ def verdict_for(
     if entity is None:
         return None
     return hand_over_verdict(
-        hass, registry, entity, path_successors(coordinator), path
+        hass, registry, entity, {path: successors_of(coordinator, path)}, path
     )[0]
 
 
@@ -311,10 +362,33 @@ class Candidates:
 
     no_source: tuple[str, ...] = ()
     unit_mismatch: tuple[str, ...] = ()
+    # The key of each entry in the marker (entity ID, candidate_key).
+    keys: tuple[tuple[str, str], ...] = ()
 
     @property
     def count(self) -> int:
         return len(self.no_source) + len(self.unit_mismatch)
+
+    def only(self, entity_ids: Iterable[str]) -> Candidates:
+        """The entries among ``entity_ids``."""
+        allowed = set(entity_ids)
+        return Candidates(
+            tuple(item for item in self.no_source if item in allowed),
+            tuple(item for item in self.unit_mismatch if item in allowed),
+            tuple(item for item in self.keys if item[0] in allowed),
+        )
+
+    def confirmed(self, marker: CleanupMarker | None, now: float) -> Candidates:
+        """Rule 5 per entry (W-2 of RV-OA-11b): the entries whose own first
+        finding in the marker is at least 24 h old."""
+        if marker is None:
+            return Candidates()
+        first = dict(marker.findings)
+        return self.only(
+            entity_id
+            for entity_id, key in self.keys
+            if key in first and now - first[key] >= CONFIRM_SECONDS
+        )
 
 
 @dataclass(slots=True)
@@ -384,7 +458,9 @@ def healthy(coordinator: BoschBuderusDataUpdateCoordinator) -> bool:
     if any(entry.async_get_active_flows(coordinator.hass, {SOURCE_REAUTH})):
         return False
     if getattr(coordinator, "read_only_view", False) is True:
-        return True  # a view from local readings alone has no cloud inventory
+        # A view from local readings alone has no cloud inventory, and such a
+        # view never removes anything (KL-1 of RV-OA-11b).
+        return False
     if getattr(coordinator, "last_update_success", False) is not True:
         return False
     if float(getattr(coordinator, "_cloud_backoff_until", 0.0) or 0.0) > monotonic():
@@ -451,6 +527,7 @@ def candidates(
     moves = moves_entries(coordinator)
     no_source: list[str] = []
     aside: list[str] = []
+    keys: list[tuple[str, str]] = []
     successors: dict[str, list[_CloudSensor]] | None = None
     for entity in single_entries(registry, entry.entry_id, gateway_id):
         paths = _paths_of(entity.unique_id, gateway_id)
@@ -467,13 +544,17 @@ def candidates(
             verdict, _ = hand_over_verdict(hass, registry, entity, successors, paths[0])
             if verdict == ASIDE:
                 aside.append(entity.entity_id)
+                keys.append((entity.entity_id, candidate_key(entity.unique_id)))
             continue
         if entity_in_use(hass, entity):
             continue
         if any(_delivers(kind, paths, catalogs) for kind in plant.kinds):
             continue
         no_source.append(entity.entity_id)
-    return Candidates(tuple(sorted(no_source)), tuple(sorted(aside)))
+        keys.append((entity.entity_id, candidate_key(entity.unique_id)))
+    return Candidates(
+        tuple(sorted(no_source)), tuple(sorted(aside)), tuple(sorted(keys))
+    )
 
 
 async def _async_catalogs(hass: HomeAssistant, plant: _Plant) -> tuple[Any, ...] | None:
@@ -571,6 +652,10 @@ class PlantCleanup:
             return True
         version = integration_version(self.hass)
         current = self.current_fingerprint() or ""
+        found_keys = [key for _, key in found.keys]
+        # KL-3 of RV-OA-11b: the wall clock decides; a clock set forward by
+        # one to seven days and a restart can offer earlier than 24 h of real
+        # time. Nothing is removed without the button.
         if (
             marker is None
             or marker.integration_version != version
@@ -585,16 +670,31 @@ class PlantCleanup:
             store.set_cleanup_marker(
                 self.entry_id,
                 self.target_id,
-                CleanupMarker(version, now, current, now),
+                CleanupMarker(
+                    version,
+                    now,
+                    current,
+                    now,
+                    tuple(sorted((key, now) for key in found_keys)),
+                ),
             )
             self._close_issue()
             return True
-        first = marker.first_finding
-        store.set_cleanup_marker(
-            self.entry_id, self.target_id, CleanupMarker(version, now, current, first)
+        # Rule 5 per entry (W-2): a candidate keeps its own first finding; a
+        # new one starts its own count, one that is gone leaves the marker.
+        known = dict(marker.findings)
+        findings = {key: known.get(key, now) for key in found_keys}
+        updated = CleanupMarker(
+            version,
+            now,
+            current,
+            min(findings.values()),
+            tuple(sorted(findings.items())),
         )
-        if now - first >= CONFIRM_SECONDS:
-            self._open_issue(found)
+        store.set_cleanup_marker(self.entry_id, self.target_id, updated)
+        offered = found.confirmed(updated, now)
+        if offered.count:
+            self._open_issue(offered)
         else:
             self._close_issue()
         return True
@@ -737,6 +837,7 @@ class PlantCleanup:
                 max(marker.last_seen, wall_time()),
                 current,
                 marker.first_finding,
+                marker.findings,
             ),
         )
 
@@ -748,10 +849,19 @@ class PlantCleanup:
     def retry_when_healthy(self, before: str | None) -> None:
         """The start found the plant not healthy: the first update that finds
         it healthy checks once (with the fingerprint of the start)."""
+        if _stopped(self.coordinator):
+            return
 
         @callback
         def updated() -> None:
-            if not healthy(self.coordinator) or self._retry is None:
+            if self._retry is None:
+                return
+            if _stopped(self.coordinator):
+                # B04: its source stopped it; the listener would keep it.
+                self._retry()
+                self._retry = None
+                return
+            if not healthy(self.coordinator):
                 return
             self._retry()
             self._retry = None
@@ -772,11 +882,16 @@ class PlantCleanup:
         for unsubscribe in self.unsubscribe:
             unsubscribe()
         self.unsubscribe.clear()
+        refresh = self._refresh
         for pending in (self._refresh, self._retry):
             if pending is not None:
                 pending()
         self._refresh = self._retry = None
         self.started = False
+        if refresh is not None:
+            # KL-2 of RV-OA-11b: a registry change right before a reload or
+            # an unload keeps the count.
+            self.write_marker()
 
 
 def integration_version(hass: HomeAssistant) -> str:
@@ -786,6 +901,14 @@ def integration_version(hass: HomeAssistant) -> str:
         return str(async_get_loaded_integration(hass, DOMAIN).version or "unknown")
     except Exception:
         return "unknown"
+
+
+def _stopped(coordinator: BoschBuderusDataUpdateCoordinator) -> bool:
+    """B04: a coordinator its managed source shut down (a discarded attempt,
+    a view kept for local readings) is not checked: no cloud view runs on
+    it, and a listener of the check would keep it in memory until the entry
+    unloads. Home Assistant has no public flag for it."""
+    return bool(getattr(coordinator, "_shutdown_requested", False))
 
 
 def _target_id(coordinator: BoschBuderusDataUpdateCoordinator) -> str | None:
@@ -810,6 +933,8 @@ def begin_check(coordinator: BoschBuderusDataUpdateCoordinator) -> StartCheck | 
     entry = getattr(coordinator, "config_entry", None)
     target = _target_id(coordinator)
     if entry is None or getattr(entry, "version", None) != 4 or target is None:
+        return None
+    if _stopped(coordinator):
         return None
     hass = coordinator.hass
     trackers = hass.data.setdefault(_TRACKERS, {})
@@ -849,10 +974,10 @@ def tracker(hass: HomeAssistant, entry_id: str, target_id: str) -> PlantCleanup 
     return hass.data.get(_TRACKERS, {}).get((entry_id, target_id))
 
 
-async def async_offered(
+async def async_candidates(
     hass: HomeAssistant, entry_id: str, target_id: str
 ) -> Candidates | None:
-    """The entries the repair offers right now (checked again); None when
+    """The candidates right now, confirmed or not (checked again); None when
     the plant does not run or is not healthy."""
     cleanup = tracker(hass, entry_id, target_id)
     if cleanup is None or not healthy(cleanup.coordinator):
@@ -861,6 +986,18 @@ async def async_offered(
     if plant is None:
         return None
     return candidates(cleanup.coordinator, plant, await _async_catalogs(hass, plant))
+
+
+async def async_offered(
+    hass: HomeAssistant, entry_id: str, target_id: str
+) -> Candidates | None:
+    """The entries the repair offers right now: the candidates whose own
+    first finding is at least 24 h old (rule 5 per entry)."""
+    found = await async_candidates(hass, entry_id, target_id)
+    if found is None:
+        return None
+    marker = gate_store(hass).cleanup_marker(entry_id, target_id)
+    return found.confirmed(marker, wall_time())
 
 
 async def async_remove_selected(
@@ -887,7 +1024,8 @@ async def async_remove_selected(
     left = await async_offered(hass, entry_id, target_id)
     if left is None or not left.count:
         cleanup._close_issue()
-        if left is not None:
+        rest = await async_candidates(hass, entry_id, target_id)
+        if rest is not None and not rest.count:
             gate_store(hass).set_cleanup_marker(entry_id, target_id, None)
     else:
         cleanup._open_issue(left)

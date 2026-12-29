@@ -800,7 +800,7 @@ async def test_sensors_are_added_once_a_local_access_runs(hass):
     assert len(again) == 6
 
 
-async def test_the_sensors_of_a_removed_local_access_are_removed(hass):
+async def test_the_sensors_of_a_removed_local_access_stay(hass):
     """RV095B2 ENTITIES N1, changed by BA-1 (OA-11b, plan 3.16 rule 7, LO-6):
     at setup without a configured local access (it was removed) the six
     registry entries stay and their sensors are added, unavailable; they are

@@ -2180,7 +2180,7 @@
             "description": "{count} entitet tega sistema nima več vira: noben nastavljen dostop sistema ne more dostaviti njihovih vrednosti. Prvi seznam prikazuje entitete, ki jih je integracija onemogočila in jih nihče ne uporablja (brez imena, območja, oznake, avtomatizacije ali skripta); označene so. Drugi seznam prikazuje entitete, ki ne dobivajo več vrednosti, ker njihovo vrednost zdaj prikazuje senzor v oblaku z drugo enoto; označite katero samo, če je ne potrebujete več.\n\nIzberite **Pošlji**, da odstranite označene entitete. Če se vrednost pozneje vrne, Home Assistant za omejen čas obnovi entiteto z njenim ID-jem entitete in nastavitvami. Če jih želite obdržati vse, izberite **Prezri**.",
             "data": {
               "remove": "Onemogočene entitete brez vira",
-              "remove_unit_mismatch": "Entitete, ki jih je nadomestil senzor v oblaku z drugo enoto"
+              "remove_unit_mismatch": "Entitete, ki jih je nadomestil senzor v oblaku (druga enota ali statistika)"
             }
           }
         },

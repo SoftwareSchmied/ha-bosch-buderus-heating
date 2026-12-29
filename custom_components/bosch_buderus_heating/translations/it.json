@@ -2180,7 +2180,7 @@
             "description": "{count} entità di questo impianto non hanno più una fonte: nessun accesso configurato dell'impianto può fornire i loro valori. Il primo elenco mostra le entità che l'integrazione ha disattivato e che nessuno usa (nessun nome, area, etichetta, automazione o script); sono selezionate. Il secondo elenco mostra le entità che non ricevono più un valore perché ora un sensore cloud con un'altra unità mostra il loro valore; selezionane una solo se non ti serve più.\n\nSeleziona **Invia** per rimuovere le entità selezionate. Se un valore torna più tardi, Home Assistant ripristina l'entità con il suo ID entità e le sue impostazioni per un tempo limitato. Per conservarle tutte, seleziona **Ignora**.",
             "data": {
               "remove": "Entità disattivate senza fonte",
-              "remove_unit_mismatch": "Entità sostituite da un sensore cloud con un'altra unità"
+              "remove_unit_mismatch": "Entità sostituite da un sensore cloud (altra unità o statistiche)"
             }
           }
         },

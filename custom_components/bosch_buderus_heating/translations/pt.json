@@ -2180,7 +2180,7 @@
             "description": "{count} entidades desta instalação já não têm fonte: nenhum acesso configurado da instalação consegue fornecer os seus valores. A primeira lista mostra entidades que a integração desativou e que ninguém usa (sem nome, área, etiqueta, automatização ou script); estão assinaladas. A segunda lista mostra entidades que já não recebem valor porque agora um sensor da nuvem com outra unidade mostra o seu valor; assinale uma apenas se já não precisar dela.\n\nSelecione **Submeter** para remover as entidades assinaladas. Se um valor voltar mais tarde, o Home Assistant restaura a entidade com o seu ID de entidade e as suas definições durante um tempo limitado. Para as manter todas, selecione **Ignorar**.",
             "data": {
               "remove": "Entidades desativadas sem fonte",
-              "remove_unit_mismatch": "Entidades substituídas por um sensor da nuvem com outra unidade"
+              "remove_unit_mismatch": "Entidades substituídas por um sensor da nuvem (outra unidade ou estatísticas)"
             }
           }
         },

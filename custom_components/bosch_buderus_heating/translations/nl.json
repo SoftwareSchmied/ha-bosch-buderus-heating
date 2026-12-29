@@ -2180,7 +2180,7 @@
             "description": "{count} entiteiten van deze installatie hebben geen bron meer: geen enkele ingestelde toegang van de installatie kan hun waarden leveren. De eerste lijst toont entiteiten die de integratie heeft uitgeschakeld en die niemand gebruikt (geen naam, ruimte, label, automatisering of script); ze zijn aangevinkt. De tweede lijst toont entiteiten die geen waarde meer krijgen, omdat nu een cloudsensor met een andere eenheid hun waarde toont; vink er een alleen aan als je die niet meer nodig hebt.\n\nKies **Verzenden** om de aangevinkte entiteiten te verwijderen. Komt een waarde later terug, dan herstelt Home Assistant de entiteit met haar entiteits-ID en instellingen, voor een beperkte tijd. Kies **Negeren** om ze allemaal te bewaren.",
             "data": {
               "remove": "Uitgeschakelde entiteiten zonder bron",
-              "remove_unit_mismatch": "Entiteiten vervangen door een cloudsensor met een andere eenheid"
+              "remove_unit_mismatch": "Entiteiten vervangen door een cloudsensor (andere eenheid of statistiek)"
             }
           }
         },

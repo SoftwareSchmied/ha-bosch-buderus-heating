@@ -233,7 +233,7 @@ async def test_nothing_without_a_local_access(hass: HomeAssistant) -> None:
     await coordinator.async_shutdown()
 
 
-async def test_removed_local_access_removes_the_entities(hass: HomeAssistant) -> None:
+async def test_a_removed_local_access_keeps_the_entities(hass: HomeAssistant) -> None:
     """Changed by BA-1 (OA-11b, plan 3.16 rule 7): after the local access was
     removed its local-only entries stay (an entry in use as an object without
     a source, LO-3); only the button of the repair notice of entities without

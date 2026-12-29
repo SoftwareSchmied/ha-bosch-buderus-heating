@@ -2180,7 +2180,7 @@
             "description": "{count} entit tohoto systému už nemá zdroj: žádný nastavený přístup systému nemůže dodat jejich hodnoty. První seznam ukazuje entity, které integrace deaktivovala a které nikdo nepoužívá (bez názvu, oblasti, štítku, automatizace či skriptu); jsou zaškrtnuté. Druhý seznam ukazuje entity, které už nedostávají hodnotu, protože jejich hodnotu nyní ukazuje cloudový senzor s jinou jednotkou; zaškrtněte některou jen tehdy, když ji už nepotřebujete.\n\nZvolte **Odeslat**, chcete-li zaškrtnuté entity odstranit. Pokud se hodnota později vrátí, Home Assistant entitu po omezenou dobu obnoví s jejím ID entity a nastavením. Chcete-li je ponechat všechny, zvolte **Ignorovat**.",
             "data": {
               "remove": "Deaktivované entity bez zdroje",
-              "remove_unit_mismatch": "Entity nahrazené cloudovým senzorem s jinou jednotkou"
+              "remove_unit_mismatch": "Entity nahrazené cloudovým senzorem (jiná jednotka nebo statistika)"
             }
           }
         },

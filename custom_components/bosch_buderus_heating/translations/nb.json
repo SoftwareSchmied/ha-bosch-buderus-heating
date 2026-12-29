@@ -2180,7 +2180,7 @@
             "description": "{count} enheter i dette anlegget har ikke lenger en kilde: ingen konfigurert tilgang til anlegget kan levere verdiene deres. Den første listen viser enheter som integrasjonen har deaktivert og som ingen bruker (ikke noe navn, område, etikett, automatisering eller skript); de er avkrysset. Den andre listen viser enheter som ikke lenger får en verdi fordi en skysensor med en annen enhet nå viser verdien deres; kryss av for en bare hvis du ikke lenger trenger den.\n\nVelg **Send** for å fjerne de avkryssede enhetene. Kommer en verdi tilbake senere, gjenoppretter Home Assistant enheten med entitets-ID og innstillinger i en begrenset periode. Velg **Ignorer** for å beholde alle.",
             "data": {
               "remove": "Deaktiverte enheter uten kilde",
-              "remove_unit_mismatch": "Enheter erstattet av en skysensor med en annen enhet"
+              "remove_unit_mismatch": "Enheter erstattet av en skysensor (annen enhet eller statistikk)"
             }
           }
         },

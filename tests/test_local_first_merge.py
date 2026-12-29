@@ -778,7 +778,7 @@ def test_a_local_only_entry_continues_as_the_cloud_sensor(hass, shown) -> None:
         "ambiguous",
     ],
 )
-def test_a_local_only_entry_is_removed_when_unclear(hass, case) -> None:
+def test_a_local_only_entry_without_a_unique_successor_stays_in_use(hass, case) -> None:
     """Changed by BA-3 (OA-11b, plan 3.16 rule 7, D12, D19): without a
     unique successor only an entry the integration disabled (nobody uses
     it) is removed as before. An entry in use stays: beside the cloud's
@@ -809,8 +809,8 @@ def test_a_local_only_entry_is_removed_when_unclear(hass, case) -> None:
 
     build = sensor.build_sensor_descriptions
 
-    def twice(resources):
-        items = build(resources)
+    def twice(resources, **kwargs):
+        items = build(resources, **kwargs)
         return (*items, *(replace(i, unique_key=i.unique_key + "_b") for i in items))
 
     with patch.object(

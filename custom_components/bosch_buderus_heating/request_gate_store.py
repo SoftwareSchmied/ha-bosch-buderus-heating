@@ -80,6 +80,9 @@ MAX_GATES: Final = 8
 MAX_GATEWAYS: Final = 64
 MAX_ACCESSES: Final = 64
 MAX_PLANTS: Final = 256
+# The candidates of one plant whose first finding a marker keeps.
+MAX_FINDINGS: Final = 512
+_FINDING: Final = re.compile(r"[0-9a-f]{16}")
 MAX_COOLDOWNS: Final = 64
 # 96 + 1 slots for every purpose and the reconciled shortfall.
 MAX_BOOK_ROWS: Final = BOOK_SLOTS * (len(Purpose) + 1)
@@ -111,15 +114,23 @@ class CleanupMarker:
     last_seen: float
     fingerprint: str
     first_finding: float | None = None
+    # The first finding of each candidate (rule 5 per entry): a hash of its
+    # unique ID (never the ID, which names the gateway) and the wall time;
+    # sorted. Written only when there is one, so an older reader of format 1
+    # reads the rest unchanged.
+    findings: tuple[tuple[str, float], ...] = ()
 
     def to_data(self) -> dict[str, Any]:
-        return {
+        data: dict[str, Any] = {
             "format": CLEANUP_MARKER_FORMAT,
             "version": self.integration_version,
             "last_seen": self.last_seen,
             "fingerprint": self.fingerprint,
             "first_finding": self.first_finding,
         }
+        if self.findings:
+            data["findings"] = dict(self.findings)
+        return data
 
     @classmethod
     def from_data(cls, data: object) -> CleanupMarker | None:
@@ -135,11 +146,22 @@ class CleanupMarker:
             or (first is not None and not _time(first))
         ):
             return None
+        stored = data.get("findings", {})
+        if (
+            not isinstance(stored, Mapping)
+            or len(stored) > MAX_FINDINGS
+            or not all(
+                isinstance(key, str) and _FINDING.fullmatch(key) and _time(when)
+                for key, when in stored.items()
+            )
+        ):
+            return None
         return cls(
             version,
             float(last_seen),
             fingerprint,
             None if first is None else float(first),
+            tuple(sorted((key, float(when)) for key, when in stored.items())),
         )
 
 

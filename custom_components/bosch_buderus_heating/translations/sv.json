@@ -2180,7 +2180,7 @@
             "description": "{count} entiteter i den här anläggningen har inte längre någon källa: ingen konfigurerad åtkomst till anläggningen kan leverera deras värden. Den första listan visar entiteter som integrationen har inaktiverat och som ingen använder (inget namn, område, etikett, automation eller skript); de är markerade. Den andra listan visar entiteter som inte längre får något värde eftersom en molnsensor med en annan enhet nu visar deras värde; markera en bara om du inte längre behöver den.\n\nVälj **Skicka** för att ta bort de markerade entiteterna. Om ett värde kommer tillbaka senare återställer Home Assistant entiteten med dess entitets-ID och inställningar under en begränsad tid. Välj **Ignorera** för att behålla alla.",
             "data": {
               "remove": "Inaktiverade entiteter utan källa",
-              "remove_unit_mismatch": "Entiteter ersatta av en molnsensor med en annan enhet"
+              "remove_unit_mismatch": "Entiteter ersatta av en molnsensor (annan enhet eller statistik)"
             }
           }
         },

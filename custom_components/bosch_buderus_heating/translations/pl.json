@@ -2180,7 +2180,7 @@
             "description": "{count} encji tej instalacji nie ma już źródła: żaden skonfigurowany dostęp instalacji nie może dostarczyć ich wartości. Pierwsza lista pokazuje encje, które integracja wyłączyła i których nikt nie używa (bez nazwy, obszaru, etykiety, automatyzacji ani skryptu); są zaznaczone. Druga lista pokazuje encje, które nie otrzymują już wartości, ponieważ teraz ich wartość pokazuje czujnik w chmurze z inną jednostką; zaznacz którąś tylko wtedy, gdy już jej nie potrzebujesz.\n\nWybierz **Prześlij**, aby usunąć zaznaczone encje. Jeśli wartość wróci później, Home Assistant przez ograniczony czas przywraca encję z jej identyfikatorem encji i ustawieniami. Aby zachować wszystkie, wybierz **Ignoruj**.",
             "data": {
               "remove": "Wyłączone encje bez źródła",
-              "remove_unit_mismatch": "Encje zastąpione czujnikiem w chmurze z inną jednostką"
+              "remove_unit_mismatch": "Encje zastąpione czujnikiem w chmurze (inna jednostka lub statystyki)"
             }
           }
         },

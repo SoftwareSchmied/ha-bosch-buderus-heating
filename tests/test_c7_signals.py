@@ -392,7 +392,7 @@ async def test_unreviewed_readings_stay_diagnostic(hass, path, value, category) 
     assert (shown_category.value if shown_category else None) == category
 
 
-async def test_the_installation_date_goes_with_the_local_access(hass) -> None:
+async def test_the_installation_date_stays_when_the_local_access_goes(hass) -> None:
     """Changed by BA-1 (OA-11b, plan 3.16 rule 7, LO-6): the hand-over 8C-c
     at setup keeps the derived installation date, and it is no longer
     removed with the local access either; only the button of the repair
