@@ -81,8 +81,10 @@ from .configuration_management import (
 )
 from .const import DOMAIN
 from .entry_locks import entry_lock
+from .entry_runtime import runtime_of
 from .gateway_exchange import ModuleEvidence, compare_modules, module_fingerprint
 from .managed_open_web_api import (
+    OpenWebApiConnection,
     access_scope,
     async_new_key_gate,
     async_open_web_api_gate,
@@ -102,6 +104,7 @@ from .open_web_api.key_format import KeyFormatError, normalize_key
 from .platform_gate import PlatformGate
 from .pointt.exceptions import (
     ApiKeyRejected,
+    PathNotOffered,
     PointTError,
     RateLimited,
     RequestDeferred,
@@ -325,6 +328,7 @@ async def check_key(
     try:
         entries = await platform.get(fresh=True, purpose=Purpose.PROBE_USER)
     except ApiKeyRejected:
+        _new_key_refused(hass, access)
         return KeyCheck(INVALID_KEY)
     except RateLimited, RequestDeferred:
         # Held back without a request (spacing, pause) or refused with 429:
@@ -334,6 +338,9 @@ async def check_key(
         # A key of another account: 403 or an empty list (phase 0).
         entries = ()
     except PointTError as error:
+        if isinstance(error, PathNotOffered):
+            # F-59 (b): the list of the key answered 404.
+            _new_key_refused(hass, access)
         _LOGGER.debug("The key check got no answer (%s)", type(error).__name__)
         # RV-OA-UX1 KL-7: a pause of the gate comes only with a 429, which
         # ends above as RateLimited, and a check held by a pause raises
@@ -350,6 +357,23 @@ async def check_key(
                 forget_new_key_gate(hass)
         return KeyCheck(CANNOT_CONNECT)
     return evaluate(entries, bound, key_fingerprint(text))
+
+
+def _new_key_refused(hass: HomeAssistant, access: tuple[str, str] | None) -> None:
+    """F-59 (b): the list of a new key of a stored access answered 401 or
+    404: the running provider of the access decides whether the Open Web
+    API counts as ended (it needs the stored key refused for long enough)."""
+    if access is None:
+        return
+    from .managed_entry import ManagedEntry
+
+    entry_id, connection_id = access
+    owner = runtime_of(hass.config_entries.async_get_entry(entry_id))
+    if not isinstance(owner, ManagedEntry):
+        return
+    driver = owner.connections.connection_driver(connection_id)
+    if isinstance(driver, OpenWebApiConnection) and driver.provider is not None:
+        driver.provider.note_new_key_refused()
 
 
 def _note_no_answer(hass: HomeAssistant, gate: RequestGate) -> int:

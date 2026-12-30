@@ -48,6 +48,13 @@ from custom_components.bosch_buderus_heating.diagnostics import (
     _automation_writes,
     async_get_config_entry_diagnostics,
 )
+from custom_components.bosch_buderus_heating.managed_open_web_api import (
+    PROVIDER_SNAPSHOT_VERSION,
+    OpenWebApiConnection,
+)
+from custom_components.bosch_buderus_heating.open_web_api.provider import (
+    OpenWebApiProvider,
+)
 from custom_components.bosch_buderus_heating.open_web_api_flow import (
     KEYS_URL,
     KeyEntryPoint,
@@ -78,6 +85,7 @@ from custom_components.bosch_buderus_heating.repairs import (
     async_create_fix_flow,
     reauth_redirect_flow,
 )
+from custom_components.bosch_buderus_heating.request_gate import RequestGate
 from custom_components.bosch_buderus_heating.storage_compat import KNOWN_MAX_MINOR
 from custom_components.bosch_buderus_heating.system_health import system_health_info
 from tests.ha_test_helpers import MockConfigEntry
@@ -91,6 +99,7 @@ from tests.models.configuration_model import KEY as MODEL_KEY
 from tests.models.configuration_model import WEB, stored_entry
 from tests.test_oa_ux2_flows import _access, _entry, _ids, _run, _send, _snapshot
 from tests.test_open_web_api_writes import SETPOINT, Sleeps, access, change, service
+from tests.test_request_gate import POLICY
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
 
@@ -953,6 +962,84 @@ async def test_oa_ux3_s14_a_switched_off_system_loses_its_note_without_facts(
     runtime.notify()
     assert _issue(hass, first) is not None
     assert _issue(hass, second) is None
+    stop()
+
+
+class _Driven(_Runtime):
+    """A runtime whose access runs with the provider set on it."""
+
+    def __init__(self, hass: HomeAssistant, entry: MockConfigEntry) -> None:
+        super().__init__(hass, entry)
+        self.driver = OpenWebApiConnection.__new__(OpenWebApiConnection)
+        self.driver.provider = None
+
+    def connection_driver(self, key: str) -> Any:  # type: ignore[override]
+        return self.driver
+
+
+def _provider(**facts: Any) -> OpenWebApiProvider:
+    """A provider as a connection builds it after a reload (no facts) or a
+    restart (the facts the store of the request gate kept); sends nothing."""
+    return OpenWebApiProvider(
+        SimpleNamespace(epoch=0),  # type: ignore[arg-type]
+        RequestGate(POLICY),
+        access="notes",
+        restored={
+            "version": PROVIDER_SNAPSHOT_VERSION,
+            "epoch": 0,
+            "permission": "read_write",
+            **facts,
+        },
+    )
+
+
+async def test_oa_on_2_s15_a_fresh_provider_keeps_the_notes_it_does_not_know(
+    hass: HomeAssistant,
+) -> None:
+    """OA-ON-2-S15 (P10, extends OA-UX3-S14 with a real provider; RV-OA-UX3
+    W-1 round 2, KL-1): the notes "access ended" and "not supported" the
+    user ignored stay with their ignored state when the access starts again
+    with a fresh provider that does not know yet (a reload; before, it said
+    "no" and both were deleted), come back active and ignored after a
+    restart from the facts the store kept, and end only when the provider
+    knows otherwise. A gateway whose state is not known gets no note."""
+    entry = _owa_entry(hass)
+    runtime = _Driven(hass, entry)
+    gateway = _gateway(entry)
+    ended = repair_id(ACCESS_ENDED_PREFIX, entry, WEB)
+    unsupported = repair_id(NOT_SUPPORTED_PREFIX, entry, WEB, WEB)
+    second = repair_id(NOT_SUPPORTED_PREFIX, entry, WEB, "web-two")
+    runtime.driver.provider = _provider(ended=True, unsupported={gateway: True})
+    stop = OpenWebApiNotes(hass, entry, runtime, today=lambda: TODAY).start()  # type: ignore[arg-type]
+    for issue_id in (ended, unsupported):
+        assert _issue(hass, issue_id) is not None, issue_id
+        ir.async_ignore_issue(hass, DOMAIN, issue_id, True)
+    assert _issue(hass, second) is None
+    ignored = {issue_id: _issue(hass, issue_id) for issue_id in (ended, unsupported)}
+    stop()
+    # Reload: a fresh provider, nothing stored for it.
+    runtime.driver.provider = _provider()
+    stop = OpenWebApiNotes(hass, entry, runtime, today=lambda: TODAY).start()  # type: ignore[arg-type]
+    runtime.notify()
+    for issue_id, issue in ignored.items():
+        assert _issue(hass, issue_id) == issue, issue_id
+    assert _issue(hass, second) is None
+    stop()
+    # Restart: the notes are inactive, the store gives the facts back.
+    registry = ir.async_get(hass)
+    for issue_id, issue in ignored.items():
+        assert issue is not None
+        registry.issues[(DOMAIN, issue_id)] = replace(issue, active=False)
+    runtime.driver.provider = _provider(ended=True, unsupported={gateway: True})
+    stop = OpenWebApiNotes(hass, entry, runtime, today=lambda: TODAY).start()  # type: ignore[arg-type]
+    for issue_id, issue in ignored.items():
+        found = _issue(hass, issue_id)
+        assert found is not None and found.active, issue_id
+        assert issue is not None and found.dismissed_version == issue.dismissed_version
+    # Known otherwise (a good answer): both end.
+    runtime.driver.provider = _provider(ended=False, unsupported={gateway: False})
+    runtime.notify()
+    assert _issue(hass, ended) is None and _issue(hass, unsupported) is None
     stop()
 
 

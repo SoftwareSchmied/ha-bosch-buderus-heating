@@ -111,6 +111,8 @@ def test_oa_u23_a_new_permission_updates_the_view_without_writing_the_entry() ->
         binding_state=states.__getitem__,
         confirmation_in=lambda: None,
         phase=Phase.READY,
+        facts=lambda: (None, {}),
+        epoch=3,
     )
     connection.provider = provider  # type: ignore[assignment]
     connection._provider_changed()
@@ -140,6 +142,8 @@ def test_oa_s_a_held_401_is_confirmed_by_a_timer_once_it_is_due() -> None:
         binding_state=lambda gateway: "ok",
         confirmation_in=lambda: 120.0,
         phase=Phase.READY,
+        facts=lambda: (None, {}),
+        epoch=3,
     )
     connection._provider_changed()
     delay = hass.loop.call_later.call_args.args[0]

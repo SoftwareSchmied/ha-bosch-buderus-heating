@@ -388,6 +388,39 @@ async def test_oa_4b_s04_a_stored_access_names_each_bound_gateway(
     assert [item.path for item in sim.journal] == [GATEWAYS, GATEWAYS]
 
 
+async def test_oa_on_2_s13_a_refused_list_of_a_stored_access_is_told(
+    hass, enable_custom_integrations, wired: SimulatedOpenWebApi, monkeypatch
+) -> None:
+    """OA-ON-2-S13 (ON-2 P10, F-59 b): a check of a key of a stored access
+    whose list answers 401 or 404 tells the running provider of the access
+    (which decides whether the Open Web API ended); a list that answers, a
+    5xx or a check of a new key tells it nothing. The result of the check
+    stays as it was."""
+    sim = wired
+    told: list[tuple[str, str]] = []
+
+    def refused(_hass: Any, access: tuple[str, str] | None) -> None:
+        if access is not None:
+            told.append(access)
+
+    monkeypatch.setattr(entry_key, "_new_key_refused", refused)
+    sim.set_key("owa-test-key-revoked", "revoked")
+    first, second, third, fourth = (_entry(hass) for _ in range(4))
+    check = await check_key(hass, "owa-test-key-revoked", access=(first.entry_id, WEB))
+    assert check.error == INVALID_KEY and told == [(first.entry_id, WEB)]
+    sim.platform_status_next = [404]
+    check = await check_key(hass, DEFAULT_KEY, access=(second.entry_id, WEB))
+    assert check.error == CANNOT_CONNECT and told[-1] == (second.entry_id, WEB)
+    sim.platform_status_next = [500]
+    check = await check_key(hass, DEFAULT_KEY, access=(third.entry_id, WEB))
+    assert check.error == CANNOT_CONNECT and len(told) == 2
+    check = await check_key(hass, DEFAULT_KEY, access=(fourth.entry_id, WEB))
+    assert len(told) == 2
+    hass.data.pop(entry_key.NEW_KEY_GATE, None)
+    assert (await check_key(hass, "owa-test-key-revoked")).error == INVALID_KEY
+    assert len(told) == 2
+
+
 async def test_oa_4b_s04_a_403_of_the_list_is_a_key_of_another_account(
     hass, enable_custom_integrations, wired: SimulatedOpenWebApi
 ) -> None:

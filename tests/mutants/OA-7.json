@@ -127,8 +127,8 @@
       "id": "M-OA-7-9",
       "description": "the view of a binding the change removes is released at once instead of going to the plant until the new cloud publishes (Plan 3.14)",
       "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
-      "search": "        for key in handed:\n            self._retain(key, self._contexts.get(key))\n",
-      "replace": "",
+      "search": "                hand_over()\n            self._retain(key, self._contexts.get(key))\n",
+      "replace": "                hand_over()\n",
       "killers": [
         "tests/test_target_display.py::test_oa_i_26_the_cloud_change_hands_the_removed_view_to_the_plant"
       ]

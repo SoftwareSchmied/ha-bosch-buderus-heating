@@ -35,7 +35,7 @@ FAULT_ENTITIES = (
     "active_notifications",
 )
 WAKE_UP = 60.0
-# OA-LL-N9 (the side finding of 76 s): after the first own cycle of a new
+# The side finding of ON-2 (76 s): after the first own cycle of a new
 # source of the Open Web API beside a local access (OL), a paired reading it
 # does not offer and the paired counters stay without a value until the
 # first look of its plan at the local inventory (RV-OA-5a-N4 W-1/K-1; a new
@@ -251,13 +251,13 @@ async def test_oa_on_2_s03_no_value_goes_unavailable_in_the_hour_after(
     shows a value at its end was unavailable for some time of the clock (a
     value the new cloud does not deliver is judged by the table of the cloud
     change). The new start of the source of the Open Web API for the new
-    plan after its first complete discovery (RV-OA-5b K4, OA-LL-N9: 36-38
-    entities about 76-90 s after the start) removes the entities of the view
-    it handed over and adds them anew when that view is released: the moment
-    of K4_REST/P6-P7 (one short wait, 0.1 s). The ways with a local access
-    are measured up to the first own cycle (S01); after it, OA-LL-N9 (owner
-    ON-3): a paired reading the Open Web API does not offer and the paired
-    counters wait for the first look of its plan (W-1), and to the app (AL)
+    plan after its first complete discovery (RV-OA-5b K4, side finding of
+    ON-2: 36-38 entities about 76-90 s after the start) removes the entities
+    of the view it handed over and adds them anew when that view is released:
+    the moment of K4_REST/P6-P7 (one short wait, 0.1 s). The ways with a
+    local access are measured up to the first own cycle (S01); after it
+    (owner ON-3): a paired reading the Open Web API does not offer and the
+    paired counters wait for the first look of its plan (W-1), and to the app (AL)
     a reading only the local access reads shows only within the validity of
     the slow local scan."""
     spells, _ = await _through_the_change(

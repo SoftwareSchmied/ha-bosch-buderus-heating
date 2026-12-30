@@ -1,7 +1,7 @@
 """The repair notes of the Open Web API accesses (Plan 6.6; package OA-UX3).
 
 Four notes per access with a key, each worked out again from what is stored
-and what the running access says; nothing is stored:
+and what the running access says; the notes themselves are not stored:
 
 - ``open_web_api_key_expires_soon_`` (access, fixable): the stored expiry date
   of the key is near (30 days before, 14 for a validity of at most 90 days,
@@ -15,8 +15,14 @@ and what the running access says; nothing is stored:
   provider decides when the note is due). It ends with a good answer or
   when the system is deselected.
 - ``open_web_api_access_ended_`` (access): every path answered 404 in two
-  searches an hour apart and the list of the key confirmed it (F-59 c). It
+  searches an hour apart and the list of the key confirmed it (F-59 c), or
+  a new key of an access refused for an hour was refused too (F-59 b). It
   ends with the first good answer.
+
+A fact the running access does not know yet (a fresh provider after a
+reload or a restart without a stored state) leaves its note as raised; the
+provider's facts outlast a reload and a restart in the store of the request
+gate (ON-2 P10).
 
 Both fixable notes open one flow, "Replace key" (repairs.py). The notes
 follow the runtime of the entry (every notification, and once an hour for
@@ -84,8 +90,12 @@ class AccessFacts:
     the Open Web API ended for it and the gateways whose note is due."""
 
     permission: str | None = None
-    ended: bool = False
+    # ON-2 P10: None while not known (a fresh provider without a stored
+    # state); its note then stays as raised.
+    ended: bool | None = None
     unsupported: frozenset[str] = frozenset()
+    # The gateways whose state is not known yet: their notes stay as raised.
+    unknown: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,12 +116,12 @@ def access_facts(driver: object, gateways: Iterable[str]) -> AccessFacts | None:
     if not isinstance(driver, OpenWebApiConnection) or driver.provider is None:
         return None
     provider = driver.provider
+    states = {gateway: provider.unsupported_known(gateway) for gateway in gateways}
     return AccessFacts(
         permission=provider.permission,
         ended=provider.access_ended,
-        unsupported=frozenset(
-            gateway for gateway in gateways if provider.unsupported_repair(gateway)
-        ),
+        unsupported=frozenset(gateway for gateway, due in states.items() if due),
+        unknown=frozenset(gateway for gateway, due in states.items() if due is None),
     )
 
 
@@ -180,9 +190,14 @@ def wanted_notes(
             add(READ_ONLY_PREFIX, key)
         if fact.ended:
             add(ACCESS_ENDED_PREFIX, key)
+        elif fact.ended is None:
+            # Not known yet (RV-OA-UX3 W-1): unknown is not resolved.
+            keep(key, None, ACCESS_ENDED_PREFIX)
         for binding, gateway in switched_on:
             if gateway in fact.unsupported:
                 add(NOT_SUPPORTED_PREFIX, key, binding, gateway=f"…{gateway[-4:]}")
+            elif gateway in fact.unknown:
+                keep(key, binding, NOT_SUPPORTED_PREFIX)
     return found
 
 

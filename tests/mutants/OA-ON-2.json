@@ -1,6 +1,6 @@
 {
   "package": "OA-ON",
-  "note": "Killer mutants of package OA-ON-2 (OA-ON-A P1, P5; AENDERUNGEN 0f no. 26, INV-28/AK-07): a reading only the local access has fills the gap of the cloud with the cloud's entity (no counter, not before the cloud's paths are known, giving way once the cloud delivers the path, with the stored description where it fits, named as local, built with the first build of a view); at a cloud change the view of the old cloud is handed over to the new cloud of the plant, the new source carries its values and shows its controls as usable until its first own cycle, the runtime finds the view a removed binding handed to the new cloud; a reading the local plant view serves alone takes the unit and type of the stored cloud description when its local document has none of its own (plan 3.16), and a later such reading fits the entity.",
+  "note": "Killer mutants of package OA-ON-2 (OA-ON-A P1, P5; AENDERUNGEN 0f no. 26, INV-28/AK-07): a reading only the local access has fills the gap of the cloud with the cloud's entity (no counter, not before the cloud's paths are known, giving way once the cloud delivers the path, with the stored description where it fits, named as local, built with the first build of a view); at a cloud change the view of the old cloud is handed over to the new cloud of the plant, the new source carries its values and shows its controls as usable until its first own cycle, the runtime finds the view a removed binding handed to the new cloud; a reading the local plant view serves alone takes the unit and type of the stored cloud description when its local document has none of its own (plan 3.16), and a later such reading fits the entity; the facts of the notes of an Open Web API access have three states, a fresh provider reports what the store kept for its key epoch (or not known), the store and the connection keep them, and a new key refused in the dialog of an access refused for an hour ends the Open Web API (F-59 b).",
   "mutants": [
     {
       "id": "M-OA-ON-2-1",
@@ -204,6 +204,189 @@
       "replace": "        ours.resource_type != theirs.resource_type\n",
       "killers": [
         "tests/test_oa_on2_units.py::test_oa_on_2_s10_a_later_reading_without_unit_fits_the_entity"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-21",
+      "description": "P10: an access whose ending is not known (a fresh provider) loses its note \"access ended\" (and its ignored state)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_repairs.py",
+      "search": "        elif fact.ended is None:\n",
+      "replace": "        elif False:\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_on_2_s15_a_fresh_provider_keeps_the_notes_it_does_not_know"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-22",
+      "description": "P10: a gateway whose state is not known loses its note \"not supported\"",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_repairs.py",
+      "search": "            elif gateway in fact.unknown:\n",
+      "replace": "            elif False:\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_on_2_s15_a_fresh_provider_keeps_the_notes_it_does_not_know"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-23",
+      "description": "P10: a fresh provider says the Open Web API has not ended before it knows",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "        self._ended: bool | None = None\n",
+      "replace": "        self._ended: bool | None = False\n",
+      "killers": [
+        "tests/test_oa_on2_notes.py::test_oa_on_2_s12_a_fresh_provider_does_not_know_yet",
+        "tests/test_oa_ux3_repairs.py::test_oa_on_2_s15_a_fresh_provider_keeps_the_notes_it_does_not_know"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-24",
+      "description": "P10: the stored ending is not restored (lost with a restart)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "        if isinstance(ended, bool):\n            self._ended = ended\n",
+      "replace": "        if False:\n            self._ended = ended\n",
+      "killers": [
+        "tests/test_oa_on2_notes.py::test_oa_on_2_s12_a_fresh_provider_does_not_know_yet",
+        "tests/test_oa_on2_notes.py::test_oa_on_2_s14_a_connection_restores_and_keeps_the_facts"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-25",
+      "description": "P10: the stored states of the gateways are not restored",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "                if isinstance(gateway_id, str) and isinstance(due, bool):\n",
+      "replace": "                if False:\n",
+      "killers": [
+        "tests/test_oa_on2_notes.py::test_oa_on_2_s12_a_fresh_provider_does_not_know_yet"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-26",
+      "description": "P10: a good answer does not make the state of the gateway known",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "            self._unsupported[gateway_id] = False\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_oa_on2_notes.py::test_oa_on_2_s12_a_fresh_provider_does_not_know_yet",
+        "tests/test_open_web_api_provider.py::test_oa_f07_a_422_is_checked_after_15_min_1_h_6_h_then_daily"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-27",
+      "description": "P10: the failed 6-h check does not make the repair due",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "            self._unsupported[gateway_id] = True\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_f07_a_422_is_checked_after_15_min_1_h_6_h_then_daily"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-28",
+      "description": "P10: a new key keeps the states of the gateways of the old key",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "        self._unsupported.clear()\n",
+      "replace": "        pass\n",
+      "killers": [
+        "tests/test_oa_on2_notes.py::test_oa_on_2_s12_a_fresh_provider_does_not_know_yet"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-29",
+      "description": "F-59 (b): a new key refused counts as the end before the stored key was refused long enough",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "            or self._clock.monotonic() - since < ENDED_CONFIRM_SECONDS\n        ):\n            return self._ended is True\n",
+      "replace": "            or self._clock.monotonic() - since < 0\n        ):\n            return self._ended is True\n",
+      "killers": [
+        "tests/test_oa_on2_notes.py::test_oa_on_2_s13_a_new_key_refused_ends_the_open_web_api"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-30",
+      "description": "F-59 (b): a refused new key never ends the Open Web API",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "        if self._ended is not True:\n            self._ended = True\n",
+      "replace": "        if self._ended is not True:\n            self._ended = None\n",
+      "killers": [
+        "tests/test_oa_on2_notes.py::test_oa_on_2_s13_a_new_key_refused_ends_the_open_web_api"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-31",
+      "description": "F-59 (b): a 401 of the list of a new key of a stored access is not told",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "    except ApiKeyRejected:\n        _new_key_refused(hass, access)\n",
+      "replace": "    except ApiKeyRejected:\n        pass\n",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_on_2_s13_a_refused_list_of_a_stored_access_is_told"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-32",
+      "description": "F-59 (b): a 404 of the list of a new key of a stored access is not told",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "        if isinstance(error, PathNotOffered):\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_owa_key_entry.py::test_oa_on_2_s13_a_refused_list_of_a_stored_access_is_told"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-33",
+      "description": "F-59 (b): the running provider of the access is not asked",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "        driver.provider.note_new_key_refused()\n",
+      "replace": "        pass\n",
+      "killers": [
+        "tests/test_oa_on2_notes.py::test_oa_on_2_s13_the_dialog_reports_a_refused_new_key"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-34",
+      "description": "P10: the store does not keep the ending",
+      "file": "custom_components/bosch_buderus_heating/request_gate_store.py",
+      "search": "            access[\"ended\"] = ended\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_oa_on2_notes.py::test_oa_on_2_s14_the_store_keeps_the_facts_per_key_epoch"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-35",
+      "description": "P10: the store does not read the stored ending back",
+      "file": "custom_components/bosch_buderus_heating/request_gate_store.py",
+      "search": "    if isinstance(ended, bool):\n        access[\"ended\"] = ended\n",
+      "replace": "    if False:\n        access[\"ended\"] = ended\n",
+      "killers": [
+        "tests/test_oa_on2_notes.py::test_oa_on_2_s14_the_store_keeps_the_facts_per_key_epoch"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-36",
+      "description": "P10: an access with facts only is dropped from the store",
+      "file": "custom_components/bosch_buderus_heating/request_gate_store.py",
+      "search": "            and \"ended\" not in access\n",
+      "replace": "            and True\n",
+      "killers": [
+        "tests/test_oa_on2_notes.py::test_oa_on_2_s14_the_store_keeps_the_facts_per_key_epoch"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-37",
+      "description": "P10: the connection does not keep a change of the facts",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        gate_store(self.hass).set_access_facts(\n",
+      "replace": "        (lambda *a, **k: None)(\n",
+      "killers": [
+        "tests/test_oa_on2_notes.py::test_oa_on_2_s14_a_connection_restores_and_keeps_the_facts"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-38",
+      "description": "P10: the connection does not give the stored facts to its provider",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                \"ended\": ended,\n",
+      "replace": "                \"ended\": None,\n",
+      "killers": [
+        "tests/test_oa_on2_notes.py::test_oa_on_2_s14_a_connection_restores_and_keeps_the_facts"
       ]
     }
   ]

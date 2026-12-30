@@ -18,7 +18,10 @@ everything else goes through its methods. Version 1 holds:
   every access of the gate (``GATE_SERVICE``).
 * ``accesses``: per access (``<entry_id>:<connection_id>``) its sign-in epoch,
   the permission and the discovery progress per gateway; a new epoch drops
-  them, they go with the access or the entry.
+  them, they go with the access or the entry. Optional (ON-2 P10, written
+  only when known, so an earlier reader reads the rest unchanged): whether
+  the Open Web API ended for the access (``ended``) and per gateway (by its
+  hash) whether its note "not supported" is due (``unsupported``).
 * ``plants``: per plant (``<entry_id>:<target_id>``) the marker of the
   cleanup of local single entities (E16, format 1), owned by
   ``local_only_cleanup``; it stays over a new epoch and the removal of an
@@ -721,6 +724,62 @@ class RequestGateStore:
         self._tidy_access(entry_id, connection_id)
         self.save_now()
 
+    def access_facts(
+        self,
+        entry_id: str,
+        connection_id: str,
+        epoch: int,
+        gateways: Iterable[str],
+    ) -> tuple[bool | None, dict[str, bool]]:
+        """ON-2 P10: what the store knows for the notes of an access in this
+        epoch: whether the Open Web API ended for it (None: not known) and
+        the known state of each of these gateways; reads only."""
+        access = self._access(entry_id, connection_id, epoch)
+        if access is None:
+            return None, {}
+        stored = access.get("unsupported", {})
+        return access.get("ended"), {
+            gateway_id: stored[digest]
+            for gateway_id in gateways
+            if (digest := gateway_digest(gateway_id)) in stored
+        }
+
+    @callback
+    def set_access_facts(
+        self,
+        entry_id: str,
+        connection_id: str,
+        epoch: int,
+        *,
+        ended: bool | None,
+        unsupported: Mapping[str, bool],
+    ) -> None:
+        """Saved at once when they changed (a note follows them over a
+        restart); the states of the gateways replace the stored ones."""
+        if len(unsupported) > MAX_GATEWAYS:
+            raise ValueError("Too many gateways")
+        states = {
+            gateway_digest(gateway_id): bool(due)
+            for gateway_id, due in unsupported.items()
+        }
+        access = self._access(entry_id, connection_id, epoch, create=True)
+        if access is None:
+            return
+        if access.get("ended") == ended and access.get("unsupported", {}) == states:
+            # Nothing new; a record created just now for nothing goes again.
+            self._tidy_access(entry_id, connection_id)
+            return
+        if ended is None:
+            access.pop("ended", None)
+        else:
+            access["ended"] = ended
+        if states:
+            access["unsupported"] = states
+        else:
+            access.pop("unsupported", None)
+        self._tidy_access(entry_id, connection_id)
+        self.save_now()
+
     def discovery_progress(
         self, entry_id: str, connection_id: str, epoch: int, gateway_id: str
     ) -> tuple[str, ...]:
@@ -797,6 +856,8 @@ class RequestGateStore:
             access is not None
             and access["permission"] == "unknown"
             and not access["progress"]
+            and "ended" not in access
+            and not access.get("unsupported")
         ):
             del self._accesses[key]
 
@@ -1010,6 +1071,7 @@ class RequestGateStore:
                         digest: list(done)
                         for digest, done in access["progress"].items()
                     },
+                    **_facts_data(access),
                 }
                 for key, access in self._accesses.items()
             },
@@ -1092,7 +1154,37 @@ def _access_record(record: object) -> dict[str, Any] | None:
         ):
             return None
         parts[digest] = list(done)
-    return {"epoch": epoch, "permission": permission, "progress": parts}
+    access: dict[str, Any] = {
+        "epoch": epoch,
+        "permission": permission,
+        "progress": parts,
+    }
+    # ON-2 P10: optional; an unreadable part is left out alone (not known).
+    ended = record.get("ended")
+    if isinstance(ended, bool):
+        access["ended"] = ended
+    unsupported = record.get("unsupported")
+    if (
+        isinstance(unsupported, Mapping)
+        and len(unsupported) <= MAX_GATEWAYS
+        and all(
+            isinstance(digest, str) and _DIGEST.fullmatch(digest) and type(due) is bool
+            for digest, due in unsupported.items()
+        )
+        and unsupported
+    ):
+        access["unsupported"] = dict(unsupported)
+    return access
+
+
+def _facts_data(access: Mapping[str, Any]) -> dict[str, Any]:
+    """The optional facts of an access as saved (only the known ones)."""
+    data: dict[str, Any] = {}
+    if "ended" in access:
+        data["ended"] = access["ended"]
+    if access.get("unsupported"):
+        data["unsupported"] = dict(access["unsupported"])
+    return data
 
 
 def _ids(entry: ConfigEntry[Any], section: str) -> set[str] | None:

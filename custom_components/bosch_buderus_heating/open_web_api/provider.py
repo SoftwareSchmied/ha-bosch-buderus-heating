@@ -187,8 +187,15 @@ class OpenWebApiProvider:
         self._confirm_lock = asyncio.Lock()
         self._probe_locks: dict[str, asyncio.Lock] = {}
         self._all_not_found_since: float | None = None
-        self._ended = False
+        # F-59, RV-OA-UX3 W-1/KL-1 (ON-2 P10): whether the Open Web API ended
+        # for this access (None: not known yet) and per gateway whether the
+        # note "not supported" is due (True), not due after a good answer
+        # (False) or not known yet (absent); restored from the store of the
+        # request gate for the same key epoch, so a fresh provider after a
+        # reload or a restart does not report "no" before it knows.
+        self._ended: bool | None = None
         self._repairs: set[str] = set()
+        self._unsupported: dict[str, bool] = {}
         if restored is not None:
             self._restore(restored)
 
@@ -221,9 +228,13 @@ class OpenWebApiProvider:
         )
 
     @property
-    def access_ended(self) -> bool:
-        """F-59 (c): every path of two searches an hour apart answered 404
-        and the list of the key confirmed it (401 or 404)."""
+    def access_ended(self) -> bool | None:
+        """F-59 (b, c): a new key of an access that has needed one for at
+        least ENDED_CONFIRM_SECONDS was refused (401 or 404), or every path
+        of two searches an hour apart answered 404 and the list of the key
+        confirmed it (401 or 404); False after a good answer or a new key
+        whose list answered; None while not known (a fresh provider without
+        a stored state)."""
         return self._ended
 
     def binding_state(self, gateway_id: str) -> BindingState:
@@ -231,8 +242,20 @@ class OpenWebApiProvider:
 
     def unsupported_repair(self, gateway_id: str) -> bool:
         """The repair of a gateway the Open Web API does not serve is due
-        (after the failed 6-h check)."""
-        return gateway_id in self._repairs
+        (after the failed 6-h check, or stored so before a restart)."""
+        return self._unsupported.get(gateway_id) is True
+
+    def unsupported_known(self, gateway_id: str) -> bool | None:
+        """Whether the repair of a gateway is due; None while not known (no
+        check failed and no good answer since a start without a stored
+        state)."""
+        return self._unsupported.get(gateway_id)
+
+    def facts(self) -> tuple[bool | None, dict[str, bool]]:
+        """What the store of the request gate keeps for the notes of this
+        access in its key epoch: ``access_ended`` and the known states of
+        the gateways (``unsupported_known``)."""
+        return self._ended, dict(self._unsupported)
 
     def withdrawn(self, gateway_id: str) -> frozenset[str]:
         """The paths of a gateway no longer asked (404 in two cycles)."""
@@ -267,7 +290,11 @@ class OpenWebApiProvider:
         self._tracks.clear()
         self._forbidden.clear()
         self._repairs.clear()
+        # Every gateway starts over: its state is not known again.
+        self._unsupported.clear()
         self._all_not_found_since = None
+        # F-59 (b): a new key is saved only once its list answered
+        # (check_key, Plan 6.3): the Open Web API has not ended.
         self._ended = False
         self._set_permission("unknown")
         self._notify()
@@ -677,7 +704,11 @@ class OpenWebApiProvider:
         self._bstep(gateway_id, BindingEvent.ANSWERED)
         self._repairs.discard(gateway_id)
         self._all_not_found_since = None
-        self._ended = False
+        if self._ended is not False or self._unsupported.get(gateway_id) is not False:
+            # Known now: served, not ended (the store keeps it).
+            self._ended = False
+            self._unsupported[gateway_id] = False
+            self._notify()
         self._set_permission(
             next_permission(
                 self._permission,
@@ -721,12 +752,31 @@ class OpenWebApiProvider:
         if self._all_not_found_since is None:
             self._all_not_found_since = now
 
+    def note_new_key_refused(self) -> bool:
+        """F-59 (b): the list of a new key of this access answered 401 or
+        404 (``check_key`` in the dialog; no request of its own) while the
+        stored key has been refused for at least ENDED_CONFIRM_SECONDS (its
+        401 confirmed over ``GET /gateways``): the Open Web API counts as
+        ended (repair) until a good answer or a new key that answers.
+        Returns whether it counts as ended now."""
+        since = self._state.auth_required_since
+        if (
+            self._state.phase is not Phase.AUTH_REQUIRED
+            or since is None
+            or self._clock.monotonic() - since < ENDED_CONFIRM_SECONDS
+        ):
+            return self._ended is True
+        if self._ended is not True:
+            self._ended = True
+            self._notify()
+        return True
+
     async def async_check_ended(self) -> bool:
         """F-59 (c): the confirmation over ``GET /gateways`` after the
         minimum time; True when the Open Web API counts as ended."""
         since = self._all_not_found_since
         if since is None or self._clock.monotonic() - since < ENDED_CONFIRM_SECONDS:
-            return self._ended
+            return self._ended is True
         try:
             # The list as the sources ask it (kept for an hour): no request
             # of its own (OA-F-34).
@@ -743,7 +793,7 @@ class OpenWebApiProvider:
             self._all_not_found_since = None
         if self._ended:
             self._notify()
-        return self._ended
+        return self._ended is True
 
     def _check_kind(self, gateway_id: str, method: str, path: str) -> None:
         """The positive list of the gateway's own type, when it is known
@@ -780,6 +830,7 @@ class OpenWebApiProvider:
             self._tracks[gateway_id] = track
         if BindingAction.REPAIR in actions:
             self._repairs.add(gateway_id)
+            self._unsupported[gateway_id] = True
         if track.state != before.state or BindingAction.REPAIR in actions:
             self._notify()
 
@@ -811,13 +862,26 @@ class OpenWebApiProvider:
         }
 
     def _restore(self, data: Mapping[str, object]) -> None:
-        permission = data.get("permission")
         if (
-            data.get("version") == SNAPSHOT_VERSION
-            and data.get("epoch") == self._state.epoch
-            and permission in PERMISSIONS
+            data.get("version") != SNAPSHOT_VERSION
+            or data.get("epoch") != self._state.epoch
         ):
+            return
+        permission = data.get("permission")
+        if permission in PERMISSIONS:
             self._permission = permission
+        # ON-2 P10: the facts of the notes as the store kept them (each one
+        # optional, an unreadable one stays unknown).
+        ended = data.get("ended")
+        if isinstance(ended, bool):
+            self._ended = ended
+        unsupported = data.get("unsupported")
+        if isinstance(unsupported, Mapping):
+            for gateway_id, due in unsupported.items():
+                if isinstance(gateway_id, str) and isinstance(due, bool):
+                    self._unsupported[gateway_id] = due
+                    if due:
+                        self._repairs.add(gateway_id)
 
     # ------------------------------------------------------------ diagnostics
     def diagnostics(self) -> dict[str, object]:

@@ -433,6 +433,13 @@ class OpenWebApiConnection:
             # The row of this access for the access pause (cloud_pauses).
             binding.add_access(entry_id, self.connection_id)
         permission = store.permission(entry_id, self.connection_id, self._epoch)
+        # ON-2 P10: the facts of the notes of this key epoch (unknown without).
+        ended, unsupported = store.access_facts(
+            entry_id,
+            self.connection_id,
+            self._epoch,
+            self._gateways_of_bindings().values(),
+        )
         self.provider = OpenWebApiProvider(
             client,
             gate,
@@ -443,6 +450,8 @@ class OpenWebApiConnection:
                 "version": PROVIDER_SNAPSHOT_VERSION,
                 "epoch": self._epoch,
                 "permission": permission,
+                "ended": ended,
+                "unsupported": unsupported,
             },
             on_change=self._permission_changed,
             on_state=self._provider_changed,
@@ -661,6 +670,15 @@ class OpenWebApiConnection:
             self.runtime.note_binding_state(
                 binding_id, provider.binding_state(gateway_id)
             )
+        # ON-2 P10: the facts of the notes outlast a reload and a restart.
+        ended, unsupported = provider.facts()
+        gate_store(self.hass).set_access_facts(
+            self.entry.entry_id,
+            self.connection_id,
+            provider.epoch,
+            ended=ended,
+            unsupported=unsupported,
+        )
         if provider.permission != self._shown_permission:
             # Capabilities and reasons follow the permission at once, without
             # writing the entry (OA-U-23).
