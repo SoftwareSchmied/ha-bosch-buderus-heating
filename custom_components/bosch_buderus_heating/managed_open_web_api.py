@@ -1386,6 +1386,26 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             self._plan_after_discovery(discovered, result.shape)
         return discovered
 
+    def carry_over(self, previous: object) -> None:
+        """K-4, P12 (RV-OA-LL round 10 point 3): a value of a path the Open
+        Web API does not offer (outside its positive list) or refused is not
+        carried over from the app's view: it would show the app's number up
+        to HAND_OVER_LIMIT although this source never reads the path; its
+        entity is unavailable from the first publication on (decision A)."""
+        super().carry_over(previous)
+        if not self._carried:
+            return
+        refused = self._refused()
+        offers = self.view_capabilities.gateway.offers
+        kept = {
+            path: snapshot
+            for path, snapshot in self._carried.items()
+            if offers(path) and path not in refused
+        }
+        if len(kept) != len(self._carried):
+            self._carried = kept
+            self._carried_ends = {path: self._carried_ends[path] for path in kept}
+
     def _expected_resources(self) -> dict[str, Resource]:
         """OA-ON-2-S03: a refused path of the app's description is no part the
         discovery of the Open Web API misses (no search, no warning)."""

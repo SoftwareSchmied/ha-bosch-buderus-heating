@@ -21,7 +21,7 @@ gap" does not mean "beyond the validity").
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from datetime import datetime
 from typing import Any
 
@@ -32,6 +32,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating.managed_open_web_api import (
+    REFUSED,
     OpenWebApiSource,
     _path_keys,
 )
@@ -51,10 +52,27 @@ DOWN = frozenset({"unavailable", None})
 # (VALIDITY_TIMER_MARGIN); the ordered bridge runs it at its test time.
 EARLY, LATE = 1.0, 2.5
 CHANGE = "cloud_change_to_open_web_api"
-# S20: the paths of the documents of the test plant (20) the Open Web API
-# shows 600 s after it answered again; measured 13 (12.3): the containers and
-# the readings without an enabled entity of their own are no such path.
-SERVED_AFTER_A_RELOAD = 10
+# S20 (ON-2-T2: a fixed set instead of the threshold 10): the paths of the
+# documents of the test plant (20) the Open Web API shows 600 s after it
+# answered again, measured 13 (12.3); the containers and the readings
+# without an enabled entity of their own are no such path.
+SERVED_AFTER_A_RELOAD: frozenset[str] = frozenset(
+    {
+        "/dhwCircuits/dhw1/actualTemp",
+        "/dhwCircuits/dhw1/charge",
+        "/dhwCircuits/dhw1/chargeDuration",
+        "/dhwCircuits/dhw1/operationMode",
+        "/heatSources/additionalHeater/operationMode",
+        "/heatSources/emon/totalConsumption",
+        "/heatSources/hs1/workingTime",
+        "/heatSources/returnTemperature",
+        "/heatSources/systemPressure",
+        "/heatingCircuits/hc1/manualRoomSetpoint",
+        "/heatingCircuits/hc1/operationMode",
+        "/system/awayMode/enabled",
+        "/system/sensors/temperatures/outdoor_t1",
+    }
+)
 
 
 def _hang_gateways(monkeypatch: pytest.MonkeyPatch, release: asyncio.Event) -> None:
@@ -124,6 +142,23 @@ def _served(hass: Any, coordinator: Any, documents: Any) -> set[str]:
     }
 
 
+def _keyed_sensors(hass: Any, paths: Iterable[str]) -> dict[str, str]:
+    """The sensor of each path whose unique ID is one of the keys of the
+    path (``_path_keys``: the semantic IDs of the main readings)."""
+    prefix = f"{GATEWAY_ID}:"
+    by_key = {
+        entry.unique_id.removeprefix(prefix): entry.entity_id
+        for entry in er.async_get(hass).entities.values()
+        if entry.domain == "sensor" and entry.unique_id.startswith(prefix)
+    }
+    return {
+        path: entity_id
+        for path in paths
+        for key in sorted(_path_keys(path))
+        if (entity_id := by_key.get(key)) is not None
+    }
+
+
 def _first_down(changes: list[tuple[float, str | None]]) -> float | None:
     """When the entity went unavailable for some time of the clock (a state
     written and replaced at the same moment does not count, P6/P7)."""
@@ -165,6 +200,7 @@ async def _change(
     check: Callable[[_Run, ManagedPointTCoordinator, set[str]], Awaitable[None]],
     *,
     hang: Callable[[pytest.MonkeyPatch, asyncio.Event], None] | None = None,
+    prepare: Callable[[Any, ManagedPointTCoordinator], None] | None = None,
 ) -> None:
     release = asyncio.Event()
     if hang is not None:
@@ -184,6 +220,8 @@ async def _change(
             for state in hass.states.async_all()
             if state.state not in ("unavailable", "unknown")
         }
+        if prepare is not None:
+            prepare(harness, old)
 
         @callback
         def record(event: Event[Any]) -> None:
@@ -294,7 +332,11 @@ async def test_oa_on_2_s18_carried_values_end_with_their_validity(
         )
         assert min(expected.values()) < 600, "no value ends early"
         await run.harness.advance(HAND_OVER_LIMIT.total_seconds() + 300, step=60)
-        wrong, checked = _late_or_early(run, expected, _paths_of_sensors(hass), shown)
+        # ON-2-T2: the sensors of the carried paths by their keys (the main
+        # readings have semantic unique IDs, _path_keys); K-4 carries only
+        # paths the Open Web API offers.
+        sensors = {**_paths_of_sensors(hass), **_keyed_sensors(hass, expected)}
+        wrong, checked = _late_or_early(run, expected, sensors, shown)
         assert checked >= 10, checked
         assert not wrong, (len(wrong), wrong[:15])
         assert not new._carried and not new._carried_ends
@@ -364,7 +406,7 @@ async def test_oa_on_2_s20_a_reload_during_the_hand_over(
         # offers and answered, each shown by an enabled entity of its keys
         # (the main readings have semantic unique IDs, _path_keys).
         served = _served(hass, new, harness.simulator.gateway.documents)
-        assert len(served) >= SERVED_AFTER_A_RELOAD, (len(served), sorted(served))
+        assert served == SERVED_AFTER_A_RELOAD, sorted(served ^ SERVED_AFTER_A_RELOAD)
 
     release = asyncio.Event()
 
@@ -456,3 +498,75 @@ async def test_oa_on_2_s21_a_failing_new_source_ends_the_hand_over_at_once(
             if (down := run.down(entity_id)) is None or down > min(failed) + AT_ONCE
         )
         assert not held, (len(held), held[:15])
+
+
+async def test_oa_on_2_s23_no_value_of_a_path_the_open_web_api_lacks_is_carried(
+    hass, enable_custom_integrations, hass_storage, tmp_path, monkeypatch
+) -> None:
+    """OA-ON-2-S23 (K-4, P12, RV-OA-LL round 10 point 3, decision A): the
+    source of the Open Web API carries over no value of the app's view of a
+    path it does not offer (outside its positive list) or refused: such a
+    value would show the app's number up to HAND_OVER_LIMIT although the
+    path is never read; its entity (the heating temperature of circuit 1,
+    the compressor status) is unavailable from the first publication on,
+    also while the first own cycle of the new source hangs."""
+
+    noted: list[tuple[str, str]] = []
+
+    def refuse_one(harness: Any, old: ManagedPointTCoordinator) -> None:
+        # A path the Open Web API offers and refused earlier in this Home
+        # Assistant (a former Open Web API source of the gateway noted it;
+        # REFUSED lives in hass.data across the entries): a shown sensor of
+        # the app's view the Open Web API would carry otherwise.
+        documents = harness.simulator.gateway.documents
+        sensors = {**_paths_of_sensors(hass), **_keyed_sensors(hass, documents)}
+        path = min(
+            path
+            for path in documents
+            if path in (old.data or {})
+            and path in sensors
+            and (state := hass.states.get(sensors[path])) is not None
+            and state.state not in DOWN
+        )
+        hass.data.setdefault(REFUSED, {}).setdefault(GATEWAY_ID, set()).add(path)
+        noted.append((path, sensors[path]))
+
+    async def check(run: _Run, old: ManagedPointTCoordinator, shown: set[str]) -> None:
+        harness = run.harness
+        await harness.advance(5, step=1)
+        new = plant_coordinator(harness)
+        assert new is not old and new._carried
+        offers = new.view_capabilities.gateway.offers
+        refused = new._refused()
+        assert all(offers(path) and path not in refused for path in new._carried)
+        # The refused path is offered (the filter by the positive list alone
+        # would carry it) and its sensor was shown.
+        ((path, entity_id),) = noted
+        assert offers(path) and path in refused and path not in new._carried, path
+        assert entity_id in shown, entity_id
+        state = hass.states.get(entity_id)
+        assert state is not None and state.state in DOWN, (entity_id, state)
+        assert set(new._carried_ends) == set(new._carried)
+        # The paths of the app's view outside the positive list (the view
+        # that handed over is released, its values unavailable now).
+        lacking = {path for path in old.data or {} if not offers(path)}
+        assert len(lacking) >= 5, sorted(lacking)
+        for domain, path in (
+            ("number", "/heatingCircuits/hc1/temperatureLevels/comfort2"),
+            ("sensor", "/heatSources/compressor/status"),
+        ):
+            assert path in lacking, path
+            entity_id = _paths_of_sensors(hass, domain)[path]
+            assert entity_id in shown, entity_id
+            state = hass.states.get(entity_id)
+            assert state is not None and state.state in DOWN, (entity_id, state)
+
+    await _change(
+        hass,
+        hass_storage,
+        tmp_path,
+        monkeypatch,
+        check,
+        hang=_hang_first_cycle,
+        prepare=refuse_one,
+    )

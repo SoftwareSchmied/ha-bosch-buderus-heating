@@ -1,6 +1,6 @@
 {
   "package": "OA-ON",
-  "note": "Killer mutants of package OA-ON-2 (OA-ON-A P1, P5; AENDERUNGEN 0f no. 26, INV-28/AK-07): a reading only the local access has fills the gap of the cloud with the cloud's entity (no counter, not before the cloud's paths are known, giving way once the cloud delivers the path, with the stored description where it fits, named as local, built with the first build of a view); at a cloud change the view of the old cloud is handed over to the new cloud of the plant, the new source carries its values and shows its controls as usable until its first own cycle, the runtime finds the view a removed binding handed to the new cloud; a reading the local plant view serves alone takes the unit and type of the stored cloud description when its local document has none of its own (plan 3.16), and a later such reading fits the entity; the facts of the notes of an Open Web API access have three states, a fresh provider reports what the store kept for its key epoch (or not known), the store and the connection keep them, and a new key refused in the dialog of an access refused for an hour ends the Open Web API (F-59 b); the recordings sensors of every source carry the unique ID of their gateway and series, so the Open Web API repeats no older sensor (no. 28); ON-2-N1: a hand-over holds each value only within its validity and ends at the latest after HAND_OVER_LIMIT, the carried values end at their validity with a timer of their own and are cleared (RV-ON-2 K-1/K-2, measured with coupled clocks, W-1).",
+  "note": "Killer mutants of package OA-ON-2 (OA-ON-A P1, P5; AENDERUNGEN 0f no. 26, INV-28/AK-07): a reading only the local access has fills the gap of the cloud with the cloud's entity (no counter, not before the cloud's paths are known, giving way once the cloud delivers the path, with the stored description where it fits, named as local, built with the first build of a view); at a cloud change the view of the old cloud is handed over to the new cloud of the plant, the new source carries its values and shows its controls as usable until its first own cycle, the runtime finds the view a removed binding handed to the new cloud; a reading the local plant view serves alone takes the unit and type of the stored cloud description when its local document has none of its own (plan 3.16), and a later such reading fits the entity; the facts of the notes of an Open Web API access have three states, a fresh provider reports what the store kept for its key epoch (or not known), the store and the connection keep them, and a new key refused in the dialog of an access refused for an hour ends the Open Web API (F-59 b); the recordings sensors of every source carry the unique ID of their gateway and series, so the Open Web API repeats no older sensor (no. 28); ON-2-N1: a hand-over holds each value only within its validity and ends at the latest after HAND_OVER_LIMIT, the carried values end at their validity with a timer of their own and are cleared (RV-ON-2 K-1/K-2, measured with coupled clocks, W-1). ON-2-T2: the hand-over to the Open Web API carries no value of a path it does not offer or refused (K-4, P12, decision A).",
   "mutants": [
     {
       "id": "M-OA-ON-2-1",
@@ -569,6 +569,46 @@
       "replace": "        connections = self.entry.runtime_data.connections\n        found: set[str] = set()\n        for key, binding in connections.snapshot.bindings.items():\n            if binding.adapter == LOCAL_KIND:\n                continue\n            coordinator = getattr(connections.source_driver(key), \"coordinator\", None)\n            found.update(getattr(coordinator, \"resources\", None) or {})\n            found.update(getattr(coordinator, \"data\", None) or {})\n        return frozenset(found)\n",
       "killers": [
         "tests/test_mode_harness.py::test_oa_on_2_s22_the_measure_is_what_the_test_clouds_offer"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-107",
+      "description": "ON-2-T2 K-4 (P12): the hand-over carries the values of all paths of the app's view again, also of paths the Open Web API does not offer or refused",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        super().carry_over(previous)\n        if not self._carried:\n            return\n",
+      "replace": "        super().carry_over(previous)\n        return\n",
+      "killers": [
+        "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s23_no_value_of_a_path_the_open_web_api_lacks_is_carried"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-108",
+      "description": "ON-2-T2 K-4 (P12): the hand-over drops only the paths outside the positive list and carries a refused path the Open Web API offers",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            for path, snapshot in self._carried.items()\n            if offers(path) and path not in refused\n",
+      "replace": "            for path, snapshot in self._carried.items()\n            if offers(path)\n",
+      "killers": [
+        "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s23_no_value_of_a_path_the_open_web_api_lacks_is_carried"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-109",
+      "description": "ON-2-T2 K-4 (P12): the hand-over drops the paths the Open Web API refused only and carries the paths outside its positive list",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            for path, snapshot in self._carried.items()\n            if offers(path) and path not in refused\n",
+      "replace": "            for path, snapshot in self._carried.items()\n            if path not in refused\n",
+      "killers": [
+        "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s23_no_value_of_a_path_the_open_web_api_lacks_is_carried"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-110",
+      "description": "ON-2-T2 K-4 (P12): the ends of the dropped values stay (a timer of a value no longer carried)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            self._carried_ends = {path: self._carried_ends[path] for path in kept}\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s23_no_value_of_a_path_the_open_web_api_lacks_is_carried"
       ]
     }
   ]

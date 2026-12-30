@@ -20,16 +20,21 @@ from homeassistant.const import EVENT_STATE_CHANGED
 from homeassistant.core import Event, callback
 from homeassistant.helpers import event as ha_event
 
+from custom_components.bosch_buderus_heating.managed_open_web_api import REFUSED
 from custom_components.bosch_buderus_heating.managed_pointt import (
     ManagedPointTCoordinator,
 )
+from custom_components.bosch_buderus_heating.sensor import _SYSTEM_PRESSURE_RANGE_PATH
 from tests.helpers.mode_harness import (
+    GATEWAY_ID,
     ModeHarness,
+    TransitionEvidence,
+    _row_path,
     may_lose_source,
     mode_harness,
     sourceless,
 )
-from tests.helpers.oa_on4_matrix import couple_ha_time
+from tests.helpers.oa_on4_matrix import couple_ha_time, plant_coordinator
 from tests.test_mode_harness import CLOUD_WAYS
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
@@ -59,6 +64,11 @@ NEW_PLAN_MOMENT = 0.5
 # Measured over the hour only for the two ways without a local access (with
 # the ordered bridge a way with one takes longer than TL-20 allows).
 HOUR_WAYS = ("A-O", "O-A")
+# The further readings a combined entity needs besides the path of its
+# object (sensor._pressure_status_description: the pressure and its range).
+_FURTHER_INPUTS: dict[str, tuple[str, ...]] = {
+    "system_pressure_status": (_SYSTEM_PRESSURE_RANGE_PATH,),
+}
 P6_P7 = (
     "ON-2 P6/P7 (K4_REST): the entity platform removes the entity of the old "
     "source and adds that of the new one when the published source changes, "
@@ -176,10 +186,17 @@ async def _through_the_change(
             if (state := hass.states.get(entity_id)) is None
             or state.state == "unavailable"
         }
+        undelivered = _undelivered(hass, harness, evidence)
     assert evidence.before.entities, "nothing to check"
     if not whole:
         assert took, "the new source of the plant took no view over"
-        end, lost = took[0], set()
+        # Decision A (OA-LL-N10/N11, K-4, ON-2-T2): an entity of a path the
+        # new cloud does not deliver is unavailable from the first
+        # publication of the new source on, not handed over; still down at
+        # the end of the change, the table of the cloud change judges it
+        # (OFFER_LACKING_*, REFUSED_READINGS of FOUND_WITH_SOURCE), not
+        # INV-28. Any other entity is measured up to the first own cycle.
+        end, lost = took[0], lost & undelivered
     exempt = {
         entity_id
         for entity_id in sourceless(evidence.after)
@@ -193,6 +210,28 @@ async def _through_the_change(
     }
     down = {entity_id for entity_id, found in spells.items() if found}
     return spells, down
+
+
+def _undelivered(
+    hass: Any, harness: ModeHarness, evidence: TransitionEvidence
+) -> set[str]:
+    """The entities before the change whose path (or a further reading a
+    combined entity needs) the Open Web API at the end does not deliver:
+    outside its positive list (``gateway.offers``) or refused by its gateway
+    (REFUSED). Empty at an end without it."""
+    if "O" not in harness.current_mode():
+        return set()
+    offers = plant_coordinator(harness).view_capabilities.gateway.offers
+    refused = hass.data.get(REFUSED, {}).get(GATEWAY_ID, set())
+    return {
+        row["entity_id"]
+        for key, row in evidence.before.entities.items()
+        if (path := _row_path(evidence.before, key)) is not None
+        and any(
+            not offers(item) or item in refused
+            for item in (path, *_FURTHER_INPUTS.get(key[1].partition(":")[2], ()))
+        )
+    }
 
 
 def _too_long(

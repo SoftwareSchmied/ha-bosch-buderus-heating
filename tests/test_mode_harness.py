@@ -988,6 +988,70 @@ APP_CONTROLS: Final = Found(
     r"^(number\.heating_heating_circuit_1_boost_duration"
     r"|switch\.heating_heating_circuit_1_boost): unavailable$",
 )
+# OA-LL-N10/N11 (decision A, plan 3.16; ON-2-T2; owner OA-LL, wanted): an
+# entity of a path the Open Web API of the test plant does not deliver is
+# unavailable after the change from the app, not frozen at the app's last
+# number: a path outside its positive list (``gateway.offers``, no
+# document) or a path on the list its gateway refused (404, noted in
+# REFUSED). Measured per entity in T06, T08, T13 and T17 (12.3): every
+# finding of P1 and P5 of these rows is such a path; a path the Open Web API
+# delivers stays a finding (no pattern here). The holiday entities read
+# /holidayMode/* of the app (not on the list).
+OFFER_LACKING_HOLIDAY: Final = Found(
+    "OA-LL",
+    "the holiday entities of the app lose their value (/holidayMode/* is not "
+    "on the positive list of the Open Web API; decision A, 3.16)",
+    r"^lost its value: (binary_sensor\.heating_heating_circuit_1_holiday_mode_active"
+    r"|binary_sensor\.heating_holiday_mode_active"
+    r"|binary_sensor\.heating_hot_water_1_holiday_mode_active"
+    r"|calendar\.heating_holiday_periods"
+    r")$",
+)
+OFFER_LACKING_CONTROLS: Final = Found(
+    "OA-LL",
+    "the app's controls of paths outside the positive list of the Open Web "
+    "API go unavailable (temperature levels, single charge, season "
+    "optimizer, silent mode, reduce on alarm; decision A, 3.16)",
+    r"^(number\.heating_heating_circuit_1_heating_temperature"
+    r"|number\.heating_heating_circuit_1_setback_temperature"
+    r"|number\.heating_hot_water_1_extra_hot_water_target"
+    r"|number\.heating_hot_water_1_start_threshold_comfort"
+    r"|number\.heating_hot_water_1_start_threshold_eco"
+    r"|number\.heating_hot_water_1_start_threshold_eco_2"
+    r"|select\.heating_system_season_switching"
+    r"|select\.heating_system_silent_mode"
+    r"|switch\.heating_hot_water_1_reduce_on_alarm"
+    r"): unavailable$",
+)
+REFUSED_READINGS: Final = Found(
+    "OA-LL",
+    "the app's readings of paths on the positive list that the gateway of the "
+    "test plant refused (404, REFUSED: no document of its Open Web API) lose "
+    "their value (decision A, 3.16)",
+    r"^lost its value: (sensor\.heating_heat_pump_auxiliary_heater_status"
+    r"|sensor\.heating_heat_pump_condenser_outlet_temperature_tc3"
+    r"|sensor\.heating_heat_pump_current_heat_demand"
+    r"|sensor\.heating_heat_pump_current_modulation"
+    r"|sensor\.heating_heat_pump_energy_management_status"
+    r"|sensor\.heating_heat_pump_heating_electric_auxiliary_heater_consumption"
+    r"|sensor\.heating_heat_pump_heating_electricity_consumption"
+    r"|sensor\.heating_heat_pump_heating_heat_produced"
+    r"|sensor\.heating_heat_pump_heating_heat_pump_electricity_consumption"
+    r"|sensor\.heating_heat_pump_hot_water_electric_auxiliary_heater_consumption"
+    r"|sensor\.heating_heat_pump_hot_water_electricity_consumption"
+    r"|sensor\.heating_heat_pump_hot_water_heat_produced"
+    r"|sensor\.heating_heat_pump_hot_water_heat_pump_electricity_consumption"
+    r"|sensor\.heating_heat_pump_system_supply_temperature_t0"
+    r"|sensor\.heating_heating_circuit_1_current_heating_cooling_status"
+    r"|sensor\.heating_heating_circuit_1_operating_status"
+    r"|sensor\.heating_heating_circuit_1_target_temperature"
+    r"|sensor\.heating_hot_water_1_current_setpoint"
+    r"|sensor\.heating_hot_water_1_current_temperature_level"
+    r"|sensor\.heating_hot_water_1_extra_hot_water_remaining_time"
+    r"|sensor\.heating_hot_water_1_operating_status"
+    r"|sensor\.heating_system_power_limitation_active"
+    r")$",
+)
 LOCAL_SINGLE_NEW: Final = Found(
     "OA-ON",
     "local single entities of paths the Open Web API does not serve",
@@ -1027,21 +1091,11 @@ LOCAL_VIEW_ROWS: Final = Found(
 # stand-in is what 3.16 asks (may_lose_source, a value shown from the local
 # access of a path the clouds of the end do not offer). A path the Open Web
 # API offers and does not publish stays a finding.
-# ON-2 finding (product, OA-ON): after a cloud change the stored inventory of
-# the gateway keeps the paths of the previous cloud (AL -> OL: 135 paths, the
-# Open Web API offers 106). A reload or new start of OL starts the source of
-# the Open Web API from it, so /heatSources/actualSupplyTemperature counts as
-# a resource and the calculated overshoot of the supply (with the local
-# setpoint) gets a row the live view never makes (it has the supply
-# temperature only from the local access, 0f no. 26).
-INVENTORY_OF_THE_PREVIOUS_CLOUD: Final = Found(
-    "OA-ON",
-    "the stored inventory keeps the paths of the previous cloud after a cloud "
-    "change; the Open Web API starts from it after a reload or new start and "
-    "makes the calculated supply overshoot the live view lacks",
-    r"^(reload|restart): 1 rows added "
-    r"\[\"\('sensor', '\d+:heatSources:calculated_supply_overshoot'\)\"\]$",
-)
+# ON-2-T2: OA-LL-N11 (48e72416, start_from_inventory: no refused path and of
+# the paths outside the positive list only those with an entity of the
+# plant; OA-ON-4-S18) settled INVENTORY_OF_THE_PREVIOUS_CLOUD (T06, T17
+# P10a: the calculated supply overshoot of the stored inventory after a
+# reload or new start of OL; 4 XPASS after the merge of N11).
 # OA-T1d (limit of the old bridge, ordered=False): a local access added to a
 # plant of the Open Web API (O -> OL) reads about one path per step, because
 # the short waits of its scheduler end only with the next step; in T19 it
@@ -1072,13 +1126,18 @@ ADDED_LOCAL_LOST: Final = Found(
 SOURCE_ON_ROWS: Final = tuple(t for t in TABLE + VARIANTS if "O" in t.start + t.end)
 FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {
     "T06": {
-        "P1": (LOCAL_SINGLE_NEW, BELOW_RANGE),
-        "P5": (APP_CONTROLS,),
-        "P10a": (INVENTORY_OF_THE_PREVIOUS_CLOUD,),
+        "P1": (LOCAL_SINGLE_NEW, BELOW_RANGE, OFFER_LACKING_HOLIDAY, REFUSED_READINGS),
+        "P5": (APP_CONTROLS, OFFER_LACKING_CONTROLS),
     },
     "T08": {
-        "P1": (LOCAL_SINGLE_NEW, BELOW_RANGE, RECORDINGS_NEW),
-        "P5": (APP_CONTROLS,),
+        "P1": (
+            LOCAL_SINGLE_NEW,
+            BELOW_RANGE,
+            RECORDINGS_NEW,
+            OFFER_LACKING_HOLIDAY,
+            REFUSED_READINGS,
+        ),
+        "P5": (APP_CONTROLS, OFFER_LACKING_CONTROLS),
     },
     "T09": {
         "P1": (LOCAL_VIEW_ROWS, LOCAL_SINGLE_NEW, SOURCE_PAIRS),
@@ -1096,13 +1155,16 @@ FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {
         "P1": (RECORDINGS_NEW,),
     },
     "T13": {
-        "P1": (LOCAL_SINGLE_NEW, BELOW_RANGE),
-        "P5": (APP_CONTROLS,),
+        "P1": (LOCAL_SINGLE_NEW, BELOW_RANGE, OFFER_LACKING_HOLIDAY, REFUSED_READINGS),
+        "P5": (APP_CONTROLS, OFFER_LACKING_CONTROLS),
     },
     "T14": {
         "P1": (APP_ROWS,),
     },
-    "T17": {"P5": (APP_CONTROLS,), "P10a": (INVENTORY_OF_THE_PREVIOUS_CLOUD,)},
+    "T17": {
+        "P1": (OFFER_LACKING_HOLIDAY, REFUSED_READINGS),
+        "P5": (APP_CONTROLS, OFFER_LACKING_CONTROLS),
+    },
     "T19": {"P1": (ADDED_LOCAL_LOST,)},
 }
 # The kinds a row shows only after the hour of its state between two steps
@@ -1420,7 +1482,8 @@ def test_the_rows_found_with_the_source_on_name_real_checks() -> None:
         for kinds in found.values():
             assert kinds, row
             assert all(
-                kind.owner in {"OA-ON", "OA-11b", "OA-11c", "OA-T1d"} and kind.what
+                kind.owner in {"OA-ON", "OA-LL", "OA-11b", "OA-11c", "OA-T1d"}
+                and kind.what
                 for kind in kinds
             ), row
             for kind in kinds:
@@ -1449,6 +1512,11 @@ def test_the_rows_found_with_the_source_on_name_real_checks() -> None:
         (
             ADDED_LOCAL_LOST,
             "lost its value: sensor.heating_heat_generator_1_hot_gas_temperature_tr6",
+        ),
+        (OFFER_LACKING_HOLIDAY, "lost its value: calendar.heating_holiday_periods"),
+        (
+            REFUSED_READINGS,
+            "lost its value: sensor.heating_heating_circuit_1_target_temperature",
         ),
     ):
         mine = {

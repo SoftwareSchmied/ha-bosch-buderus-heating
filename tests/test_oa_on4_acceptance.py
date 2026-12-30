@@ -769,9 +769,6 @@ async def test_oa_on_4_s17_values_outside_the_positive_list_stay_unavailable(
         await steady(run)
         assert harness.entry is not None
         entry_id = harness.entry.entry_id
-        for device in dr.async_entries_for_config_entry(devices, entry_id):
-            # The model the app read (the matrix plant has no /system/info).
-            devices.async_update_device(device.id, model="Test model")
 
         def shown() -> dict[str, str | None]:
             return {
@@ -784,6 +781,19 @@ async def test_oa_on_4_s17_values_outside_the_positive_list_stay_unavailable(
         start = len(harness.simulator.journal)
         await harness.run_step("cloud_change_to_open_web_api")
         assert harness.current_mode() == "O"
+        # ON-2-T2 (merge of N11 into ON-2): up to the first publication of the
+        # new source its entities still belong to the view of the app that
+        # hands over (INV-28, OA-ON-2-S01); "from the first cycle on" begins
+        # with that publication, within the first step.
+        if not plant_coordinator(harness).last_update_success:
+            await run.run_for(STEP)
+        assert plant_coordinator(harness).last_update_success
+        # The model the app read (the matrix plant has no model in its
+        # /system/info), set once the view of the app that hands over added
+        # its entities again (ON-2: it writes what it read, "Heating
+        # system"); from here on only the Open Web API runs.
+        for device in dr.async_entries_for_config_entry(devices, entry_id):
+            devices.async_update_device(device.id, model="Test model")
         seen: list[dict[str, str | None]] = [shown()]
         for _ in range(30):
             await run.run_for(STEP)
