@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import replace
-from typing import Any
+from typing import Any, Final
 from unittest.mock import patch
 
 import pytest
@@ -51,6 +51,7 @@ from custom_components.bosch_buderus_heating.local_only import (
 from custom_components.bosch_buderus_heating.local_only_cleanup import (
     orphaned_connection_entity,
 )
+from custom_components.bosch_buderus_heating.local_plant_view import registered_paths
 from custom_components.bosch_buderus_heating.open_web_api._spec_catalog import (
     K30_WEB,
     K40_WEB,
@@ -921,23 +922,34 @@ async def test_oa_11a_s10_readings_come_back_after_a_reload_and_a_restart(
     before has a value again and every entity real before is real again
     (the confirmed paths are due at once after a start, local_polling
     storage; they are read one after the other, those of registered
-    entities first: AENDERUNGEN 0f no. 4, OA-11c). A reading counts as back
-    from the first check it shows a value again (KL-9 of RV-OA-11b: a live
-    reading is current for 3 x 60 s only)."""
+    entities first: AENDERUNGEN 0f no. 4, OA-11c). Strict: every reading
+    shown before (at least S10_SHOWN) has its value at the end; the local scan
+    runs at the pace of the plant after the app goes, before the last start
+    and from it on (S10_SCAN, S10_CURRENT; KL-9 of RV-OA-11b: a live reading
+    is current for 3 x 60 s only)."""
     async with mode_harness(
         hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path
     ) as harness:
         await harness.advance(300, step=60)
         await harness.run_step("remove_app")
-        await harness.advance(3600, step=60)
+        await _at_the_pace_of_the_plant(harness, S10_SCAN)
+        await harness.advance(3600 - S10_SCAN, step=S10_STEP)
         await _restart(hass, harness)
-        await harness.advance(3600, step=60)
+        await harness.advance(3600, step=S10_STEP)
+        await _at_the_pace_of_the_plant(harness, S10_CURRENT)
         shown, real = _shown(hass, harness.register())
-        assert shown and shown <= real
+        assert len(shown) >= S10_SHOWN and shown <= real, len(shown)
+        registered = registered_paths(hass, harness.entry.entry_id, GATEWAY_ID)
+        harness.bridge.ordered = True
+        first = len(harness.local.reads)
         await _restart(hass, harness)
         assert _placeholders(harness.register()) == []
-        waited, missing = await _values_back(hass, harness, shown, real, once=True)
+        waited, missing = await _values_back(hass, harness, shown, real)
+        early = [read.path for read in harness.local.reads[first : first + S10_FIRST]]
     assert not missing, (waited, sorted(missing)[:5])
+    # The paths of registered entities go first (they come back within the
+    # same time without it, at the pace of the plant).
+    assert len(early) == S10_FIRST and set(early) <= registered, early
 
 
 async def test_oa_11a_s11_a_stand_in_crosses_bindings(
@@ -997,6 +1009,36 @@ async def test_oa_11a_s11_a_stand_in_crosses_bindings(
         )
 
 
+# OA-11a-S10 runs its hours on the old bridge (about one local path per
+# step) but lets the local scan go at the pace of the plant (bridge ordered)
+# for S10_SCAN after the app goes, so the local plant view has read its
+# paths, and for S10_CURRENT before the last start, so every live reading is
+# current then (KL-9 of RV-OA-11b: for 3 x 60 s); from the last start on it
+# runs ordered and checks each reading at the end (no longer once). Ordered
+# all through it took 209 s (TL-20), and the ageing loop of the local values
+# woke up to 42 times a second.
+S10_SCAN: Final = 300.0
+S10_CURRENT: Final = 180.0
+# The steps of the old bridge in the two hours (they make the register).
+S10_STEP: Final = 300.0
+# The readings shown before the last start at least (measured 100; with the
+# old bridge all through 5, each counted from the first check it had a value).
+S10_SHOWN: Final = 90
+# The first reads after the last start: all of paths of registered entities.
+S10_FIRST: Final = 10
+
+
+async def _at_the_pace_of_the_plant(harness: Any, seconds: float) -> None:
+    """Let the entry run for ``seconds`` with every timer at its own test
+    time (bridge ordered), then on the old bridge again."""
+    ordered = harness.bridge.ordered
+    harness.bridge.ordered = True
+    try:
+        await harness.advance(seconds, step=30)
+    finally:
+        harness.bridge.ordered = ordered
+
+
 async def _restart(hass: Any, harness: Any) -> None:
     entry_id = harness.entry.entry_id
     await hass.config_entries.async_unload(entry_id)
@@ -1018,18 +1060,13 @@ def _shown(hass: Any, register: Any) -> tuple[set[str], set[str]]:
 
 
 async def _values_back(
-    hass: Any, harness: Any, shown: set[str], real: set[str], *, once: bool = False
+    hass: Any, harness: Any, shown: set[str], real: set[str]
 ) -> tuple[float, set[str]]:
     """Run until every reading shown before has a value again and every
     entity real before is real again, at most RESTART_LIMIT: (the time it
-    took, what is still missing). ``once`` (OA-11c, KL-9 of RV-OA-11b): a
-    reading counts as back from the first check it has a value again; a
-    live reading is current for three of its periods (3 x 60 s), less than
-    the reads due after a start take one after the other, so whether it is
-    current at one moment hangs on the steps of the test clock."""
+    took, what is still missing)."""
     waited = 0.0
     missing = shown | real
-    back: set[str] = set()
     while waited <= RESTART_LIMIT:
         states = harness.register().states
         built = _built(hass)
@@ -1038,9 +1075,6 @@ async def _values_back(
             for entity_id in shown
             if states.get(entity_id, {}).get("state") in (None, "unavailable")
         } | {entity_id for entity_id in real if not built.get(entity_id)}
-        if once:
-            back |= shown - missing
-            missing -= back
         if not missing:
             break
         await harness.advance(RESTART_STEP * 3, step=RESTART_STEP * 3)
