@@ -948,7 +948,10 @@ async def test_oa_t1d_s33_the_plan_of_the_discovery_comes_after_an_outage_no_loo
                 and current._local_known_since is not None
                 and current._rebuild_reason == REBUILD_DISCOVERY
                 and not current._rebuild_asked
+                and held
             ):
+                # Due and turned down at least once (before the first ask
+                # the plan is due the same way).
                 coordinator = current
         assert coordinator is not None, ("no plan of the discovery due", held)
         assert held and not _looks(rebuilds), rebuilds
