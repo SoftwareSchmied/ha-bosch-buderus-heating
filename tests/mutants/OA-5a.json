@@ -475,9 +475,9 @@
     {
       "id": "M-OA-5a-45",
       "description": "a held-back request ends an explicit refresh (its settings are not tried, RV-OA-5a W5)",
-      "file": "custom_components/bosch_buderus_heating/coordinator.py",
-      "search": "                if self.read_cycle.explicit:\n                    self.read_cycle.deferred(chunk, attempted_at)\n                    deferred = True\n                    continue\n",
-      "replace": "",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        if self.explicit or self._held is None:\n            return\n",
+      "replace": "        if self._held is None:\n            return\n",
       "killers": [
         "tests/test_open_web_api_read_cycle.py::test_oa_5a_s20_an_explicit_refresh_in_level_low_reads_only_settings"
       ]
@@ -658,8 +658,8 @@
       "id": "M-OA-5a-57",
       "description": "RV-OA-5a-2 W1 (X2): the cycle no longer follows the plan",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        self._hold_unoffered()\n        self._follow_plan()\n        return data\n",
-      "replace": "        self._hold_unoffered()\n        return data\n",
+      "search": "        self._note_refused(before, data)\n        self._follow_plan()\n        return data\n",
+      "replace": "        self._note_refused(before, data)\n        return data\n",
       "killers": [
         "tests/test_open_web_api_source.py::test_oa_5a_the_cycle_rebuilds_after_the_discovery_and_holds_once_a_day"
       ]

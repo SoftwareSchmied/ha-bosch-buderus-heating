@@ -147,6 +147,63 @@ def test_oa_5a_s04_a_deferred_reading_stays_valid_one_interval_longer() -> None:
     assert cycle.extension("/a", START, interval) == timedelta(0)
 
 
+async def test_oa_ll_s15_a_purpose_held_back_is_not_asked_again_in_its_cycle() -> None:
+    """OA-LL-S15 (OA-P-19, pure part): a request of the cycle the gate holds
+    back for its purpose (spacing, level) leaves the cycle going on, and a
+    later request of the same purpose is not sent to the gate again in this
+    cycle (it is deferred at once), while a request of another purpose is;
+    a pause or a cap holds back the whole cycle; the next cycle asks every
+    purpose again; an explicit refresh always goes on (RV-OA-5a W5)."""
+    asked: list[Purpose] = []
+    holding: list[str] = []
+
+    async def bulk(_gateway: str, paths: Any) -> list[BatchItemResult]:
+        asked.append(current_purpose())
+        if current_purpose() in (Purpose.POLL_SETTINGS, Purpose.EXPLICIT):
+            raise HeldBack(holding[-1])
+        return [BatchItemResult("gw", path, 200, Resource(path)) for path in paths]
+
+    client = SimpleNamespace(get_resources_bulk=bulk)
+    settings, core = (PollGroup.CONTROL,), (PollGroup.FAST,)
+    cycle = ReadCycle(O_PLAN)
+    for reason, goes_on in (
+        ("spacing", True),
+        (HELD_BY_LEVEL, True),
+        ("paused_access", False),
+        ("total_cap", False),
+    ):
+        holding.append(reason)
+        cycle.begin()
+        asked.clear()
+        with pytest.raises(RequestDeferred):
+            await cycle.read(client, "gw", ["/s1"], settings)  # type: ignore[arg-type]
+        assert cycle.goes_on() is goes_on
+        if not goes_on:
+            continue
+        with pytest.raises(RequestDeferred):
+            await cycle.read(client, "gw", ["/s2"], settings)  # type: ignore[arg-type]
+        await cycle.read(client, "gw", ["/c1"], core)  # type: ignore[arg-type]
+        assert asked == [Purpose.POLL_SETTINGS, Purpose.POLL_CORE]
+    # A deferral without a reason (another gate) holds back the cycle.
+    cycle.begin()
+
+    async def plain(_gateway: str, _paths: Any) -> list[BatchItemResult]:
+        raise RequestDeferred("held")
+
+    with pytest.raises(RequestDeferred):
+        await cycle.read(
+            SimpleNamespace(get_resources_bulk=plain), "gw", ["/s1"], settings
+        )  # type: ignore[arg-type]
+    assert not cycle.goes_on()
+    cycle.begin()
+    assert cycle.goes_on()
+    cycle.explicit = True
+    holding.append("paused_access")
+    with pytest.raises(RequestDeferred):
+        await cycle.read(client, "gw", ["/s1"], settings)  # type: ignore[arg-type]
+    assert cycle.goes_on()
+
+
 def test_oa_p17_a_paired_reading_is_stood_in_for_once_per_main_interval() -> None:
     """OA-P-17 (pure part): in OL a paired reading whose local value ended
     is read from the cloud at most once per main interval and path; ten

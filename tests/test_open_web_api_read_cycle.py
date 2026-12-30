@@ -20,14 +20,19 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import replace
 from datetime import timedelta
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import Mock, PropertyMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
 
+from custom_components.bosch_buderus_heating import coordinator as _plant_clock
 from custom_components.bosch_buderus_heating.coordinator import (
     BoschBuderusDataUpdateCoordinator,
+)
+from custom_components.bosch_buderus_heating.discovery_inventory import (
+    ORIGIN_OPEN_WEB_API,
 )
 from custom_components.bosch_buderus_heating.faults import FaultTracker
 from custom_components.bosch_buderus_heating.local_selection import LocalSelection
@@ -35,6 +40,9 @@ from custom_components.bosch_buderus_heating.managed_open_web_api import (
     OpenWebApiCoordinator,
 )
 from custom_components.bosch_buderus_heating.open_web_api.client import QUERY_PATH
+from custom_components.bosch_buderus_heating.open_web_api.discovery import (
+    DiscoveryResult,
+)
 from custom_components.bosch_buderus_heating.open_web_api.policy import (
     open_web_api_policy,
 )
@@ -52,6 +60,8 @@ from custom_components.bosch_buderus_heating.read_plan import (
     open_web_api_read_plan,
 )
 from custom_components.bosch_buderus_heating.request_gate import (
+    HELD_BY_LEVEL,
+    HeldBack,
     Level,
     Purpose,
     RequestGate,
@@ -685,6 +695,66 @@ async def test_oa_i31_every_group_without_a_value_is_read_at_once_after_a_start(
         await coordinator.async_shutdown()
 
 
+@pytest.mark.parametrize(
+    ("reason", "goes_on"),
+    [
+        ("spacing", True),
+        (HELD_BY_LEVEL, True),
+        ("paused_access", False),
+        ("paused_gateway", False),
+        ("total_cap", False),
+        ("read_cap", False),
+        (None, False),
+    ],
+)
+async def test_oa_ll_s14_a_purpose_held_back_leaves_the_requests_of_the_others(
+    hass: HomeAssistant, reason: str | None, goes_on: bool
+) -> None:
+    """OA-LL-S14 (OA-P-19, RV-OA-LL round 9): the gate holds back the
+    settings of a cycle (the fault list first, spaced by an hour in
+    critical). Held back for their purpose alone (spacing, level) the
+    main readings of the same cycle are still read, and the settings are
+    asked once only (the gate is not asked again for them in this cycle);
+    the readings held back stay valid one interval longer. Held back for
+    the whole cycle (a pause, a cap of the book, a deferral without a
+    reason) nothing more is asked after it, as before."""
+    clock = Clock()
+    with owa_plant(hass, clock) as (coordinator, _cloud, sent):
+        recorded = coordinator.client.get_resources_bulk.side_effect
+        asked: list[Purpose] = []
+        held: set[str] = set()
+
+        async def bulk(gateway: str, paths: Any, subset: Subset = Subset.ALL) -> Any:
+            purpose = current_purpose()
+            asked.append(purpose)
+            if purpose is Purpose.POLL_SETTINGS:
+                held.update(paths)
+                raise HeldBack(reason) if reason else RequestDeferred("held")
+            return await recorded(gateway, paths, subset)
+
+        coordinator.client.get_resources_bulk.side_effect = bulk
+        for group in coordinator._poll_intervals:
+            coordinator._next_update[group] = clock.now
+        await _refresh(coordinator)
+        assert coordinator.last_update_success
+        first = asked.index(Purpose.POLL_SETTINGS)
+        fast = set(_groups(coordinator)[PollGroup.FAST])
+        core = {
+            path for _at, p, paths in sent if p is Purpose.POLL_CORE for path in paths
+        }
+        deferred = coordinator.read_cycle._deferred
+        if goes_on:
+            # A request of the main readings came after the held one.
+            assert Purpose.POLL_CORE in asked[first + 1 :], asked
+            assert fast <= core, sorted(fast - core)
+            assert asked.count(Purpose.POLL_SETTINGS) == 1, asked
+            assert not fast & set(deferred)
+        else:
+            assert asked[first + 1 :] == [], asked
+        assert held <= set(deferred), sorted(held - set(deferred))
+        await coordinator.async_shutdown()
+
+
 async def test_oa_5a_s07_a_deferred_single_read_is_not_counted_as_a_failure(
     hass: HomeAssistant,
 ) -> None:
@@ -950,3 +1020,122 @@ def test_oa_5a_n4_s20_a_slot_waits_for_a_cycle_with_a_due_group() -> None:
         done[fast] = {"/a", "/b"}
         assert coordinator._early_reads(paths, (fast,), 100.0) == ()
         assert base.call_count == 2
+
+
+# OA-ON-2-S03: the gateway's energy collection that the app described and
+# the Open Web API does not have (404 in the capture).
+APP_ONLY = "/heatSources/emon/dhwConsumption"
+
+
+def _refusing_coordinator(origins: dict[str, str | None]) -> Any:
+    """An Open Web API coordinator with only what the refusals of the app's
+    descriptions read: the inventory gives each path's origin and stores
+    every path of ``origins``; a 404 pauses for an hour."""
+    coordinator = object.__new__(OpenWebApiCoordinator)
+    coordinator.hass = SimpleNamespace(data={})
+    coordinator.gateway = SimpleNamespace(gateway_id="gw")
+    coordinator.inventory = SimpleNamespace(
+        origin=lambda _gateway, path: origins.get(path),
+        resources=lambda _gateway: {path: Resource(path=path) for path in origins},
+    )
+    coordinator.resources = {path: Resource(path=path) for path in origins}
+    coordinator._negative_until = {}
+    coordinator._refusal_pause = lambda _path, _status: timedelta(hours=1)
+    coordinator.data = {}
+    return coordinator
+
+
+def _snapshot(category: str | None) -> Any:
+    return SimpleNamespace(last_error_category=category)
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "origin", "refused"),
+    [
+        ("startup_inventory", "http_404", None, True),
+        ("startup_inventory", "http_403", None, True),
+        ("startup_inventory", "http_406", None, True),
+        # Its own reading before: a 404 is a failure of a known reading.
+        (None, "http_404", None, False),
+        # The Open Web API described it itself: its 404 counts as usual.
+        ("startup_inventory", "http_404", ORIGIN_OPEN_WEB_API, False),
+        # No refusal: a server error stays a failure.
+        ("startup_inventory", "http_500", None, False),
+    ],
+)
+def test_oa_ll_s16_a_refused_app_description_is_not_read_again(
+    monkeypatch: pytest.MonkeyPatch,
+    before: str | None,
+    after: str,
+    origin: str | None,
+    refused: bool,
+) -> None:
+    """OA-LL-S16 (OA-ON-2-S03): after a change from the app the first cycle
+    of the source of the Open Web API reads the gateway's energy
+    collections the app described and gets 404. A path of the app's
+    description that the source had not read yet and the Open Web API
+    refused waits like a refused reading (it was read again by each new
+    start of the source); a new start of the source keeps it waiting, and
+    the failed reading stays what it is (no value is made up)."""
+    monkeypatch.setattr(_plant_clock, "monotonic", lambda: 1000.0)
+    coordinator = _refusing_coordinator({APP_ONLY: origin})
+    failed = _snapshot(after)
+    data = {APP_ONLY: failed}
+    coordinator._note_refused({APP_ONLY: _snapshot(before)}, data)
+    assert data == {APP_ONLY: failed}
+    assert (APP_ONLY in coordinator._refused()) is refused
+    assert (coordinator._negative_until.get(APP_ONLY) == 4600.0) is refused
+    coordinator._note_refused({}, None)
+    # A new start of the source: the refusal holds over it.
+    again = _refusing_coordinator({APP_ONLY: origin, "/system/x": None})
+    again.hass = coordinator.hass
+    again._negative_until["/system/x"] = 0.0
+    again._hold_refused()
+    assert (APP_ONLY in again._negative_until) is refused
+    assert again._negative_until["/system/x"] == 0.0
+    # A longer pause stays.
+    again._negative_until[APP_ONLY] = 9000.0
+    again._hold_refused()
+    assert again._negative_until[APP_ONLY] == 9000.0
+
+
+@pytest.mark.parametrize("rediscovery", [False, True])
+async def test_oa_ll_s17_a_refused_path_comes_back_only_when_found(
+    rediscovery: bool,
+) -> None:
+    """OA-LL-S17 (OA-ON-2-S03): a stored description of a path the Open
+    Web API refused is no find of a discovery (it was shown as a fresh
+    reading with the app's old values and read again with 404 after the new
+    plan) and no part the discovery misses (it searched for it again with a
+    warning); a discovery that finds a refused path takes the refusal back
+    and it is read again at once."""
+    found = "/heatSources/emon/chConsumption"
+    kept = "/heatSources/emon/totalConsumption"
+    coordinator = _refusing_coordinator({APP_ONLY: None, found: None, kept: None})
+    coordinator._refused().update({APP_ONLY, found})
+    coordinator._negative_until.update({APP_ONLY: 5000.0, found: 5000.0})
+    planned: list[set[str]] = []
+    coordinator._plan_after_discovery = lambda resources, _shape: planned.append(
+        set(resources)
+    )
+
+    async def run(fresh: bool = False) -> DiscoveryResult:
+        return DiscoveryResult("complete", found={found: Resource(path=found)})
+
+    coordinator._discovery = SimpleNamespace(async_run=run)
+    discovered = await coordinator._discover_resources(rediscovery=rediscovery)
+    assert coordinator._refused() == {APP_ONLY}
+    assert coordinator._negative_until == {APP_ONLY: 5000.0}
+    if rediscovery:
+        assert set(discovered) == {found}
+        return
+    assert set(discovered) == {found, kept}
+    assert planned == [{found, kept}]
+    # No part the discovery misses: no search series, no warning.
+    coordinator.inventory.expected = lambda _gateway, _origin: dict.fromkeys(
+        (APP_ONLY, found, kept)
+    )
+    coordinator.view_capabilities = SimpleNamespace(
+        gateway=SimpleNamespace(offered=dict)
+    )
+    assert set(coordinator._expected_resources()) == {found, kept}

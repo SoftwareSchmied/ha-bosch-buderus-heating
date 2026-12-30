@@ -17,7 +17,10 @@ Every value comes from the read plan; nothing here asks the kind of access:
 - an explicit refresh that takes the place of the next cycle
   (``ExplicitMode.REPLACE_NEXT_CYCLE``) asks with the purpose ``explicit``;
 - a reading the gate deferred (nothing sent) stays valid one interval of its
-  group longer, until it is read again;
+  group longer, until it is read again; a request the gate holds back for its
+  purpose alone (its spacing or level) does not end the cycle, the requests of
+  the other purposes still go to the gate (OA-P-19: the fault list, read first
+  and spaced by an hour in critical, never holds back the main readings);
 - past the hold limit after a failed main cycle (state unavailable) one
   read of ``RecoveryPolicy.unavailable_probe`` replaces each main cycle
   until it answers; the due groups keep their pace (RV-OA-5a W1);
@@ -58,6 +61,11 @@ from .resource_client import ResourceClient, SubsetResourceClient
 # The groups whose requests are main readings (``poll_core``); the others
 # (settings, the fault list, slow readings) are ``poll_settings``.
 CORE_GROUPS: Final = frozenset({PollGroup.FAST})
+# OA-P-19: the reasons of the gate that hold back only the requests of one
+# purpose (its minimum spacing, its cell of the level); any other reason (a
+# pause, a cap of the book, a deferral without a reason) holds back the rest
+# of the cycle as well.
+PURPOSE_REASONS: Final = frozenset({"spacing", HELD_BY_LEVEL})
 # K-2: the item answers of a bulk query the plant gives for good (not found,
 # not allowed); a path with one of them counts as read.
 SETTLED_STATUSES: Final = frozenset({403, 404})
@@ -113,6 +121,9 @@ class ReadCycle:
         self._down_since: float | None = None
         # Readings the gate deferred: since when (until read again).
         self._deferred: dict[str, datetime] = {}
+        # OA-P-19: the purposes of the running cycle the gate held back for
+        # themselves (PURPOSE_REASONS); None once it held back the cycle.
+        self._held: set[Purpose] | None = set()
         # Stand-in reads of paired readings: when last.
         self._stand_in: dict[str, float] = {}
         # The active fault codes last seen and the last event read.
@@ -146,6 +157,7 @@ class ReadCycle:
         the explicit refresh takes the place of a cycle and never reads a
         group a cycle just read again."""
         self._now = now
+        self._held = set()
         self._unread = set()
         self._number += 1
         self.mark = ReadingMark(self._owner, self._number)
@@ -248,6 +260,13 @@ class ReadCycle:
     ) -> Iterator[None]:
         """Purpose and mark of one request of the running cycle: a probe
         (only probe paths), an explicit refresh or a reading of its groups."""
+        purpose, mark = self._purpose(groups, paths)
+        with request_purpose(purpose), reading(mark):
+            yield
+
+    def _purpose(
+        self, groups: Iterable[PollGroup | None], paths: Iterable[str]
+    ) -> tuple[Purpose, Hashable | None]:
         chunk = frozenset(paths)
         mark: Hashable | None = self.mark
         if self._probing and chunk <= self._probing:
@@ -256,8 +275,27 @@ class ReadCycle:
             purpose = Purpose.EXPLICIT
         else:
             purpose = cycle_purpose(groups)
-        with request_purpose(purpose), reading(mark):
-            yield
+        return purpose, mark
+
+    def goes_on(self) -> bool:
+        """After a request the gate held back (nothing sent; its readings
+        are ``deferred``): whether the cycle goes on with its next requests
+        (OA-P-19). It does unless the gate held back the cycle as a whole;
+        an explicit refresh always tries its other requests (RV-OA-5a W5:
+        ``_hold`` leaves it out).
+        A request of a purpose held back in this cycle is not asked again
+        (``read``): the gate would hold it back for the same reason, so
+        the cycle sends nothing more than before and the gate counts one
+        deferral per purpose and cycle."""
+        return self._held is not None
+
+    def _hold(self, purpose: Purpose, error: RequestDeferred) -> None:
+        if self.explicit or self._held is None:
+            return
+        if getattr(error, "reason", None) in PURPOSE_REASONS:
+            self._held.add(purpose)
+        else:
+            self._held = None
 
     def settings_subset(
         self, groups: Iterable[PollGroup | None], error: BaseException
@@ -287,10 +325,14 @@ class ReadCycle:
         """One bulk query of the cycle with its purpose and mark; an explicit
         refresh of settings alone that the level of the gate does not admit
         as a whole asks again for the settings (RV-OA-5a W5)."""
+        purpose, _mark = self._purpose(groups, chunk)
+        if self._held is not None and purpose in self._held:
+            raise RequestDeferred(f"{purpose} was held back in this cycle")
         with self.request(groups, chunk):
             try:
                 results = await client.get_resources_bulk(gateway_id, chunk)
             except RequestDeferred as err:
+                self._hold(purpose, err)
                 subset = self.settings_subset(groups, err)
                 if subset is None:
                     raise

@@ -668,12 +668,15 @@ async def long_run(
     profile: str = "k40-web",
     local: LocalServer | None = None,
     own_task: bool = False,
+    prepare: Callable[[ModeHarness], None] | None = None,
 ) -> AsyncIterator[tuple[ModeHarness, RequestBook]]:
     """The harness in ``mode`` with the source of the Open Web API switched
     on (for this test only) and the book of its requests; ``local`` stands in
     for the local interface of the plant (one that can fail). With
     ``own_task`` the harness starts and stops in a task of its own (the
-    measure of a blockade leaves out the steps of the test itself)."""
+    measure of a blockade leaves out the steps of the test itself).
+    ``prepare`` sees the harness once its bridge is final, before it starts
+    (OA-P-19: the time of Home Assistant follows the test clock)."""
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
     harness = long_run_harness(
         hass,
@@ -686,6 +689,8 @@ async def long_run(
         local=local,
     )
     book = RequestBook.attach(harness)
+    if prepare is not None:
+        prepare(harness)
     if not own_task:
         async with harness:
             yield harness, book

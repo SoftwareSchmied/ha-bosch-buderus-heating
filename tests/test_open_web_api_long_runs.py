@@ -26,12 +26,16 @@ import dataclasses
 import gc
 import logging
 import os
+import sys
 import threading
 import time
 import tracemalloc
-from collections import Counter
+import types
+import weakref
+from collections import Counter, deque
 from collections.abc import Callable, Coroutine, Iterable, Iterator
 from contextlib import contextmanager
+from datetime import datetime, timedelta
 from itertools import pairwise
 from pathlib import Path
 from types import MappingProxyType
@@ -42,6 +46,7 @@ import pytest
 from homeassistant.const import EVENT_STATE_CHANGED, STATE_UNAVAILABLE
 from homeassistant.core import Event, HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import event as ha_event
 from homeassistant.helpers import storage
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -67,6 +72,7 @@ from custom_components.bosch_buderus_heating.read_plan import (
 )
 from custom_components.bosch_buderus_heating.recordings import ledger
 from custom_components.bosch_buderus_heating.recordings.manager import (
+    RecordingsManager,
     manager_of_gateway,
 )
 from custom_components.bosch_buderus_heating.request_gate import (
@@ -106,6 +112,7 @@ from tests.helpers.oa_ll_runs import (
     track_served_exits,
     web_coordinator,
 )
+from tests.helpers.oa_on4_matrix import couple_ha_time
 from tests.helpers.open_web_api_server import default_gateway
 
 # A run of days takes minutes (the week with tracemalloc about 6 on a
@@ -1067,6 +1074,24 @@ def budget_hint(harness: ModeHarness) -> str | None:
 HINT_SHARE = 0.7
 
 
+def couple_clocks(harness: ModeHarness, monkeypatch: pytest.MonkeyPatch) -> None:
+    """couple_ha_time, and the timers of Home Assistant follow the test clock
+    too: they compute their moment with time.time, so with the time of Home
+    Assistant alone a timer would fire late (OA-P-19)."""
+    couple_ha_time(harness, monkeypatch)
+    bridge = harness.bridge
+
+    def utcnow() -> datetime:
+        return bridge.start + timedelta(seconds=bridge.elapsed)
+
+    def stamp() -> float:
+        return utcnow().timestamp()
+
+    monkeypatch.setattr(ha_event, "time", types.SimpleNamespace(time=stamp))
+    monkeypatch.setattr(ha_event, "time_tracker_timestamp", stamp)
+    monkeypatch.setattr(ha_event, "time_tracker_utcnow", utcnow)
+
+
 @pytest.mark.parametrize(
     ("share", "burst"),
     [
@@ -1096,9 +1121,19 @@ async def test_oa_p19_heavy_foreign_use_for_three_days(
     above 0.3 q for 3 days (it falls by about 0.1 q a day), so the third
     run starts after the other program took 0.88 q at once: the level
     reaches critical and the main readings keep at least 3 main intervals
-    apart there (less half a wake-up, plan 3.7)."""
+    apart there (less half a wake-up, plan 3.7) and at most 3 main intervals
+    and a wake-up, shorter than their validity: the settings, spaced by an
+    hour in critical and read first, do not hold them back (RV-OA-LL round
+    9). The time of Home Assistant and its timers follow the test clock
+    (couple_clocks), so a value whose validity ends does become unavailable
+    and no timer fires late."""
     async with long_run(
-        hass, "O", hass_storage=hass_storage, tmp_path=tmp_path, monkeypatch=monkeypatch
+        hass,
+        "O",
+        hass_storage=hass_storage,
+        tmp_path=tmp_path,
+        monkeypatch=monkeypatch,
+        prepare=lambda harness: couple_clocks(harness, monkeypatch),
     ) as (harness, book):
         assert harness.entry is not None
         levels: list[tuple[float, str]] = []
@@ -1144,6 +1179,7 @@ async def test_oa_p19_heavy_foreign_use_for_three_days(
             purposes=dict(book.by_purpose()),
             levels=dict(Counter(level for _at, level in levels)),
             critical_spacing=sorted(spacing)[:5],
+            critical_spacing_most=sorted(spacing)[-3:],
             main=main,
             unavailable=sorted(went),
             status_line=line,
@@ -1165,6 +1201,8 @@ async def test_oa_p19_heavy_foreign_use_for_three_days(
             assert critical, Counter(level for _at, level in levels)
             assert spacing, "no main reading in critical"
             assert min(spacing) >= 3 * main - STEP / 2, sorted(spacing)[:5]
+            wake = running(harness).read_plan.wake_interval.total_seconds()
+            assert max(spacing) <= 3 * main + wake, sorted(spacing)[-5:]
 
 
 # ------------------------------------------------------------------ OA-P-05/21
@@ -1216,6 +1254,12 @@ MEMORY_SNAPSHOTS = 2
 GROWTH_BYTES = 256 * 1024
 
 
+# The mocks of the store the test plugin of 2026.5 keeps a record in.
+STORE_MOCKS = ("_async_write_data", "_async_load", "async_remove")
+# At most this many objects are walked for the path of a manager held too long.
+PATH_LIMIT = 4_000_000
+
+
 def forget_store_writes() -> None:
     """Empty the record of the store writes of the test plugin, if it keeps
     one: the plugin of Home Assistant 2026.5 patches Store._async_write_data
@@ -1223,12 +1267,87 @@ def forget_store_writes() -> None:
     a copy of each state of the stores the integration builds, so the
     traced memory of the integration would grow by each write of the week
     (RV-OA-LL round 8 W-2; the plugin of 2026.12 writes without a mock).
-    Only the long run of the memory empties it, once a day."""
-    written: Any = storage.Store._async_write_data
-    if isinstance(written, NonCallableMock) or isinstance(
-        getattr(written, "mock", None), NonCallableMock
-    ):
-        written.reset_mock()
+    Only the long run of the memory empties it, once a day, with the
+    records of the other mocks of the store the plugin keeps (the loads and
+    removals, RV-OA-LL round 9 B)."""
+    for name in STORE_MOCKS:
+        patched: Any = getattr(storage.Store, name, None)
+        if isinstance(patched, NonCallableMock) or isinstance(
+            getattr(patched, "mock", None), NonCallableMock
+        ):
+            patched.reset_mock()
+
+
+def held_managers(
+    hass: HomeAssistant,
+) -> tuple[int, list[str], list[tuple[bool, bool]]]:
+    """The recordings managers alive after a collection and, if one of them
+    no longer serves the gateway, the path to it from the loaded modules and
+    for each such one whether it is stopped and belongs to the Home
+    Assistant of this test (RV-OA-LL round 9 B: a run holds one;
+    another holds a run before). Only weak references outlive this call, so
+    the test holds none of them."""
+    gc.collect()
+    alive = [
+        weakref.ref(held)
+        for held in gc.get_objects()
+        if issubclass(type(held), RecordingsManager)
+    ]
+    serving = manager_of_gateway(hass, GATEWAY_ID)
+    older = [ref() for ref in alive]
+    held_on = [held for held in older if held is not None and held is not serving]
+    del older, serving
+    path = path_from_modules(held_on[0]) if held_on else []
+    return len(alive), path, [(held.stopped, held.hass is hass) for held in held_on]
+
+
+def path_from_modules(target: object) -> list[str]:
+    """The shortest chain of references from a loaded module to target, each
+    step as its type (a module by its name, a key of a dict by the key); empty
+    if none within PATH_LIMIT objects (RV-OA-LL round 9 B)."""
+    found = id(target)
+    # The frames of this call and its callers hold target themselves.
+    own: set[int] = set()
+    frame: types.FrameType | None = sys._getframe()
+    while frame is not None:
+        own.add(id(frame))
+        frame = frame.f_back
+    parents: dict[int, tuple[int, object]] = {}
+    queue: deque[object] = deque()
+    for module in list(sys.modules.values()):
+        if module is not None and id(module) not in parents:
+            parents[id(module)] = (0, module)
+            queue.append(module)
+    while queue and found not in parents and len(parents) < PATH_LIMIT:
+        held = queue.popleft()
+        if id(held) in own:
+            continue
+        for referent in gc.get_referents(held):
+            if id(referent) not in parents:
+                parents[id(referent)] = (id(held), referent)
+                queue.append(referent)
+    queue.clear()
+    chain: list[object] = []
+    step = found if found in parents else 0
+    while step:
+        parent, held = parents[step]
+        chain.append(held)
+        step = parent
+    parents.clear()
+    chain.reverse()
+    return [step_name(held, after) for held, after in pairwise([*chain, None])]
+
+
+def step_name(held: object, after: object) -> str:
+    """One step of path_from_modules."""
+    if isinstance(held, types.ModuleType):
+        return f"module {held.__name__}"
+    if isinstance(held, dict) and after is not None:
+        keys = [key for key, value in held.items() if value is after]
+        return f"dict[{keys[0]!r}]" if keys else "dict"
+    name = getattr(type(held), "__qualname__", type(held).__name__)
+    qualified = getattr(held, "__qualname__", None)
+    return f"{name} {qualified}" if isinstance(qualified, str) else name
 
 
 def held_memory(snapshot: tracemalloc.Snapshot) -> int:
@@ -1340,6 +1459,9 @@ async def test_oa_p21_a_week_holds_its_memory(
     samples: list[int] = []
     slots: list[int] = []
     sizes: list[dict[str, int]] = []
+    managers: list[int] = []
+    manager_paths: list[list[str]] = []
+    managers_stopped: list[list[tuple[bool, bool]]] = []
     snapshots: list[tracemalloc.Snapshot] = []
     purposes: Counter[str] = Counter()
     recorded: dict[str, int] = {}
@@ -1385,6 +1507,11 @@ async def test_oa_p21_a_week_holds_its_memory(
                     totals.append(held)
                     samples.append(product_memory(snapshot))
                     sizes.append(held_sizes(harness))
+                    count, path, stopped = held_managers(hass)
+                    managers.append(count)
+                    managers_stopped.append(stopped)
+                    if path:
+                        manager_paths.append(path)
                     # The first and the last are compared.
                     snapshots.append(snapshot)
                     del snapshots[1:-1]
@@ -1412,6 +1539,9 @@ async def test_oa_p21_a_week_holds_its_memory(
         growth_share=round(growth / samples[0], 4),
         slots=slots,
         sizes=sizes,
+        managers=managers,
+        manager_paths=manager_paths,
+        managers_stopped=managers_stopped,
         grown=[
             (stat.size_diff, stat.count_diff, [str(frame) for frame in stat.traceback])
             for stat in grown[:12]

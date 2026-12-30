@@ -1637,6 +1637,33 @@ async def test_oa_6_s21_values_taken_along_stay_when_the_rest_of_a_query_fails(
     assert plant.client.get_resources_bulk.await_count == 0
 
 
+async def test_oa_p19_the_main_interval_forms_the_first_queries(
+    hass: HomeAssistant, open_web_api: SimulatedOpenWebApi, session
+) -> None:
+    """OA-P-19: the paths of the groups with the main interval form the first
+    queries of a cycle, ahead of readings of an hour deferred before them;
+    so the settings of the main interval go in the request of the main
+    readings, not in one of the settings the gate spaces by an hour."""
+    plant, _gate, _sleeps = await bulk_plant(hass, open_web_api, session)
+    plant._along = {}
+    main = plant._group_interval(PollGroup.FAST)
+    groups = plant._paths_by_group
+    longer = [
+        path
+        for group, items in groups.items()
+        if plant._group_interval(group) > main
+        for path in items
+    ]
+    shortest = [
+        *groups.get(PollGroup.FAST, ()),
+        *groups.get(PollGroup.CONTROL, ()),
+    ]
+    assert longer and shortest
+    chunks = list(plant._cycle_chunks([*longer, *shortest], 3))
+    queried = [path for chunk in chunks for path in chunk]
+    assert queried[: len(shortest)] == shortest, queried
+
+
 def _only_settings_due(plant: Any) -> None:
     plant._next_update = dict.fromkeys(plant._poll_intervals, 1e12)
     plant._next_update[PollGroup.CONTROL] = 0.0

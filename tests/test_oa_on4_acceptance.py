@@ -38,6 +38,9 @@ from custom_components.bosch_buderus_heating.cloud_pauses import (
     service_key,
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.discovery_inventory import (
+    discovery_inventory,
+)
 from custom_components.bosch_buderus_heating.target_views import (
     LOCAL_READINGS_CHANGED,
 )
@@ -569,7 +572,12 @@ async def test_oa_on_4_s15_a_change_from_the_app_to_the_open_web_api_keeps_count
     API answers shows the same value in the same unit as via the app, never
     lower on the way: no jump that would count as consumption. Only the
     starts of the heat pump stay unavailable: the simulator has no such
-    document (a gap of the test plant, not of the integration)."""
+    document (a gap of the test plant, not of the integration). So do the
+    counters of the gateway's collections of heating and hot water: the Open
+    Web API answers 404 there (the simulator as the capture), so they are
+    lost in the change (OA-ON-2-S03; before, the app's stored description
+    stood for a discovery and showed the app's last value as a fresh
+    reading, against P12); the energy comes from the recordings."""
     local = MatrixLocal()
     async with matrix_harness(
         hass,
@@ -617,7 +625,28 @@ async def test_oa_on_4_s15_a_change_from_the_app_to_the_open_web_api_keeps_count
         missing = {
             key for key, (state, _unit) in via_web.items() if state == STATE_UNAVAILABLE
         }
-        assert {key for key in missing if ":numberOfStarts:" not in key} == set()
+        documents = harness.simulator.gateway.documents
+        stored = discovery_inventory(hass, harness.entry.entry_id).resources(GATEWAY_ID)
+        refused = [path for path in stored if path not in documents]
+
+        def unanswered(key: str) -> bool:
+            """A counter of a path the Open Web API does not have (404)."""
+            unique = key.split(":", 1)[1]
+            return any(
+                unique == prefix or unique.startswith(f"{prefix}:")
+                for path in refused
+                for prefix in managed_open_web_api._path_keys(path)
+            )
+
+        assert {
+            "/heatSources/emon/chConsumption",
+            "/heatSources/emon/dhwConsumption",
+        } <= set(refused)
+        assert {
+            key
+            for key in missing
+            if ":numberOfStarts:" not in key and not unanswered(key)
+        } == set()
         assert (
             "/heatSources/hs1/numberOfStarts" not in harness.simulator.gateway.documents
         )
