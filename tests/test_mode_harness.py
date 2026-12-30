@@ -52,6 +52,7 @@ from custom_components.bosch_buderus_heating.coordinator import (
     BoschBuderusDataUpdateCoordinator,
 )
 from custom_components.bosch_buderus_heating.local_api.catalog import request_for_path
+from custom_components.bosch_buderus_heating.local_gap_fill import fills_gap
 from custom_components.bosch_buderus_heating.open_web_api.policy import BURST_QUOTA
 from custom_components.bosch_buderus_heating.read_plan import OPEN_WEB_API_RECORDINGS
 from custom_components.bosch_buderus_heating.request_gate import Purpose
@@ -171,16 +172,20 @@ FOUND_TODAY: dict[str, dict[str, str]] = {
     # boostRemainingTime) and are unavailable with the reason no_source as
     # 3.16 wants; the rows do not name "@app" in no_source yet (table, with
     # the narrowing of RV-OA-7 K4, OA-ON).
-    "T06": {"P1": "OA-ON", "P3": "OA-ON", "P5": "OA-ON", "P9": "OA-ON", "P10": "OA-ON"},
+    # ON-2 settled P1 and P3 of T06 and T17 and P3 of T08 (XPASS since
+    # ON-2, RV-ON-2 round 1): the local plant view keeps the schema of the
+    # app (P8: unit, device class and state class stay, 3.16) and serves the
+    # readings only the local access has with the cloud's entity (P1, 0f
+    # no. 26), so no reading loses its classes and no row is new there.
+    "T06": {"P5": "OA-ON", "P9": "OA-ON", "P10": "OA-ON"},
     "T08": {
         "P1": "OA-ON",
-        "P3": "OA-ON",
         "P5": "OA-ON",
         "P9": "OA-ON",
         "P10": "OA-ON",
     },
     "T13": {"P1": "OA-ON", "P5": "OA-ON", "P9": "OA-ON", "P10": "OA-ON"},
-    "T17": {"P1": "OA-ON", "P3": "OA-ON", "P5": "OA-ON", "P9": "OA-ON", "P10": "OA-ON"},
+    "T17": {"P5": "OA-ON", "P9": "OA-ON", "P10": "OA-ON"},
     # O and OL have no entity today: nothing to compare, and every entity of
     # the end is new (P1); also on the cloud change back to the app (OA-7).
     # With the source switched on (OA-11a report) P1 stays red: the entities
@@ -1014,13 +1019,28 @@ LOCAL_VIEW_ROWS: Final = Found(
     "readings of the local plant view that OL with the Open Web API lacks",
     _ROWS_OF_A_CLOUD,
 )
-HEAT_DEMAND_LOST: Final = Found(
+# ON-2 settled HEAT_DEMAND_LOST (T02, T04): L -> OL keeps the heat demand
+# with the local access (P1, 0f no. 26: a reading only the local access has
+# is shown by the cloud's view); in L -> O the Open Web API of the test plant
+# does not offer /heatSources/actualHeatDemand (no document; its spec allows
+# it), so once the local access goes the reading has no source left and its
+# stand-in is what 3.16 asks (may_lose_source, a value shown from the local
+# access of a path the clouds of the end do not offer). A path the Open Web
+# API offers and does not publish stays a finding.
+# ON-2 finding (product, OA-ON): after a cloud change the stored inventory of
+# the gateway keeps the paths of the previous cloud (AL -> OL: 135 paths, the
+# Open Web API offers 106). A reload or new start of OL starts the source of
+# the Open Web API from it, so /heatSources/actualSupplyTemperature counts as
+# a resource and the calculated overshoot of the supply (with the local
+# setpoint) gets a row the live view never makes (it has the supply
+# temperature only from the local access, 0f no. 26).
+INVENTORY_OF_THE_PREVIOUS_CLOUD: Final = Found(
     "OA-ON",
-    "the heat demand shown before turns into a stand-in without a source "
-    "although the local access still reads it (L -> OL) or the Open Web API "
-    "is asked for it in its bulk query (L -> O): the source of the Open Web "
-    "API does not publish it (product); to be fixed before the beta",
-    r"^lost its value: sensor\.heating_heat_generator_current_heat_demand$",
+    "the stored inventory keeps the paths of the previous cloud after a cloud "
+    "change; the Open Web API starts from it after a reload or new start and "
+    "makes the calculated supply overshoot the live view lacks",
+    r"^(reload|restart): 1 rows added "
+    r"\[\"\('sensor', '\d+:heatSources:calculated_supply_overshoot'\)\"\]$",
 )
 # OA-T1d (limit of the old bridge, ordered=False): a local access added to a
 # plant of the Open Web API (O -> OL) reads about one path per step, because
@@ -1051,11 +1071,10 @@ ADDED_LOCAL_LOST: Final = Found(
 # type and unitOfMeasure (OA-T1d-S32).
 SOURCE_ON_ROWS: Final = tuple(t for t in TABLE + VARIANTS if "O" in t.start + t.end)
 FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {
-    "T02": {"P1": (HEAT_DEMAND_LOST,)},
-    "T04": {"P1": (HEAT_DEMAND_LOST,)},
     "T06": {
         "P1": (LOCAL_SINGLE_NEW, BELOW_RANGE),
         "P5": (APP_CONTROLS,),
+        "P10a": (INVENTORY_OF_THE_PREVIOUS_CLOUD,),
     },
     "T08": {
         "P1": (LOCAL_SINGLE_NEW, BELOW_RANGE, RECORDINGS_NEW),
@@ -1083,7 +1102,7 @@ FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {
     "T14": {
         "P1": (APP_ROWS,),
     },
-    "T17": {"P5": (APP_CONTROLS,)},
+    "T17": {"P5": (APP_CONTROLS,), "P10a": (INVENTORY_OF_THE_PREVIOUS_CLOUD,)},
     "T19": {"P1": (ADDED_LOCAL_LOST,)},
 }
 # The kinds a row shows only after the hour of its state between two steps
@@ -1428,10 +1447,6 @@ def test_the_rows_found_with_the_source_on_name_real_checks() -> None:
     other = "lost its value: sensor.heating_room_device_1_room_temperature"
     for kind, own in (
         (
-            HEAT_DEMAND_LOST,
-            "lost its value: sensor.heating_heat_generator_current_heat_demand",
-        ),
-        (
             ADDED_LOCAL_LOST,
             "lost its value: sensor.heating_heat_generator_1_hot_gas_temperature_tr6",
         ),
@@ -1472,6 +1487,9 @@ CLOUD_WAYS = {
 # (boost duration, boost) stay unavailable as 3.16 wants and are exempt
 # (sourceless), and the simulator answers the app plant's counters
 # (align_open_web_api, OA-T1d-S09: after O -> A no counter stays unavailable).
+# With the source switched on, the hand-over holds on all eight ways since
+# ON-2 (P5, INV-28: OA-ON-2-S01 to S03, S17 to S21); here the source stays
+# dark, so the rows stay red until OA-ON switches it on.
 CLOUD_WAYS_FOUND: dict[str, str] = dict.fromkeys(CLOUD_WAYS, "OA-ON")
 _HAND_OVER = (
     "the Open Web API serves no entity; switched on, values go unavailable"
@@ -1914,6 +1932,63 @@ def test_a_local_single_entity_of_the_slow_scan_is_no_new_row() -> None:
     other = ("sensor", "000123:system:x")
     e.after = _with_row(_register(), other, "sensor.heating_x")
     assert transition_failures(e, checks=("P1",)) == {"P1": [f"new: {other}"]}
+
+
+def test_oa_on_2_s22_a_reading_only_the_local_access_has_is_a_row_of_its_scan() -> None:
+    """OA-ON-2-S22 (ON-2-T, 0f no. 26): the cloud entity of a reading only the
+    local access has (a paired reading the clouds do not offer) is a row of
+    the slow local reads: no new row of P1 once the local access first read
+    its path while the change ran, no row a reload adds once it read it while
+    the reload settled; and once the local access goes, its value shown from
+    the local access has no source left (3.16). A path a cloud offers, a
+    path not read then, a reading that is no paired one and a value shown
+    from the cloud stay findings."""
+    path = "/dhwCircuits/dhw2/actualTemp"
+    assert fills_gap(path)
+    gap = ("sensor", "000123:dhwCircuits:dhw2:actualTemp")
+    plain = ("sensor", "000123:system:x")
+    assert not fills_gap("/system/x")
+    e = _clean("OL")
+    e.after = _with_row(_register(), gap, "sensor.heating_dhw2")
+    assert transition_failures(e, checks=("P1",)) == {"P1": [f"new: {gap}"]}
+    e.gap_reads = frozenset({path, "/system/x"})
+    assert transition_failures(e, checks=("P1",)) == {}
+    e.cloud_paths = frozenset({path})
+    assert transition_failures(e, checks=("P1",)) == {"P1": [f"new: {gap}"]}
+    e.cloud_paths = frozenset()
+    e.after = _with_row(_register(), plain, "sensor.heating_x")
+    assert transition_failures(e, checks=("P1",)) == {"P1": [f"new: {plain}"]}
+    # A reload: the row of a path first read while it settled.
+    e = _clean("OL")
+    e.reloaded = e.restarted = _with_row(_register(), gap, "sensor.heating_dhw2")
+    assert len(added_rows(e)) == 2
+    e.read_later = frozenset({path})
+    assert added_rows(e) == []
+    e.cloud_paths = frozenset({path})
+    assert len(added_rows(e)) == 2
+    # The local access goes: a value shown from it alone has no source left.
+    entity_id = "sensor.heating_dhw2"
+    before = replace(
+        _with_row(_register(), gap, entity_id),
+        paths={entity_id: path},
+        sources={entity_id: "local"},
+    )
+    after = _stand_in(_with_row(_register(), gap, entity_id), entity_id)
+
+    def lost(start: str, mode: str, **changes: Any) -> list[str]:
+        evidence = TransitionEvidence(
+            mode=mode, before=replace(before, **changes), after=after, start=start
+        )
+        return lost_values(evidence)
+
+    assert lost("OL", "O") == []
+    assert lost("OL", "OL") == [entity_id]
+    assert lost("OL", "O", sources={entity_id: "cloud"}) == [entity_id]
+    assert lost("OL", "O", paths={}) == [entity_id]
+    offered = TransitionEvidence(
+        mode="O", before=before, after=after, start="OL", cloud_paths=frozenset({path})
+    )
+    assert lost_values(offered) == [entity_id]
 
 
 async def test_a_write_waits_in_test_time_and_home_assistant_follows(

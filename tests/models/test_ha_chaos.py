@@ -409,21 +409,21 @@ def test_a_failing_check_names_the_model_the_check_and_the_steps(
     text = str(caught.value)
     assert text.startswith("MOD-04 P1 ") and "gone: ('sensor', '000123:b')" in text
     assert "AL: remove_local" in text
-    # A known gap of the matrix: T06 (AL -> OL by the cloud change) P1 is
+    # A known gap of the matrix: T13 (A -> O by the cloud change) P1 is
     # OA-ON (no object while the source of the Open Web API is dark), for the
-    # kind of finding the matrix finds today only.
+    # kind of finding the matrix finds today only (T06, AL -> OL, has no P1
+    # gap since ON-2).
     change = "cloud_change_to_open_web_api"
-    assert MATRIX_FOUND[("AL", change)]["P1"] == "OA-ON"
+    assert MATRIX_FOUND[("A", change)]["P1"] == "OA-ON"
+    assert "P1" not in MATRIX_FOUND[("AL", change)]
     restored = _register(
         {"000123:a": "sensor.a", "000123:b": "sensor.b"}, placeholders=("sensor.b",)
     )
-    machine.verify(
-        "AL", change, _evidence(before, restored, "OL", "AL"), Named(), ("P1",)
-    )
-    assert ("AL", change, "P1") in type(machine).known_hits
+    machine.verify("A", change, _evidence(before, restored, "O", "A"), Named(), ("P1",))
+    assert ("A", change, "P1") in type(machine).known_hits
     with pytest.raises(InvariantBroken, match="gone"):
         machine.verify(
-            "AL", change, _evidence(before, after, "OL", "AL"), Named(), ("P1",)
+            "A", change, _evidence(before, after, "O", "A"), Named(), ("P1",)
         )
     # A gap of the model covers its findings only (a probe gap: OA-11b settled
     # the clean-up of a removed local access with a reload).

@@ -33,6 +33,7 @@ from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating.managed_open_web_api import (
     OpenWebApiSource,
+    _path_keys,
 )
 from custom_components.bosch_buderus_heating.managed_pointt import (
     HAND_OVER_LIMIT,
@@ -50,6 +51,10 @@ DOWN = frozenset({"unavailable", None})
 # (VALIDITY_TIMER_MARGIN); the ordered bridge runs it at its test time.
 EARLY, LATE = 1.0, 2.5
 CHANGE = "cloud_change_to_open_web_api"
+# S20: the paths of the documents of the test plant (20) the Open Web API
+# shows 600 s after it answered again; measured 13 (12.3): the containers and
+# the readings without an enabled entity of their own are no such path.
+SERVED_AFTER_A_RELOAD = 10
 
 
 def _hang_gateways(monkeypatch: pytest.MonkeyPatch, release: asyncio.Event) -> None:
@@ -88,6 +93,34 @@ def _paths_of_sensors(hass: Any, domain: str = "sensor") -> dict[str, str]:
         .replace(":", "/"): entry.entity_id
         for entry in er.async_get(hass).entities.values()
         if entry.domain == domain and entry.unique_id.startswith(prefix)
+    }
+
+
+def _served(hass: Any, coordinator: Any, documents: Any) -> set[str]:
+    """The paths the Open Web API offers (its documents) with a value of
+    the coordinator that an enabled entity shows: its unique ID starts with
+    one of the keys of the path (``_path_keys``)."""
+    prefix = f"{GATEWAY_ID}:"
+    shown = [
+        entry.unique_id.removeprefix(prefix)
+        for entry in er.async_get(hass).entities.values()
+        if entry.unique_id.startswith(prefix)
+        and entry.disabled_by is None
+        and (state := hass.states.get(entry.entity_id)) is not None
+        and state.state not in DOWN
+    ]
+    return {
+        path
+        for path, snapshot in (coordinator.data or {}).items()
+        if path in documents
+        and snapshot.available
+        # A container (its references) names no reading of its own.
+        and not snapshot.resource.references
+        and any(
+            unique == key or unique.startswith(f"{key}:")
+            for key in _path_keys(path)
+            for unique in shown
+        )
     }
 
 
@@ -327,16 +360,11 @@ async def test_oa_on_2_s20_a_reload_during_the_hand_over(
         await harness.advance(600, step=60)
         new = plant_coordinator(harness)
         assert new is not old and not new._carried
-        paths = _paths_of_sensors(hass)
-        served = [
-            entity_id
-            for path, snapshot in (new.data or {}).items()
-            if snapshot.available
-            and (entity_id := paths.get(path)) is not None
-            and (state := hass.states.get(entity_id)) is not None
-            and state.state not in DOWN
-        ]
-        assert len(served) >= 10, len(served)
+        # ON-2-T (RV-OA-LL round 10, point 6): the paths the Open Web API
+        # offers and answered, each shown by an enabled entity of its keys
+        # (the main readings have semantic unique IDs, _path_keys).
+        served = _served(hass, new, harness.simulator.gateway.documents)
+        assert len(served) >= SERVED_AFTER_A_RELOAD, (len(served), sorted(served))
 
     release = asyncio.Event()
 
@@ -420,7 +448,7 @@ async def test_oa_on_2_s21_a_failing_new_source_ends_the_hand_over_at_once(
         assert old._hand_over_unsub is None
         assert runtime.view_holder(old.source.binding_id, old) is None
         assert not old.cloud_holding()
-        assert old._cloud_down()[0] is not None
+        assert old._cloud_down()[0] == "cloud_stopped"
         assert len(watched) >= 10, len(watched)
         held = sorted(
             (entity_id, run.down(entity_id))

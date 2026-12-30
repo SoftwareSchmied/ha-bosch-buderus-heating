@@ -327,15 +327,12 @@ _NOTHING: Final = r"^nothing to check: no entity before the change$"
 _NO_CALL: Final = r"^no service call checked for open_web_api$"
 _NOT_REACHED: Final = r": reached None, expected open_web_api$"
 _UNAVAILABLE: Final = r": unavailable$"
-_LOST_CLASS: Final = r": state_class \S+ -> None$"
 _LOST_SCHEMA: Final = r": (unit \S+|state_class \S+|device_class \S+) -> None$"
 _HALVES: Final = r"^(reload|restart): (no object |rows )"
 MATRIX_PATTERNS: Final[dict[str, dict[str, str]]] = {
     "T02": {"P9": _NO_CALL, "P10": _HALVES},
     "T05": {"P10": _HALVES},
     "T06": {
-        "P1": _NO_OBJECT,
-        "P3": _LOST_CLASS,
         "P5": _UNAVAILABLE,
         "P9": _NOT_REACHED,
         "P10": _HALVES,
@@ -522,21 +519,20 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
     # remove_open_web_api, add_app: a reading of the local plant view got a
     # state class once the app served it) holds since the documents of the
     # test plant carry type and unitOfMeasure (OA-T1d-S32).
+    # ON-2 (P8: the local plant view keeps the schema of the app, plan 3.16,
+    # 0f no. 22) settled the witness of this gap (AL: cloud_change_to_open_web_api,
+    # XPASS since ON-2, RV-ON-2 round 1). Still found after a reload or new
+    # start of OL with the dark source on a plant that never had the app (L:
+    # add_open_web_api, reload): the view has no schema of the app to keep.
     Gap(
         "P3",
         "OA-ON",
-        "product finding (plan 3.16, AENDERUNGEN 0f no. 22): with the units "
-        "in the documents of the test plant the state class of five sensors "
-        "is still lost while the local plant view serves them alone. "
-        "A reading that had its unit, state class or device class (from a "
-        "cloud, or kept by its object without a source) loses it in the local "
-        "plant view once the view serves it alone (plan 3.16: class and state "
-        "class stay); at whatever step, also an outage "
-        "or the final hour (OA-11a-N1: with objects without a source the "
-        "readings are no placeholders before they come back)",
-        # AL -> OL: the local plant view serves the readings of the app alone
-        # (the source of the Open Web API is dark).
-        ("AL", ("cloud_change_to_open_web_api",)),
+        "product finding (plan 3.16, AENDERUNGEN 0f no. 22): a reading that had "
+        "its unit, state class or device class loses it in the local plant view "
+        "once the view serves it alone after a reload or new start of OL while "
+        "the source of the Open Web API is dark (no schema of the app to keep, "
+        "ON-2 P8); at whatever step, also an outage or the final hour",
+        ("L", ("add_open_web_api", "reload")),
         ends=frozenset({"L", "OL"}),
         pattern=_LOST_SCHEMA,
     ),

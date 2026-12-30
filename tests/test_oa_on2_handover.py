@@ -59,20 +59,6 @@ NEW_PLAN_MOMENT = 0.5
 # Measured over the hour only for the two ways without a local access (with
 # the ordered bridge a way with one takes longer than TL-20 allows).
 HOUR_WAYS = ("A-O", "O-A")
-# ON-2 finding (owner OA-LL-N10, the read plan and cycle of the Open Web
-# API): the plan reads the gateway's energy collections
-# (/heatSources/emon/*Consumption) in its main cycle, the Open Web API
-# answers 404 there (the simulator as the capture), and the counters come
-# only from the recordings. The first main
-# cycle of every new source (a start, a cloud change, the new plan after the
-# first complete discovery) marks them failed, so they are unavailable until
-# the next read of the recordings: 3.9 s to 77 s and 6 s to 66 s after the
-# change, as after every start of an O plant.
-COUNTER_FIRST_READ = (
-    "ON-2 finding, owned by OA-LL-N10: the first main cycle of a new source "
-    "of the Open Web API reads the energy collections directly (404) and the "
-    "paired counters stay unavailable until the next read of the recordings"
-)
 P6_P7 = (
     "ON-2 P6/P7 (K4_REST): the entity platform removes the entity of the old "
     "source and adds that of the new one when the published source changes, "
@@ -260,20 +246,10 @@ async def test_oa_on_2_s02_no_value_is_unavailable_for_a_moment(
     assert not down, (len(down), sorted(down)[:20])
 
 
-@pytest.mark.parametrize(
-    "way",
-    [
-        pytest.param(
-            way,
-            marks=pytest.mark.xfail(
-                strict=True, raises=AssertionError, reason=COUNTER_FIRST_READ
-            ),
-        )
-        if way == "A-O"
-        else way
-        for way in HOUR_WAYS
-    ],
-)
+# OA-LL-N10 settled the gap of the energy collections (decision A: a path
+# the Open Web API refused is not read again; XPASS since N10): S03 holds on
+# both ways.
+@pytest.mark.parametrize("way", HOUR_WAYS)
 async def test_oa_on_2_s03_no_value_goes_unavailable_in_the_hour_after(
     hass, enable_custom_integrations, hass_storage, tmp_path, monkeypatch, way
 ) -> None:

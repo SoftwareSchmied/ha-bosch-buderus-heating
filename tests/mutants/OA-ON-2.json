@@ -500,6 +500,66 @@
       "killers": [
         "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s21_a_failing_new_source_ends_the_hand_over_at_once"
       ]
+    },
+    {
+      "id": "M-OA-ON-2-100",
+      "description": "ON-2-T: a new cloud entity of a reading only the local access has, read while the change ran, is a new row of P1",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            and not local_gap(e, e.after, key, e.gap_reads)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_2_s22_a_reading_only_the_local_access_has_is_a_row_of_its_scan"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-101",
+      "description": "ON-2-T: a reload adds the cloud entity of a reading only the local access has, read while it settled",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            and not local_gap(e, register, key, e.read_later)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_2_s22_a_reading_only_the_local_access_has_is_a_row_of_its_scan"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-102",
+      "description": "ON-2-T: a value shown from the local access alone may not lose its source when the local access goes",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    if \"L\" in e.start and \"L\" not in e.mode and _local_gap_value(e, entity_id):\n        return True\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_2_s22_a_reading_only_the_local_access_has_is_a_row_of_its_scan"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-103",
+      "description": "ON-2-T: a path a cloud offers counts as a reading only the local access has",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        and path in reads\n        and path not in e.cloud_paths\n        and fills_gap(path)\n",
+      "replace": "        and path in reads\n        and fills_gap(path)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_2_s22_a_reading_only_the_local_access_has_is_a_row_of_its_scan"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-104",
+      "description": "ON-2-T: a value shown from the cloud may lose its source with the local access",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        e.before.sources.get(entity_id) == \"local\"\n",
+      "replace": "        e.before.sources.get(entity_id) is not None\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_2_s22_a_reading_only_the_local_access_has_is_a_row_of_its_scan"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-105",
+      "description": "ON-2-T: a reading that is no paired one counts as a reading only the local access has",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        and path not in e.cloud_paths\n        and fills_gap(path)\n    )\n",
+      "replace": "        and path not in e.cloud_paths\n    )\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_2_s22_a_reading_only_the_local_access_has_is_a_row_of_its_scan"
+      ]
     }
   ]
 }

@@ -406,9 +406,9 @@
     },
     {
       "id": "M-OA-T1d-42",
-      "description": "the kind of the heat demand covers every lost value",
+      "description": "the kind of the hot gas temperature covers every lost value (ON-2-T: retargeted, HEAT_DEMAND_LOST is gone)",
       "file": "tests/test_mode_harness.py",
-      "search": "    r\"^lost its value: sensor\\.heating_heat_generator_current_heat_demand$\",\n",
+      "search": "    r\"^lost its value: sensor\\.heating_heat_generator_1_hot_gas_temperature_tr6$\",\n",
       "replace": "    r\"^lost its value: \",\n",
       "killers": [
         "tests/test_mode_harness.py::test_the_rows_found_with_the_source_on_name_real_checks"

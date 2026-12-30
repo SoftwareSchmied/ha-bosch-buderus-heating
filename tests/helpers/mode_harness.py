@@ -127,6 +127,7 @@ from custom_components.bosch_buderus_heating.configuration_management import (
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.flow_range import FLOW_RANGES
+from custom_components.bosch_buderus_heating.local_gap_fill import fills_gap
 from custom_components.bosch_buderus_heating.local_pacing import LocalPassPacer
 from custom_components.bosch_buderus_heating.local_polling import (
     policy as local_policy,
@@ -1412,6 +1413,10 @@ class ModeHarness:
                 evidence.app_refreshes = len(self.refreshes) - refreshed
                 evidence.app_has_other_bindings = self._app_serves_more()
                 evidence.window_step = self.window_step
+                evidence.cloud_paths = self.cloud_paths()
+                evidence.gap_reads = _paths(self.local.reads[read:]) - _paths(
+                    self.local.reads[:read]
+                )
                 if index < len(steps) - 1:
                     between.append(evidence)
         finally:
@@ -1458,6 +1463,23 @@ class ModeHarness:
             evidence.held = dict(self.held)
             evidence.back = dict(self.back)
         return evidence
+
+    def cloud_paths(self) -> frozenset[str]:
+        """The paths the clouds of the entry offer now: the resources and
+        values of each cloud source's coordinator (ON-2, 0f no. 26: a reading
+        only the local access has is none of them)."""
+        runtime = getattr(self.entry, "runtime_data", None)
+        connections = getattr(runtime, "connections", None)
+        if connections is None:
+            return frozenset()
+        found: set[str] = set()
+        for key, binding in connections.snapshot.bindings.items():
+            if binding.adapter == LOCAL_KIND:
+                continue
+            coordinator = getattr(connections.source_driver(key), "coordinator", None)
+            found.update(getattr(coordinator, "resources", None) or {})
+            found.update(getattr(coordinator, "data", None) or {})
+        return frozenset(found)
 
     def _app_serves_more(self) -> bool:
         """Whether an app access of the entry still serves a binding."""
@@ -1747,6 +1769,10 @@ class Register:
     entities: Mapping[tuple[str, str], Mapping[str, Any]]
     states: Mapping[str, Mapping[str, Any]]
     devices: Mapping[tuple[tuple[str, ...], ...], Mapping[str, Any]]
+    # ON-2 (0f no. 26): per entity the path of its object and the source it
+    # names (``local``/``cloud``, a paired reading beside a local access).
+    paths: Mapping[str, str] = field(default_factory=dict)
+    sources: Mapping[str, str] = field(default_factory=dict)
 
     def entity_ids(self) -> dict[tuple[str, str], str]:
         return {key: row["entity_id"] for key, row in self.entities.items()}
@@ -1771,7 +1797,12 @@ def capture(hass: HomeAssistant, entry_id: str) -> Register:
     }
     rows: dict[tuple[str, str], Mapping[str, Any]] = {}
     states: dict[str, Mapping[str, Any]] = {}
+    paths: dict[str, str] = {}
+    sources: dict[str, str] = {}
     for item in er.async_entries_for_config_entry(entities, entry_id):
+        description = getattr(objects.get(item.entity_id), "entity_description", None)
+        if isinstance(path := getattr(description, "resource_path", None), str):
+            paths[item.entity_id] = path
         rows[(item.domain, item.unique_id)] = {
             "entity_id": item.entity_id,
             "name": item.name,
@@ -1794,11 +1825,13 @@ def capture(hass: HomeAssistant, entry_id: str) -> Register:
                 "sourceless": getattr(objects.get(item.entity_id), "sourceless", False)
                 is True,
             }
+            if isinstance(source := state.attributes.get("source"), str):
+                sources[item.entity_id] = source
     facts = {
         _identifiers(device): {name: getattr(device, name) for name in DEVICE_FACTS}
         for device in dr.async_entries_for_config_entry(devices, entry_id)
     }
-    return Register(rows, states, facts)
+    return Register(rows, states, facts, paths, sources)
 
 
 def _closing(task: asyncio.Task[Any]) -> bool:
@@ -1970,6 +2003,12 @@ class TransitionEvidence:
     # Entities with a value that went unavailable while the change ran
     # (INV-28, OA-T-29).
     unavailable: frozenset[str] = frozenset()
+    # ON-2 (0f no. 26): the paths the clouds of the entry offered at this
+    # register (their resources and values), and the paths the local access
+    # read first while the change ran up to it (also for a state between two
+    # steps): a reading only the local access has is no path of the cloud.
+    cloud_paths: frozenset[str] = frozenset()
+    gap_reads: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -2031,10 +2070,13 @@ def p1(e: TransitionEvidence, named: Named) -> list[str]:
         # the change ran is a row of its slow scan, as the live entry makes
         # it without the change (``scanned``; T05: the candidate scan goes
         # on after the start of the harness, OA-11a-S09).
+        # ON-2 (0f no. 26): so is the cloud entity of a reading only the
+        # local access has (``local_gap``), made once it read the path.
         found += [
             f"new: {key}"
             for key in sorted(after - before)
             if _local_path(key[1]) not in e.scanned
+            and not local_gap(e, e.after, key, e.gap_reads)
         ]
     found += [f"no object: {entity_id}" for entity_id in _placeholders(e.after)]
     found += [f"lost its value: {entity_id}" for entity_id in lost_values(e)]
@@ -2088,10 +2130,56 @@ def may_lose_source(e: TransitionEvidence, entity_id: str) -> bool:
         and _local_single(e, entity_id)
     ):
         return True
+    if "L" in e.start and "L" not in e.mode and _local_gap_value(e, entity_id):
+        return True
     return (
         "A" in e.start
         and "A" not in e.mode
         and any(re.fullmatch(pattern, entity_id) for pattern in APP_OWN_CONTROLS)
+    )
+
+
+def _local_gap_value(e: TransitionEvidence, entity_id: str) -> bool:
+    """ON-2 (0f no. 26): an entity that showed the local value of a path the
+    clouds of the end mode do not offer (the cloud's view fed it from the
+    local access alone); once the local access goes it has no source left,
+    and its stand-in is what 3.16 asks."""
+    path = e.before.paths.get(entity_id)
+    return (
+        e.before.sources.get(entity_id) == "local"
+        and path is not None
+        and path not in e.cloud_paths
+    )
+
+
+def _row_path(register: Register, key: tuple[str, str]) -> str | None:
+    """The path of the entity of a row: its object's, else the path its
+    unique ID names (not a local single entity or a recording)."""
+    entity_id = register.entities.get(key, {}).get("entity_id")
+    if entity_id is not None and (path := register.paths.get(entity_id)):
+        return path
+    _gateway, sep, rest = key[1].partition(":")
+    if not sep or rest.startswith(("local_only:", "recordings:")):
+        return None
+    return "/" + rest.replace(":", "/")
+
+
+def local_gap(
+    e: TransitionEvidence,
+    register: Register,
+    key: tuple[str, str],
+    reads: frozenset[str],
+) -> bool:
+    """ON-2 (0f no. 26): the row is the cloud entity of a reading only the
+    local access has (a paired reading, ``fills_gap``, that the clouds do
+    not offer), and its path is one of ``reads``: a row of the slow local
+    reads, like a local single entity of such a path."""
+    path = _row_path(register, key)
+    return (
+        path is not None
+        and path in reads
+        and path not in e.cloud_paths
+        and fills_gap(path)
     )
 
 
@@ -2385,6 +2473,7 @@ def added_rows(e: TransitionEvidence, *, scan: bool = False) -> list[str]:
             key
             for key in register.entities.keys() - live.entities.keys()
             if _local_path(key[1]) not in e.read_later
+            and not local_gap(e, register, key, e.read_later)
             and not any(
                 key[1].endswith(end) and set(paths) & e.read_later
                 for end, paths in DERIVED_LOCAL_ROWS.items()
