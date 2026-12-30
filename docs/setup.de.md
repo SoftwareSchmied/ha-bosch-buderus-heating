@@ -672,7 +672,7 @@ Was das Entfernen bewirkt und was nicht:
   bedient nur K30/K30RF- und K40/K40RF-Gateways. Sie liest seltener als das
   App-Konto, weil alle Programme mit eigenem Schlüssel am selben Gateway seine
   Anfragen des Tages teilen, und sie ändert bis zu 10 Haupteinstellungen;
-  Zeitprogramme und Urlaube sind über diesen Zugang gesperrt
+  Zeitprogramme und Urlaube sind darunter nicht verfügbar
   ([Grenzen der Open Web API](open-web-api.de.md#open-web-api-grenzen-schlüssel-erneuern-fehlerbilder)).
 - **Als Cloud-Abfrage angezeigt.** Home Assistant erlaubt je Integration eine
   Verbindungsklasse, und diese Integration ist als *Cloud-Abfrage* (cloud

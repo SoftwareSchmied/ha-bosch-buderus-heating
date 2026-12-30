@@ -192,13 +192,29 @@ sent again on its own. Only when the gateway reports that a setting has no
 changes left does the integration send no change of this setting until the time
 the gateway names. The control then says **next change from** and the time.
 
-What the Open Web API does not change stays visible but is not changeable
-through this access: time programs, holidays and the other settings of the app
-account. A heating circuit in the operating mode auto shows its target, and a
-change is refused with a message. Under the Open Web API the thermostat offers
-no **Off**, because the value that Home Assistant checks before switching off is
-missing there. The water heater changes its operating mode and the extra hot
-water; its target temperature is shown but not changeable.
+A setting that the Open Web API offers only to read stays visible but is not
+changeable through this access, for example the maximum supply temperature and
+the settings of a variable tariff. A heating circuit in the operating mode auto
+shows its target, and a change is refused with a message. Under the Open Web
+API the thermostat offers no **Off**, because the value that Home Assistant
+checks before switching off is missing there. The water heater changes its
+operating mode and the extra hot water; its target temperature is shown but not
+changeable.
+
+A value that the Open Web API does not offer at all is unavailable under the
+Open Web API, for example time programs, holidays, the heating and setback
+temperature, boost and open window detection of a heating circuit, the start
+thresholds, the extra hot water setpoint and thermal disinfection of the hot
+water, season switching, silent mode and the compressor status. The same holds
+for a value that the Open Web API lists but your gateway refuses. These
+entities keep their entity ID and history, and no calculated value is created
+from such values. If the local access of a K40 delivers a value, it keeps
+showing it; with the app account everything is shown as before. The integration
+asks a refused value again once a day; as soon as the gateway delivers it, the
+entity shows it without a restart.
+
+<!-- The list of the entities that are unavailable under the Open Web API
+     follows here once its form is decided. -->
 
 With a key that has only "Read only", the controls show their values. After the
 first refused change they are not changeable through this access; a key with
@@ -213,7 +229,8 @@ first refused change they are not changeable through this access; a key with
 | **This key reaches none of the gateways of this access** | The new key belongs to another account than the previous one. | Check the menu "Gateways" in the portal; create the key with the same SingleKey ID. |
 | **Checked too often in a short time** or **The developer portal asks for a pause** | Several checks of a key in a short time. | Try again after the time named. |
 | Values pause for a while | The daily requests of the gateway are used up. | Wait; choose **Cloud-friendly**; check other programs with a key on the same gateway. |
-| A control is not changeable through this access | A key with "Read only", or a setting the Open Web API does not offer. | A key with "Read & write"; for other settings the app account. |
+| A control is not changeable through this access | A key with "Read only", or a setting the Open Web API offers only to read. | A key with "Read & write"; for other settings the app account. |
+| An entity is unavailable under the Open Web API | The Open Web API does not offer this value, or your gateway refuses it. The integration asks a refused value again once a day. | The app account; on a K40 the local access, if it delivers the value. |
 | **next change from** and a time | This setting has no changes left for now. | Change it after that time. |
 | The gateway cannot be used | The Open Web API refuses this gateway (for example an iCom gateway). | The app account or the local access. |
 
@@ -237,9 +254,10 @@ Each system uses one cloud access. To move a system between the Open Web API and
 the app account, open **Configure → Connections →** the access, then *Change
 the cloud access of a system*. Choose the system and the new kind of access,
 sign in or enter the key, and read the page *What changes*: which controls
-become changeable or not changeable, how often the values update before and
-after, and which settings have limits. Confirm with *Change now*. Entities,
-entity IDs, history and automations stay. One system changes at a time.
+become changeable, not changeable or lose their source, how often the values
+update before and after, and which settings have limits. Confirm with
+*Change now*. Entities, entity IDs, history and automations stay. One system
+changes at a time.
 
 If the previous access serves nothing else afterwards, the confirmation also
 offers to remove it from Home Assistant. When you no longer need a key, revoke

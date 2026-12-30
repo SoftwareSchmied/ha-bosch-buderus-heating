@@ -94,9 +94,10 @@ Each system uses at most one cloud access: the app account or, for a
 K30/K30RF or K40/K40RF gateway, the Open Web API. To move a system to the other
 kind, open **Configure → Connections →** the access, then *Change the cloud
 access of a system*. Choose the system and the new kind, sign in or enter the
-key, and read the page *What changes*: which controls become changeable or
-not changeable through this access, how often the values update before and
-after, which settings have limits and which devices stay with the app account.
+key, and read the page *What changes*: which controls become changeable, not
+changeable through this access or lose their source, how often the values
+update before and after, which settings have limits and which devices stay
+with the app account.
 Confirm with *Change now*; if the previous access serves nothing else
 afterwards, the confirmation can also remove it. One system changes at a time.
 Entities, entity IDs, history and automations stay. If the new access shows no

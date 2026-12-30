@@ -207,13 +207,30 @@ Einstellung keine Änderung mehr übrig ist, sendet die Integration für diese
 Einstellung bis zu der genannten Zeit keine Änderung. Das Bedienelement zeigt
 dann **nächste Änderung ab** und die Uhrzeit.
 
-Was die Open Web API nicht ändert, bleibt sichtbar, ist aber gesperrt über
-diesen Zugang: Zeitprogramme, Urlaube und die übrigen Einstellungen des
-App-Kontos. Ein Heizkreis in der Betriebsart Automatik zeigt seinen Zielwert,
-eine Änderung wird mit einer Meldung abgelehnt. Unter der Open Web API bietet
-das Thermostat kein **Aus** an, weil der Wert fehlt, den Home Assistant vor dem
-Ausschalten prüft. Der Warmwasserbereiter ändert seine Betriebsart und das
-Extra-Warmwasser; seine Solltemperatur wird gezeigt, ist aber nicht änderbar.
+Eine Einstellung, die die Open Web API nur zum Lesen anbietet, bleibt sichtbar,
+ist aber gesperrt über diesen Zugang, zum Beispiel die maximale
+Vorlauftemperatur und die Einstellungen eines variablen Tarifs. Ein Heizkreis
+in der Betriebsart Automatik zeigt seinen Zielwert, eine Änderung wird mit
+einer Meldung abgelehnt. Unter der Open Web API bietet das Thermostat kein
+**Aus** an, weil der Wert fehlt, den Home Assistant vor dem Ausschalten prüft.
+Der Warmwasserbereiter ändert seine Betriebsart und das Extra-Warmwasser; seine
+Solltemperatur wird gezeigt, ist aber nicht änderbar.
+
+Ein Wert, den die Open Web API gar nicht anbietet, ist unter der Open Web API
+nicht verfügbar, zum Beispiel Zeitprogramme, Urlaube, Heiz- und
+Absenktemperatur, Boost und Fenster-offen-Erkennung eines Heizkreises, die
+Startschwellen, die Solltemperatur des Extra-Warmwassers und die thermische
+Desinfektion des Warmwassers, die Saisonumschaltung, der Silent Mode und der
+Status des Kompressors. Dasselbe gilt für einen Wert, den die Open Web API zwar
+nennt, den dein Gateway aber ablehnt. Diese Entitäten behalten Entitäts-ID und
+Verlauf, und aus solchen Werten entsteht kein berechneter Wert. Liefert der
+lokale Zugang eines K40 einen Wert, zeigt er ihn weiter; mit dem App-Konto wird
+alles wie vorher gezeigt. Einen abgelehnten Wert fragt die Integration einmal
+am Tag neu; sobald das Gateway ihn liefert, zeigt die Entität ihn ohne
+Neustart.
+
+<!-- Die Liste der Entitäten, die unter der Open Web API nicht verfügbar sind,
+     folgt hier, sobald ihre Form entschieden ist. -->
 
 Mit einem Schlüssel, der nur „Read only“ hat, zeigen die Bedienelemente ihre
 Werte. Nach der ersten abgelehnten Änderung sind sie gesperrt über diesen
@@ -228,7 +245,8 @@ Zugang; ein Schlüssel mit „Read & write“ macht sie wieder änderbar.
 | **Dieser Schlüssel erreicht keines der Gateways dieses Zugangs** | Der neue Schlüssel gehört zu einem anderen Konto als der bisherige. | Im Portal den Menüpunkt „Gateways“ prüfen; den Schlüssel mit derselben SingleKey ID anlegen. |
 | **Zu oft in kurzer Zeit geprüft** oder **Das Entwicklerportal verlangt eine Pause** | Mehrere Prüfungen eines Schlüssels in kurzer Zeit. | Nach der genannten Zeit erneut versuchen. |
 | Werte pausieren eine Weile | Die Anfragen des Tages des Gateways sind verbraucht. | Warten; **Cloud-schonend** wählen; andere Programme mit Schlüssel am selben Gateway prüfen. |
-| Ein Bedienelement ist gesperrt über diesen Zugang | Ein Schlüssel mit „Read only“ oder eine Einstellung, die die Open Web API nicht anbietet. | Ein Schlüssel mit „Read & write“; für andere Einstellungen das App-Konto. |
+| Ein Bedienelement ist gesperrt über diesen Zugang | Ein Schlüssel mit „Read only“ oder eine Einstellung, die die Open Web API nur zum Lesen anbietet. | Ein Schlüssel mit „Read & write“; für andere Einstellungen das App-Konto. |
+| Eine Entität ist unter der Open Web API nicht verfügbar | Die Open Web API bietet diesen Wert nicht an, oder dein Gateway lehnt ihn ab. Einen abgelehnten Wert fragt die Integration einmal am Tag neu. | Das App-Konto; bei einem K40 der lokale Zugang, wenn er den Wert liefert. |
 | **nächste Änderung ab** und eine Uhrzeit | Für diese Einstellung ist vorerst keine Änderung mehr übrig. | Nach dieser Zeit ändern. |
 | Das Gateway lässt sich nicht nutzen | Die Open Web API lehnt dieses Gateway ab (zum Beispiel ein iCom-Gateway). | Das App-Konto oder der lokale Zugang. |
 
@@ -253,10 +271,11 @@ Jede Anlage nutzt einen Cloud-Zugang. Um eine Anlage zwischen der Open Web API
 und dem App-Konto umzuziehen, öffne **Konfigurieren → Verbindungen →** den
 Zugang, dann *Cloud-Zugang einer Anlage ändern*. Wähle die Anlage und die
 neue Art des Zugangs, melde dich an oder gib den Schlüssel ein, und lies die
-Seite *Was sich ändert*: welche Bedienelemente änderbar oder gesperrt werden,
-wie oft die Werte vorher und nachher aktualisiert werden und welche
-Einstellungen Grenzen haben. Bestätige mit *Jetzt wechseln*. Entitäten,
-Entitäts-IDs, Verlauf und Automationen bleiben. Es wechselt immer eine Anlage.
+Seite *Was sich ändert*: welche Bedienelemente änderbar oder gesperrt werden
+oder ihre Quelle verlieren, wie oft die Werte vorher und nachher aktualisiert
+werden und welche Einstellungen Grenzen haben. Bestätige mit
+*Jetzt wechseln*. Entitäten, Entitäts-IDs, Verlauf und Automationen bleiben.
+Es wechselt immer eine Anlage.
 
 Bedient der bisherige Zugang danach nichts mehr, bietet die Bestätigung auch an,
 ihn aus Home Assistant zu entfernen. Brauchst du einen Schlüssel nicht mehr,

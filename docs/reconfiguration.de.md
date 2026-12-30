@@ -100,8 +100,9 @@ andere Art umzustellen, öffne **Konfigurieren → Verbindungen →** den Zugang
 dann *Cloud-Zugang einer Anlage ändern*. Wähle die Anlage und die neue Art,
 melde dich an oder gib den Schlüssel ein, und lies die Seite *Was sich
 ändert*: welche Bedienelemente änderbar oder über diesen Zugang gesperrt
-werden, wie oft die Werte vorher und nachher aktualisiert werden, welche
-Einstellungen Grenzen haben und welche Geräte beim App-Konto bleiben. Bestätige
+werden oder ihre Quelle verlieren, wie oft die Werte vorher und nachher
+aktualisiert werden, welche Einstellungen Grenzen haben und welche Geräte beim
+App-Konto bleiben. Bestätige
 mit *Jetzt wechseln*; bedient der bisherige Zugang danach nichts mehr, kann
 die Bestätigung ihn auch entfernen. Es wechselt immer eine Anlage. Entitäten,
 Entitäts-IDs, Verlauf und Automationen bleiben. Zeigt der neue Zugang innerhalb
