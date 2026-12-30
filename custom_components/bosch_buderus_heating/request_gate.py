@@ -55,7 +55,10 @@ not for the limits). Three 2xx answers in a row without a usable header
 pin (``a_est = q - book``); the next usable header brings the mirror back.
 What a later header shows below the own projection goes to a second book of
 24 hours (other programs, ``ScopeView.foreign``), saved in the snapshot like
-the own book; no share of the deficit after a start counts as foreign.
+the own book; no share of the deficit after a start counts as foreign. The
+deficit stays whole in the own book; the part of it that the saved book
+explains is shown as ``ScopeView.explained`` and left out of the shown own
+requests, so it is not counted twice (TOR-KL).
 Levels from the estimate: normal >= 0.30 q, low 0.15-0.30 q, critical
 0.05-0.15 q, exhausted below; a better level only 0.05 q above its
 threshold. Every decision uses the steady clock; the wall
@@ -129,9 +132,6 @@ LEVELS: Final = (Level.NORMAL, Level.LOW, Level.CRITICAL, Level.EXHAUSTED)
 RECONCILED: Final = "reconciled"
 # The entries of the book of other programs (RV-OA-UX2 W-6).
 FOREIGN: Final = "foreign"
-# A saved slot of that book may lie this far ahead (wall times of a snapshot
-# are rounded to milliseconds); a later one is left out.
-_AHEAD_SECONDS: Final = 0.01
 # Single flight: waiting requests per scope, and how long a read waits.
 QUEUE_LIMIT: Final = 16
 # The reason for a request the level of the gate does not admit (its rule
@@ -394,6 +394,10 @@ class ScopeView:
     # far as the headers show them (falls of a beyond the own requests and
     # the refill); saved in the snapshot like the own book (OA-UX2 Teil B).
     foreign: float = 0.0
+    # TOR-KL KL-B4: the part of the reconciled shortfall (in book) that the
+    # restored use of other programs explains; the shown own requests leave
+    # it out, so it is not counted in both.
+    explained: float = 0.0
 
 
 @dataclass(slots=True, eq=False)
@@ -456,16 +460,20 @@ class _Scope:
     last_platform: float | None = None
     others: float | None = None
     foreign: RequestBook = field(default_factory=RequestBook)
+    # TOR-KL KL-B4: the restored use of other programs that the reconciled
+    # shortfall of the first header already holds (it ages like the saved rows).
+    explained: RequestBook = field(default_factory=RequestBook)
 
 
 def _foreign_rows(
-    rows: object, now: float, steady: Callable[[object], float | None]
+    rows: object, steady: Callable[[object], float | None]
 ) -> list[tuple[float, str, float]]:
     """The saved book of other programs (OA-UX2 Teil B): rows [wall time of
-    the slot, amount]; a row that is no such pair, lies ahead, is older than
-    the book keeps or holds no amount a quota can have is left out (the book
-    leaves out one that is not positive; a store without the book, an
-    earlier version, gives none)."""
+    the slot, amount]; a row that is no such pair or holds no amount a quota
+    can have is left out. Rows too far ahead, older than the book keeps or
+    not positive leaves the book out with the rule of the own book
+    (``RequestBook.restore``, TOR-KL KL-B1); a store without the book, an
+    earlier version, gives none."""
     found: list[tuple[float, str, float]] = []
     for row in rows if isinstance(rows, list) else ():
         if not isinstance(row, list) or len(row) != 2:
@@ -473,8 +481,6 @@ def _foreign_rows(
         start, amount = steady(row[0]), row[1]
         if (
             start is None
-            or start > now + _AHEAD_SECONDS
-            or now - start >= DAY_SECONDS
             or isinstance(amount, bool)
             or not isinstance(amount, int | float)
             or not amount < 2**31
@@ -963,6 +969,13 @@ class RequestGate:
         )
         if state.unknown:
             deficit = max(0, int((quota - budget.available) - own))
+            # TOR-KL KL-B4: the shortfall stays whole in the own book (plan
+            # 3.7, MOD-02: the cautious direction); before the first header
+            # the book of other programs holds only what the store brought
+            # back, and that part of the shortfall is marked as explained so
+            # the shown own requests do not count it a second time.
+            state.explained = RequestBook()
+            state.explained.restore(now, state.foreign.entries(now))
             if deficit:
                 state.book.spread(now, RECONCILED, deficit)
             state.mirror.observe(now, budget.available, replace=True)
@@ -1172,6 +1185,9 @@ class RequestGate:
             book_slots=len(state.book),
             paused_until=self.paused_until(scope),
             foreign=state.foreign.total(now),
+            explained=min(
+                state.explained.total(now), state.book.total(now, (RECONCILED,))
+            ),
         )
 
     def steady_time(self) -> float:
@@ -1335,7 +1351,7 @@ class RequestGate:
                 ):
                     entries.append((start, row[1], float(row[2])))
             state.book.restore(now, entries)
-            state.foreign.restore(now, _foreign_rows(item.get("foreign"), now, steady))
+            state.foreign.restore(now, _foreign_rows(item.get("foreign"), steady))
             state.pause_until = steady(item.get("pause_until"))
             cooldowns = item.get("cooldowns")
             for path, until in cooldowns.items() if isinstance(cooldowns, dict) else ():

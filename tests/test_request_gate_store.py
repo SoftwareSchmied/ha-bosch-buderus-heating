@@ -1009,7 +1009,7 @@ async def test_oa_ux2_s24_the_saved_book_of_other_programs_is_read_tolerantly(
     assert store.diagnostics()["gateways"] == 1
     binding, gate = build(store, clock)
     restored = binding.restored["scopes"][GW]
-    assert restored["foreign"] == [
+    assert restored.get("foreign") == [
         [float(row[0]), float(row[1])] for row in (good, ahead, old)
     ]
     view = gate.view(GW)
@@ -1030,3 +1030,37 @@ async def test_oa_ux2_s24_the_saved_book_of_other_programs_is_read_tolerantly(
     saved = hass_storage[STORAGE_KEY]
     assert (saved["version"], saved["minor_version"]) == (1, 1)
     assert [row[1] for row in saved["data"]["gateways"]["1"]["foreign"]] == [40.0]
+    # TOR-KL KL-B2: a field this version does not know is read over and not
+    # written again (the record is rebuilt from the live gate).
+    assert "next" not in saved["data"]["gateways"]["1"]
+
+
+async def test_oa_ux2_s28_the_store_keeps_at_most_97_rows_of_other_programs(
+    hass, hass_storage, clock
+) -> None:
+    """OA-UX2-S28 (TOR-KL KL-B3): a saved book of other programs with more
+    rows than the book has slots keeps only the newest MAX_FOREIGN_ROWS
+    (96 + 1) rows; the rest of the record stays."""
+    store = await restart(hass, clock)
+    _, gate = build(store, clock)
+    assert await exchange(gate, headers=rate(990)) == "admitted"
+    await flush_store(store.store)
+    record = stored(hass_storage)["gateways"]["1"]
+    wall = clock.time()
+    rows = [[wall - 60 * (120 - number), 1] for number in range(120)]
+    hass_storage[STORAGE_KEY] = envelope(
+        {
+            "gateways": {"1": {**record, "foreign": rows}},
+            "gates": {},
+            "accesses": {},
+            "plants": {},
+        }
+    )
+    store = await restart(hass, clock)
+    binding, _ = build(store, clock)
+    restored = binding.restored["scopes"][GW]
+    assert MAX_FOREIGN_ROWS == 97
+    assert restored.get("foreign") == [
+        [float(start), 1.0] for start, _ in rows[-MAX_FOREIGN_ROWS:]
+    ]
+    assert restored["book"] == [list(row) for row in record["book"]]

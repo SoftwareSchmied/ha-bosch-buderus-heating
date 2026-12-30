@@ -685,7 +685,11 @@ def gateway_budgets(entry: ConfigEntry[Any], connection_id: str) -> list[Gateway
                 gateway=cast(str, gateway),
                 available=max(0, round(current.available)),
                 quota=int(current.quota),
-                own=round(sum(current.book.values())),
+                # TOR-KL KL-B4: without the restored use of other programs
+                # that the reconciled shortfall already holds (shown below).
+                own=round(
+                    sum(current.book.values()) - getattr(current, "explained", 0.0)
+                ),
                 level=str(current.level),
                 foreign=round(current.foreign),
             )

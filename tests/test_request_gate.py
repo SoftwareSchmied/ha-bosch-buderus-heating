@@ -17,10 +17,12 @@ import itertools
 import json
 import random
 from collections.abc import Awaitable, Callable, Iterator, Mapping
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
+from custom_components.bosch_buderus_heating import connection_status
 from custom_components.bosch_buderus_heating.gcra import (
     BOOK_SLOTS,
     SLOT_SECONDS,
@@ -44,6 +46,7 @@ from custom_components.bosch_buderus_heating.request_gate import (
     QUEUE_LIMIT,
     READ_WAIT_SECONDS,
     RECONCILED,
+    SNAPSHOT_VERSION,
     HeldBack,
     Level,
     Purpose,
@@ -1128,3 +1131,89 @@ async def test_oa_ux2_s25_no_foreign_use_at_a_start_or_from_own_requests(
     assert seen is not None
     assert seen.available < seen.quota - 100, seen
     assert seen.foreign == 0, seen
+
+
+# ------------------------------------------- saved books (TOR-KL, KL-B1/B4)
+def _saved(book: list[list[Any]], foreign: list[list[float]]) -> dict[str, Any]:
+    """A snapshot of an earlier run with one gateway and these books."""
+    scope: dict[str, Any] = {
+        "quota": 1000,
+        "window": 86400.0,
+        "tat": None,
+        "book": book,
+        "pause_until": None,
+        "cooldowns": {},
+    }
+    if foreign:
+        scope["foreign"] = foreign
+    return {"version": SNAPSHOT_VERSION, "scopes": {GW: scope}}
+
+
+async def test_oa_ux2_s26_entries_ahead_follow_one_rule_in_both_books(
+    gates, clock
+) -> None:
+    """OA-UX2-S26 (TOR-KL KL-B1): a saved entry at most one slot ahead of the
+    start counts in the current slot, in the own book and in the book of
+    other programs alike; one further ahead is left out of both."""
+    wall = clock.time()
+    gate = gates(
+        clock,
+        restored=_saved(
+            [[wall + 600, "poll_core", 5.0], [wall + 3600, "poll_core", 7.0]],
+            [[wall + 600, 11.0], [wall + 3600, 13.0]],
+        ),
+    )
+    view = gate.view(GW)
+    assert view is not None
+    assert sum(view.book.values()) == 5.0
+    assert view.foreign == 11.0
+    assert view.book_slots == 1
+
+
+def _shown_budgets(monkeypatch, gate: RequestGate) -> list[Any]:
+    """What the status line reads of a gate with one binding of GW."""
+    binding = SimpleNamespace(
+        connection_id="web", to_data=lambda: {"locator": {"value": GW}}
+    )
+    runtime = SimpleNamespace(
+        connection_driver=lambda key: SimpleNamespace(gate=gate),
+        snapshot=SimpleNamespace(bindings={"b": binding}),
+    )
+    monkeypatch.setattr(connection_status, "_runtime", lambda entry: runtime)
+    return connection_status.gateway_budgets(SimpleNamespace(), "web")
+
+
+async def test_oa_ux2_s27_the_saved_use_of_other_programs_is_not_counted_twice(
+    gates, clock, monkeypatch
+) -> None:
+    """OA-UX2-S27 (TOR-KL KL-B4): over a restart the whole shortfall of the
+    first header stays in the own book as reconciled (plan 3.7, MOD-02: the
+    cautious direction); the part of it that the saved book of other programs
+    explains is marked as explained (at most the reconciled shortfall) and left
+    out of the shown own requests; use of other programs seen later is not;
+    without the saved book nothing is explained (true lack of knowledge)."""
+    wall = clock.time()
+    own = [[wall - 1800, "poll_core", 100.0]]
+    for foreign, explained in (
+        ([[wall - 1800, 300.0]], 300.0),
+        ([[wall - 1800, 500.0]], 350.0),
+        ([], 0.0),
+    ):
+        gate = gates(clock, restored=_saved(own, foreign))
+        before = gate.view(GW)
+        assert before is not None and before.unknown
+        assert before.explained == 0.0
+        gate.observe(GW, rate(550), 200)
+        view = gate.view(GW)
+        assert view is not None and not view.unknown
+        assert view.book.get(RECONCILED) == 350.0, view
+        assert view.foreign == sum(row[1] for row in foreign)
+        assert view.explained == explained, view
+        assert sum(view.book.values()) - view.explained == 450.0 - explained
+        (shown,) = _shown_budgets(monkeypatch, gate)
+        assert (shown.own, shown.foreign) == (450 - explained, view.foreign)
+        gate.observe(GW, rate(500), 200)
+        later = gate.view(GW)
+        assert later is not None
+        assert later.foreign == sum(row[1] for row in foreign) + 50.0, later
+        assert later.explained == explained, later

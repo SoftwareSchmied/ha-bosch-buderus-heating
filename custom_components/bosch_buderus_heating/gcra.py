@@ -30,6 +30,13 @@ SLOT_SECONDS: Final = 900.0
 SLOTS: Final = 96
 BOOK_SLOTS: Final = SLOTS + 1
 DAY_SECONDS: Final = SLOT_SECONDS * SLOTS
+# TOR-KL KL-B1: a saved entry may lie at most this far ahead of the start
+# (the wall clock went back a little between saving and the start); it
+# counts in the current slot. One further ahead is left out, in the own book
+# and in the book of other programs alike: the wall clock is not to be
+# trusted then. Own requests left out come back as the reconciled deficit
+# of the first header; left-out use of other programs gives no hint.
+AHEAD_SECONDS: Final = SLOT_SECONDS
 
 
 class GcraBucket:
@@ -173,13 +180,16 @@ class RequestBook:
 
     def restore(self, now: float, entries: Iterable[tuple[float, str, float]]) -> None:
         """Entries of an earlier run (start of their slot as a steady time of
-        this run); one that lies ahead counts in the current slot, older ones
-        than the book keeps are left out. A slot of the earlier run that
+        this run); one that lies at most AHEAD_SECONDS ahead counts in the
+        current slot, one further ahead and older ones than the book keeps
+        are left out (the same rule for every book). A slot of the earlier run that
         straddles two slots of this one counts in the later (it is never
         forgotten before it is a day old), a start off by a rounding error
         in its own."""
         current = slot_of(now)
         for start, purpose, amount in entries:
+            if start > now + AHEAD_SECONDS:
+                continue
             index = min(slot_of(start + SLOT_SECONDS - _ROUNDING), current)
             if index <= current - BOOK_SLOTS or amount <= 0:
                 continue
