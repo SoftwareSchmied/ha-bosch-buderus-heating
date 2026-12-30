@@ -1,6 +1,6 @@
 {
   "package": "OA-ON",
-  "note": "Killer mutants of package OA-ON-2 (OA-ON-A P1, P5; AENDERUNGEN 0f no. 26, INV-28/AK-07): a reading only the local access has fills the gap of the cloud with the cloud's entity (no counter, not before the cloud's paths are known, giving way once the cloud delivers the path, with the stored description where it fits, named as local, built with the first build of a view); at a cloud change the view of the old cloud is handed over to the new cloud of the plant, the new source carries its values and shows its controls as usable until its first own cycle, the runtime finds the view a removed binding handed to the new cloud.",
+  "note": "Killer mutants of package OA-ON-2 (OA-ON-A P1, P5; AENDERUNGEN 0f no. 26, INV-28/AK-07): a reading only the local access has fills the gap of the cloud with the cloud's entity (no counter, not before the cloud's paths are known, giving way once the cloud delivers the path, with the stored description where it fits, named as local, built with the first build of a view); at a cloud change the view of the old cloud is handed over to the new cloud of the plant, the new source carries its values and shows its controls as usable until its first own cycle, the runtime finds the view a removed binding handed to the new cloud; a reading the local plant view serves alone takes the unit and type of the stored cloud description when its local document has none of its own (plan 3.16), and a later such reading fits the entity.",
   "mutants": [
     {
       "id": "M-OA-ON-2-1",
@@ -162,6 +162,48 @@
       "replace": "        if False:\n            return True\n",
       "killers": [
         "tests/test_oa_on2_units.py::test_oa_on_2_s08_a_view_that_hands_over_takes_no_change"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-17",
+      "description": "P8: a local reading without a unit of its own takes no stored description (its sensor loses unit, device class and state class)",
+      "file": "custom_components/bosch_buderus_heating/local_plant_view.py",
+      "search": "        or (unit is not None and _unit(template) != unit)\n",
+      "replace": "        or _unit(template) != unit\n",
+      "killers": [
+        "tests/test_oa_on2_units.py::test_oa_on_2_s09_a_local_reading_without_unit_takes_the_stored_one",
+        "tests/test_oa_on2_schema.py::test_oa_on_2_s11_the_local_plant_view_keeps_the_schema_of_the_app"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-18",
+      "description": "P8: a local reading without a type of its own takes no stored description",
+      "file": "custom_components/bosch_buderus_heating/local_plant_view.py",
+      "search": "            ours.resource_type is not None\n            and theirs.resource_type != ours.resource_type\n",
+      "replace": "            theirs.resource_type != ours.resource_type\n",
+      "killers": [
+        "tests/test_oa_on2_units.py::test_oa_on_2_s09_a_local_reading_without_unit_takes_the_stored_one"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-19",
+      "description": "P8: a later reading without a unit does not fit the entity that took the stored unit (no value)",
+      "file": "custom_components/bosch_buderus_heating/managed_local_plant.py",
+      "search": "        or (unit is not None and unit != canonical_unit(theirs.unit))\n",
+      "replace": "        or unit != canonical_unit(theirs.unit)\n",
+      "killers": [
+        "tests/test_oa_on2_units.py::test_oa_on_2_s10_a_later_reading_without_unit_fits_the_entity",
+        "tests/test_oa_on2_schema.py::test_oa_on_2_s11_the_local_plant_view_keeps_the_schema_of_the_app"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-20",
+      "description": "P8: a later reading without a type does not fit the entity that took the stored type",
+      "file": "custom_components/bosch_buderus_heating/managed_local_plant.py",
+      "search": "        (ours.resource_type is not None and ours.resource_type != theirs.resource_type)\n",
+      "replace": "        ours.resource_type != theirs.resource_type\n",
+      "killers": [
+        "tests/test_oa_on2_units.py::test_oa_on_2_s10_a_later_reading_without_unit_fits_the_entity"
       ]
     }
   ]

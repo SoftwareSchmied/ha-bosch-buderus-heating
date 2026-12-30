@@ -334,11 +334,16 @@ def _part_names(resource: Resource) -> set[str] | None:
 
 
 def _fits(current: Resource, shape: Resource) -> bool:
-    """A new reading fits the entity created from the first one."""
+    """A new reading fits the entity created from the first one.
+
+    Plan 3.16 (ON-2 P8): a reading without a type or a unit of its own fits
+    the shape that has them (taken from the stored cloud description,
+    ``template_compatible``); a type or unit of its own must match."""
     ours, theirs = current.metadata, shape.metadata
+    unit = canonical_unit(ours.unit)
     if (
-        ours.resource_type != theirs.resource_type
-        or canonical_unit(ours.unit) != canonical_unit(theirs.unit)
+        (ours.resource_type is not None and ours.resource_type != theirs.resource_type)
+        or (unit is not None and unit != canonical_unit(theirs.unit))
         or isinstance(current.value, Mapping) != isinstance(shape.value, Mapping)
     ):
         return False

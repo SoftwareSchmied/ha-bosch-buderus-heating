@@ -201,12 +201,21 @@ def _part_names(resource: Resource) -> set[str] | None:
 
 
 def template_compatible(local: Resource, template: Resource) -> bool:
-    """A cloud resource can serve as the template of a local one."""
+    """A cloud resource can serve as the template of a local one.
+
+    Plan 3.16 (ON-2 P8): a local document without a type or a unit of its
+    own takes those of the stored cloud description (with them its device
+    class and state class), so the statistics of a reading the local plant
+    view serves alone go on; a type or unit of its own must match."""
     ours, theirs = local.metadata, template.metadata
+    unit = _unit(local)
     if (
         template.path != local.path
-        or theirs.resource_type != ours.resource_type
-        or _unit(template) != _unit(local)
+        or (
+            ours.resource_type is not None
+            and theirs.resource_type != ours.resource_type
+        )
+        or (unit is not None and _unit(template) != unit)
     ):
         return False
     # A stored description without values (1A) has no shape to compare; the
