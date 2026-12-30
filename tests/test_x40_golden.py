@@ -5375,7 +5375,7 @@ async def test_the_plant_matches_the_state_before_the_plant_model(
 
 
 @pytest.mark.parametrize(
-    ("inventory", "main", "slow"), [(True, 25, 90), (False, 35, 240)]
+    ("inventory", "main", "control", "slow"), [(True, 25, 40, 90), (False, 35, 50, 240)]
 )
 @pytest.mark.usefixtures("enable_custom_integrations")
 async def test_the_ol_capture_plans_by_the_published_local_inventory(
@@ -5384,16 +5384,18 @@ async def test_the_ol_capture_plans_by_the_published_local_inventory(
     request: pytest.FixtureRequest,
     inventory: bool,
     main: int,
+    control: int,
     slow: int,
 ) -> None:
     """PREMERGE-J1: k40_open_web_api_local measures the settled OL plan, the
     one after the local source published its inventory (B2 of OA-5a-N4):
     without the paired readings it gives, but with the ones the cloud reads
     anyway (the cloud copies a control or a calculation reads, the adjustable
-    ones), the main readings every 25 min and the energy and slow readings
-    every 90 min. Without the published inventory the same capture shows the
-    careful plan that counts every paired reading (main readings every
-    35 min, energy and slow every 4 h)."""
+    ones), the main readings every 25 min, the controls every 40 min and the
+    energy and slow readings every 90 min. Without the published inventory
+    the same capture shows the careful plan that counts every paired reading
+    (main readings every 35 min, controls every 50 min, energy and slow
+    every 4 h)."""
     from custom_components.bosch_buderus_heating import managed_open_web_api
     from custom_components.bosch_buderus_heating.poll_group import PollGroup
 
@@ -5414,6 +5416,7 @@ async def test_the_ol_capture_plans_by_the_published_local_inventory(
         await build_snapshot(hass, plant)
     intervals = plans[-1].intervals
     assert intervals[PollGroup.FAST] == timedelta(minutes=main)
+    assert intervals[PollGroup.CONTROL] == timedelta(minutes=control)
     assert intervals[PollGroup.ENERGY] == timedelta(minutes=slow)
     assert intervals[PollGroup.SLOW] == timedelta(minutes=slow)
 

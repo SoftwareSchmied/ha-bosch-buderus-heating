@@ -46,6 +46,7 @@ from custom_components.bosch_buderus_heating.managed_open_web_api import (
     LOCAL_EQUAL_SECONDS,
     LOCAL_FIRST_INTERVALS,
     LOCAL_REBUILD_SECONDS,
+    REBUILD_DISCOVERY,
     REBUILD_LOCAL_READINGS,
     OpenWebApiConnection,
     OpenWebApiCoordinator,
@@ -903,3 +904,77 @@ async def test_oa_5a_n4_s19_no_look_in_an_outage_of_the_cloud(
         await run_for(harness, 3 * STEP)
         assert len(_looks(rebuilds)) == 1, rebuilds
         assert running(harness)._built_skipped, "B2 left no paired reading out"
+
+
+async def test_oa_t1d_s33_the_plan_of_the_discovery_comes_after_an_outage_no_look(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-T1d-S33 (RV-OA-LL round 9 KL-2, the twin of OA-5a-N4-S19): an OL
+    entry whose first complete discovery asks for a new plan; the source
+    turns the ask down while it starts (held here until the cloud is back),
+    the local inventory comes, then the cloud fails and a cycle failed. In
+    the outage no new plan and no new source; after it the first cycle that
+    succeeds starts the plan of the discovery, which takes the local
+    inventory in (B2 leaves paired readings out), and no look comes, neither
+    before that plan nor after it."""
+    monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
+    async with ChaosHarness(
+        hass, "OL", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        rebuilds = _active_b2(harness, monkeypatch)
+        noted = OpenWebApiSource.rebuild_read_plan
+        held: list[float] = []
+        hold = [True]
+
+        def starting(self: OpenWebApiSource, reason: str) -> bool:
+            if hold[0] and reason == REBUILD_DISCOVERY:
+                held.append(harness.clock.monotonic())
+                return False  # turned down: the source still starts
+            return noted(self, reason)
+
+        monkeypatch.setattr(OpenWebApiSource, "rebuild_read_plan", starting)
+        end = harness.clock.monotonic() + 2 * SETTLE
+        coordinator = None
+        while coordinator is None and harness.clock.monotonic() < end:
+            await run_for(harness, STEP)
+            current = _current(harness)
+            if (
+                current is not None
+                and current._local_pending
+                and current._local_known_since is not None
+                and current._rebuild_reason == REBUILD_DISCOVERY
+                and not current._rebuild_asked
+            ):
+                coordinator = current
+        assert coordinator is not None, ("no plan of the discovery due", held)
+        assert held and not _looks(rebuilds), rebuilds
+        main = coordinator.read_plan.intervals[PollGroup.FAST].total_seconds()
+        harness.outage("cloud", True)
+        coordinator.async_set_update_error(UpdateFailed("outage of the cloud"))
+        down_until = harness.clock.monotonic() + main + 3 * STEP
+        while harness.clock.monotonic() < down_until:
+            await run_for(harness, STEP)
+            assert running(harness) is coordinator, rebuilds
+            assert not coordinator.last_update_success
+        assert not rebuilds, rebuilds
+        hold[0] = False
+        harness.outage("cloud", False)
+        up_until = harness.clock.monotonic() + 2 * main + 3 * STEP
+        while _current(harness) in (coordinator, None) and (
+            harness.clock.monotonic() < up_until
+        ):
+            await run_for(harness, STEP)
+        fresh = running(harness)
+        assert fresh is not coordinator, rebuilds
+        assert [reason for _, reason in rebuilds] == [REBUILD_DISCOVERY], rebuilds
+        assert fresh._built_skipped, (
+            "the plan of the discovery left no paired reading out"
+        )
+        # A further main interval: no look of the new plan either.
+        await run_for(harness, main + 3 * STEP)
+        assert running(harness) is fresh, rebuilds
+        assert not _looks(rebuilds), rebuilds

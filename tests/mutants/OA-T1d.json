@@ -608,6 +608,26 @@
       ]
     },
     {
+      "id": "M-OA-T1d-62",
+      "description": "the first complete discovery no longer asks for a new plan (the twin of S19 waits for it in vain)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            self._rebuild_reason = REBUILD_DISCOVERY\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_t1d_s33_the_plan_of_the_discovery_comes_after_an_outage_no_look"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-63",
+      "description": "the look also comes in the first cycle after an outage of the cloud, before the plan of the discovery",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if not self.last_update_success:\n            # K-5: not in an outage",
+      "replace": "        if False:\n            # K-5: not in an outage",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_t1d_s33_the_plan_of_the_discovery_comes_after_an_outage_no_look"
+      ]
+    },
+    {
       "id": "M-OA-T1d-102",
       "description": "settle no longer counts the wait for the readings after a reload or new start (RV-OA-T1d KL-3)",
       "file": "tests/helpers/mode_harness.py",
