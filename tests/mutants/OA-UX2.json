@@ -288,7 +288,7 @@
       "id": "M-OA-UX2-28",
       "description": "OA-UX2 Teil B: a gate built after a restart does not take back the saved book of other programs",
       "file": "custom_components/bosch_buderus_heating/request_gate.py",
-      "search": "            state.foreign.restore(now, _foreign_rows(item.get(\"foreign\"), now, steady))\n",
+      "search": "            state.foreign.restore(now, _foreign_rows(item.get(\"foreign\"), steady))\n",
       "replace": "",
       "killers": [
         "tests/test_oa_ux2_flows.py::test_oa_ux2_s23_the_hint_on_other_programs_outlasts_a_restart",
@@ -298,11 +298,12 @@
     },
     {
       "id": "M-OA-UX2-29",
-      "description": "OA-UX2 Teil B: a saved slot of the book of other programs that lies ahead counts in the current slot",
-      "file": "custom_components/bosch_buderus_heating/request_gate.py",
-      "search": "            or start > now + _AHEAD_SECONDS\n",
-      "replace": "",
+      "description": "TOR-KL KL-T1: a saved entry more than one slot ahead of the start is left out (own book and book of other programs)",
+      "file": "custom_components/bosch_buderus_heating/gcra.py",
+      "search": "        for start, purpose, amount in entries:\n",
+      "replace": "        for start, purpose, amount in entries:\n            if start > now + SLOT_SECONDS:\n                continue\n",
       "killers": [
+        "tests/test_request_gate.py::test_oa_ux2_s26_entries_ahead_count_now_in_both_books",
         "tests/test_request_gate_store.py::test_oa_ux2_s24_the_saved_book_of_other_programs_is_read_tolerantly"
       ]
     },
@@ -336,6 +337,96 @@
         "tests/test_oa_ux2_flows.py::test_oa_ux2_s23_the_hint_on_other_programs_outlasts_a_restart",
         "tests/test_request_gate_store.py::test_oa_u15_the_format_and_a_restart",
         "tests/test_request_gate_store.py::test_oa_ux2_s24_the_saved_book_of_other_programs_is_read_tolerantly"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-33",
+      "description": "TOR-KL KL-B3 (M-RVB-3): one broken row of the book of other programs discards the whole book in the store",
+      "file": "custom_components/bosch_buderus_heating/request_gate_store.py",
+      "search": "            found.append([float(row[0]), float(row[1])])\n",
+      "replace": "            found.append([float(row[0]), float(row[1])])\n        else:\n            return []\n",
+      "killers": [
+        "tests/test_request_gate_store.py::test_oa_ux2_s24_the_saved_book_of_other_programs_is_read_tolerantly"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-34",
+      "description": "TOR-KL KL-B3 (M-RVB-5): the store keeps more than 97 rows of other programs",
+      "file": "custom_components/bosch_buderus_heating/request_gate_store.py",
+      "search": "    return found[-MAX_FOREIGN_ROWS:]\n",
+      "replace": "    return found\n",
+      "killers": [
+        "tests/test_request_gate_store.py::test_oa_ux2_s28_the_store_keeps_at_most_97_rows_of_other_programs"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-35",
+      "description": "TOR-KL KL-B4: the restored use of other programs is not marked as explained at the first header (counted twice in the shown own requests)",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "            state.explained.restore(now, state.foreign.entries(now))\n",
+      "replace": "",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_ux2_s27_the_saved_use_of_other_programs_is_not_counted_twice"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-36",
+      "description": "TOR-KL KL-B4: the explained part is not held to the reconciled shortfall",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "            explained=min(\n                state.explained.total(now), state.book.total(now, (RECONCILED,))\n            ),\n",
+      "replace": "            explained=state.explained.total(now),\n",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_ux2_s27_the_saved_use_of_other_programs_is_not_counted_twice"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-37",
+      "description": "TOR-KL KL-B4: the status line counts the explained part in the own requests again",
+      "file": "custom_components/bosch_buderus_heating/connection_status.py",
+      "search": "                    sum(current.book.values()) - getattr(current, \"explained\", 0.0)\n",
+      "replace": "                    sum(current.book.values())\n",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_ux2_s27_the_saved_use_of_other_programs_is_not_counted_twice"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-38",
+      "description": "TOR-KL KL-T1: a saved entry ahead of the start keeps its own later slot instead of counting now (it lives longer than a day)",
+      "file": "custom_components/bosch_buderus_heating/gcra.py",
+      "search": "            index = min(slot_of(start + SLOT_SECONDS - _ROUNDING), current)\n",
+      "replace": "            index = slot_of(start + SLOT_SECONDS - _ROUNDING)\n",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_ux2_s26_entries_ahead_count_now_in_both_books"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-39",
+      "description": "TOR-KL KL-T2 (M-RVT-2): saved entries are kept only up to two slots ahead",
+      "file": "custom_components/bosch_buderus_heating/gcra.py",
+      "search": "        for start, purpose, amount in entries:\n",
+      "replace": "        for start, purpose, amount in entries:\n            if start > now + 2 * SLOT_SECONDS:\n                continue\n",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_ux2_s26_entries_ahead_count_now_in_both_books"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-40",
+      "description": "TOR-KL KL-T3 (M-RVT-6): the explained part is booked in the current slot instead of with the saved rows",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "            state.explained.restore(now, state.foreign.entries(now))\n",
+      "replace": "            state.explained.add(now, RECONCILED, state.foreign.total(now))\n",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_ux2_s30_the_explained_part_ages_with_the_saved_rows"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-41",
+      "description": "TOR-KL KL-T4: the diagnostics give the use of other programs as the explained part",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "                    \"explained\": round(view.explained, 1),\n",
+      "replace": "                    \"explained\": round(view.foreign, 1),\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_ux2_s29_the_diagnostics_show_other_programs_and_the_explained_part"
       ]
     }
   ]

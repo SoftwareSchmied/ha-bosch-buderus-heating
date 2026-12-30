@@ -811,6 +811,48 @@ async def test_oa_i30_the_diagnostics_hold_no_key_gateway_or_request_id(
     assert report["permission"] == "unknown" and report["phase"] == "ready"
 
 
+async def test_oa_ux2_s29_the_diagnostics_show_other_programs_and_the_explained_part(
+    open_web_api, session
+) -> None:
+    """OA-UX2-S29 (TOR-KL KL-T4): after a restart the budget of a gateway in
+    the diagnostics holds the use of other programs of 24 hours and the part
+    of the reconciled shortfall it explains, as numbers only (no key, no
+    gateway ID); use of other programs seen later raises the first only."""
+    sim = open_web_api
+    gateway = sim.gateway.gateway_id
+    wall = sim.clock.time()
+    saved = {
+        "version": request_gate.SNAPSHOT_VERSION,
+        "scopes": {
+            gateway: {
+                "quota": 1000,
+                "window": 86400.0,
+                "tat": None,
+                "book": [],
+                "pause_until": None,
+                "cooldowns": {},
+                "foreign": [[wall - 1800, 200.0]],
+            }
+        },
+    }
+    gate = RequestGate(POLICY, clock=sim.clock, restored=saved)
+    provider = build(sim, session, gate=gate)
+    await provider.list_gateways()
+    sim.consume_foreign(300, gateway)
+    assert await read(provider, gateway) == "ok"
+    report = provider.diagnostics()
+    budget = report["gateways"][0]["budget"]
+    assert (budget["foreign"], budget["explained"]) == (200.0, 200.0), budget
+    assert budget["book"]["reconciled"] >= 300, budget
+    sim.consume_foreign(50, gateway)
+    sim.clock.advance(900)
+    assert await read(provider, gateway) == "ok"
+    budget = provider.diagnostics()["gateways"][0]["budget"]
+    assert (budget["foreign"], budget["explained"]) == (250.0, 200.0), budget
+    text = json.dumps(provider.diagnostics())
+    assert DEFAULT_KEY not in text and gateway not in text
+
+
 # ------------------------------------------------------------ RV-W3
 async def test_oa_s_one_ticket_covers_exactly_one_request(
     open_web_api, session

@@ -201,7 +201,16 @@ def _split(key: object) -> tuple[str, str] | None:
 
 def _gate_state(record: Mapping[str, Any]) -> dict[str, Any] | None:
     """The state of a gateway as the request gate takes it back
-    (``RequestGate(restored=...)``), None if a part is unreadable."""
+    (``RequestGate(restored=...)``), None if a part is unreadable.
+
+    TOR-KL KL-B2: fields of the record this version does not know are read
+    over and not written again. The record is rebuilt from the live gate at
+    every save; a field of a later version kept beside it would no longer
+    fit the TAT and the books written anew (stale data passed on unchecked).
+    Every field of the record is optional and only a cache of 24 h: a later
+    version starts it empty again. A field that has to survive needs a
+    higher minor version, and this version never writes such a file
+    (``_NewerStore``)."""
     tat, quota, window = record.get("tat"), record.get("quota"), record.get("window")
     pause, book, cooldowns = (
         record.get("pause_until"),

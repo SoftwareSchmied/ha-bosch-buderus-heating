@@ -173,11 +173,14 @@ class RequestBook:
 
     def restore(self, now: float, entries: Iterable[tuple[float, str, float]]) -> None:
         """Entries of an earlier run (start of their slot as a steady time of
-        this run); one that lies ahead counts in the current slot, older ones
-        than the book keeps are left out. A slot of the earlier run that
-        straddles two slots of this one counts in the later (it is never
-        forgotten before it is a day old), a start off by a rounding error
-        in its own."""
+        this run); older ones than the book keeps are left out. One that lies
+        ahead of the start (the wall clock went back between saving and the
+        start, by a little or by much) counts now, in the current slot, and
+        ages from there: the cautious direction, for every book alike (TOR-KL
+        KL-T1; the own book feeds the ceilings, which leave the reconciled
+        shortfall out). A slot of the earlier run that straddles two slots
+        of this one counts in the later (it is never forgotten before it is
+        a day old), a start off by a rounding error in its own."""
         current = slot_of(now)
         for start, purpose, amount in entries:
             index = min(slot_of(start + SLOT_SECONDS - _ROUNDING), current)
