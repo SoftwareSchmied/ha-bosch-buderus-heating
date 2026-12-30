@@ -66,6 +66,9 @@ class CoordinatorView(Protocol):
         ...
 
     displayed_cloud_snapshot: Callable[[str], ResourceSnapshot | None]
+    # RV-OA-LL round 12: the Open Web API's source, whether it withholds the
+    # reading of a path (refused, outside its positive list).
+    withholds: Callable[[str], bool]
     local_control_snapshot: Callable[[str], ResourceSnapshot | None]
     # L-05: the holidays shown and the gateway's time, read by
     # ``circuit_off_rules`` for a holiday that switches a circuit off.

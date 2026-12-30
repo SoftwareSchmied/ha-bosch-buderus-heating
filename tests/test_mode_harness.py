@@ -1023,35 +1023,13 @@ OFFER_LACKING_CONTROLS: Final = Found(
     r"|switch\.heating_hot_water_1_reduce_on_alarm"
     r"): unavailable$",
 )
-REFUSED_READINGS: Final = Found(
-    "OA-LL",
-    "the app's readings of paths on the positive list that the gateway of the "
-    "test plant refused (404, REFUSED: no document of its Open Web API) lose "
-    "their value (decision A, 3.16)",
-    r"^lost its value: (sensor\.heating_heat_pump_auxiliary_heater_status"
-    r"|sensor\.heating_heat_pump_condenser_outlet_temperature_tc3"
-    r"|sensor\.heating_heat_pump_current_heat_demand"
-    r"|sensor\.heating_heat_pump_current_modulation"
-    r"|sensor\.heating_heat_pump_energy_management_status"
-    r"|sensor\.heating_heat_pump_heating_electric_auxiliary_heater_consumption"
-    r"|sensor\.heating_heat_pump_heating_electricity_consumption"
-    r"|sensor\.heating_heat_pump_heating_heat_produced"
-    r"|sensor\.heating_heat_pump_heating_heat_pump_electricity_consumption"
-    r"|sensor\.heating_heat_pump_hot_water_electric_auxiliary_heater_consumption"
-    r"|sensor\.heating_heat_pump_hot_water_electricity_consumption"
-    r"|sensor\.heating_heat_pump_hot_water_heat_produced"
-    r"|sensor\.heating_heat_pump_hot_water_heat_pump_electricity_consumption"
-    r"|sensor\.heating_heat_pump_system_supply_temperature_t0"
-    r"|sensor\.heating_heating_circuit_1_current_heating_cooling_status"
-    r"|sensor\.heating_heating_circuit_1_operating_status"
-    r"|sensor\.heating_heating_circuit_1_target_temperature"
-    r"|sensor\.heating_hot_water_1_current_setpoint"
-    r"|sensor\.heating_hot_water_1_current_temperature_level"
-    r"|sensor\.heating_hot_water_1_extra_hot_water_remaining_time"
-    r"|sensor\.heating_hot_water_1_operating_status"
-    r"|sensor\.heating_system_power_limitation_active"
-    r")$",
-)
+# ON-2-T4 (merge of OA-LL-N12, ae74cb3a): REFUSED_READINGS (T06, T08, T13,
+# T17 P1, 22 readings of paths on the positive list the gateway of the test
+# plant refused) is no longer found: N12 keeps the object of a refused path
+# an entity shows (P10), so the entity stays unavailable with its object
+# (0f Nr. 31: lost, not frozen) instead of becoming a stand-in without a
+# source, which is what P1 "lost its value" names. Measured in T06 and T13
+# (12.3): unavailable, not sourceless, the paths in REFUSED.
 LOCAL_SINGLE_NEW: Final = Found(
     "OA-ON",
     "local single entities of paths the Open Web API does not serve",
@@ -1126,7 +1104,7 @@ ADDED_LOCAL_LOST: Final = Found(
 SOURCE_ON_ROWS: Final = tuple(t for t in TABLE + VARIANTS if "O" in t.start + t.end)
 FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {
     "T06": {
-        "P1": (LOCAL_SINGLE_NEW, BELOW_RANGE, OFFER_LACKING_HOLIDAY, REFUSED_READINGS),
+        "P1": (LOCAL_SINGLE_NEW, BELOW_RANGE, OFFER_LACKING_HOLIDAY),
         "P5": (APP_CONTROLS, OFFER_LACKING_CONTROLS),
     },
     "T08": {
@@ -1135,7 +1113,6 @@ FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {
             BELOW_RANGE,
             RECORDINGS_NEW,
             OFFER_LACKING_HOLIDAY,
-            REFUSED_READINGS,
         ),
         "P5": (APP_CONTROLS, OFFER_LACKING_CONTROLS),
     },
@@ -1155,14 +1132,14 @@ FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {
         "P1": (RECORDINGS_NEW,),
     },
     "T13": {
-        "P1": (LOCAL_SINGLE_NEW, BELOW_RANGE, OFFER_LACKING_HOLIDAY, REFUSED_READINGS),
+        "P1": (LOCAL_SINGLE_NEW, BELOW_RANGE, OFFER_LACKING_HOLIDAY),
         "P5": (APP_CONTROLS, OFFER_LACKING_CONTROLS),
     },
     "T14": {
         "P1": (APP_ROWS,),
     },
     "T17": {
-        "P1": (OFFER_LACKING_HOLIDAY, REFUSED_READINGS),
+        "P1": (OFFER_LACKING_HOLIDAY,),
         "P5": (APP_CONTROLS, OFFER_LACKING_CONTROLS),
     },
     "T19": {"P1": (ADDED_LOCAL_LOST,)},
@@ -1514,10 +1491,6 @@ def test_the_rows_found_with_the_source_on_name_real_checks() -> None:
             "lost its value: sensor.heating_heat_generator_1_hot_gas_temperature_tr6",
         ),
         (OFFER_LACKING_HOLIDAY, "lost its value: calendar.heating_holiday_periods"),
-        (
-            REFUSED_READINGS,
-            "lost its value: sensor.heating_heating_circuit_1_target_temperature",
-        ),
     ):
         mine = {
             r for r, found in FOUND_WITH_SOURCE.items() if kind in found.get("P1", ())

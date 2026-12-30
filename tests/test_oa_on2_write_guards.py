@@ -21,6 +21,7 @@ from dataclasses import replace
 
 import pytest
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating import write_service
 from custom_components.bosch_buderus_heating.capabilities import (
@@ -34,6 +35,12 @@ from custom_components.bosch_buderus_heating.circuit_control_writes import (
 from custom_components.bosch_buderus_heating.writes import assess_control
 from tests.circuit_control_helpers import CONTROL_TYPE, number_entity, select_entity
 from tests.test_circuit_older_controls import MANUAL, MODE, _setup
+from tests.test_open_web_api_read_cycle import (
+    ANSWERED,
+    APP_ONLY,
+    _Refusals,
+    _refusing_coordinator,
+)
 
 # The positive list of the Open Web API with and without the control type.
 WITH_TYPE = frozenset({MANUAL, MODE, CONTROL_TYPE})
@@ -137,3 +144,16 @@ async def test_oa_on_2_s26_a_lacking_guard_without_a_release_sends_nothing(
     with pytest.raises(ServiceValidationError):
         await number_entity(hass, coordinator, MANUAL).async_set_native_value(22)
     assert cloud.puts == [] and cloud.bulk_calls == []
+
+
+def test_oa_on_2_s27_refuses_sees_the_refusals_kept_over_a_new_start() -> None:
+    """OA-ON-2-S27 (ON-2-T4, merge of N12 ae74cb3a, 0f Nr. 33): after a new
+    start of Home Assistant (an empty memory, the same inventory) the first
+    question of a guard to the source of the Open Web API already sees the
+    refusal its inventory kept, before any cycle took it over."""
+    refusals = _Refusals()
+    refusals.kept[APP_ONLY] = dt_util.utcnow()
+    restarted = _refusing_coordinator({APP_ONLY: None, ANSWERED: None}, refusals)
+    assert restarted.hass.data == {}
+    assert restarted.refuses(APP_ONLY)
+    assert not restarted.refuses(ANSWERED)

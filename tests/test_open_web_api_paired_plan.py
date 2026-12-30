@@ -377,7 +377,9 @@ async def test_oa_5a_n4_s13_a_reading_of_the_discovery_counts_at_its_answer(
     }
     coordinator.faults = SimpleNamespace(active_faults=())
     coordinator._answered_at = {RETURN: 0.0}  # of an earlier discovery
-    coordinator.inventory = SimpleNamespace(resources=lambda gateway_id: {})
+    coordinator.inventory = SimpleNamespace(
+        resources=lambda gateway_id: {}, refused=lambda gateway_id: {}
+    )
     coordinator.gateway = SimpleNamespace(gateway_id="gateway-1")
     coordinator.hass = SimpleNamespace(data={})
     coordinator._discovery = None

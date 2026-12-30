@@ -13,7 +13,10 @@ for the Open Web API. The app's descriptions come first: the Open Web API
 writes only paths without one and otherwise only confirms them (``record``
 with an origin). Under the Open Web API only the descriptions of paths it
 offers age; a known description it does not offer is held while the plant
-has an entity for it (``hold_unoffered``, INV-34).
+has an entity for it (``hold_unoffered``, INV-34). It also keeps the
+paths of the app's descriptions the Open Web API refused, each with the time
+of its last refusal (``refused``, RV-OA-LL round 12), in an optional field
+the released versions ignore.
 """
 
 from __future__ import annotations
@@ -368,6 +371,10 @@ class GatewayInventory:
     templates: dict[str, Resource] = field(default_factory=dict)
     # The origin of the templates the Open Web API wrote (absent: the app's).
     template_origins: dict[str, str] = field(default_factory=dict)
+    # RV-OA-LL round 12 (0f Nr. 33): the paths of the app's descriptions the
+    # Open Web API refused, with the time of the last refusal; kept over a
+    # new start of Home Assistant. Ignored by the released versions.
+    refused: dict[str, datetime] = field(default_factory=dict)
 
 
 class DiscoveryInventory:
@@ -539,6 +546,37 @@ class DiscoveryInventory:
             self._store.async_delay_save(self._data, SAVE_DELAY_SECONDS)
         return tuple(held)
 
+    def refused(self, gateway_id: str) -> dict[str, datetime]:
+        """The paths the Open Web API refused for this gateway, each with the
+        time of its last refusal (RV-OA-LL round 12)."""
+        stored = self._gateways.get(gateway_id)
+        return dict(stored.refused) if stored is not None else {}
+
+    def note_refused(
+        self, gateway_id: str, paths: Iterable[str], at: datetime | None = None
+    ) -> None:
+        """The Open Web API refused these paths now (or at ``at``)."""
+        stored = self._gateways.get(gateway_id)
+        if stored is None:
+            return
+        moment = datetime.now(UTC) if at is None else at
+        changed = False
+        for path in paths:
+            if stored.refused.get(path) != moment:
+                stored.refused[path] = moment
+                changed = True
+        if changed:
+            self._store.async_delay_save(self._data, SAVE_DELAY_SECONDS)
+
+    def release_refused(self, gateway_id: str, paths: Iterable[str]) -> None:
+        """These paths answered (or a discovery found them): no longer refused."""
+        stored = self._gateways.get(gateway_id)
+        if stored is None:
+            return
+        removed = [path for path in paths if stored.refused.pop(path, None)]
+        if removed:
+            self._store.async_delay_save(self._data, SAVE_DELAY_SECONDS)
+
     def knows(self, gateway_id: str, path: str) -> bool:
         """P78: whether this gateway gave the resource within the age limit."""
         stored = self._gateways.get(gateway_id)
@@ -652,7 +690,12 @@ class DiscoveryInventory:
         if origin is not None:
             template_origins.update(dict.fromkeys(set(newer) & set(templates), origin))
         self._gateways[gateway.gateway_id] = GatewayInventory(
-            gateway, now, merged, templates, template_origins
+            gateway,
+            now,
+            merged,
+            templates,
+            template_origins,
+            dict(previous.refused) if previous else {},
         )
         self._store.async_delay_save(self._data, SAVE_DELAY_SECONDS)
 
@@ -709,6 +752,18 @@ class DiscoveryInventory:
                         )
                         for path, item in stored.templates.items()
                     },
+                    # Optional, only with a refused path (RV-OA-LL round 12):
+                    # the released versions ignore it.
+                    **(
+                        {
+                            "refused": {
+                                path: moment.isoformat()
+                                for path, moment in stored.refused.items()
+                            }
+                        }
+                        if stored.refused
+                        else {}
+                    ),
                 }
                 for gateway_id, stored in self._gateways.items()
             }
@@ -802,8 +857,35 @@ def _gateways(stored: object, now: datetime) -> Iterable[tuple[str, GatewayInven
         }
         yield (
             gateway_id,
-            GatewayInventory(gateway, saved_at, resources, templates, template_origins),
+            GatewayInventory(
+                gateway,
+                saved_at,
+                resources,
+                templates,
+                template_origins,
+                _refused(data.get("refused"), now),
+            ),
         )
+
+
+def _refused(stored: object, now: datetime) -> dict[str, datetime]:
+    """The refused paths of one gateway as stored (RV-OA-LL round 12): a
+    damaged row is left out, a refusal older than the age limit as well; a
+    time ahead of now counts as now (a clock set back would hold it longer
+    than a day)."""
+    if not isinstance(stored, Mapping):
+        return {}
+    refused: dict[str, datetime] = {}
+    for path, value in list(stored.items())[:MAX_RESOURCES_PER_GATEWAY]:
+        if not isinstance(path, str) or not path.startswith("/"):
+            continue
+        try:
+            moment = _time(value)
+        except ValueError:
+            continue
+        if moment >= now - MAX_AGE:
+            refused[path] = min(moment, now)
+    return refused
 
 
 def _not_kept(gateway: Gateway, resources: Mapping[str, Resource]) -> set[str]:

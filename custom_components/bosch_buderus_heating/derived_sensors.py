@@ -29,7 +29,7 @@ readings the integration reads anyway (``derived_inputs``).
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import datetime
 from decimal import Decimal
 from functools import partial
@@ -48,11 +48,13 @@ from homeassistant.const import (
     UnitOfTime,
 )
 from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import derived_defrost
 from .circuit_supply import circuit_supply_path
+from .const import DOMAIN
 from .counter_drop import DropHold
 from .derived_activity import (
     ACTIVITIES,
@@ -67,6 +69,7 @@ from .derived_activity import (
     heat_source_running,
 )
 from .derived_inputs import (
+    CLOUD,
     Trace,
     energy_part,
     first,
@@ -90,6 +93,7 @@ if TYPE_CHECKING:
 
     from .coordinator import BoschBuderusDataUpdateCoordinator
     from .platform_scope import DiscoveryLifecycle
+    from .pointt import Resource
 
 _MODE_PATH: Final = re.compile(r"^(/heatingCircuits/hc\d+)/operationMode$")
 _HEAT_SOURCE: Final = re.compile(r"^(/heatSources/hs\d+)/workingTime$")
@@ -500,10 +504,63 @@ type _Factory = Callable[[], Entity]
 def _candidates(
     coordinator: BoschBuderusDataUpdateCoordinator,
 ) -> list[tuple[str, _Factory]]:
-    """Each calculated sensor whose inputs exist, by a stable key."""
-    found: list[tuple[str, _Factory]] = []
+    """Each calculated sensor whose inputs exist, by a stable key: of the
+    inputs a source of the plant delivers (``_delivered``)."""
+    return [(key, create) for key, create, ok in _all_candidates(coordinator) if ok]
+
+
+def _all_candidates(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> list[tuple[str, _Factory, bool]]:
+    """Each calculated sensor whose inputs exist, and whether every input is
+    delivered (P10a, RV-OA-LL round 12): a stored resource the active cloud
+    source withholds (``withholds``: refused, or outside its positive
+    list; it stays only for the object of its entity, P10) is no input, as
+    in the live view of the source, which does not have it. The inputs a
+    calculation reads (``derived_inputs.read``: a local signal or a local
+    reading of a path, 0f Nr. 26) count as before."""
     resources = getattr(coordinator, "resources", None) or {}
     data = getattr(coordinator, "data", None) or {}
+    found = _found(coordinator, resources, data)
+    withholds = getattr(coordinator, "withholds", None)
+    if withholds is None or not found:
+        return [(key, create, True) for key, create in found]
+    kept = {
+        path for path in {*resources, *data} if _delivered(coordinator, path, withholds)
+    }
+    delivered = {
+        key
+        for key, _create in _found(
+            coordinator,
+            {path: item for path, item in resources.items() if path in kept},
+            {path: item for path, item in data.items() if path in kept},
+        )
+    }
+    return [(key, create, key in delivered) for key, create in found]
+
+
+def _delivered(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    path: str,
+    withholds: Callable[[str], bool],
+) -> bool:
+    """Whether the cloud source delivers the resource: it does not withhold
+    it, or it answered it after all (a current reading of the cloud). A
+    local reading alone does not make it a resource (the live view of the
+    source does not have it either)."""
+    if not withholds(path):
+        return True
+    reading = read(coordinator, path)
+    return reading is not None and reading.origin == CLOUD
+
+
+def _found(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    resources: Mapping[str, Resource],
+    data: Mapping[str, Any],
+) -> list[tuple[str, _Factory]]:
+    """Each calculated sensor whose inputs are among ``resources``."""
+    found: list[tuple[str, _Factory]] = []
     if not data:
         return found
     rrc_plant = context_of(coordinator).rrc_plant
@@ -555,7 +612,7 @@ def _candidates(
     # L-40, L-41: the air quality level and the solar state.
     from .derived_air_solar import candidates
 
-    found.extend(candidates(coordinator))
+    found.extend(candidates(coordinator, resources))
     if SUPPLY in resources and (
         SUPPLY_SETPOINT in resources or read(coordinator, SUPPLY_SETPOINT) is not None
     ):
@@ -581,16 +638,23 @@ def track_calculated_sensors(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Add each calculated sensor once its inputs exist, and the defrost
-    sensors once the plant shows that it defrosts."""
+    sensors once the plant shows that it defrosts. A sensor of an input the
+    cloud source withholds is added only while the entity registry has it
+    (P10: it keeps its object, unavailable; RV-OA-LL round 12): no new one
+    the live view of the source never makes (P10a)."""
     seen: set[str] = set()
 
     @callback
     def discover() -> None:
         additions = []
-        for key, create in _candidates(coordinator):
-            if key not in seen:
-                seen.add(key)
-                additions.append(create())
+        for key, create, delivered in _all_candidates(coordinator):
+            if key in seen:
+                continue
+            entity = create()
+            if not delivered and not _registered(coordinator, entity):
+                continue  # asked again with the next update
+            seen.add(key)
+            additions.append(entity)
         if additions:
             async_add_entities(additions)
 
@@ -598,4 +662,16 @@ def track_calculated_sensors(
     entry.async_on_unload(coordinator.async_add_listener(discover))
     derived_defrost.track_defrost_entities(
         entry, coordinator, async_add_entities, derived_defrost.sensors
+    )
+
+
+def _registered(coordinator: BoschBuderusDataUpdateCoordinator, entity: Entity) -> bool:
+    """Whether the entity registry has this calculated sensor (an existing
+    one, as opposed to a new one)."""
+    hass = getattr(coordinator, "hass", None)
+    if hass is None or entity.unique_id is None:
+        return False
+    return (
+        er.async_get(hass).async_get_entity_id("sensor", DOMAIN, entity.unique_id)
+        is not None
     )

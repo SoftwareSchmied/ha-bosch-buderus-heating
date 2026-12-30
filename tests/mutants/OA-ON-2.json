@@ -670,6 +670,16 @@
       "killers": [
         "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s23_no_value_of_a_path_the_open_web_api_lacks_is_carried"
       ]
+    },
+    {
+      "id": "M-OA-ON-2-117",
+      "description": "ON-2-T4: refuses() reads only the refusals in memory, not those the inventory kept over a new start of Home Assistant",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        return path in self._refused()\n",
+      "replace": "        return path in self.hass.data.get(REFUSED, {}).get(self.gateway.gateway_id, ())\n",
+      "killers": [
+        "tests/test_oa_on2_write_guards.py::test_oa_on_2_s27_refuses_sees_the_refusals_kept_over_a_new_start"
+      ]
     }
   ]
 }

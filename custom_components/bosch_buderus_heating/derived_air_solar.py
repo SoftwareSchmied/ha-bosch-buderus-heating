@@ -37,7 +37,7 @@ from .i18n import localize
 from .reading_placeholders import is_placeholder
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     from homeassistant.helpers.device_registry import DeviceInfo
     from homeassistant.helpers.entity import Entity
@@ -215,12 +215,15 @@ class SolarStateSensor(_CalculatedSensor):
 
 def candidates(
     coordinator: BoschBuderusDataUpdateCoordinator,
+    resources: Mapping[str, object] | None = None,
 ) -> list[tuple[str, Callable[[], Entity]]]:
     """The air quality level of each ventilation zone that reports its carbon
     dioxide and the solar state of each solar circuit that reports its pump
-    modulation, by a stable key."""
+    modulation, by a stable key; of ``resources`` (the delivered inputs,
+    ``derived_sensors._all_candidates``) or else of the coordinator."""
     found: list[tuple[str, Callable[[], Entity]]] = []
-    resources = getattr(coordinator, "resources", None) or {}
+    if resources is None:
+        resources = getattr(coordinator, "resources", None) or {}
     for path in sorted(resources):
         if AIR_QUALITY.fullmatch(path):
             found.append(

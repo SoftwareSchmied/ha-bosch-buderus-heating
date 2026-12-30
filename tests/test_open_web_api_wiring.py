@@ -326,7 +326,10 @@ async def test_oa_5a_s16_firmware_and_request_start_the_discovery_anew(
         ]
         await coordinator.async_shutdown()
     owa = object.__new__(OpenWebApiCoordinator)
-    inventory = Mock(resources=Mock(return_value={SETPOINT: described(SETPOINT, "C")}))
+    inventory = Mock(
+        resources=Mock(return_value={SETPOINT: described(SETPOINT, "C")}),
+        refused=Mock(return_value={}),
+    )
     discovery = Mock(
         async_run=AsyncMock(return_value=DiscoveryResult("not_due", shape=None))
     )
