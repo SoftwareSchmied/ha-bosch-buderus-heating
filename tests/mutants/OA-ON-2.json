@@ -1,6 +1,6 @@
 {
   "package": "OA-ON",
-  "note": "Killer mutants of package OA-ON-2 (OA-ON-A P1, P5; AENDERUNGEN 0f no. 26, INV-28/AK-07): a reading only the local access has fills the gap of the cloud with the cloud's entity (no counter, not before the cloud's paths are known, giving way once the cloud delivers the path, with the stored description where it fits, named as local, built with the first build of a view); at a cloud change the view of the old cloud is handed over to the new cloud of the plant, the new source carries its values and shows its controls as usable until its first own cycle, the runtime finds the view a removed binding handed to the new cloud; a reading the local plant view serves alone takes the unit and type of the stored cloud description when its local document has none of its own (plan 3.16), and a later such reading fits the entity; the facts of the notes of an Open Web API access have three states, a fresh provider reports what the store kept for its key epoch (or not known), the store and the connection keep them, and a new key refused in the dialog of an access refused for an hour ends the Open Web API (F-59 b).",
+  "note": "Killer mutants of package OA-ON-2 (OA-ON-A P1, P5; AENDERUNGEN 0f no. 26, INV-28/AK-07): a reading only the local access has fills the gap of the cloud with the cloud's entity (no counter, not before the cloud's paths are known, giving way once the cloud delivers the path, with the stored description where it fits, named as local, built with the first build of a view); at a cloud change the view of the old cloud is handed over to the new cloud of the plant, the new source carries its values and shows its controls as usable until its first own cycle, the runtime finds the view a removed binding handed to the new cloud; a reading the local plant view serves alone takes the unit and type of the stored cloud description when its local document has none of its own (plan 3.16), and a later such reading fits the entity; the facts of the notes of an Open Web API access have three states, a fresh provider reports what the store kept for its key epoch (or not known), the store and the connection keep them, and a new key refused in the dialog of an access refused for an hour ends the Open Web API (F-59 b); the recordings sensors of every source carry the unique ID of their gateway and series, so the Open Web API repeats no older sensor (no. 28).",
   "mutants": [
     {
       "id": "M-OA-ON-2-1",
@@ -387,6 +387,26 @@
       "replace": "                \"ended\": None,\n",
       "killers": [
         "tests/test_oa_on2_notes.py::test_oa_on_2_s14_a_connection_restores_and_keeps_the_facts"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-39",
+      "description": "no. 28: the recordings sensors of one source carry a unique ID of their own (a duplicate beside the sensors of another source)",
+      "file": "custom_components/bosch_buderus_heating/recordings/sensor.py",
+      "search": "    return f\"{gateway_id}:recordings:{spec.key}\"\n",
+      "replace": "    return f\"{gateway_id}:open_web_api_recordings:{spec.key}\"\n",
+      "killers": [
+        "tests/test_oa_on2_recordings.py::test_oa_on_2_s16_the_recordings_of_the_open_web_api_are_no_duplicates"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-40",
+      "description": "no. 28: the recordings sensors are keyed by another gateway than the other entities of the plant",
+      "file": "custom_components/bosch_buderus_heating/recordings/sensor.py",
+      "search": "        self._attr_unique_id = unique_id(coordinator.gateway.gateway_id, spec)\n",
+      "replace": "        self._attr_unique_id = unique_id(\"x\" + coordinator.gateway.gateway_id, spec)\n",
+      "killers": [
+        "tests/test_oa_on2_recordings.py::test_oa_on_2_s16_the_recordings_of_the_open_web_api_are_no_duplicates"
       ]
     }
   ]
