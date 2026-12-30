@@ -846,6 +846,11 @@ class ConnectionRuntime:
             )
         )
         for key in handed:
+            # INV-28 (AK-07): the view of the old cloud keeps its values and
+            # its entities until the new cloud of the plant publishes (K-4).
+            hand_over = getattr(self._data.get(key), "hand_over", None)
+            if callable(hand_over):
+                hand_over()
             self._retain(key, self._contexts.get(key))
         self._handing = handed
         for key in changes.connections:
@@ -1591,6 +1596,7 @@ class ConnectionRuntime:
                 )
                 if binding.adapter != LOCAL_KIND:
                     self._retain(binding_id, context)
+                    self._end_hand_over(binding_id)
                 self._data.pop(binding_id, None)
                 if binding.adapter == LOCAL_KIND and binding_id in self._local_states:
                     self._local_states[binding_id] = replace(
@@ -2146,17 +2152,35 @@ class ConnectionRuntime:
             return binding_id
         bindings = self.snapshot.bindings
         binding = bindings.get(binding_id)
-        if binding is None:
-            return None
         for key, item in self._retained.items():
             held = bindings.get(key)
             if (
                 item[0] is data
                 and held is not None
-                and held.target_id == binding.target_id
+                # INV-28: the binding a cloud change removed handed its view
+                # to the new cloud of its plant (the very same view).
+                and (binding is None or held.target_id == binding.target_id)
             ):
                 return key
         return None
+
+    def _end_hand_over(self, binding_id: str) -> None:
+        """INV-28 (AK-07): the next source of the plant failed before it
+        published: the view handed to it ends its hand-over as a cloud that
+        stopped now (kept for the local readings, P40, or released)."""
+        item = self._retained.get(binding_id)
+        end = getattr(item[0], "async_end_hand_over", None) if item else None
+        if item is None or not callable(end):
+            return
+        data = item[0]
+
+        async def ended() -> None:
+            kept = await end()
+            if not kept and self.retained_data(binding_id) is data:
+                self._release(binding_id)
+            self._notify()
+
+        self._task(ended())
 
     def holds_view(self, binding_id: str, data: object) -> bool:
         """Whether the runtime still keeps the view of ``binding_id`` for

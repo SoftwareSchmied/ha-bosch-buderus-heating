@@ -497,7 +497,8 @@ async def test_a_reviewed_entity_stays_when_the_cloud_offers_its_reading(
     ).entity_id
     (entity,) = track(coordinator)
     assert entity.available and entity.native_value == 810.0
-    assert entity.extra_state_attributes is None  # local only: no source yet
+    # 0f no. 26: under a cloud a reading only the local access has names it.
+    assert entity.extra_state_attributes == {"source": "local"}
     resource = _watts(COMPRESSOR, 800.0)
     coordinator.resources[COMPRESSOR] = resource
     coordinator.data[COMPRESSOR] = ResourceSnapshot(resource, True, datetime.now(UTC))

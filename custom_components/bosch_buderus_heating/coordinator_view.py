@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from .cloud_signals import CloudSignals
     from .coordinator import ResourceSnapshot, SnapshotSource
     from .discovery import DiscoveryDiagnostics
+    from .discovery_inventory import DiscoveryInventory
     from .entity_use import EntityUse
     from .local_pacing import LocalPassPacer
     from .local_selection import LocalSelection
@@ -111,6 +112,12 @@ class CoordinatorView(Protocol):
     reads_gateway_tree: bool
     # X152: only an iCom view whose cloud access is switched off.
     cloud_switched_off: bool
+
+    # 0f no. 26 (ON-2): the readings only the local access has, shown by a
+    # cloud coordinator (``local_gap_fill``; read by the sensor platforms),
+    # and the stored descriptions they take where they fit.
+    local_gaps: Callable[[], dict[str, ResourceSnapshot]]
+    inventory: DiscoveryInventory | None
 
 
 #: The names of the members of ``CoordinatorView``.

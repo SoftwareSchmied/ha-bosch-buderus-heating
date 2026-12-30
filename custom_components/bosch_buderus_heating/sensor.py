@@ -844,6 +844,13 @@ def _has_holiday_periods(coordinator: BoschBuderusDataUpdateCoordinator) -> bool
     return any(is_holiday_period_path(path) for path in coordinator.resources)
 
 
+def _local_gaps(coordinator: object) -> Mapping[str, ResourceSnapshot]:
+    """0f no. 26: the readings only the local access has (``local_gap_fill``),
+    for a view that serves them; none for any other coordinator."""
+    gaps = getattr(coordinator, "local_gaps", None)
+    return gaps() if callable(gaps) else {}
+
+
 def _track_resource_sensors(
     entry: DiscoveryLifecycle,
     coordinator: BoschBuderusDataUpdateCoordinator,
@@ -854,6 +861,10 @@ def _track_resource_sensors(
     for path in coordinator.startup_data.registered_paths():
         if path not in resources:
             resources[path] = startup_placeholder(path)
+    # 0f no. 26: a reading only the local access has gets its entity with the
+    # first build of a view, not one update later (no gap at a new start).
+    for path, gap in _local_gaps(coordinator).items():
+        resources.setdefault(path, gap.resource)
     rrc_plant = context_of(coordinator).rrc_plant
     icom = is_icom_gateway(coordinator.gateway)
     descriptions_by_key = {

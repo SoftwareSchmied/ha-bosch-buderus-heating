@@ -38,9 +38,7 @@ import math
 import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import replace
 from datetime import date
-from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final, TypeGuard, cast
 
 from homeassistant.config_entries import ConfigEntry
@@ -50,7 +48,6 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.loader import async_get_integration
-from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 from . import coordinator as _plant_clock
@@ -74,8 +71,6 @@ from .const import DOMAIN, PollingProfile, polling_profile_from_options
 from .coordinator import (
     _CLOUD_COPY_IN_USE,
     POLL_DUE_TOLERANCE_SECONDS,
-    SOURCE_STOPPED_CATEGORY,
-    Freshness,
     IdleAfterFailure,
 )
 from .discovery_inventory import ORIGIN_OPEN_WEB_API, DiscoveryInventory
@@ -865,10 +860,8 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
 
     inventory_origin = ORIGIN_OPEN_WEB_API
     # K-4 (RV-OA-5a-N4): this coordinator hands its view over to the new
-    # source of a new read plan; the values the new one shows until it read
-    # them itself (carry_over).
-    _handing_over = False
-    _carried: Mapping[str, ResourceSnapshot] = MappingProxyType({})
+    # source of a new read plan (``ManagedPointTCoordinator.hand_over``,
+    # ``carry_over``).
     # K-6: since when the paired readings equal the plan's again.
     _local_equal_since: float | None = None
 
@@ -1024,84 +1017,6 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             self.hass, entry.entry_id, self.gateway.gateway_id, private, enabled=True
         )
         return frozenset(private).difference(wanted)
-
-    # ------------------------------------------------------------ K-4
-    def retain_for_local(self) -> bool:
-        """K-4 (RV-OA-5a-N4): the view of a source that hands over to the
-        new source of a new read plan stays shown until that publishes, also
-        without a local access (O)."""
-        return self._handing_over or super().retain_for_local()
-
-    def _cloud_source_stopped(self) -> bool:
-        """K-4: a hand-over is no stop of the cloud: the values read stay
-        valid until the new source of the same binding shows its own."""
-        return not self._handing_over and super()._cloud_source_stopped()
-
-    async def async_stop_source(self, *, retain: bool = False) -> None:
-        """K-4: a source that hands its view over (a new read plan, plan
-        3.9) stops its cloud work but keeps its values and its display; the
-        fault baseline goes to the new source (P49b). Released when the new
-        source publishes (``async_release_retention``)."""
-        if not (retain and self._handing_over):
-            await super().async_stop_source(retain=retain)
-            return
-        self.local_retained = True
-        tasks = tuple(self._manual_setpoint_tasks.values())
-        self.cancel_manual_setpoint_recovery()
-        await self.async_shutdown()
-        await self._updates.stop(tasks)
-        await self.faults.async_hand_over()
-
-    async def async_release_retention(self) -> None:
-        """K-4: the new source published: the handed-over view ends like a
-        stopped source (no value of it stays current, no timer of it runs)."""
-        await super().async_release_retention()
-        if not self._handing_over:
-            return
-        self.data = {
-            key: replace(
-                value,
-                available=False,
-                freshness=Freshness.STALE,
-                last_error_category=SOURCE_STOPPED_CATEGORY,
-                ended=True,
-            )
-            for key, value in (self.data or {}).items()
-        }
-        self._cancel_validity_timer()
-
-    def carry_over(self, previous: object) -> None:
-        """K-4: the values of the coordinator that hands its view over to
-        this one, shown until this one read them itself."""
-        if (
-            isinstance(previous, OpenWebApiCoordinator)
-            and previous._handing_over
-            and previous.gateway.gateway_id == self.gateway.gateway_id
-        ):
-            self._carried = dict(previous.data or {})
-
-    def displayed_cloud_snapshot(self, path: str) -> ResourceSnapshot | None:
-        """K-4: a reading this coordinator has not read yet shows the value
-        carried over from the previous source of the binding, within its
-        validity."""
-        shown = super().displayed_cloud_snapshot(path)
-        carried = self._carried.get(path)
-        if (
-            carried is None
-            or not carried.available
-            or carried.last_success is None
-            or (shown is not None and shown.available)
-        ):
-            return shown
-        if (
-            shown is not None
-            and shown.last_attempt is not None
-            and shown.last_attempt > carried.last_success
-        ):
-            return shown  # read by this coordinator since (also in vain)
-        if self._expired(carried, dt_util.utcnow()):
-            return shown
-        return carried
 
     def _merge_startup_resources(self, snapshots: dict[str, ResourceSnapshot]) -> None:
         """The groups of the start-up readings hold only what a cycle may ask

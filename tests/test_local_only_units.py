@@ -91,7 +91,8 @@ async def test_a_local_reading_without_unit_does_not_take_the_stored_unit(
     coordinator, entity = await _entity(hass, number(COMPRESSOR, 810.0, unit=None), "W")
     coordinator.async_update_listeners()
     await hass.async_block_till_done()
-    assert entity.extra_state_attributes is None  # local only, no cloud
+    # 0f no. 26: under a cloud a reading only the local access has names it.
+    assert entity.extra_state_attributes == {"source": "local"}
     assert entity.native_value is None
     assert entity.native_unit_of_measurement is None
     assert entity.device_class is None

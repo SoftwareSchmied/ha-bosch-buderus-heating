@@ -357,6 +357,11 @@ def _track_binary_sensors(
                 if snapshot.available
             }
         )
+        # 0f no. 26: a reading only the local access has (``local_gap_fill``).
+        gaps = getattr(coordinator, "local_gaps", None)
+        if callable(gaps):
+            for path, gap in gaps().items():
+                resources.setdefault(path, gap.resource)
         if unchanged_input(checked, resources):
             return
         additions = []

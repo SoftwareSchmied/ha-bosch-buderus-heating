@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import datetime, timedelta
 from time import monotonic
+from types import MappingProxyType
 from typing import TYPE_CHECKING, TypeGuard, cast
 
 from homeassistant.core import CALLBACK_TYPE, callback
@@ -40,6 +41,7 @@ from .counter_selection import (
 from .discovery_inventory import DiscoveryInventory
 from .icom_profile import is_icom_gateway
 from .icom_write import WriteRoute, write_route
+from .local_gap_fill import GapMemo, gap_snapshots
 from .local_pacing import LocalPassPacer
 from .local_selection import LocalSelection
 from .log_helpers import log_failure
@@ -48,6 +50,7 @@ from .managed_cloud_source import ManagedCloudSource
 from .managed_updates import SourceUpdates
 from .managed_wallbox import ManagedWallboxCoordinator
 from .pointt import Gateway, PointTClient
+from .pointt.models import Resource
 from .wallbox import is_wallbox
 
 if TYPE_CHECKING:
@@ -103,7 +106,10 @@ class PointTSource(ManagedCloudSource):
             # Wallboxes have no heating discovery or supplementary-read queue.
             self.connection.startup_finished(self.binding_id)
             return ManagedWallboxCoordinator(self, client, gateway)
-        return ManagedPointTCoordinator(self, client, gateway)
+        coordinator = ManagedPointTCoordinator(self, client, gateway)
+        # INV-28 (AK-07): the view the other cloud of the plant handed over.
+        coordinator.carry_over(self.connection.runtime.retained_data(self.binding_id))
+        return coordinator
 
     def _plant_coordinator(
         self, coordinator: object
@@ -239,6 +245,13 @@ class ManagedPointTCoordinator(
 
     # P16b/P16c: a plant without a cloud account; it writes only locally.
     local_control: bool = False
+    # K-4 (RV-OA-5a-N4), INV-28 (AK-07): this view hands over to the next
+    # source of its plant; the values that one shows until it read them
+    # itself (carry_over).
+    _handing_over = False
+    _carried: Mapping[str, ResourceSnapshot] = MappingProxyType({})
+    # INV-28: the first own cycle of a source that took a view over ended.
+    _own_cycle_ended = False
 
     def __init__(
         self, source: PointTSource, client: PointTClient, gateway: Gateway
@@ -287,6 +300,8 @@ class ManagedPointTCoordinator(
         # (every entity looks again) in every other update pass.
         self.local_changed_paths: frozenset[str] | None = None
         self._local_pass_context: tuple[bool, bool] | None = None
+        # 0f no. 26: the readings only the local access has (per path).
+        self._gap_memo: GapMemo = {}
 
     def _counter_origin(self, source: str) -> str | None:
         """B-079 (plan 3.15): the adapter the counters of ``source`` are read
@@ -302,6 +317,32 @@ class ManagedPointTCoordinator(
 
     def _partial_allowed(self) -> bool:
         return self.source.current()
+
+    def local_gaps(self) -> dict[str, ResourceSnapshot]:
+        """AENDERUNGEN 0f no. 26: the current local readings of paths the cloud
+        of this view does not deliver (``local_gap_fill``); within an update
+        pass worked out once."""
+        selection = self.local_selection
+        if selection is None:
+            return {}
+        return selection._cached(
+            ("local_gaps", id(self)), lambda: gap_snapshots(self, self._gap_memo)
+        )
+
+    def icom_supplement(self, path: str) -> ResourceSnapshot | None:
+        """P69, and a reading only the local access has (0f no. 26): its
+        local value, for as long as the cloud does not deliver the path."""
+        supplement = super().icom_supplement(path)
+        if supplement is not None or path in (self.data or {}):
+            return supplement
+        return self.local_gaps().get(path)
+
+    def icom_supplement_resources(self) -> dict[str, Resource]:
+        """P69, and the readings only the local access has (0f no. 26): the
+        resources of their entities, the cloud's IDs."""
+        found = {path: item.resource for path, item in self.local_gaps().items()}
+        found.update(super().icom_supplement_resources())
+        return found
 
     def _publish_partial(self) -> None:
         self.source.publish_partial(self)
@@ -514,13 +555,58 @@ class ManagedPointTCoordinator(
         await self.faults.async_resume(owner)
 
     def retain_for_local(self) -> bool:
-        """P40: worth keeping after the cloud stopped (a local access exists)."""
+        """P40: worth keeping after the cloud stopped (a local access exists).
+
+        K-4 (RV-OA-5a-N4, INV-28): the view of a source that hands over to
+        the next source of its plant (a new read plan, a cloud change) stays
+        shown until that publishes, also without a local access."""
+        if self._handing_over:
+            return True
         selection = self.local_selection
         return (
             self._remove_local_listener is not None
             and selection is not None
             and selection.has_local_access
         )
+
+    def hand_over(self) -> None:
+        """K-4, INV-28 (AK-07): this view hands over to the next source of its
+        plant: once stopped it keeps its values and its display until that
+        source publishes (``async_stop_source``, ``carry_over``)."""
+        self._handing_over = True
+
+    def carry_over(self, previous: object) -> None:
+        """K-4, INV-28: the values of the view that hands over to this one
+        (the previous source of the binding, or the other cloud of the plant),
+        shown until this one read them itself."""
+        if (
+            isinstance(previous, ManagedPointTCoordinator)
+            and previous._handing_over
+            and previous.gateway.gateway_id == self.gateway.gateway_id
+        ):
+            self._carried = dict(previous.data or {})
+
+    def displayed_cloud_snapshot(self, path: str) -> ResourceSnapshot | None:
+        """K-4, INV-28: a reading this coordinator has not read yet shows the
+        value carried over from the view it took over, within its validity."""
+        shown = super().displayed_cloud_snapshot(path)
+        carried = self._carried.get(path)
+        if (
+            carried is None
+            or not carried.available
+            or carried.last_success is None
+            or (shown is not None and shown.available)
+        ):
+            return shown
+        if (
+            shown is not None
+            and shown.last_attempt is not None
+            and shown.last_attempt > carried.last_success
+        ):
+            return shown  # read by this coordinator since (also in vain)
+        if self._expired(carried, dt_util.utcnow()):
+            return shown
+        return carried
 
     def _request_reauthentication(self) -> None:
         self.source.authentication_failed()
@@ -533,10 +619,38 @@ class ManagedPointTCoordinator(
         )
 
     def _cloud_source_stopped(self) -> bool:
-        return not self.source.current()
+        """K-4: a hand-over is no stop of the cloud: the values read stay
+        valid until the next source of the plant shows its own."""
+        return not self._handing_over and not self.source.current()
+
+    def _cloud_down(self) -> tuple[str | None, datetime | None]:
+        """K-4, INV-28 (AK-07): a view that hands over is no cloud to write
+        to; its controls show their values until the next source publishes,
+        a change is refused as with a stopped cloud."""
+        if self._handing_over and not self.source.current():
+            return "cloud_stopped", None
+        return super()._cloud_down()
+
+    def cloud_holding(self) -> bool:
+        """INV-28 (AK-07): the display hold of a hand-over. The view that hands
+        over keeps showing its values and controls until the next source
+        publishes; the source that took a view over shows the carried values
+        with its controls until its first own cycle ended. Both refuse a
+        change meanwhile (``control.refuse_in_hold``, ``control_status``)."""
+        if self._handing_over and not self.source.current():
+            return True
+        return super().cloud_holding() or (
+            bool(self._carried)
+            and not self._own_cycle_ended
+            and not self.last_update_success
+            and not self._cloud_auth_required()
+        )
 
     async def _async_update_data(self) -> dict[str, ResourceSnapshot]:
-        return await self._updates.run(super()._async_update_data)
+        try:
+            return await self._updates.run(super()._async_update_data)
+        finally:
+            self._own_cycle_ended = True
 
     @callback
     def async_set_updated_data(self, data: dict[str, ResourceSnapshot]) -> None:
@@ -549,7 +663,11 @@ class ManagedPointTCoordinator(
             super().async_update_listeners()
 
     async def async_release_retention(self) -> None:
-        """The retained view ends (cloud back, access removed or unloaded)."""
+        """The retained view ends (cloud back, access removed or unloaded).
+
+        K-4, INV-28: a handed-over view ends like a stopped source once the
+        next source published (no value of it stays current, no timer of it
+        runs)."""
         _cancel_inventory_expiry(self)
         _cancel_hold(self)
         if not self.local_retained:
@@ -563,9 +681,30 @@ class ManagedPointTCoordinator(
             self._remove_local_listener = None
         DataUpdateCoordinator.async_update_listeners(self)
         await self.faults.async_close()
+        if not self._handing_over:
+            return
+        self.data = {
+            key: replace(
+                value,
+                available=False,
+                freshness=Freshness.STALE,
+                last_error_category=SOURCE_STOPPED_CATEGORY,
+                ended=True,
+            )
+            for key, value in (self.data or {}).items()
+        }
+        self._cancel_validity_timer()
 
     async def async_stop_source(self, *, retain: bool = False) -> None:
-        """Stop cloud work; ``retain`` keeps local readings flowing (P40)."""
+        """Stop cloud work; ``retain`` keeps local readings flowing (P40).
+
+        K-4, INV-28: a source that hands its view over (a new read plan, plan
+        3.9; a cloud change, AK-07) stops its cloud work but keeps its values
+        and its display; the fault baseline goes to the next source (P49b).
+        Released when that source publishes (``async_release_retention``)."""
+        if retain and self._handing_over:
+            await self._stop_handing_over()
+            return
         # Set before the first await, so a release during the stop is not lost.
         self.local_retained = retain
         _cancel_inventory_expiry(self)
@@ -608,6 +747,30 @@ class ManagedPointTCoordinator(
         DataUpdateCoordinator.async_update_listeners(self)
         if not retain:
             await self.faults.async_close()
+
+    async def async_end_hand_over(self) -> bool:
+        """INV-28 (AK-07): the next source failed before it published: the
+        view ends its hand-over as a cloud that stopped now, kept for the
+        local readings (P40) or not (then released); the fault baseline stays
+        with it. Returns whether it stays kept; True for a view that does not
+        hand over (nothing to end)."""
+        if not self._handing_over:
+            return True
+        self._handing_over = False
+        await self.async_resume_faults()
+        if not self.retain_for_local():
+            return False
+        await self.async_stop_source(retain=True)
+        return self.local_retained
+
+    async def _stop_handing_over(self) -> None:
+        """K-4, INV-28: the cloud work ends, the values and the display stay."""
+        self.local_retained = True
+        tasks = tuple(self._manual_setpoint_tasks.values())
+        self.cancel_manual_setpoint_recovery()
+        await self.async_shutdown()
+        await self._updates.stop(tasks)
+        await self.faults.async_hand_over()
 
 
 def _cancel_hold(coordinator: BoschBuderusDataUpdateCoordinator) -> None:

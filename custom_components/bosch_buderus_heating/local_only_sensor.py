@@ -349,7 +349,12 @@ class BoschBuderusLocalOnlySensor(
             and below_measuring_range(reading)
         ):
             attributes.update(below_range_attributes())
-        if source is not None and self._path in self.coordinator.resources:
+        if source is not None and (
+            self._path in self.coordinator.resources
+            # 0f no. 26: under a cloud, a reading only the local access has
+            # names its source too (the local plant view has no other one).
+            or _plant_view(self.coordinator) is None
+        ):
             attributes["source"] = source
         return attributes or None
 

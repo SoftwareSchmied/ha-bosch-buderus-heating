@@ -15,9 +15,9 @@ it on for the test only.
   main interval (the Open Web API reads it at most once per main interval);
   when the local access is back, the local value is shown again, and a
   counter neither goes back nor counts twice.
-- (b) a reading only the local access has: the local plant view shows it
-  under AL and OL; once the local access fails it is unavailable after its
-  validity. Built by package ON-2 (0f Nr. 26): until then a known gap.
+- (b) a reading only the local access has: the view of the plant shows it
+  under AL and OL (source local, 0f Nr. 26, package ON-2); once the local
+  access fails it is unavailable after its validity.
 - (c) a reading only the cloud has: after its validity in an outage of the
   cloud it is unavailable; the local access is no way back for it.
 - (d) the cloud fails: the readings of both sources go on locally without a
@@ -38,7 +38,7 @@ from homeassistant.util import dt as dt_util
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from tests.helpers.local_answers import HOT_GAS
 from tests.helpers.mode_harness import GATEWAY_ID, ModeHarness
-from tests.helpers.oa_ll_runs import known_gap, local_targets
+from tests.helpers.oa_ll_runs import local_targets
 from tests.helpers.oa_on4_matrix import (
     HEAT_DEMAND,
     PAIRED,
@@ -68,8 +68,6 @@ MODES: Final = ("AL", "OL")
 SETTLE_LIMIT: Final = 2400.0
 # A window in which the local value of the paired reading stays valid.
 WINDOW: Final = 900.0
-# The owner of the readings only the local access has (0f Nr. 26).
-ON_2: Final = "ON-2"
 # The heat pump's hot gas temperature: the app does not have it; the heat
 # demand: the Open Web API does not have it.
 ONLY_LOCAL: Final = {
@@ -389,10 +387,9 @@ async def test_oa_on_4_s03_a_reading_only_the_local_access_has(
     """OA-ON-4-S03 (0f Nr. 26 and 27 (b); AL and OL): the local access
     answers a reading the cloud of the entry does not have (AL: the hot gas
     temperature the app lacks; OL: the heat demand the Open Web API lacks).
-    The local plant view shows it with the local value (source local); once
-    the local access fails it turns unavailable after its validity and the
-    cloud never reads it. Package ON-2 builds the reading under AL and OL
-    (OA-ON P1): until then a known gap, everything else is checked first."""
+    The view of the plant shows it with the local value (source local, built
+    by package ON-2, OA-ON P1); once the local access fails it turns
+    unavailable after its validity and the cloud never reads it."""
     path, unique_id = ONLY_LOCAL[mode]
     local = MatrixLocal()
     async with matrix_harness(
@@ -412,35 +409,20 @@ async def test_oa_on_4_s03_a_reading_only_the_local_access_has(
         registry = er.async_get(hass)
         entity_id = registry.async_get_entity_id("sensor", DOMAIN, unique_id)
         state = None if entity_id is None else hass.states.get(entity_id)
-        value_shown = state is not None and state.state == expected
-        if mode == "AL":
-            # Under AL the local plant view shows it today (with its value,
-            # unavailable after its validity); the source is not named.
-            assert value_shown, state
-        source_named = (
-            value_shown
-            and state is not None
-            and (state.attributes.get("source") == "local")
-        )
-        if value_shown:
-            run = Run.watch(hass, harness, [unique_id], [path])
-            local.down = True
-            down = harness.clock.monotonic()
-            expiry = local_expiry(harness, path)
-            await run.run_for(expiry + 2 * STEP)
-            assert run.last(unique_id).unavailable, run.samples[unique_id]
-            assert not [
-                item
-                for item in run.since(unique_id, down)
-                if item.at < down + expiry - STEP and item.unavailable
-            ], run.samples[unique_id]
-            assert run.read_times(path, 0.0) == [], run.reads
-        known_gap(
-            source_named,
-            ON_2,
-            f"{mode}: the local plant view does not show the {path} the cloud"
-            " lacks with source local (0f Nr. 26, OA-ON P1)",
-        )
+        assert state is not None and state.state == expected, (entity_id, state)
+        assert state.attributes.get("source") == "local", state.attributes
+        run = Run.watch(hass, harness, [unique_id], [path])
+        local.down = True
+        down = harness.clock.monotonic()
+        expiry = local_expiry(harness, path)
+        await run.run_for(expiry + 2 * STEP)
+        assert run.last(unique_id).unavailable, run.samples[unique_id]
+        assert not [
+            item
+            for item in run.since(unique_id, down)
+            if item.at < down + expiry - STEP and item.unavailable
+        ], run.samples[unique_id]
+        assert run.read_times(path, 0.0) == [], run.reads
 
 
 @pytest.mark.parametrize("mode", MODES)

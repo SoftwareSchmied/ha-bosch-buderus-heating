@@ -1,0 +1,168 @@
+{
+  "package": "OA-ON",
+  "note": "Killer mutants of package OA-ON-2 (OA-ON-A P1, P5; AENDERUNGEN 0f no. 26, INV-28/AK-07): a reading only the local access has fills the gap of the cloud with the cloud's entity (no counter, not before the cloud's paths are known, giving way once the cloud delivers the path, with the stored description where it fits, named as local, built with the first build of a view); at a cloud change the view of the old cloud is handed over to the new cloud of the plant, the new source carries its values and shows its controls as usable until its first own cycle, the runtime finds the view a removed binding handed to the new cloud.",
+  "mutants": [
+    {
+      "id": "M-OA-ON-2-1",
+      "description": "P1: a counter fills a gap (its rule needs the cloud's count)",
+      "file": "custom_components/bosch_buderus_heating/local_gap_fill.py",
+      "search": "        and not pair.counter\n",
+      "replace": "        and True\n",
+      "killers": [
+        "tests/test_oa_on2_units.py::test_oa_on_2_s04_which_readings_fill_a_gap"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-2",
+      "description": "P1: a gap is filled before the cloud's paths are known",
+      "file": "custom_components/bosch_buderus_heating/local_gap_fill.py",
+      "search": "        or not resources\n",
+      "replace": "        or False\n",
+      "killers": [
+        "tests/test_oa_on2_units.py::test_oa_on_2_s05_a_gap_is_filled_until_the_cloud_delivers"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-3",
+      "description": "P1: the gap does not give way when the cloud delivers the path",
+      "file": "custom_components/bosch_buderus_heating/local_gap_fill.py",
+      "search": "        if path in delivered or path in resources or not fills_gap(path):\n",
+      "replace": "        if not fills_gap(path):\n",
+      "killers": [
+        "tests/test_oa_on2_units.py::test_oa_on_2_s05_a_gap_is_filled_until_the_cloud_delivers"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-4",
+      "description": "P1: the stored description never serves a gap",
+      "file": "custom_components/bosch_buderus_heating/local_gap_fill.py",
+      "search": "    if template is not None and template_compatible(resource, template):\n",
+      "replace": "    if False:\n",
+      "killers": [
+        "tests/test_oa_on2_units.py::test_oa_on_2_s05_a_gap_is_filled_until_the_cloud_delivers"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-5",
+      "description": "P1: the view shows no reading only the local access has",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "        return self.local_gaps().get(path)\n",
+      "replace": "        return None\n",
+      "killers": [
+        "tests/test_oa_on4_substitute_matrix.py::test_oa_on_4_s03_a_reading_only_the_local_access_has"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-6",
+      "description": "P1: a gap gets its entity only one update after the first build of a view",
+      "file": "custom_components/bosch_buderus_heating/sensor.py",
+      "search": "        resources.setdefault(path, gap.resource)\n",
+      "replace": "        pass\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s18_the_display_holds_through_the_new_plan_of_the_look"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-7",
+      "description": "P1: a reading only the local access has does not name its source under a cloud",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "            or _plant_view(self.coordinator) is None\n",
+      "replace": "            or False\n",
+      "killers": [
+        "tests/test_local_only_units.py"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-8",
+      "description": "P5: the view of the old cloud is not handed over (released at the change)",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "            if callable(hand_over):\n                hand_over()\n",
+      "replace": "            if callable(hand_over):\n                pass\n",
+      "killers": [
+        "tests/test_oa_on2_handover.py::test_oa_on_2_s01_no_value_goes_unavailable_while_the_cloud_changes"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-9",
+      "description": "P5: the source of the other cloud carries no value over",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "        coordinator.carry_over(self.connection.runtime.retained_data(self.binding_id))\n",
+      "replace": "        pass\n",
+      "killers": [
+        "tests/test_oa_on2_handover.py::test_oa_on_2_s01_no_value_goes_unavailable_while_the_cloud_changes"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-10",
+      "description": "P5: a view handed over keeps no display without a local access",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "        if self._handing_over:\n            return True\n",
+      "replace": "        if False:\n            return True\n",
+      "killers": [
+        "tests/test_oa_on2_units.py::test_oa_on_2_s07_only_a_view_handed_over_is_carried",
+        "tests/test_oa_on2_handover.py::test_oa_on_2_s01_no_value_goes_unavailable_while_the_cloud_changes"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-11",
+      "description": "P5: a view of another gateway is carried over",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "            and previous.gateway.gateway_id == self.gateway.gateway_id\n",
+      "replace": "            and True\n",
+      "killers": [
+        "tests/test_oa_on2_units.py::test_oa_on_2_s07_only_a_view_handed_over_is_carried"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-12",
+      "description": "P5: the controls of the new source are unavailable until its first own cycle",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "        return super().cloud_holding() or (\n",
+      "replace": "        return super().cloud_holding() and (\n",
+      "killers": [
+        "tests/test_oa_on2_units.py::test_oa_on_2_s06_the_controls_hold_until_the_first_own_cycle",
+        "tests/test_oa_on2_handover.py::test_oa_on_2_s01_no_value_goes_unavailable_while_the_cloud_changes"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-13",
+      "description": "P5: the carried controls stay usable after a failed first own cycle",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "            self._own_cycle_ended = True\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_oa_on2_units.py::test_oa_on_2_s06_the_controls_hold_until_the_first_own_cycle"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-14",
+      "description": "P5: the runtime finds no view handed over by a binding the change removed",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "                and (binding is None or held.target_id == binding.target_id)\n",
+      "replace": "                and binding is not None\n                and held.target_id == binding.target_id\n",
+      "killers": [
+        "tests/test_oa_on2_handover.py::test_oa_on_2_s01_no_value_goes_unavailable_while_the_cloud_changes"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-15",
+      "description": "P5: a change of a control in a view that hands over reaches the old cloud",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "        if self._handing_over and not self.source.current():\n            return \"cloud_stopped\", None\n",
+      "replace": "        if False:\n            return \"cloud_stopped\", None\n",
+      "killers": [
+        "tests/test_oa_on2_units.py::test_oa_on_2_s08_a_view_that_hands_over_takes_no_change"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-16",
+      "description": "P5: a view that hands over shows no display hold (a change of its controls is sent)",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "        if self._handing_over and not self.source.current():\n            return True\n",
+      "replace": "        if False:\n            return True\n",
+      "killers": [
+        "tests/test_oa_on2_units.py::test_oa_on_2_s08_a_view_that_hands_over_takes_no_change"
+      ]
+    }
+  ]
+}
