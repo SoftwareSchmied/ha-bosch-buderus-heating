@@ -152,6 +152,7 @@ from custom_components.bosch_buderus_heating.recordings import (
 from custom_components.bosch_buderus_heating.save_rules import checked_save
 from tests.ha_test_helpers import MockConfigEntry
 from tests.helpers.background import until
+from tests.helpers.coupled_time import coupled_time
 from tests.helpers.fake_clock import LoopBridge, SteadyClock
 from tests.helpers.local_answers import HOT_GAS, ReadClient, probe_exchange
 from tests.helpers.old_code_process import load_fixture
@@ -917,6 +918,12 @@ class ModeHarness:
                 stack.enter_context(
                     _attribute(managed_open_web_api, "source_offered", lambda: True)
                 )
+            # Home Assistant's time and its point-in-time timers on the test
+            # time of the bridge, as on a running system: a cloud reading
+            # outlives its validity, a timer fires at its moment (OA-T1d-N7
+            # part 2; tests/helpers/coupled_time.py). The bridge is looked up
+            # at each call (a long run puts in its own before the start).
+            stack.enter_context(coupled_time(lambda: self.bridge))
             yield
 
     def _counted_refresh(self) -> Callable[..., Any]:

@@ -13,9 +13,9 @@ gap" does not mean "beyond the validity").
   new source read the path and at the end.
 - W-1 (Runde 1): a new source that fails before it published ends the
   hand-over of the view handed to it at once (S21, A -> O and O -> A).
-- W-1: every timer on the test clock, Home Assistant's time with it
-  (``couple_ha_time``), and the point-in-time timers of Home Assistant too
-  (``couple_timers`` of tests/test_oa_on2_handover.py).
+- W-1: every timer on the test clock, Home Assistant's time with it and the
+  point-in-time timers of Home Assistant too (every harness,
+  tests/helpers/coupled_time.py).
 """
 
 from __future__ import annotations
@@ -42,8 +42,7 @@ from custom_components.bosch_buderus_heating.managed_pointt import (
     PointTSource,
 )
 from tests.helpers.mode_harness import GATEWAY_ID, ModeHarness, mode_harness
-from tests.helpers.oa_on4_matrix import couple_ha_time, plant_coordinator
-from tests.test_oa_on2_handover import couple_timers
+from tests.helpers.oa_on4_matrix import plant_coordinator
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -209,8 +208,6 @@ async def _change(
         hass, "A", hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
     )
     harness.bridge.ordered = True
-    couple_ha_time(harness, monkeypatch)
-    couple_timers(harness, monkeypatch)
     run = _Run(harness)
     async with harness:
         await harness.advance(300, step=60)
@@ -443,8 +440,6 @@ async def test_oa_on_2_s21_a_failing_new_source_ends_the_hand_over_at_once(
         hass, start, hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
     )
     harness.bridge.ordered = True
-    couple_ha_time(harness, monkeypatch)
-    couple_timers(harness, monkeypatch)
     run = _Run(harness)
     failed: list[float] = []
     async with harness:

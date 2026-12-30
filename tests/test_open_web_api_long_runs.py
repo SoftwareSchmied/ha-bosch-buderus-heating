@@ -35,7 +35,6 @@ import weakref
 from collections import Counter, deque
 from collections.abc import Callable, Coroutine, Iterable, Iterator
 from contextlib import contextmanager
-from datetime import datetime, timedelta
 from itertools import pairwise
 from pathlib import Path
 from types import MappingProxyType
@@ -46,7 +45,6 @@ import pytest
 from homeassistant.const import EVENT_STATE_CHANGED, STATE_UNAVAILABLE
 from homeassistant.core import Event, HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers import event as ha_event
 from homeassistant.helpers import storage
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -112,7 +110,6 @@ from tests.helpers.oa_ll_runs import (
     track_served_exits,
     web_coordinator,
 )
-from tests.helpers.oa_on4_matrix import couple_ha_time
 from tests.helpers.open_web_api_server import default_gateway
 
 # A run of days takes minutes (the week with tracemalloc about 6 on a
@@ -1074,24 +1071,6 @@ def budget_hint(harness: ModeHarness) -> str | None:
 HINT_SHARE = 0.7
 
 
-def couple_clocks(harness: ModeHarness, monkeypatch: pytest.MonkeyPatch) -> None:
-    """couple_ha_time, and the timers of Home Assistant follow the test clock
-    too: they compute their moment with time.time, so with the time of Home
-    Assistant alone a timer would fire late (OA-P-19)."""
-    couple_ha_time(harness, monkeypatch)
-    bridge = harness.bridge
-
-    def utcnow() -> datetime:
-        return bridge.start + timedelta(seconds=bridge.elapsed)
-
-    def stamp() -> float:
-        return utcnow().timestamp()
-
-    monkeypatch.setattr(ha_event, "time", types.SimpleNamespace(time=stamp))
-    monkeypatch.setattr(ha_event, "time_tracker_timestamp", stamp)
-    monkeypatch.setattr(ha_event, "time_tracker_utcnow", utcnow)
-
-
 @pytest.mark.parametrize(
     ("share", "burst"),
     [
@@ -1125,7 +1104,7 @@ async def test_oa_p19_heavy_foreign_use_for_three_days(
     and a wake-up, shorter than their validity: the settings, spaced by an
     hour in critical and read first, do not hold them back (RV-OA-LL round
     9). The time of Home Assistant and its timers follow the test clock
-    (couple_clocks), so a value whose validity ends does become unavailable
+    (every harness), so a value whose validity ends does become unavailable
     and no timer fires late."""
     async with long_run(
         hass,
@@ -1133,7 +1112,6 @@ async def test_oa_p19_heavy_foreign_use_for_three_days(
         hass_storage=hass_storage,
         tmp_path=tmp_path,
         monkeypatch=monkeypatch,
-        prepare=lambda harness: couple_clocks(harness, monkeypatch),
     ) as (harness, book):
         assert harness.entry is not None
         levels: list[tuple[float, str]] = []
