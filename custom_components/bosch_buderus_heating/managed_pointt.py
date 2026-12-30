@@ -9,7 +9,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from time import monotonic
 from types import MappingProxyType
-from typing import TYPE_CHECKING, TypeGuard, cast
+from typing import TYPE_CHECKING, Final, TypeGuard, cast
 
 from homeassistant.core import CALLBACK_TYPE, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -26,7 +26,9 @@ from .connection_runtime import (
     SourceFailure,
 )
 from .coordinator import (
+    EXPIRED_CATEGORY,
     SOURCE_STOPPED_CATEGORY,
+    VALIDITY_TIMER_MARGIN,
     BoschBuderusDataUpdateCoordinator,
     Freshness,
     ResourceSnapshot,
@@ -57,6 +59,11 @@ if TYPE_CHECKING:
     from .managed_cloud import CloudConnection
 
 _LOGGER = logging.getLogger(__name__)
+# INV-28 (AK-07, RV-ON-2 K-1/K-2): the longest a hand-over holds. The view
+# that hands over and the values carried over from it end at the latest
+# then, each value earlier with its validity (a hanging next source: a 429
+# pause, a long discovery, no first cycle).
+HAND_OVER_LIMIT: Final = timedelta(minutes=30)
 # The coordinators of an app cloud binding: a plant or a fixed device.
 type ManagedCoordinator = (
     ManagedPointTCoordinator | ManagedWallboxCoordinator | ManagedAirconCoordinator
@@ -252,6 +259,11 @@ class ManagedPointTCoordinator(
     _carried: Mapping[str, ResourceSnapshot] = MappingProxyType({})
     # INV-28: the first own cycle of a source that took a view over ended.
     _own_cycle_ended = False
+    # RV-ON-2 K-1/K-2: the end of the hand-over of this view (its timer) and
+    # the end of each value carried over to it, both at most HAND_OVER_LIMIT.
+    _hand_over_until: datetime | None = None
+    _hand_over_unsub: CALLBACK_TYPE | None = None
+    _carried_ends: Mapping[str, datetime] = MappingProxyType({})
 
     def __init__(
         self, source: PointTSource, client: PointTClient, gateway: Gateway
@@ -572,19 +584,103 @@ class ManagedPointTCoordinator(
     def hand_over(self) -> None:
         """K-4, INV-28 (AK-07): this view hands over to the next source of its
         plant: once stopped it keeps its values and its display until that
-        source publishes (``async_stop_source``, ``carry_over``)."""
+        source publishes (``async_stop_source``, ``carry_over``), each value
+        within its validity and the whole at most HAND_OVER_LIMIT."""
         self._handing_over = True
+        self._hand_over_until = dt_util.utcnow() + HAND_OVER_LIMIT
 
     def carry_over(self, previous: object) -> None:
         """K-4, INV-28: the values of the view that hands over to this one
         (the previous source of the binding, or the other cloud of the plant),
-        shown until this one read them itself."""
+        shown until this one read them itself.
+
+        RV-ON-2 K-2: each one only up to the end of its validity in the view
+        it came from (that view's read plan; a value valid without limit up
+        to the limit of a hand-over), all at most HAND_OVER_LIMIT."""
         if (
             isinstance(previous, ManagedPointTCoordinator)
             and previous._handing_over
             and previous.gateway.gateway_id == self.gateway.gateway_id
         ):
-            self._carried = dict(previous.data or {})
+            limit = dt_util.utcnow() + HAND_OVER_LIMIT
+            carried: dict[str, ResourceSnapshot] = {}
+            ends: dict[str, datetime] = {}
+            for path, snapshot in (previous.data or {}).items():
+                if not snapshot.available or snapshot.last_success is None:
+                    continue
+                validity = previous.validity_limit(snapshot)
+                end = limit if validity is None else snapshot.last_success + validity
+                carried[path], ends[path] = snapshot, min(end, limit)
+            self._carried, self._carried_ends = carried, ends
+
+    def _carried_shown(
+        self, path: str, carried: ResourceSnapshot, now: datetime
+    ) -> bool:
+        """Whether a value carried over is still shown: within its validity
+        (``carry_over``), and this coordinator has not read the path since
+        (also not in vain)."""
+        own = (self.data or {}).get(path)
+        end = self._carried_ends.get(path)
+        return (
+            end is not None
+            and now <= end
+            and carried.last_success is not None
+            and not (own is not None and own.available)
+            and not (
+                own is not None
+                and own.last_attempt is not None
+                and own.last_attempt > carried.last_success
+            )
+        )
+
+    def _prune_carried(self, now: datetime) -> None:
+        """RV-ON-2 K-2: a carried value goes once this coordinator read its
+        path or its validity passed (at the latest at the limit of the
+        hand-over)."""
+        if not self._carried:
+            return
+        kept = {
+            path: carried
+            for path, carried in self._carried.items()
+            if self._carried_shown(path, carried, now)
+        }
+        if len(kept) != len(self._carried):
+            self._carried = kept
+            self._carried_ends = {path: self._carried_ends[path] for path in kept}
+
+    def _schedule_validity_refresh(self) -> None:
+        """RV-ON-2 K-2: the values carried over end at their validity like the
+        ones read (the timer of the coordinator), not at the next update."""
+        now = dt_util.utcnow()
+        self._prune_carried(now)
+        super()._schedule_validity_refresh()
+        if not self._carried or not self._listeners or self.hass.is_stopping:
+            return
+        due = min(
+            (end for end in self._carried_ends.values() if end >= now), default=None
+        )
+        if due is None or (
+            self._validity_unsub is not None
+            and self._validity_due is not None
+            and self._validity_due <= due
+        ):
+            return
+        self._cancel_validity_timer()
+        self._validity_due = due
+        self._validity_unsub = async_track_point_in_utc_time(
+            self.hass, self._validity_reached, due + VALIDITY_TIMER_MARGIN
+        )
+
+    @callback
+    def async_add_listener(
+        self, update_callback: CALLBACK_TYPE, context: object = None
+    ) -> Callable[[], None]:
+        """RV-ON-2 K-2: an entity hung over to this view shows a carried value
+        only up to its validity, also before the first update."""
+        remove = super().async_add_listener(update_callback, context)
+        if self._carried and self._validity_unsub is None:
+            self._schedule_validity_refresh()
+        return remove
 
     def displayed_cloud_snapshot(self, path: str) -> ResourceSnapshot | None:
         """K-4, INV-28: a reading this coordinator has not read yet shows the
@@ -593,18 +689,9 @@ class ManagedPointTCoordinator(
         carried = self._carried.get(path)
         if (
             carried is None
-            or not carried.available
-            or carried.last_success is None
             or (shown is not None and shown.available)
+            or not self._carried_shown(path, carried, dt_util.utcnow())
         ):
-            return shown
-        if (
-            shown is not None
-            and shown.last_attempt is not None
-            and shown.last_attempt > carried.last_success
-        ):
-            return shown  # read by this coordinator since (also in vain)
-        if self._expired(carried, dt_util.utcnow()):
             return shown
         return carried
 
@@ -637,10 +724,12 @@ class ManagedPointTCoordinator(
         publishes; the source that took a view over shows the carried values
         with its controls until its first own cycle ended. Both refuse a
         change meanwhile (``control.refuse_in_hold``, ``control_status``)."""
+        now = dt_util.utcnow()
         if self._handing_over and not self.source.current():
-            return True
+            # RV-ON-2 K-1: not beyond the limit of the hand-over.
+            return self._hand_over_until is None or now < self._hand_over_until
         return super().cloud_holding() or (
-            bool(self._carried)
+            any(end >= now for end in self._carried_ends.values())
             and not self._own_cycle_ended
             and not self.last_update_success
             and not self._cloud_auth_required()
@@ -670,6 +759,7 @@ class ManagedPointTCoordinator(
         runs)."""
         _cancel_inventory_expiry(self)
         _cancel_hold(self)
+        _cancel_hand_over_end(self)
         if not self.local_retained:
             return
         self.local_retained = False
@@ -681,6 +771,9 @@ class ManagedPointTCoordinator(
             self._remove_local_listener = None
         DataUpdateCoordinator.async_update_listeners(self)
         await self.faults.async_close()
+        # RV-ON-2 K-1: no timer of a view that ended runs on (a view that
+        # handed over armed its validity timer again after its stop).
+        self._cancel_validity_timer()
         if not self._handing_over:
             return
         self.data = {
@@ -693,7 +786,6 @@ class ManagedPointTCoordinator(
             )
             for key, value in (self.data or {}).items()
         }
-        self._cancel_validity_timer()
 
     async def async_stop_source(self, *, retain: bool = False) -> None:
         """Stop cloud work; ``retain`` keeps local readings flowing (P40).
@@ -757,6 +849,7 @@ class ManagedPointTCoordinator(
         if not self._handing_over:
             return True
         self._handing_over = False
+        _cancel_hand_over_end(self)
         await self.async_resume_faults()
         if not self.retain_for_local():
             return False
@@ -771,6 +864,75 @@ class ManagedPointTCoordinator(
         await self.async_shutdown()
         await self._updates.stop(tasks)
         await self.faults.async_hand_over()
+        # RV-ON-2 K-1: the shutdown cancelled the validity timer; each value
+        # still ends with its validity, and the hand-over ends once none is
+        # left, at the latest at its limit (a hanging next source).
+        self._arm_hand_over_end()
+        self._schedule_validity_refresh()
+
+    def _arm_hand_over_end(self) -> None:
+        now = dt_util.utcnow()
+        limit = self._hand_over_until or now + HAND_OVER_LIMIT
+        ends: list[datetime] = []
+        for path in self.data or {}:
+            shown = self.displayed_cloud_snapshot(path)
+            if shown is None or not shown.available or shown.last_success is None:
+                continue
+            validity = self.validity_limit(shown)
+            ends.append(limit if validity is None else shown.last_success + validity)
+        self._hand_over_until = min(limit, max(ends, default=now))
+        _cancel_hand_over_end(self)
+        self._hand_over_unsub = async_track_point_in_utc_time(
+            self.hass,
+            self._hand_over_end_reached,
+            self._hand_over_until + VALIDITY_TIMER_MARGIN,
+        )
+
+    @callback
+    def _validity_reached(self, now: datetime) -> None:
+        """RV-ON-2 K-1: a view that hands over reads no more, so a value whose
+        validity passed is stored as expired: every entity ends with it, also
+        one that shows the stored reading while the last cycle succeeded
+        (``held_readings``); a local reading of the path follows (P1)."""
+        if self._handing_over and not self.source.current():
+            moment = dt_util.utcnow()
+            data = self.data or {}
+            expired = {
+                path: replace(
+                    snapshot,
+                    available=False,
+                    freshness=Freshness.STALE,
+                    last_error_category=EXPIRED_CATEGORY,
+                )
+                for path, snapshot in data.items()
+                if snapshot.available
+                and snapshot.last_success is not None
+                and self._expired(snapshot, moment)
+            }
+            if expired:
+                self.data = {**data, **expired}
+        super()._validity_reached(now)
+
+    @callback
+    def _hand_over_end_reached(self, _now: datetime) -> None:
+        """RV-ON-2 K-1: no value of the view is valid any more, or the limit
+        passed: the hand-over ends as when the next source failed (kept for
+        the local readings, P40, or released)."""
+        self._hand_over_unsub = None
+        if not self._handing_over:
+            return
+        runtime = getattr(self.source.connection, "runtime", None)
+        end = getattr(runtime, "end_hand_over", None)
+        if callable(end):
+            end(self.source.binding_id, self)
+
+
+def _cancel_hand_over_end(coordinator: ManagedPointTCoordinator) -> None:
+    """RV-ON-2 K-1: the timer of the end of a hand-over goes with the view."""
+    unsub = getattr(coordinator, "_hand_over_unsub", None)
+    if unsub is not None:
+        unsub()
+        coordinator._hand_over_unsub = None
 
 
 def _cancel_hold(coordinator: BoschBuderusDataUpdateCoordinator) -> None:

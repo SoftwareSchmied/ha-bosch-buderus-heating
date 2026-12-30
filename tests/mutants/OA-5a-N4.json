@@ -578,7 +578,7 @@
       "id": "M-OA-5a-148",
       "description": "K-4: the new source shows no value carried over",
       "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
-      "search": "            self._carried = dict(previous.data or {})\n",
+      "search": "            self._carried, self._carried_ends = carried, ends\n",
       "replace": "            pass\n",
       "killers": [
         "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s18_the_display_holds_through_the_new_plan_of_the_look"

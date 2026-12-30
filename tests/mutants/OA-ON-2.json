@@ -1,6 +1,6 @@
 {
   "package": "OA-ON",
-  "note": "Killer mutants of package OA-ON-2 (OA-ON-A P1, P5; AENDERUNGEN 0f no. 26, INV-28/AK-07): a reading only the local access has fills the gap of the cloud with the cloud's entity (no counter, not before the cloud's paths are known, giving way once the cloud delivers the path, with the stored description where it fits, named as local, built with the first build of a view); at a cloud change the view of the old cloud is handed over to the new cloud of the plant, the new source carries its values and shows its controls as usable until its first own cycle, the runtime finds the view a removed binding handed to the new cloud; a reading the local plant view serves alone takes the unit and type of the stored cloud description when its local document has none of its own (plan 3.16), and a later such reading fits the entity; the facts of the notes of an Open Web API access have three states, a fresh provider reports what the store kept for its key epoch (or not known), the store and the connection keep them, and a new key refused in the dialog of an access refused for an hour ends the Open Web API (F-59 b); the recordings sensors of every source carry the unique ID of their gateway and series, so the Open Web API repeats no older sensor (no. 28).",
+  "note": "Killer mutants of package OA-ON-2 (OA-ON-A P1, P5; AENDERUNGEN 0f no. 26, INV-28/AK-07): a reading only the local access has fills the gap of the cloud with the cloud's entity (no counter, not before the cloud's paths are known, giving way once the cloud delivers the path, with the stored description where it fits, named as local, built with the first build of a view); at a cloud change the view of the old cloud is handed over to the new cloud of the plant, the new source carries its values and shows its controls as usable until its first own cycle, the runtime finds the view a removed binding handed to the new cloud; a reading the local plant view serves alone takes the unit and type of the stored cloud description when its local document has none of its own (plan 3.16), and a later such reading fits the entity; the facts of the notes of an Open Web API access have three states, a fresh provider reports what the store kept for its key epoch (or not known), the store and the connection keep them, and a new key refused in the dialog of an access refused for an hour ends the Open Web API (F-59 b); the recordings sensors of every source carry the unique ID of their gateway and series, so the Open Web API repeats no older sensor (no. 28); ON-2-N1: a hand-over holds each value only within its validity and ends at the latest after HAND_OVER_LIMIT, the carried values end at their validity with a timer of their own and are cleared (RV-ON-2 K-1/K-2, measured with coupled clocks, W-1).",
   "mutants": [
     {
       "id": "M-OA-ON-2-1",
@@ -158,8 +158,8 @@
       "id": "M-OA-ON-2-16",
       "description": "P5: a view that hands over shows no display hold (a change of its controls is sent)",
       "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
-      "search": "        if self._handing_over and not self.source.current():\n            return True\n",
-      "replace": "        if False:\n            return True\n",
+      "search": "        if self._handing_over and not self.source.current():\n            # RV-ON-2 K-1: not beyond the limit of the hand-over.\n",
+      "replace": "        if False:\n            # RV-ON-2 K-1: not beyond the limit of the hand-over.\n",
       "killers": [
         "tests/test_oa_on2_units.py::test_oa_on_2_s08_a_view_that_hands_over_takes_no_change"
       ]
@@ -407,6 +407,88 @@
       "replace": "        self._attr_unique_id = unique_id(\"x\" + coordinator.gateway.gateway_id, spec)\n",
       "killers": [
         "tests/test_oa_on2_recordings.py::test_oa_on_2_s16_the_recordings_of_the_open_web_api_are_no_duplicates"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-41",
+      "description": "N1 K-1: the view that hands over arms no validity timer after its stop (its values stay shown up to the end of the hand-over)",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "        self._arm_hand_over_end()\n        self._schedule_validity_refresh()\n",
+      "replace": "        self._arm_hand_over_end()\n",
+      "killers": [
+        "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s17_a_hanging_new_source_ends_the_old_values_with_their_validity"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-42",
+      "description": "N1 K-1: the hand-over has no end (the view holds while the next source hangs)",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "        self._arm_hand_over_end()\n        self._schedule_validity_refresh()\n",
+      "replace": "        self._schedule_validity_refresh()\n",
+      "killers": [
+        "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s17_a_hanging_new_source_ends_the_old_values_with_their_validity"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-43",
+      "description": "N1 K-1: an expired value of the view that hands over stays stored as current (an entity that shows the stored reading keeps it)",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "            if expired:\n                self.data = {**data, **expired}\n",
+      "replace": "            if expired:\n                pass\n",
+      "killers": [
+        "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s17_a_hanging_new_source_ends_the_old_values_with_their_validity"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-44",
+      "description": "N1 K-2: no timer for the values carried over (they end only at the next update)",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "        if not self._carried or not self._listeners or self.hass.is_stopping:\n            return\n        due = min(",
+      "replace": "        if True:\n            return\n        due = min(",
+      "killers": [
+        "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s18_carried_values_end_with_their_validity"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-45",
+      "description": "N1 K-2: the values carried over are never cleared",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "        if not self._carried:\n            return\n        kept = {",
+      "replace": "        if True:\n            return\n        kept = {",
+      "killers": [
+        "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s18_carried_values_end_with_their_validity",
+        "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s19_carried_values_go_once_the_new_source_read_them"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-46",
+      "description": "N1 K-1: the limit of a hand-over is 30 days instead of 30 minutes (a hold without a bound)",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "HAND_OVER_LIMIT: Final = timedelta(minutes=30)\n",
+      "replace": "HAND_OVER_LIMIT: Final = timedelta(days=30)\n",
+      "killers": [
+        "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s17_a_hanging_new_source_ends_the_old_values_with_their_validity"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-47",
+      "description": "N1 K-1: the end of a hand-over looks for the view under the binding of the old source only (after a cloud change the new binding holds it)",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "        holder = self.view_holder(binding_id, data)\n        if holder is not None:\n            self._end_hand_over(holder)\n",
+      "replace": "        if self.is_retained(binding_id, data):\n            self._end_hand_over(binding_id)\n",
+      "killers": [
+        "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s17_a_hanging_new_source_ends_the_old_values_with_their_validity"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-48",
+      "description": "N1 K-1: the validity timer of a view that handed over runs on after its release",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "        # RV-ON-2 K-1: no timer of a view that ended runs on (a view that\n        # handed over armed its validity timer again after its stop).\n        self._cancel_validity_timer()\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s17_a_hanging_new_source_ends_the_old_values_with_their_validity",
+        "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s20_a_reload_during_the_hand_over"
       ]
     }
   ]

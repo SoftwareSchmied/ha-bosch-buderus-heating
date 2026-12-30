@@ -7,7 +7,7 @@ unit and classes a local reading without its own keeps."""
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
 
@@ -15,6 +15,7 @@ import pytest
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import UpdateFailed
+from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating import local_gap_fill
 from custom_components.bosch_buderus_heating.control import refuse_in_hold
@@ -166,11 +167,19 @@ async def test_oa_on_2_s06_the_controls_hold_until_the_first_own_cycle() -> None
     first own cycle ended, also one that failed; never without a carried
     view, after a success (then the cycle decides) or with a sign-in to
     repeat."""
-    taken = _coordinator(_carried={MOD: _snapshot()})
+    valid = {MOD: dt_util.utcnow() + timedelta(minutes=5)}
+    taken = _coordinator(_carried={MOD: _snapshot()}, _carried_ends=valid)
     assert taken.cloud_holding()
     assert not _coordinator().cloud_holding()
     assert not _coordinator(
-        _carried={MOD: _snapshot()}, _cloud_auth_required=lambda: True
+        _carried={MOD: _snapshot()},
+        _carried_ends=valid,
+        _cloud_auth_required=lambda: True,
+    ).cloud_holding()
+    # RV-ON-2 K-2: not beyond the validity of the values carried over.
+    assert not _coordinator(
+        _carried={MOD: _snapshot()},
+        _carried_ends={MOD: dt_util.utcnow() - timedelta(seconds=1)},
     ).cloud_holding()
 
     async def fails(update: Any) -> Any:
@@ -188,7 +197,9 @@ def test_oa_on_2_s07_only_a_view_handed_over_is_carried() -> None:
     that does not hand over, one of another gateway or anything else gives
     nothing. Handing over keeps the view after the stop also without a
     local access."""
-    previous = _coordinator(data={MOD: _snapshot()})
+    previous = _coordinator(
+        data={MOD: _snapshot()}, validity_limit=lambda snapshot: timedelta(minutes=5)
+    )
     assert not previous.retain_for_local()
     new = _coordinator()
     new.carry_over(previous)
@@ -202,6 +213,8 @@ def test_oa_on_2_s07_only_a_view_handed_over_is_carried() -> None:
     assert dict(new._carried) == {}
     new.carry_over(previous)
     assert list(new._carried) == [MOD]
+    # RV-ON-2 K-2: up to the end of its validity in the view it came from.
+    assert new._carried_ends == {MOD: AT + timedelta(minutes=5)}
 
 
 def test_oa_on_2_s08_a_view_that_hands_over_takes_no_change() -> None:

@@ -2164,6 +2164,15 @@ class ConnectionRuntime:
                 return key
         return None
 
+    def end_hand_over(self, binding_id: str, data: object) -> None:
+        """RV-ON-2 K-1: the view ``data`` handed over by ``binding_id`` holds
+        no valid value any more or reached the limit of a hand-over before
+        the next source of its plant published: it ends as when that source
+        failed."""
+        holder = self.view_holder(binding_id, data)
+        if holder is not None:
+            self._end_hand_over(holder)
+
     def _end_hand_over(self, binding_id: str) -> None:
         """INV-28 (AK-07): the next source of the plant failed before it
         published: the view handed to it ends its hand-over as a cloud that
