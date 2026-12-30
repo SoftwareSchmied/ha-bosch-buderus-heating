@@ -476,8 +476,8 @@
       "id": "M-OA-LL-41",
       "description": "the stored descriptions of refused paths stand for a discovery again: the app's old values are shown as a fresh reading and the new plan reads the path again with 404 (OA-ON-2-S03)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "            if path not in refused\n        }\n        discovered = {",
-      "replace": "            if True\n        }\n        discovered = {",
+      "search": "            if path not in refused and offers(path)\n        }\n        discovered = {",
+      "replace": "            if offers(path)\n        }\n        discovered = {",
       "killers": [
         "tests/test_open_web_api_read_cycle.py::test_oa_ll_s17_a_refused_path_comes_back_only_when_found"
       ]
@@ -506,11 +506,92 @@
       "id": "M-OA-LL-44",
       "description": "a refused path of the app's description counts as a part the discovery of the Open Web API misses: every change from the app starts a search series and warns of the missing parts (OA-ON-2-S03)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "            if path not in refused\n        }\n\n    def _opted_in_shown(",
-      "replace": "        }\n\n    def _opted_in_shown(",
+      "search": "            if path not in refused\n        }\n\n    def start_from_inventory(",
+      "replace": "        }\n\n    def start_from_inventory(",
       "killers": [
         "tests/test_open_web_api_read_cycle.py::test_oa_ll_s17_a_refused_path_comes_back_only_when_found",
         "tests/test_mode_harness.py::test_every_change_keeps_p1_to_p11_with_the_source_on[T13-OA-T-16-A-O]"
+      ]
+    },
+    {
+      "id": "M-OA-LL-45",
+      "description": "the cycles of the Open Web API ask only the paths of its PUT list: the counters are never read and show the app's last values as a fresh reading (P12); the exception of OA-ON-4-S15 for every stored path without a document let it pass (RV-OA-LL round 10 W-1)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                catalog.allows(\"GET\", path) and in_bulk_query(path)\n",
+      "replace": "                catalog.allows(\"PUT\", path) and in_bulk_query(path)\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s15_a_change_from_the_app_to_the_open_web_api_keeps_counters"
+      ]
+    },
+    {
+      "id": "M-OA-LL-46",
+      "description": "a newly built source does not hold the refused paths before its first cycle: after the first complete discovery it asks all of them again, a further series of 404 and more counted requests (OA-ON-2-S03, RV-OA-LL round 10 W-2)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._hold_refused()\n        data = await super()._async_update_data()\n",
+      "replace": "        data = await super()._async_update_data()\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s19_a_new_source_holds_refused_paths_before_its_first_cycle"
+      ]
+    },
+    {
+      "id": "M-OA-LL-47",
+      "description": "the app's stored description of a path outside the positive list stands for a find of the Open Web API again: its entities show the app's last value as a fresh reading and a control the old value with every change refused (P12, RV-OA-LL round 10 point 3)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            if path not in refused and offers(path)\n",
+      "replace": "            if path not in refused\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s18_an_app_description_outside_the_positive_list_is_no_find",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s17_values_outside_the_positive_list_stay_unavailable"
+      ]
+    },
+    {
+      "id": "M-OA-LL-48",
+      "description": "the positive list filters the finds of a discovery as well: a path the discovery finds is not taken in (RV-OA-LL round 10 point 3)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        discovered = {**stored, **self._opted_in_shown(stored), **result.found}\n",
+      "replace": "        discovered = {\n            **stored,\n            **self._opted_in_shown(stored),\n            **self.view_capabilities.gateway.offered(result.found),\n        }\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s18_an_app_description_outside_the_positive_list_is_no_find"
+      ]
+    },
+    {
+      "id": "M-OA-LL-49",
+      "description": "a known device gets the fallback model after a change to the Open Web API, which does not offer /system/info: the model the app read is lost (P11, RV-OA-LL round 10 point 3)",
+      "file": "custom_components/bosch_buderus_heating/device.py",
+      "search": "        or not offers(coordinator, path)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s17_values_outside_the_positive_list_stay_unavailable"
+      ]
+    },
+    {
+      "id": "M-OA-LL-50",
+      "description": "a start of the Open Web API from the stored inventory (reload, new start) takes every path the app described: paths outside its positive list become resources and derived rows the live view never makes appear (the calculated supply overshoot; P12, RV-OA-LL round 10 point 3)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        super().start_from_inventory(\n            {\n                path: resource\n                for path, resource in resources.items()\n                if path not in refused and (offers(path) or path in registered)\n            },\n            **options,\n        )\n",
+      "replace": "        super().start_from_inventory(resources, **options)\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s18_a_start_from_the_inventory_takes_only_offered_paths"
+      ]
+    },
+    {
+      "id": "M-OA-LL-51",
+      "description": "a start of the Open Web API from the stored inventory takes the refused paths again: the supply temperature the Open Web API refused is a resource after a reload (OA-ON-2-S03, RV-OA-LL round 10 point 3)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                if path not in refused and (offers(path) or path in registered)\n",
+      "replace": "                if offers(path) or path in registered\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s18_a_start_from_the_inventory_takes_only_offered_paths"
+      ]
+    },
+    {
+      "id": "M-OA-LL-52",
+      "description": "a start of the Open Web API from the stored inventory takes every path of the app's description that is not refused: paths outside the positive list without an entity become resources (P12, RV-OA-LL round 10 point 3)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                if path not in refused and (offers(path) or path in registered)\n",
+      "replace": "                if path not in refused\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s18_a_start_from_the_inventory_takes_only_offered_paths"
       ]
     }
   ]

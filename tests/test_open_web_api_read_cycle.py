@@ -1139,3 +1139,72 @@ async def test_oa_ll_s17_a_refused_path_comes_back_only_when_found(
         gateway=SimpleNamespace(offered=dict)
     )
     assert set(coordinator._expected_resources()) == {found, kept}
+
+
+def _offering(paths: set[str]) -> Any:
+    """The view of a positive list of these paths."""
+    gateway = SimpleNamespace(
+        offers=paths.__contains__,
+        offered=lambda readings: {
+            path: value for path, value in readings.items() if path in paths
+        },
+    )
+    return SimpleNamespace(gateway=gateway)
+
+
+@pytest.mark.parametrize("found_unoffered", [False, True])
+async def test_oa_ll_s18_an_app_description_outside_the_positive_list_is_no_find(
+    found_unoffered: bool,
+) -> None:
+    """OA-LL-S18 (P12, RV-OA-LL round 10 point 3): after a change from the
+    app the stored descriptions stand for a discovery of the Open Web API only
+    for paths of its positive list. One outside it (the heating temperature
+    of a circuit) is no find: it was merged as a fresh reading with the app's
+    last value, and its control showed the old value and had every change
+    refused. A path of the positive list stands as before; a discovery that
+    finds a path takes it in."""
+    offered = "/heatingCircuits/hc1/manualRoomSetpoint"
+    outside = "/heatingCircuits/hc1/temperatureLevels/comfort2"
+    coordinator = _refusing_coordinator({offered: None, outside: None})
+    coordinator.view_capabilities = _offering({offered})
+    planned: list[set[str]] = []
+    coordinator._plan_after_discovery = lambda resources, _shape: planned.append(
+        set(resources)
+    )
+    found = {outside: Resource(path=outside)} if found_unoffered else {}
+
+    async def run(fresh: bool = False) -> DiscoveryResult:
+        return DiscoveryResult("complete", found=dict(found))
+
+    coordinator._discovery = SimpleNamespace(async_run=run)
+    discovered = await coordinator._discover_resources()
+    expected = {offered, outside} if found_unoffered else {offered}
+    assert set(discovered) == expected
+    assert planned == [expected]
+    if found_unoffered:
+        assert discovered[outside] is found[outside]
+
+
+async def test_oa_ll_s19_a_new_source_holds_refused_paths_before_its_first_cycle(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-LL-S19 (OA-ON-2-S03, RV-OA-LL round 10 W-2): a newly built source
+    whose resources hold a path refused before (in the same Home Assistant)
+    pauses it before its first cycle reads: without the hold the first cycle
+    asked for it again (a second series of 404 and more counted
+    requests)."""
+    monkeypatch.setattr(_plant_clock, "monotonic", lambda: 1000.0)
+    coordinator = _refusing_coordinator({APP_ONLY: None, "/system/x": None})
+    coordinator._refused().add(APP_ONLY)
+    coordinator._look_now = lambda: False
+    coordinator._hold_unoffered = lambda: ()
+    coordinator._follow_plan = lambda: None
+    paused: list[dict[str, float]] = []
+
+    async def cycle(self: Any) -> dict[str, Any]:
+        paused.append(dict(self._negative_until))
+        return {}
+
+    monkeypatch.setattr(OpenWebApiCoordinator.__mro__[1], "_async_update_data", cycle)
+    assert await coordinator._async_update_data() == {}
+    assert paused == [{APP_ONLY: 4600.0}]
