@@ -628,6 +628,46 @@
       ]
     },
     {
+      "id": "M-OA-T1d-64",
+      "description": "the caches of one entry of Home Assistant are no longer emptied after a test",
+      "file": "tests/conftest.py",
+      "search": "        cache.cache_clear()\n",
+      "replace": "        pass\n",
+      "killers": [
+        "tests/test_worker_memory.py::test_oa_t1d_s34_no_cache_of_home_assistant_keeps_a_home_assistant"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-65",
+      "description": "the caches of one entry are looked for with the wrong size, so none is found",
+      "file": "tests/conftest.py",
+      "search": "value.cache_parameters()[\"maxsize\"] == 1",
+      "replace": "value.cache_parameters()[\"maxsize\"] == 2",
+      "killers": [
+        "tests/test_worker_memory.py::test_oa_t1d_s34_no_cache_of_home_assistant_keeps_a_home_assistant"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-66",
+      "description": "the entries of a stopped Home Assistant stay in the weak registries",
+      "file": "tests/conftest.py",
+      "search": "                registry.pop(key, None)\n",
+      "replace": "                pass\n",
+      "killers": [
+        "tests/test_worker_memory.py::test_oa_t1d_s35_a_weak_registry_drops_the_entries_of_a_stopped_home_assistant"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-67",
+      "description": "the entries of a Home Assistant that still runs also leave the weak registries",
+      "file": "tests/conftest.py",
+      "search": "hass.state is CoreState.stopped:",
+      "replace": "hass.state is not None:",
+      "killers": [
+        "tests/test_worker_memory.py::test_oa_t1d_s35_a_weak_registry_drops_the_entries_of_a_stopped_home_assistant"
+      ]
+    },
+    {
       "id": "M-OA-T1d-102",
       "description": "settle no longer counts the wait for the readings after a reload or new start (RV-OA-T1d KL-3)",
       "file": "tests/helpers/mode_harness.py",
