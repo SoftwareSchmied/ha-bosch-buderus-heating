@@ -470,10 +470,10 @@ def _foreign_rows(
 ) -> list[tuple[float, str, float]]:
     """The saved book of other programs (OA-UX2 Teil B): rows [wall time of
     the slot, amount]; a row that is no such pair or holds no amount a quota
-    can have is left out. Rows too far ahead, older than the book keeps or
-    not positive leaves the book out with the rule of the own book
-    (``RequestBook.restore``, TOR-KL KL-B1); a store without the book, an
-    earlier version, gives none."""
+    can have is left out. A row ahead of the start counts now, one older
+    than the book keeps or not positive is left out, with the rule of the
+    own book (``RequestBook.restore``, TOR-KL KL-T1); a store without the
+    book, an earlier version, gives none."""
     found: list[tuple[float, str, float]] = []
     for row in rows if isinstance(rows, list) else ():
         if not isinstance(row, list) or len(row) != 2:

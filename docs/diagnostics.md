@@ -1299,7 +1299,10 @@ An entry with an Open Web API access reports it under `connections[].access`:
 - the daily requests of each gateway: the level (how many of the daily
   requests are left), the estimated free requests, the share for this
   integration, the own requests of the last 24 hours per purpose (for example
-  values, settings, changes, recordings) and whether a pause runs;
+  values, settings, changes, recordings), the requests of other programs in
+  the last 24 hours as far as the free requests show them (`foreign`), the
+  part of the estimated shortfall after a restart that these requests explain
+  (`explained`, not counted again as own requests) and whether a pause runs;
 - counts of the errors per category, the category of the last error and how
   often the answers carried no usable `RateLimit` values.
 

@@ -298,12 +298,12 @@
     },
     {
       "id": "M-OA-UX2-29",
-      "description": "TOR-KL KL-B1: a saved entry far ahead of the start counts in the current slot (own book and book of other programs)",
+      "description": "TOR-KL KL-T1: a saved entry more than one slot ahead of the start is left out (own book and book of other programs)",
       "file": "custom_components/bosch_buderus_heating/gcra.py",
-      "search": "            if start > now + AHEAD_SECONDS:\n                continue\n",
-      "replace": "",
+      "search": "        for start, purpose, amount in entries:\n",
+      "replace": "        for start, purpose, amount in entries:\n            if start > now + SLOT_SECONDS:\n                continue\n",
       "killers": [
-        "tests/test_request_gate.py::test_oa_ux2_s26_entries_ahead_follow_one_rule_in_both_books",
+        "tests/test_request_gate.py::test_oa_ux2_s26_entries_ahead_count_now_in_both_books",
         "tests/test_request_gate_store.py::test_oa_ux2_s24_the_saved_book_of_other_programs_is_read_tolerantly"
       ]
     },
@@ -391,12 +391,42 @@
     },
     {
       "id": "M-OA-UX2-38",
-      "description": "TOR-KL KL-B1: no saved entry ahead of the start is kept (a small step back of the wall clock loses requests)",
+      "description": "TOR-KL KL-T1: a saved entry ahead of the start keeps its own later slot instead of counting now (it lives longer than a day)",
       "file": "custom_components/bosch_buderus_heating/gcra.py",
-      "search": "AHEAD_SECONDS: Final = SLOT_SECONDS\n",
-      "replace": "AHEAD_SECONDS: Final = 0\n",
+      "search": "            index = min(slot_of(start + SLOT_SECONDS - _ROUNDING), current)\n",
+      "replace": "            index = slot_of(start + SLOT_SECONDS - _ROUNDING)\n",
       "killers": [
-        "tests/test_request_gate.py::test_oa_ux2_s26_entries_ahead_follow_one_rule_in_both_books"
+        "tests/test_request_gate.py::test_oa_ux2_s26_entries_ahead_count_now_in_both_books"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-39",
+      "description": "TOR-KL KL-T2 (M-RVT-2): saved entries are kept only up to two slots ahead",
+      "file": "custom_components/bosch_buderus_heating/gcra.py",
+      "search": "        for start, purpose, amount in entries:\n",
+      "replace": "        for start, purpose, amount in entries:\n            if start > now + 2 * SLOT_SECONDS:\n                continue\n",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_ux2_s26_entries_ahead_count_now_in_both_books"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-40",
+      "description": "TOR-KL KL-T3 (M-RVT-6): the explained part is booked in the current slot instead of with the saved rows",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "            state.explained.restore(now, state.foreign.entries(now))\n",
+      "replace": "            state.explained.add(now, RECONCILED, state.foreign.total(now))\n",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_ux2_s30_the_explained_part_ages_with_the_saved_rows"
+      ]
+    },
+    {
+      "id": "M-OA-UX2-41",
+      "description": "TOR-KL KL-T4: the diagnostics give the use of other programs as the explained part",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "                    \"explained\": round(view.explained, 1),\n",
+      "replace": "                    \"explained\": round(view.foreign, 1),\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_ux2_s29_the_diagnostics_show_other_programs_and_the_explained_part"
       ]
     }
   ]

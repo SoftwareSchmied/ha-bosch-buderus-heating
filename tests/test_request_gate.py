@@ -1149,25 +1149,34 @@ def _saved(book: list[list[Any]], foreign: list[list[float]]) -> dict[str, Any]:
     return {"version": SNAPSHOT_VERSION, "scopes": {GW: scope}}
 
 
-async def test_oa_ux2_s26_entries_ahead_follow_one_rule_in_both_books(
-    gates, clock
-) -> None:
-    """OA-UX2-S26 (TOR-KL KL-B1): a saved entry at most one slot ahead of the
-    start counts in the current slot, in the own book and in the book of
-    other programs alike; one further ahead is left out of both."""
+async def test_oa_ux2_s26_entries_ahead_count_now_in_both_books(gates, clock) -> None:
+    """OA-UX2-S26 (TOR-KL KL-B1, KL-T1, KL-T2): a saved entry ahead of the
+    start counts now, in the current slot, in the own book and in the book of
+    other programs alike: just below and just above one slot ahead, a little
+    further and days ahead; from there it ages like a new one and is gone a
+    day later."""
     wall = clock.time()
+    ahead = (899.0, 901.0, 1200.0, 3 * 86400.0)
     gate = gates(
         clock,
         restored=_saved(
-            [[wall + 600, "poll_core", 5.0], [wall + 3600, "poll_core", 7.0]],
-            [[wall + 600, 11.0], [wall + 3600, 13.0]],
+            [[wall + lead, "poll_core", 2.0**n] for n, lead in enumerate(ahead)],
+            [[wall + lead, 16 * 2.0**n] for n, lead in enumerate(ahead)],
         ),
     )
     view = gate.view(GW)
     assert view is not None
-    assert sum(view.book.values()) == 5.0
-    assert view.foreign == 11.0
+    assert sum(view.book.values()) == 15.0, view
+    assert view.foreign == 240.0, view
     assert view.book_slots == 1
+    clock.advance(SLOTS * SLOT_SECONDS - 1)
+    kept = gate.view(GW)
+    assert kept is not None
+    assert (sum(kept.book.values()), kept.foreign) == (15.0, 240.0), kept
+    clock.advance(2 * SLOT_SECONDS)
+    gone = gate.view(GW)
+    assert gone is not None
+    assert (sum(gone.book.values()), gone.foreign, gone.book_slots) == (0, 0, 0), gone
 
 
 def _shown_budgets(monkeypatch, gate: RequestGate) -> list[Any]:
@@ -1217,3 +1226,33 @@ async def test_oa_ux2_s27_the_saved_use_of_other_programs_is_not_counted_twice(
         assert later is not None
         assert later.foreign == sum(row[1] for row in foreign) + 50.0, later
         assert later.explained == explained, later
+
+
+async def test_oa_ux2_s30_the_explained_part_ages_with_the_saved_rows(
+    gates, clock
+) -> None:
+    """OA-UX2-S30 (TOR-KL KL-T3): the explained part ages with the saved rows
+    of other programs it comes from, not with the reconciled shortfall spread
+    over the day: an old row falls out after its 24 hours and takes its share
+    along while the reconciled shortfall is still there; a day later both are
+    gone."""
+    wall = clock.time()
+    gate = gates(
+        clock,
+        restored=_saved(
+            [[wall - 1800, "poll_core", 100.0]], [[wall - 23 * 3600, 300.0]]
+        ),
+    )
+    gate.observe(GW, rate(550), 200)
+    view = gate.view(GW)
+    assert view is not None
+    assert (view.foreign, view.explained) == (300.0, 300.0), view
+    clock.advance(1.5 * 3600)
+    later = gate.view(GW)
+    assert later is not None
+    assert later.book.get(RECONCILED, 0) > 300, later
+    assert (later.foreign, later.explained) == (0, 0), later
+    clock.advance(86400)
+    gone = gate.view(GW)
+    assert gone is not None
+    assert (gone.book.get(RECONCILED, 0), gone.explained) == (0, 0), gone

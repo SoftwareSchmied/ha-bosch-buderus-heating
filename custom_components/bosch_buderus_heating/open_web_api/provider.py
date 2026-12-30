@@ -858,6 +858,10 @@ class OpenWebApiProvider:
                     "unknown": view.unknown,
                     "own_book": view.own_book,
                     "book": {key: round(value, 1) for key, value in view.book.items()},
+                    # TOR-KL KL-T4: the use of other programs of 24 h and the
+                    # part of the reconciled shortfall it explains (numbers).
+                    "foreign": round(view.foreign, 1),
+                    "explained": round(view.explained, 1),
                     "paused": view.paused_until is not None,
                 }
             gateways.append(report)

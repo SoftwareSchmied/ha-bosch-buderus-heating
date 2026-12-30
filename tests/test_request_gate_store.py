@@ -971,9 +971,10 @@ async def test_oa_ux2_s24_the_saved_book_of_other_programs_is_read_tolerantly(
     """OA-UX2-S24 (OA-UX2 Teil B, INV-26, B-025): a gateway record of an
     earlier version (without the book of other programs) loads with an empty
     one; a record with a field this version does not know and broken rows in
-    that book (not positive, ahead in time, of a wrong type or shape, older
-    than a day) keeps its own book, only the readable rows reach the gate,
-    the gate works on, and the store version stays 1.1."""
+    that book (not positive, of a wrong type or shape, older than a day)
+    keeps its own book, only the readable rows reach the gate (a row ahead
+    in time counts now, TOR-KL KL-T1), the gate works on, and the store
+    version stays 1.1."""
     store = await restart(hass, clock)
     _, gate = build(store, clock)
     assert await exchange(gate, headers=rate(990)) == "admitted"
@@ -1014,7 +1015,7 @@ async def test_oa_ux2_s24_the_saved_book_of_other_programs_is_read_tolerantly(
     ]
     view = gate.view(GW)
     assert view is not None
-    assert view.foreign == 40
+    assert view.foreign == 47
     assert view.book == pytest.approx(earlier.book)
     assert await exchange(gate, headers=rate(990)) == "admitted"
     direct = RequestGate(
@@ -1025,11 +1026,11 @@ async def test_oa_ux2_s24_the_saved_book_of_other_programs_is_read_tolerantly(
             "scopes": {GW: {**restored, "foreign": [good, *broken, ahead, old]}},
         },
     )
-    assert direct.view(GW).foreign == 40
+    assert direct.view(GW).foreign == 47
     await flush_store(store.store)
     saved = hass_storage[STORAGE_KEY]
     assert (saved["version"], saved["minor_version"]) == (1, 1)
-    assert [row[1] for row in saved["data"]["gateways"]["1"]["foreign"]] == [40.0]
+    assert [row[1] for row in saved["data"]["gateways"]["1"]["foreign"]] == [40.0, 7.0]
     # TOR-KL KL-B2: a field this version does not know is read over and not
     # written again (the record is rebuilt from the live gate).
     assert "next" not in saved["data"]["gateways"]["1"]
