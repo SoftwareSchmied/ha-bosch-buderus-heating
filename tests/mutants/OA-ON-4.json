@@ -1,0 +1,130 @@
+{
+  "package": "OA-ON",
+  "note": "Killer mutants of package ON-4 (AENDERUNGEN 0f Nr. 27, plan 3.9 paired_reads, F-12): the substitute matrix of the local access and a cloud under AL and OL. Local first while valid, one substitute read for the switch and none while the local value is valid (Open Web API), the return to local, the validity of cloud and local readings, local readings while the cloud fails and a counter without a jump on the return. The package of the rows is OA-ON, the IDs M-OA-ON-4-<n>. Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "mutants": [
+    {
+      "id": "M-OA-ON-4-1",
+      "description": "priority reversed: a paired reading shows the cloud value whenever there is one, the valid local value only without it",
+      "file": "custom_components/bosch_buderus_heating/local_selection.py",
+      "search": "        if observation is None or self._older_than_write(path, observation, cloud):\n",
+      "replace": "        if observation is None or cloud.available or self._older_than_write(path, observation, cloud):\n",
+      "killers": [
+        "tests/test_oa_on4_substitute_matrix.py::test_oa_on_4_s01_both_sources_local_first_the_cloud_within_a_main_interval",
+        "tests/test_oa_on4_substitute_matrix.py::test_oa_on_4_s02_back_to_local_within_two_wake_ups",
+        "tests/test_oa_on4_substitute_matrix.py::test_oa_on_4_s05_the_cloud_fails_both_sources_go_on_locally"
+      ]
+    },
+    {
+      "id": "M-OA-ON-4-2",
+      "description": "substitute read every cycle: a locally shown reading is never skipped, the cloud reads it at its own rate",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        due = self._local_served.get(path)\n        if due is None:\n            return False\n        if self.read_plan.paired_reads is PairedReads.SKIP_WHILE_LOCAL:",
+      "replace": "        due = self._local_served.get(path)\n        if True:\n            return False\n        if self.read_plan.paired_reads is PairedReads.SKIP_WHILE_LOCAL:",
+      "killers": [
+        "tests/test_oa_on4_substitute_matrix.py::test_oa_on_4_s01_both_sources_local_first_the_cloud_within_a_main_interval",
+        "tests/test_oa_on4_substitute_matrix.py::test_oa_on_4_s02_back_to_local_within_two_wake_ups"
+      ]
+    },
+    {
+      "id": "M-OA-ON-4-3",
+      "description": "substitute read never: a reading that switched back to the cloud waits for its regular read instead of one read for the switch",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                and now - snapshot.last_success >= interval\n                and self.read_cycle.stand_in(path, now_monotonic)\n",
+      "replace": "                and now - snapshot.last_success >= interval\n                and False\n",
+      "killers": [
+        "tests/test_oa_on4_substitute_matrix.py::test_oa_on_4_s01_both_sources_local_first_the_cloud_within_a_main_interval"
+      ]
+    },
+    {
+      "id": "M-OA-ON-4-4",
+      "description": "return to local delayed: once a reading showed the cloud value, the local value no longer replaces it",
+      "file": "custom_components/bosch_buderus_heating/local_selection.py",
+      "search": "        if path not in LOCAL_STAND_INS:\n            return observations.get(path)\n",
+      "replace": "        if path not in LOCAL_STAND_INS:\n            return None if self._shown_source.get(path) == \"cloud\" else observations.get(path)\n",
+      "killers": [
+        "tests/test_oa_on4_substitute_matrix.py::test_oa_on_4_s02_back_to_local_within_two_wake_ups"
+      ]
+    },
+    {
+      "id": "M-OA-ON-4-5",
+      "description": "cloud validity ignored: a cloud reading never expires",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        age = now - snapshot.last_success\n        return age > limit or age < -CLOCK_SKEW_TOLERANCE\n",
+      "replace": "        age = now - snapshot.last_success\n        return False\n",
+      "killers": [
+        "tests/test_oa_on4_substitute_matrix.py::test_oa_on_4_s04_a_reading_only_the_cloud_has_ends_with_its_validity"
+      ]
+    },
+    {
+      "id": "M-OA-ON-4-6",
+      "description": "local validity ignored: a local reading stays valid for a hundred times its window",
+      "file": "custom_components/bosch_buderus_heating/local_polling/inventory.py",
+      "search": "            expired_at = observation.observed_monotonic + 3 * interval\n",
+      "replace": "            expired_at = observation.observed_monotonic + 300 * interval\n",
+      "killers": [
+        "tests/test_oa_on4_substitute_matrix.py::test_oa_on_4_s01_both_sources_local_first_the_cloud_within_a_main_interval",
+        "tests/test_oa_on4_substitute_matrix.py::test_oa_on_4_s03_a_reading_only_the_local_access_has"
+      ]
+    },
+    {
+      "id": "M-OA-ON-4-7",
+      "description": "the cloud fails: the entities show the failed cloud copy instead of the valid local value",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        return selection.select(path, snapshot, without_cloud=self.cloud_unavailable)\n",
+      "replace": "        return snapshot if self.cloud_unavailable() else selection.select(path, snapshot, without_cloud=self.cloud_unavailable)\n",
+      "killers": [
+        "tests/test_oa_on4_substitute_matrix.py::test_oa_on_4_s05_the_cloud_fails_both_sources_go_on_locally"
+      ]
+    },
+    {
+      "id": "M-OA-ON-4-8",
+      "description": "counter jump: the local parts of a counter are taken in another scale (hours as seconds), the counter jumps on the return to local",
+      "file": "custom_components/bosch_buderus_heating/local_selection.py",
+      "search": "                    name: _like(local_parts.get(name), raw)\n",
+      "replace": "                    name: _like(3600 * local_parts[name] if isinstance(local_parts.get(name), int | float) else local_parts.get(name), raw)\n",
+      "killers": [
+        "tests/test_oa_on4_substitute_matrix.py::test_oa_on_4_s06_back_to_local_without_a_counter_jump"
+      ]
+    },
+    {
+      "id": "M-OA-ON-4-9",
+      "description": "a late local reading is dropped (valid local value discarded already when late, about 70 s instead of 180 s; mutant M-11 of the review RV-ON-4, killer S01)",
+      "file": "custom_components/bosch_buderus_heating/local_polling/inventory.py",
+      "search": "            and freshness in {Freshness.FRESH, Freshness.LATE}\n",
+      "replace": "            and freshness in {Freshness.FRESH}\n",
+      "killers": [
+        "tests/test_oa_on4_substitute_matrix.py::test_oa_on_4_s01_both_sources_local_first_the_cloud_within_a_main_interval"
+      ]
+    },
+    {
+      "id": "M-OA-ON-4-10",
+      "description": "a late local reading is dropped (valid local value discarded already when late, about 70 s instead of 180 s; mutant M-21 of the review RV-ON-4, killer S02)",
+      "file": "custom_components/bosch_buderus_heating/local_polling/inventory.py",
+      "search": "            and freshness in {Freshness.FRESH, Freshness.LATE}\n",
+      "replace": "            and freshness in {Freshness.FRESH}\n",
+      "killers": [
+        "tests/test_oa_on4_substitute_matrix.py::test_oa_on_4_s02_back_to_local_within_two_wake_ups"
+      ]
+    },
+    {
+      "id": "M-OA-ON-4-11",
+      "description": "a late local reading is dropped (valid local value discarded already when late, about 70 s instead of 180 s; mutant M-22 of the review RV-ON-4, killer S05)",
+      "file": "custom_components/bosch_buderus_heating/local_polling/inventory.py",
+      "search": "            and freshness in {Freshness.FRESH, Freshness.LATE}\n",
+      "replace": "            and freshness in {Freshness.FRESH}\n",
+      "killers": [
+        "tests/test_oa_on4_substitute_matrix.py::test_oa_on_4_s05_the_cloud_fails_both_sources_go_on_locally"
+      ]
+    },
+    {
+      "id": "M-OA-ON-4-12",
+      "description": "a late local reading is dropped (valid local value discarded already when late, about 70 s instead of 180 s; mutant M-23 of the review RV-ON-4, killer S06)",
+      "file": "custom_components/bosch_buderus_heating/local_polling/inventory.py",
+      "search": "            and freshness in {Freshness.FRESH, Freshness.LATE}\n",
+      "replace": "            and freshness in {Freshness.FRESH}\n",
+      "killers": [
+        "tests/test_oa_on4_substitute_matrix.py::test_oa_on_4_s06_back_to_local_without_a_counter_jump"
+      ]
+    }
+  ]
+}
