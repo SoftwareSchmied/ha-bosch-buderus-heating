@@ -39,7 +39,7 @@ import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final, TypeGuard, cast
 
@@ -211,6 +211,11 @@ PROBE_ANSWERED: Final = frozenset({403, 404, 406})
 # of the source; a discovery that finds one takes it back.
 REFUSED: Final[HassKey[dict[str, set[str]]]] = HassKey(f"{DOMAIN}.open_web_api_refused")
 _REFUSALS: Final = frozenset(f"http_{status}" for status in PROBE_ANSWERED)
+# The same answers as results of a reading (cloud_results._result_category).
+_REFUSED_RESULTS: Final = frozenset({"forbidden", "not_found"})
+# RV-OA-LL round 12 (0f Nr. 33): a refused path is asked again once this
+# long after its last refusal.
+REFUSAL_RETRY: Final = timedelta(hours=24)
 
 
 def source_offered() -> bool:
@@ -876,6 +881,9 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
     _carried: Mapping[str, ResourceSnapshot] = MappingProxyType({})
     # K-6: since when the paired readings equal the plan's again.
     _local_equal_since: float | None = None
+    # RV-OA-LL round 12: whether this source took over the inventory's
+    # refusals (``_refused``).
+    _refused_loaded = False
 
     def __init__(self, source: OpenWebApiSource, client: Any, gateway: Gateway) -> None:
         # B2 (OA-5a-N4): the paired readings the plan leaves to the local
@@ -888,6 +896,13 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         self._local_known_since: float | None = None
         # OA-LL-N2: when the running discovery first answered each path.
         self._answered_at: dict[str, float] = {}
+        # RV-OA-LL round 12: the refused paths asked again, with their count
+        # of attempts before (until their answer), and those of them without
+        # a resource before.
+        self._requeried: dict[str, int] = {}
+        self._requery_added: set[str] = set()
+        # Paths refused in a cycle without any answer (a disturbance?).
+        self._doubtful: set[str] = set()
         self._built_counts = source.plan_counts(gateway)
         self._plan = source.read_plan(gateway, self._built_counts)
         self._plan_quota = source.connection.quota(gateway.gateway_id)
@@ -1433,9 +1448,12 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         if result.state == "failed":
             raise PointTError(f"The discovery ended early: {result.reason}")
         refused = self._refused()
-        for path in refused.intersection(result.found):
+        taken_back = refused.intersection(result.found)
+        for path in taken_back:
             refused.discard(path)
             self._negative_until.pop(path, None)
+        if taken_back and self.inventory is not None:
+            self.inventory.release_refused(self.gateway.gateway_id, taken_back)
         if options.get("rediscovery"):
             return dict(result.found)
         offers = self.view_capabilities.gateway.offers
@@ -1466,14 +1484,16 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
     def start_from_inventory(
         self, resources: dict[str, Resource], **options: Any
     ) -> None:
-        """P12 (RV-OA-LL round 10 point 3): a start from the stored inventory
-        (after a reload or a new start of Home Assistant) takes no refused
-        path and of the paths outside the positive list only those the plant
-        has an entity for: the app's description of any other path (kept
-        after a cloud change) gave it a resource and derived rows the live
-        view never makes (the calculated supply overshoot). An entity of a
-        path outside the list keeps its object (P10), unavailable: such a
-        path is never asked and its stored description is no find."""
+        """P12 (RV-OA-LL round 10 point 3, round 12): a start from the stored
+        inventory (after a reload or a new start of Home Assistant) takes of
+        the refused paths and of the paths outside the positive list only
+        those the plant has an entity for: the app's description of any other
+        path (kept after a cloud change) gave it a resource and derived rows
+        the live view never makes (the calculated supply overshoot). Such an
+        entity keeps its object (P10), unavailable: its path is never asked
+        (a refused one once a day, ``_requery_refused``), its stored
+        description is no find, and no new calculated sensor comes from it
+        (``withholds``)."""
         refused = self._refused()
         offers = self.view_capabilities.gateway.offers
         registered = set(
@@ -1488,7 +1508,7 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             {
                 path: resource
                 for path, resource in resources.items()
-                if path not in refused and (offers(path) or path in registered)
+                if path in registered or (offers(path) and path not in refused)
             },
             **options,
         )
@@ -1568,9 +1588,24 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         return data
 
     def _refused(self) -> set[str]:
-        """The paths of the app's descriptions the Open Web API refused."""
-        return self.hass.data.setdefault(REFUSED, {}).setdefault(
-            self.gateway.gateway_id, set()
+        """The paths of the app's descriptions the Open Web API refused; the
+        first source after a new start of Home Assistant takes them from the
+        inventory (RV-OA-LL round 12, 0f Nr. 33)."""
+        known = self.hass.data.setdefault(REFUSED, {})
+        refused = known.setdefault(self.gateway.gateway_id, set())
+        if not self._refused_loaded and self.inventory is not None:
+            # Once per source; the inventories of several entries add up.
+            self._refused_loaded = True
+            refused.update(self.inventory.refused(self.gateway.gateway_id))
+        return refused
+
+    def withholds(self, path: str) -> bool:
+        """Whether this source withholds the reading of a path: refused, or
+        outside its positive list. Such a stored path stays only for the
+        object of its entity (P10); no new calculated sensor comes from it
+        (``derived_sensors._all_candidates``, P10a)."""
+        return path in self._refused() or not self.view_capabilities.gateway.offers(
+            path
         )
 
     def _note_refused(self, before: Mapping[str, Any], data: Any) -> None:
@@ -1580,30 +1615,141 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         until a discovery of the Open Web API finds it (_hold_refused), also
         after a new start of the source, and its stored description does not
         stand for a discovery (it would show the app's old values as a fresh
-        reading, P12). The energy shows in the series of the recordings."""
+        reading, P12). The energy shows in the series of the recordings.
+        RV-OA-LL round 12: a refusal counts only in a cycle in which another
+        reading answered (many refusals at once with no answer are a
+        disturbance, not a day-long refusal: those paths wait for a cycle
+        with answers, ``_doubtful``); it is kept with its time over a new
+        start of Home Assistant."""
         if not isinstance(data, Mapping) or self.inventory is None:
             return
         gateway_id = self.gateway.gateway_id
         refused = self._refused()
+        candidates = []
+        answered = False
         for path, snapshot in data.items():
             old = before.get(path)
-            if (
+            read_now = old is None or snapshot.last_attempt != old.last_attempt
+            if snapshot.available and read_now:
+                answered = True
+                self._doubtful.discard(path)
+            elif (
                 old is not None
-                and old.last_error_category == "startup_inventory"
+                and (
+                    old.last_error_category == "startup_inventory"
+                    or (path in self._doubtful and read_now)
+                )
                 and snapshot.last_error_category in _REFUSALS
                 and self.inventory.origin(gateway_id, path) is None
             ):
-                refused.add(path)
+                candidates.append(path)
+        if answered:
+            refused.update(candidates)
+            self._doubtful.difference_update(candidates)
+            self.inventory.note_refused(gateway_id, candidates)
+        else:
+            self._doubtful.update(candidates)
+        self._judge_requeried()
         self._hold_refused()
+
+    def _judge_requeried(self) -> None:
+        """0f Nr. 33: a refused path asked again that answers now is no
+        longer refused (its entity shows the value without a new start); a
+        refusal (403, 404) refuses it again: it waits another day
+        (``REFUSAL_RETRY``). A path not asked yet (the gate held its group
+        back) or without an answer about the reading stays asked for."""
+        if self.inventory is None or not self._requeried:
+            return
+        gateway_id = self.gateway.gateway_id
+        refused = self._refused()
+        again = []
+        for path, attempts in tuple(self._requeried.items()):
+            metrics = self._capability_metrics.get(path)
+            if metrics is None or metrics.attempts <= attempts:
+                continue
+            if metrics.last_result == "success":
+                refused.discard(path)
+                self.inventory.release_refused(gateway_id, (path,))
+                self._requery_added.discard(path)
+            elif metrics.last_result in _REFUSED_RESULTS:
+                again.append(path)
+            else:
+                # No answer about the reading (a timeout, a wave of 404):
+                # asked again after the pause of that failure.
+                self._requeried[path] = metrics.attempts
+                continue
+            del self._requeried[path]
+        self.inventory.note_refused(gateway_id, again)
+        # A path without an entity leaves the resources again (no object).
+        if dropped := self._requery_added.intersection(again):
+            self._requery_added -= dropped
+            for path in dropped:
+                self.resources.pop(path, None)
+                if isinstance(self.data, dict):
+                    self.data.pop(path, None)
+            self._rebuild_poll_groups()
 
     def _hold_refused(self) -> None:
         """The refused paths wait like a reading refused before (the pause of
-        a 404); a new start of the source keeps them waiting."""
+        a 404); a new start of the source keeps them waiting. Those asked
+        again (``_requery_refused``) do not."""
         now = _plant_clock.monotonic()
-        for path in self._refused() & set(self.resources):
+        asked = self._requery_refused()
+        for path in (self._refused() & set(self.resources)) - asked:
             if self._negative_until.get(path, 0.0) <= now:
                 pause = self._refusal_pause(path, 404).total_seconds()
                 self._negative_until[path] = now + pause
+
+    def _requery_refused(self) -> set[str]:
+        """0f Nr. 33 (RV-OA-LL round 12): a refused path of the positive list
+        is asked once more ``REFUSAL_RETRY`` after its last refusal, with
+        the readings of its group, in the gate and the budget of every
+        reading (its pause ends). A path without a resource (no entity, or
+        left out by a discovery) joins the resources for that reading. A
+        path no cycle reads (a container) is asked by the discovery only.
+        The paths asked until their answer (``_judge_requeried``)."""
+        if self.inventory is None:
+            return set()
+        gateway_id = self.gateway.gateway_id
+        refused = self._refused()
+        self._requeried = {  # a discovery found one meanwhile
+            path: attempts
+            for path, attempts in self._requeried.items()
+            if path in refused
+        }
+        noted = self.inventory.refused(gateway_id)
+        offered = self.offered_path
+        now = dt_util.utcnow()
+        stored: dict[str, Resource] | None = None
+        added = False
+        for path in sorted(refused):
+            at = noted.get(path)
+            if path not in self._requeried and (
+                at is None
+                or now - at < REFUSAL_RETRY
+                or (offered is not None and not offered(path))
+            ):
+                continue
+            if path not in self.resources:
+                if stored is None:
+                    stored = self.inventory.resources(gateway_id)
+                if (
+                    path not in stored
+                    or self._poll_group(stored[path]) not in self._poll_intervals
+                ):
+                    continue
+                self.resources[path] = stored[path]
+                self._requery_added.add(path)
+                added = True
+            elif self._poll_group(self.resources[path]) not in self._poll_intervals:
+                continue
+            if path not in self._requeried:
+                metrics = self._capability_metrics.get(path)
+                self._requeried[path] = 0 if metrics is None else metrics.attempts
+                self._negative_until.pop(path, None)
+        if added:
+            self._rebuild_poll_groups()
+        return set(self._requeried)
 
     def _early_reads(
         self,

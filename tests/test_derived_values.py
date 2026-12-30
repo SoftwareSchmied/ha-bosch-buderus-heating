@@ -14,13 +14,14 @@ from contextlib import contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Final
 from unittest.mock import AsyncMock
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.climate.const import HVACAction
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
 from custom_components.bosch_buderus_heating import derived_defrost
 from custom_components.bosch_buderus_heating.const import DOMAIN
@@ -1398,3 +1399,101 @@ async def test_a_platform_set_up_again_keeps_the_shared_defrost_monitor(
         finally:
             assert await hass.config_entries.async_unload(entry.entry_id)
             await hass.async_block_till_done()
+
+
+# RV-OA-LL round 12 (P10a): the heat source's supply temperature as the cloud
+# source withholds it (refused, or outside its positive list).
+WITHHELD: Final = "/heatSources/actualSupplyTemperature"
+OVERSHOOT_ID: Final = "gateway-one:heatSources:calculated_supply_overshoot"
+SETPOINT_PATH: Final = "/heatSources/currentSupplySetpoint"
+
+
+def _withholding(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> Plant:
+    """An air plant whose stored supply temperature (no current reading, as
+    after a start from the inventory) the cloud source withholds."""
+    plant = air(hass, freezer)
+    plant.cloud(WITHHELD, 25.1, unit="°C").stale_cloud(WITHHELD)
+    plant.local("/heatSources/currentSupplySetpoint", 24.0, unitOfMeasure="C")
+    withheld = {WITHHELD}
+    plant.coordinator.withholds = withheld.__contains__  # type: ignore[attr-defined]
+    plant.withheld = withheld  # type: ignore[attr-defined]
+    return plant
+
+
+async def test_oa_ll_s23_no_calculated_sensor_from_a_withheld_input(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """OA-LL-S23 (P10a, RV-OA-LL round 12): a stored resource the cloud
+    source withholds is no input of a calculated sensor (the overshoot of the
+    refused supply temperature: a row the live view never makes, also while
+    the local access reads that temperature, as the live view has no such
+    resource either). An input a calculation reads from the local access
+    (0f Nr. 26) counts as before: the local setpoint of a refused cloud path
+    gives the overshoot of a supply temperature the cloud answers. A source
+    without ``withholds`` (the app, the local access) is unchanged."""
+    from custom_components.bosch_buderus_heating.derived_sensors import _candidates
+
+    plant = _withholding(hass, freezer)
+    found = dict(_candidates(plant.coordinator))
+    assert "overshoot:/heatSources" not in found
+    assert {"net:/heatSources/emon/chConsumption", "activity:/heatingCircuits/hc1"} <= (
+        set(found)
+    )
+    plant.selection.paired[WITHHELD] = _local_snapshot(plant, WITHHELD, 26.0)
+    assert "overshoot:/heatSources" not in dict(_candidates(plant.coordinator))
+    del plant.selection.paired[WITHHELD]
+    del plant.coordinator.withholds  # type: ignore[attr-defined]
+    assert "overshoot:/heatSources" in dict(_candidates(plant.coordinator))
+    # The setpoint refused in the cloud, read by the local access.
+    other = air(hass, freezer)
+    other.cloud(WITHHELD, 25.1, unit="°C")
+    other.cloud(SETPOINT_PATH, 24.0, unit="°C").stale_cloud(SETPOINT_PATH)
+    other.coordinator.withholds = {SETPOINT_PATH}.__contains__  # type: ignore[attr-defined]
+    assert "overshoot:/heatSources" not in dict(_candidates(other.coordinator))
+    other.selection.paired[SETPOINT_PATH] = _local_snapshot(other, SETPOINT_PATH, 24.0)
+    assert "overshoot:/heatSources" in dict(_candidates(other.coordinator))
+
+
+def _local_snapshot(plant: Plant, path: str, value: float) -> ResourceSnapshot:
+    """A current local reading of a path the cloud also has (paired)."""
+    return ResourceSnapshot(
+        Resource(
+            path=path,
+            value=value,
+            has_value=True,
+            metadata=ResourceMetadata(resource_type="floatValue", unit="°C"),
+        ),
+        True,
+        plant.at,
+        source=SnapshotSource.LOCAL,
+    )
+
+
+# None, its own unique ID, the same key of another gateway.
+OTHER_GATEWAY: Final = "gateway-two:heatSources:calculated_supply_overshoot"
+
+
+@pytest.mark.parametrize("registered", [None, OVERSHOOT_ID, OTHER_GATEWAY])
+async def test_oa_ll_s24_a_withheld_calculated_sensor_keeps_only_its_registered_object(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, registered: str | None
+) -> None:
+    """OA-LL-S24 (P10, P10a, RV-OA-LL round 12): of a withheld input only a
+    calculated sensor the entity registry has under exactly its unique ID is
+    added (it keeps its object, unavailable); another one is not (not under
+    the ID of another gateway either). It is not marked as added: once the
+    input is no longer withheld (its refusal ended after the question of
+    the next day) the sensor comes without a new start."""
+    plant = _withholding(hass, freezer)
+    if registered is not None:
+        er.async_get(hass).async_get_or_create(
+            "sensor", DOMAIN, registered, config_entry=plant.coordinator.config_entry
+        )
+    added: list[Any] = []
+    track_calculated_sensors(_entry(), plant.coordinator, added.extend)
+    plant.coordinator.async_update_listeners()
+    ids = [entity.unique_id for entity in added]
+    assert ids.count(OVERSHOOT_ID) == (1 if registered == OVERSHOOT_ID else 0)
+    plant.withheld.clear()  # type: ignore[attr-defined]
+    plant.coordinator.async_update_listeners()
+    plant.coordinator.async_update_listeners()
+    assert [entity.unique_id for entity in added].count(OVERSHOOT_ID) == 1

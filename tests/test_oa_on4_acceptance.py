@@ -21,11 +21,16 @@ import itertools
 import json
 import logging
 from dataclasses import replace
+from datetime import timedelta
 from pathlib import Path
 from typing import Any, Final
 
 import pytest
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.const import (
+    EVENT_HOMEASSISTANT_FINAL_WRITE,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+)
 from homeassistant.core import Event, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
@@ -40,6 +45,12 @@ from custom_components.bosch_buderus_heating.cloud_pauses import (
     service_key,
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.discovery_inventory import (
+    _INVENTORIES,
+)
+from custom_components.bosch_buderus_heating.discovery_inventory import (
+    discovery_inventory as inventory_of,
+)
 from custom_components.bosch_buderus_heating.target_views import (
     LOCAL_READINGS_CHANGED,
 )
@@ -729,6 +740,13 @@ async def test_oa_on_4_s16_a_new_source_holds_refused_paths_from_its_first_cycle
         assert {path: count for path, count in asked.items() if count > 2} == {}
 
 
+# RV-OA-LL round 12: a path of the app's description the Open Web API of the
+# test plant refuses (no document of the simulator) and its entity.
+DEMAND: Final = "/heatSources/actualHeatDemand"
+DEMAND_ENTITY: Final = "sensor.heating_heat_pump_current_heat_demand"
+# The calculated sensor of the supply temperature (refused as well).
+OVERSHOOT_KEY: Final = ":heatSources:calculated_supply_overshoot"
+
 # RV-OA-LL round 10 point 3: a control and a sensor of paths outside the
 # positive list of the Open Web API, and their paths.
 OUTSIDE: Final = {
@@ -822,14 +840,15 @@ async def test_oa_on_4_s18_a_start_from_the_inventory_takes_only_offered_paths(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """OA-ON-4-S18 (P12, RV-OA-LL round 10 point 3): after a change from AL
-    to OL the stored inventory keeps the app's paths. A reload and a new
-    start of OL start the Open Web API from it without the refused paths and,
-    outside its positive list, only with paths an entity shows (it keeps its
-    object, unavailable; P10): the app's description of the supply
-    temperature (refused by the Open Web API of the test plant) gave it a
-    resource and the calculated supply overshoot a row the live view never
-    makes."""
+    """OA-ON-4-S18 (P12, RV-OA-LL round 10 point 3, round 12): after a change
+    from AL to OL the stored inventory keeps the app's paths. A reload and a
+    new start of OL start the Open Web API from it with the refused paths and
+    the paths outside its positive list only where an entity shows them (it
+    keeps its object, unavailable; P10: the current heat demand, refused by
+    the Open Web API of the test plant). The app's description of the supply
+    temperature (refused as well) gave the calculated supply overshoot a row
+    the live view never makes: it stays away, as no calculated sensor comes
+    from an input the source withholds (P10a)."""
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
     started: list[tuple[set[str], set[str], Any]] = []
     original = coordinator_module.BoschBuderusDataUpdateCoordinator.start_from_inventory
@@ -876,4 +895,122 @@ async def test_oa_on_4_s18_a_start_from_the_inventory_takes_only_offered_paths(
             )
             assert outside == set(shown), outside - set(shown)
             assert "/heatSources/actualSupplyTemperature" in refused
-            assert not resources & refused
+            kept = resources & refused
+            assert kept == set(
+                managed_open_web_api.registered_paths(hass, entry_id, GATEWAY_ID, kept)
+            ), kept
+            assert DEMAND in kept
+        assert registry.async_get(DEMAND_ENTITY) is not None
+        assert hass.states.get(DEMAND_ENTITY) is not None
+
+
+async def test_oa_on_4_s19_refused_paths_hold_over_a_new_start_and_come_back_once_a_day(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-ON-4-S19 (0f Nr. 33, RV-OA-LL round 12): after a change from AL to
+    OL the paths the Open Web API refused are kept in the inventory with the
+    time of their refusal. A new start of Home Assistant (last writes, empty
+    memory) takes them over: none is asked before a day has passed, and the
+    calculated supply overshoot does not come back. A day after its refusal
+    each refused path of the positive list is asked once more, in the normal
+    cycles; the heat demand, which the simulator now has, is no longer
+    refused and its entity shows a value without a new start; the others are
+    refused again and wait another day (no further question)."""
+    monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
+    harness = mode_harness(
+        hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
+    )
+    async with harness:
+        assert harness.entry is not None
+        entry_id = harness.entry.entry_id
+        await harness.advance(300, step=60)
+        await harness.run_step("cloud_change_to_open_web_api")
+        assert harness.current_mode() == "OL"
+        await harness.advance(3600, step=60)
+        registry = er.async_get(hass)
+        refused = set(hass.data[managed_open_web_api.REFUSED][GATEWAY_ID])
+        assert {DEMAND, "/heatSources/actualSupplyTemperature"} <= refused
+        # A new start of Home Assistant: the last writes, then an empty memory.
+        await hass.config_entries.async_unload(entry_id)
+        hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
+        await hass.async_block_till_done()
+        stored = hass_storage[f"{DOMAIN}.discovery_inventory.{entry_id}"]["data"]
+        assert set(stored["gateways"][GATEWAY_ID]["refused"]) == refused
+        hass.data.pop(managed_open_web_api.REFUSED)
+        hass.data.pop(_INVENTORIES)
+        await harness.fresh_budget()
+        start = len(harness.simulator.journal)
+        mark = harness.counts()
+        assert await hass.config_entries.async_setup(entry_id)
+        await harness.settle(mark)
+        assert hass.data[managed_open_web_api.REFUSED][GATEWAY_ID] == refused
+        await harness.advance(3600, step=300)
+
+        def asked(since: int) -> dict[str, int]:
+            journal = harness.simulator.journal[since:]
+            counts = {
+                path: sum(
+                    path == entry.resource or path in entry.paths for entry in journal
+                )
+                for path in refused
+            }
+            return {path: count for path, count in counts.items() if count}
+
+        assert asked(start) == {}
+        assert [
+            entry.entity_id
+            for entry in registry.entities.values()
+            if entry.unique_id.endswith(OVERSHOOT_KEY)
+        ] == []
+        assert registry.async_get(DEMAND_ENTITY) is not None
+        # A day later (the inventory's times are moved back by a day; the
+        # harness moves only its test clock); the simulator now has the
+        # heat demand.
+        inventory = inventory_of(hass, entry_id)
+        day_ago = dt_util.utcnow() - timedelta(days=1, minutes=1)
+        inventory.note_refused(GATEWAY_ID, refused, at=day_ago)
+        harness.simulator.gateway.documents[DEMAND] = {
+            "id": DEMAND,
+            "type": "stringValue",
+            "writeable": 0,
+            "value": "ch",
+            "allowedValues": ["none", "ch", "dhw", "ch_dhw"],
+        }
+        again = len(harness.simulator.journal)
+        await harness.advance(4 * 3600, step=300)
+        once = asked(again)
+        coordinator = harness.sources()[f"binding_open_web_api_{GATEWAY_ID}"]
+        offered = coordinator.offered_path
+        assert DEMAND in once  # read as usual since its answer
+        assert {
+            path: count for path, count in once.items() if count > 1 and path != DEMAND
+        } == {}
+        # Every refused path a cycle reads (a container only the discovery).
+        described = inventory.resources(GATEWAY_ID)
+        assert {
+            path
+            for path in refused
+            if path in described
+            and offered(path)
+            and coordinator._poll_group(described[path]) in coordinator._poll_intervals
+        } == set(once)
+        assert len(once) >= 20, once
+        still = hass.data[managed_open_web_api.REFUSED][GATEWAY_ID]
+        assert still == refused - {DEMAND}
+        assert hass.states.get(DEMAND_ENTITY).state not in (
+            STATE_UNAVAILABLE,
+            STATE_UNKNOWN,
+        )
+        times = inventory.refused(GATEWAY_ID)
+        assert DEMAND not in times
+        assert {path for path in once if path != DEMAND} == {
+            path for path, at in times.items() if at > day_ago
+        }
+        # Refused again: no further question within the next day.
+        later = len(harness.simulator.journal)
+        await harness.advance(3600, step=300)
+        assert {path: n for path, n in asked(later).items() if path != DEMAND} == {}

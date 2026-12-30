@@ -436,8 +436,8 @@
       "id": "M-OA-LL-37",
       "description": "a refusal of a path of the app's description the source had not read yet is forgotten: the path is read again in every interval and after each new start of the source, and its stored description stands for a discovery again, showing the app's old values as a fresh reading (OA-ON-2-S03)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "                refused.add(path)\n",
-      "replace": "                pass\n",
+      "search": "            refused.update(candidates)\n",
+      "replace": "            pass\n",
       "killers": [
         "tests/test_open_web_api_read_cycle.py::test_oa_ll_s16_a_refused_app_description_is_not_read_again"
       ]
@@ -466,8 +466,8 @@
       "id": "M-OA-LL-40",
       "description": "a refusal of a path the source read before is hidden as well: a 404 of a known reading keeps its old value instead of the failure (OA-ON-2-S03)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "                and old.last_error_category == \"startup_inventory\"\n",
-      "replace": "",
+      "search": "                    old.last_error_category == \"startup_inventory\"\n",
+      "replace": "                    True\n",
       "killers": [
         "tests/test_open_web_api_read_cycle.py::test_oa_ll_s16_a_refused_app_description_is_not_read_again"
       ]
@@ -486,8 +486,8 @@
       "id": "M-OA-LL-42",
       "description": "a path a discovery found again keeps the pause of its refusal and is read only when the pause ends (OA-ON-2-S03)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "            self._negative_until.pop(path, None)\n        if options.get(\"rediscovery\"):\n",
-      "replace": "        if options.get(\"rediscovery\"):\n",
+      "search": "            self._negative_until.pop(path, None)\n        if taken_back and self.inventory is not None:\n",
+      "replace": "        if taken_back and self.inventory is not None:\n",
       "killers": [
         "tests/test_open_web_api_read_cycle.py::test_oa_ll_s17_a_refused_path_comes_back_only_when_found"
       ]
@@ -566,9 +566,9 @@
     },
     {
       "id": "M-OA-LL-50",
-      "description": "a start of the Open Web API from the stored inventory (reload, new start) takes every path the app described: paths outside its positive list become resources and derived rows the live view never makes appear (the calculated supply overshoot; P12, RV-OA-LL round 10 point 3)",
+      "description": "a start of the Open Web API from the stored inventory (reload, new start) takes every path the app described: refused paths and paths outside its positive list without an entity become resources and derived rows the live view never makes appear (the calculated supply overshoot; P12, RV-OA-LL round 10 point 3, round 12)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        super().start_from_inventory(\n            {\n                path: resource\n                for path, resource in resources.items()\n                if path not in refused and (offers(path) or path in registered)\n            },\n            **options,\n        )\n",
+      "search": "        super().start_from_inventory(\n            {\n                path: resource\n                for path, resource in resources.items()\n                if path in registered or (offers(path) and path not in refused)\n            },\n            **options,\n        )\n",
       "replace": "        super().start_from_inventory(resources, **options)\n",
       "killers": [
         "tests/test_oa_on4_acceptance.py::test_oa_on_4_s18_a_start_from_the_inventory_takes_only_offered_paths"
@@ -576,22 +576,168 @@
     },
     {
       "id": "M-OA-LL-51",
-      "description": "a start of the Open Web API from the stored inventory takes the refused paths again: the supply temperature the Open Web API refused is a resource after a reload (OA-ON-2-S03, RV-OA-LL round 10 point 3)",
+      "description": "a start of the Open Web API from the stored inventory takes the refused paths without an entity again: the supply temperature the Open Web API refused is a resource after a reload (OA-ON-2-S03, RV-OA-LL round 10 point 3, round 12)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "                if path not in refused and (offers(path) or path in registered)\n",
-      "replace": "                if offers(path) or path in registered\n",
+      "search": "                if path in registered or (offers(path) and path not in refused)\n",
+      "replace": "                if path in registered or offers(path)\n",
       "killers": [
         "tests/test_oa_on4_acceptance.py::test_oa_on_4_s18_a_start_from_the_inventory_takes_only_offered_paths"
       ]
     },
     {
       "id": "M-OA-LL-52",
-      "description": "a start of the Open Web API from the stored inventory takes every path of the app's description that is not refused: paths outside the positive list without an entity become resources (P12, RV-OA-LL round 10 point 3)",
+      "description": "a start of the Open Web API from the stored inventory takes every path of the app's description that is not refused: paths outside the positive list without an entity become resources (P12, RV-OA-LL round 10 point 3, round 12)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "                if path not in refused and (offers(path) or path in registered)\n",
-      "replace": "                if path not in refused\n",
+      "search": "                if path in registered or (offers(path) and path not in refused)\n",
+      "replace": "                if path in registered or path not in refused\n",
       "killers": [
         "tests/test_oa_on4_acceptance.py::test_oa_on_4_s18_a_start_from_the_inventory_takes_only_offered_paths"
+      ]
+    },
+    {
+      "id": "M-OA-LL-53",
+      "description": "calculated sensors come from inputs the cloud source withholds: after a reload or a new start of OL the calculated supply overshoot of the refused supply temperature appears, a row the live view never makes (P10a, RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/derived_sensors.py",
+      "search": "    withholds = getattr(coordinator, \"withholds\", None)\n    if withholds is None or not found:\n",
+      "replace": "    withholds = None\n    if withholds is None or not found:\n",
+      "killers": [
+        "tests/test_derived_values.py::test_oa_ll_s23_no_calculated_sensor_from_a_withheld_input"
+      ]
+    },
+    {
+      "id": "M-OA-LL-54",
+      "description": "an input a calculation reads from the local access no longer counts once its cloud path is withheld: the local setpoint of a refused cloud path gives no overshoot (0f Nr. 26, RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/derived_sensors.py",
+      "search": "SUPPLY_SETPOINT in resources or read(coordinator, SUPPLY_SETPOINT) is not None",
+      "replace": "SUPPLY_SETPOINT in resources",
+      "killers": [
+        "tests/test_derived_values.py::test_oa_ll_s23_no_calculated_sensor_from_a_withheld_input"
+      ]
+    },
+    {
+      "id": "M-OA-LL-55",
+      "description": "a calculated sensor of a withheld input loses its object although the entity registry has it: after a reload it has no entity object (P10, RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/derived_sensors.py",
+      "search": "            if not delivered and not _registered(coordinator, entity):\n",
+      "replace": "            if not delivered:\n",
+      "killers": [
+        "tests/test_derived_values.py::test_oa_ll_s24_a_withheld_calculated_sensor_keeps_only_its_registered_object"
+      ]
+    },
+    {
+      "id": "M-OA-LL-56",
+      "description": "a calculated sensor left out for a withheld input is marked as added: once the refusal ends (the question of the next day answers) it never comes without a new start (RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/derived_sensors.py",
+      "search": "                continue  # asked again with the next update\n",
+      "replace": "                seen.add(key)\n                continue\n",
+      "killers": [
+        "tests/test_derived_values.py::test_oa_ll_s24_a_withheld_calculated_sensor_keeps_only_its_registered_object"
+      ]
+    },
+    {
+      "id": "M-OA-LL-57",
+      "description": "the filter of withheld inputs applies to every source: the app and the local access lose the calculated sensors of inputs without a current reading (RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/derived_sensors.py",
+      "search": "getattr(coordinator, \"withholds\", None)",
+      "replace": "getattr(coordinator, \"withholds\", lambda _path: True)",
+      "killers": [
+        "tests/test_derived_values.py::test_oa_ll_s23_no_calculated_sensor_from_a_withheld_input"
+      ]
+    },
+    {
+      "id": "M-OA-LL-58",
+      "description": "a start of the Open Web API from the stored inventory leaves out the refused paths with an entity: the current heat demand has no entity object after a reload or a new start (P10, decision 1c, RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                if path in registered or (offers(path) and path not in refused)\n",
+      "replace": "                if path not in refused and (offers(path) or path in registered)\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s18_a_start_from_the_inventory_takes_only_offered_paths"
+      ]
+    },
+    {
+      "id": "M-OA-LL-59",
+      "description": "a refusal is not kept in the inventory: after a new start of Home Assistant every refused path is asked again and the calculated supply overshoot comes back (0f Nr. 33, RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            self.inventory.note_refused(gateway_id, candidates)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s20_a_refusal_holds_over_a_new_start_of_home_assistant",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s19_refused_paths_hold_over_a_new_start_and_come_back_once_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-LL-60",
+      "description": "the refusals kept in the inventory are not taken over after a new start of Home Assistant (0f Nr. 33, RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            refused.update(self.inventory.refused(self.gateway.gateway_id))\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s20_a_refusal_holds_over_a_new_start_of_home_assistant",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s19_refused_paths_hold_over_a_new_start_and_come_back_once_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-LL-61",
+      "description": "a refusal never ends: a refused path is never asked again, a document the Open Web API gives later is never read (0f Nr. 33, RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                or now - at < REFUSAL_RETRY\n",
+      "replace": "                or True\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s22_a_refused_path_is_asked_again_once_a_day",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s19_refused_paths_hold_over_a_new_start_and_come_back_once_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-LL-62",
+      "description": "a refusal ends at once: every refused path is asked again in the next cycle (0f Nr. 33, RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "REFUSAL_RETRY: Final = timedelta(hours=24)",
+      "replace": "REFUSAL_RETRY: Final = timedelta(0)",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s22_a_refused_path_is_asked_again_once_a_day",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s19_refused_paths_hold_over_a_new_start_and_come_back_once_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-LL-63",
+      "description": "a path refused again after its question of the day keeps its old time: it is asked again in every cycle (0f Nr. 33, RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self.inventory.note_refused(gateway_id, again)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s22_a_refused_path_is_asked_again_once_a_day",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s19_refused_paths_hold_over_a_new_start_and_come_back_once_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-LL-64",
+      "description": "refusals in a cycle without any answer (a disturbance) are kept for a day (RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if answered:\n            refused.update(candidates)\n",
+      "replace": "        if True:\n            refused.update(candidates)\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s21_refusals_without_any_answer_wait_for_a_cycle_with_answers"
+      ]
+    },
+    {
+      "id": "M-OA-LL-65",
+      "description": "the hold of the refused paths pauses a path asked again before its answer: another pause comes between the question of the day and its reading (0f Nr. 33, RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        for path in (self._refused() & set(self.resources)) - asked:\n",
+      "replace": "        for path in self._refused() & set(self.resources):\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s22_a_refused_path_is_asked_again_once_a_day",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s19_refused_paths_hold_over_a_new_start_and_come_back_once_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-LL-66",
+      "description": "a local reading makes a resource the cloud source withholds an input: after a reload or a new start of OL the calculated supply overshoot of the refused supply temperature the local access reads appears, a row the live view never makes (P10a, RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/derived_sensors.py",
+      "search": "    return reading is not None and reading.origin == CLOUD\n",
+      "replace": "    return reading is not None\n",
+      "killers": [
+        "tests/test_derived_values.py::test_oa_ll_s23_no_calculated_sensor_from_a_withheld_input"
       ]
     }
   ]

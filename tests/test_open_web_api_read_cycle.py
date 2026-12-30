@@ -16,16 +16,17 @@ from __future__ import annotations
 
 import itertools
 import logging
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import replace
-from datetime import timedelta
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import Mock, PropertyMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating import coordinator as _plant_clock
 from custom_components.bosch_buderus_heating.coordinator import (
@@ -1027,26 +1028,69 @@ def test_oa_5a_n4_s20_a_slot_waits_for_a_cycle_with_a_due_group() -> None:
 APP_ONLY = "/heatSources/emon/dhwConsumption"
 
 
-def _refusing_coordinator(origins: dict[str, str | None]) -> Any:
+class _Refusals:
+    """The refused paths the inventory keeps, with their times (RV-OA-LL
+    round 12)."""
+
+    def __init__(self) -> None:
+        self.kept: dict[str, datetime] = {}
+
+    def refused(self, _gateway: str) -> dict[str, datetime]:
+        return dict(self.kept)
+
+    def note_refused(
+        self, _gateway: str, paths: Iterable[str], at: datetime | None = None
+    ) -> None:
+        self.kept.update(dict.fromkeys(paths, at or dt_util.utcnow()))
+
+    def release_refused(self, _gateway: str, paths: Iterable[str]) -> None:
+        for path in paths:
+            self.kept.pop(path, None)
+
+
+def _refusing_coordinator(
+    origins: dict[str, str | None], refusals: _Refusals | None = None
+) -> Any:
     """An Open Web API coordinator with only what the refusals of the app's
-    descriptions read: the inventory gives each path's origin and stores
-    every path of ``origins``; a 404 pauses for an hour."""
+    descriptions read: the inventory gives each path's origin, stores every
+    path of ``origins`` and keeps the refusals; a 404 pauses for an hour."""
     coordinator = object.__new__(OpenWebApiCoordinator)
     coordinator.hass = SimpleNamespace(data={})
     coordinator.gateway = SimpleNamespace(gateway_id="gw")
+    kept = refusals or _Refusals()
     coordinator.inventory = SimpleNamespace(
         origin=lambda _gateway, path: origins.get(path),
         resources=lambda _gateway: {path: Resource(path=path) for path in origins},
+        refused=kept.refused,
+        note_refused=kept.note_refused,
+        release_refused=kept.release_refused,
+        refusals=kept,
     )
     coordinator.resources = {path: Resource(path=path) for path in origins}
     coordinator._negative_until = {}
     coordinator._refusal_pause = lambda _path, _status: timedelta(hours=1)
+    coordinator._requeried = {}
+    coordinator._requery_added = set()
+    coordinator._doubtful = set()
+    coordinator._refused_loaded = False
+    coordinator._capability_metrics = {}
+    coordinator._poll_group = lambda _resource: PollGroup.SLOW
+    coordinator._poll_intervals = {PollGroup.SLOW: timedelta(minutes=5)}
+    coordinator._rebuild_poll_groups = lambda: None
     coordinator.data = {}
     return coordinator
 
 
-def _snapshot(category: str | None) -> Any:
-    return SimpleNamespace(last_error_category=category)
+def _snapshot(
+    category: str | None, *, available: bool = False, attempt: int = 0
+) -> Any:
+    return SimpleNamespace(
+        last_error_category=category, available=available, last_attempt=attempt
+    )
+
+
+# A reading that answered in the same cycle (RV-OA-LL round 12).
+ANSWERED = "/dhwCircuits/dhw1/actualTemp"
 
 
 @pytest.mark.parametrize(
@@ -1079,10 +1123,11 @@ def test_oa_ll_s16_a_refused_app_description_is_not_read_again(
     the failed reading stays what it is (no value is made up)."""
     monkeypatch.setattr(_plant_clock, "monotonic", lambda: 1000.0)
     coordinator = _refusing_coordinator({APP_ONLY: origin})
-    failed = _snapshot(after)
-    data = {APP_ONLY: failed}
+    failed = _snapshot(after, attempt=1)
+    answer = _snapshot(None, available=True, attempt=1)
+    data = {APP_ONLY: failed, ANSWERED: answer}
     coordinator._note_refused({APP_ONLY: _snapshot(before)}, data)
-    assert data == {APP_ONLY: failed}
+    assert data == {APP_ONLY: failed, ANSWERED: answer}
     assert (APP_ONLY in coordinator._refused()) is refused
     assert (coordinator._negative_until.get(APP_ONLY) == 4600.0) is refused
     coordinator._note_refused({}, None)
@@ -1208,3 +1253,130 @@ async def test_oa_ll_s19_a_new_source_holds_refused_paths_before_its_first_cycle
     monkeypatch.setattr(OpenWebApiCoordinator.__mro__[1], "_async_update_data", cycle)
     assert await coordinator._async_update_data() == {}
     assert paused == [{APP_ONLY: 4600.0}]
+
+
+def test_oa_ll_s20_a_refusal_holds_over_a_new_start_of_home_assistant(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-LL-S20 (0f Nr. 33, RV-OA-LL round 12): a refusal is kept in the
+    inventory with its time. After a new start of Home Assistant (an empty
+    memory, the same inventory) the first source takes it over and holds the
+    path before its first cycle; before a day has passed it is not asked."""
+    monkeypatch.setattr(_plant_clock, "monotonic", lambda: 1000.0)
+    refusals = _Refusals()
+    coordinator = _refusing_coordinator({APP_ONLY: None}, refusals)
+    coordinator._note_refused(
+        {APP_ONLY: _snapshot("startup_inventory")},
+        {
+            APP_ONLY: _snapshot("http_404", attempt=1),
+            ANSWERED: _snapshot(None, available=True, attempt=1),
+        },
+    )
+    assert set(refusals.kept) == {APP_ONLY}
+    restarted = _refusing_coordinator({APP_ONLY: None}, refusals)
+    assert restarted.hass.data == {}
+    restarted._hold_refused()
+    assert restarted._refused() == {APP_ONLY}
+    assert restarted._negative_until == {APP_ONLY: 4600.0}
+    assert restarted._requeried == {}
+    # Several entries of the plant: their refusals add up.
+    other = _Refusals()
+    other.kept["/heatSources/emon/chConsumption"] = dt_util.utcnow()
+    second = _refusing_coordinator({APP_ONLY: None}, other)
+    second.hass = restarted.hass
+    assert second._refused() == {APP_ONLY, "/heatSources/emon/chConsumption"}
+
+
+def test_oa_ll_s21_refusals_without_any_answer_wait_for_a_cycle_with_answers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-LL-S21 (RV-OA-LL round 12): a first cycle in which every reading
+    was refused (a disturbance: the rights of the key, an error of the Open
+    Web API) notes no refusal and keeps none for a day; a later cycle with
+    answers in which the path is refused again notes it."""
+    monkeypatch.setattr(_plant_clock, "monotonic", lambda: 1000.0)
+    refusals = _Refusals()
+    coordinator = _refusing_coordinator({APP_ONLY: None, ANSWERED: None}, refusals)
+    first = {
+        APP_ONLY: _snapshot("http_404", attempt=1),
+        ANSWERED: _snapshot("http_403", attempt=1),
+    }
+    coordinator._note_refused(
+        {
+            APP_ONLY: _snapshot("startup_inventory"),
+            ANSWERED: _snapshot("startup_inventory"),
+        },
+        first,
+    )
+    assert coordinator._refused() == set()
+    assert refusals.kept == {}
+    assert coordinator._negative_until == {}
+    # The next cycle: the reading answers, the path is refused again.
+    coordinator._note_refused(
+        first,
+        {
+            APP_ONLY: _snapshot("http_404", attempt=2),
+            ANSWERED: _snapshot(None, available=True, attempt=2),
+        },
+    )
+    assert coordinator._refused() == {APP_ONLY}
+    assert set(refusals.kept) == {APP_ONLY}
+    assert coordinator._doubtful == set()
+
+
+@pytest.mark.parametrize("stored", [True, False])
+def test_oa_ll_s22_a_refused_path_is_asked_again_once_a_day(
+    monkeypatch: pytest.MonkeyPatch, stored: bool
+) -> None:
+    """OA-LL-S22 (0f Nr. 33, RV-OA-LL round 12): a day after its refusal
+    (the stored time alone counts) a refused path is asked once more: its
+    pause ends and no hold sets it again until its answer. Refused again,
+    it waits another day; an answer takes it out of the refusals. A path
+    without a resource (``stored``: False, no entity) joins the resources
+    for that reading and leaves them after a new refusal."""
+    monkeypatch.setattr(_plant_clock, "monotonic", lambda: 1000.0)
+    refusals = _Refusals()
+    coordinator = _refusing_coordinator({APP_ONLY: None}, refusals)
+    if not stored:
+        del coordinator.resources[APP_ONLY]
+    coordinator._refused().add(APP_ONLY)
+    refusals.kept[APP_ONLY] = dt_util.utcnow() - timedelta(hours=23)
+    coordinator._negative_until[APP_ONLY] = 990.0
+    coordinator._hold_refused()
+    assert coordinator._requeried == {}
+    assert coordinator._negative_until[APP_ONLY] == (4600.0 if stored else 990.0)
+    day_ago = dt_util.utcnow() - timedelta(hours=24, seconds=1)
+    refusals.kept[APP_ONLY] = day_ago
+    coordinator._negative_until[APP_ONLY] = 99999.0  # another pause
+    coordinator._hold_refused()
+    assert coordinator._requeried == {APP_ONLY: 0}
+    assert APP_ONLY not in coordinator._negative_until
+    assert APP_ONLY in coordinator.resources
+    # Not asked yet (the gate held its group back): still asked for.
+    coordinator._note_refused({}, {})
+    coordinator._hold_refused()
+    assert coordinator._requeried == {APP_ONLY: 0}
+    assert APP_ONLY not in coordinator._negative_until
+    # Refused again: another day; held, no second question.
+    coordinator._capability_metrics[APP_ONLY] = SimpleNamespace(
+        attempts=1, last_result="not_found"
+    )
+    coordinator._note_refused({}, {})
+    assert coordinator._requeried == {}
+    assert coordinator._refused() == {APP_ONLY}
+    assert refusals.kept[APP_ONLY] > day_ago
+    assert (APP_ONLY in coordinator.resources) is stored
+    coordinator._hold_refused()
+    assert coordinator._requeried == {}
+    assert (coordinator._negative_until.get(APP_ONLY) == 4600.0) is stored
+    # A day later it answers: no longer refused.
+    refusals.kept[APP_ONLY] = day_ago
+    coordinator._hold_refused()
+    assert coordinator._requeried == {APP_ONLY: 1}
+    coordinator._capability_metrics[APP_ONLY] = SimpleNamespace(
+        attempts=2, last_result="success"
+    )
+    coordinator._note_refused({}, {})
+    assert coordinator._refused() == set()
+    assert refusals.kept == {}
+    assert APP_ONLY in coordinator.resources

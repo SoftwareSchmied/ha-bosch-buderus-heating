@@ -488,6 +488,7 @@ _COORDINATOR_MODULES = (
     "coordinator.py",
     "managed_pointt.py",
     "managed_local_plant.py",
+    "managed_open_web_api.py",
     "icom_plant.py",
 )
 

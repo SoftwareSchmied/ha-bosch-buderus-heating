@@ -499,3 +499,44 @@ def _check_added(
     kept, now = set(old["entity_ids"]), set(current["entity_ids"])
     assert now and kept
     assert added_by_old_code(case, current, old) == []
+
+
+@pytest.mark.old_code_process
+@pytest.mark.timeout(900)
+@pytest.mark.parametrize("tag", TAGS)
+async def test_the_old_code_loads_an_inventory_with_refused_paths(
+    hass,
+    enable_custom_integrations,
+    hass_storage,
+    request,
+    caplog,
+    freezer,
+    open_web_api_offline,
+    tag,
+) -> None:
+    """OA-M-05 (v0.9.6-beta.1) and OA-M-06 (v0.9.5) with the refused paths
+    of the Open Web API in the inventory (RV-OA-LL round 12, 0f Nr. 33: an
+    optional field per gateway, the storage version unchanged): the released
+    code loads the inventory without a warning and keeps every stored
+    description; it does not know the field (after a downgrade and a new
+    upgrade each refused path is asked once more)."""
+    require_tree(tag)
+    case = derived_case(tag, "O")
+    freezer.move_to(FROZEN)
+    prepare_storage(hass_storage, case)
+    current = await replay(hass, hass_storage, case, request, caplog)
+    assert current["state"] == "loaded", current["warnings"]
+    storage = current["dump"]["storage"]
+    (key,) = (name for name in storage if ".discovery_inventory." in name)
+    gateways = storage[key]["data"]["gateways"]
+    assert gateways, "no stored gateway to carry the refusals"
+    for gateway in gateways.values():
+        gateway["refused"] = {"/heatSources/emon/chConsumption": FROZEN}
+    old = await _old_code(hass, case, current, tag, "O")
+    assert old["state"] == "loaded", old["warnings"]
+    assert not [w for w in old["warnings"] if INVENTORY_WARNING in w]
+    assert old["entity_ids_before"] == current["entity_ids"]
+    kept = old["dump"]["storage"][key]["data"]["gateways"]
+    assert {gateway: set(data["resources"]) for gateway, data in kept.items()} == {
+        gateway: set(data["resources"]) for gateway, data in gateways.items()
+    }
