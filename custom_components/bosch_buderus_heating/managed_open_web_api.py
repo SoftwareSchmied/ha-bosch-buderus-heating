@@ -1415,7 +1415,11 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         """Plan 3.11: the discovery of the Open Web API instead of the app's.
         It goes on from its progress and runs again weekly, after a firmware
         change and on request (``fresh``, RV-OA-5b K3); before that it sends
-        nothing and the stored descriptions stand. A search for missing parts
+        nothing and the stored descriptions stand, only those of paths of the
+        positive list (P12: the app's description of a path the Open Web API
+        does not offer would show its last value as a fresh reading, a control
+        with it would refuse every change; its entity stays, unavailable) and
+        not refused ones (OA-ON-2-S03). A search for missing parts
         (``rediscovery``) gets only what a run found."""
         if self._discovery is None and self.inventory is not None:
             self._discovery = self._owa_source.connection.discovery(
@@ -1434,6 +1438,7 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             self._negative_until.pop(path, None)
         if options.get("rediscovery"):
             return dict(result.found)
+        offers = self.view_capabilities.gateway.offers
         stored = {
             path: resource
             for path, resource in (
@@ -1441,7 +1446,7 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
                 if self.inventory
                 else {}
             ).items()
-            if path not in refused
+            if path not in refused and offers(path)
         }
         discovered = {**stored, **self._opted_in_shown(stored), **result.found}
         if result.state == "complete":
@@ -1457,6 +1462,26 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             for path, resource in super()._expected_resources().items()
             if path not in refused
         }
+
+    def start_from_inventory(
+        self, resources: dict[str, Resource], **options: Any
+    ) -> None:
+        """P12 (RV-OA-LL round 10 point 3): a start from the stored inventory
+        (after a reload or a new start of Home Assistant) takes only paths of
+        the positive list that are not refused, as a discovery does: the
+        app's description of any other path (kept after a cloud change) gave
+        it a resource and derived rows the live view never makes (the
+        calculated supply overshoot). Their entities stay, unavailable."""
+        refused = self._refused()
+        offers = self.view_capabilities.gateway.offers
+        super().start_from_inventory(
+            {
+                path: resource
+                for path, resource in resources.items()
+                if offers(path) and path not in refused
+            },
+            **options,
+        )
 
     def _opted_in_shown(self, stored: Mapping[str, Resource]) -> dict[str, Resource]:
         """R-39: the inventory keeps no value of an opt-in diagnostic. Where

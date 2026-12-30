@@ -12,6 +12,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 
 from . import rrc, rrc_devices
+from .capabilities import offers
 from .configuration import ConfigurationError
 from .configuration_access import EntryConfiguration
 from .const import CONF_BRAND, DEFAULT_MANUFACTURER, DOMAIN
@@ -625,10 +626,14 @@ def _system_info_unread(
     system_info: tuple[dict[str, str], ...],
 ) -> bool:
     """``/system/info`` is known but holds no values now (for example a start
-    from the stored inventory, which keeps no values of it)."""
+    from the stored inventory, which keeps no values of it), or the active
+    access does not deliver it at all (the Open Web API leaves it out of its
+    positive list, P12): a known device keeps the model of the app's reading."""
     path = "/system/info"
     return not system_info and (
-        path in (coordinator.data or {}) or path in coordinator.resources
+        path in (coordinator.data or {})
+        or path in coordinator.resources
+        or not offers(coordinator, path)
     )
 
 

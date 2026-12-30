@@ -28,9 +28,11 @@ import pytest
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
+from custom_components.bosch_buderus_heating import coordinator as coordinator_module
 from custom_components.bosch_buderus_heating import managed_open_web_api
 from custom_components.bosch_buderus_heating.cloud_pauses import (
     GATE_SERVICE,
@@ -38,13 +40,10 @@ from custom_components.bosch_buderus_heating.cloud_pauses import (
     service_key,
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
-from custom_components.bosch_buderus_heating.discovery_inventory import (
-    discovery_inventory,
-)
 from custom_components.bosch_buderus_heating.target_views import (
     LOCAL_READINGS_CHANGED,
 )
-from tests.helpers.mode_harness import GATEWAY_ID, ModeHarness
+from tests.helpers.mode_harness import GATEWAY_ID, ModeHarness, mode_harness
 from tests.helpers.oa_on4_matrix import (
     PAIRED,
     PAIRED_ENTITY,
@@ -84,6 +83,22 @@ MAIN_READINGS: Final = (
     "/heatSources/hs1/refrigerant/compressorElecPowerActual",
 )
 SETPOINT: Final = "number.heating_heating_circuit_1_manual_setpoint"
+# OA-ON-4-S15: the counters lost in a change from the app (unique IDs without
+# the gateway): the refused paths of the matrix plant.
+MISSING_COUNTERS: Final = frozenset(
+    {
+        "heatSources:hs1:numberOfStarts:ch",
+        "heatSources:hs1:numberOfStarts:cooling",
+        "heatSources:hs1:numberOfStarts:dhw",
+        "heatSources:hs1:numberOfStarts:total",
+        "heatSources:emon:chConsumption:compressor",
+        "heatSources:emon:chConsumption:eheater",
+        "heatSources:emon:dhwConsumption:compressor",
+        "heatSources:emon:dhwConsumption:eheater",
+        "gateway:heating_electricity",
+        "gateway:hot_water_electricity",
+    }
+)
 NOTIFICATIONS: Final = "/notifications"
 NOTIFICATION_ENTITIES: Final = (
     "event.heating_system_notifications",
@@ -571,13 +586,16 @@ async def test_oa_on_4_s15_a_change_from_the_app_to_the_open_web_api_keeps_count
     with a unit, energy in kWh). Every total_increasing counter the Open Web
     API answers shows the same value in the same unit as via the app, never
     lower on the way: no jump that would count as consumption. Only the
-    starts of the heat pump stay unavailable: the simulator has no such
-    document (a gap of the test plant, not of the integration). So do the
-    counters of the gateway's collections of heating and hot water: the Open
-    Web API answers 404 there (the simulator as the capture), so they are
-    lost in the change (OA-ON-2-S03; before, the app's stored description
-    stood for a discovery and showed the app's last value as a fresh
-    reading, against P12); the energy comes from the recordings."""
+    counters of the paths the Open Web API refused stay unavailable, exactly
+    the ten of MISSING_COUNTERS: the starts of the heat pump (the simulator
+    has no such document, a gap of the test plant) and the counters of the
+    gateway's collections of heating and hot water (404 there, the simulator
+    as the capture; OA-ON-2-S03: before, the app's stored description stood
+    for a discovery and showed the app's last value as a fresh reading,
+    against P12; the energy comes from the recordings). RV-OA-LL round 10
+    W-1: the exception is what the source noted as refused, each path of it
+    without a document of the simulator, not every stored path without one
+    (that held the roots as well and excused every counter)."""
     local = MatrixLocal()
     async with matrix_harness(
         hass,
@@ -625,12 +643,12 @@ async def test_oa_on_4_s15_a_change_from_the_app_to_the_open_web_api_keeps_count
         missing = {
             key for key, (state, _unit) in via_web.items() if state == STATE_UNAVAILABLE
         }
-        documents = harness.simulator.gateway.documents
-        stored = discovery_inventory(hass, harness.entry.entry_id).resources(GATEWAY_ID)
-        refused = [path for path in stored if path not in documents]
+        assert {key.split(":", 1)[1] for key in missing} == MISSING_COUNTERS
+        refused = hass.data[managed_open_web_api.REFUSED][GATEWAY_ID]
+        data = plant_coordinator(harness).data
 
         def unanswered(key: str) -> bool:
-            """A counter of a path the Open Web API does not have (404)."""
+            """A counter of a path the Open Web API refused (404)."""
             unique = key.split(":", 1)[1]
             return any(
                 unique == prefix or unique.startswith(f"{prefix}:")
@@ -638,14 +656,15 @@ async def test_oa_on_4_s15_a_change_from_the_app_to_the_open_web_api_keeps_count
                 for prefix in managed_open_web_api._path_keys(path)
             )
 
+        assert {key for key in missing if not unanswered(key)} == set()
         assert {
             "/heatSources/emon/chConsumption",
             "/heatSources/emon/dhwConsumption",
-        } <= set(refused)
+            "/heatSources/hs1/numberOfStarts",
+        } <= refused
+        # Only what the Open Web API refused: no reading of it came in.
         assert {
-            key
-            for key in missing
-            if ":numberOfStarts:" not in key and not unanswered(key)
+            path for path in refused if path in data and data[path].available
         } == set()
         assert (
             "/heatSources/hs1/numberOfStarts" not in harness.simulator.gateway.documents
@@ -658,3 +677,196 @@ async def test_oa_on_4_s15_a_change_from_the_app_to_the_open_web_api_keeps_count
             assert all(
                 later >= earlier for earlier, later in itertools.pairwise(values)
             ), (key, values)
+
+
+async def test_oa_on_4_s16_a_new_source_holds_refused_paths_from_its_first_cycle(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-ON-4-S16 (OA-ON-2-S03, RV-OA-LL round 10 W-2): an A entry changes
+    to the Open Web API. The first source reads the paths of the app's
+    description the Open Web API refuses (404) once and notes them; after its
+    first complete discovery (which looks for them again: a find would take
+    the refusal back) a new source is built in the same Home Assistant. It
+    holds the refused paths from its first cycle on (its start from the
+    inventory leaves them out, the hold before its first cycle pauses them,
+    OA-LL-S19), so each is asked at most twice in the change, by the first
+    cycle and by the discovery (before, the new source asked for all of them
+    again after about 82 s: a third series of 404 and more counted
+    requests)."""
+    async with matrix_harness(
+        hass,
+        "A",
+        hass_storage=hass_storage,
+        tmp_path=tmp_path,
+        monkeypatch=monkeypatch,
+        local=MatrixLocal(),
+    ) as harness:
+        run = Run.watch(hass, harness, [], [])
+        await steady(run)
+        start = len(harness.simulator.journal)
+        await harness.run_step("cloud_change_to_open_web_api")
+        assert harness.current_mode() == "O"
+        built: list[int] = []
+        for _ in range(30):
+            await run.run_for(STEP)
+            coordinator = plant_coordinator(harness)
+            if not built or built[-1] != id(coordinator):
+                built.append(id(coordinator))
+        assert len(built) >= 2, built
+        refused = hass.data[managed_open_web_api.REFUSED][GATEWAY_ID]
+        assert len(refused) >= 10, refused
+        journal = harness.simulator.journal[start:]
+        asked = {
+            path: sum(
+                path == entry.resource or path in entry.paths for entry in journal
+            )
+            for path in refused
+        }
+        assert {path: count for path, count in asked.items() if count > 2} == {}
+
+
+# RV-OA-LL round 10 point 3: a control and a sensor of paths outside the
+# positive list of the Open Web API, and their paths.
+OUTSIDE: Final = {
+    "number.heating_heating_circuit_1_heating_temperature": (
+        "/heatingCircuits/hc1/temperatureLevels/comfort2"
+    ),
+    "sensor.heating_heat_pump_compressor_status": "/heatSources/compressor/status",
+}
+
+
+async def test_oa_on_4_s17_values_outside_the_positive_list_stay_unavailable(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-ON-4-S17 (P12, RV-OA-LL round 10 point 3): an A entry changes to
+    the Open Web API. A control and a sensor whose paths the Open Web API
+    does not offer keep their entities but are unavailable from the first
+    cycle on, also after a new source and a reload of the entry: the app's
+    stored description no longer stands for a find (it showed the app's last
+    value as a fresh reading, and the control the old value with every
+    change refused). They are never asked; a control of the positive list
+    shows its value as before. The device keeps the model the app read from
+    /system/info, which the Open Web API does not offer either (P11)."""
+    async with matrix_harness(
+        hass,
+        "A",
+        hass_storage=hass_storage,
+        tmp_path=tmp_path,
+        monkeypatch=monkeypatch,
+        local=MatrixLocal(),
+    ) as harness:
+        registry = er.async_get(hass)
+        devices = dr.async_get(hass)
+        run = Run.watch(hass, harness, [], [])
+        await steady(run)
+        assert harness.entry is not None
+        entry_id = harness.entry.entry_id
+        for device in dr.async_entries_for_config_entry(devices, entry_id):
+            # The model the app read (the matrix plant has no /system/info).
+            devices.async_update_device(device.id, model="Test model")
+
+        def shown() -> dict[str, str | None]:
+            return {
+                entity_id: getattr(hass.states.get(entity_id), "state", None)
+                for entity_id in (*OUTSIDE, SETPOINT)
+            }
+
+        via_app = shown()
+        assert STATE_UNAVAILABLE not in via_app.values(), via_app
+        start = len(harness.simulator.journal)
+        await harness.run_step("cloud_change_to_open_web_api")
+        assert harness.current_mode() == "O"
+        seen: list[dict[str, str | None]] = [shown()]
+        for _ in range(30):
+            await run.run_for(STEP)
+            seen.append(shown())
+        await hass.config_entries.async_reload(entry_id)
+        await hass.async_block_till_done()
+        reloaded = len(seen)
+        for _ in range(10):
+            await run.run_for(STEP)
+            seen.append(shown())
+        for entity_id in OUTSIDE:
+            assert {states[entity_id] for states in seen} == {STATE_UNAVAILABLE}, (
+                entity_id,
+                [states[entity_id] for states in seen],
+            )
+            assert registry.async_get(entity_id) is not None, entity_id
+        assert seen[reloaded - 1][SETPOINT] == via_app[SETPOINT]
+        assert seen[-1][SETPOINT] == via_app[SETPOINT]
+        assert {
+            device.model
+            for device in dr.async_entries_for_config_entry(devices, entry_id)
+        } == {"Test model"}
+        journal = harness.simulator.journal[start:]
+        assert [
+            path
+            for path in OUTSIDE.values()
+            for entry in journal
+            if path == entry.resource or path in entry.paths
+        ] == []
+
+
+async def test_oa_on_4_s18_a_start_from_the_inventory_takes_only_offered_paths(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-ON-4-S18 (P12, RV-OA-LL round 10 point 3): after a change from AL
+    to OL the stored inventory keeps the app's paths. A reload and a new
+    start of OL start the Open Web API from it with the paths of its
+    positive list only, without the refused ones, as its discovery does:
+    the app's description of the supply temperature (refused by the Open Web
+    API of the test plant) gave it a resource and the calculated supply
+    overshoot a row the live view never makes."""
+    monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
+    started: list[tuple[set[str], set[str], Any]] = []
+    original = coordinator_module.BoschBuderusDataUpdateCoordinator.start_from_inventory
+
+    def start(self: Any, resources: dict[str, Any], **options: Any) -> None:
+        if isinstance(self, managed_open_web_api.OpenWebApiCoordinator):
+            started.append((set(resources), set(self._refused()), self))
+        original(self, resources, **options)
+
+    monkeypatch.setattr(
+        coordinator_module.BoschBuderusDataUpdateCoordinator,
+        "start_from_inventory",
+        start,
+    )
+    harness = mode_harness(
+        hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
+    )
+    async with harness:
+        await harness.advance(300, step=60)
+        await harness.run_step("cloud_change_to_open_web_api")
+        assert harness.current_mode() == "OL"
+        await harness.advance(3600, step=60)
+        registry = er.async_get(hass)
+
+        def overshoot() -> list[str]:
+            return [
+                entry.entity_id
+                for entry in registry.entities.values()
+                if entry.unique_id.endswith(":heatSources:calculated_supply_overshoot")
+            ]
+
+        assert overshoot() == []
+        before = len(started)
+        await harness.reload_and_restart()
+        assert overshoot() == []
+        assert len(started) > before
+        for resources, refused, coordinator in started[before:]:
+            offers = coordinator.view_capabilities.gateway.offers
+            assert {path for path in resources if not offers(path)} == set()
+            assert "/heatSources/actualSupplyTemperature" in refused
+            assert not resources & refused
