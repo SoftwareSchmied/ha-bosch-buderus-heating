@@ -50,18 +50,19 @@ NEW_PLAN_MOMENT = 0.5
 # Measured over the hour only for the two ways without a local access (with
 # the ordered bridge a way with one takes longer than TL-20 allows).
 HOUR_WAYS = ("A-O", "O-A")
-# ON-2 finding (owner of the read plan of the Open Web API): the plan reads
-# the gateway's energy collections (/heatSources/emon/*Consumption) in its
-# main cycle, the Open Web API answers 404 there (the simulator as the
-# capture), and the counters come only from the recordings. The first main
+# ON-2 finding (owner OA-LL-N10, the read plan and cycle of the Open Web
+# API): the plan reads the gateway's energy collections
+# (/heatSources/emon/*Consumption) in its main cycle, the Open Web API
+# answers 404 there (the simulator as the capture), and the counters come
+# only from the recordings. The first main
 # cycle of every new source (a start, a cloud change, the new plan after the
 # first complete discovery) marks them failed, so they are unavailable until
 # the next read of the recordings: 3.9 s to 77 s and 6 s to 66 s after the
 # change, as after every start of an O plant.
 COUNTER_FIRST_READ = (
-    "ON-2 finding: the first main cycle of a new source of the Open Web API "
-    "reads the energy collections directly (404) and the paired counters "
-    "stay unavailable until the next read of the recordings"
+    "ON-2 finding, owned by OA-LL-N10: the first main cycle of a new source "
+    "of the Open Web API reads the energy collections directly (404) and the "
+    "paired counters stay unavailable until the next read of the recordings"
 )
 P6_P7 = (
     "ON-2 P6/P7 (K4_REST): the entity platform removes the entity of the old "
