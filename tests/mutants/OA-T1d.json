@@ -577,6 +577,37 @@
       ]
     },
     {
+      "id": "M-OA-T1d-59",
+      "description": "the documents of the local test plant lose unitOfMeasure again (the local plant view shows the app's sensors it serves in L without unit and classes, T05/T15 P3)",
+      "file": "tests/helpers/local_answers.py",
+      "search": "        document[\"unitOfMeasure\"] = unit\n",
+      "replace": "        pass\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s32_the_documents_of_the_test_plant_carry_type_and_unit",
+        "tests/test_mode_harness.py::test_every_change_of_the_table_keeps_p1_to_p11[T05-OA-T-05-AL-L]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-60",
+      "description": "the documents of the local test plant lose their type again",
+      "file": "tests/helpers/local_answers.py",
+      "search": "        \"type\": \"floatValue\",\n        \"writeable\": 0,\n",
+      "replace": "        \"writeable\": 0,\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s32_the_documents_of_the_test_plant_carry_type_and_unit"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-61",
+      "description": "the counts of starts are no longer rows of the slow local reads",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "SLOW_LOCAL_ROWS: Final = (\":heatSources:actualHeatDemand:values\", \":numberOfStarts\")\n",
+      "replace": "SLOW_LOCAL_ROWS: Final = (\":heatSources:actualHeatDemand:values\",)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s32_the_documents_of_the_test_plant_carry_type_and_unit"
+      ]
+    },
+    {
       "id": "M-OA-T1d-102",
       "description": "settle no longer counts the wait for the readings after a reload or new start (RV-OA-T1d KL-3)",
       "file": "tests/helpers/mode_harness.py",

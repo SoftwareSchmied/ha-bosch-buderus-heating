@@ -280,8 +280,11 @@ DEVICE_FACTS: Final = ("model", "model_id", "sw_version", "hw_version", "serial_
 CHECKS_BETWEEN: Final = ("P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8")
 # Rows the slow local reads add late besides the local single entities and
 # the per-source pairs (local_scan): the heat demand of the local plant view
-# comes about an hour into the view (report OA-MOD4, finding 3).
-SLOW_LOCAL_ROWS: Final = (":heatSources:actualHeatDemand:values",)
+# comes about an hour into the view (report OA-MOD4, finding 3), and so do
+# the counts of starts, since the documents of the test plant carry their
+# type (a count without a unit, as a K40 sends it, OA-T1d-S32): a reload or
+# new start reads them at once.
+SLOW_LOCAL_ROWS: Final = (":heatSources:actualHeatDemand:values", ":numberOfStarts")
 # Rows calculated from local readings, by the end of their unique ID: the
 # paths they follow. A row whose path the local access reads first while a
 # reload or new start settles is no row the reload adds (added_rows), like a
@@ -2342,7 +2345,7 @@ def local_scan(key: tuple[str, str], added: set[tuple[str, str]]) -> bool:
     """A row the slow local reads add: a local single entity, a sensor of
     the local plant with its per-source pair (``:source_local``/``_cloud``)
     or a row of SLOW_LOCAL_ROWS (the heat demand, a list of texts the
-    stub answers typed since OA-T1d)."""
+    stub answers typed since OA-T1d; the counts of starts)."""
     unique_id = key[1]
     return (
         ":local_only:" in unique_id

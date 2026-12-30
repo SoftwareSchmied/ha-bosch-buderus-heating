@@ -16,6 +16,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Final
 
 from custom_components.bosch_buderus_heating.local_api.decoder import decode_resource
@@ -122,6 +123,25 @@ def unit_of(path: str) -> str | None:
 VALUES: Final[dict[str, float]] = {HOT_GAS: 41.5}
 
 
+def document_of(
+    path: str, value: float, unit: str | None
+) -> MappingProxyType[str, Any]:
+    """The document of the synthetic answer of a path as a K40 sends it: its
+    type and, for a value with a unit, unitOfMeasure (before, only
+    {"id", "value"}: the local plant view, which takes the document, showed
+    the sensors of the app it serves in L without unit and class, T05/T15
+    P3, LOCAL_SCHEMA_LOST)."""
+    document: dict[str, Any] = {
+        "id": path,
+        "type": "floatValue",
+        "writeable": 0,
+        "value": value,
+    }
+    if unit is not None:
+        document["unitOfMeasure"] = unit
+    return MappingProxyType(document)
+
+
 def probe_exchange(context: Any, gateway_id: str) -> LocalProbeExchange:
     """The probe of a running access: every probe path answers, the system
     names the gateway and a local interface version."""
@@ -159,13 +179,13 @@ class ReadClient:
         self.reads.append(request)
         now = self.monotonic()
         value = VALUES.get(request.path, 21)
+        unit = unit_of(request.path)
         result = success(
             request,
             now,
             value=value,
-            data=ScalarValue(
-                value, unit_of(request.path), (), None, None, None, (), (), None, ()
-            ),
+            data=ScalarValue(value, unit, (), None, None, None, (), (), None, ()),
+            document=document_of(request.path, value, unit),
             context=self.context.identity,
         )
         typed = TYPED.get(request.path)

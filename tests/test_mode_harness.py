@@ -130,16 +130,12 @@ FOUND_TODAY: dict[str, dict[str, str]] = {
     # of paths the local access reads only after the 300 s the start runs
     # (its candidate scan, slices of 600 s with pauses of 300 s; shown by
     # OA-11a-S09): since OA-T1d P1 takes a local single entity of a path
-    # first read while the change ran as a row of the scan (OA-T1d-S07). P3: a
-    # local reading without type and unit (the synthetic answers of
-    # tests/helpers/local_answers.py send {"id", "value": 21}) loses the unit
-    # and state class the entity had: sensors of the app the local plant view
-    # serves in L, no local single values (the unit rule of OA-11c holds for
-    # those). The documents of the test plant carry no type and no
-    # unitOfMeasure: OA-T1d (follow-up OA-T1d-N7). The app's token is counted
-    # since OA-7 (P6 holds).
-    "T05": {"P3": "OA-T1d"},
-    "T15": {"P3": "OA-T1d"},
+    # first read while the change ran as a row of the scan (OA-T1d-S07). P3 of
+    # T05 and T15 found a local reading without type and unit (the synthetic
+    # answers sent {"id", "value": 21}) that lost the unit and state class of
+    # the app's sensor the local plant view serves in L: since the documents
+    # of the test plant carry type and unitOfMeasure (OA-T1d-S32) P3 holds.
+    # The app's token is counted since OA-7 (P6 holds).
     # The statistics sensors of the removed local access stay until a reload
     # removes them (P10; local_load_sensors: "a reload cleans up"): a change
     # of today's behaviour, only in OA-11b (INV-23). Since OA-11b they stay
@@ -1051,15 +1047,9 @@ ADDED_LOCAL_LOST: Final = Found(
     ADDED_LOCAL_STALLS,
     r"^lost its value: sensor\.heating_heat_generator_1_hot_gas_temperature_tr6$",
 )
-# The documents of the test plant carry no type and no unitOfMeasure: a
-# local reading without a unit loses the unit and classes of its cloud
-# (OA-T1d, follow-up OA-T1d-N7; with both in the documents it is gone).
-LOCAL_SCHEMA_LOST: Final = Found(
-    "OA-T1d",
-    "a local reading without a unit loses the unit and classes of its cloud "
-    "(the documents of the test plant carry no type and no unitOfMeasure)",
-    r"^sensor\.\w+: (unit \S+|state_class \S+|device_class \S+) -> None$",
-)
+# P3 of T09 and T09b (a local reading without a unit lost the unit and
+# classes of its cloud) holds since the documents of the test plant carry
+# type and unitOfMeasure (OA-T1d-S32).
 SOURCE_ON_ROWS: Final = tuple(t for t in TABLE + VARIANTS if "O" in t.start + t.end)
 FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {
     "T02": {"P1": (HEAT_DEMAND_LOST,)},
@@ -1074,11 +1064,9 @@ FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {
     },
     "T09": {
         "P1": (LOCAL_VIEW_ROWS, LOCAL_SINGLE_NEW, SOURCE_PAIRS),
-        "P3": (LOCAL_SCHEMA_LOST,),
     },
     "T09b": {
         "P1": (LOCAL_VIEW_ROWS, LOCAL_SINGLE_NEW, SOURCE_PAIRS),
-        "P3": (LOCAL_SCHEMA_LOST,),
     },
     "T10": {
         "P1": (APP_ROWS, SOURCE_PAIRS),
@@ -1981,6 +1969,32 @@ async def test_the_heat_demand_answers_as_a_list_of_texts() -> None:
     assert other.observation.type == "floatValue"
     assert local_scan(("sensor", "000123:heatSources:actualHeatDemand:values"), set())
     assert not local_scan(("sensor", "000123:heatSources:actualModulation"), set())
+
+
+async def test_oa_t1d_s32_the_documents_of_the_test_plant_carry_type_and_unit() -> None:
+    """OA-T1d-S32 (T05/T15 P3): every answer of the local test plant carries
+    its document as a K40 sends it, with type and, for a value with a unit,
+    unitOfMeasure; a count of starts comes without a unit (before, the
+    documents were {"id", "value": 21}: the local plant view showed the app's
+    sensors it serves in L without unit and classes). local_scan names the
+    rows of the counts the slow local reads add."""
+    client = ReadClient.counting([], lambda: 10.0)(
+        SimpleNamespace(identity=LOCAL_CONTEXT), None, None
+    )
+    expected = {
+        "/system/sensors/temperatures/outdoor_t1": "C",
+        "/heatSources/hs1/pumpVolumeFlow": "l/h",
+        "/heatSources/hs1/numberOfStarts": None,
+    }
+    for path, unit in expected.items():
+        answer = await client.read(request_for_path(path))
+        document = dict(answer.observation.document)
+        assert document["id"] == path, document
+        assert document.get("type") == "floatValue", document
+        assert document.get("unitOfMeasure") == unit, document
+        assert answer.observation.data.unit == unit, answer.observation.data
+    assert local_scan(("sensor", "000123:heatSources:hs1:numberOfStarts"), set())
+    assert local_scan(("sensor", "000123:heatSources:numberOfStarts"), set())
 
 
 def _local(entry: JournalEntry) -> datetime:
